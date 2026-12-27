@@ -8,6 +8,8 @@ assessor:
   name: Codex 0.20 independent Storybook reviewer
   model: GPT-6
 contributors:
+  - Claude Code 0.20.0 release assessor
+  - Codex 0.20 evidence reconciliation
   - claude-code
   - Codex v0.6 release evidence reviewer
   - Codex release product assessor
@@ -16,7 +18,7 @@ contributors:
   - Codex v0.12.0 release assessor
   - Codex v0.14.0 release assessor
   - Independent Storybook review
-at: 2026-12-27T11:37:12Z
+at: 2026-12-27T13:49:09Z
 verdicts:
   - criterion: reader-navigation
     revision: 1
@@ -105,7 +107,10 @@ verdicts:
       research remains open. It omits the hosted GitHub Actions page and
       workload logs and pods. The design guide explicitly lists those missing
       surfaces. A designer starting in Storybook cannot tell whether these
-      tasks are absent or just hard to find.
+      tasks are absent or just hard to find. The #979 reviewer also found no
+      workload status example and reported lost focus after following
+      documentation, radar and search links. The sampled keyboard checks here
+      did not repeat those paths.
     quotes:
     - path: npm/report-ui/stories/review-board.stories.ts
       line: 50
@@ -115,10 +120,21 @@ verdicts:
       text: >-
         Two surfaces have no story yet: the hosted GitHub Actions page, and the
         logs and pods of a workload.
+    - path: npm/ui/src/components/PortalWorkloads.vue
+      line: 31
+      text: >-
+        <SectionCard v-else-if="body && shown" title="Workloads"
+        class="portal-workloads">
+    - path: npm/ui/src/components/PortalRadar.vue
+      line: 64
+      text: <span class="sub">{{ dot.number }}</span> <a :href="href(dot.id)">{{ dot.title
+        }}</a><span v-if="moved(dot.moved)" class="sub"> · {{ moved(dot.moved) }}</span>
     suggestion: >-
       Name the missing surfaces in the map's coverage note and link to the
-      design guide for the remaining limits and open checks.
+      design guide for the remaining limits and open checks. Add a route focus
+      test and restore focus on navigation.
     since: 2026-12-27
+
 summary: >-
   I built and sampled Storybook at e43c04631 on 27 December 2026. Keyboard
   paths and representative transitions worked at both widths. The map

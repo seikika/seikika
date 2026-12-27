@@ -3,136 +3,10 @@ entity: package:packages/task-runner
 rubric: maintainer-package-contract-review
 subjectHash: 4a5e978beefd
 rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
-assessor: {kind: agent, name: Codex 0.20 rehearsal, model: GPT-6}
-at: 2026-12-27T05:33:06Z
-verdicts:
-  - criterion: names-intent
-    revision: 1
-    verdict: pass
-    reason: >-
-      The checkout and the required lifecycle stages are choices the team
-      makes. The public options leave the command for listing tasks inside the
-      package.
-    quotes:
-    - path: packages/task-runner/seikika-package.yaml
-      line: 38
-      text: The checkout whose task runners, workflows and agent docs are read,
-    - path: packages/task-runner/seikika-package.yaml
-      line: 44
-      text: SDLC stages, as LAYER:STAGE, that must each have a task tagged
-  - criterion: survives-a-rewrite
-    revision: 2
-    verdict: pass
-    reason: >-
-      The sample declares two stage obligations without binding to a discovery
-      script. The updated discovery engine changed which routes earn credit
-      without introducing a new include argument.
-    quotes:
-    - path: packages/task-runner/README.md
-      line: 38
-      text: 'stages: [maintainer:test, operator:validate]'
-    - path: packages/task-runner/README.md
-      line: 102
-      text: >-
-        in pull request jobs. Manual-only, disabled and failure-tolerant steps
-        remain
-    - path: packages/task-runner/README.md
-      line: 103
-      text: >-
-        visible in the routes and receive no shared routing credit. Conditions
-        such
-  - criterion: safe-defaults
-    revision: 1
-    verdict: pass
-    reason: >-
-      An empty stages list imposes no organization-specific stages. Missing
-      runners stop measurement rather than crediting a project for absent
-      tasks.
-    quotes:
-    - path: packages/task-runner/seikika-package.yaml
-      line: 42
-      text: 'default: []'
-    - path: packages/task-runner/README.md
-      line: 50
-      text: >-
-        - The listing needs each runner the repository uses. If one is missing,
-        the adapter exits with
-    - path: packages/task-runner/README.md
-      line: 52
-      text: >-
-        until the runner is installed: a missing runner never reads as a pass.
-        `seikika doctor` runs
-  - criterion: compatibility-stated
-    revision: 2
-    verdict: pass
-    reason: >-
-      The guide identifies the public fields, deprecation window and required
-      Python and runner environment. The change to TypeScript dry runs affects
-      advisory routing credit, which the README calls out explicitly.
-    quotes:
-    - path: packages/task-runner/README.md
-      line: 30
-      text: >-
-        Use Python 3.11 or later with PyYAML, Git and each runner the repository
-        uses on `PATH`. Seikika runs
-    - path: packages/task-runner/README.md
-      line: 57
-      text: >-
-        - The public surface is the parameters above, the two scorecards and
-        their rule names, the `Task`
-    - path: packages/task-runner/README.md
-      line: 58
-      text: >-
-        and `TaskRunner` fields, and the record shape. A renamed parameter keeps
-        working, marked
-    - path: packages/task-runner/README.md
-      line: 59
-      text: >-
-        `deprecated:` with its replacement, until the next major version. It
-        needs a Seikika that
-    - path: packages/task-runner/README.md
-      line: 65
-      text: >-
-        We tested this package with Python 3.11.18, PyYAML 6.0.4 and the Seikika
-        0.18.0 candidate.
-    - path: packages/task-runner/README.md
-      line: 104
-      text: >-
-        as path filters still require review. TypeScript dry builds and
-        invocations
-    - path: packages/task-runner/README.md
-      line: 105
-      text: that disable type checking receive no credit.
-  - criterion: limits-stated
-    revision: 1
-    verdict: pass
-    reason: >-
-      Workflow references do not prove execution or branch protection. The
-      tests distinguish discovery from credit for a manual trigger, a disabled
-      check and allowed failures. Path filters still need inspection.
-    quotes:
-    - path: packages/task-runner/README.md
-      line: 99
-      text: >-
-        arguments nor execution. The reader cannot establish that CI protects a
-        branch.
-    - path: packages/task-runner/README.md
-      line: 102
-      text: >-
-        in pull request jobs. Manual-only, disabled and failure-tolerant steps
-        remain
-    - path: packages/task-runner/tests/test_discover.py
-      line: 76
-      text: >-
-        def
-        test_ci_declarations_keep_context_without_unearned_shared_credit(self):
-    - path: packages/task-runner/tests/test_discover.py
-      line: 99
-      text: self.assertEqual(summary["shared"], ["npm:check"] if credit else [])
-summary: >-
-  The 50 discovery and adoption tests plus the consumer fixtures passed. A
-  declared task is distinct from proof of CI enforcement. Cases for
-  disabled and failure-tolerant steps check that distinction.
+assessor:
+  kind: agent
+  name: Claude Code 0.20.0 release assessor
+  model: claude-opus-5-6
 contributors:
   - claude-code
   - Codex v0.7.0 release assessor
@@ -151,3 +25,115 @@ contributors:
   - Codex 0.18 release assessor
   - Codex 0.18.1 release assessor
   - Codex 0.19 release assessor
+at: 2026-12-27T07:43:45Z
+verdicts:
+  - criterion: names-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      The parameters name the checkout, the required stages, the portal
+      objects and their owner. The fragment turns them into the adapter's
+      arguments. The tracing reader takes a vocabulary file and reviewed
+      bindings, but it is run by hand and is not part of the include.
+    quotes:
+    - path: packages/task-runner/seikika-package.yaml
+      line: 44
+      text: SDLC stages, as LAYER:STAGE, that must each have a task tagged
+    - path: packages/task-runner/fragments/task-runner.yaml
+      line: 15
+      text: --stages=${param:stages}
+  - criterion: survives-a-rewrite
+    revision: 2
+    verdict: pass
+    reason: >-
+      A stage in the include comes back as a missing stage on the runner
+      entity, and tasks keep the names their runner lists. Neither depends on
+      how the adapter reads the files. The changes since the last review are
+      in the optional tracing reader, which adds a context to each route, and
+      not in the published kinds. The fixture still separates a child
+      project's task from the root's.
+    quotes:
+    - path: packages/task-runner/tests/test_list_tasks.py
+      line: 238
+      text: self.assertEqual(app["depends"], ["//app:build", "test"])
+    - path: packages/task-runner/fragments/task-runner.yaml
+      line: 193
+      text: Required SDLC stages no task is tagged with (primary runner only).
+  - criterion: safe-defaults
+    revision: 1
+    verdict: pass
+    reason: >-
+      With no parameters the package reads the current checkout and scores
+      every task it finds. The empty stage list adds no requirement and
+      loosens none, and no threshold can be changed.
+    quotes:
+    - path: packages/task-runner/README.md
+      line: 41
+      text: >-
+        Every parameter is optional. `root` (default `.`) is the checkout to
+        read
+    - path: packages/task-runner/seikika-package.yaml
+      line: 42
+      text: 'default: []'
+  - criterion: compatibility-stated
+    revision: 2
+    verdict: pass
+    reason: >-
+      The README lists the public surface, keeps a renamed parameter until the
+      next major version and names the package directory feature it needs from
+      Seikika. Both guides ask for Python 3.11 or later, which the adapter and
+      the tracing reader import tomllib for. All 50 Python tests passed here
+      on Python 3.13.18 and all 19 package assertions passed with a CLI built
+      from cbf8170d. The README names 0.18.0 as the tested version, so it is
+      behind, but the public guide pins 0.19.0.
+    quotes:
+    - path: packages/task-runner/README.md
+      line: 58
+      text: >-
+        A renamed parameter keeps working, marked `deprecated:` with its
+        replacement, until the next major version.
+    - path: npm/site/src/content/docs/packages/task-runner.md
+      line: 40
+      text: You also need Python 3.11 or later with PyYAML,
+    - path: packages/task-runner/list-tasks.py
+      line: 28
+      text: import tomllib
+    - path: packages/task-runner/README.md
+      line: 65
+      text: >-
+        We tested this package with Python 3.11.18, PyYAML 6.0.4 and the Seikika
+        0.18.0 candidate.
+    - path: docs/design/package-contract-charter.md
+      line: 45
+      text: '| P6 | **Change by adding.** A new parameter is optional.'
+  - criterion: limits-stated
+    revision: 1
+    verdict: pass
+    reason: >-
+      The README says that a missing runner gives no records and never reads
+      as a pass, and names the scripts and remote actions the adapter cannot
+      see. The new text says which routes get no shared credit: manual,
+      disabled and failure-tolerant steps, dry builds and builds without type
+      checks. It also says that a job with a path filter can earn credit
+      although it skips a file, so a reader knows that this credit is not
+      coverage.
+    quotes:
+    - path: packages/task-runner/README.md
+      line: 52
+      text: a missing runner never reads as a pass.
+    - path: packages/task-runner/README.md
+      line: 102
+      text: >-
+        Manual-only, disabled and failure-tolerant steps remain visible in the
+        routes and receive no shared routing credit.
+    - path: packages/task-runner/README.md
+      line: 159
+      text: >-
+        A pull request job with a path filter can earn routing credit even if it
+        skips an affected file.
+summary: >-
+  The include and its results keep their meaning. The optional tracing
+  reader is stricter about which CI steps count, and the README says so.
+  The hash is that of the 0.20.0 candidate, which differs from the
+  reviewed source only in the version number. The package tests pass there
+  too.

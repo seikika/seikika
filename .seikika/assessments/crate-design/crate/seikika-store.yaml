@@ -5,42 +5,56 @@ subjectHash: 5881279927af
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor:
   kind: agent
-  name: Codex independent Rust reviewer, 0.20
-  model: GPT-6
+  name: Claude Code 0.20.0 release assessor
+  model: claude-opus-5-6
 contributors:
   - cursor-assessor-20
   - Codex release crate and stage assessor
   - Codex v0.7.0 release assessor
   - Codex v0.8.0 release assessor
   - claude-code
-at: 2026-12-27T07:13:50Z
+at: 2026-12-27T08:07:48Z
 verdicts:
   - criterion: one-responsibility
+    revision: 1
     verdict: pass
     reason: >-
-      Leader control and delivery history require durable coordination across
-      instances. Keeping them with snapshots and migrations matches the
-      persistence responsibility.
+      The crate keeps what a portal must not lose: inputs, publications,
+      tuples, tokens, sessions, runs, notifications and the state that several
+      instances share. The new modules for connector control and notification
+      delivery hold leases, queues and rows, and leave the decisions to the
+      API crate. The schema contract module is the odd one: it checks
+      databases that other programs share. It touches nothing else here. The
+      crate docs do not name sessions, connector control or schema contracts,
+      and the package description still speaks of inputs only.
+    suggestion: >-
+      Name connector control, sessions and schema contracts in the crate docs
+      and the package description. Move the schema contract out if it grows.
     quotes:
     - path: crates/seikika-store/src/lib.rs
       line: 1
+      text: Seikika's storage layer (docs/v1-spec.md §6.1, §8).
+    - path: crates/seikika-store/src/control.rs
+      line: 2
+      text: the lease that names the leader, the state it stores
+    - path: crates/seikika-store/Cargo.toml
+      line: 3
       text: >-
-        //! Seikika's storage layer (docs/v1-spec.md §6.1, §8). The [`Store`]
-        trait exposes raw connector
-    - path: crates/seikika-store/tests/control_pg.rs
-      line: 82
-      text: async fn one_candidate_leads_until_its_lease_ends() {
-    - path: crates/seikika-store/tests/notifications.rs
-      line: 411
-      text: async fn instances_share_each_delivery_once() {
+        inputs (records, native values), the Store contract, MemStore and
+        fixture loading
   - criterion: small-contract
+    revision: 1
     verdict: fail
     reason: >-
-      The public pool and bootstrap transaction expose two SQLx abstractions.
-      The CLI obtains the transaction itself before coordinating policy state.
+      PgStore still has a public SQLx pool, and authz_bootstrap still hands a
+      SQLx transaction to the command line, which installs the tuple view and
+      the store binding with it. The API crate now also reads the pool for its
+      connection gauges. The Postgres store has about 60 public operations for
+      five concerns on one type. The newer control and run changes are better:
+      ControlTx and PgRunLease keep their transaction private.
     suggestion: >-
-      Make the pool private and provide an atomic binding operation whose
-      request and result are owned by Seikika.
+      Put the tuple view installation behind one operation of the store, add a
+      method that returns the connection counts, and make the pool private.
     since: 2026-12-05
     quotes:
     - path: crates/seikika-store/src/pg.rs
@@ -51,59 +65,75 @@ verdicts:
       text: >-
         pub async fn authz_bootstrap(&self) -> Result<Transaction<'_, Postgres>,
         StoreError> {
-    - path: crates/seikika-cli/src/server.rs
-      line: 363
-      text: let mut tx = pg.authz_bootstrap().await.map_err(|e| e.to_string())?;
+    - path: crates/seikika-api/src/state.rs
+      line: 528
+      text: let (open, idle) = (pg.pool.size(), pg.pool.num_idle() as u32);
   - criterion: replaceable-defaults
+    revision: 1
     verdict: fail
     reason: >-
-      The Store trait covers common inputs. The server still creates PgStore
-      with a connection limit and its API state holds the concrete type. A
-      different durable store requires edits in both callers.
+      Inputs can be replaced: Store has memory, Postgres and adapter-process
+      implementations, and one contract test runs the same script on them.
+      Nothing else can. The API state holds an optional concrete PgStore for
+      publications, runs, sessions and connector control, and since this
+      release for notification delivery too. The inbox has a file version, but
+      the two share no trait, so callers choose between them by hand.
     suggestion: >-
-      Inject a durable backend at composition time and move PostgreSQL
-      connection options into its adapter.
+      Put a trait owned by Seikika around durable publication and runs first,
+      since those decide permissions, and let the API hold that trait.
     since: 2026-12-05
     quotes:
     - path: crates/seikika-store/src/lib.rs
       line: 87
       text: 'pub trait Store: Send + Sync {'
-    - path: crates/seikika-cli/src/server.rs
-      line: 301
-      text: seikika_store::PgStore::connect_with_max_connections(url, cap)
     - path: crates/seikika-api/src/state.rs
       line: 200
       text: 'pub pg: Option<PgStore>,'
+    - path: crates/seikika-store/src/notifications.rs
+      line: 391
+      text: >-
+        The inbox of a server without a database: one JSON file, read and
+        replaced whole under a lock.
   - criterion: tests-match-risk
-    verdict: pass
+    revision: 1
+    verdict: fail
     reason: >-
-      A former leader writing after failover, a partial migration and
-      duplicate notification delivery are the critical risks. PostgreSQL tests
-      directly address each, including simultaneous senders and failed
-      migration rollback. These are test source observations, not a new live
-      database run.
+      The hard paths are tested against a real Postgres: concurrent writers,
+      atomic permissions, a former leader, a database that falls silent,
+      deliveries sent once. On 2026-12-27 all of them passed; one timed test
+      failed once beside six other suites and passed alone. I then broke the
+      code to see what notices. Dropping the term check and trusting a stale
+      tuple base were caught. Two changes were not. Without the lock that
+      holds off a new leader while the old one stores records or
+      notifications, the store tests and the control tests of the API still
+      passed; the test for that wait covers shared state only. Accepting a
+      browser session after its end also passed, because no test here opens a
+      session. The browser rehearsal in CI checks signing out, not the end of
+      a session.
+    suggestion: >-
+      Repeat the test for a claim that waits with ingest_as_leader and
+      notify_as_leader. Add a Postgres test for a session that is live, ended
+      by time and deleted.
+    since: 2026-12-27
     quotes:
     - path: crates/seikika-store/tests/control_pg.rs
-      line: 110
-      text: async fn a_former_leader_stores_nothing() {
-    - path: crates/seikika-store/tests/schema_contract_pg.rs
-      line: 250
-      text: async fn a_failing_migration_leaves_nothing_applied() {
-    - path: crates/seikika-store/tests/notifications.rs
-      line: 338
-      text: async fn instances_sending_together_send_once_and_in_order() {
-    - path: crates/seikika-store/tests/notifications.rs
-      line: 461
+      line: 164
+      text: async fn a_claim_waits_for_a_write_the_former_leader_began() {
+    - path: crates/seikika-store/src/control.rs
+      line: 245
+      text: WHERE portal = $1 AND term = $2 FOR KEY SHARE
+    - path: crates/seikika-store/src/pg.rs
+      line: 1070
       text: >-
-        async fn
-        an_interrupted_delivery_repeats_only_where_the_receiver_can_tell() {
-    - path: crates/seikika-store/tests/control_pg.rs
-      line: 127
-      text: let refused = db.ingest_as_leader("fence", old, "fence", &after).await;
-    - path: crates/seikika-store/tests/control_pg.rs
-      line: 128
-      text: assert!(is_conflict(&refused));
+        SELECT subject FROM seikika.sessions WHERE session_hash = $1 AND
+        expires_at > now()
+    - path: scripts/m2-acceptance.sh
+      line: 161
+      text: >-
+        cargo test --locked -p seikika-store --test control_pg -- --ignored
+        --test-threads=1
 summary: >-
-  Rechecked for the 0.20 candidate at e43c04631. The store owns shared
-  state and migrations. Its public pool and bootstrap transaction still
-  couple the caller to PostgreSQL.
+  The storage role holds and the new leases and queues are fenced by the
+  database. The Postgres pool still leaks, most durable state has no
+  replaceable contract, and two protections have no test that notices
+  their loss.

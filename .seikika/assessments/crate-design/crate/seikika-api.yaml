@@ -1,12 +1,12 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-api
 rubric: crate-design
-subjectHash: 87aab134da58
+subjectHash: cd5be02904b1
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor:
   kind: agent
-  name: Codex independent Rust reviewer, 0.20
-  model: GPT-6
+  name: Claude Code 0.20.0 release assessor
+  model: claude-opus-5-6
 contributors:
   - cursor-assessor-19
   - Codex
@@ -24,124 +24,142 @@ contributors:
   - Codex 0.16 graph release assessor
   - Codex 0.17 release assessor
   - Codex 0.18.1 release assessor
-at: 2026-12-27T11:41:45Z
+at: 2026-12-27T09:35:42Z
 verdicts:
   - criterion: one-responsibility
+    revision: 1
     verdict: pass
     reason: >-
-      The host serves views over portal state. The new limit on retained
-      document answers belongs at this boundary because it accounts for bytes
-      the HTTP client still holds.
-    revision: 1
+      The crate runs one portal server and hosts it over REST, MCP and the
+      browser. The new modules for sign-in routes, notifications, documents,
+      panels, workloads and surfaces are all things that server shows or does
+      for a caller. Authentication, storage, action execution and the
+      connector protocol stay in their own crates. Two parts pull the other
+      way: the report and assess modules also serve the command line without a
+      server, and the package description still says that MCP and the UI
+      arrive in M4.
     quotes:
     - path: crates/seikika-api/src/lib.rs
       line: 1
       text: //! Hosts a Seikika portal over REST, MCP and the browser UI.
-    - path: crates/seikika-api/src/documents/room.rs
-      line: 78
+    - path: crates/seikika-api/src/actions.rs
+      line: 5
       text: >-
-        pub(super) fn keep(&self, caller: &str, mut answer: Vec<u8>) ->
-        Option<Bytes> {
+        //! adds what a repo portal lacks: authorization, approvals by other
+        people, and a run store.
+    - path: crates/seikika-api/Cargo.toml
+      line: 3
+      text: MCP and UI host arrive in M4.
   - criterion: small-contract
+    revision: 1
     verdict: fail
     reason: >-
-      An offline CLI route calls an assessment helper re-exported from
-      seikika-connect via the API. It imports local decisions and a clock from
-      the host report module. Both imports tie planning to the server layout
-      even when the caller never starts a portal.
+      Only the command line depends on this crate, but it reaches into many
+      modules. Besides app_state_with and serve_until it uses assess, report,
+      report::rebellion, view, view::federated, connectors, confine,
+      decisions, identity, control and mcp directly. Most of that is offline
+      work: reports, assessment plans and program lookup need no server. Of 29
+      modules in lib.rs, 23 are public, and the crate docs do not say which of
+      them others may rely on.
     suggestion: >-
-      Expose an offline assessment planning operation with a public decision
-      reader and let the CLI and server share it.
+      Move assessment and report composition, which need no HTTP, behind a
+      documented interface that does not depend on the host. Then make the
+      remaining modules private.
     since: 2026-12-05
-    revision: 1
     quotes:
-    - path: crates/seikika-cli/src/lifecycle.rs
-      line: 3
-      text: use seikika_api::assess;
-    - path: crates/seikika-cli/src/lifecycle.rs
-      line: 73
-      text: let current = assess::criterion_input(r, c, id, fields);
     - path: crates/seikika-cli/src/lifecycle.rs
       line: 234
       text: use seikika_api::report::rebellion::{LocalDecisions, now};
-    - path: crates/seikika-api/src/assess.rs
-      line: 6
-      text: >-
-        pub use seikika_connect::assessment::{criterion_input, problems,
-        rubric_hash};
+    - path: crates/seikika-cli/src/lifecycle.rs
+      line: 4
+      text: use seikika_api::report::{ReportPublications, component_snapshot};
+    - path: crates/seikika-cli/src/assess.rs
+      line: 22
+      text: use seikika_api::assess;
   - criterion: replaceable-defaults
+    revision: 1
     verdict: fail
     reason: >-
-      The host stores a concrete PgStore. Action storage carries PgRunLease as
-      a variant, so a second durable backend must change host state and lease
-      dispatch.
+      Authorization is behind the Authorizer trait and inputs are behind
+      Store. Everything else that must last is not. The state keeps a concrete
+      PgStore, and since this release connector control, delivery of
+      notifications and the inbox take it directly too. Run storage chooses
+      between a Postgres lease and its own file lease in this crate. A second
+      durable backend would change actions, control, notifications and state.
     suggestion: >-
-      Use a storage-owned lease interface for actions and pass the durable
-      capabilities into the host.
+      Give the server one storage contract for runs, publication and leases
+      first, then for control and notifications.
     since: 2026-12-05
-    revision: 1
     quotes:
     - path: crates/seikika-api/src/state.rs
       line: 200
       text: 'pub pg: Option<PgStore>,'
+    - path: crates/seikika-api/src/control.rs
+      line: 174
+      text: 'fn shared(s: &AppState) -> Result<&PgStore, String> {'
+    - path: crates/seikika-api/src/notifications/outside.rs
+      line: 17
+      text: use seikika_store::{PgStore, StoreError};
     - path: crates/seikika-api/src/actions/storage.rs
       line: 15
       text: Postgres(PgRunLease),
   - criterion: tests-match-risk
-    verdict: pass
-    reason: >-
-      Publication races, document disclosure, response retention, browser
-      writes and failed command persistence all risk exposing or changing the
-      wrong state. Tests retry protected reads, hide search matches, throttle
-      a slow reader while serving another, reject a cross-origin write and
-      keep a refused command out of later deliveries. The scorecard tests
-      compare visible and hidden evidence and count hidden results. Provider
-      and database cases require their respective environments.
     revision: 1
+    verdict: fail
+    reason: >-
+      Most risky paths have strong tests: every route without credentials,
+      sign-in, hidden entities in lists and search, permissions compared with
+      OpenFGA, requests overtaken by a publication, and scorecards read one at
+      a time or with their entity. On 2026-12-27 I broke 13 protections of
+      actions, notifications and logs one at a time. The Rust tests noticed
+      six, and the durability script a seventh. Six went unnoticed by those
+      tests and that script, and by the M5 script where I tried it. A caller
+      could read or list a run on an entity they may not view. Someone else
+      than the requester could cancel a run. An approved run could start
+      although it was blocked meanwhile. The requester could count as an
+      administrator when an approved run is prepared again. A stopping
+      instance could take a new run. The code does all of this correctly
+      today. No test would say so if it stopped.
+    suggestion: >-
+      Add authorization cases for runs: a hidden entity's run is missing from
+      the list and answers 404, and another viewer's cancel is refused. Add an
+      approval after a blocker appears, and a run sent to a stopping instance.
+    since: 2026-12-27
     quotes:
-    - path: crates/seikika-api/tests/documents.rs
-      line: 268
-      text: async fn hidden_matches_do_not_change_what_others_see_in_search() {
+    - path: crates/seikika-api/src/actions.rs
+      line: 1181
+      text: if v.first().is_some_and(|v| v.view) {
+    - path: crates/seikika-api/src/actions.rs
+      line: 1154
+      text: .filter(|(r, v)| v.view || r.requested_by == caller.user)
+    - path: crates/seikika-api/src/actions.rs
+      line: 1516
+      text: if !can_cancel(&caller, &run) {
+    - path: crates/seikika-api/src/actions.rs
+      line: 1464
+      text: >-
+        run.fail(format!("blocked after approval: {}", p.blockers.join("; ")));
     - path: crates/seikika-api/tests/authz.rs
-      line: 230
+      line: 1519
+      text: async fn run_fields_follow_the_same_role_boundary_on_rest_and_mcp() {
+    - path: crates/seikika-api/tests/anonymous.rs
+      line: 124
+      text: async fn every_route_refuses_a_caller_without_credentials() {
+    - path: crates/seikika-api/tests/snapshot_checks.rs
+      line: 225
+      text: async fn every_read_is_what_openfga_would_allow_after_each_change() {
+    - path: crates/seikika-api/tests/authz.rs
+      line: 1707
       text: >-
         async fn
-        protected_read_straddling_publication_is_answered_from_the_new_snapshot()
+        single_scorecard_reads_agree_with_the_entity_and_respect_rule_access() {
+    - path: crates/seikika-api/tests/actions_republish.rs
+      line: 205
+      text: >-
+        async fn
+        requests_overtaken_by_a_publication_are_prepared_again_and_take_effect_once()
         {
-    - path: crates/seikika-api/tests/documents.rs
-      line: 347
-      text: async fn large_answers_that_wait_for_their_client_are_limited() {
-    - path: crates/seikika-api/src/documents/room.rs
-      line: 140
-      text: async fn long_pages_are_read_one_after_another() {
-    - path: crates/seikika-api/tests/documents.rs
-      line: 374
-      text: assert_eq!(refused.status(), 429);
-    - path: crates/seikika-api/tests/documents.rs
-      line: 381
-      text: assert_eq!(get(&url, "grace", &path).await.0, 200);
-    - path: crates/seikika-api/tests/signin.rs
-      line: 446
-      text: vec![("x-seikika-csrf", own), ("origin", "https://evil.example")],
-    - path: crates/seikika-api/tests/signin.rs
-      line: 470
-      text: assert_eq!(r.json()["code"], "csrf", "{name}");
-    - path: crates/seikika-api/src/control.rs
-      line: 1164
-      text: enqueue(&s, refresh("lost")).await.unwrap_err();
-    - path: crates/seikika-api/src/control.rs
-      line: 1178
-      text: assert_eq!(ids, [&json!(kept)]);
-    - path: crates/seikika-api/tests/authz.rs
-      line: 1758
-      text: assert_eq!(row["failing"][rule]["evidence"], evidence);
-    - path: crates/seikika-api/tests/authz.rs
-      line: 1765
-      text: assert!(!response.to_string().contains(&evidence));
-    - path: crates/seikika-api/tests/authz.rs
-      line: 1820
-      text: 'assert_eq!(archive["by_level"], json!({"hidden": 5}));'
 summary: >-
-  Rechecked for the 0.20 candidate at e43c04631. The new document reader
-  stays inside the host. Offline assessment planning and durable leases
-  still tie other clients to host details.
+  The server has one job and tests its reads well. The command line leans
+  on its internals, most durable state is tied to Postgres, and several
+  rules about who may see, cancel or start a run have no test.

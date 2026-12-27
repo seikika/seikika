@@ -124,10 +124,12 @@ enum Command {
     ///
     /// State: without a database, action runs are kept in `SEIKIKA_STATE_DIR` (default
     /// `~/.local/state/seikika`) under `served/<portal>/runs` and survive a restart. A portal with
-    /// `federation.children` keeps their clones under `federation/` there, and, unless
-    /// `federation.signingKey` names a variable, its approval signing key in
-    /// `served/<portal>/signing-key`; the key children pin is printed at start and by `seikika run
-    /// --url <server>`.
+    /// `federation.children` keeps their clones under `federation/` there.
+    ///
+    /// Approvals: a portal that approves its children's actions signs them with the key in the
+    /// variable that `federation.signingKey` names. In `dev` mode it can keep a key in
+    /// `served/<portal>/signing-key` instead. The key children pin is printed at start and by
+    /// `seikika run --url <server>`.
     ///
     /// Stop it with Ctrl-C or SIGTERM. `--detach` runs it in the background instead: it returns once
     /// the server answers and has read its entities, for at most 15 seconds more, printing its URL,

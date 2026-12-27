@@ -3,114 +3,10 @@ entity: package:packages/package-contract
 rubric: maintainer-package-contract-review
 subjectHash: 26b0b1c45969
 rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
-assessor: {kind: agent, name: Codex 0.20 rehearsal, model: GPT-6}
-at: 2026-12-27T05:33:06Z
-verdicts:
-  - criterion: names-intent
-    revision: 1
-    verdict: pass
-    reason: >-
-      The caller selects the packages and the documentation to review. Only
-      the fragment maps these to the inspector command.
-    quotes:
-    - path: packages/package-contract/seikika-package.yaml
-      line: 38
-      text: Globs for the package directories to score. A directory counts when it
-    - path: packages/package-contract/seikika-package.yaml
-      line: 44
-      text: 'The directory that holds public guides, if any: `<guides>/<package>.md`'
-  - criterion: survives-a-rewrite
-    revision: 2
-    verdict: pass
-    reason: >-
-      The example names a checkout glob and a guide location. It needs neither
-      a Python entry point nor a copy of a fragment. Replacing the inspector
-      can preserve both values.
-    quotes:
-    - path: packages/package-contract/README.md
-      line: 30
-      text: 'packages: [packages/*]'
-    - path: packages/package-contract/README.md
-      line: 31
-      text: 'guides: docs/packages'
-  - criterion: safe-defaults
-    revision: 1
-    verdict: pass
-    reason: >-
-      Omitting the optional guide directory limits inspection to package
-      READMEs. An unreadable package yields no record, so callers still need
-      to check inventory coverage.
-    quotes:
-    - path: packages/package-contract/README.md
-      line: 34
-      text: >-
-        Every parameter is optional: with no `with:` block it scores
-        `packages/*` and reads READMEs only.
-    - path: packages/package-contract/README.md
-      line: 40
-      text: >-
-        the Seikika source at the pinned revision. A package it can't read is
-        named on stderr and gets no
-    - path: packages/package-contract/README.md
-      line: 41
-      text: 'record, so it never reads as a pass:'
-  - criterion: compatibility-stated
-    revision: 2
-    verdict: pass
-    reason: >-
-      The documented policy covers parameters, fields, rules and records. It
-      names the minimum behavior for fragment paths, the tested tool versions
-      and the major-version boundary for removals. The release edit only
-      advances the manifest version.
-    quotes:
-    - path: packages/package-contract/README.md
-      line: 64
-      text: >-
-        The public surface is the parameters above, the scorecard and rule
-        names, the `PackageContract`
-    - path: packages/package-contract/README.md
-      line: 65
-      text: >-
-        fields and the record shape. A renamed parameter keeps working, marked
-        `deprecated:` with its
-    - path: packages/package-contract/README.md
-      line: 66
-      text: >-
-        replacement, until the next major version. It needs a Seikika that
-        substitutes the package
-    - path: packages/package-contract/README.md
-      line: 68
-      text: >-
-        We tested Seikika 0.14.0 with Python 3.12.14 and PyYAML 6.0.4. Changes
-        that
-    - path: packages/package-contract/README.md
-      line: 69
-      text: remove a public field or rule require a major version.
-  - criterion: limits-stated
-    revision: 1
-    verdict: pass
-    reason: >-
-      A parameter named only in a comment can evade the unused-parameter
-      check. The README states this gap and distinguishes prose from the
-      fenced examples the inspector reads.
-    quotes:
-    - path: packages/package-contract/README.md
-      line: 49
-      text: >-
-        - An example is a fenced `yaml` block with an `include:` key in the
-        README or a guide page. Setup
-    - path: packages/package-contract/README.md
-      line: 51
-      text: >-
-        - The inspector looks for parameter references in fragment text. A
-        reference in a comment
-    - path: packages/package-contract/README.md
-      line: 52
-      text: can hide an unused parameter. Whether its name says what the consumer
-summary: >-
-  The 0.20.0 include still accepts package globs and optional guides. The
-  19 inspector tests and the package fixtures passed. A textual match does
-  not prove that an option affects execution.
+assessor:
+  kind: agent
+  name: Claude Code 0.20.0 release assessor
+  model: claude-opus-5-6
 contributors:
   - claude-code
   - Codex v0.7.0 release assessor
@@ -129,3 +25,105 @@ contributors:
   - Codex 0.18 release assessor
   - Codex 0.18.1 release assessor
   - Codex 0.19 release assessor
+at: 2026-12-27T07:43:45Z
+verdicts:
+  - criterion: names-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      A consumer chooses the package directories to score and where the guides
+      are. Only the fragment turns these into the adapter's flags.
+    quotes:
+    - path: packages/package-contract/seikika-package.yaml
+      line: 38
+      text: Globs for the package directories to score. A directory counts when it
+    - path: packages/package-contract/seikika-package.yaml
+      line: 44
+      text: >-
+        The directory that holds public guides, if any: `<guides>/<package>.md`
+  - criterion: survives-a-rewrite
+    revision: 2
+    verdict: pass
+    reason: >-
+      The globs select directories, and each result is named by its path from
+      the root. Findings point to a file and line and a parameter. None of
+      these depends on the language of the inspector.
+    quotes:
+    - path: packages/package-contract/README.md
+      line: 30
+      text: 'packages: [packages/*]'
+    - path: packages/package-contract/fragments/package-contract.yaml
+      line: 38
+      text: The package directory, relative to the root.
+  - criterion: safe-defaults
+    revision: 1
+    verdict: pass
+    reason: >-
+      Without parameters the package scores every directory under packages/
+      from its README. It has no threshold that a consumer could loosen.
+    quotes:
+    - path: packages/package-contract/README.md
+      line: 34
+      text: >-
+        Every parameter is optional: with no `with:` block it scores
+        `packages/*` and reads READMEs only.
+  - criterion: compatibility-stated
+    revision: 2
+    verdict: pass
+    reason: >-
+      The README lists the public surface, keeps a renamed parameter until the
+      next major version and calls the removal of a field or rule a major
+      change. It names the Seikika feature it needs and the versions tested.
+      The public guide and the example now pin 0.19.0. Only the version
+      changed in the package itself. All 11 package assertions, the number the
+      example promises, passed with a CLI built from cbf8170d, and the 19
+      Python tests passed on Python 3.13.18.
+    quotes:
+    - path: npm/site/src/content/docs/packages/package-contract/example.md
+      line: 32
+      text: The first command ends with `11 passed, 0 failed`.
+    - path: npm/site/src/content/docs/packages/package-contract.md
+      line: 39
+      text: 'package: github:seikika/seikika/packages/package-contract@v0.19.0'
+    - path: packages/package-contract/README.md
+      line: 68
+      text: We tested Seikika 0.14.0 with Python 3.12.14 and PyYAML 6.0.4.
+    - path: packages/package-contract/README.md
+      line: 68
+      text: Changes that remove a public field or rule require a major version.
+    - path: docs/design/package-contract-charter.md
+      line: 45
+      text: '| P6 | **Change by adding.** A new parameter is optional.'
+  - criterion: limits-stated
+    revision: 1
+    verdict: pass
+    reason: >-
+      I ran the inspector on its fixture with the guide directory and with one
+      that does not exist. Without the guides, the leaky package lost the
+      finding from its guide and nothing said so. The public guide warns about
+      exactly this and about malformed YAML blocks. The README lists the other
+      limits, such as a parameter named only in a comment. The README does not
+      repeat the warning about a missing guide directory.
+    suggestion: >-
+      Repeat the warning about a missing guide directory in the README, or
+      name the missing directory on stderr.
+    quotes:
+    - path: npm/site/src/content/docs/packages/package-contract.md
+      line: 82
+      text: >-
+        The inspector skips malformed YAML blocks. If the configured guide
+        directory
+    - path: npm/site/src/content/docs/packages/package-contract.md
+      line: 84
+      text: >-
+        One valid README example can therefore pass the check even when the
+        guide was never read.
+    - path: packages/package-contract/README.md
+      line: 51
+      text: A reference in a comment can hide an unused parameter.
+summary: >-
+  The contract is unchanged since 0.19.0 apart from its version. A guide
+  directory that does not exist still hides findings, which the public
+  guide says. The hash is that of the 0.20.0 candidate, which differs from
+  the reviewed source only in the version number. The package tests pass
+  there too.

@@ -1,13 +1,11 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-connector-isolation
 rubric: testing-contract-quality
-subjectHash: ea4b02ea6b4c
+subjectHash: 0f34074066d3
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor:
-  kind: agent
-  name: Codex 0.20 testing contract reviewer
-  model: GPT-6
+assessor: {kind: agent, name: Codex 0.20 evidence reconciliation, model: GPT-6}
 contributors:
+  - Claude Code 0.20.0 release assessor
   - Codex release 0.5 assessor
   - Codex release contract reviewer
   - claude-code
@@ -23,7 +21,7 @@ contributors:
   - Claude Code effort branch maintainer (citations only)
   - Claude Code production operations author (citations only)
   - Claude Code production readiness reviewer
-at: 2026-12-27T11:41:45Z
+at: 2026-12-27T13:49:09Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -32,13 +30,18 @@ verdicts:
       The sibling probe checks both environment and memory. A started child
       also exposes its inherited variable set to the test. A populated secrets
       directory must prevent startup. With Landlock unavailable the smoke test
-      distinguishes required refusal from visible best-effort fallback.
+      distinguishes required refusal from visible best-effort fallback. The
+      Linux configuration test checks the intended reader and a separate
+      process. When anonymous memory cannot be reopened, even on Linux, the
+      fallback uses a private file with cleanup. The shared approval test
+      checks key selection at startup. It does not cover dispatch or image
+      permissions.
     quotes:
     - path: crates/seikika-api/src/confine.rs
-      line: 258
+      line: 262
       text: '!confined_environ,'
     - path: crates/seikika-api/src/confine.rs
-      line: 262
+      line: 266
       text: '!confined_mem,'
     - path: crates/seikika-api/src/connectors.rs
       line: 1425
@@ -59,66 +62,85 @@ verdicts:
     - path: scripts/security-smoke.py
       line: 87
       text: '"unconfined": connectors * (mode == "best-effort"),'
+    - path: crates/seikika-authz/src/openfga.rs
+      line: 988
+      text: async fn the_datastore_uri_and_key_are_in_no_file() {
+    - path: crates/seikika-authz/src/openfga.rs
+      line: 1009
+      text: fn without_such_memory_they_are_in_a_private_file_until_dropped() {
+    - path: crates/seikika-cli/tests/serve.rs
+      line: 327
+      text: assert!(log.contains("set federation.signingKey"), "{log}");
+
   - criterion: meaningful-oracles
     revision: 2
     verdict: pass
     reason: >-
-      The unconfined control must first open the same environment. The child
-      test inspects actual output, and the mount case checks for both a closed
-      listener and absence of the fixture key from stderr. These observations
-      detect a false refusal message. They cannot exclude every transient file
-      access.
+      The sibling test first opens the sibling environment without
+      confinement, so a host that blocks every read cannot make it pass. The
+      environment test reads the output of the started program, not the list
+      the server intends to pass. For a mounted secret the server must not
+      start, must leave the port closed and must not print the key. The
+      approval test looks for the public key in what the server prints and for
+      a file on disk. The one for OpenFGA reads the settings as OpenFGA does,
+      and then as another program. When the #979 reviewer let connectors
+      signal others, or wrote the settings to a file, a test failed.
     quotes:
     - path: crates/seikika-api/src/confine.rs
-      line: 248
-      text: let unconfined = opens(&environ, false).await;
-    - path: crates/seikika-api/src/confine.rs
-      line: 255
+      line: 259
       text: '"the control could not open a same-user environment"'
+    - path: crates/seikika-api/src/confine.rs
+      line: 267
+      text: |-
+        "a confined connector opened a sibling's memory"
+    - path: crates/seikika-api/src/confine.rs
+      line: 307
+      text: assert!(!confined, "a confined connector signalled a sibling");
     - path: crates/seikika-api/src/connectors.rs
       line: 1439
       text: let out = started.unwrap().unwrap().wait_with_output().await.unwrap();
-    - path: crates/seikika-api/src/connectors.rs
-      line: 1446
-      text: >-
-        names.contains(&"PATH") &&
-        out.contains(r#"SEIKIKA_CONNECTOR_CONFIG={"own":"value"}"#)
-    - path: crates/seikika-api/src/connectors.rs
-      line: 1454
-      text: CONNECTOR_ENV.contains(&name) || own.contains(&name),
     - path: crates/seikika-cli/tests/serve.rs
       line: 129
       text: assert!(!stderr.contains("sibling-key"), "{stderr}");
     - path: crates/seikika-cli/tests/serve.rs
-      line: 130
-      text: assert!(!ready(&addr), "the server never listened");
+      line: 336
+      text: assert!(!log.contains(&seed) && !log.contains(&public), "{log}");
+    - path: crates/seikika-authz/src/openfga.rs
+      line: 1000
+      text: assert_eq!(other.unwrap().stdout, b"");
   - criterion: reliable-execution
     revision: 2
     verdict: pass
     reason: >-
-      The probe launches a shell through the production confinement function
-      against a same-user process. The required flag guards against missing
-      Landlock and root execution. A separate seccomp fixture simulates an
-      unsupported kernel for fallback reporting. That simulation alone cannot
-      demonstrate isolation on a supported kernel.
+      The sibling test needs Landlock and a user other than root, and in CI it
+      fails instead of skipping without them. The #979 reviewer reported
+      passing the sibling, server and security-smoke.py tests as an
+      unprivileged user with that requirement set. It starts a shell through
+      the production function, not a connector through a server. The test for
+      signals needs Linux 6.12 and skips on an older kernel, where that
+      protection does not exist. The #979 trial used Linux 6.18. The test of
+      OpenFGA's settings runs on Linux only. Elsewhere they are in a private
+      file, which has its own test.
     quotes:
     - path: crates/seikika-api/src/confine.rs
-      line: 212
-      text: spawn(&mut cmd, Confinement::Required).unwrap().0
-    - path: crates/seikika-api/src/confine.rs
-      line: 224
+      line: 228
       text: '"SEIKIKA_REQUIRE_LANDLOCK is set, but this kernel has no Landlock"'
     - path: crates/seikika-api/src/confine.rs
-      line: 235
+      line: 239
       text: '"SEIKIKA_REQUIRE_LANDLOCK is set, but this test cannot run as root"'
     - path: crates/seikika-api/src/confine.rs
-      line: 241
-      text: let mut sibling = std::process::Command::new("sleep")
-    - path: scripts/security-smoke.py
-      line: 38
-      text: >-
-        if syscall < 0 or seccomp.seccomp_rule_add(ruleset, return_errno |
-        errno.ENOSYS, syscall, 0):
-    - path: scripts/security-smoke.py
-      line: 93
-      text: stdout=log, stderr=log, preexec_fn=without_landlock,
+      line: 216
+      text: spawn(&mut cmd, Confinement::Required).unwrap().0
+    - path: crates/seikika-api/src/confine.rs
+      line: 284
+      text: 'eprintln!("skipped: this kernel cannot keep signals inside a domain");'
+    - path: crates/seikika-authz/src/openfga.rs
+      line: 1009
+      text: fn without_such_memory_they_are_in_a_private_file_until_dropped() {
+    - path: crates/seikika-cli/tests/serve.rs
+      line: 30
+      text: 'fn wait_until_ready(server: &mut Child, addr: &str, log: &Path) {'
+summary: >-
+  Process memory, inherited variables, refused secret mounts, the approval
+  key, the settings of OpenFGA and both confinement modes have direct
+  tests. The file mode of openfga in the image has none.

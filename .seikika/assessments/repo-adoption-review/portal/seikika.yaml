@@ -1,76 +1,87 @@
 apiVersion: seikika.com/assessment/v1
 entity: portal:seikika
 rubric: repo-adoption-review
-subjectHash: 04950eb0224b
+subjectHash: 309a1e57e521
 rubricHash: 401698c34fe97f2e68fbe9fbf967e55008c17bf6bf5113f9a433785172198b1a
-assessor:
-  kind: agent
-  name: Codex 0.20 independent maintainer reviewer
-  model: GPT-6
-at: 2026-12-27T11:41:45Z
+assessor: {kind: agent, name: Codex 0.20 evidence reconciliation, model: GPT-6}
+contributors:
+  - Claude Code 0.20.0 release assessor
+  - Codex repository adoption review
+at: 2026-12-27T13:49:09Z
 verdicts:
   - criterion: scope
     revision: 1
-    verdict: unsure
+    verdict: fail
     reason: >-
-      The current resolution returned 1,892 eligible programming files in 12
-      languages with no missing assignments. Git and the resolver agree on 622
-      Rust files, including the HTTP and Kubernetes connector units. The
-      earlier 537-file Rust receipt cannot establish execution here. I lack a
-      current path-by-path join to completed checks across the workspace,
-      including experiments outside the Ruff job and nested test portals. The
-      maintainer exclusions distinguish test data and archived measurement
-      inputs.
+      On 2026-12-27 the #979 reviewer resolved all 8,928 tracked files at
+      cbf8170d. Of 1,947 programming files, 1,892 have a check, in 12
+      languages and 137 pairs of unit and language. That reviewer ran a check
+      on each: rustfmt read 622 Rust files, Ruff 593 Python files, ShellCheck
+      119 shell files, the TypeScript parser 510 JavaScript and TypeScript
+      files, the language check 35 files, Lean its 12 models and just its one
+      justfile. Nothing failed to parse. Findings remain in 33 Python files,
+      all in experiments, and in 28 shell files; the maintained shell set
+      passes at its own severity. The other 55 files are excluded, each with a
+      written reason. One reason is wrong. It calls all of the infrastructure
+      example and package test inputs, but they include a shipped collector
+      and the scripts that a reader runs by hand. Ruff reaches the Python
+      files by another list. Nothing reaches
+      examples/infrastructure/integration/check-ui.cjs: ESLint skips
+      everything outside npm, and no task or workflow names it, although the
+      README tells readers to run it. All 38 package test portals pass,
+      although 12 of the 13 tool packages hold no assertions there.
+    suggestion: >-
+      Exclude only the polyglot stacks and policy examples, so that the
+      collector, the scripts and their tests count as maintained code, and
+      give check-ui.cjs a lint check.
+    since: 2026-12-27
     quotes:
     - path: .seikika/seikika.yaml
-      line: 157
-      text: "- paths: ['**/fixtures/**', '**/testdata/**', fuzz/seeds/**]"
-    - path: .seikika/seikika.yaml
-      line: 196
-      text: 'exclude: [experiments/**, packages/*/tests/**]'
-    - path: docs/research-log/2026-12-25-repository-adoption-scorecard-trials.md
-      line: 160
-      text: The follow-up inventory covers 1,605 paths, including 537 Rust files.
-    - path: crates/seikika-connector-http/Cargo.toml
-      line: 2
-      text: name = "seikika-connector-http"
-    suggestion: >-
-      Have group:maintainers join current tracked paths and units to actual
-      job inputs and results, replay uncovered files, and retain reasons and
-      owners for excluded inputs.
-    since: 2026-12-27
+      line: 161
+      text: "reason: polyglot inputs of the infrastructure package's tests"
+    - path: .seikika/maintained-python.json
+      line: 126
+      text: maintainer-python:packages/infrastructure/collect.py
+    - path: examples/infrastructure/README.md
+      line: 67
+      text: >-
+        run `node examples/infrastructure/integration/check-ui.cjs
+        /tmp/seikika-iac-results` from the checkout
   - criterion: reuse
     revision: 1
     verdict: pass
     reason: >-
-      The adoption extension reads resolved languages and core scorecard and
-      connector records. It links existing assessments to these facts. Python
-      lint and Cargo advisories use separate SARIF instances because Ruff and
-      OSV measure different risks. I found no second parser for those
-      measurements in the adoption package.
+      The #979 reviewer compared the 23 connectors by the fact each supplies.
+      Ruff and OSV deliver SARIF, the core supplies the model, languages and
+      assessments, and tokei counts lines. The new documents source runs the
+      same file reader as the docs source, over overlapping files. The
+      difference is stated: it leaves out git history, so the pages can be
+      read again quickly, and it supplies the text that search needs. The
+      adoption checklist reads the language records and starts no collector of
+      its own.
     quotes:
+    - path: .seikika/seikika.yaml
+      line: 580
+      text: >-
+        # The pages Documentation shows and search reads
+        (docs/design/documents.md), as files without
+    - path: .seikika/seikika.yaml
+      line: 1075
+      text: 'name: maintainer-advisories'
     - path: packages/repo-adoption/fragments/adoption.yaml
       line: 13
       text: '- from: seikika-languages/language'
-    - path: packages/repo-adoption/fragments/adoption.yaml
-      line: 28
-      text: '- from: seikika/scorecard'
-    - path: packages/repo-adoption/fragments/adoption.yaml
-      line: 38
-      text: '- from: seikika/connector'
-    - {path: .seikika/seikika.yaml, line: 1034, text: 'tool: ruff'}
-    - {path: .seikika/seikika.yaml, line: 1084, text: 'tool: osv-scanner'}
   - criterion: missing-facts
     revision: 1
     verdict: fail
     reason: >-
-      The brief had no declared connector input gaps, yet dropped 14 of 6,242
-      ReviewFile.ocrLanguage edges, including language:lean. The resolver puts
-      12 eligible files in language:lean-4 and assigns
-      maintainer-review-languages. The package derives its reported and
-      reviewed counts from incoming links. A dropped file cannot contribute
-      there even when its review ran. I cannot infer the review outcome for
-      each of the lost links.
+      The earlier 0.20 rehearsal brief had no declared connector input gaps,
+      yet dropped 14 of 6,242 ReviewFile.ocrLanguage edges, including
+      language:lean. The resolver puts 12 eligible files in language:lean-4
+      and assigns maintainer-review-languages. The package derives its
+      reported and reviewed counts from incoming links. A dropped file cannot
+      contribute there even when its review ran. I cannot infer the review
+      outcome for each of the lost links.
     quotes:
     - path: .seikika/seikika.yaml
       line: 206
@@ -97,53 +108,48 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      Maintainers own the shared policy. The root opts into strict language
-      assignments once. The nested trial sets a five-line limit across the
-      Rust service and TypeScript web app, with one package implementing both
-      the measurement command and comparison. The trial changes a fixture to
-      exercise that boundary without forking the check.
+      The #979 reviewer traced one threshold and one command. In the trial two
+      teams include the file-size package with different limits and share its
+      command, so neither copies it. That reviewer ran the trial again on
+      2026-12-27: a fixed file list reached silver, discovery gold, a new
+      language and a broken quote bronze. This portal includes the shared
+      packages with parameters, and the package-contract include now takes the
+      tool packages through a parameter instead of a second copy. CI and the
+      site share one script for the report.
     quotes:
-    - path: .seikika/seikika.yaml
-      line: 11
-      text: 'owner: group:maintainers'
-    - path: .seikika/seikika.yaml
-      line: 909
-      text: 'languageStandardsAdvisory: false'
-    - path: scripts/repo-adoption-trial.py
-      line: 134
-      text: 'with: {limit: 5, files: ["services/**/*.rs", "web/**/*.ts"]}'
     - path: packages/file-size/fragments/file-size.yaml
       line: 11
       text: 'command: [seikika-facts, files, --json]'
-    - path: packages/file-size/fragments/file-size.yaml
-      line: 70
-      text: 'check: entity.lines <= ${param:limit}'
+    - path: scripts/repo-adoption-trial.py
+      line: 160
+      text: inputs = runtime / "fixtures/file-size.ndjson"
+    - path: .seikika/seikika.yaml
+      line: 1016
+      text: 'packages: [packages/*, packages/tools/*]'
+    - path: scripts/self-report.sh
+      line: 2
+      text: >-
+        # Score this repository against its own portal (.seikika) with every
+        pinned tool installed
   - criterion: regression
     revision: 1
     verdict: pass
     reason: >-
-      I replayed the CI starter locally. Adding /docs/ @alice beside the
-      default team produced one owners-are-teams regression. Replacing the
-      individual with @acme/docs matched the unchanged baseline. Skipping
-      workspace reported both removals. Ordinary comparison exited zero on the
-      stale inventory and --ci exited one. The workflow checks the named
-      failure and its directory has a named owner.
+      The #979 reviewer repeated both controls on 2026-12-27. In a fresh copy
+      of the starter, adding "/docs/ @alice" to CODEOWNERS made the ratchet
+      exit 1 and name owners-are-teams with @alice. Replacing the person with
+      a team matched the baseline again, without an update. In this portal,
+      leaving out the Python producer made the report exit 1 and list 0 of 263
+      expected subjects evaluated. CI runs the starter control on the real
+      action, and the workflow files have a named owner.
     quotes:
     - path: .github/workflows/ci.yml
-      line: 1072
-      text: |-
-        run: echo '/docs/ @alice' >> "$RUNNER_TEMP/pilot/.github/CODEOWNERS"
-    - path: .github/workflows/ci.yml
-      line: 1087
+      line: 1071
       text: >-
-        jq -e '.regressions[] | select(.entity == "repository:acme/pilot" and
-        .message == "owners-are-teams now fails")' "$VERDICT"
+        - name: A pull request makes something worse (an individual in
+        CODEOWNERS)
     - {path: .github/CODEOWNERS, line: 2, text: .github/ @loganvolkers}
-    - path: examples/repo-portal-starter/seikika.yaml
-      line: 147
-      text: 'check: entity.owners.size() > 0 && entity.ownersOk'
 summary: >-
-  On 27 December 2026 the resolver accounted for assignments, but a
-  complete execution record for all 135 units on e43c04631 was
-  unavailable. I exercised a local adoption pilot separately.
-contributors: [Codex repository adoption review]
+  The review in #979 and a separate resolver check confirm an exclusion
+  covering a maintained script. Lost review edges also leave counts
+  incomplete. Reopen after changes to files, units, tools or policy.

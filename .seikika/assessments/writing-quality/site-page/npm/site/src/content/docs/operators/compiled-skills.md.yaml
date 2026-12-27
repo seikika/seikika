@@ -3,7 +3,10 @@ entity: site-page:npm/site/src/content/docs/operators/compiled-skills.md
 rubric: writing-quality
 subjectHash: f3636d731cae
 rubricHash: e5b3d3a82098a964d65f7e4241890aefc5f5d5c6d833c8a0154eeb96f40a5096
-assessor: {kind: agent, name: Codex 0.20 rehearsal, model: GPT-6}
+assessor:
+  kind: agent
+  name: Claude Code 0.20.0 release assessor
+  model: claude-opus-5-6
 contributors:
   - Codex release readiness assessor
   - Codex v0.6 release evidence reviewer
@@ -17,66 +20,79 @@ contributors:
   - Codex v0.13.0 writing assessor
   - Codex 0.17 release assessor
   - Codex 0.19 release assessor
-at: 2026-12-27T05:55:42Z
+at: 2026-12-27T07:42:39Z
 verdicts:
   - criterion: audience-fit
+    revision: 1
     verdict: pass
     reason: >-
-      The decision table tells authors when to pilot a skill. A separate
-      section explains what the operator must bind in the checkout.
-    revision: 1
+      The page separates the package author, who supplies guidance, from the
+      operator, who chooses the scope. The table gives each a reason to pilot
+      a skill or to keep an existing guide. The page is unchanged since the
+      last review.
     quotes:
     - path: npm/site/src/content/docs/operators/compiled-skills.md
-      line: 40
-      text: Pilot the skill on that task.
-    - path: npm/site/src/content/docs/operators/compiled-skills.md
-      line: 63
-      text: Operators bind the local standard
+      line: 16
+      text: The package author supplies guidance and examples.
   - criterion: task-completion
+    revision: 1
     verdict: pass
     reason: >-
-      The published consumer rehearsal caught the local size change and the
-      wrong sum separately. After a change to the publisher’s guide, it
-      detected drift and verified the regenerated guidance.
-    revision: 1
+      I followed the operator steps by hand in a fresh folder with only the
+      files that the page lists. Vendoring, validation, the compiler and the
+      check all worked, and the consumer computed five. An edit over the limit
+      made the check exit 1. After a change to the local limit the drift check
+      exited 1 until regeneration. verify.py also passed. It finds wrong
+      arithmetic that the size rule accepts. I did not run the Open Code
+      Review commands or the trial with fresh agents.
     quotes:
     - path: npm/site/src/content/docs/operators/compiled-skills.md
       line: 72
       text: assert total(2, 3) == 5
     - path: npm/site/src/content/docs/operators/compiled-skills.md
-      line: 93
-      text: Test discovery, behavior and drift
+      line: 65
+      text: >-
+        Use a fresh folder containing the example's `seikika.yaml`,
+        `recipe.json`, `check-receipt.py` and `src` directory.
   - criterion: example-accuracy
+    revision: 1
     verdict: pass
     reason: >-
-      The file-size package fixtures and consumer verification passed with the
-      local 0.20 CLI and Runner. The script separately exercised a collected
-      exempt file and an absent entity.
-    revision: 1
+      With a CLI built from cbf8170d the three publish formats, both compile
+      formats and their checks gave the exit codes on the page. A mistyped
+      entity and an unknown scorecard exited 2. The preflight example returned
+      scorecards, campaigns, the CI command and collectedConnectors. It needs
+      the tools of Seikika's own portal: without Vale it exited 2 and printed
+      the skip option to use. The only source change since the last review
+      gives mapping rules the connector name during preflight. The new
+      file-size tests do not change the guide.
     quotes:
     - path: npm/site/src/content/docs/operators/compiled-skills.md
-      line: 50
-      text: seikika skills publish receipt-size
+      line: 52
+      text: >-
+        seikika skills publish receipt-size --portal seikika.yaml --format json
     - path: npm/site/src/content/docs/operators/compiled-skills.md
-      line: 75
-      text: an empty rule map
+      line: 28
+      text: The JSON field `collectedConnectors` lists the connectors that ran.
+    - path: crates/seikika-cli/src/authoring/preflight/collection.rs
+      line: 249
+      text: ("connector", &connector),
   - criterion: accessibility
+    revision: 1
     verdict: pass
     reason: >-
-      The headings separate discovery, local binding and drift testing. The
-      first copyable example gives a preflight command. Chromium at 390 and
-      1280 CSS pixels showed no page overflow. Tab reached the first code copy
-      button and Enter copied the displayed example at both widths. This
-      checks that path only.
-    revision: 1
+      I built the Next edition and opened the page in Chromium at 375 and 1280
+      pixels. The page did not scroll sideways, and long code and the table
+      scroll inside their own box. With Tab I reached all 20 links in the
+      text, each with a visible outline. Enter on each of the 8 copy buttons
+      copied its block. I did not use a screen reader.
     quotes:
-    - path: npm/site/src/content/docs/operators/compiled-skills.md
-      line: 18
-      text: Find standards before you edit
     - path: npm/site/src/content/docs/operators/compiled-skills.md
       line: 23
-      text: seikika skills preflight
+      text: >-
+        seikika skills preflight
+        npm/site/src/content/docs/operators/assessments.md
 summary: >-
-  The file-size consumer caught the behavior, size and guidance changes
-  with the current CLI. This test does not measure how often an agent
-  selects the skill.
+  The author and operator steps work from an empty folder, and the example
+  finds a size problem, a wrong result and an outdated copy. The Open Code
+  Review commands and a screen reader were not checked.

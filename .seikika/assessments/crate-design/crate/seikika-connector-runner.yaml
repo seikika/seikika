@@ -5,8 +5,8 @@ subjectHash: d1dca6d01276
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor:
   kind: agent
-  name: Codex 0.20 connector and telemetry reviewer
-  model: GPT-6
+  name: Claude Code 0.20.0 release assessor
+  model: claude-opus-5-6
 contributors:
   - cursor-assessor-19
   - Codex release crate and stage assessor
@@ -17,144 +17,110 @@ contributors:
   - Codex execution evidence review
   - Codex 0.17 release assessor
   - Codex 0.18 release assessor
-at: 2026-12-27T07:11:35Z
+at: 2026-12-27T07:36:29Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
     verdict: pass
     reason: >-
-      Runner executes local tools and publishes their output. In
-      crates/seikika-connector-runner/src/legacy.rs a single Cargo invocation
-      can supply both crate and dependency jobs. A similar split serves Expo
-      and JS workspace jobs. Runner keeps the extra records only for the
-      current command.
+      The crate docs say it runs local commands and reports their results, and
+      that older checkout declarations become jobs at startup. The adapter now
+      reuses one Cargo or Expo scan for two record kinds within a command.
+      That is still running a tool and reporting its records. The adapter
+      rejects jobs mixed into legacy configuration, and measurement stays in
+      the external tool.
     quotes:
     - path: crates/seikika-connector-runner/src/main.rs
       line: 1
-      text: |-
-        //! The `runner` connector (in-image, stdio): runs local commands and reports their results.
-        //! NDJSON jobs may append one structured configuration argument with `jsonArg`.
-        //! Older checkout declarations are translated to jobs at startup.
-    - path: crates/seikika-connector-runner/src/main.rs
-      line: 872
       text: >-
-        let mut batch = legacy::Batch::default();
+        //! The `runner` connector (in-image, stdio): runs local commands and
+        reports their results.
+    - path: crates/seikika-connector-runner/src/main.rs
+      line: 3
+      text: >-
+        //! Older checkout declarations are translated to jobs at startup.
     - path: crates/seikika-connector-runner/src/legacy.rs
-      line: 224
-      text: |-
-        ("cargo", "crate", Some(both))
-        if out.as_ref().is_none_or(|s| s.wanted_kind("dependency")) =>
-        {
-        (both, "dependency")
-        }
-        ("legacy-expo", "expo-app", _) => (job.command.as_slice(), "js-workspace"),
+      line: 92
+      text: >-
+        return Err("use separate runner declarations for legacy sources and
+        command jobs".into());
     - path: crates/seikika-connector-runner/src/legacy.rs
-      line: 232
-      text: |-
-        let mut records = runner.read_records(job, command, out).await?;
-        let deferred = records.extract_if(.., |r| r.kind == later).collect();
-        self.pending.insert(tool.to_owned(), deferred);
+      line: 201
+      text: >-
+        /// Keep later projections in this command only. Key them by the fixed
+        tool,
   - criterion: small-contract
     revision: 1
     verdict: pass
     reason: >-
-      The maintainer portal in .seikika/seikika.yaml declares a per-crate test
-      job with an argument list and a parser. The connector advertises the job
-      kinds and supports refresh by external ID through stdio. Callers supply
-      that configuration without manipulating Runner or its batch state.
+      No workspace crate depends on this one. The binary implements Source
+      over stdio, and Job, Batch and the parsers are private.
     quotes:
-    - path: .seikika/seikika.yaml
-      line: 837
-      text: |-
-        jobs:
-        - name: test
-        per: crate
-    - path: .seikika/seikika.yaml
-      line: 847
-      text: |-
-        - -p
-        - "{crate}"
-        parse: cargo-test
     - path: crates/seikika-connector-runner/src/main.rs
-      line: 968
-      text: |-
-        .map(|k| (k.to_string(), json!(["external_ids"])))
-        .collect();
-        json!({"refresh": refresh, "resync": kinds, "max_concurrency": 1})
+      line: 952
+      text: impl Source for Runner {
     - path: crates/seikika-connector-runner/src/main.rs
       line: 1114
-      text: >-
-        Ok(src) => run_stdio(src).await,
+      text: Ok(src) => run_stdio(src).await,
   - criterion: replaceable-defaults
     revision: 1
     verdict: pass
     reason: >-
-      Tool selection and process handling stay behind the job format. In
-      crates/seikika-connector-runner/src/main.rs the runner starts the chosen
-      program with Tokio and passes NDJSON records to the SDK with their
-      observation times. Changing the process launcher would leave those
-      messages and the tool’s command line intact.
+      It wraps no default the charter names. A new job supplies its own
+      command and returns NDJSON or SARIF through the same runner. The legacy
+      adapter names seikika-facts for old declarations only, so replacing the
+      tool of a new job does not touch it.
     quotes:
     - path: crates/seikika-connector-runner/src/main.rs
-      line: 542
-      text: >-
-        let mut child = tokio::process::Command::new(program);
+      line: 41
+      text: 'command: Vec<String>,'
     - path: crates/seikika-connector-runner/src/main.rs
-      line: 549
-      text: >-
-        .args(&argv[1..])
-    - path: crates/seikika-connector-runner/src/main.rs
-      line: 838
-      text: |-
-        let records = self.read_records(job, &job.command, Some(out)).await?;
-        for record in records {
-        out.record_at(&record.kind, &record.id, record.data, record.observed_at);
-    - path: crates/seikika-connector-runner/src/main.rs
-      line: 389
-      text: >-
-        Some(time) => self.out.record_observed(kind, id, data, time),
+      line: 851
+      text: _ => self.run_ndjson(job, out).await,
+    - path: crates/seikika-connector-runner/src/legacy.rs
+      line: 198
+      text: 'combined_cargo: Option<Vec<String>>,'
   - criterion: tests-match-risk
     revision: 1
     verdict: pass
     reason: >-
-      The most serious errors would publish records from a failed process or
-      close a failed scan as complete. The binary test in
-      crates/seikika-connector-runner/tests/any_repo.rs compares the same
-      output at exit codes 0 and 3. The checkout test counts child invocations
-      and checks exactly which snapshots close with a missing manifest and
-      with an empty dependency set.
+      Riskiest first: publishing a snapshot from a failed or partial run.
+      tests/any_repo.rs drops valid records when the tool exits with an error,
+      and checks that each kind closes. The new shared scan has a frozen
+      protocol trace in scripts/test_checkout.py, which passed here: a
+      combined scan that fails closes neither kind, and each tool starts once.
+      Parsing: malformed NDJSON fails the job. Input selection: an explicit
+      Ruff job rejects response files, with cases in
+      experiments/evidence-contract/economics.mjs that I did not run. Workflow
+      permissions: tests/evidence.rs pins each write scope. The shared scan
+      has no Rust test, so cargo test alone would not catch a fault in it.
     quotes:
     - path: crates/seikika-connector-runner/tests/any_repo.rs
-      line: 89
+      line: 78
       text: >-
-        for (exit, status, count) in [("0", "succeeded", 1), ("3", "failed", 0)]
-        {
+        fn scoped_refresh_discards_valid_ndjson_when_the_tool_fails() {
     - path: crates/seikika-connector-runner/tests/any_repo.rs
-      line: 94
-      text: |-
-        assert_eq!(done["status"], status, "{msgs:?}");
-        assert_eq!(done["counts"], json!({"records":count,"not_found":0}));
-    - path: crates/seikika-connector-runner/tests/any_repo.rs
-      line: 101
+      line: 51
+      text: async fn resync_closes_each_configured_kind() {
+    - path: scripts/test_checkout.py
+      line: 198
       text: >-
-        assert_eq!(records.len(), count, "{msgs:?}");
+        # A combined scan must still report the crate failure and close neither
+        kind.
     - path: scripts/test_checkout.py
       line: 200
       text: >-
         assert calls.read_text().splitlines() == ["cargo", "legacy-expo",
         "cargo"]
-    - path: scripts/test_checkout.py
-      line: 205
-      text: |-
-        assert [r["kind"] for r in rows if r["type"] == "snapshot_complete"] == [
-        "dependency",
-        "js-workspace",
-        ]
-    - path: scripts/test_checkout.py
-      line: 214
-      text: |-
-        assert calls.read_text().splitlines() == ["cargo"]
-        assert [r["kind"] for r in rows if r["type"] == "snapshot_complete"] == [
-        "crate",
-        "dependency",
-        ]
+    - path: crates/seikika-connector-runner/src/main.rs
+      line: 1137
+      text: >-
+        fn ndjson_passes_records_and_other_messages_and_fails_unusable_lines()
+        {
+    - path: crates/seikika-connector-runner/tests/evidence.rs
+      line: 254
+      text: >-
+        fn each_effective_workflow_write_has_a_reviewed_job_and_scope() {
+    - path: experiments/evidence-contract/economics.mjs
+      line: 152
+      text: writeFileSync(join(cwd, '@app.py'), 'import os\n')

@@ -3465,6 +3465,7 @@ dependencies = [
  "jsonwebtoken",
  "oauth2",
  "reqwest",
+ "rustix",
  "seikika-model",
  "serde",
  "serde_json",

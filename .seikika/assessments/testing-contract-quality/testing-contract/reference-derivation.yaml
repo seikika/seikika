@@ -5,8 +5,8 @@ subjectHash: b8297f724efc
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
 assessor:
   kind: agent
-  name: Codex 0.20 testing contract reviewer
-  model: GPT-6
+  name: Claude Code 0.20.0 release assessor
+  model: claude-opus-5-6
 contributors:
   - Codex release 0.5 assessor
   - Codex release contract reviewer
@@ -19,98 +19,70 @@ contributors:
   - Codex v0.11.0 release assessor
   - Codex execution evidence review
   - Codex 0.16 graph release assessor
-at: 2026-12-27T07:11:22Z
+at: 2026-12-27T07:33:38Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
     verdict: pass
     reason: >-
-      Reversing input order and rotating interleaved records must preserve
-      outputs and leave the plan empty. The changed cases require a lost tier
-      to change an ownership rule, a new option, changed access tuples and a
-      plan for changed provenance even where values agree.
+      reference.rs recomputes the reference portal in forward, reversed and
+      interleaved record order, with every rotation. Its plan cases gain and
+      lose an authorization tuple, change only the source of a field, and
+      rename an action and its promoted tool. Since the last review a mapping
+      rule may read the name of its connector, and a report can refresh cards
+      that observe execution gaps. The reference portal uses neither. The
+      second has its own cases in
+      crates/seikika-derive/tests/trait_scorecards.rs.
     quotes:
     - path: crates/seikika-derive/tests/reference.rs
-      line: 81
-      text: assert_eq!(a.reference_files(), b.reference_files());
-    - path: crates/seikika-derive/tests/reference.rs
-      line: 83
-      text: assert!(no_changes.is_empty(), "{no_changes:#?}");
-    - path: crates/seikika-derive/tests/reference.rs
-      line: 135
-      text: plan::diff(&m, &expected, &m, &actual).is_empty(),
-    - path: crates/seikika-derive/tests/reference.rs
-      line: 173
-      text: ownership.rules.get("has-tier"),
-    - path: crates/seikika-derive/tests/reference.rs
-      line: 181
-      text: >-
-        |o| o.entity == "repository:ledger" &&
-        o.after.contains(&"sketchy-bot".to_string())
-    - path: crates/seikika-derive/tests/reference.rs
-      line: 226
-      text: assert_eq!(sorted(&back.tuples_added), sorted(&p.tuples_removed));
+      line: 87
+      text: fn reference_outputs_survive_interleaved_record_arrival() {
     - path: crates/seikika-derive/tests/reference.rs
       line: 237
       text: fn plan_reports_provenance_changes_with_equal_values() {
+    - path: crates/seikika-derive/tests/reference.rs
+      line: 276
+      text: assert_eq!(changes.actions_removed, ["before-action"]);
   - criterion: meaningful-oracles
     revision: 2
     verdict: pass
     reason: >-
-      The Rust test lists all five filenames and compares each file with
-      committed bytes. The Python implementation independently checks the same
-      expectations. Dropping one output could otherwise pass a loop over only
-      the files Rust emitted. The tier example also fixes the expected
-      pass-to-fail transition.
+      The output must equal the committed files byte for byte. A separate
+      Python model in examples/reference-portal/tools/reference.py produces
+      those files, so a mistake would have to be made twice. The order cases
+      compare Rust with Rust, and the file comparison catches a mistake they
+      share. Restoring a removed membership must gain exactly the tuples that
+      were lost and remove none.
     quotes:
-    - path: crates/seikika-derive/tests/reference.rs
-      line: 35
-      text: '"authz/tuples.expected.json",'
-    - path: crates/seikika-derive/tests/reference.rs
-      line: 36
-      text: '"expected/entities.json",'
-    - path: crates/seikika-derive/tests/reference.rs
-      line: 37
-      text: '"expected/options.json",'
-    - path: crates/seikika-derive/tests/reference.rs
-      line: 38
-      text: '"expected/orphans.json",'
-    - path: crates/seikika-derive/tests/reference.rs
-      line: 39
-      text: '"expected/scorecards.json",'
     - path: crates/seikika-derive/tests/reference.rs
       line: 45
       text: text == expected,
     - path: crates/seikika-derive/tests/reference.rs
-      line: 174
-      text: Some(&(Some("pass".into()), Some("fail".into())))
-    - path: examples/reference-portal/tools/reference.py
-      line: 357
-      text: >-
-        elif "--check" in argv and (not os.path.exists(path) or
-        open(path).read() != text):
+      line: 43
+      text: let expected = std::fs::read_to_string(portal().join(rel)).unwrap();
+    - path: crates/seikika-derive/tests/reference.rs
+      line: 226
+      text: assert_eq!(sorted(&back.tuples_added), sorted(&p.tuples_removed));
+    - path: crates/seikika-derive/tests/reference.rs
+      line: 135
+      text: plan::diff(&m, &expected, &m, &actual).is_empty(),
   - criterion: reliable-execution
     revision: 2
     verdict: pass
     reason: >-
-      Every rotation feeds individual records to a new memory store, restores
-      the native inputs and calls full recomputation before diffing. This
-      varies arrival while holding the logical snapshot fixed. It exercises
-      deterministic derivation for the reference records and leaves concurrent
-      database publication to separate tests.
+      Derivation is a function of the manifest and the stored records, so an
+      in-memory store keeps the condition that matters here, which is arrival
+      order. The cases go through the real loader and store. All seven passed
+      on this version. They use FullRecompute. The opt-in incremental engine
+      needs its own comparison with that baseline, and records that overwrite
+      each other are left out of the permutations.
     quotes:
-    - path: crates/seikika-derive/tests/reference.rs
-      line: 121
-      text: for offset in 0..records.len() {
-    - path: crates/seikika-derive/tests/reference.rs
-      line: 122
-      text: let mut store = seikika_store::MemStore::new();
     - path: crates/seikika-derive/tests/reference.rs
       line: 125
       text: store.ingest(connector, std::slice::from_ref(record));
     - path: crates/seikika-derive/tests/reference.rs
-      line: 127
-      text: store.put_native(native.clone());
-    - path: crates/seikika-derive/tests/reference.rs
       line: 128
       text: let actual = FullRecompute.recompute(&m, &store.snapshot());
+    - path: crates/seikika-derive/tests/reference.rs
+      line: 103
+      text: '"fixture must not overwrite the same record"'

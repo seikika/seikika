@@ -3,39 +3,39 @@ entity: crate:seikika-expr
 rubric: crate-design
 subjectHash: 347196cf08c3
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor:
-  kind: agent
-  name: Codex independent Rust reviewer, 0.20
-  model: GPT-6
+assessor: {kind: agent, name: Codex 0.20 evidence reconciliation, model: GPT-6}
 contributors:
+  - Claude Code 0.20.0 release assessor
   - cursor-cloud-agent
   - Codex release crate and stage assessor
   - Codex v0.7.0 release assessor
   - Codex v0.9.0 release assessor
   - Codex v0.11.0 crate-design assessor
   - Codex 0.16 graph release assessor
-at: 2026-12-27T07:13:50Z
+at: 2026-12-27T13:49:09Z
 verdicts:
   - criterion: one-responsibility
+    revision: 1
     verdict: pass
     reason: >-
-      The question module compiles and evaluates restricted expressions with a
-      bounded result. This is still expression handling under section 4, with
-      HTTP concerns left to the host.
+      The crate docs describe one owner of the expression language and list
+      static checks, evaluation, caller-sent questions, lazy lists and
+      analysis. Questions are new since the last review: they evaluate a
+      filter that a caller sends within limits on time and memory. That is
+      still evaluating expressions, as docs/v1-spec.md §4 assigns. The
+      exported worked clock is a small stretch, because the API also uses it
+      to time its own turns.
     quotes:
     - path: crates/seikika-expr/src/lib.rs
       line: 1
       text: >-
         //! CEL for Seikika (docs/v1-spec.md §4 "CEL compile and evaluate",
         §6.2): one crate owns the
-    - path: crates/seikika-expr/src/question.rs
-      line: 86
-      text: 'pub fn compile(source: &str) -> Result<Self, String> {'
-    - path: crates/seikika-expr/src/question.rs
-      line: 109
+    - path: crates/seikika-expr/src/lib.rs
+      line: 10
       text: >-
-        pub fn eval(&self, vars: &[(&str, &ExprValue)]) -> Result<ExprValue,
-        Unanswered> {
+        //! - **Questions** ([`question`]): expressions that callers send, which
+        may take only so much time and
   - criterion: small-contract
     verdict: fail
     reason: >-
@@ -72,41 +72,63 @@ verdicts:
       the shared JSON data model before changing this verdict.
     since: 2026-12-27
   - criterion: replaceable-defaults
+    revision: 1
     verdict: pass
     reason: >-
-      The wrapper stores the CEL value in a crate-private field and exposes
-      the AST to this crate only. The workspace search for direct CEL imports
-      and dependencies found them confined to seikika-expr.
+      Only this crate's Cargo.toml lists cel. The CEL value and context sit in
+      crate-private fields, and Question keeps its parsed expression private,
+      so no public signature names the library. The crate docs promise that
+      swapping cel-rust changes this crate only, and the importers reviewed
+      bear that out.
     quotes:
-    - path: crates/seikika-expr/src/eval.rs
-      line: 6
-      text: use cel::{Context, ExecutionError, Program, ResolveResult, Value};
     - path: crates/seikika-expr/src/eval.rs
       line: 13
       text: pub struct ExprValue(pub(crate) Value);
     - path: crates/seikika-expr/src/eval.rs
-      line: 262
-      text: pub(crate) fn ast(&self) -> &cel::common::ast::IdedExpr {
+      line: 114
+      text: pub struct Scope<'s>(pub(crate) &'s Context<'s, 's>);
+    - path: crates/seikika-expr/src/lib.rs
+      line: 18
+      text: >-
+        //! The implementation is cel-rust (a default behind this contract,
+        charter goal 3): swapping it
   - criterion: tests-match-risk
-    verdict: pass
+    revision: 1
+    verdict: fail
     reason: >-
-      Runaway evaluation, deep input and refusal of ordinary filters under
-      load could each change a query result. Tests cover loop termination,
-      nested input, ordinary answers and the distinction between a busy host
-      and an over-budget expression.
+      Riskiest first: a filter that a caller sends to a shared server. The
+      limits on turns, nesting, growth and patterns are tested. The limit on
+      processor time is not. In a scratch copy the #979 reviewer removed the
+      set_interrupt call, and all 28 tests of the crate still passed. A filter
+      of 8,100 turns with a slow pattern over a 200,000-character title then
+      ran for 66 seconds. With the call restored it stopped after about 100
+      ms, so the guard works but nothing would catch its loss. The API's
+      filter-too-expensive case is stopped by the turn limit instead. Other
+      risky paths have tests: partial records do not become exemptions, a
+      discreet error quotes no value, and each panel part reads only its own
+      variables.
+    suggestion: >-
+      Add a test in src/question.rs with a filter under the turn limit but
+      over the time limit, such as a slow pattern over a long title in a
+      nested loop, and expect Unanswered::TooMuchWork.
+    since: 2026-12-27
     quotes:
     - path: crates/seikika-expr/src/question.rs
-      line: 299
-      text: fn ordinary_filters_are_answered() {
+      line: 28
+      text: 'const LONGEST_RUN: Duration = Duration::from_millis(100);'
     - path: crates/seikika-expr/src/question.rs
-      line: 317
-      text: fn a_busy_machine_does_not_make_a_filter_too_much_work() {
+      line: 114
+      text: ctx.set_interrupt(&too_long);
     - path: crates/seikika-expr/src/question.rs
       line: 345
       text: fn a_question_that_loops_too_often_ends() {
-    - path: crates/seikika-expr/src/question.rs
-      line: 363
-      text: fn deep_nesting_does_not_end_the_process() {
-summary: >-
-  Rechecked for the 0.20 candidate at e43c04631. The bounded question API
-  keeps the CEL engine behind Seikika values and errors.
+    - path: crates/seikika-api/tests/api.rs
+      line: 366
+      text: (nested.as_str(), 422, "filter-too-expensive"),
+    - path: crates/seikika-expr/src/known.rs
+      line: 77
+      text: >-
+        fn partial_records_do_not_turn_missing_inputs_into_exemptions() {
+    - path: crates/seikika-expr/src/lib.rs
+      line: 299
+      text: fn a_discreet_error_quotes_no_value() {

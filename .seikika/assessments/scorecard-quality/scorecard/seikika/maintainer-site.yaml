@@ -7,7 +7,7 @@ assessor:
   kind: agent
   name: Codex 0.20 independent maintainer reviewer
   model: GPT-6
-at: 2026-12-27T07:27:11Z
+at: 2026-12-27T13:49:09Z
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -58,7 +58,8 @@ verdicts:
       I used the two lengths from the described challenge in real Markdown. A
       single period and a 52-character summary yielded descriptionChars of 1
       and 52. Both satisfy the bronze check, although the period tells a
-      reader nothing about the page.
+      reader nothing about the page. The #979 reviewer also saw a description
+      of just "x" pass. A letter alone would still earn credit.
     quotes:
     - path: .seikika/standards/site.yaml
       line: 188
@@ -72,9 +73,9 @@ verdicts:
         "maintainer-site": {"rule": "described", "challenge":
         {"descriptionChars": 1}, "repair": {"descriptionChars": 52}},
     suggestion: >-
-      Require a letter or number in the trimmed description. Retain the
-      punctuation example and a useful summary as a paired producer and rule
-      test.
+      Require a minimum trimmed length and at least one letter or number.
+      Check the period, the single letter and a useful summary through both
+      the producer and the rule.
     since: 2026-12-05
   - criterion: fixes-lead-to-pass
     revision: 1
@@ -169,6 +170,7 @@ summary: >-
   2026. A frontmatter slug change exposes both a missed defect and a
   rejected repair. A punctuation-only summary still passes.
 contributors:
+  - Claude Code 0.20.0 release assessor
   - codex-release-scorecard-assessor
   - cursor-assessor-13
   - Codex release assessor B

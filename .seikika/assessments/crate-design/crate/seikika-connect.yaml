@@ -3,11 +3,9 @@ entity: crate:seikika-connect
 rubric: crate-design
 subjectHash: c2139f0b163b
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor:
-  kind: agent
-  name: Codex 0.20 connector and telemetry reviewer
-  model: GPT-6
+assessor: {kind: agent, name: Codex 0.20 evidence reconciliation, model: GPT-6}
 contributors:
+  - Claude Code 0.20.0 release assessor
   - cursor-assessor-19
   - Codex
   - claude-code
@@ -20,109 +18,101 @@ contributors:
   - Codex v0.14.0 release assessor
   - Codex v0.15.0 release assessor
   - Codex 0.17 release assessor
-at: 2026-12-27 07:11:35+00:00
+at: 2026-12-27T13:49:09Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
     verdict: fail
     reason: >-
-      The crate docs in crates/seikika-connect/src/lib.rs describe writing
-      connectors, queuing commands and testing protocol conformance. Offline
-      review planning also depends on this crate to select prior verdicts and
-      hash rubric inputs. Those decisions can change independently of the
-      connector protocol.
+      The crate docs in crates/seikika-connect/src/lib.rs cover connector
+      transport, conformance and the hub. The crate also validates and
+      fingerprints assessments, scores assessor calibration, tracks findings,
+      and decides which package reviews apply to local definitions. The docs
+      name none of this. checkout_root and link_reviews_at were added to the
+      assessment module since the last review, so that second job grew.
     suggestion: >-
-      Move the shared review policy into an existing model module and let the
-      CLI and assessments connector call it directly.
+      Give shared judgment validation and fingerprinting a documented home
+      that both the CLI and portal can consume independently of the connector
+      runtime.
     since: 2026-12-01
     quotes:
     - path: crates/seikika-connect/src/lib.rs
-      line: 7
-      text: |-
-        //! See the [`sdk`] module for a complete connector and [`conformance`] for the checks run by
-        //! `seikika connector test`. Portal hosts use [`hub`] to queue commands and track completion.
-    - path: crates/seikika-connect/src/assessment.rs
-      line: 17
-      text: |-
-        /// Identify one judgment's policy, subject and declared evidence. Missing evidence cannot be pinned.
-        pub fn criterion_input(
-    - path: crates/seikika-connect/src/assessment.rs
-      line: 60
-      text: Sha256::digest(key.to_string())
-    - path: crates/seikika-cli/src/lifecycle.rs
-      line: 72
+      line: 1
       text: >-
-        let saved = record.and_then(|doc|
-        seikika_connect::assessment::verdict_for(c, doc));
+        //! Write and test connectors that supply records to a Seikika portal.
     - path: crates/seikika-cli/src/report/portable.rs
       line: 181
       text: >-
         seikika_connect::assessment::criterion_input(rubric, c, id,
         &entity.fields);
+    - path: crates/seikika-connect/src/assessment/package.rs
+      line: 283
+      text: >-
+        pub fn reviews(m: &Manifest) -> Result<Vec<BoundReview>, String> {
+    - path: crates/seikika-connect/src/assessment.rs
+      line: 425
+      text: >-
+        pub fn checkout_root(portal: &std::path::Path) -> std::path::PathBuf {
   - criterion: small-contract
     revision: 1
     verdict: fail
     reason: >-
-      The CLI still coordinates file discovery and package loading itself. The
-      host in crates/seikika-api/src/control.rs must also subscribe before
-      checking for work. Hub::changed exposes Tokio’s Notified type and
-      Hub::read exposes HubCore to the caller.
+      Connectors use the documented Source, Out and run_stdio. The CLI and
+      meta-signals instead call assessment helpers one by one.
+      crates/seikika-cli/src/lifecycle.rs calls schema_problems, and the
+      assessment reader chooses between two file walkers and loads package
+      reviews separately. Hub::changed also returns a Tokio future type in its
+      public signature.
     suggestion: >-
-      Offer a single review loader and a hub operation that waits for
-      deliverable work, with the subscription and readiness check inside Hub.
+      Document one shared assessment interface for the planner and connector,
+      and restrict internal validation and file helpers to their intended
+      consumers.
     since: 2026-12-01
     quotes:
+    - path: crates/seikika-cli/src/lifecycle.rs
+      line: 124
+      text: >-
+        let problems = seikika_connect::assessment::schema_problems(&doc);
     - path: crates/seikika-cli/src/assess.rs
-      line: 279
-      text: use seikika_connect::files::{walk, walk_disk};
+      line: 280
+      text: let list = if offline { walk_disk } else { walk };
     - path: crates/seikika-cli/src/assess.rs
       line: 334
-      text: match seikika_connect::assessment::package::reviews(manifest) {
+      text: >-
+        match seikika_connect::assessment::package::reviews(manifest) {
     - path: crates/seikika-connect/src/hub.rs
       line: 68
-      text: pub fn changed(&self) -> tokio::sync::futures::Notified<'_> {
-    - path: crates/seikika-connect/src/hub.rs
-      line: 77
-      text: 'pub fn read<T>(&self, f: impl FnOnce(&HubCore) -> T) -> T {'
-    - path: crates/seikika-api/src/control.rs
-      line: 591
-      text: |-
-        let changed = s.hub.changed();
-        let ready = s.hub.read(|h| h.deliverable(connector, now_ms()));
+      text: >-
+        pub fn changed(&self) -> tokio::sync::futures::Notified<'_> {
   - criterion: replaceable-defaults
     revision: 1
     verdict: fail
     reason: >-
-      The optional GitHub App support crosses a crate boundary.
-      Installation::token_for_org in crates/seikika-connect/src/github_app.rs
-      takes a reqwest client. Both GitHub and federation supply one, and
-      federation also hands reqwest errors back to the SDK. Changing HTTP
-      libraries would affect both clients.
+      With github-app enabled, token_for_org requires a reqwest client and
+      request_failure accepts a reqwest error. The GitHub connector passes its
+      HTTP client directly, and the federation and http connectors import
+      request_failure. Replacing the library changes the public contract and
+      these callers.
     suggestion: >-
-      Let the SDK own the installation client and translate transport errors
-      internally. Accept endpoint and organization settings in the token API.
-    since: 2026-12-18
+      Expose a token provider with SDK-owned inputs and errors and keep the
+      HTTP adapter private.
+    since: 2026-12-22
     quotes:
     - path: crates/seikika-connect/src/github_app.rs
-      line: 47
-      text: |-
-        pub async fn token_for_org(
-        &self,
-        http: &reqwest::Client,
+      line: 39
+      text: 'http: &reqwest::Client,'
     - path: crates/seikika-connect/src/github_app.rs
       line: 179
-      text: "pub fn request_failure(error: &reqwest::Error) -> &'static str {"
+      text: >-
+        pub fn request_failure(error: &reqwest::Error) -> &'static str {
     - path: crates/seikika-connector-github/src/main.rs
       line: 118
-      text: .token_for_org(&self.http, &self.api, &self.version, &self.org)
-    - path: crates/seikika-connector-federation/src/github_org.rs
-      line: 147
-      text: .token_for_org(&client, base, API_VERSION, &self.organization)
-    - path: crates/seikika-connector-federation/src/github_org.rs
-      line: 550
       text: >-
-        let fail = |error: reqwest::Error| format!("{what}: {}",
-        request_failure(&error));
+        .token_for_org(&self.http, &self.api, &self.version, &self.org)
+    - path: crates/seikika-connector-http/src/client.rs
+      line: 11
+      text: >-
+        use seikika_connect::github_app::{Installation, request_failure};
   - criterion: tests-match-risk
     revision: 1
     verdict: fail

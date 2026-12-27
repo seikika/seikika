@@ -178,11 +178,10 @@ fn cwd() -> std::path::PathBuf {
     std::env::current_dir().unwrap_or_else(|_| ".".into())
 }
 
-/// The approval signing seed: from the environment variable `federation.signingKey` names; else,
-/// for a portal that federates children, one this host generates once and keeps in
-/// `<state dir>/served/<portal>/signing-key`. Servers that share runs need the variable: a kept
-/// seed is one host's, and children pin one key. `seikika run` approving without a server signs
-/// with the same seed, so children pin one key whether or not the portal is served.
+/// The approval signing seed of `seikika run` and of a server in `dev` mode, where a caller says
+/// who they are: from the environment variable `federation.signingKey` names; else, for a portal
+/// that federates children, one this host generates once and keeps in
+/// `<state dir>/served/<portal>/signing-key`. Other servers sign with [`served_seed`].
 pub fn signing_seed(m: &seikika_model::Manifest) -> Option<String> {
     let fed = m.federation.as_ref()?;
     if let Some(var) = &fed.signing_key {
@@ -192,6 +191,36 @@ pub fn signing_seed(m: &seikika_model::Manifest) -> Option<String> {
     kept_seed(&served_dir(&m.portal.name).join("signing-key"))
         .map_err(|e| tracing::error!(error = %e, "cannot keep an approval signing key"))
         .ok()
+}
+
+/// The seed a server with authentication mode `mode` signs with. A shared server takes it from the
+/// variable only, like its other secrets, and keeps it in memory.
+fn served_seed(m: &seikika_model::Manifest, mode: &str) -> Option<String> {
+    let named = m.federation.as_ref()?.signing_key.is_some();
+    (named || mode == "dev").then(|| signing_seed(m)).flatten()
+}
+
+/// What an operator has to do before a shared server can pass approvals to child portals, if it
+/// lacks `federation.signingKey`.
+pub(crate) fn missing_signing_key(m: &seikika_model::Manifest, mode: &str) -> Option<String> {
+    let fed = m.federation.as_ref()?;
+    fed.portals.as_ref()?;
+    if fed.signing_key.is_some() || mode == "dev" {
+        return None;
+    }
+    let mut said = "this portal cannot approve its children's actions: set federation.signingKey \
+                    to the name of an environment variable that holds a new key, 64 random \
+                    hexadecimal characters"
+        .to_owned();
+    let kept = served_dir(&m.portal.name).join("signing-key");
+    if kept.exists() {
+        said.push_str(&format!(
+            ". It no longer uses the key in {}: replace that key in each child's \
+             federation.acceptApprovalsFrom, then delete the file",
+            kept.display()
+        ));
+    }
+    Some(said)
 }
 
 fn kept_seed(file: &std::path::Path) -> Result<String, String> {
@@ -221,10 +250,16 @@ fn kept_seed(file: &std::path::Path) -> Result<String, String> {
 
 /// `ed25519:<hex>`: the key children pin to accept this portal's approvals.
 pub fn approval_key(s: &AppState) -> Option<String> {
-    approval_key_for(&s.manifest)
+    served_approval_key(&s.manifest, &s.config.auth_mode)
 }
 
-/// [`approval_key`] for a portal that is not served by this process (`seikika serve --detach`).
+/// [`approval_key`] for a portal that another process serves with authentication mode `mode`
+/// (`seikika serve --detach`).
+pub fn served_approval_key(m: &seikika_model::Manifest, mode: &str) -> Option<String> {
+    seikika_exec::grant::public_key(&served_seed(m, mode)?).ok()
+}
+
+/// The key children pin to accept what `seikika run` approves without a server.
 pub fn approval_key_for(m: &seikika_model::Manifest) -> Option<String> {
     seikika_exec::grant::public_key(&signing_seed(m)?).ok()
 }
@@ -727,7 +762,7 @@ fn refuses_approvals(s: &AppState, p: &Prepared) -> Option<String> {
         .any(|t| t["portal"] == name.as_str() && ours.as_deref().is_some_and(|k| t["key"] == k));
     (!pinned).then(|| match ours {
         None => format!(
-            "child-refuses-approvals: portal {} requires approval, and this portal has no signing key (federation.signingKey) to pass approvals with",
+            "child-refuses-approvals: portal {} requires approval, and this portal has no signing key to pass approvals with: its operator sets federation.signingKey to the name of a variable that holds one",
             c.portal
         ),
         Some(k) => format!(
@@ -1399,7 +1434,8 @@ async fn start_approved(
         {
             return Ok(unreached());
         }
-        Ok(p) => release(&s.manifest, &p, &mut run).map(|grant| (p, grant)),
+        Ok(p) => release(served_seed(&s.manifest, &s.config.auth_mode), &p, &mut run)
+            .map(|grant| (p, grant)),
         // What could not be asked refuses nothing: the approval is not recorded, and the
         // approver sends it again.
         Err(Unanswered::Refused(r)) if r.status() == StatusCode::SERVICE_UNAVAILABLE => {
@@ -1423,7 +1459,7 @@ async fn start_approved(
 
 /// Release an approved run for dispatch, with the signed grant its child portal needs, if any.
 /// `None` when it must not start: the run then says why.
-fn release(m: &seikika_model::Manifest, p: &Prepared, run: &mut Run) -> Option<Option<String>> {
+fn release(seed: Option<String>, p: &Prepared, run: &mut Run) -> Option<Option<String>> {
     if !p.blockers.is_empty() {
         run.fail(format!("blocked after approval: {}", p.blockers.join("; ")));
         return None;
@@ -1439,7 +1475,7 @@ fn release(m: &seikika_model::Manifest, p: &Prepared, run: &mut Run) -> Option<O
     if work != lifecycle::Work::Dispatch {
         return None;
     }
-    match signing_seed(m).map(|seed| p.grant(run, &seed)) {
+    match seed.map(|seed| p.grant(run, &seed)) {
         Some(Ok(grant)) => Some(grant),
         Some(Err(e)) => {
             run.fail(format!(

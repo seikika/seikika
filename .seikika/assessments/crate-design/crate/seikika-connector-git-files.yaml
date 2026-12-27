@@ -8,11 +8,13 @@ assessor:
   name: Codex independent Git Files reviewer, 0.20
   model: GPT-6
 contributors:
+  - Claude Code 0.20.0 release assessor
+  - Codex 0.20 evidence reconciliation
   - cursor-assessor-19
   - Codex release crate and stage assessor
   - Codex v0.7.0 release assessor
   - Codex 0.20 connector and telemetry reviewer
-at: 2026-12-27T12:24:48Z
+at: 2026-12-27T13:49:09Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
@@ -141,19 +143,15 @@ verdicts:
       text: Ok(doc) => found.push(match serde_norway::Value::deserialize(strict) {
   - criterion: tests-match-risk
     revision: 1
-    verdict: pass
+    verdict: fail
     reason: >-
-      A competing claim could change who can read an owner-only field. With
-      saved history the restart test retains Platform. Without a cursor the
-      new test reads groups first, then checks that a broken file lets no
-      competing component through, closes no component snapshot and saves no
-      competing holder across restarts. After repair, two declarations still
-      yield no record. Missing and malformed Location targets do not resolve
-      that conflict. Removing the competing claim restores Platform and
-      completes the snapshot. Separate tests check membership removal,
-      document isolation and failed reads. These assertions cover connector
-      output. They do not guarantee uninterrupted visibility during a portal
-      upgrade.
+      The restart and lost-cursor cases now protect against reassignment. Our
+      paired reader trial kept the saved owner or withheld the contested
+      entity until repair. A different risk remains. The release rehearsal
+      read a valid Component, then replaced its file with malformed YAML. Both
+      splitKinds and default mode emitted snapshot_complete and succeeded with
+      no record. Only default mode logged a warning. A consumer can treat that
+      omission as removal. The ownership cases never exercise this transition.
     quotes:
     - path: crates/seikika-connector-git-files/src/documents.rs
       line: 1215
@@ -280,8 +278,27 @@ verdicts:
     - path: crates/seikika-connector-git-files/src/backstage/tests.rs
       line: 987
       text: assert_eq!(resolved.closed.len(), 1);
+    - path: crates/seikika-connector-git-files/src/main.rs
+      line: 64
+      text: if let Ok(value) = serde_norway::from_str::<Value>(doc)
+    - path: crates/seikika-connector-git-files/src/main.rs
+      line: 521
+      text: out.snapshot_complete(kind);
+    - path: crates/seikika-connector-git-files/src/main.rs
+      line: 524
+      text: out.snapshot_complete("catalog-info");
+    - path: crates/seikika-connector-git-files/src/documents.rs
+      line: 257
+      text: let Ok(entries) = std::fs::read_dir(base.join(dir)) else {
+    suggestion: >-
+      Test a valid file followed by malformed YAML, an unreadable file and
+      repair in each mode. Check record retention and which kinds may close
+      their snapshots. Cover unreadable document directories too.
+    since: 2026-12-27
+
 summary: >-
   The serving connector now has a direct regression test for conflicting
   claims without a saved cursor. A competing record stays out while the
   original is unreadable. An unresolved duplicate can leave the entity
-  absent until the conflict is cleared.
+  absent until the conflict is cleared. Malformed files can still close an
+  empty snapshot in the other modes.

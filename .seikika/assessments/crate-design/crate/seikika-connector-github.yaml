@@ -5,146 +5,107 @@ subjectHash: 9dc47390f881
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor:
   kind: agent
-  name: Codex 0.20 connector and telemetry reviewer
-  model: GPT-6
+  name: Claude Code 0.20.0 release assessor
+  model: claude-opus-5-6
 contributors:
   - Codex
   - Codex release crate and stage assessor
   - cursor-assessor-19
   - Codex v0.8.0 release assessor
   - Codex v0.10.0 release assessor
-at: 2026-12-27T07:11:35Z
+at: 2026-12-27T07:36:29Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
     verdict: pass
     reason: >-
-      Inventory and repository creation share the GitHub connector’s
-      configured organization and template definitions. The crate docs in
-      crates/seikika-connector-github/src/main.rs describe the action and the
-      generated repository record. The same command handler dispatches preview
-      and run, while the portal owns approval.
+      The crate docs describe one GitHub source and list each record kind it
+      reads. They now also state the actions that create a repository from a
+      configured template. That writes to GitHub, where the rest only reads.
+      It uses the same client, credential and organization, and records the
+      generated repositories it later reads back, so it stays a GitHub
+      connector rather than a second job. docs/v1-spec.md §4 still lists the
+      crate only as reading a source, and its M5 row says the actions are not
+      built. Both lines need a correction.
     quotes:
     - path: crates/seikika-connector-github/src/main.rs
-      line: 18
-      text: |-
-        //! - `generated-repository` `github:generated/<repo id>` (with `templates`): a repository created
-        //!   from a template, with the template commit and values it records
-        //!
-        //! Actions: each name in `templates` creates a repository from that template (`templates`).
-    - path: crates/seikika-connector-github/src/main.rs
-      line: 577
-      text: |-
-        Some("preview") => self.preview_create(cmd, out).await,
-        Some("run") => self.run_create(cmd, out).await,
-    - path: crates/seikika-connector-github/src/templates.rs
-      line: 12
-      text: |-
-        //! The new repository carries [`MARKER`], which records the template, the commit it was read at and
-        //! the values. The `generated-repository` record reads it back, so the catalog knows which version
-        //! of the template each repository came from.
-    - path: examples/create-service/acceptance.mjs
-      line: 167
+      line: 1
       text: >-
-        await call('bob', 'POST', `/v1/runs/${run.id}/approvals`, {});
+        //! The `github` connector (in-image, stdio). Configuration arrives as
+        JSON in
+    - path: crates/seikika-connector-github/src/main.rs
+      line: 21
+      text: >-
+        //! Actions: each name in `templates` creates a repository from that
+        template (`templates`).
+    - path: crates/seikika-connector-github/src/templates.rs
+      line: 1
+      text: >-
+        //! Create a repository from a template repository, as a previewed and
+        approved action.
   - criterion: small-contract
     revision: 1
     verdict: pass
     reason: >-
-      The example portal in examples/create-service/seikika.yaml names the
-      template and record kinds. The binary advertises preview support only
-      for configured actions and sends a plan with the commit and effects. No
-      caller needs access to the internal Template structure.
+      The crate is a binary and no workspace crate depends on it. Seikika
+      reaches it through the Source trait over stdio. The HTTP client,
+      template parser and planned files are private to the binary.
     quotes:
-    - path: examples/create-service/seikika.yaml
-      line: 24
-      text: |-
-        templates:
-        create-service: # the name of the action below
-        repository: acme/service-template
-    - path: examples/create-service/seikika.yaml
-      line: 30
-      text: >-
-        records: [repository-template, generated-repository]
     - path: crates/seikika-connector-github/src/main.rs
-      line: 538
-      text: |-
-        if !self.templates.is_empty() {
-        let actions = self.templates.keys();
-        capabilities["actions"] = actions
-        .map(|action| (action.clone(), json!({"preview": true, "cancel": false})))
-    - path: crates/seikika-connector-github/src/templates.rs
-      line: 569
-      text: >-
-        out.plan(json!({"commit": planned.commit, "effects": effects}));
+      line: 499
+      text: impl Source for GitHub {
+    - path: crates/seikika-connector-github/src/main.rs
+      line: 587
+      text: Ok(src) => run_stdio(src).await,
   - criterion: replaceable-defaults
     revision: 1
     verdict: pass
     reason: >-
-      The request builder in crates/seikika-connector-github/src/main.rs is
-      private. GitHub App authentication couples this implementation to the
-      SDK’s HTTP client, but callers of the executable only exchange commands
-      and records. A replacement binary can keep that protocol without
-      exposing a reqwest type.
+      It wraps none of the defaults the charter names. The API URL is
+      configurable, and reqwest and base64 appear in no interface that another
+      crate uses. The dependency on reqwest in the token call belongs to the
+      seikika-connect contract and is recorded in that crate's review.
     quotes:
     - path: crates/seikika-connector-github/src/main.rs
-      line: 118
+      line: 3
       text: >-
-        .token_for_org(&self.http, &self.api, &self.version, &self.org)
-    - path: crates/seikika-connector-github/src/main.rs
-      line: 123
-      text: |-
-        async fn request(
-        &self,
-        method: reqwest::Method,
-        path: &str,
-        ) -> Result<reqwest::RequestBuilder, String> {
-    - path: crates/seikika-connector-github/src/main.rs
-      line: 558
-      text: >-
-        out.record(kind, &id, data);
-    - path: crates/seikika-connector-github/src/main.rs
-      line: 587
-      text: >-
-        Ok(src) => run_stdio(src).await,
+        //! `{"org", "apiVersion"?, "token"? |
+        "appId"+"privateKey"+"installationId"?, "apiUrl"?,
   - criterion: tests-match-risk
     revision: 1
     verdict: pass
     reason: >-
-      Excess access, unsafe paths and changes during approval could affect the
-      wrong repository. The GitHub emulator checks the exact installation
-      scope and a denied refresh. In
-      crates/seikika-connector-github/src/templates.rs the renderer rejects
-      parent and Git directory components. The served portal test checks that
-      moving the tag yields preview_stale with the repository list unchanged.
+      Riskiest first: creating a repository.
+      scripts/github-emulate/connector.test.mjs runs a preview and a run, and
+      checks that the run keeps the previewed commit, that a run without its
+      preview creates nothing, and that a failure halfway names the repository
+      left behind. Unit tests refuse paths that leave the repository, unknown
+      configuration fields and forged commit trailers. Credentials: the same
+      script covers App tokens and an invalid token. Reads: a 404 listing now
+      fails instead of publishing an empty snapshot. The 13 unit tests passed
+      here. I read the emulator tests but did not run them. The final branch
+      update and team grant have no failure case of their own.
     quotes:
     - path: scripts/github-emulate/connector.test.mjs
-      line: 251
+      line: 369
       text: >-
-        assert.deepEqual(entry.repository_ids, [activeId]);
+        test('a run creates the previewed repository, and a refresh reads its
+        template back', async () => {
     - path: scripts/github-emulate/connector.test.mjs
-      line: 253
-      text: |-
-        assertFailedRefresh(await refresh(kind, [`github:codeowners/${archivedId}`], credentials),
-        `GET /repositories/${archivedId}: HTTP 403`);
-    - path: crates/seikika-connector-github/src/templates.rs
-      line: 805
-      text: |-
-        assert_eq!(ok.content, b"\xff${{ values.name }}");
-        for name in ["..", ".git", ".GIT", "", "a//b", "a\nb"] {
-        assert!(file("${{ values.name }}/x", name, b"").is_err(), "{name:?}");
-    - path: examples/create-service/acceptance.mjs
-      line: 105
+      line: 401
       text: >-
-        assert.deepEqual(await repositories(), ['service-template'], 'a preview
-        creates nothing');
-    - path: examples/create-service/acceptance.mjs
-      line: 165
-      text: |-
-        await github.api('/repos/acme/service-template/git/refs/tags/v1.0.0', 'DELETE');
-        await github.publish(github.files.filter((f) => f.path !== 'package.json'), 'v1.0.0');
-    - path: examples/create-service/acceptance.mjs
-      line: 170
-      text: |-
-        assert.match(done.error, /preview_stale/);
-        assert.deepEqual(await repositories(), before);
+        test('a preview blocks what would fail, and a run without its preview
+        creates nothing', async () => {
+    - path: scripts/github-emulate/connector.test.mjs
+      line: 428
+      text: >-
+        test('a run that stops halfway names the repository it left behind',
+        async () => {
+    - path: scripts/github-emulate/connector.test.mjs
+      line: 265
+      text: >-
+        test('a listing GitHub answers with 404 fails the read', async () => {
+    - path: crates/seikika-connector-github/src/templates.rs
+      line: 788
+      text: >-
+        fn paths_stay_inside_the_repository_and_binary_files_are_untouched() {

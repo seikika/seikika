@@ -5,8 +5,8 @@ subjectHash: e9780f2ac50f
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
 assessor:
   kind: agent
-  name: Codex 0.20 testing contract reviewer
-  model: GPT-6
+  name: Claude Code 0.20.0 release assessor
+  model: claude-opus-5-6
 contributors:
   - Codex release 0.5 assessor
   - Codex release contract reviewer
@@ -21,54 +21,44 @@ contributors:
   - Codex v0.14.0 release assessor
   - Codex adoption review
   - Codex execution evidence review
-at: 2026-12-27T11:41:45Z
+at: 2026-12-27T07:33:38Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
     verdict: pass
     reason: >-
-      The clean workspace has a passing control. The tests introduce Rust and
-      npm cycles, including an SDK edge outside npm, a private alias and
-      deployment imports. Guest cases cover an empty inventory and a
-      replacement scorecard.
+      The fixture builds a Rust cycle, two npm cycles, private imports,
+      unresolved and private path aliases, deployment files imported from
+      Astro and Rust, and pinned demo links. Each must be reported. The
+      connector SDK outside npm/ is one of the cycles. The probe has three
+      guest reports: the usual scorecard, a different one and none. The live
+      portal app has gained many views since the last review, but the guest
+      link still depends only on the scorecards in the report. Imports built
+      from computed strings are outside the gate, as the design says.
     quotes:
-    - path: scripts/check-coupling.test.mjs
-      line: 67
-      text: assert.equal(clean.code, 0, clean.stderr);
     - path: scripts/check-coupling.test.mjs
       line: 75
       text: >-
         assert.deepEqual(sdk.cycles, ["@fixture/connector -> @fixture/b ->
         @fixture/connector"]);
     - path: scripts/check-coupling.test.mjs
-      line: 116
-      text: assert.deepEqual(rust.cycles, ["a -> b -> a"]);
-    - path: scripts/check-coupling.test.mjs
-      line: 123
-      text: >-
-        assert.ok(checked.entrypoints.some(finding => finding.includes("bypasses
-        the package exports: ~private/index")));
-    - path: scripts/check-coupling.test.mjs
-      line: 125
-      text: >-
-        assert.ok(checked.boundaries.some(finding => finding.includes("imports
-        deployment data: ~deployment/catalog.json")));
+      line: 126
+      text: 'imports deployment data: ~deployment/script.js'
     - path: npm/report-ui/scripts/probe.mjs
-      line: 1116
-      text: >-
-        assert.equal(await page.getByRole("link", { name: "Public scorecards"
-        }).count(), 0);
-    - path: npm/report-ui/scripts/probe.mjs
-      line: 1119
-      text: 'await page.getByRole("link", { name: "Public scorecards" }).click();'
+      line: 1113
+      text: '"hosted-portal--guest-report-without-scorecards": async (page) => {'
+    - path: npm/ui/src/components/PortalApp.vue
+      line: 57
+      text: const hasPublicScorecards = computed(
   - criterion: meaningful-oracles
     revision: 2
     verdict: pass
     reason: >-
-      The fixture names the expected cycle and requires a failing process
-      status. The guest probe looks for the replacement title and checks that
-      the old destination disappeared. Leaving the demo link alongside the new
-      one would fail this check.
+      The cycle members and link findings are written by hand, and the test
+      compares them exactly. It also requires exit status 1 in the blocking
+      mode and 0 for the clean fixture. The guest probe looks for the recovery
+      scorecard's name and destination, and requires that the default
+      readiness scorecard is absent, so a fixed link would fail.
     quotes:
     - path: scripts/check-coupling.test.mjs
       line: 120
@@ -81,35 +71,22 @@ verdicts:
     - path: npm/report-ui/scripts/probe.mjs
       line: 1125
       text: assert.match(await recovery.innerText(), /Recovery readiness/);
-    - path: npm/report-ui/scripts/probe.mjs
-      line: 1126
-      text: >-
-        assert.equal(await page.locator('#report-body
-        a[href="#scorecard/readiness"]').count(), 0);
   - criterion: reliable-execution
     revision: 2
     verdict: pass
     reason: >-
-      The checker runs as a child on a temporary workspace, preserving
-      manifest lookup and path resolution. Changing the supplied report in a
-      rendered story exercises guest navigation through the public link. The
-      static cases cover literal imports and leave computed paths open.
+      The test starts the checker as a process on a small workspace with real
+      Cargo and pnpm manifests, so discovery and resolution run as they do in
+      the gate. It passed, and the checker reports no finding in this
+      checkout. The guest cases run the live portal component in a browser on
+      the built Storybook, with fixture answers in place of a server. I read
+      those cases and did not run the browser probe.
     quotes:
-    - path: scripts/check-coupling.test.mjs
-      line: 12
-      text: const root = await mkdtemp(join(tmpdir(), "seikika-coupling-"));
     - path: scripts/check-coupling.test.mjs
       line: 30
       text: >-
         const child = spawn(process.execPath, [checker, `--root=${root}`,
         ...args],
     - path: npm/report-ui/stories/portal.stories.ts
-      line: 562
-      text: >-
-        scorecards: { recovery: { ...report.scorecards.readiness, title:
-        "Recovery readiness" } },
-    - path: npm/report-ui/scripts/probe.mjs
-      line: 1122
-      text: >-
-        await page.waitForFunction(() => document.querySelectorAll('#report-body
-        a[href="#scorecard/recovery"]').length === 1);
+      line: 560
+      text: export const GuestReportDifferentScorecard = story("overview", {
