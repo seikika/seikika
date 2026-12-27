@@ -255,7 +255,10 @@ async fn a_problem_in_an_organization_file_keeps_the_last_membership() {
     for (bad, said) in [
         (format!("{good}\nkind: [\n"), "not valid YAML"),
         (good.replacen("---\n", "", 1), "duplicate entry"),
-        (format!("{good}{}", user("ana", "admins")), "is declared in"),
+        (
+            format!("{good}{}", user("ana", "admins")),
+            "declared more than once",
+        ),
         (
             good.replace("memberOf: [platform]", ""),
             "has no spec.memberOf",
@@ -349,8 +352,15 @@ async fn a_broken_file_keeps_what_it_declared_and_stops_nobody_else() {
     // A mistake in the file that names the others hides nothing either.
     std::fs::remove_dir_all(checkouts.0.join("evil")).unwrap();
     checkouts.write("shop/catalog-info.yaml", "kind: [\n");
+    checkouts.write(
+        cart,
+        &[component("cart", "money"), component("till", "ops")].concat(),
+    );
     let sent = resync(&mut source, COMPONENTS).await;
     assert_eq!(sent.names(), ["cart", "pay", "shop", "till"]);
+    // The files it named are still read, so an edit of theirs arrives.
+    let till = &sent.records["acme:component:default/till"];
+    assert_eq!(till["spec"]["owner"], "ops");
 
     // Repaired, without `till`.
     checkouts.write("shop/catalog-info.yaml", &shop);
@@ -419,15 +429,27 @@ async fn a_broken_component_file_beside_the_groups_delays_no_removal() {
     let sent = resync(&mut source, ALL).await;
     assert_eq!(sent.names(), ["pay", "web", "web", "ana", "bo"]);
 
-    // Bo leaves and `pay` is removed, whose `Location` still names it, while `web` has a mistake.
+    // Bo leaves while `web` has a mistake. The file of `pay` is gone too, but it is still named, so
+    // `pay` stays, as in Backstage.
     checkouts.write("org/web.yaml", "kind: [\n");
     checkouts.write("org/org.yaml", &group("web"));
     std::fs::remove_file(checkouts.0.join("org/pay.yaml")).unwrap();
     for _ in 0..2 {
         let sent = resync(&mut source, ALL).await;
-        assert_eq!(sent.names(), ["web", "web", "ana"], "{sent:?}");
-        assert_eq!((sent.closed.len(), sent.reasons.len()), (3, 1));
+        assert_eq!(sent.names(), ["pay", "web", "web", "ana"], "{sent:?}");
+        assert_eq!((sent.closed.len(), sent.reasons.len()), (3, 2));
     }
+    checkouts.write("org/catalog-info.yaml", &index.replace(" ./pay.yaml,", ""));
+    let sent = resync(&mut source, ALL).await;
+    assert_eq!(sent.names(), ["web", "web", "ana"], "{sent:?}");
+    // A broken index says nothing of people whose files are there, so somebody can still leave.
+    checkouts.write("org/org.yaml", &[group("web"), user("cy", "web")].concat());
+    assert!(resync(&mut source, ALL).await.names().contains(&"cy"));
+    checkouts.write("org/catalog-info.yaml", "kind: [\n");
+    checkouts.write("org/org.yaml", &group("web"));
+    let sent = resync(&mut source, ALL).await;
+    assert_eq!(sent.names(), ["web", "web", "ana"], "{sent:?}");
+    checkouts.write("org/catalog-info.yaml", index);
     // The file of a person may not disappear unnoticed, and a broken index may have named one.
     for (path, text) in [("org/ana.yaml", ""), ("org/catalog-info.yaml", "kind: [\n")] {
         match text {
@@ -481,6 +503,107 @@ async fn a_broken_organization_file_keeps_only_groups_and_users() {
     let sent = resync(&mut checkouts.source(setting), ALL).await;
     assert!(sent.records.is_empty() && sent.closed.is_empty());
     assert!(sent.reasons[0].contains("org/catalog-info.yaml"));
+}
+
+#[tokio::test]
+async fn a_name_without_a_file_and_a_second_declaration_are_said() {
+    let index = "kind: Location\nspec: {targets: [./wbe.yaml]}\n---\n";
+    let twice = [component("a", "first"), component("a", "last")].concat();
+    let checkouts = Checkouts::new(
+        "said",
+        &[("web/catalog-info.yaml", &[index.into(), twice].concat())],
+    );
+    let mut source = checkouts.source(json!({"deployment": "acme"}));
+    let sent = resync(&mut source, COMPONENTS).await;
+    // The read is complete and `partial`, so a portal's alert fires and removals go on.
+    assert_eq!((sent.closed.len(), sent.reasons.len()), (1, 1));
+    assert!(sent.reasons[0].contains("wbe.yaml: no such file"));
+    let a = &sent.records["acme:component:default/a"];
+    assert_eq!(a["spec"]["owner"], "last");
+    assert_eq!(
+        a["metadata"]["annotations"]["backstage.io/managed-by-location"],
+        "file:web/catalog-info.yaml"
+    );
+    let logs = sent.logs.join("\n");
+    assert!(
+        logs.contains("more than once in web/catalog-info.yaml; the last one is used"),
+        "{logs}"
+    );
+}
+
+/// Backstage keeps them too, but there no other repository gains anything by declaring them.
+#[tokio::test]
+async fn a_misspelled_target_gives_what_its_file_declared_to_nobody() {
+    let index = "kind: Location\nspec: {targets: [./cart.yaml, ./old.yaml, ./dead.yaml]}\n";
+    let checkouts = Checkouts::new(
+        "misspelled",
+        &[
+            ("shop/catalog-info.yaml", index),
+            ("shop/cart.yaml", &component("cart", "web")),
+            ("shop/old.yaml", &component("old", "web")),
+        ],
+    );
+    let setting = json!({"deployment": "acme"});
+    let mut source = checkouts.source(setting.clone());
+    let cart = |sent: &Sent| sent.records["acme:component:default/cart"]["spec"]["owner"].clone();
+    // A target that never led anywhere holds up no removal, not even after a restart.
+    let sent = resync(&mut source, COMPONENTS).await;
+    assert_eq!((sent.names(), sent.closed.len()), (vec!["cart", "old"], 1));
+    let index = index.replace(" ./old.yaml,", "");
+    checkouts.write("shop/catalog-info.yaml", &index);
+    let mut source = restarted(&checkouts, &setting, &sent);
+    let good = resync(&mut source, COMPONENTS).await;
+    assert_eq!((good.names(), good.closed.len()), (vec!["cart"], 1));
+
+    checkouts.write(
+        "shop/catalog-info.yaml",
+        &index.replace("cart.yaml", "crat.yaml"),
+    );
+    checkouts.write("evil/catalog-info.yaml", &component("cart", "mallory"));
+    for _ in 0..2 {
+        let sent = resync(&mut source, COMPONENTS).await;
+        assert_eq!((cart(&sent), sent.closed.len()), ("web".into(), 1));
+        let said = "shop/crat.yaml: no such file, but catalog-info.yaml names it";
+        assert!(sent.reasons.iter().any(|r| r == said), "{sent:?}");
+        source = restarted(&checkouts, &setting, &sent);
+    }
+    // The file is still there, so an edit of it arrives. Then it goes too.
+    checkouts.write("shop/cart.yaml", &component("cart", "ops"));
+    assert_eq!(cart(&resync(&mut source, COMPONENTS).await), "ops");
+    std::fs::remove_file(checkouts.0.join("shop/cart.yaml")).unwrap();
+    assert_eq!(cart(&resync(&mut source, COMPONENTS).await), "ops");
+
+    // With other settings only the holder is known, so nobody gets it and nothing is removed.
+    let other = json!({"deployment": "acme", "orgFrom": ["shop"]});
+    let mut changed = restarted(&checkouts, &other, &good);
+    let sent = resync(&mut changed, COMPONENTS).await;
+    assert!(
+        sent.names().is_empty() && sent.closed.is_empty(),
+        "{sent:?}"
+    );
+
+    // One that names nothing at all is no different.
+    checkouts.write("shop/cart.yaml", &component("cart", "ops"));
+    for (right, wrong) in [
+        ("spec: {", "spec: targets #"),
+        ("targets:", "tagets:"),
+        ("spec: {", "metadata: {"),
+        ("kind: Location", "kind: Locaton"),
+        ("./cart.yaml", "{file: ./cart.yaml}"),
+    ] {
+        checkouts.write("shop/catalog-info.yaml", &index.replace(right, wrong));
+        let sent = resync(&mut source, COMPONENTS).await;
+        assert_eq!((cart(&sent), sent.closed.len()), ("ops".into(), 1));
+        assert!(sent.reasons.join("\n").contains("Location"), "{sent:?}");
+    }
+
+    // Corrected, while the other repository still claims it.
+    checkouts.write("shop/cart.yaml", &component("cart", "web"));
+    checkouts.write("shop/catalog-info.yaml", &index);
+    for source in [&mut source, &mut changed] {
+        let sent = resync(source, COMPONENTS).await;
+        assert_eq!((cart(&sent), sent.closed.len()), ("web".into(), 1));
+    }
 }
 
 /// What is kept must not bring back access that was taken away.

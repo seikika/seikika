@@ -614,6 +614,9 @@ pub struct HubCore {
     staged_cursors: HashMap<String, Vec<(Option<String>, String)>>,
     /// connector → its connector-wide cursor.
     connector_state: HashMap<String, String>,
+    /// connector → the connector-wide cursor it had under its earlier definition, until it reports
+    /// one under this one.
+    previous_state: HashMap<String, String>,
     /// connector → commands it opened that have not finished.
     opened: HashMap<String, BTreeSet<String>>,
     /// (connector, instance) → the last batch number applied, and one being applied.
@@ -769,12 +772,15 @@ impl HubCore {
     }
 
     /// The `welcome` to send once `connector`'s registration is accepted: the protocol, `seikika`
-    /// (the portal's version), [`FEATURES`], and the connector-wide cursor if one was kept.
+    /// (the portal's version), [`FEATURES`], and the connector-wide cursor if one was kept. After a
+    /// change of the connector's definition that is `previous_state`, which is no place to resume.
     pub fn welcome(&self, connector: &str, seikika: &str) -> Value {
         let mut w = json!({"type": "welcome", "protocol": crate::session::PROTOCOL,
                            "seikika": seikika, "features": FEATURES});
         if let Some(state) = self.connector_state.get(connector) {
             w["state"] = json!(state);
+        } else if let Some(previous) = self.previous_state.get(connector) {
+            w["previous_state"] = json!(previous);
         }
         w
     }
@@ -1933,6 +1939,7 @@ impl HubCore {
                 self.cursors.insert((connector.to_owned(), kind), cursor);
             }
             None => {
+                self.previous_state.remove(connector);
                 self.connector_state.insert(connector.to_owned(), cursor);
             }
         }
