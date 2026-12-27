@@ -365,6 +365,38 @@ fn a_detached_server_has_read_its_connectors_once() {
     }
 }
 
+/// Whoever turns the metrics off finds none, instead of an empty page that looks like a scrape.
+#[test]
+fn metrics_that_are_turned_off_are_not_served() {
+    let portal = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/repo-portal-starter");
+    for (switch, served) in [("true", true), ("false", false)] {
+        let state = tempfile::tempdir().unwrap();
+        let log = tempfile::NamedTempFile::new().unwrap();
+        let addr = format!("127.0.0.1:{}", free_port());
+        let mut server = Command::new(env!("CARGO_BIN_EXE_seikika"))
+            .args(["serve", portal.to_str().unwrap(), "--listen", &addr])
+            .env("SEIKIKA_METRICS_PROMETHEUS", switch)
+            .env("SEIKIKA_CONNECTORS", "off")
+            .env("SEIKIKA_STATE_DIR", state.path())
+            .env_remove("DATABASE_URL")
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(log.reopen().unwrap())
+            .spawn()
+            .unwrap();
+        wait_until_ready(&mut server, &addr, log.path());
+        let metrics = body(&addr, "/metrics");
+        server.kill().unwrap();
+        server.wait().unwrap();
+        assert_eq!(
+            metrics.contains("seikika_recomputes_total "),
+            served,
+            "{metrics}"
+        );
+        assert_eq!(metrics.contains("not-found"), !served, "{metrics}");
+    }
+}
+
 /// A shared portal stops at the start where it could not hold to its own access rules.
 #[test]
 fn a_shared_portal_without_what_protects_it_does_not_start() {

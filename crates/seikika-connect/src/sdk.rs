@@ -1243,6 +1243,73 @@ mod tests {
         }
     }
 
+    struct Pager;
+    impl Source for Pager {
+        fn name(&self) -> &str {
+            "pager"
+        }
+        fn version(&self) -> &str {
+            "1"
+        }
+        fn capabilities(&self) -> Value {
+            json!({"resync": ["incident"]})
+        }
+        async fn handle(&mut self, _: &Value, out: &mut Out) -> Result<(), String> {
+            let more = json!({"severity": "high", "to": ["group:payments"]});
+            let sent = [
+                out.notify("inc-1", "service:pay", "Payments are down", more),
+                out.notify("inc-1", "service:pay", "Payments are slow", json!({})),
+                out.withdraw_notification("inc-1"),
+            ];
+            out.record("incident", "incident:1", json!({"sent": sent}));
+            Ok(())
+        }
+    }
+
+    #[tokio::test]
+    async fn notifications_are_sent_only_to_a_portal_that_lists_them() {
+        let sent = |features: Value| async move {
+            let (tx, mut rx) = mpsc::channel(8);
+            // The first command runs before the portal has said what it knows.
+            for m in [
+                cmd("cmd_early", "", "2099-01-01T00:00:00Z"),
+                json!({"type": "welcome", "protocol": "v1", "features": features}),
+                cmd("cmd_1", "", "2099-01-01T00:00:00Z"),
+            ] {
+                tx.send(m).await.unwrap();
+            }
+            drop(tx);
+            let mut out = Collect(vec![]);
+            serve(&mut Pager, &mut rx, &mut out, None).await;
+            let of = |kind| {
+                let messages = out.0.iter().filter(move |m| m["type"] == kind);
+                messages.cloned().collect::<Vec<_>>()
+            };
+            let told: Vec<_> = of("record")
+                .iter()
+                .map(|m| m["data"]["sent"].clone())
+                .collect();
+            assert_eq!(of("complete").len(), 2);
+            (of("notification"), told)
+        };
+        let no = json!([false, false, false]);
+        assert_eq!(
+            sent(json!(["progress"])).await,
+            (vec![], vec![no.clone(), no.clone()])
+        );
+
+        let (messages, told) = sent(json!(["notifications"])).await;
+        assert_eq!(told, [no, json!([true, true, true])]);
+        let expected = [
+            json!({"type": "notification", "id": "inc-1", "entity": "service:pay",
+                "title": "Payments are down", "severity": "high", "to": ["group:payments"]}),
+            json!({"type": "notification", "id": "inc-1", "entity": "service:pay",
+                "title": "Payments are slow"}),
+            json!({"type": "notification", "id": "inc-1", "withdrawn": true}),
+        ];
+        assert_eq!(messages, expected);
+    }
+
     struct Slow;
     impl Source for Slow {
         fn name(&self) -> &str {

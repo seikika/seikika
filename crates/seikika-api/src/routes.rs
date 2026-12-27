@@ -433,10 +433,14 @@ async fn readyz(State(s): S) -> Response {
     }
 }
 
-async fn metrics(State(s): S) -> impl IntoResponse {
+async fn metrics(State(s): S) -> Response {
+    if !seikika_telemetry::metrics_served() {
+        let off = "SEIKIKA_METRICS_PROMETHEUS turns the metrics off here";
+        return problem(StatusCode::NOT_FOUND, "not-found", off);
+    }
     s.measure();
     let text = seikika_telemetry::metrics_text();
-    ([(header::CONTENT_TYPE, "text/plain; version=0.0.4")], text)
+    ([(header::CONTENT_TYPE, "text/plain; version=0.0.4")], text).into_response()
 }
 
 #[derive(Deserialize)]
