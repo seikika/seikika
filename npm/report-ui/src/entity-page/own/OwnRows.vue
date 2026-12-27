@@ -1,13 +1,14 @@
 <script setup lang="ts">
 /** A list of entities in an own section, each linked to its page, with its weakest level. */
-import { ref } from "vue";
+import { keptInPlace } from "@seikika/ui/place";
 import LevelBadge from "../../components/LevelBadge.vue";
 import { hrefTo } from "../../lib/nav";
 import { fmt } from "../../lib/words";
 import type { OwnRow } from "./own";
 
-withDefaults(defineProps<{ rows: OwnRow[]; title: string; empty?: string; limit?: number; more?: string }>(), { empty: "", limit: 40, more: "" });
-const all = ref(false);
+const props = withDefaults(defineProps<{ rows: OwnRow[]; title: string; empty?: string; limit?: number; more?: string }>(), { empty: "", limit: 40, more: "" });
+/** Going back finds the list as long as the reader made it. */
+const all = keptInPlace("all " + props.title, false);
 </script>
 
 <template>

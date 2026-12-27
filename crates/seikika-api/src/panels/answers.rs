@@ -10,6 +10,7 @@ use serde_json::{Value, json};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
+use tokio::sync::OwnedSemaphorePermit;
 
 /// What a connector's `reads` calls the records of one key.
 const READ: &str = "items";
@@ -27,10 +28,36 @@ pub(super) struct Kept {
     pub read_at: u64,
     /// The records, `None` when the tool does not know the key, or why there is no answer.
     pub answer: Result<Option<Vec<Value>>, String>,
+    /// Nobody asked the tool, because too many others were asking theirs.
+    busy: bool,
 }
 
 impl Kept {
-    fn serves(&self, fresh: bool) -> bool {
+    fn of(answer: Result<Vec<Value>, Unanswered>) -> Self {
+        Kept {
+            since: Instant::now(),
+            read_at: now(),
+            busy: matches!(answer, Err(Unanswered::Busy)),
+            answer: match answer {
+                Ok(items) => Ok(Some(items)),
+                Err(Unanswered::Gone) => Ok(None),
+                Err(Unanswered::Busy) => {
+                    Err("too many reads are running now; try again shortly".into())
+                }
+                Err(Unanswered::Refused(said)) => Err(said),
+                Err(Unanswered::Failed) => {
+                    Err("the connector did not answer; the portal's log says why".into())
+                }
+            },
+        }
+    }
+
+    /// Whether it answers a reader who came at `arrived`. That it was busy tells only those who
+    /// waited meanwhile.
+    fn serves(&self, fresh: bool, arrived: Instant) -> bool {
+        if self.busy {
+            return self.since > arrived;
+        }
         let keep = if fresh || self.answer.is_err() {
             KEEP_BRIEFLY
         } else {
@@ -55,47 +82,65 @@ impl Answers {
             // A slot that is locked is being filled now.
             let serves = |slot: &Slot| {
                 let kept = slot.try_lock();
-                kept.map_or(true, |k| k.as_ref().is_some_and(|k| k.serves(false)))
+                kept.map_or(true, |k| {
+                    k.as_ref().is_some_and(|k| k.serves(false, Instant::now()))
+                })
             };
             slots.retain(|_, slot| serves(slot));
         }
         slots.entry(ask).or_default().clone()
     }
 
+    /// What the tool says about `key`, for `reader`.
     pub(super) async fn get(
         &self,
         s: &AppState,
+        reader: &str,
         connector: &Connector,
         kind: &str,
         key: &str,
         fresh: bool,
     ) -> Arc<Kept> {
         let slot = self.slot((connector.name.clone(), kind.to_owned(), key.to_owned()));
-        let mut slot = slot.lock().await;
-        if let Some(kept) = slot.as_ref().filter(|k| k.serves(fresh)) {
-            return kept.clone();
+        let arrived = Instant::now();
+        let serves = |kept: &Arc<Kept>| kept.serves(fresh, arrived);
+        let mut held = slot.lock().await;
+        if let Some(kept) = held.clone().filter(serves) {
+            return kept;
         }
-        let kept = Arc::new(Kept {
-            answer: read(s, connector, kind, key).await,
-            since: Instant::now(),
-            read_at: now(),
-        });
-        *slot = Some(kept.clone());
+        let turn = match s.live.free(reader) {
+            Some(turn) => turn,
+            // This reader has to wait for their own reads. Others need not wait for that.
+            None => {
+                drop(held);
+                let Ok(turn) = s.live.own(reader).await else {
+                    return Arc::new(Kept::of(Err(Unanswered::Busy)));
+                };
+                held = slot.lock().await;
+                if let Some(kept) = held.clone().filter(serves) {
+                    return kept;
+                }
+                turn
+            }
+        };
+        let kept = Arc::new(Kept::of(read(s, turn, connector, kind, key).await));
+        *held = Some(kept.clone());
         kept
     }
 }
 
 async fn read(
     s: &AppState,
+    turn: OwnedSemaphorePermit,
     connector: &Connector,
     kind: &str,
     key: &str,
-) -> Result<Option<Vec<Value>>, String> {
+) -> Result<Vec<Value>, Unanswered> {
     if !reads(s, connector, kind).iter().any(|r| r == READ) {
-        return Err(format!(
+        return Err(Unanswered::Refused(format!(
             "connector {} does not answer live reads in this portal now",
             connector.name
-        ));
+        )));
     }
     let question = Question {
         connector,
@@ -104,16 +149,25 @@ async fn read(
         read: READ,
         inputs: json!({}),
     };
-    match ask(s, &question).await {
-        Ok(mut outputs) => match outputs[READ].take() {
-            Value::Array(items) => Ok(Some(items)),
-            _ => Err("the connector's answer has no items".into()),
-        },
-        Err(Unanswered::Gone) => Ok(None),
-        Err(Unanswered::Busy) => Err("many people are reading now; try again shortly".into()),
-        Err(Unanswered::Refused(said)) => Err(said),
-        Err(Unanswered::Failed) => {
-            Err("the connector did not answer; the portal's log says why".into())
-        }
+    match ask(s, turn, &question).await?[READ].take() {
+        Value::Array(items) => Ok(items),
+        _ => Err(Unanswered::Refused(
+            "the connector's answer has no items".into(),
+        )),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn that_the_portal_was_busy_is_no_answer_for_later_readers() {
+        let before = Instant::now();
+        let busy = Kept::of(Err(Unanswered::Busy));
+        assert!(busy.serves(true, before));
+        assert!(!busy.serves(false, Instant::now()));
+        let refused = Kept::of(Err(Unanswered::Refused("no".into())));
+        assert!(refused.serves(true, Instant::now()));
     }
 }

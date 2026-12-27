@@ -126,6 +126,38 @@ pub trait Source {
     }
 }
 
+/// A record's size on the wire that still fits a frame, with room for a time and the line's end.
+const MAX_RECORD: usize = seikika_connect_core::stdio::MAX_FRAME_BYTES - 1024;
+/// How much of a diagnostic text is sent.
+const MAX_TEXT: usize = 4096;
+/// How many errors a completion lists. Seikika keeps fewer.
+const MAX_ERRORS: usize = 100;
+
+/// The bytes `value` takes as JSON. Escapes can make that several times its text.
+fn encoded_len(value: &Value) -> usize {
+    struct Count(usize);
+    impl std::io::Write for Count {
+        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+            self.0 += bytes.len();
+            Ok(bytes.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+    let mut count = Count(0);
+    serde_json::to_writer(&mut count, value).map_or(usize::MAX, |()| count.0)
+}
+
+/// The start of a diagnostic text, such as a tool's whole output.
+fn brief(text: &str) -> String {
+    let end = text.floor_char_boundary(MAX_TEXT);
+    match end < text.len() {
+        true => format!("{}…", &text[..end]),
+        false => text.to_owned(),
+    }
+}
+
 /// Buffers messages and completion counts for the current command.
 ///
 /// The transport makes this value available to [`Source::handle`] and sends the buffered
@@ -265,7 +297,7 @@ impl Out {
     /// The command still completes, as `partial` instead of `succeeded`. Return an error from
     /// [`Source::handle`] instead when nothing useful was read.
     pub fn error(&mut self, code: &str, message: &str, external_id: Option<&str>) {
-        let mut e = json!({"code": code, "message": message});
+        let mut e = json!({"code": code, "message": brief(message)});
         if let Some(id) = external_id {
             e["externalId"] = json!(id);
         }
@@ -289,13 +321,30 @@ impl Out {
     /// Use a connector-declared record kind and a stable external ID such as `example:alpha`.
     /// The ID needs a lowercase alphanumeric or hyphenated prefix, a colon, and a nonempty
     /// suffix. Supply the data object expected by the portal's mapping for that kind.
+    ///
+    /// A record whose JSON is larger than a protocol frame (8 MiB) would end the connector's
+    /// session. It is left out with a warning, so a full read removes an earlier version of it.
     pub fn record(&mut self, kind: &str, external_id: &str, data: Value) {
-        self.records += 1;
+        self.push_record(kind, external_id, data, None);
+    }
+
+    fn push_record(&mut self, kind: &str, external_id: &str, data: Value, observed: Option<u64>) {
         let mut m =
             json!({"type": "record", "kind": kind, "externalId": external_id, "data": data});
         if let Some(c) = &self.command_id {
             m["command_id"] = json!(c);
         }
+        let size = encoded_len(&m);
+        if size > MAX_RECORD {
+            let what = format!(
+                "{external_id}: the {kind} record takes {size} bytes, more than {MAX_RECORD}; skipped"
+            );
+            return self.log("warn", &what);
+        }
+        if let Some(at) = observed {
+            m["observed_at"] = json!(crate::hub::rfc3339(at));
+        }
+        self.records += 1;
         self.lines.push(m);
     }
 
@@ -305,10 +354,7 @@ impl Out {
     /// so reading an unchanged source twice yields identical data. Mappings read it as
     /// `observedAt`.
     pub fn record_observed(&mut self, kind: &str, external_id: &str, data: Value, unix_secs: u64) {
-        self.record(kind, external_id, data);
-        if let Some(m) = self.lines.last_mut() {
-            m["observed_at"] = json!(crate::hub::rfc3339(unix_secs));
-        }
+        self.push_record(kind, external_id, data, Some(unix_secs));
     }
 
     /// Reports an explicit deletion of a known record in the source.
@@ -377,7 +423,7 @@ impl Out {
     /// Use a protocol level such as `info`, `warn`, or `error`. Keep credentials out of `message`.
     pub fn log(&mut self, level: &str, message: &str) {
         self.lines
-            .push(json!({"type": "log", "level": level, "message": message}));
+            .push(json!({"type": "log", "level": level, "message": brief(message)}));
     }
 }
 
@@ -389,8 +435,8 @@ fn register(src: &impl Source, instance: &str) -> Value {
 }
 
 fn complete(id: &str, status: &str, out: &Out, extra: Option<Value>) -> Value {
-    let mut errors = out.errors.clone();
-    errors.extend(extra);
+    let kept = out.errors.iter().take(MAX_ERRORS);
+    let errors: Vec<Value> = kept.cloned().chain(extra).collect();
     let mut m = json!({"type": "complete", "command_id": id, "status": status,
                        "counts": {"records": out.records, "not_found": out.not_found}});
     if !errors.is_empty() {
@@ -409,7 +455,7 @@ fn outcome(id: &str, out: &Out, result: Result<(), String>) -> Value {
         Ok(()) if out.errors.is_empty() => complete(id, "succeeded", out, None),
         Ok(()) => complete(id, "partial", out, None),
         Err(e) => {
-            let mut err = json!({"code": "source", "message": e});
+            let mut err = json!({"code": "source", "message": brief(&e)});
             if let (true, Some(secs)) = (out.has("retry"), out.retry_after) {
                 err["retryable"] = json!(true);
                 err["retry_after"] = json!(secs);
@@ -807,9 +853,42 @@ impl std::fmt::Display for PostError {
     }
 }
 
+/// How much one request to a portal holds, in bytes, unless a single message takes more. Releases
+/// before 0.20 refuse a body over 2 MiB.
+const MAX_BATCH: usize = 1536 * 1024;
+
+/// `msgs` in order, in parts of about [`MAX_BATCH`].
+fn batches(msgs: Vec<Value>) -> Vec<Vec<Value>> {
+    let mut parts = vec![Vec::new()];
+    let mut size = 0;
+    for m in msgs {
+        let more = encoded_len(&m) + 1;
+        if size > 0 && size + more > MAX_BATCH {
+            parts.push(Vec::new());
+            size = 0;
+        }
+        size += more;
+        parts.last_mut().expect("never empty").push(m);
+    }
+    parts
+}
+
 impl Emit for &Remote {
-    /// Retries with jittered backoff; a batch the portal rejects as invalid (4xx) is not retried.
+    /// Sends the messages in as many requests as they need. When one of them does not arrive, the
+    /// rest is not sent: a completion must not vouch for records that the portal never got.
     async fn emit(&mut self, msgs: Vec<Value>) {
+        for part in batches(msgs) {
+            if !self.deliver(part).await {
+                return;
+            }
+        }
+    }
+}
+
+impl Remote {
+    /// Whether the portal has the batch. Retries with jittered backoff, except a batch that the
+    /// portal rejects as invalid (4xx).
+    async fn deliver(&self, msgs: Vec<Value>) -> bool {
         let mut backoff = seikika_connect_core::backoff::Backoff::new(500, 30_000, 60_000);
         // One number per batch, kept across retries, so the portal applies a resend once.
         let mut seq = self
@@ -818,10 +897,10 @@ impl Emit for &Remote {
             .map(|(_, n)| n.fetch_add(1, std::sync::atomic::Ordering::SeqCst) + 1);
         for _ in 0..6 {
             match self.post(&msgs, seq).await {
-                Ok(_) => return,
+                Ok(_) => return true,
                 Err(PostError::Rejected(e)) => {
                     eprintln!("seikika: the portal rejected a batch: {e}");
-                    return;
+                    return false;
                 }
                 // An earlier batch was dropped: this one takes its number, so later ones apply.
                 Err(PostError::Expected(n)) if seq.is_some_and(|s| n < s) => {
@@ -839,6 +918,7 @@ impl Emit for &Remote {
         eprintln!(
             "seikika: dropped a batch after 6 attempts; the command will time out or be delivered again"
         );
+        false
     }
 }
 
@@ -990,6 +1070,30 @@ mod tests {
         );
         assert_eq!(a["command_id"], "cmd_1");
         assert_eq!(first.records, 1);
+    }
+
+    #[test]
+    fn nothing_a_source_reports_exceeds_a_frame() {
+        let mut out = Out::new(Some("cmd_1".into()));
+        // Six bytes each as JSON, so neither text is near the limit by itself.
+        let long = "\u{1}".repeat(MAX_RECORD / 6);
+        out.record("item", "item:long", json!({"text": long}));
+        out.record_observed("item", "item:late", json!({"text": long}), 1);
+        out.record("item", "item:a", json!({}));
+        out.log("error", &"é".repeat(MAX_RECORD));
+        for _ in 0..2 * MAX_ERRORS {
+            out.error("lookup", &long, None);
+        }
+        let id = |m: &Value| m["externalId"].as_str().unwrap_or("log").to_owned();
+        let sent: Vec<String> = out.lines.iter().map(id).collect();
+        assert_eq!(sent, ["log", "log", "item:a", "log"]);
+        let why = out.lines[0]["message"].as_str().unwrap();
+        assert!(why.starts_with("item:long: the item record takes"), "{why}");
+        assert_eq!(out.records, 1);
+        let done = outcome("cmd_1", &out, Err(long));
+        for line in out.lines.iter().chain([&done]) {
+            assert!(encoded_len(line) <= seikika_connect_core::stdio::MAX_FRAME_BYTES);
+        }
     }
 
     #[test]
@@ -1413,6 +1517,74 @@ mod tests {
             remote.numbered.as_ref().unwrap().1.load(Ordering::SeqCst),
             3
         );
+    }
+
+    /// A portal that answers its requests with `statuses` in turn, and what it was sent.
+    async fn recorded(statuses: &'static [u16], msgs: Vec<Value>) -> Vec<Vec<Value>> {
+        use std::sync::atomic::AtomicU64;
+        use tokio::io::{AsyncBufReadExt as _, AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        let (tx, mut rx) = mpsc::unbounded_channel();
+        let server = tokio::spawn(async move {
+            for status in statuses {
+                let (sock, _) = listener.accept().await.unwrap();
+                let mut sock = BufReader::new(sock);
+                let mut length = 0;
+                loop {
+                    let mut line = String::new();
+                    sock.read_line(&mut line).await.unwrap();
+                    let line = line.to_lowercase();
+                    if let Some(n) = line.strip_prefix("content-length: ") {
+                        length = n.trim().parse().unwrap();
+                    }
+                    if line.trim().is_empty() {
+                        break;
+                    }
+                }
+                let mut body = vec![0; length];
+                sock.read_exact(&mut body).await.unwrap();
+                tx.send(serde_json::from_slice(&body).unwrap()).unwrap();
+                let reply = format!(
+                    "HTTP/1.1 {status} X\r\ncontent-length: 2\r\nconnection: close\r\n\r\n{{}}"
+                );
+                sock.write_all(reply.as_bytes()).await.unwrap();
+            }
+        });
+        let remote = Remote {
+            http: reqwest::Client::builder().no_proxy().build().unwrap(),
+            url,
+            name: "c".into(),
+            token: None,
+            numbered: Some(("c-1".into(), AtomicU64::new(0))),
+        };
+        (&remote).emit(msgs).await;
+        server.abort();
+        let mut seen = Vec::new();
+        while let Ok(batch) = rx.try_recv() {
+            seen.push(batch);
+        }
+        seen
+    }
+
+    #[tokio::test]
+    async fn much_to_send_goes_in_several_requests_or_not_at_all() {
+        let record = |id: usize, size: usize| json!({"id": id, "text": "x".repeat(size)});
+        let msgs = vec![
+            record(0, MAX_BATCH / 2),
+            record(1, MAX_BATCH / 3),
+            record(2, 2 * MAX_BATCH),
+            record(3, 1),
+        ];
+        let ids = |sent: Vec<Vec<Value>>| -> Vec<Vec<u64>> {
+            let ids = |b: &Vec<Value>| b.iter().map(|m| m["id"].as_u64().unwrap()).collect();
+            sent.iter().map(ids).collect()
+        };
+        let sent = recorded(&[202, 202, 202], msgs.clone()).await;
+        assert_eq!(ids(sent), [vec![0, 1], vec![2], vec![3]]);
+        // The last says that all of it was sent, so it does not go out alone.
+        let sent = recorded(&[202, 413, 202], msgs).await;
+        assert_eq!(ids(sent), [vec![0, 1], vec![2]]);
     }
 
     /// Without a `welcome`, everything the SDK writes is valid for the oldest host a connector

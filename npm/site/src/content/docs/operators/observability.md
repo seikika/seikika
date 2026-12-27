@@ -24,16 +24,20 @@ After every rollout use a fresh client session and record the time, expected HTT
 
 Scrape `/metrics` from inside your network. These series are recorded from release 0.20.
 
-| Question | Series |
-| --- | --- |
-| Do requests fail? | `seikika_http_request_seconds_count` by `status` and `route` |
-| Are they slow? | `seikika_http_request_seconds_bucket` by `route` |
-| Is the catalog behind what the connectors sent? | `seikika_snapshot_lag_seconds`, which is 0 while nothing waits |
-| Why is it behind? | `seikika_publication_failures_total` |
-| Is a source no longer read? | `seikika_connector_lag_seconds` by `connector` and `kind` |
-| Do reads wait for a database connection? | `seikika_postgres_connections`: `busy` close to `limit` |
+| Question | Series | Alert |
+| --- | --- | --- |
+| Does any instance report at all? | `seikika_snapshot_lag_seconds` is absent | `SeikikaMetricsMissing` |
+| Do requests fail? | `seikika_http_request_seconds_count` by `status` and `route` | `SeikikaRequestsFail` |
+| Are they slow? | `seikika_http_request_seconds_bucket` by `route` | `SeikikaReadsSlow` |
+| Is the catalog behind what the connectors sent? | `seikika_snapshot_lag_seconds`, which is 0 while nothing waits | `SeikikaSnapshotLagHigh` |
+| Why is it behind? | `seikika_publication_failures_total` | `SeikikaPublicationFails` |
+| Does a source not answer? | `seikika_connector_failed_reads` by `connector` and `kind` | `SeikikaSourceFails` |
+| Is a source read too seldom? | `seikika_connector_lag_seconds` against `seikika_connector_freshness_seconds` | `SeikikaSourceStale` |
+| Do writes wait for a database connection? | `seikika_postgres_connections`: `busy` equal to `limit` | `SeikikaDatabaseConnectionsFull` |
 
-The repository has [alert rules for Prometheus](https://github.com/seikika/seikika/tree/main/ops/alerts) to start from. A route that waits on purpose, such as a connector's request for commands, has a long duration, so leave it out of latency alerts.
+The repository has these [alert rules for Prometheus](https://github.com/seikika/seikika/tree/main/ops/alerts). Load the three files with `rule_files`, then set the thresholds from your own baseline. A route that waits on purpose, such as a connector's request for commands, has a long duration, so the latency rule leaves it out. Status 499 means that the sender gave up before the portal answered.
+
+A kind without a `freshness` policy is read once, when the portal starts. Its lag grows for as long as the portal runs, and no alert uses it. A connector that never starts has neither lag nor failures. `/readyz` counts such connectors under `connectors.reading`, and those that confinement refused under `connectors.refused`.
 
 ## Diagnose an issue
 

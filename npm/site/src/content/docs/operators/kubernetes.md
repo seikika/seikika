@@ -156,7 +156,7 @@ The map can also contain `namespace` and `cluster`. The [example portal](https:/
 
 A person who can view a component sees its workloads. For everyone else, the component and its workloads are absent, and a direct address returns HTTP 404. [Authentication and authorization](/operators/access/)
 
-To show workloads to a component’s owners only, set `facet: owner` in the rule, or `workloadsFacet: owner` under `with` for the Backstage package. Other people see a note that the workloads are withheld.
+To show workloads to a component’s owners only, set `facet: owner` in the rule, or `workloadsFacet: owner` under `with` for the Backstage package. Other people see a note that the workloads are withheld. The same applies when `select` reads a field with a `facet`, or any field of a `kindExtensions` namespace that has one.
 
 Before you connect a cluster, consider two things:
 

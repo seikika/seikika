@@ -33,7 +33,7 @@ import type { Summary } from "../lib/summary";
 import { firstSentence, fmt, plural, unscoredSentence } from "../lib/words";
 import type { CatalogReport } from "../types";
 
-import { modelTitle, useWorkspace } from "../lib/workspace";
+import { modelTitle, useReading, useWorkspace } from "../lib/workspace";
 
 type Group = ReturnType<typeof kindGroupsOf>[number];
 const props = defineProps<{
@@ -50,6 +50,7 @@ const props = defineProps<{
 const D = computed(() => props.data);
 const meta = computed(() => props.side === "meta");
 const workspace = useWorkspace();
+const reading = useReading();
 /** Levels mean nothing where no scorecard rates anything. */
 const anyScored = computed(() => Object.values(props.scored).some(Boolean));
 const states = computed(() => [...props.summary.worstState.values()]);
@@ -121,7 +122,12 @@ function tile(k: string, group: Group, q = "") {
   const description = kindDescription(D.value, k);
   const parts = scored ? kindParts(props.summary, ids) : [];
   const byLevel: Record<string, number> = {};
-  for (const p of parts) if (p.level !== "unscored") byLevel[p.level] = (byLevel[p.level] || 0) + p.n;
+  /** How many at a level still wait for a review or a check, so that the level may not hold. */
+  const open: Record<string, number> = {};
+  for (const p of parts) if (p.level !== "unscored") {
+    byLevel[p.level] = (byLevel[p.level] || 0) + p.n;
+    if (p.unrun || p.hollow) open[p.level] = (open[p.level] || 0) + p.n;
+  }
   const weakest = Object.keys(byLevel).sort((a, b) => LADDER.indexOf(a) - LADDER.indexOf(b))[0];
   const title = kindTitle(D.value, k);
   const list = kindListPath(k, props.side, props.data.kinds);
@@ -142,7 +148,7 @@ function tile(k: string, group: Group, q = "") {
     quiet: !scored && !props.compared[k],
     count: plural(ids.length, "entity", "entities") + scorecardSplit(D.value, k) + (scored ? (unscored ? " · " + fmt(unscored) + " not scored" : "") : props.compared[k] ? " · compared" : workspace() && !anyScored.value ? "" : " · not scored"),
     why: unscored * 10 > ids.length ? unscoredSentence(description) : null,
-    mix: Object.keys(byLevel).map(l => ({ text: fmt(byLevel[l]) + " " + ownLevel(D.value, k, l), href: levelHref(l) })),
+    mix: Object.keys(byLevel).map(l => ({ text: fmt(byLevel[l]) + " " + ownLevel(D.value, k, l) + (open[l] ? " (" + (open[l] === byLevel[l] ? "" : fmt(open[l]) + " ") + "not confirmed)" : ""), href: levelHref(l) })),
     weakest: weakest ?? "",
     weakestSort: weakest ? LADDER.indexOf(weakest) : 99,
   };
@@ -185,10 +191,10 @@ const COLUMNS: DataGridColumn<Tile>[] = [
   <section :class="{ 'meta-catalog': meta }">
     <div class="head"><h2>{{ heading ?? (meta ? modelTitle(workspace()) : "Catalog") }}</h2><span class="sub">{{ plural(view.entities, "entity", "entities") + " in " + plural(view.total, "kind") + " and " + plural(groups.length, "group") }}</span></div>
     <p v-if="preview" class="lede">Search the whole inventory and its standards. <a :href="catalogLink">Open the full catalog →</a></p>
-    <p v-else class="lede">{{ data.publicCatalog ? "Browse the repositories published by this portal." : meta ? "The portal's own model: its scorecards and rules, the kinds and fields they read, the rubrics and assessments behind judged rules, and the tracks and campaigns that organize the work. Meta-standards rate these." : data.sources ? "Browse entities from the local portal and federated repositories by kind." : workspace() && !anyScored ? "Everything in this portal, by kind. Pick a kind to list and filter it." : "Everything the portal derived from this repository, grouped by what it is about." }}<template v-if="side && other">{{ " " }}<a :href="hrefTo(meta ? 'catalog' : 'catalog?role=meta')">{{ meta ? "The work's kinds →" : workspace() ? "See how this portal is set up →" : plural(other, "kind") + " of the portal's own model are in the meta-catalog →" }}</a></template></p>
+    <p v-else class="lede">{{ data.publicCatalog ? "Browse the repositories published by this portal." : meta ? "The portal's own model: its scorecards and rules, the kinds and fields they read, the rubrics and assessments behind judged rules, and the tracks and campaigns that organize the work. Meta-standards rate these." : data.sources ? "Browse entities from the local portal and federated repositories by kind." : workspace() && !anyScored ? "Everything in this portal, by kind. Pick a kind to list and filter it." : "What this portal lists about the repository, grouped by what it is about." }}<template v-if="side && other">{{ " " }}<a :href="hrefTo(meta ? 'catalog' : 'catalog?role=meta')">{{ meta ? "The work's kinds →" : workspace() ? "See how this portal is set up →" : plural(other, "kind") + " of the portal's own model are in the meta-catalog →" }}</a></template></p>
     <details v-if="!data.publicCatalog && !preview && (anyScored || !workspace())" class="kinds-legend">
       <summary>What the levels and colors mean</summary>
-      <p>The bar under a kind shows each entity's lowest level across the scorecards that rate it. Some kinds name their levels themselves.</p>
+      <p>A scorecard has levels, from bronze through silver to gold, which is the best. None means that not even the first is reached. The bar under a kind shows each entity's lowest level across the scorecards that rate it. Some kinds name their levels themselves.</p>
       <div class="legend">
       <span v-for="l in LEGEND" :key="l"><span v-if="l === 'unscored'" class="dot unscored"></span><span v-else class="dot" :style="'background:' + fill(l)"></span>{{ l === "unscored" ? "not scored: out of every scorecard's scope, or none has run on it" : l }}</span>
       <span v-if="states.includes('hollow')"><span class="dot hatch" :style="'--seg:' + fill('bronze')"></span>striped: waits for a review</span>
@@ -200,6 +206,7 @@ const COLUMNS: DataGridColumn<Tile>[] = [
         <ReportSearch v-if="query.trim()" :data="data" :query="query" />
         <p v-else-if="layout === 'cards' && view.all.length > 3" class="sub">Preview of {{ plural(visible[0].tiles.length,'kind') }} · Levels show the lowest result for each item.</p>
       </template>
+      <template #empty><p class="sk-collection-empty">{{ reading() && !query.trim() && !view.total ? "No kind has been read yet. The list fills in by itself." : "No kind or entity matches." }}</p></template>
       <template #cards>
         <div v-for="g in visible" :key="g.name" class="kgroup">
           <div class="kgh"><h3>{{ g.title }}</h3><span v-if="!preview" class="sub kgs">{{ groupSub(g) }}</span></div>
@@ -219,7 +226,7 @@ const COLUMNS: DataGridColumn<Tile>[] = [
                 <li v-if="t.members.more" class="kcard-more"><a :href="t.href">{{ fmt(t.members.more) + " more →" }}</a></li>
               </ul>
               <small v-if="t.why" class="kwhy"><RichText :text="t.why" /></small>
-              <template v-if="t.scored">
+              <template v-if="t.scored && t.members.matched === t.ids">
                 <LevelBar v-if="t.parts.length" :parts="t.parts" cls="xs" :href-for="t.levelHref" />
                 <small v-if="t.mix.length" class="kmix" title="Each entity counted at its weakest level"><template v-for="(m, i) in t.mix" :key="i">{{ i ? " · " : "" }}<a v-if="m.href" :href="m.href">{{ m.text }}</a><template v-else>{{ m.text }}</template></template></small>
               </template>

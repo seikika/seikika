@@ -33,6 +33,11 @@ pub mod names {
     pub const MCP_TOOL_CALLS_TOTAL: &str = "seikika_mcp_tool_calls_total";
     /// Connector freshness lag in seconds, labelled by connector and kind.
     pub const CONNECTOR_LAG_SECONDS: &str = "seikika_connector_lag_seconds";
+    /// How old records may get before they are read again, by connector and kind. Only for kinds
+    /// with a freshness policy.
+    pub const CONNECTOR_FRESHNESS_SECONDS: &str = "seikika_connector_freshness_seconds";
+    /// Reads that failed since the last successful one, by connector and kind.
+    pub const CONNECTOR_FAILED_READS: &str = "seikika_connector_failed_reads";
     /// Entities waiting for score recomputation.
     pub const SCORING_BACKLOG: &str = "seikika_scoring_backlog";
     /// Action runs, labelled by action and state.
@@ -59,6 +64,8 @@ pub mod names {
         AUTHZ_CHECKS_TOTAL,
         MCP_TOOL_CALLS_TOTAL,
         CONNECTOR_LAG_SECONDS,
+        CONNECTOR_FRESHNESS_SECONDS,
+        CONNECTOR_FAILED_READS,
         SCORING_BACKLOG,
         ACTION_RUNS_TOTAL,
         INDEX_FRESHNESS_SECONDS,
@@ -219,6 +226,25 @@ pub fn set_connector_lag(connector: &str, kind: &str, seconds: u64) {
             .connector_lag_seconds
             .with_label_values(&[connector, kind]);
         lag.set(i64::try_from(seconds).unwrap_or(i64::MAX));
+    }
+}
+
+/// Set how old records of a kind may get before they are read again.
+pub fn set_connector_freshness(connector: &str, kind: &str, seconds: u64) {
+    if let Some(c) = global() {
+        let policy = c
+            .connector_freshness_seconds
+            .with_label_values(&[connector, kind]);
+        policy.set(i64::try_from(seconds).unwrap_or(i64::MAX));
+    }
+}
+
+/// Set how many reads of a kind failed since the last successful one.
+pub fn set_connector_failed_reads(connector: &str, kind: &str, failures: u32) {
+    if let Some(c) = global() {
+        c.connector_failed_reads
+            .with_label_values(&[connector, kind])
+            .set(i64::from(failures));
     }
 }
 

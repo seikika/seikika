@@ -255,6 +255,7 @@ async fn a_problem_in_an_organization_file_keeps_the_last_membership() {
             "{sent:?}"
         );
         assert!(sent.records.is_empty() && sent.closed.is_empty());
+        assert!(sent.logs.iter().any(|line| line.contains(said)), "{sent:?}");
         // Other kinds go on, unless one is owned by a person whose email is not known.
         assert_eq!(resync(&mut source, COMPONENTS).await.failed, None);
         checkouts.write("web/catalog-info.yaml", &web);

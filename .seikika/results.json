@@ -275,7 +275,6 @@
         ],
         "no-huge-functions": [
           "0fc05491",
-          "307c1f57",
           "f1ed5fb6"
         ],
         "short-functions": [
@@ -2569,11 +2568,6 @@
         "in-track": [
           "0302542a"
         ]
-      },
-      "scorecard:seikika/review-page": {
-        "concise-title": [
-          "aa6f2108"
-        ]
       }
     },
     "operator-cli": {
@@ -2617,6 +2611,16 @@
       "command:skills-publish": {
         "exercised": [
           "cab2ae71"
+        ]
+      },
+      "command:token-list": {
+        "exercised": [
+          "7d8c5b6b"
+        ]
+      },
+      "command:token-revoke": {
+        "exercised": [
+          "cf765dc9"
         ]
       },
       "command:vendor": {
@@ -3777,7 +3781,7 @@
       "crate:seikika-api": {
         "failing": {
           "bounded-complexity": 2,
-          "no-huge-functions": 3,
+          "no-huge-functions": 2,
           "short-functions": 6,
           "simple-functions": 2
         },
@@ -7559,6 +7563,9 @@
         "level": "gold"
       },
       "task:mise:check:adoption": {
+        "level": "gold"
+      },
+      "task:mise:check:alerts": {
         "level": "gold"
       },
       "task:mise:check:amendments": {
@@ -13674,10 +13681,7 @@
         "level": "gold"
       },
       "scorecard:seikika/review-page": {
-        "failing": {
-          "concise-title": 1
-        },
-        "level": "bronze"
+        "level": "gold"
       },
       "scorecard:seikika/review-portal": {
         "level": "gold"
@@ -13927,6 +13931,18 @@
       },
       "command:token-create": {
         "level": "silver"
+      },
+      "command:token-list": {
+        "failing": {
+          "exercised": 1
+        },
+        "level": "bronze"
+      },
+      "command:token-revoke": {
+        "failing": {
+          "exercised": 1
+        },
+        "level": "bronze"
       },
       "command:tools-config": {
         "level": "silver"

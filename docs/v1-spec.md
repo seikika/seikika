@@ -344,7 +344,7 @@ pub struct Derived { pub snapshot: SnapshotId, pub entities: Entities, pub score
 | Method and path | Purpose |
 |---|---|
 | `GET /v1/entities?kind=&filter=<CEL>&fields=&cursor=&include=relations` | List, facet-shaped; `include=relations` adds each item's `inbound` and `outbound`, naming only entities the caller may view through fields the caller may read (D01M96X8TGAM7WXTFXRARRX1PCQ) |
-| | A filter comes from a caller, so its work is bounded: `400 bad-filter` for one that could grow without limit, `422 filter-too-expensive` for one that does too much for one entity, `429 too-many-filters` with `Retry-After` for a caller with too many costly ones at once. It runs only on entities the caller may view. A page may hold fewer items than asked for and still have a `next_cursor` |
+| | A filter comes from a caller, so its work is bounded: `400 bad-filter` for one that could grow without limit, `422 filter-too-expensive` for one that does too much for one entity, `429 too-many-filters` with `Retry-After` for a caller with too many costly ones at once. Searches, the list of documents, tool panels, and reads whose work grows with the catalog (graphs, scorecards, campaigns, collections, `/v1/views/*`) take the same turns. It runs only on entities the caller may view. A page may hold fewer items than asked for and still have a `next_cursor` |
 | `GET /v1/entities/{id}` | One entity with provenance, and its `inbound` and `outbound` filtered as `include=relations` filters them |
 | `GET /v1/collections` · `/v1/collections/{name}` | Named local collection definitions with viewer-visible counts, or one collection and its visible members. Member pages accept `limit`, `after` (last member ID) and `snapshot`. |
 | `GET /v1/entities/{id}/docs` · `/v1/entities/{id}/docs/{path}?operation=&source_text=` · `/v1/docs` | An entity's documents, one of them, and the entities that have any, each limited to what the caller may read ([documents.md](./design/documents.md) §3) |
@@ -501,6 +501,7 @@ may take their endpoint and token from a host (`ci:`) (built).
 | `include: [{package: <dir or github:owner/repo[/subdir]@ref>, with: {...}}]` | A package (D89): fragments merged with typed parameters (`${param:name}`; parameters with `tighten` may only move that way); git packages are cloned by `seikika install` (semver tag `v…`, branch, or commit SHA) and pinned in `seikika.lock` by content hash, checked on every load |
 | `seikika describe` | Print Seikika's own CLI commands and MCP tools as connector records (contract snapshots; Seikika for Seikika, D65) |
 | `seikika token create --user U` | Create a personal access token (printed once) |
+| `seikika token list`, `seikika token revoke ID...\|--user U` | List stored tokens by ID, and revoke them from the next request on |
 | `seikika get|query|search|graph|owner|explain|score|refresh|actions` | Read commands, each calling the MCP tool of the same purpose (`-o md|json|yaml`) |
 | `seikika notifications [--all] [--limit N]` | The caller's inbox (MCP `list_notifications`) |
 | `seikika collection [NAME]` | List named collections or read a collection's members from the served portal. Use `--limit`, `--after` and `--snapshot` for pagination. |

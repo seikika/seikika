@@ -60,6 +60,12 @@
         },
         "level": "bronze"
       },
+      "source:scripts/embedded-sources.mjs": {
+        "failing": {
+          "converted": null
+        },
+        "level": "silver"
+      },
       "source:scripts/eslint.checks.mjs": {
         "failing": {
           "converted": null

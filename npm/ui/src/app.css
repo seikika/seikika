@@ -61,13 +61,13 @@ body { margin: 0; }
 .portal-list :is(th, td) { padding: 10px 12px 10px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 .portal-list thead th { font-size: .8125rem; color: var(--muted); overflow-wrap: normal; }
 .ops-list li > div > * { display: block; }
-.portal-reading { margin: 0; padding: 8px 14px; background: var(--card); border: 1px solid var(--line); border-inline-start: 4px solid var(--accent); border-radius: 6px; }
+.portal-reading { margin: 0 0 16px; padding: 8px 14px; background: var(--card); border: 1px solid var(--line); border-inline-start: 4px solid var(--accent); border-radius: 6px; }
 .portal-list td .sub { display: block; }
 .portal-list a { display: inline-block; min-block-size: 24px; }
 .portal-list td:first-child a { font-weight: 600; }
 .portal-kinds { display: flex; flex-wrap: wrap; gap: 8px 24px; list-style: none; margin: 0; padding: 0; }
 .portal-kinds a { display: inline-flex; align-items: center; min-block-size: 32px; }
-.portal-home { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.portal-home { margin-block-end: 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .portal-home > .seikika-section { margin: 0; }
 .report-advanced > summary { cursor: pointer; min-block-size: 32px; padding-block: 6px; }
 @media (max-width: 700px) {
@@ -197,6 +197,8 @@ body { margin: 0; }
 .docs-layout > nav a { display: block; padding: 4px 8px; border-radius: 4px; overflow-wrap: anywhere; }
 .docs-layout > nav a[aria-current="page"] { font-weight: 650; background: var(--accent-bg); }
 .docs-section { margin-block-start: .5rem; color: var(--muted); }
+.ops-ids { max-block-size: 16rem; overflow: auto; font-size: .85rem; }
+.ops-list summary { min-block-size: 24px; cursor: pointer; }
 .ops-list li, .docs-entities li, .docs-results li, .api-operations li { padding-block: .4rem; overflow-wrap: anywhere; }
 .docs-results p { margin-block: .15rem 0; }
 .docs-results mark { color: inherit; background: var(--accent-bg); font-weight: 650; }

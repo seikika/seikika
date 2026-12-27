@@ -6,7 +6,6 @@ use crate::reads::{Incoming, readable_relations, relation_arrays};
 use crate::state::{AppState, Published, parse_min_snapshot};
 use crate::turns::Turn;
 use aws_lc_rs::constant_time::verify_slices_are_equal;
-use axum::body::Bytes;
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
@@ -48,21 +47,10 @@ pub fn router(state: Arc<AppState>) -> Router {
             post(crate::connectors::refresh_entity),
         )
         .route("/v1/commands/{id}", get(crate::connectors::command_status))
-        .route("/v1/entities/{id}/graph", get(crate::reads::graph))
-        .route("/v1/entities/{id}/explain", get(crate::reads::explain))
-        .route(
-            "/v1/actions/{name}/options/{input}",
-            get(crate::reads::options),
-        )
-        .merge(view_routes())
+        .merge(view_routes(&state))
         .merge(crate::documents::routes::routes())
         .merge(crate::workloads::routes())
         .merge(crate::panels::routes())
-        .route("/v1/scorecards", get(crate::reads::scorecards))
-        .route(
-            "/v1/scorecards/{name}",
-            get(crate::reads::scorecard_results),
-        )
         .route(
             "/v1/rebellion",
             get(crate::rebellion::list).post(crate::rebellion::act),
@@ -71,8 +59,6 @@ pub fn router(state: Arc<AppState>) -> Router {
             "/v1/rebellion/{case}/history",
             get(crate::rebellion::history),
         )
-        .route("/v1/campaigns", get(crate::reads::campaigns))
-        .route("/v1/campaigns/{name}", get(crate::reads::campaign_results))
         .route(
             "/mcp",
             post(crate::mcp::handle)
@@ -97,9 +83,23 @@ pub fn router(state: Arc<AppState>) -> Router {
         .with_state(state)
 }
 
-/// Read projections used by the portal, offline publication clients, and catalog readers.
-fn view_routes() -> Router<Arc<AppState>> {
+/// Read projections used by the portal, offline publication clients, and catalog readers. Their
+/// work grows with the catalog, so they take turns.
+fn view_routes(state: &Arc<AppState>) -> Router<Arc<AppState>> {
     Router::new()
+        .route("/v1/entities/{id}/graph", get(crate::reads::graph))
+        .route("/v1/entities/{id}/explain", get(crate::reads::explain))
+        .route(
+            "/v1/actions/{name}/options/{input}",
+            get(crate::reads::options),
+        )
+        .route("/v1/scorecards", get(crate::reads::scorecards))
+        .route(
+            "/v1/scorecards/{name}",
+            get(crate::reads::scorecard_results),
+        )
+        .route("/v1/campaigns", get(crate::reads::campaigns))
+        .route("/v1/campaigns/{name}", get(crate::reads::campaign_results))
         .route("/v1/views/home", get(crate::reads::view_home))
         .route("/v1/views/report", get(crate::report::view))
         .route(
@@ -124,6 +124,10 @@ fn view_routes() -> Router<Arc<AppState>> {
             "/v1/collections/{name}",
             get(crate::report::collection_reads::detail),
         )
+        .route_layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            crate::turns::page,
+        ))
 }
 
 use crate::state::Revision;
@@ -824,6 +828,62 @@ async fn with_relations(
     Ok(())
 }
 
+/// One authenticated entity read. Keep the visibility decision with the snapshot
+/// it describes. The router retries the whole read if publication races it.
+pub(crate) struct EntityRead<'a> {
+    state: &'a AppState,
+    id: &'a str,
+    pub(crate) caller: Caller,
+    pub(crate) snapshot: Arc<Published>,
+    visibility: Visibility,
+}
+
+impl EntityRead<'_> {
+    pub(crate) fn shaped(&self, fields: Option<&[&str]>) -> Option<Value> {
+        self.state.shape_entity(
+            &self.snapshot,
+            &self.caller,
+            self.id,
+            self.visibility,
+            fields,
+        )
+    }
+
+    pub(crate) fn scores(&self) -> Map<String, Value> {
+        self.state
+            .shape_scores(&self.snapshot, &self.caller, self.id, self.visibility)
+    }
+}
+
+pub(crate) fn missing_entity(id: &str) -> Response {
+    problem(
+        StatusCode::NOT_FOUND,
+        "not-found",
+        format!("no entity {id}"),
+    )
+}
+
+pub(crate) async fn read_entity<'a>(
+    state: &'a AppState,
+    headers: &HeaderMap,
+    id: &'a str,
+    min: Option<&str>,
+) -> Result<EntityRead<'a>, Response> {
+    let caller = state.caller(headers).await?;
+    let snapshot = snapshot_for(state, min).await?;
+    let visibility = state.visibility(&caller, &[id]).await?[0];
+    if !visibility.view || !snapshot.derived.entities.contains_key(id) {
+        return Err(missing_entity(id));
+    }
+    Ok(EntityRead {
+        state,
+        id,
+        caller,
+        snapshot,
+        visibility,
+    })
+}
+
 #[derive(Deserialize)]
 struct GetQuery {
     min_snapshot: Option<String>,
@@ -836,40 +896,24 @@ async fn get_entity(
     headers: HeaderMap,
     Path(id): Path<String>,
     Query(q): Query<GetQuery>,
-) -> Response {
-    let caller = match s.caller(&headers).await {
-        Ok(c) => c,
-        Err(r) => return r,
-    };
-    let p = match snapshot_for(&s, q.min_snapshot.as_deref()).await {
-        Ok(p) => p,
-        Err(r) => return r,
-    };
-    let vis = match s.visibility(&caller, &[id.as_str()]).await {
-        Ok(v) => v[0],
-        Err(r) => return r,
-    };
+) -> Result<Response, Response> {
+    let read = read_entity(&s, &headers, &id, q.min_snapshot.as_deref()).await?;
     let fields: Option<Vec<&str>> = q
         .fields
         .as_deref()
         .map(|f| f.split(',').map(str::trim).collect());
-    match s
-        .shape_entity(&p, &caller, &id, vis, fields.as_deref())
-        .filter(|_| vis.view)
-    {
-        Some(mut body) => {
-            if let Err(r) = with_relations(&s, &p, &caller, std::slice::from_mut(&mut body)).await {
-                return r;
-            }
-            body["snapshot"] = json!(p.snapshot_id);
-            with_snapshot(&p, body)
-        }
-        None => problem(
-            StatusCode::NOT_FOUND,
-            "not-found",
-            format!("no entity {id}"),
-        ),
-    }
+    let mut body = read
+        .shaped(fields.as_deref())
+        .ok_or_else(|| missing_entity(&id))?;
+    with_relations(
+        &s,
+        &read.snapshot,
+        &read.caller,
+        std::slice::from_mut(&mut body),
+    )
+    .await?;
+    body["snapshot"] = json!(read.snapshot.snapshot_id);
+    Ok(with_snapshot(&read.snapshot, body))
 }
 
 #[derive(Deserialize)]
@@ -894,8 +938,9 @@ async fn entity_page(
     {
         headers.insert("x-seikika-user", value);
     }
-    let caller = match s.caller(&headers).await {
-        Ok(c) => c,
+    let entity = match read_entity(&s, &headers, &id, None).await {
+        Ok(read) => read.shaped(None),
+        Err(r) if r.status() == StatusCode::NOT_FOUND => None,
         // The page asks the reader to sign in. A link from another site lands here signed out even
         // with a live session, whose cookie is `SameSite=Strict`; the page's own requests carry it.
         Err(r) if r.status() == StatusCode::UNAUTHORIZED && s.authn.sign_in().is_some() => {
@@ -903,21 +948,7 @@ async fn entity_page(
         }
         Err(r) => return r,
     };
-    let Some(p) = s.snapshot() else {
-        return problem(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "starting",
-            "no snapshot yet",
-        );
-    };
-    let vis = match s.visibility(&caller, &[id.as_str()]).await {
-        Ok(v) => v[0],
-        Err(r) => return r,
-    };
-    let Some(entity) = s
-        .shape_entity(&p, &caller, &id, vis, None)
-        .filter(|_| vis.view)
-    else {
+    let Some(entity) = entity else {
         return problem(StatusCode::NOT_FOUND, "not-found", "no entity");
     };
     let fields = &entity["fields"];
@@ -937,31 +968,12 @@ async fn entity_scorecards(
     headers: HeaderMap,
     Path(id): Path<String>,
     Query(q): Query<SnapQuery>,
-) -> Response {
-    let caller = match s.caller(&headers).await {
-        Ok(c) => c,
-        Err(r) => return r,
-    };
-    let p = match snapshot_for(&s, q.min_snapshot.as_deref()).await {
-        Ok(p) => p,
-        Err(r) => return r,
-    };
-    let vis = match s.visibility(&caller, &[id.as_str()]).await {
-        Ok(v) => v[0],
-        Err(r) => return r,
-    };
-    if !p.derived.entities.contains_key(&id) || !vis.view {
-        return problem(
-            StatusCode::NOT_FOUND,
-            "not-found",
-            format!("no entity {id}"),
-        );
-    }
-    let cards = s.shape_scores(&p, &caller, &id, vis);
-    with_snapshot(
-        &p,
-        json!({"entity": id, "snapshot": p.snapshot_id, "scorecards": cards}),
-    )
+) -> Result<Response, Response> {
+    let read = read_entity(&s, &headers, &id, q.min_snapshot.as_deref()).await?;
+    Ok(with_snapshot(
+        &read.snapshot,
+        json!({"entity": id, "snapshot": read.snapshot.snapshot_id, "scorecards": read.scores()}),
+    ))
 }
 
 /// The entity view (`seikika.com/view/v1`) as the caller may see it.
@@ -970,39 +982,22 @@ async fn entity_view(
     headers: HeaderMap,
     Path(id): Path<String>,
     Query(q): Query<SnapQuery>,
-) -> Response {
-    let caller = match s.caller(&headers).await {
-        Ok(c) => c,
-        Err(r) => return r,
-    };
-    let p = match snapshot_for(&s, q.min_snapshot.as_deref()).await {
-        Ok(p) => p,
-        Err(r) => return r,
-    };
-    let vis = match s.visibility(&caller, &[id.as_str()]).await {
-        Ok(v) => v[0],
-        Err(r) => return r,
-    };
-    let Some(entity) = s
-        .shape_entity(&p, &caller, &id, vis, None)
-        .filter(|_| vis.view)
-    else {
-        return problem(
-            StatusCode::NOT_FOUND,
-            "not-found",
-            format!("no entity {id}"),
-        );
-    };
-    let scores = s.shape_scores(&p, &caller, &id, vis);
-    let (outbound, inbound) =
-        match relation_arrays(&s, &p, &caller, &id, Incoming::Declared, None).await {
-            Ok(r) => r,
-            Err(r) => return r,
-        };
+) -> Result<Response, Response> {
+    let read = read_entity(&s, &headers, &id, q.min_snapshot.as_deref()).await?;
+    let entity = read.shaped(None).ok_or_else(|| missing_entity(&id))?;
+    let (outbound, inbound) = relation_arrays(
+        &s,
+        &read.snapshot,
+        &read.caller,
+        &id,
+        Incoming::Declared,
+        None,
+    )
+    .await?;
     let relations = json!({"in": inbound, "out": outbound});
-    let mut body = crate::view::entity_view(&s.manifest, &entity, &scores, relations);
-    body["snapshot"] = json!(p.snapshot_id);
-    with_snapshot(&p, body)
+    let mut body = crate::view::entity_view(&s.manifest, &entity, &read.scores(), relations);
+    body["snapshot"] = json!(read.snapshot.snapshot_id);
+    Ok(with_snapshot(&read.snapshot, body))
 }
 
 #[derive(Deserialize)]
@@ -1197,7 +1192,15 @@ fn connector_for_token<'a>(tokens: &'a [(String, String)], presented: &str) -> O
     found
 }
 
-async fn ingest(State(s): S, headers: HeaderMap, body: Bytes) -> Response {
+/// How long the sender of a batch waits for an answer. Many give up after 30 s.
+const INGEST_ANSWER: Duration = Duration::from_secs(27);
+/// How long a batch waits until it may change anything. After that it is refused for good.
+const INGEST_TURN: Duration = Duration::from_secs(20);
+
+/// The largest batch: one record can take as much as a frame of a connector in the image.
+const MAX_BATCH: usize = seikika_connect::stdio::MAX_FRAME_BYTES;
+
+async fn ingest(State(s): S, headers: HeaderMap, body: axum::body::Body) -> Response {
     let Some(connector) = connector_of(&s, &headers) else {
         return problem(
             StatusCode::UNAUTHORIZED,
@@ -1205,14 +1208,30 @@ async fn ingest(State(s): S, headers: HeaderMap, body: Bytes) -> Response {
             "ingest needs a connector token",
         );
     };
-    let messages = match seikika_connect::core::check::parse_batch(&body) {
+    let Ok(body) = axum::body::to_bytes(body, MAX_BATCH).await else {
+        return problem(
+            StatusCode::PAYLOAD_TOO_LARGE,
+            "batch-too-large",
+            format!("a batch takes at most {MAX_BATCH} bytes; send it in parts"),
+        );
+    };
+    let mut messages = match seikika_connect::core::check::parse_batch(&body) {
         Ok(m) => m,
         Err(e) => return problem(StatusCode::BAD_REQUEST, "bad-json", e),
     };
     // Once accepted for processing, finish even if the connector loses the response.
-    match tokio::spawn(route_ingest(s, connector, headers, messages)).await {
-        Ok(response) => response,
-        Err(error) => {
+    for message in &mut messages {
+        crate::connectors::without_nul(&connector, message);
+    }
+    let mut applying = tokio::spawn(route_ingest(s, connector, headers, messages));
+    match tokio::time::timeout(INGEST_ANSWER, &mut applying).await {
+        Err(_) => problem(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "ingest-unconfirmed",
+            "the portal could not confirm this batch in time and may still apply it: send it again",
+        ),
+        Ok(Ok(response)) => response,
+        Ok(Err(error)) => {
             tracing::error!(%error, "connector ingest task failed");
             problem(
                 StatusCode::INTERNAL_SERVER_ERROR,
@@ -1234,8 +1253,10 @@ async fn route_ingest(
         header(&headers, "seikika-instance"),
         header(&headers, "seikika-batch"),
     );
-    if let Some(lead) = s.control.lead().await {
-        return apply_ingest(&s, &lead, &connector, numbered, messages).await;
+    match tokio::time::timeout(INGEST_TURN, s.control.lead()).await {
+        Ok(Some(lead)) => return apply_ingest(&s, &lead, &connector, numbered, messages).await,
+        Ok(None) => {}
+        Err(_) => return crate::connectors::not_leading(),
     }
     match crate::control::relay_ingest(&s, &connector, numbered, &messages).await {
         Ok(reply) => response_from(&reply),
@@ -1569,6 +1590,32 @@ mod coherent_read_tests {
         // A write is not fenced: it asks for the permissions as they are now.
         assert_eq!(state.decide(&checks).await, Ok(vec![true]));
         assert_eq!(asked.load(Ordering::SeqCst), 2);
+    }
+
+    /// Reads that can cost as much as the catalog is large wait behind their caller's others.
+    #[tokio::test(start_paused = true)]
+    async fn a_search_takes_a_turn_of_its_caller() {
+        let state = portal(Allow::default());
+        state.current.send_replace(Some(published("1.a")));
+        let limit = state.config.filter_page;
+        let mut costly = state.turns.start("user:ann", limit).await.unwrap();
+        costly.ask(1_000_000);
+        costly.resume().await.unwrap();
+        for path in [
+            "/v1/search?q=x",
+            "/v1/docs",
+            "/v1/entities?filter=true",
+            "/v1/views/home",
+            "/v1/scorecards",
+        ] {
+            let get = async |user: &str| {
+                let request = axum::http::Request::get(path).header("x-seikika-user", user);
+                let request = request.body(axum::body::Body::empty()).unwrap();
+                let answer = tower::ServiceExt::oneshot(router(state.clone()), request).await;
+                answer.unwrap().status().as_u16()
+            };
+            assert_eq!((get("ann").await, get("bob").await), (429, 200), "{path}");
+        }
     }
 
     #[tokio::test]
