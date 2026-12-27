@@ -7275,6 +7275,9 @@
       "task:mise:check:release": {
         "level": "gold"
       },
+      "task:mise:check:release-build": {
+        "level": "gold"
+      },
       "task:mise:check:release-freshness": {
         "level": "gold"
       },
