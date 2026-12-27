@@ -55,7 +55,7 @@ struct KindConfig {
     items: Option<String>,
     next: Option<NextConfig>,
     #[serde(default)]
-    with: BTreeMap<String, GetConfig>,
+    with: BTreeMap<String, WithConfig>,
     id: Option<String>,
     record: Option<String>,
     limit: Option<usize>,
@@ -73,6 +73,23 @@ struct GetConfig {
     /// Answers that mean the tool has no such thing.
     #[serde(default = "not_found")]
     unknown: Vec<u16>,
+}
+
+/// A further request for each item. With `items` or `next` it gives the items of every page, and
+/// otherwise the whole answer.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct WithConfig {
+    path: String,
+    #[serde(default)]
+    query: BTreeMap<String, String>,
+    #[serde(default = "slash")]
+    slash: String,
+    #[serde(default = "not_found")]
+    unknown: Vec<u16>,
+    items: Option<String>,
+    next: Option<NextConfig>,
+    limit: Option<usize>,
 }
 
 fn slash() -> String {
@@ -117,13 +134,29 @@ struct CursorConfig {
 pub struct Kind {
     /// What a key looks like, for a kind that is read by key. A kind without it is read in full.
     pub key: Option<Regex>,
+    pub list: List,
+    pub with: Vec<(String, With)>,
+    pub id: Option<Expr>,
+    pub record: Option<Expr>,
+}
+
+/// A request whose answer is a list, on one or more pages.
+pub struct List {
     pub get: Get,
     pub items: Option<Expr>,
     pub next: Next,
-    pub with: Vec<(String, Get)>,
-    pub id: Option<Expr>,
-    pub record: Option<Expr>,
     pub limit: usize,
+    /// Whether the first `limit` items will do. If not, a longer list is an error, because a part
+    /// taken for the whole would remove the rest.
+    pub part: bool,
+}
+
+/// What a further request about an item gives.
+pub enum With {
+    /// Its answer as it is.
+    Answer(Get),
+    /// The items of every page.
+    Items(List),
 }
 
 pub struct Get {
@@ -188,26 +221,52 @@ impl KindConfig {
         }
         let base: &[&str] = if asked { &["key"] } else { &[] };
         let vars = |more: &[&'static str]| [base, more].concat();
-        let with = self.with.iter().map(|(name, get)| {
-            let get = get
-                .compile(&vars(&["item"]))
+        let with = self.with.iter().map(|(name, more)| {
+            let more = more
+                .compile(&vars(&["item"]), &vars(&["item", "response"]))
                 .map_err(|e| format!("with.{name}.{e}"))?;
-            Ok::<_, String>((name.clone(), get))
+            Ok::<_, String>((name.clone(), more))
         });
         let limit = self.limit.unwrap_or(if asked { ASKED } else { LISTED });
         Ok(Kind {
             key,
-            get: self.get.compile(base).map_err(|e| format!("get.{e}"))?,
-            items: optional("items", &self.items, &vars(&["response"]))?,
-            next: self
-                .next
-                .as_ref()
-                .map_or(Ok(Next::None), NextConfig::compile)?,
+            list: List {
+                get: self.get.compile(base).map_err(|e| format!("get.{e}"))?,
+                items: optional("items", &self.items, &vars(&["response"]))?,
+                next: next(&self.next)?,
+                limit,
+                part: asked,
+            },
             with: with.collect::<Result<_, _>>()?,
             id: optional("id", &self.id, &vars(&["item", "with"]))?,
             record: optional("record", &self.record, &vars(&["item", "with"]))?,
-            limit,
         })
+    }
+}
+
+fn next(config: &Option<NextConfig>) -> Result<Next, String> {
+    config.as_ref().map_or(Ok(Next::None), NextConfig::compile)
+}
+
+impl WithConfig {
+    fn compile(&self, reads: &[&str], items: &[&str]) -> Result<With, String> {
+        let get = GetConfig {
+            path: self.path.clone(),
+            query: self.query.clone(),
+            slash: self.slash.clone(),
+            unknown: self.unknown.clone(),
+        };
+        let get = get.compile(reads)?;
+        if self.items.is_none() && self.next.is_none() && self.limit.is_none() {
+            return Ok(With::Answer(get));
+        }
+        Ok(With::Items(List {
+            get,
+            items: optional("items", &self.items, items)?,
+            next: next(&self.next)?,
+            limit: self.limit.unwrap_or(LISTED),
+            part: false,
+        }))
     }
 }
 
@@ -215,7 +274,8 @@ impl GetConfig {
     fn compile(&self, reads: &[&str]) -> Result<Get, String> {
         // An empty path reads `url` itself, for a tool that is one JSON file.
         let rooted = self.path.is_empty() || self.path.starts_with('/');
-        if !rooted || self.path.contains(['?', '#']) {
+        let path = Template::parse(&self.path, reads).map_err(|e| format!("path: {e}"))?;
+        if !rooted || path.writes(&['?', '#']) {
             return Err("path: must be empty or start with /, and hold no query".into());
         }
         let query = self.query.iter().map(|(name, value)| {
@@ -223,7 +283,7 @@ impl GetConfig {
             Ok::<_, String>((name.clone(), value))
         });
         Ok(Get {
-            path: Template::parse(&self.path, reads).map_err(|e| format!("path: {e}"))?,
+            path,
             query: query.collect::<Result<_, _>>()?,
             slash: self.slash.clone(),
             unknown: self.unknown.clone(),

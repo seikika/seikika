@@ -194,6 +194,21 @@ class RecordKind:
     lookup: Callable[[str], dict[str, Any] | Deleted | None] | None = None
 
 
+def _where_it_failed(error: Exception) -> str:
+    """Name an unexpected error and the code that raised it.
+
+    Its message can hold a token or a private answer, so the log does not get it.
+    """
+    frames = []
+    trace = error.__traceback__
+    while trace is not None:
+        name = os.path.basename(trace.tb_frame.f_code.co_filename)
+        frames.append(f"{name}:{trace.tb_lineno}")
+        trace = trace.tb_next
+    where = " at ".join([type(error).__name__, *reversed(frames[-3:])])
+    return f"{where}. Raise a ConnectorError to say why"
+
+
 def _read(
     command: dict[str, Any],
     kinds: Mapping[str, RecordKind],
@@ -369,6 +384,8 @@ def serve(
         except _OutputClosed:
             raise
         except Exception as error:
+            if not isinstance(error, ConnectorError):
+                print(f"source failed: {_where_it_failed(error)}", file=sys.stderr)
             detail = (
                 error
                 if isinstance(error, ConnectorError)

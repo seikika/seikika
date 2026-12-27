@@ -4,7 +4,9 @@ panels:
     kinds: ${param:kinds}
     from: '*/argocd-application'
     select: ${param:select}
-    key: record.name
+    key: >-
+      [record.name] + (record.labels == null ? [] : record.labels.map(l, l +
+      '=' + record.labels[l]))
     show: >-
       {'title': record.name, 'url': record.url, 'status': (record.healthStatus
       == null ? 'health unknown' : record.healthStatus) + ', ' +
@@ -16,5 +18,7 @@ panels:
       record.destination.namespace], ['Revision', record.syncRevision], ['Out
       of sync', record.outOfSyncResources == 0 ? null :
       record.outOfSyncResources]]}
-    empty: Argo CD has no application of this name that the portal may read
+    empty: >-
+      Argo CD has no application of this name or label that the portal may
+      read
     facet: ${param:facet}

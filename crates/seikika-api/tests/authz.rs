@@ -501,6 +501,17 @@ async fn facets_actions_and_revocation() {
     let (_, r) = get(&format!("{url}/v1/entities/user:alice"), "dave").await;
     assert_eq!(r["fields"]["email"], "alice@acme.example");
 
+    // A program that keeps data of its own asks whether the caller is among the owners.
+    for (who, entity, sees) in [
+        ("bob", "repository:checkout-web", true),
+        ("dave", "repository:checkout-web", true),
+        ("erin", "repository:checkout-web", false),
+        ("alice", "repository:ledger", false),
+    ] {
+        let (_, r) = get(&format!("{url}/v1/entities/{entity}"), who).await;
+        assert_eq!(r["caller"]["seesOwnerFacet"], sees, "{who} {entity}");
+    }
+
     // Unverified ownership confers nothing: alice can't see ledger's details; dave (admin) can.
     let (_, r) = get(
         &format!("{url}/v1/entities/repository:ledger/scorecards"),
@@ -2486,6 +2497,11 @@ async fn an_announcement_reaches_everyone_and_only_an_administrator_makes_one() 
             .replace("portal:acme", &format!("portal:{portal}"));
         doc["authz"]["tuples"] = serde_json::from_str(&tuples).unwrap();
         doc["portal"]["name"] = json!(portal);
+        for c in doc["connectors"].as_array_mut().unwrap() {
+            if c["name"] == "idp" {
+                c["notify"] = json!(true);
+            }
+        }
     };
     let Some((url, _state)) = start_with_state(None, rename).await else {
         return;
@@ -2536,11 +2552,92 @@ async fn an_announcement_reaches_everyone_and_only_an_administrator_makes_one() 
     assert_eq!(get(&unread, "erin").await.1["announcement"], Value::Null);
     assert_ne!(get(&unread, "bob").await.1["announcement"], Value::Null);
 
+    // It stays the banner, however much has come in after it.
+    let many: Vec<Value> = (0..101)
+        .map(|n| {
+            json!({"type": "notification", "id": format!("n{n}"), "title": "Later",
+                "entity": "repository:checkout-web", "to": ["everyone"]})
+        })
+        .collect();
+    let sent = reqwest::Client::new()
+        .post(format!("{url}/v1/ingest"))
+        .header("x-seikika-connector", "idp")
+        .json(&many)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(sent.status(), 202);
+    let (_, seen) = get(&unread, "bob").await;
+    assert_eq!(seen["more"], true, "{seen}");
+    assert_eq!(seen["announcement"]["title"], "Releases stop on Friday");
+
     let path = format!("/v1/announcements/{}", made["id"].as_str().unwrap());
     let withdraw = |user| call(reqwest::Method::DELETE, path.clone(), user, json!({}));
     assert_eq!(withdraw("erin").await.0, 403);
     assert_eq!(withdraw(admin).await.0, 204);
     assert_eq!(get(&unread, "bob").await.1["announcement"], Value::Null);
+}
+
+/// A campaign tells the owners of what falls short, says to each what they still have to do, and
+/// leaves the inbox of those who are done.
+#[tokio::test]
+async fn a_campaign_reminds_the_owners_of_what_falls_short() {
+    let portal = seikika_exec::run::new_id("remind").replace('_', "-");
+    let served = seikika_api::actions::served_dir(&portal);
+    std::fs::create_dir_all(served.parent().unwrap()).unwrap();
+    let _state_directory = tempfile::Builder::new()
+        .prefix(&portal)
+        .rand_bytes(0)
+        .tempdir_in(served.parent().unwrap())
+        .unwrap();
+    let edit = |doc: &mut Value| {
+        let tuples = doc["authz"]["tuples"]
+            .to_string()
+            .replace("portal:acme", &format!("portal:{portal}"));
+        doc["authz"]["tuples"] = serde_json::from_str(&tuples).unwrap();
+        doc["portal"]["name"] = json!(portal);
+        // The fixtures hold what the sources have. Reminders wait for a source this portal runs.
+        for c in doc["connectors"].as_array_mut().unwrap() {
+            c["runtime"] = json!("remote");
+        }
+        let campaign = |name: &str, start: &str| {
+            json!({"name": name, "title": format!("Goal {name}"), "owner": "group:platform",
+                "start": start, "end": "2999-12-31", "reminders": {"start": true},
+                "includes": [{"scorecard": "ownership", "atLeast": "silver"}]})
+        };
+        let today = seikika_derive::utc_ymd_today();
+        doc["campaigns"] = json!([
+            campaign("silver", &today),
+            campaign("old", "2020-01-01"),
+            campaign("later", "2999-01-01"),
+        ]);
+    };
+    let Some((url, _state)) = start_with_state(None, edit).await else {
+        return;
+    };
+    let inbox = format!("{url}/v1/notifications");
+    let mut found = json!([]);
+    for _ in 0..100 {
+        found = get(&inbox, "bob").await.1["notifications"].clone();
+        if found != json!([]) {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    let reminders = found.as_array().unwrap();
+    assert_eq!(reminders.len(), 1, "{found}");
+    let bobs = &reminders[0];
+    assert_eq!(bobs["event"], "campaign");
+    assert_eq!(bobs["campaign"], "silver");
+    assert_eq!(bobs["title"], "Goal silver: due by 2999-12-31");
+    assert_eq!(bobs["body"], "1 of 1 still to do: Checkout web app");
+    assert_eq!(bobs["entity"], "group:checkout");
+
+    let (_, daves) = get(&inbox, "dave").await;
+    let body = &daves["notifications"][0]["body"];
+    assert_eq!(body, "1 of 1 still to do: platform-infra");
+    let (_, carols) = get(&inbox, "carol").await;
+    assert_eq!(carols["notifications"], json!([]), "owns nothing in it");
 }
 
 /// The inbox under authorization: an address never widens what a person may see, ownership is

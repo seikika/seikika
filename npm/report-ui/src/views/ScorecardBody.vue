@@ -42,12 +42,14 @@ import type { ReportData, Score } from "../types";
 import ScorecardEntityGroup from "./ScorecardEntityGroup.vue";
 import ScorecardEntityRow from "./ScorecardEntityRow.vue";
 import FederalStandards from "./FederalStandards.vue";
+import { useHistoryOutlet } from "../lib/history";
 
 const props = defineProps<{
   data: ReportData; summary: Summary; route: Route; active: string; catalogId?: string;
   /** Set where the page already says what the scorecard is and why (the scorecard's entity page), so it isn't repeated. */
   described?: boolean;
 }>();
+const history = useHistoryOutlet();
 const D = computed(() => props.data);
 const sc = computed(() => props.data.scorecards[props.active]);
 const rows = computed(() => Object.entries(props.data.scores[props.active] || {}));
@@ -338,6 +340,7 @@ function toCatalog(event: MouseEvent, target: string) {
       </div>
     </div>
   </div>
+  <component :is="history" v-if="history && scored.length" :scorecard="active" :levels="['none', ...(sc.levels || [])].map(level => ({ level, color: fill(level) }))" />
   <p v-if="!described" class="lede"><RichText :text="sc.description" :data="data" :self="active" /></p>
   <div v-if="subjectRubrics.length" class="sub">Assessments for this kind: <span v-for="([id, rubric], i) in subjectRubrics" :key="id">{{ i ? ", " : "" }}<a :href="hrefTo('rubric/' + enc(id))">{{ rubricTitle(rubric.name) }}</a></span></div>
   <div v-if="!described && (sc.rationale || (sc.links || []).length)" class="rationale">

@@ -174,6 +174,7 @@ to say ([D01MAP58HX5Q514SG6C4QXXJR30](../decisions/D01MAP58HX5Q514SG6C4QXXJR30.m
 |---|---|---|
 | An action run that waits for approval | "`restart` on `service:web` needs your approval" | Whoever can still approve: the pending approvers, without the requester and those who approved. It goes when the run moves on |
 | An action run that ended | Succeeded, failed, timed out, rejected, cancelled, or finished without verification | The requester, unless they cancelled it themselves |
+| A campaign with `reminders` | "Services to silver: due by 2026-12-31", and what the reader still has to do ([campaigns.md](./campaigns.md) §3.5) | The owners of what falls short |
 | A portal administrator | An announcement (§8.6) | `everyone` |
 | A connector with `notify: true` in the manifest | Its own title, text, severity, topic and link, in a [`notification` message](../../extensions/connectors/v1.md#notifications) | `user:<id>`, `group:<id>`, `owner` (the default) or `everyone` |
 

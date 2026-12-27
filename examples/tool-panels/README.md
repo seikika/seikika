@@ -2,19 +2,19 @@
 
 A component with an annotation for each of twelve tools, and one [tool package](../../packages/tools/README.md)
 for each tool they name. The component's page shows its builds, pull requests, incidents, errors and code
-quality. The portal also has a tech radar, and shows the component's README and decision records.
+quality. The component `checkout` has the narrower annotations: lists, a label, a query and single pipelines. The portal also has a tech radar, and shows the component's README and decision records.
 [Set this up in your portal](https://seikika.com/next/operators/tool-panels/) ·
 [Design](../../docs/design/tool-panels.md)
 
 | File | Holds |
 | --- | --- |
-| [`seikika.yaml`](seikika.yaml) | The packages, two connectors, and a scorecard over the radar's entries |
+| [`seikika.yaml`](seikika.yaml) | The packages, two connectors, a scorecard over the radar's entries and one over the facts of Tech Insights |
 | [`catalog/`](catalog/) | One `catalog-info.yaml` per repository, with a README, a decision record and a documentation page |
 | [`radar.json`](radar.json) | A radar in the format of Backstage's plugin, to copy |
 | [`fixtures/`](fixtures/) | What the connectors read from `radar.json`, `catalog/` and the stand-in Argo CD |
 
 ```sh
-seikika report examples/tool-panels --fixtures   # the radar's scorecard, without any tool
+seikika report examples/tool-panels --fixtures   # the scorecards, without any tool
 scripts/tool-panels-acceptance.sh                # a served portal over a stand-in of each tool
 ```
 

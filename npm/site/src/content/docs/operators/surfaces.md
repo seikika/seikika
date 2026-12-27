@@ -45,9 +45,9 @@ A surface therefore needs no credentials of its own. Grant access through the po
 | Answer | Meaning | What to do |
 | --- | --- | --- |
 | `404 unknown-surface` | No surface has that name | Check `name` in the manifest and the path after `/x/` |
-| `503 surface-unavailable`, `Retry-After: 5` | The program has not started, has exited, or is restarting | Read the server log for the surface's name. A missing `builtin:` program means it is not installed next to `seikika` |
+| `503 surface-unavailable`, `Retry-After: 5` | The program has not started, has exited, or is restarting | Read the server log for the surface's name. A missing `builtin:` program means it is not installed next to `seikika`. In the Next edition, `seikika doctor` checks each surface's program |
 | `502 surface-error` | The program did not answer | Read the server log. The server logs the program's own errors under its name |
-| `413` | The request body is over 1 MiB | Send a smaller request |
+| `413` | The request body is over 1 MiB | Compress it, if the program unpacks it: the limit counts the bytes that are sent. In the Next edition, raise the surface's `maxRequestMiB`, up to 64 |
 
 The server restarts a surface that exits, with increasing delays. To start the server without any surface, set `SEIKIKA_SURFACES=off`. Surface routes then answer `503`.
 
@@ -62,6 +62,18 @@ A surface is any program that reads four variables, listens on a loopback port a
 | `SEIKIKA_SURFACE_KEY` | A key that the server sends with every request |
 | `SEIKIKA_API_URL` | Where to read `/v1` |
 
-**Refuse a request whose `seikika-surface-key` header differs from `SEIKIKA_SURFACE_KEY`.** Without this check, any program on the machine can call the surface. Read `/v1` with the request's own `authorization` header, which acts as the caller. The caller's ID is in `seikika-user`. The server removes `/x/<name>` from the path. The program does not get the portal's other environment variables, so pass each setting through `config`.
+**Refuse a request whose `seikika-surface-key` header differs from `SEIKIKA_SURFACE_KEY`.** Without this check, any program on the machine can call the surface. Read `/v1` with the request's own `authorization` header, which acts as the caller. The caller's ID is in `seikika-user`. If the caller used a limited token, `seikika-scope` has its scope, such as `read`: refuse to change your own data for it. To know whether the caller owns an entity, read `caller.seesOwnerFacet` in `GET /v1/entities/{id}`. For a team's own page, that needs [`can_view_details` on `type group`](/operators/access/#let-members-own-their-teams-page) in the policy. A member of a team counts as a member of its parent teams too, so check each team before you add up their data. The server removes `/x/<name>` from the path. The program does not get the portal's other environment variables, so pass each setting through `config`. For a password or token, write `${secret:NAME}` there and set `SEIKIKA_SECRET_NAME` for the server, or use a [secret manager](/operators/secrets/). A name without a value leaves its key out of `config`, and the log says so.
 
 In Rust, the [`seikika-surface` crate](https://github.com/seikika/seikika/tree/main/crates/seikika-surface) does this and reads `/v1` as the caller. The [surfaces design](https://github.com/seikika/seikika/blob/main/docs/design/surfaces.md) describes the protocol and the request headers.
+
+### Accept data from CI
+
+A CI job calls a surface with a token of its own. In the shell where you [issue tokens](/operators/access/#issue-a-personal-access-token), run:
+
+```sh
+seikika token create --user ci-coverage --label "Coverage reports" --scope read --expires-in 90d
+```
+
+The program gets `seikika-user: user:ci-coverage`. List the users that may write in the surface's `config` and refuse everyone else. For a user on that list you can accept the `read` scope, because the list is the limit.
+
+A coverage report is often larger than a request may be. Compress it with `gzip`: the server passes the body on as it is. In your program, limit the size after unpacking.

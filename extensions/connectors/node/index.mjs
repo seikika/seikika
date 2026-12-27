@@ -129,6 +129,14 @@ function parseDeadline(value) {
   return instant;
 }
 
+// The message of an unexpected error can hold a token or a private answer, so the log gets only its
+// name and the code that threw it.
+function whereItFailed(cause) {
+  if (!(cause instanceof Error)) return 'a thrown ' + typeof cause;
+  const frames = String(cause.stack).split('\n').flatMap(line => /^ {4}at .*?([^/\\(]+:\d+:\d+)\)?$/.exec(line)?.[1] ?? []);
+  return [cause.constructor.name, ...frames.slice(0, 3)].join(' at ') + '. Throw a ConnectorError to say why';
+}
+
 export async function serve({ name, version, kinds }) {
   if ((process.env.SEIKIKA_CONNECTOR_PROTOCOL ?? 'v1') !== 'v1') {
     throw new Error('unsupported Seikika connector protocol');
@@ -220,6 +228,7 @@ export async function serve({ name, version, kinds }) {
       }
       result = { status: 'succeeded' };
     } catch (cause) {
+      if (!(cause instanceof ConnectorError)) console.error('source failed: ' + whereItFailed(cause));
       const error = cause instanceof ConnectorError ? cause : new ConnectorError('source', 'source failed');
       const detail = { code: error.code, message: error.message };
       if (retry && error.retryAfter !== undefined) {

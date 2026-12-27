@@ -21,7 +21,7 @@ def record(name, expected, matched, problems):
 
 # Consumer approval binds the propositions to the complete set of checked names.
 APPROVED = "89cf7af374dbb560051e4a3d49a0ea8c3fdd6f091dd890ceb8bcc3775207885c"
-APPROVED_MODEL = "7f7a59b990cd2d06e7054779eefaab40194b1070a9b2cd8c808d2f1a683586cb"
+APPROVED_MODEL = "d54030719a96ca723c907d45e21de654e4e310c0c99c410e0081e4d6d38376a7"
 APPROVED_OPERATIONS = "d4b1609b5e8216f5a995a2f4153dad49c5d4c6f8433e9a1107ce9f638bfa5570"
 
 

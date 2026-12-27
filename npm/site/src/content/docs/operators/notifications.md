@@ -13,6 +13,7 @@ Everyone who signs in to a portal has an inbox. The **Notifications** link shows
 |---|---|
 | An action run waits for approval | Each person who can still approve it. The message disappears when the run moves on. |
 | An action run ended | The person who requested it, unless they cancelled it. |
+| A campaign's reminder | The owners of catalog entities that do not meet it yet. The message disappears when all of them do. |
 | An announcement | Everyone who can sign in. |
 | A message from a connector | The people, groups or owners the message names. |
 
@@ -144,7 +145,7 @@ Open **Operations** to see what each channel sent in the last day and its latest
 
 ## Mute a sender
 
-People choose **Mute** beside a connector's message. Its messages then stay under **All**, are not counted as unread, and are not emailed. The **Settings** link in the inbox lists muted senders and turns email off. People cannot mute approvals and run results.
+People choose **Mute** beside a connector's message. Its messages then stay under **All**, are not counted as unread, and are not emailed. The **Settings** link in the inbox lists muted senders and turns email off. People cannot mute approvals, run results and reminders.
 
 ## Read the inbox elsewhere
 

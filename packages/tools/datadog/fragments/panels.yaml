@@ -1,5 +1,5 @@
 connectors:
-  - name: datadog-panels
+  - name: datadog-panels${param:suffix}
     package: builtin:http
     runtime: in-image
     config:
@@ -19,11 +19,11 @@ connectors:
     records: [datadog-monitor]
 
 panels:
-  - name: datadog-monitors
-    title: Alerting monitors
+  - name: datadog-monitors${param:suffix}
+    title: Alerting monitors${param:heading}
     kinds: ${param:kinds}
-    from: datadog-panels/datadog-monitor
-    select: ${param:select}
+    from: datadog-panels${param:suffix}/datadog-monitor
+    select: (${param:select})
     show: >-
       record.state == 'OK' ? null : {'title': record.name, 'url':
       '${param:web}/monitors/' + string(record.id), 'status': record.state,

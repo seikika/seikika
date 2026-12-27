@@ -39,6 +39,9 @@ All paths below use `GET`. Replace each path parameter with a URL-encoded value 
 | `/v1/entities/{id}/explain?rule=ownership%2Fbranch-protected` | Evidence for one rule. Use `field` to explain a field instead. |
 | `/v1/scorecards/{name}` | Results for one scorecard across visible entities |
 | `/v1/campaigns/{name}` | Goals and progress for one campaign |
+| `/v1/scorecards/{name}/history` | In the Next edition, on a portal with Postgres: how many visible entities were on each level, for each day. `days` sets how far back, 90 when it is left out. `rule` counts one rule’s outcomes, and `owner` counts only what that group or user owned then. |
+| `/v1/campaigns/{name}/history` | In the Next edition, the same for a campaign: how many entities were in scope, and how many met the goal |
+| `/v1/entities/{id}/history` | In the Next edition, the days on which the entity’s results changed, newest first |
 
 For connector and operator endpoints, see the [HTTP router](https://github.com/seikika/seikika/blob/main/crates/seikika-api/src/routes.rs) and [API design](https://github.com/seikika/seikika/blob/main/docs/v1-spec.md#72-rest-api-v1-openapi-31-generated-per-portal). There is no OpenAPI file or generated client yet, and no published deprecation policy. Check [releases and upgrades](/start/versions/) before changing a client or the portal version.
 

@@ -104,8 +104,17 @@ async fn readable(
 /// A document in a list. Images are shown by the pages that use them, not listed.
 fn listed(document: &Document) -> Option<Value> {
     (document.format() != Format::Image).then(|| {
-        json!({"path": document.path(), "title": document.title(),
-            "section": document.section(), "format": document.format().name()})
+        let mut body = json!({"path": document.path(), "title": document.title(),
+            "section": document.section(), "format": document.format().name()});
+        for (name, value) in [
+            ("status", document.about().status.as_ref()),
+            ("date", document.about().date.as_ref()),
+        ] {
+            if let Some(value) = value {
+                body[name] = value.as_str().into();
+            }
+        }
+        body
     })
 }
 
@@ -298,6 +307,9 @@ fn show(documents: &[Arc<Document>], found: &Document, operation: Option<&str>) 
                 .map(|s| json!({"level": s.level, "id": s.id, "title": s.title}))
                 .collect();
             body["contents"] = contents.into();
+            if !page.properties.is_empty() {
+                body["properties"] = page.properties.into();
+            }
             body["body"] = page.body.into();
         }
         Format::Openapi => match (found.api(), operation) {

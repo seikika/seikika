@@ -177,20 +177,20 @@ function compare(caseData, states) {
             'verification failed before its recorded deadline');
         }
       }
-      // The service holds a lease while the command is executing and polling. Before it saves
-      // its journal, compare the visible prefix AND correlate all additional browser events
-      // with the immutable journal that the same server run eventually persisted.
+      // The service holds a lease while the command is executing and polling. It saves its journal
+      // when the command returns, and its observations with the outcome. Before that, compare the
+      // visible prefix AND correlate all additional browser events with the immutable journal that
+      // the same server run eventually persisted.
       assert.deepEqual(simulated.slice(0, visible.length), visible, 'visible native journal');
-      const buffered = ['approved', 'confirmed'].includes(run.state) && receipts.some(r => r.run === run.id);
+      const buffered = ['approved', 'confirmed', 'verifying'].includes(run.state) && receipts.some(r => r.run === run.id);
       const interrupted = buffered && finalRun.error?.includes('its effect is unknown')
         && caseData.checkpoints.slice(index + 1).some(cp => cp.event === 'crash' && cp.run?.id === run.id);
-      const unfinished = caseData.model && buffered && finalRun.state === 'approved';
+      const unfinished = caseData.model && buffered && ['approved', 'verifying'].includes(finalRun.state);
       const returned = caseData.checkpoints.slice(0, index + 1).some(cp =>
         cp.run?.id === run.id && cp.event === 'finish');
       if (unfinished || interrupted) {
         assert.deepEqual(journal(s.workerCheckpoint), visible, 'durable journal before terminal save');
-        const volatile = ['dispatched', 'running'];
-        if (returned) volatile.push('executor_succeeded', 'verifying');
+        const volatile = returned ? [] : ['dispatched', 'running'];
         assert.deepEqual(simulated.slice(visible.length).map(e => e.state), volatile,
           'volatile journal matches the receipt and observed workload return');
       } else {
@@ -209,8 +209,8 @@ function compare(caseData, states) {
         }
         if (s.run.state === 'verifying') {
           const evidence = s.run.verification;
-          assert.equal(evidence.snapshot, publication.snapshot, 'buffered observation publication');
-          if (finalRun.verification) assert.equal(evidence.postcondition, finalRun.verification.postcondition, 'buffered observation condition');
+          if (evidence) assert.equal(evidence.snapshot, publication.snapshot, 'buffered observation publication');
+          if (evidence && finalRun.verification) assert.equal(evidence.postcondition, finalRun.verification.postcondition, 'buffered observation condition');
         }
       }
 

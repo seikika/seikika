@@ -187,6 +187,16 @@ impl Run {
 pub trait Observer {
     /// Re-read the facts `expect` names and return the entity (fields plus `id`) and the snapshot.
     fn observe(&mut self, run: &Run, expect: &Expect) -> Result<(Value, String), String>;
+
+    /// The executor has finished and what follows only looks at its effect. A host that keeps runs
+    /// stores `run` here, so that a restart loses neither its outputs nor its place.
+    fn executed(&mut self, _run: &Run) {}
+
+    /// Whether to leave a run that still waits for its effect as it is, for [`recheck`] to go on
+    /// with later.
+    fn stopping(&self) -> bool {
+        false
+    }
 }
 
 /// What one `expect.refresh` asks its connector to re-read.
@@ -307,7 +317,8 @@ pub fn verify(
 ) {
     let started = Instant::now();
     loop {
-        if read_sample(run, expect, policies, obs, started, None) != Work::Observe || !wait {
+        let work = read_sample(run, expect, policies, obs, started, None);
+        if work != Work::Observe || !wait || obs.stopping() {
             return;
         }
         std::thread::sleep(every);
@@ -440,6 +451,13 @@ fn done(
         == Work::Observe
     {
         if let Some(e) = expect {
+            let now = now_secs();
+            run.begin_verification(&rfc3339(now));
+            run.deadline
+                .get_or_insert(now + parse_within(&e.within).as_secs());
+            let mut kept = run.clone();
+            kept.verification = on_base.clone().map(|base| json!({"on_base": base}));
+            obs.executed(&kept);
             verify(run, e, policies, obs, every, true);
             run.retain_base(on_base);
         }

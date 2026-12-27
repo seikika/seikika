@@ -2,12 +2,14 @@
 //! records and native values through a consistent [`InputSnapshot`]. [`MemStore`] and the NDJSON
 //! fixture loader support local development and tests. [`PgStore`] persists inputs, published
 //! snapshots and authorization tuples, personal access tokens, action runs, spent confirmation
-//! tokens and [`notifications`].
+//! tokens, [`notifications`] and the history of scorecard results.
 
 #[cfg(feature = "postgres")]
 pub mod control;
 #[cfg(feature = "exec")]
 pub mod exec;
+#[cfg(feature = "postgres")]
+pub mod history;
 pub mod notifications;
 #[cfg(feature = "postgres")]
 pub mod pg;

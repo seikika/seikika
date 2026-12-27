@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, provide, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, nextTick, provide, onMounted, onUnmounted, ref, watch, useSlots } from "vue";
+import { historyOutlet } from "./lib/history";
 import { provideCatalogRegistry } from "./extensions/context";
 import type { CatalogExtensionSource } from "./extensions/contract";
 import AppShell from "@seikika/ui/components/AppShell.vue";
@@ -52,6 +53,8 @@ import { readBranding, useBrandingColors } from "./lib/branding";
 interface Props {
   /** Operator-selected catalog field and layout components, scoped to this app. */
   extensions?: CatalogExtensionSource;
+  /** Sends an extension's requests to the host's portal as the reader. */
+  extensionFetch?: typeof globalThis.fetch;
   /** Report snapshot and its configuration. */
   data: ReportData;
   /** Initial report route without the hash, defaulting to the browser location. */
@@ -82,6 +85,8 @@ provideIdentity(() => props.pending || props.requestAction || props.filterCatalo
   props.data.viewer || props.data.publicCatalog ? undefined : props.data);
 const workspace = computed(() => Boolean(props.hostTabs));
 provide(workspaceKey, workspace);
+const slots = useSlots();
+provide(historyOutlet, computed(() => slots.history));
 provide(readingKey, computed(() => props.reading ?? 0));
 const root = ref<HTMLElement>();
 const branding = computed(() => readBranding(props.data.branding));
@@ -93,7 +98,7 @@ function logoFailed(event: Event) {
   failedLogo.value = (event.currentTarget as HTMLImageElement).getAttribute("src") ?? "";
 }
 configureRouting(props.routing);
-const requestCatalogExtensions = provideCatalogRegistry(() => props.extensions);
+const requestCatalogExtensions = provideCatalogRegistry(() => props.extensions, props.extensionFetch);
 const hash = ref(props.initialRoute === undefined ? currentRoute() : "#" + props.initialRoute);
 const content = ref<HTMLElement>();
 const navigation = ref<HTMLElement>();

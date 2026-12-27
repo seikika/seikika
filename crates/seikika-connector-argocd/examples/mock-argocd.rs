@@ -18,6 +18,7 @@ async fn main() {
     let mut argo = mock::Argo::seeded();
     let mut starting = mock::app("argocd", "shop", "default", "Synced", "");
     starting["status"]["health"] = serde_json::json!({});
+    starting["metadata"]["labels"] = serde_json::json!({"team": "payments"});
     argo.put(starting);
     let state = Arc::new(Mutex::new(argo));
     let listener = tokio::net::TcpListener::bind(("127.0.0.1", port))

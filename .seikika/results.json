@@ -254,9 +254,6 @@
     },
     "maintainer-crate": {
       "crate:seikika-action-playground": {
-        "few-unwraps": [
-          "a75cfd43"
-        ],
         "has-tests": [
           "27d06334"
         ],
@@ -3912,7 +3909,6 @@
     "maintainer-crate": {
       "crate:seikika-action-playground": {
         "failing": {
-          "few-unwraps": 1,
           "has-tests": 1,
           "simple-functions": 2,
           "tests-scale-with-code": 1
@@ -6426,6 +6422,9 @@
       "package:packages/tools/sonarqube": {
         "level": "gold"
       },
+      "package:packages/tools/tech-insights": {
+        "level": "gold"
+      },
       "package:packages/tools/tech-radar": {
         "level": "gold"
       }
@@ -6767,7 +6766,7 @@
       },
       "crate:seikika-derive": {
         "failing": {
-          "lines-covered": 288
+          "lines-covered": 278
         },
         "level": "bronze"
       },
@@ -6779,7 +6778,7 @@
       },
       "crate:seikika-model": {
         "failing": {
-          "lines-covered": 843
+          "lines-covered": 822
         },
         "level": "bronze"
       },
@@ -14710,6 +14709,12 @@
         ]
       },
       "mcp-tool:refresh_entity": {
+        "level": "silver",
+        "unknown": [
+          "contract-tested"
+        ]
+      },
+      "mcp-tool:result_history": {
         "level": "silver",
         "unknown": [
           "contract-tested"

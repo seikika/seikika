@@ -19,6 +19,8 @@ pub(crate) struct Person {
     pub user: String,
     pub subject: String,
     pub method: &'static str,
+    /// What the token is limited to, such as `read`. None for whatever the person may do.
+    pub scope: Option<&'static str>,
 }
 
 /// An authenticated caller, and what they may read by who they are.
@@ -138,6 +140,7 @@ impl AppState {
             user,
             subject,
             method,
+            scope: _,
         } = self.person(headers).await?;
         let reader = self.reader(&user).await?;
         Ok(Caller {
@@ -234,6 +237,7 @@ impl AppState {
             user,
             subject,
             method: id.method,
+            scope: id.limits.scope.map(seikika_authz::authn::Scope::name),
         })
     }
 

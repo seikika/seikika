@@ -23,6 +23,9 @@ pub struct Manifest {
     /// Where notifications go besides the portal's inbox (docs/design/notifications.md §9).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub notifications: Option<Notifications>,
+    /// How long results of scorecards are kept (docs/design/dashboards.md §5).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub history: Option<History>,
     #[serde(default)]
     pub kinds: Vec<Kind>,
     /// Cross-kind field contracts declared by this portal or an included package.
@@ -188,7 +191,8 @@ impl<'de> Deserialize<'de> for Manifest {
         let mut doc = Value::deserialize(d)?;
         // Before the fold, so an extension's sources are checked against its expanded rules.
         crate::entries::expand(&mut doc);
-        let folded = crate::extend::fold(&mut doc);
+        let mut folded = crate::extend::fold(&mut doc);
+        folded.conflicts.extend(crate::page::arrange(&mut doc));
         let mut m = Manifest::deserialize(doc).map_err(serde::de::Error::custom)?;
         m.extension_conflicts = folded.conflicts;
         m.extension_places = folded.written;
@@ -239,8 +243,8 @@ pub struct ExtensionDisplay {
     pub facts: Vec<DisplayFact>,
 }
 
-/// The viewing portal's arrangement of federated pages: it orders and hides what other owners
-/// define, and never redefines it (entity-pages.md §8.2).
+/// The viewing portal's arrangement of pages: it orders and hides what other owners define, and
+/// places sections on their kinds' pages. It never redefines their fields (entity-pages.md §8.2).
 #[derive(Debug, Clone, Default, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct PortalDisplay {
@@ -250,6 +254,10 @@ pub struct PortalDisplay {
     /// The order of namespace cards, and the namespaces left out.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub namespaces: Option<NamespaceOrder>,
+    /// Sections this portal adds to or changes on a kind's page, by kind, whoever defines the kind.
+    /// Already folded into `kinds`, and not serialized, so a serialized manifest never folds twice.
+    #[serde(default, skip_serializing)]
+    pub pages: BTreeMap<String, Value>,
 }
 
 /// `display.namespaces`: namespace cards in this order, then the rest; `hide` leaves some out.
@@ -632,6 +640,13 @@ pub struct Surface {
     /// Passed to the program as `SEIKIKA_SURFACE_CONFIG`, after `${env:…}` and `${secret:…}`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub config: Option<Value>,
+    /// The largest request body passed to the program, in MiB; 1 when left out.
+    #[serde(
+        rename = "maxRequestMiB",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub max_request_mib: Option<u8>,
     /// Machine-client authentication handled by core before proxying this surface.
     #[serde(
         rename = "tokenExchange",
@@ -655,6 +670,15 @@ pub struct SurfaceTokenExchange {
     pub signing_key: String,
     /// Seikika catalog user whose authorization the client inherits.
     pub user: String,
+}
+
+/// What a served portal remembers of its scorecards' results.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct History {
+    /// Days kept; 0 records nothing. 400 when it is left out.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub days: Option<u16>,
 }
 
 /// Notifications sent outside the portal, besides its inbox.
@@ -1469,6 +1493,18 @@ pub struct CampaignMilestone {
     pub target_percent: u8,
 }
 
+/// The days on which a campaign reminds the owners of entities that do not meet it.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CampaignReminders {
+    /// On the campaign's `start`.
+    #[serde(default)]
+    pub start: bool,
+    /// Days before its `end`; 0 is the last day.
+    #[serde(default)]
+    pub days_before: Vec<u16>,
+}
+
 /// A time-bound goal over existing scorecards (Soundcheck "campaign" / Cortex "initiative").
 #[derive(Debug, Clone, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -1487,6 +1523,9 @@ pub struct Campaign {
     pub status: Option<String>,
     #[serde(default)]
     pub milestones: Vec<CampaignMilestone>,
+    /// When owners of what still falls short are told; nobody is when it is left out.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reminders: Option<CampaignReminders>,
     pub includes: Vec<CampaignInclude>,
 }
 

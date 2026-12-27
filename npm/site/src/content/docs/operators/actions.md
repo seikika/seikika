@@ -111,7 +111,7 @@ Keep a repository change's effects inside its worktree. Seikika previews a `chan
 
 ### Say how a command is checked
 
-A command must declare how its effect is checked. Conditions are CEL expressions over `inputs`, `policy` and `entity`, which is the target with its catalog fields. A postcondition can also use `outputs`, which the executor returns.
+A command must declare how its effect is checked. Conditions are CEL expressions over `inputs`, `policy` and `entity`, which is the target with its catalog fields. A postcondition can also use `outputs`, which the executor returns. Start such a condition with a test, as in `has(outputs.number) && …`, because there are none before the run.
 
 ```yaml
     executor:
@@ -126,6 +126,13 @@ A command must declare how its effect is checked. Conditions are CEL expressions
 `refresh` asks the connector to read the target again before the check. Its `kind` is a record kind from the connector's `records`. Leave `refresh` out if the connector cannot read one entity, as in a portal that reads `catalog-info.yaml` files. `seikika validate` tells you. `within` is required. Without `refresh`, make it longer than the portal needs to notice the change. If nothing can observe the effect, write `unverified: true` in place of `expect`. Every run then finishes as `unverified`.
 
 A command receives each input as `SEIKIKA_INPUT_` and its name, all inputs as JSON in `SEIKIKA_INPUTS`, the target in `SEIKIKA_ENTITY`, the run in `SEIKIKA_RUN_ID`, and the requester in `SEIKIKA_ACTOR`. If you set `preview: true` on it, the command also runs for the preview. Check `SEIKIKA_PHASE` there and change nothing when it is `preview`.
+
+What a command prints on standard output is its answer:
+
+- **For a run,** the last line that is a JSON object becomes `outputs`, such as `{"number": "REQ0010001", "url": "https://tickets.example/REQ0010001"}`. The run's page shows it under **What it made**. Use this when people need a number or link from an internal service, because `webhook` keeps only the response status.
+- **For a preview,** print the effects, such as `{"effects": [{"resource": "ticket", "operation": "create"}]}`. Each line of plain text counts as one effect too.
+
+Send messages for operators to standard error. When the command fails, the requester sees only its exit status. In the Next edition, the last 20 lines of standard error go to the server's log.
 
 `succeeded` means Seikika observed the expected result. A completed command with no postcondition, or with a condition that was already true, can finish as `unverified`. In the Next edition, a run can also tell the requester what it made. Return `links` as a list of `title` and `url`, and `text` as a list of `title` and `content`, in the run's outputs. For a `command`, print them as the last line of its output, in one JSON object. The run's page shows web addresses as links and the rest as plain text.
 

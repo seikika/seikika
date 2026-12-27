@@ -1,0 +1,22 @@
+# Guards for the history of scorecard results. See reserved-kinds.yaml for the format.
+records:
+  - id: history-counts-for-the-reader
+    name: history_counts_only_what_the_caller_may_see
+    decision: D01MATYNC7QKF9R8R61Z5H7RN70
+    decisionDoc: docs/decisions/D01MATYNC7QKF9R8R61Z5H7RN70.md
+    statement: >-
+      A count over time holds only entities that the reader may see now, and a
+      rule's outcomes only where the reader may see its details.
+    basis: measured
+    check: crates/seikika-api/tests/snapshot_checks.rs
+    scope: [crates/seikika-api/src/history.rs]
+  - id: history-is-recorded-once
+    name: a_result_is_recorded_once_until_it_changes
+    decision: D01MATYNC7QKF9R8R61Z5H7RN70
+    decisionDoc: docs/decisions/D01MATYNC7QKF9R8R61Z5H7RN70.md
+    statement: >-
+      A result that stays is one row, a day has one row at most, and expiry
+      keeps the result that holds on the first day kept.
+    basis: measured
+    check: crates/seikika-store/tests/history.rs
+    scope: [crates/seikika-store/src/history.rs]

@@ -121,7 +121,7 @@ fn entries(entries: &[cel::common::ast::IdedEntryExpr]) -> Vec<&IdedExpr> {
         .collect()
 }
 
-/// Whether the default CEL context declares `name`, as a global or a member function.
+/// Whether an expression of a portal's owner may call `name`, as a global or a member function.
 pub fn declared(name: &str) -> bool {
     static CACHE: OnceLock<std::sync::Mutex<std::collections::HashMap<String, bool>>> =
         OnceLock::new();
@@ -138,7 +138,7 @@ pub fn declared(name: &str) -> bool {
     // such overload" rather than "undeclared reference" when the function exists.
     let probe = |src: String| match cel::Program::compile(&src) {
         Ok(p) => !matches!(
-            p.execute(&cel::Context::default()),
+            p.execute(&crate::eval::library()),
             Err(cel::ExecutionError::UndeclaredReference(_))
         ),
         Err(_) => true, // not a plain identifier; let evaluation decide
@@ -472,8 +472,8 @@ mod tests {
     fn finds_undeclared_functions() {
         // Both reached Seikika for Seikika's manifests and failed only at evaluation time.
         assert_eq!(
-            analyse("entity.xs.join(', ')").unwrap().undeclared,
-            ["join"]
+            analyse("semver(entity.version)").unwrap().undeclared,
+            ["semver"]
         );
         assert_eq!(
             analyse("[[1], [2]].flatten()").unwrap().undeclared,
@@ -482,6 +482,7 @@ mod tests {
         for ok in [
             "entity.s.startsWith('a')",
             "entity.s.matches('^a')",
+            "entity.xs.join(', ')",
             "string(1)",
             "size([1])",
             "has(entity.x)",

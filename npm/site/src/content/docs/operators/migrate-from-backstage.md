@@ -277,6 +277,7 @@ type user
 type group
   relations
     define member: [user, group#member]
+    define can_view_details: member
 
 type portal
   relations

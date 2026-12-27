@@ -41,6 +41,26 @@ fn with_documents(
     (derived, documents)
 }
 
+/// Say in the log that a rule under `authz.tuples` fails, when it starts to or fails for more. It
+/// grants nothing then, so entities can be hidden from everyone, administrators included.
+fn warn_of_failed_rules(derived: &Derived, before: Option<&Published>) {
+    let failed = |d: &Derived| -> (usize, Option<String>) {
+        let mut all = d.diagnostics.iter().filter(|d| d.code == "tuples.error");
+        let first = all.next().map(|d| format!("{}: {}", d.location, d.message));
+        (all.count() + usize::from(first.is_some()), first)
+    };
+    let (entities, example) = failed(derived);
+    if let Some(example) = example
+        && before.is_none_or(|before| failed(&before.derived).0 < entities)
+    {
+        tracing::warn!(
+            entities,
+            example,
+            "a permission rule fails and grants nothing for them"
+        );
+    }
+}
+
 /// Say in the log what a new snapshot could not map, once for each problem.
 fn log_new_problems(before: Option<&Published>, derived: &Derived) {
     const SHOWN: usize = 10;
@@ -738,6 +758,7 @@ impl AppState {
         let snapshot_id = format!("{input_version}.{}", self.manifest_hash);
         let elapsed = started.elapsed();
         seikika_telemetry::catalog::record_recompute(elapsed.as_secs_f64());
+        warn_of_failed_rules(&derived, self.snapshot().as_deref());
         let derived = Arc::new(derived);
         let digests = self.new_policy();
         let _publishing = self.publication.write().await;

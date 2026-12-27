@@ -15,3 +15,8 @@ assert:
       !has(entity('technology:zig').ring) &&
       !has(entity('technology:zig').moved) &&
       entity('technology:zig').quadrant == 'other'
+  - name: Earlier advice stays with its reason, also from a record without any
+    expect: >-
+      entity('technology:mongodb').history[1].ring == 'TRIAL' &&
+      entity('technology:mongodb').history[1].reason == 'One team asked for
+      it.' && entity('technology:kotlin').history == []
