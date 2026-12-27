@@ -93,7 +93,7 @@ class DifferentialTests(unittest.TestCase):
                            lambda batch: [bad] * len(batch))
 
     def test_recollection_requires_boolean(self):
-        case = diff.pair({"x": 0}, {"x": True})
-        case["previous"]["evidence"] += "/old"
+        case = next(case for case in diff.generated()
+                    if case["previous"]["evidence"] != case["proposed"]["evidence"])
         with self.assertRaises(ValueError):
             diff.canonical(case, dict(relation="different_contract", recollect=1))
