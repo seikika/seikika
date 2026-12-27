@@ -36,6 +36,8 @@ const SPARE: u32 = 2;
 /// How long `connect` waits for a database that doesn't answer yet.
 const STARTUP_WAIT: Duration = Duration::from_secs(30);
 
+const TOKEN_SCOPE: &str = "0006_token_scope";
+
 /// Migrations, applied in order at start-up under an advisory lock. Each is idempotent
 /// (expand-only, `IF NOT EXISTS`), so re-running is safe.
 pub const MIGRATIONS: &[(&str, &str)] = &[
@@ -51,7 +53,7 @@ pub const MIGRATIONS: &[(&str, &str)] = &[
         include_str!("../migrations/0005_store_epoch.sql"),
     ),
     (
-        "0006_token_scope",
+        TOKEN_SCOPE,
         include_str!("../migrations/0006_token_scope.sql"),
     ),
     (
@@ -484,12 +486,27 @@ impl PgStore {
             .execute(&mut *tx)
             .await
             .map_err(err)?;
-        for (_, sql) in MIGRATIONS {
+        for (name, sql) in MIGRATIONS {
+            if *name == TOKEN_SCOPE && Self::has_token_scope(&mut tx).await? {
+                continue;
+            }
             // include_str! is &'static; iterating the slice yields &&str — deref for SqlSafeStr.
             sqlx::raw_sql(*sql).execute(&mut *tx).await.map_err(err)?;
         }
         tx.commit().await.map_err(err)?;
         Ok(Self::with_losses(pool, losses))
+    }
+
+    /// Whether [`TOKEN_SCOPE`] has run. It would lock the tokens again, and so wait for all who
+    /// read them, such as a backup. Its text may not change once a database has applied it.
+    async fn has_token_scope(tx: &mut Transaction<'_, Postgres>) -> Result<bool, StoreError> {
+        sqlx::query_scalar(
+            "SELECT EXISTS (SELECT FROM pg_attribute WHERE attrelid = 'seikika.tokens'::regclass
+                            AND attname = 'scope' AND NOT attisdropped)",
+        )
+        .fetch_one(&mut **tx)
+        .await
+        .map_err(err)
     }
 
     async fn write_native(

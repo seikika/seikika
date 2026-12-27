@@ -457,8 +457,12 @@ jobs:
           cargo fetch --locked --target "$(rustc -vV | sed -n 's/^host: //p')"
           mise run check:adoption
           mise run test:retrospectives
-          for t in packages/*/tests packages/tools/*/tests; do
+          for t in packages/*/tests; do
             mise run test:portal "$t"
+          done
+          # These only have to load. scripts/tool-panels-acceptance.sh tests what they show.
+          for t in packages/tools/*/tests; do
+            target/debug/seikika validate "$t"
           done
           mise run test:portal packages/repository-catalog/tests/github
       - name: >-
