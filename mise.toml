@@ -631,7 +631,7 @@ run = "python3 extensions/connectors/tests/installed.py"
 tags = ["seikika:package-author:test"]
 
 [tasks."test:connector-registrations"]
-description = "Check that every in-image connector instance in a portal advertises only its declared record kinds"
+description = "Check that every in-image connector instance in a portal advertises only its declared record kinds, and that every surface starts with its config"
 usage = 'arg "[portal]" default=".seikika" help="The portal whose instances to start, e.g. packages/tokei/tests"'
 run = "seikika connector test --all --portal {{usage.portal | quote}}"
 tags = ["seikika:package-author:test"]

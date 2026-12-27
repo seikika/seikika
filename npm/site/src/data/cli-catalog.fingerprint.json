@@ -707,7 +707,7 @@
     },
     {
       "name": "connector test",
-      "about": "Run the conformance kit against a connector binary in in-image (stdio) mode. Its config comes from the portal manifest (with --config overriding it as JSON). With --all, check every in-image connector instance's registration instead",
+      "about": "Run the conformance kit against a connector binary in in-image (stdio) mode. Its config comes from the portal manifest (with --config overriding it as JSON). With --all, start every in-image connector instance and surface of the portal instead",
       "mcpTool": null,
       "args": [
         {
