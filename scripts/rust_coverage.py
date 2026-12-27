@@ -14,11 +14,15 @@ Pass --lcov-dir NEW_DIRECTORY to keep the native traces of the full run.
 When the ratchet says a crate's `lines-covered` evidence grew, list only the
 uncovered lines your branch added, with their source:
 `python3 scripts/rust_coverage.py --new origin/main seikika-model`.
+
+Outside CI, a full run prints the records of the last one again while nothing that the
+tests may read has changed (see UNREAD). `--fresh` measures anyway.
 """
 
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -44,6 +48,50 @@ CRATES: dict[str, tuple[str, ...]] = {
     "seikika-connect-core": ("--tests",),
     "seikika-org": ("--tests",),
 }
+
+
+# What the tests of CRATES never open, by a system call trace of each suite. Every other path counts
+# as read, so a new directory costs a run and cannot leave old records in use.
+UNREAD = (
+    ".changeset", ".github", ".seikika", "docs/decisions", "docs/research-log",
+    "experiments", "plugins", "scripts", "tests",
+)
+
+
+def inputs(env: dict[str, str]) -> str | None:
+    """A hash of what decides the records: the files the tests may read, as they are in the working
+    tree, this script, the compiler and its flags. None when that cannot be told."""
+    # An index and objects of their own, so the caller's index and repository stay as they are.
+    with tempfile.TemporaryDirectory(prefix="seikika-rust-cov-") as tmp:
+        try:
+            def git(*args: str, **extra: str) -> str:
+                return subprocess.run(["git", *args], cwd=ROOT, env=env | extra, check=True,
+                                      capture_output=True, text=True).stdout
+
+            objects = git("rev-parse", "--path-format=absolute", "--git-path", "objects").strip()
+            own = {"GIT_INDEX_FILE": f"{tmp}/index", "GIT_OBJECT_DIRECTORY": tmp,
+                   "GIT_ALTERNATE_OBJECT_DIRECTORIES": objects}
+            index = git("rev-parse", "--path-format=absolute", "--git-path", "index").strip()
+            shutil.copy2(index, own["GIT_INDEX_FILE"])
+            git("add", "--all", "--", ":/", *[f":(top,exclude){path}" for path in UNREAD], **own)
+            listed = git("ls-files", "--stage", "--", ":/",
+                         *[f":(top,exclude){path}" for path in UNREAD], **own)
+            compiler = subprocess.run(["rustc", "-vV"], cwd=ROOT, env=env, check=True,
+                                      capture_output=True, text=True).stdout
+            scripts = [(ROOT / "scripts" / name).read_text()
+                       for name in ("rust_coverage.py", "line_coverage.py")]
+        except (OSError, subprocess.CalledProcessError):
+            return None
+    return sha256(json.dumps([listed, compiler, env.get("RUSTFLAGS"), scripts]).encode()).hexdigest()
+
+
+def kept(path: Path, key: str | None) -> list[str] | None:
+    """The lines a run with the same inputs printed."""
+    try:
+        last = json.loads(path.read_text())
+        return last["lines"] if key and last["inputs"] == key else None
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
 
 
 def llvm_tool(name: str) -> Path:
@@ -181,6 +229,9 @@ def coverage_target_dir(env: dict[str, str]) -> Path:
 
 def main(names: list[str]) -> int:
     dest = added = None
+    fresh_run = names[:1] == ["--fresh"]
+    if fresh_run:
+        names = names[1:]
     if names[:1] == ["--new"]:
         if len(names) < 2:
             print("usage: rust_coverage.py --new BASE [CRATE]...", file=sys.stderr)
@@ -214,6 +265,16 @@ def main(names: list[str]) -> int:
     if "-C instrument-coverage" not in flags:
         env["RUSTFLAGS"] = (flags + " -C instrument-coverage").strip()
     env["CARGO_TARGET_DIR"] = str(coverage_target_dir(env))
+    # CI's verdict is the one that counts, so it always measures.
+    whole = not (names or dest or added is not None or env.get("CI"))
+    records_file = Path(env["CARGO_TARGET_DIR"]) / "records.json"
+    key = inputs(env) if whole else None
+    if not fresh_run and (lines := kept(records_file, key)):
+        print("rust-coverage: nothing the tests read has changed since the last run, so these are its "
+              "records; --fresh measures again", file=sys.stderr)
+        print(*lines, sep="\n")
+        return 0
+    printed = []
     with tempfile.TemporaryDirectory(prefix="seikika-rust-cov-") as tmp:
         # Cargo serializes builds sharing the target directory. One crate can
         # run tests or export LLVM data while the next builds. Keep raw profiles
@@ -246,7 +307,13 @@ def main(names: list[str]) -> int:
                 }
                 if dest:
                     row["observed_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(observed))
-                print(json.dumps(row), flush=True)
+                printed.append(json.dumps(row))
+                print(printed[-1], flush=True)
+    # A file edited while the tests ran belongs to neither state.
+    if key and inputs(env) == key:
+        whole_file = records_file.with_name(f"records-{os.getpid()}.json")
+        whole_file.write_text(json.dumps({"inputs": key, "lines": printed}))
+        whole_file.replace(records_file)
     return 0
 
 

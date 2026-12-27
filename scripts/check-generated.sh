@@ -217,6 +217,7 @@ show_regressions() {
 }
 
 baseline=(report .seikika "${skip[@]}" --baseline .seikika/results.json)
+touch "$tmp/ratchet-started"
 if [ ! -d node_modules ]; then
   # The portal's Node jobs need the npm workspace; without it the report has no verdict (#447).
   stale+=("ratchet")
@@ -259,6 +260,12 @@ else
   if grep -qE 'mise is not on PATH|PyYAML is needed|^WARN  (WRONG|MISSING) +tool ' "$tmp/ratchet"; then
     ci_tool_setup_hint
   fi
+fi
+
+# The report hides what a job says. scripts/rust_coverage.py writes this file only when it measures.
+records=${CARGO_TARGET_DIR:-target}/coverage/records.json
+if [[ -z ${CI:-} && -f "$records" && "$records" -ot "$tmp/ratchet-started" ]]; then
+  echo "note    Rust line coverage is that of the last run: nothing its tests read has changed since"
 fi
 
 # The Python roster and the YAML check read only the files Git tracks, as CI's checkout holds only
