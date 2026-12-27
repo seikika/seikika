@@ -35,6 +35,9 @@ runner uses `dev`. The held half is compared once, after the runner is committed
 commit is named with the result. Until then `compare.mjs --half held` prints counts and no template,
 category or action. `--after-freeze` lifts that.
 
+**Result:** 46.3% in the held half on 2026-12-27, with the supporting readings and what to doubt in the
+[research log](../../docs/research-log/2026-12-27-public-backstage-templates-in-seikika.md).
+
 ## What is real and what is recorded
 
 | Part | Here |
@@ -108,6 +111,14 @@ node run.mjs --half dev --corpus "$DATA/corpus.json" --src "$SRC" --engine "$ENG
 
 # The comparison
 node compare.mjs --backstage "$OUT" --seikika DIR --corpus "$DATA/corpus.json" --half dev --list --json compared.json
+
+# The Seikika arm, from the root of the repository. --engine-only records each outside action as Backstage's arm does.
+cargo build --release -p seikika-scaffold --examples
+unshare -rn target/release/examples/backstage_arm --backstage "$OUT" --src "$SRC" --corpus "$DATA/corpus.json" --half dev --out DIR
+
+# How many templates need no change, an edit, or something that is not supported. Compare the --engine-only arm here.
+target/release/examples/import_corpus --backstage "$OUT" --src "$SRC" --corpus "$DATA/corpus.json" --half dev --json import.json
+node support.mjs --imported import.json --compared compared.json
 
 BACKSTAGE_ENGINE="$ENGINE" node --test *.test.mjs
 ```

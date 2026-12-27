@@ -62,6 +62,7 @@ These differ from Backstage:
 | `catalog:register` | It has no effect of its own. The catalog lists the repository from its marker file, or from your [catalog files](/operators/catalog-files/). |
 | The person | `user.entity` holds only the person's name. Other fields of their catalog entity are empty. |
 | Results | Links with a `url` and the texts of `output` show on the run page. Markdown in a text is not formatted, and a link with only an `entityRef` is left out. |
+| Size | One run reads at most 1,000 files and 20 MiB. |
 | Time and random choices | The clock stands still for a day, and the same request makes the same random choices. A preview would not match its run otherwise. Do not generate passwords in a template. |
 
 A run that fails halfway lists the changes it already made. It does not undo them.
