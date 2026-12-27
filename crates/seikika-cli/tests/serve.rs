@@ -130,9 +130,10 @@ fn a_mounted_secrets_directory_stops_the_server_before_any_connector_starts() {
     assert!(!ready(&addr), "the server never listened");
 }
 
-/// OpenFGA reads its key and its database's address from a private directory while it starts.
+/// OpenFGA reads its configuration from a private directory while it starts. Where the server cannot
+/// keep it in memory, that holds a key and the database's address.
 #[test]
-fn a_signal_while_openfga_starts_leaves_neither_it_nor_its_credentials() {
+fn a_signal_while_openfga_starts_leaves_neither_it_nor_its_directory() {
     use std::os::unix::fs::PermissionsExt;
     let dir = tempfile::tempdir().unwrap();
     let (bin, pid, tmp) = ["openfga", "pid", "tmp"].map(|n| dir.path().join(n)).into();
@@ -329,6 +330,77 @@ fn a_detached_server_has_read_its_connectors_once() {
         assert!(!said.contains("have not finished"), "{said}");
         assert!(took < Duration::from_secs(12), "{kind}: {took:?}");
     }
+}
+
+/// Servers that share a manifest share its approval key, so it comes from the variable the manifest
+/// names, not from a file one of them keeps.
+#[test]
+fn a_shared_server_signs_only_with_the_key_it_is_given() {
+    let root = tempfile::tempdir().unwrap();
+    let kept = root.path().join("state/served/org/signing-key");
+    let seed = "07".repeat(32);
+    let public = seikika_exec::grant::public_key(&seed).unwrap();
+    // The manifest's `signingKey`, the key children should pin, and what the log says.
+    let start = |signing: &str| {
+        let version = concat!(
+            env!("CARGO_PKG_VERSION_MAJOR"),
+            ".",
+            env!("CARGO_PKG_VERSION_MINOR")
+        );
+        std::fs::write(
+            root.path().join("seikika.yaml"),
+            format!(
+                "apiVersion: seikika.com/v1alpha1\nportal: {{name: org, owner: 'group:owners', seikika: '{version}'}}\n\
+                 federation: {{portals: Portal{signing}}}\n"
+            ),
+        )
+        .unwrap();
+        let addr = format!("127.0.0.1:{}", free_port());
+        let seikika = |args: &[&str]| {
+            Command::new(env!("CARGO_BIN_EXE_seikika"))
+                .arg("serve")
+                .arg(root.path())
+                .args(args)
+                .env("SEIKIKA_AUTH_MODE", "token")
+                .env("SEIKIKA_ALLOW_UNRESTRICTED", "1")
+                .env("APPROVAL_KEY", &seed)
+                .env("SEIKIKA_STATE_DIR", root.path().join("state"))
+                .env("SEIKIKA_OPENFGA_BIN", "/nonexistent")
+                .env_remove("SEIKIKA_CONNECTORS")
+                .env_remove("DATABASE_URL")
+                .output()
+                .unwrap()
+        };
+        let started = seikika(&["--listen", &addr, "--detach"]);
+        let said = String::from_utf8_lossy(&started.stdout).into_owned();
+        let error = String::from_utf8_lossy(&started.stderr).into_owned();
+        assert!(started.status.success(), "{said}{error}");
+        assert!(seikika(&["--stop"]).status.success());
+        let log = said.split("log ").nth(1).and_then(|s| s.split(')').next());
+        let log = std::fs::read_to_string(log.unwrap()).unwrap();
+        // One file for every start.
+        let last = log.rsplit("telemetry initialized").next().unwrap();
+        (said, last.to_owned())
+    };
+
+    let (said, log) = start("");
+    assert!(!said.contains("approval key"), "{said}");
+    assert!(log.contains("set federation.signingKey"), "{log}");
+    assert!(!kept.exists());
+
+    // As an earlier release left it.
+    std::fs::create_dir_all(kept.parent().unwrap()).unwrap();
+    std::fs::write(&kept, &seed).unwrap();
+    let (said, log) = start("");
+    assert!(!said.contains("approval key"), "{said}");
+    assert!(log.contains("It no longer uses the key in"), "{log}");
+    assert!(!log.contains(&seed) && !log.contains(&public), "{log}");
+
+    std::fs::remove_file(&kept).unwrap();
+    let (said, log) = start(", signingKey: APPROVAL_KEY");
+    assert!(said.contains(&public), "{said}");
+    assert!(!log.contains("set federation.signingKey"), "{log}");
+    assert!(!kept.exists());
 }
 
 /// Exercise `seikika collection` and its pagination against a served fixture.

@@ -391,7 +391,7 @@ async fn start_authz(
 }
 
 /// What `start` returns, or `None` when `stop` ends first. That drops the start, which stops OpenFGA
-/// and removes the directory with its credentials. It does not stop a migration, because one that
+/// and removes the directory with its configuration. It does not stop a migration, because one that
 /// is cut off can leave an invalid index.
 async fn unless_stopped<T>(
     stop: &mut (impl Future<Output = ()> + Unpin),
