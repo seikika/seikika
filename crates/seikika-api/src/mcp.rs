@@ -94,15 +94,7 @@ fn read_tools() -> Vec<Value> {
          "annotations": {"readOnlyHint": true},
          "inputSchema": input_schema(json!({
              "campaign": {"type": "string", "description": "Campaign name (omit to list every campaign with its progress)"}}), &[])}),
-        json!({"name": "result_history", "description": "How scorecard results changed over time, day by day, over the entities you may see now. Give `scorecard` for entities per level (or per outcome of one `rule`), `campaign` for how many met it, or `id` for the changes of one entity. Needs a portal with Postgres.",
-         "annotations": {"readOnlyHint": true},
-         "inputSchema": input_schema(json!({
-             "scorecard": {"type": "string", "description": "Scorecard name"},
-             "campaign": {"type": "string", "description": "Campaign name"},
-             "id": {"type": "string", "description": "Entity id, such as component:checkout"},
-             "rule": {"type": "string", "description": "With `scorecard`: count this rule's outcomes"},
-             "owner": {"type": "string", "description": "With `scorecard` or `campaign`: only while this group or user owned the entity"},
-             "days": {"type": "integer", "minimum": 1, "description": "How many days back (default 90)"}}), &[])}),
+        result_history_tool(),
         json!({"name": "assessment_brief", "description": "What to judge an entity on, as a coding agent: the portal's rubric for its kind (criteria with questions and guidance), the entity's facts, its subject hash and a template to fill in. Write the result as an assessment file (or `seikika assess submit`); scorecards read assessments as data.",
          "annotations": {"readOnlyHint": true},
          "inputSchema": input_schema(json!({"id": id,
@@ -150,6 +142,18 @@ fn action_tools() -> Vec<Value> {
              "id": {"type": "string", "description": "Only runs on this entity"},
              "state": {"type": "string", "description": "Only runs in this state: awaiting_approval, proposed, dispatched, succeeded, unverified, failed, rejected or cancelled"}}), &[])}),
     ]
+}
+
+fn result_history_tool() -> Value {
+    json!({"name": "result_history", "description": "How scorecard results changed over time, day by day, over the entities you may see now. Give `scorecard` for entities per level (or per outcome of one `rule`), `campaign` for how many met it, or `id` for the changes of one entity. Needs a portal with Postgres.",
+     "annotations": {"readOnlyHint": true},
+     "inputSchema": input_schema(json!({
+         "scorecard": {"type": "string", "description": "Scorecard name"},
+         "campaign": {"type": "string", "description": "Campaign name"},
+         "id": {"type": "string", "description": "Entity id, such as component:checkout"},
+         "rule": {"type": "string", "description": "With `scorecard`: count this rule's outcomes"},
+         "owner": {"type": "string", "description": "With `scorecard` or `campaign`: only while this group or user owned the entity"},
+         "days": {"type": "integer", "minimum": 1, "description": "How many days back (default 90)"}}), &[])})
 }
 
 fn notification_tool() -> Value {
