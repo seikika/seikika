@@ -89,8 +89,9 @@ async function firstRequest(browser, origin, release = "v41") {
     await payments.getByRole("link", { name: "Preview actions" }).click();
     await ann.locator(".action-target-bar").getByRole("link", { name: "Payments", exact: true }).waitFor();
     await ann.locator(".action-list").getByRole("link", { name: readable(action.name), exact: true }).click();
-    assert.equal(await ann.getByRole("combobox", { name: "Target", exact: true }).count(), 0);
     const releaseInput = ann.getByLabel("Release (required)", { exact: false });
+    await releaseInput.waitFor();
+    assert.equal(await ann.getByRole("combobox", { name: "Target", exact: true }).count(), 0);
     assert.equal(await releaseInput.getAttribute("aria-required"), "true");
     const previewButton = ann.getByRole("button", { name: "Preview action" });
     await previewButton.press("Enter");
