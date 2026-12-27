@@ -5,6 +5,8 @@ decided: 2026-12-04T22:00:00Z
 
 # The core declares a small set of reserved kinds and owns their shape
 
+## Context and Problem Statement
+
 This supersedes the inference in [the core decides which kinds hold the portal's own
 model](./D01M8Y7GGW77FDT9PYVJ3GN129S.md), and builds on [every portal has a meta
 catalog](./D01M7TCJ3210000000000000000.md) (D10). The design is
@@ -16,6 +18,8 @@ them from the records that fed it. A portal without the package had none of them
 declared one itself changed what the data model and the UI took a scorecard to be. Owners,
 membership and actions, which the core already relies on for permissions, had no shared kind at
 all: each portal declared its own `Group` and `User`, and the UI invented ids for actions.
+
+## Decision Outcome
 
 **Decision.**
 

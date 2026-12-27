@@ -5,6 +5,8 @@ decided: 2026-12-07T21:24:00Z
 
 # A publisher pin names how its claim was made and which provider verifies its evidence
 
+## Decision Outcome
+
 **A source's publisher pin (`federation.reportSources.<key>.publisher`) may list `via`, the ways
 the claim may have been established, such as `[github-oidc]`. A claim made another way is
 refused like an attribute that differs. The pin may also name its `verifier`, a provider in
@@ -33,6 +35,8 @@ parent accepts, and the verifier stays a tool that works on its own.**
 5. **Rejected: let `identityProviders` override `github` or `gitlab`.** It would replace the
    claim side too, and the built-in adapters verify forge tokens a command could not.
 6. **Rejected: refuse `evidence: optional` when a verifier exists.** See 3.
+
+## More Information
 
 **Status:** ✅ Built: `PublisherPin.via` and `.verifier`, `seikika_identity::Pin::via`, the
 `identity.evidence-optional` warning, tolerant attribute reading. No first-party attestation

@@ -5,6 +5,8 @@ decided: 2026-11-23T08:45:00Z
 
 # Correct the record: connector-ab's v1 failed and v3 is overfitted and within noise; deploy-ab is inconclusive
 
+## Decision Outcome
+
 **connector-ab's result is now: v1 failed C1 and C2 and held C3, and v1 is the only round the bar
 applies to as written. v2 and v3 are not wins. Between rounds only the Seikika arm changed. One
 change was a product format made to fit the harness. The v3 margin of 1 call is smaller than
@@ -69,6 +71,8 @@ agent that designed neither experiment (D01M83RDWQ5EVKY5SFHDWAD5HFH, P7):
    recipe and its deferred friction fixed first. For deploy-ab, the probes are symmetric, the
    portal is not prebuilt, and the bar is rewritten in a measure that a dry run shows the runtime
    reports.
+
+## More Information
 
 **Status:** ✅
 

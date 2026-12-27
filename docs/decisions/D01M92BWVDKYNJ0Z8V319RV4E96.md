@@ -5,6 +5,8 @@ decided: 2026-12-05T08:00:00Z
 
 # Verdicts quote their evidence, and the quotes are checked verbatim
 
+## Context and Problem Statement
+
 This adopts the evidence quotes of §3.1 and §3.2 of the
 [clean-room assessment design](../clean-room-assessments.md). It builds on
 [judgement is pushed](./D01M7WHQA9G0000000000000000.md) (D79) and
@@ -14,6 +16,8 @@ This adopts the evidence quotes of §3.1 and §3.2 of the
 **Problem.** A reason could cite a file that exists and still misstate what it says. Citation checks
 proved the file was there, not that the verdict read it. A reader had to open every file to tell a
 checked verdict from a plausible one.
+
+## Decision Outcome
 
 **Decision.**
 

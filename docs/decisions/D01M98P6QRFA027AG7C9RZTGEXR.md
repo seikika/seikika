@@ -5,6 +5,8 @@ decided: 2026-12-07T16:44:04Z
 
 # A portal's identity is its repository's id, claimed by a provider per forge
 
+## Decision Outcome
+
 **A portal's identity is `provider:authority/subject`. For a portal built by a forge's CI, that is
 the repository's numeric id on the forge's host, such as `github:github.com/812345601`. A
 provider claims it where the report is built, and `seikika report` carries the claim as
@@ -29,6 +31,8 @@ This is about the box: `seikika-identity` carries and checks identity and adds n
    name can be taken by someone else.
 6. **Rejected: identity only inside the DX example.** Every transport has the same question, so it
    belongs where parents read sources.
+
+## More Information
 
 **Status:** ✅ Built: `crates/seikika-identity`, `portal.identity`, `reportSources.<key>.publisher`,
 `federation.identityProviders`, `seikika identity`. GitLab's claims are written from its

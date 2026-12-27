@@ -5,11 +5,15 @@ decided: 2026-11-23T22:40:00Z
 
 # A server off loopback trusts no header by default, and connectors inherit no server credentials
 
+## Decision Outcome
+
 **With `SEIKIKA_AUTH_MODE` unset, `seikika serve` runs `dev` auth (the `x-seikika-user` header is
 trusted) only when it binds a loopback address. On any other address the default is the new
 `token` mode, which accepts personal access tokens only. In-image connectors start with a cleared
 environment plus an allowlist of process basics, so `DATABASE_URL`, PATs and `SEIKIKA_SECRET_*`
 never reach them.**
+
+## Decision Drivers
 
 1. **Why.** The Backstage comparison
    ([backstage-comparison.md](../design/backstage-comparison.md), factor *secure defaults*) found

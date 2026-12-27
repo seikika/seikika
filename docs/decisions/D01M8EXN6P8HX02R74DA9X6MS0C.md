@@ -5,6 +5,8 @@ decided: 2026-11-27T16:33:15Z
 
 # Generate embedded UI assets before building Rust
 
+## Decision Outcome
+
 Source builds use the pinned Node.js and pnpm toolchain to generate the hosted portal and offline
 report before Cargo compiles the server or CLI. Git ignores both output directories. The Rust
 binary embeds the assets and can run and generate reports without a JavaScript toolchain.

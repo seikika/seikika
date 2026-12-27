@@ -5,6 +5,8 @@ decided: 2026-12-06T02:41:49Z
 
 # `seikika report --cache` reuses connector results on an unchanged checkout
 
+## Decision Outcome
+
 **`seikika report --cache` reuses each in-image connector's last result when the checkout and the
 connector are unchanged, and `--timings` prints how long each connector and the scoring took.
 Both are opt-in and local. CI's gate never reads the cache.** On this repository's own portal, a
