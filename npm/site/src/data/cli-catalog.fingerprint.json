@@ -1153,7 +1153,7 @@
     },
     {
       "name": "owner",
-      "about": "Who owns an entity and why (CODEOWNERS evidence)",
+      "about": "Who owns an entity, and why where CODEOWNERS files are read",
       "mcpTool": "owner_of",
       "args": [
         {
@@ -2559,7 +2559,7 @@
     },
     {
       "name": "graph",
-      "description": "Neighbours of an entity (relations, references, owner).",
+      "description": "Neighbours of an entity (relations, references, owner). For a person, the teams that list them as a member.",
       "cliCommands": [
         "graph"
       ],
@@ -2659,7 +2659,7 @@
     },
     {
       "name": "owner_of",
-      "description": "Who owns an entity, whether the claim is verified (CODEOWNERS), and how to fix it.",
+      "description": "Who owns an entity. Where CODEOWNERS files are read, also whether the claim is verified and how to fix it.",
       "cliCommands": [
         "owner"
       ],

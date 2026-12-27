@@ -146,7 +146,7 @@ curl -s -H "Authorization: Bearer $SEIKIKA_TOKEN" \
   "http://127.0.0.1:8080/v1/entities/component:default%2FYOUR-COMPONENT" | jq .fields.lifecycle
 ```
 
-The API writes the slash in an ID as `%2F`. The command `seikika get` needs a token without `--scope`, such as one for a person. It shows the owner too. `seikika owner` does not work in this setup, because it explains ownership from `CODEOWNERS` files. Set `SEIKIKA_URL` if the portal is not at `http://127.0.0.1:8080`.
+The API writes the slash in an ID as `%2F`. The command `seikika get` needs a token without `--scope`, such as one for a person. It shows the owner too. In the Next edition, `seikika owner` prints the owner alone. Set `SEIKIKA_URL` if the portal is not at `http://127.0.0.1:8080`.
 
 In this setup, nobody can [refresh](/users/refresh/) one entity, because an entity's relations come from all the files together. The request fails with `not-refreshable`.
 

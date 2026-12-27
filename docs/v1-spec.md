@@ -397,7 +397,7 @@ notification and gets 202 with no body.
 | `query` | `kind`, `filter` (CEL), `fields?` | Matching entities |
 | `catalog_collection` | `name?`, `after?`, `limit?`, `snapshot?` | List the local portal's named collections or read one page of its visible member IDs |
 | `graph` | `id`, `relation?`, `direction?`, `depth?` | Neighbours |
-| `owner_of` | `id` | Owner, ownership status, evidence (claim, CODEOWNERS) |
+| `owner_of` | `id` | Owner, ownership status, evidence (claim, CODEOWNERS). The `owner` field of a kind without that evidence |
 | `entity_view` | `id` | The entity view as a page shows it: owner, location, facts, standings and next steps |
 | `panels` | `id`, `panel` | What the portal's other tools say about an entity, such as builds, incidents and code quality |
 | `workloads` | `id` | What the entity runs in Kubernetes: status, replicas, pods and problems, those that need attention first |

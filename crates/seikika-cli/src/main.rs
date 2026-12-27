@@ -233,7 +233,7 @@ enum Command {
         #[command(flatten)]
         remote: Remote,
     },
-    /// Who owns an entity and why (CODEOWNERS evidence).
+    /// Who owns an entity, and why where CODEOWNERS files are read.
     Owner {
         /// Entity id.
         id: String,

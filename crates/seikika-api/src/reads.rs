@@ -286,8 +286,26 @@ fn field_edges(
         {
             out.push((Relation::AppliedOwner, owner.to_owned()));
         }
+        if kind.name == "Group" && relation.is_none_or(|r| r == "members") {
+            let members = members_of(p, e);
+            out.extend(members.map(|user| (Relation::Field("members".into()), user)));
+        }
     }
     out
+}
+
+/// The people in the catalog whom a group lists. `members` holds logins, so it is no `ref` field.
+fn members_of<'a>(
+    p: &'a Published,
+    group: &'a seikika_derive::Entity,
+) -> impl Iterator<Item = String> + 'a {
+    let logins = group.fields.get("members").and_then(Value::as_array);
+    logins
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(|login| format!("user:{login}"))
+        .filter(|id| p.derived.entities.contains_key(id))
 }
 
 /// Keep declared sources first for the capped entity view. Only the incoming
