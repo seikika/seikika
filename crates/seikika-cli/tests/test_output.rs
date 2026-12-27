@@ -106,7 +106,11 @@ fn a_portal_without_tests_says_so_and_empty_test_files_fail() {
     assert!(said.contains("no tests: list test files"), "{said}");
 
     write(root.path(), "seikika.yaml", MANIFEST);
-    write(root.path(), "tests/coverage.test.yaml", "name: coverage\nassert: []\n");
+    write(
+        root.path(),
+        "tests/coverage.test.yaml",
+        "name: coverage\nassert: []\n",
+    );
     let (code, said) = run();
     assert_eq!(code, Some(1), "{said}");
     assert!(said.contains("hold no test"), "{said}");

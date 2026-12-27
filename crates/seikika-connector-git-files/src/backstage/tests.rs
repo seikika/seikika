@@ -26,6 +26,14 @@ impl Checkouts {
         checkouts
     }
 
+    /// Take a repository away on purpose: a host lists it no more, and a checkout is left empty.
+    fn empty(&self, name: &str) {
+        std::fs::remove_dir_all(self.0.join(name)).unwrap();
+        if self.1.is_none() {
+            std::fs::create_dir(self.0.join(name)).unwrap();
+        }
+    }
+
     /// What the reader calls the repository in the directory `name`.
     fn repo(&self, name: &str) -> String {
         match self.1 {
@@ -385,7 +393,7 @@ async fn a_broken_file_keeps_what_it_declared_and_stops_nobody_else() {
             &format!("{}kind: [\n---\n", component("cart", "money")),
         );
         checkouts.write("pay/catalog-info.yaml", &component("pay", "money"));
-        std::fs::remove_dir_all(checkouts.0.join("old")).unwrap();
+        checkouts.empty("old");
         checkouts.write("evil/catalog-info.yaml", &component("till", "mallory"));
         for _ in 0..2 {
             let sent = resync(&mut source, COMPONENTS).await;
@@ -410,7 +418,7 @@ async fn a_broken_file_keeps_what_it_declared_and_stops_nobody_else() {
         }
 
         // A mistake in the file that names the others hides nothing either.
-        std::fs::remove_dir_all(checkouts.0.join("evil")).unwrap();
+        checkouts.empty("evil");
         checkouts.write("shop/catalog-info.yaml", "kind: [\n");
         checkouts.write(
             cart,
@@ -434,7 +442,7 @@ async fn a_broken_file_keeps_what_it_declared_and_stops_nobody_else() {
         let mut again = restarted(&checkouts, &setting, &sent);
         let sent = resync(&mut again, COMPONENTS).await;
         assert_eq!(sent.names(), ["cart", "pay", "shop"]);
-        std::fs::remove_dir_all(checkouts.0.join("pay")).unwrap();
+        checkouts.empty("pay");
         let sent = resync(&mut again, COMPONENTS).await;
         assert_eq!((sent.names(), sent.closed.len()), (vec!["cart", "shop"], 1));
         checkouts.write("pay/catalog-info.yaml", &component("pay", "web"));
@@ -522,6 +530,53 @@ async fn a_slip_in_a_kind_a_name_or_a_pattern_removes_nothing() {
 }
 
 #[tokio::test]
+async fn a_checkout_that_disappears_removes_nothing_until_it_is_empty() {
+    let site = [component("web", "ops"), component("site", "ops")].concat();
+    let checkouts = Checkouts::new(
+        "vanished",
+        &[
+            ("web/catalog-info.yaml", &site),
+            ("pay/catalog-info.yaml", &component("pay", "ops")),
+        ],
+    );
+    let setting = json!({"deployment": "acme"});
+    let mut source = checkouts.source(setting.clone());
+    let mut sent = resync(&mut source, COMPONENTS).await;
+    let away = checkouts.0.with_extension("away");
+    std::fs::rename(checkouts.0.join("web"), &away).unwrap();
+    // Nobody else may take one of its entities meanwhile, also after a restart.
+    let taken = [component("pay", "ops"), component("web", "mallory")].concat();
+    checkouts.write("pay/catalog-info.yaml", &taken);
+    for mut source in [restarted(&checkouts, &setting, &sent), source] {
+        sent = resync(&mut source, COMPONENTS).await;
+        assert_eq!(sent.names(), ["pay", "site", "web"], "{sent:?}");
+        let owner = &sent.records["acme:component:default/web"]["spec"]["owner"];
+        assert_eq!(owner, "ops");
+        assert!(sent.reasons[0].contains("web is gone from `root`"));
+    }
+    // Back, and then under another name.
+    let mut source = restarted(&checkouts, &setting, &sent);
+    checkouts.write("pay/catalog-info.yaml", &component("pay", "ops"));
+    std::fs::rename(&away, checkouts.0.join("web")).unwrap();
+    assert!(resync(&mut source, COMPONENTS).await.reasons.is_empty());
+    std::fs::rename(checkouts.0.join("web"), checkouts.0.join("site")).unwrap();
+    let sent = resync(&mut source, COMPONENTS).await;
+    assert_eq!((sent.names().len(), sent.reasons.len()), (3, 0), "{sent:?}");
+    // Another setting says itself that the rest is to go.
+    let mut other = checkouts.source(setting.clone());
+    other.root = Some(checkouts.0.join("other"));
+    checkouts.write("other/pay/catalog-info.yaml", &component("pay", "ops"));
+    let kept = json!({"state": sent.kept.as_ref().unwrap()});
+    seikika_connect::sdk::Source::welcome(&mut other, &kept);
+    let gone = resync(&mut other, COMPONENTS).await;
+    assert_eq!((gone.names(), gone.reasons.len()), (vec!["pay"], 0));
+    checkouts.empty("site");
+    let sent = resync(&mut source, COMPONENTS).await;
+    assert_eq!((sent.names(), sent.closed.len()), (vec!["pay"], 1));
+    assert!(sent.reasons.is_empty(), "{sent:?}");
+}
+
+#[tokio::test]
 async fn a_broken_file_keeps_the_documents_of_its_entities() {
     let api = "apiVersion: backstage.io/v1alpha1\nkind: API\nmetadata: {name: pay}\nspec: {type: \
                openapi, lifecycle: production, owner: web, definition: 'openapi: 3.1.0'}\n";
@@ -537,6 +592,12 @@ async fn a_broken_file_keeps_the_documents_of_its_entities() {
         sent.closed.is_empty() && !sent.reasons.is_empty(),
         "{sent:?}"
     );
+    // Nor when the whole checkout is gone.
+    checkouts.write("web/catalog-info.yaml", api);
+    assert_eq!(resync(&mut source, &["document"]).await.closed.len(), 1);
+    checkouts.write("pay/catalog-info.yaml", &component("pay", "web"));
+    std::fs::remove_dir_all(checkouts.0.join("web")).unwrap();
+    assert!(resync(&mut source, &["document"]).await.closed.is_empty());
 }
 
 /// A directory that may not be listed says nothing about what is in it.

@@ -147,6 +147,17 @@ impl State {
         kept::restore(source, config, kept).unwrap_or_default()
     }
 
+    /// The repositories whose directory is gone from the checkouts, though entities were read from
+    /// it. A checkout that is made again, or a disk that is not mounted, looks the same as a
+    /// repository that somebody took away, so an empty directory has to say that it was meant.
+    /// A code host lists its repositories itself, and what it leaves out is gone. So is what a
+    /// changed setting, which leaves no last look, no longer reads.
+    pub fn vanished(&self, source: &GitFiles, repos: &[String]) -> BTreeSet<String> {
+        let is_same = source.root.is_some() && self.last.is_some();
+        let holders = self.known.values().filter(|_| is_same);
+        holders.filter(|r| !repos.contains(r)).cloned().collect()
+    }
+
     /// Whether no files have been read, and nothing was restored.
     pub fn is_new(&self) -> bool {
         self.last.is_none() && self.known.is_empty()
@@ -457,8 +468,7 @@ async fn look(
     state: &mut State,
     out: &mut Out,
 ) -> Result<(), String> {
-    let last = state.last.as_ref().map(|l| &l.catalog);
-    let catalog = read(source, config, state, last, out).await?;
+    let catalog = read(source, config, state, out).await?;
     let mut known = std::mem::take(&mut state.known);
     // What a broken file declared may not be among the entities. Its repository holds it until the
     // file can be read.
@@ -487,10 +497,11 @@ fn absent_org(config: &Config, repos: &[String]) -> Option<String> {
 async fn read(
     source: &GitFiles,
     config: &Config,
-    State { known, dead, .. }: &State,
-    last: Option<&Catalog>,
+    state: &State,
     out: &mut Out,
 ) -> Result<Catalog, String> {
+    let State { known, dead, .. } = state;
+    let last = state.last.as_ref().map(|l| &l.catalog);
     let repos = source.warm_repos().await?;
     let mut org_said: Vec<String> = absent_org(config, &repos).into_iter().collect();
     let mut found = Found::default();
@@ -505,6 +516,7 @@ async fn read(
         let org_problems = found.collect(repo, descriptors, trusted, last, &mut broken, out);
         org_said.extend_from_slice(org_problems.said());
     }
+    broken.vanished(state.vanished(source, &repos), known, &found.declared);
     if last.is_none() {
         broken.recall(known, dead, &found.declared);
     }
@@ -620,6 +632,24 @@ impl Broken {
                 org_problems.push(why.clone());
             }
             self.file(repo, &path, why);
+        }
+    }
+
+    /// Keep what the repositories `gone` from the checkouts declared, unless others declare all of it
+    /// now, as after a new name for the directory.
+    fn vanished(&mut self, gone: BTreeSet<String>, known: &Known, declared: &[Entity]) {
+        let declared: BTreeSet<String> = by_repo(declared).map(|(_, name)| name).collect();
+        for repo in gone {
+            let held = known.iter().filter(|(_, holder)| **holder == repo);
+            let held = held.filter(|(name, _)| !declared.contains(*name)).count();
+            if held > 0 {
+                let why = format!(
+                    "the directory {repo} is gone from `root`; to remove what it declared, make it \
+                     again and leave it empty"
+                );
+                self.why.entry(repo.clone()).or_default().push(why);
+                self.lost.insert(repo);
+            }
         }
     }
 

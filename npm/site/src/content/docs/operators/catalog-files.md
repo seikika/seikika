@@ -191,7 +191,7 @@ Open `http://127.0.0.1:8081/?as=grace@acme.example` with the email of a person i
 
 ## 5. Check that edits arrive
 
-Change the `lifecycle` of one component and save the file. A portal that reads local checkouts notices within a few seconds, also when you add or remove a repository. Then it shows the new value. Write the slash in an entity's ID as `%2F`:
+Change the `lifecycle` of one component and save the file. A portal that reads local checkouts notices within a few seconds, also when you add a repository. Then it shows the new value. Write the slash in an entity's ID as `%2F`:
 
 ```sh
 curl -s -H "Authorization: Bearer $(cat token)" \
@@ -234,6 +234,7 @@ Without Postgres, every restart reads everything as if for the first time. Anoth
 | The log says `a Location needs a`, or that a kind `names files as a Location does` | A word in the `Location` is misspelled, such as `tagets`. Correct it. Until then the entities it named stay |
 | The log says `duplicate entry with key` | A key is written twice. The cause is often a missing `---` between two entities. Backstage refuses such a file too |
 | An entity stops changing, and the log says `what it declared before stays until it is repaired` | Its file has an error, which the same line names. Correct the file |
+| `the directory … is gone from` | In the Next edition, the entities of a checkout that disappears stay, because it may only be cloned again or not mounted. Put it back. If you removed it on purpose, make an empty directory with its name, and delete that after the next read. In 0.20, its entities go away within seconds |
 | An entity disappeared after an edit | In 0.20, a misspelled `kind`, such as `Componet`, removes the entity. Later releases keep it and log the file |
 | The log says `groups and users stay as they were until this is fixed` | The file it names has an error, or two files declare the same group or user. Seikika keeps the last good membership until you fix it, so **someone you removed keeps access until then**. To cut it off at once, run `seikika token revoke --user EMAIL`, and disable a person who signs in with a browser at your identity provider. Other kinds go on updating |
 | `… is declared in …, so it is left out` | Two repositories declare the same entity. Its owner may have access, so Seikika does not guess. Remove one of them. A portal that already had the entity keeps it with its repository |

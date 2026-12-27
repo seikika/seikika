@@ -666,6 +666,9 @@ impl GitFiles {
             }
         }
         self.tell_without(without, repos.len(), out);
+        if !self.state.vanished(self, &repos).is_empty() {
+            self.unknown.store(true, Relaxed);
+        }
         if !skipped.is_empty() && !self.told_skipped {
             self.told_skipped = true;
             out.log("warn", &told(&skipped));
