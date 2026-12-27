@@ -74,6 +74,7 @@ pub fn router(state: Arc<AppState>) -> Router {
             state.clone(),
             coherent_read,
         ))
+        .layer(axum::middleware::from_fn(problems_only))
         .layer(axum::middleware::from_fn(crate::scope::layer))
         .layer(axum::middleware::from_fn_with_state(
             state.clone(),
@@ -270,6 +271,46 @@ pub fn problem(status: StatusCode, code: &str, detail: impl Into<String>) -> Res
             .insert(header::RETRY_AFTER, HeaderValue::from_static("2"));
     }
     r
+}
+
+/// Longest text of a refusal that is passed on.
+const REFUSAL_LIMIT: usize = 4096;
+
+/// What the framework refuses by itself, such as a query that does not parse, as a problem
+/// document like every other refusal of the API.
+async fn problems_only(req: axum::extract::Request, next: axum::middleware::Next) -> Response {
+    let api = req.uri().path().starts_with("/v1/");
+    let answer = next.run(req).await;
+    let status = answer.status();
+    let kind = answer.headers().get(header::CONTENT_TYPE);
+    let bare = kind.is_none_or(|v| v.as_bytes().starts_with(b"text/plain"));
+    if !(api && status.is_client_error() && bare) {
+        return answer;
+    }
+    let (parts, body) = answer.into_parts();
+    let said = axum::body::to_bytes(body, REFUSAL_LIMIT)
+        .await
+        .unwrap_or_default();
+    let said = String::from_utf8_lossy(&said).into_owned();
+    let reason = status.canonical_reason().unwrap_or("refused");
+    let code = match status {
+        StatusCode::NOT_FOUND => "not-found".to_owned(),
+        StatusCode::BAD_REQUEST | StatusCode::UNPROCESSABLE_ENTITY => "invalid-request".to_owned(),
+        _ => reason.to_lowercase().replace(' ', "-"),
+    };
+    let detail = if said.is_empty() {
+        reason.to_owned()
+    } else {
+        said
+    };
+    let mut answer = problem(status, &code, detail);
+    // `Allow` of a 405, for one.
+    for (name, value) in &parts.headers {
+        if name != header::CONTENT_TYPE && name != header::CONTENT_LENGTH {
+            answer.headers_mut().append(name, value.clone());
+        }
+    }
+    answer
 }
 
 pub(crate) fn with_snapshot(p: &Published, body: Value) -> Response {
@@ -839,6 +880,10 @@ pub(crate) struct EntityRead<'a> {
 }
 
 impl EntityRead<'_> {
+    pub(crate) fn visibility(&self) -> Visibility {
+        self.visibility
+    }
+
     pub(crate) fn shaped(&self, fields: Option<&[&str]>) -> Option<Value> {
         self.state.shape_entity(
             &self.snapshot,

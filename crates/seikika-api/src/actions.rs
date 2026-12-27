@@ -1382,9 +1382,13 @@ async fn start_approved(
         inputs: run.inputs.clone(),
         confirm_token: None,
     };
+    let admin = match s.is_admin(&run.requested_by).await {
+        Ok(admin) => admin,
+        Err(r) => return Err((Unanswered::Refused(r), lease)),
+    };
     let requester = crate::access::Caller {
         user: run.requested_by.clone(),
-        admin: s.is_admin(&run.requested_by).await,
+        admin,
         ..caller.clone()
     };
     let result = prepared(s, snapshot, &run.requested_by, &requester, &run.action, &rb).await;

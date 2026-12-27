@@ -41,6 +41,28 @@ fn with_documents(
     (derived, documents)
 }
 
+/// Say in the log what a new snapshot could not map, once for each problem.
+fn log_new_problems(before: Option<&Published>, derived: &Derived) {
+    const SHOWN: usize = 10;
+    let problem =
+        |d: &'_ seikika_derive::Diagnostic| (d.code, d.location.clone(), d.message.clone());
+    let known: std::collections::HashSet<_> = (before.iter())
+        .flat_map(|p| p.derived.diagnostics.iter().map(problem))
+        .collect();
+    let new: Vec<_> = (derived.diagnostics.iter())
+        .filter(|d| d.code.starts_with("map.") && !known.contains(&problem(d)))
+        .collect();
+    for d in new.iter().take(SHOWN) {
+        tracing::warn!(code = d.code, at = %d.location, "{}", d.message);
+    }
+    if new.len() > SHOWN {
+        tracing::warn!(
+            more = new.len() - SHOWN,
+            "more problems of this kind; `GET /v1/views/ops` lists them all"
+        );
+    }
+}
+
 fn derive_snapshot(
     manifest: &Manifest,
     inputs: &seikika_store::InputSnapshot,
@@ -788,7 +810,8 @@ impl AppState {
             workloads,
             panels,
         });
-        self.current.send_replace(Some(published.clone()));
+        let before = self.current.send_replace(Some(published.clone()));
+        log_new_problems(before.as_deref(), &published.derived);
         self.served.store(true, Ordering::Relaxed);
         // While changes keep coming, this instance is never up to date, but it does keep up.
         self.set_behind(false);

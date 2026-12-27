@@ -418,6 +418,28 @@ async fn instances_share_each_delivery_once() {
         .unwrap();
     assert_eq!(start.notifications, [], "a new channel sends no history");
 
+    db.start_channel("org", "email").await.unwrap();
+    db.notify("org", &[Change::Put(put("early", &["user:ann"], "early"))])
+        .await
+        .unwrap();
+    db.start_channel("org", "email").await.unwrap();
+    let early = db
+        .unsent_notifications("org", "email", Duration::ZERO)
+        .await
+        .unwrap();
+    assert_eq!(
+        early.notifications.len(),
+        1,
+        "sent after the channel started"
+    );
+    let looked_at = db
+        .unsent_notifications("org", "webhook:w", Duration::ZERO)
+        .await
+        .unwrap();
+    db.queue_deliveries("org", "webhook:w", &looked_at, &[])
+        .await
+        .unwrap();
+
     let sent: Vec<_> = (0..40)
         .map(|n| Change::Put(put(&format!("n{n}"), &["user:ann"], "t")))
         .collect();

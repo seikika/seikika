@@ -977,6 +977,12 @@ async fn refresh_entity_over_tools_call() {
         (&json!(409), &json!("not-refreshable"))
     );
     assert!(text.starts_with("**not-refreshable** (409)"), "{text}");
+    let page = async || -> Value {
+        let page = c.get(format!("{url}/v1/views/entity/user:dave"));
+        let page = page.header("x-seikika-user", "dave").send().await;
+        page.unwrap().json().await.unwrap()
+    };
+    assert_eq!(page().await["refreshable"], false);
 
     let r = ingest(
         json!([{"type": "register", "connector": "idp", "version": "test", "instance": "idp-test",
@@ -985,6 +991,7 @@ async fn refresh_entity_over_tools_call() {
     .await
     .unwrap();
     assert_eq!(r.status(), 202);
+    assert_eq!(page().await["refreshable"], true);
     let connector = || {
         let (c, url) = (c.clone(), url.clone());
         tokio::spawn(async move {
@@ -1078,6 +1085,31 @@ async fn refresh_entity_over_tools_call() {
         assert_eq!(cli["changes"]["fields"], json!([]));
         observed("cli-calls", "refresh refresh_entity");
     }
+
+    // A connector that cannot read it says so, and the answer is not a success.
+    let failing = {
+        let (c, url) = (c.clone(), url.clone());
+        tokio::spawn(async move {
+            let commands = c.get(format!("{url}/v1/connectors/idp/commands?wait=20"));
+            let commands = commands.header("x-seikika-connector", "idp").send().await;
+            let commands: Value = commands.unwrap().json().await.unwrap();
+            let id = &commands["commands"][0]["command_id"];
+            let error = json!({"code": "upstream", "message": "the directory answered 500"});
+            let answer = c.post(format!("{url}/v1/ingest"));
+            let answer = answer.header("x-seikika-connector", "idp").json(&json!([
+                {"type": "ack", "command_id": id},
+                {"type": "complete", "command_id": id, "status": "failed", "errors": [error]}
+            ]));
+            assert_eq!(answer.send().await.unwrap().status(), 202);
+        })
+    };
+    let refresh = json!({"name": "refresh_entity", "arguments": {"id": "user:dave"}});
+    let (v, text, is_error) = call(&url, refresh).await;
+    failing.await.unwrap();
+    assert!(is_error, "{text}");
+    assert_eq!(v["commands"][0]["status"], "failed", "{v}");
+    assert!(text.starts_with("`user:dave`: not refreshed"), "{text}");
+    assert!(text.contains("the directory answered 500"), "{text}");
 }
 
 #[tokio::test]

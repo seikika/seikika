@@ -111,7 +111,9 @@ pub fn spawn(s: &Arc<AppState>, api: String) {
                 }
             }
         }
-        let program = crate::connectors::program_for(&surface.package, "seikika-surface-");
+        let program = surface.resolved_package.clone().unwrap_or_else(|| {
+            crate::connectors::program_for(&surface.package, "seikika-surface-")
+        });
         let config = crate::connectors::resolve_config(
             &surface.name,
             surface.config.as_ref().unwrap_or(&serde_json::Value::Null),

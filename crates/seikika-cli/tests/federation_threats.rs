@@ -453,3 +453,34 @@ fn seikika_model_codes(source: &str) -> (Vec<String>, String) {
         .collect();
     (codes, said)
 }
+
+/// Only the checkout of a case is a scratch copy, so a program runs in a test when its case says
+/// that this is safe.
+#[test]
+fn a_test_runs_a_command_only_when_its_case_allows_it() {
+    let work = tempfile::tempdir().unwrap();
+    let (dir, state) = (work.path().join("child"), work.path().join("state"));
+    std::fs::create_dir_all(&dir).unwrap();
+    let seed = seikika_exec::grant::new_seed();
+    child(&dir, &seikika_exec::grant::public_key(&seed).unwrap());
+    let ran = work.path().join("ran");
+    let manifest = dir.join(".seikika/seikika.yaml");
+    let portal = std::fs::read_to_string(&manifest).unwrap();
+    let portal = portal.replace(">> ran.log", &format!(">> {}", ran.display()));
+    std::fs::write(&manifest, portal + "tests: [rotate.test.yaml]\n").unwrap();
+    let case = |allow: &str| {
+        let cases = format!(
+            "name: rotate\nruns:\n  - {{name: it rotates, action: rotate, as: user:carol, \
+             inputs: {{reason: x}}, approve: [user:ann], {allow}expect: {{state: unverified}}}}\n"
+        );
+        std::fs::write(dir.join(".seikika/rotate.test.yaml"), cases).unwrap();
+        seikika(&dir, &state, &["test", ".seikika"])
+    };
+    let (code, _, out) = case("");
+    assert_eq!(code, 1, "{out}");
+    assert!(out.contains("add `runCommand: true` to this case"), "{out}");
+    assert!(!ran.exists(), "{out}");
+    let (code, _, out) = case("runCommand: true, ");
+    assert_eq!(code, 0, "{out}");
+    assert!(ran.exists(), "{out}");
+}

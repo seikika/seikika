@@ -134,7 +134,7 @@ impl AppState {
                 "the authenticated subject needs one matching catalog identity",
             )
         })?;
-        let admin = self.is_admin(&user).await;
+        let admin = self.is_admin(&user).await?;
         Ok(Caller {
             user,
             subject,
@@ -227,17 +227,18 @@ impl AppState {
         format!("portal:{}", self.manifest.portal.name)
     }
 
-    pub(crate) async fn is_admin(&self, user: &str) -> bool {
+    /// Whether `user` administers the portal, or the answer to a request that cannot tell.
+    pub(crate) async fn is_admin(&self, user: &str) -> Result<bool, Response> {
         let Some(authz) = &self.authz else {
-            return true;
+            return Ok(true);
         };
         if !fga_dsl::has_relation(authz.model(), "portal", "admin") {
-            return false;
+            return Ok(false);
         }
         self.decide(&[(user.to_owned(), "admin".to_owned(), self.portal_object())])
             .await
             .map(|r| r[0])
-            .unwrap_or(false)
+            .map_err(|e| unanswered(&e))
     }
 
     /// Ask the authorizer, through the current snapshot's decisions when it keeps them. A

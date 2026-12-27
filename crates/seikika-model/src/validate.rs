@@ -30,6 +30,7 @@ pub fn validate_portal(path: &Path) -> Result<Report, LoadError> {
         warnings.extend(null_comparisons(m, &src.manifest_file));
         warnings.extend(optional_evidence(m, &src.manifest_file));
         warnings.extend(approvers_by_login(m, &src.manifest_file));
+        warnings.extend(without_effect(m, &src.manifest_file));
         as_written(m, &mut warnings);
         src.relocate(&mut warnings);
         report.warnings = warnings;
@@ -121,6 +122,47 @@ pub fn deprecated_reads(m: &Manifest, file: &str) -> Vec<Diagnostic> {
         }
     }
     out
+}
+
+/// Settings that the schema accepts and nothing reads yet (`setting.no-effect`). `file` labels the
+/// diagnostics.
+pub fn without_effect(m: &Manifest, file: &str) -> Vec<Diagnostic> {
+    let mut paths: Vec<(String, &str)> = Vec::new();
+    if m.ui.as_ref().is_some_and(|ui| !ui.bundles.is_empty()) {
+        paths.push(("/ui/bundles".into(), "ui.bundles"));
+    }
+    for (i, kind) in m.kinds.iter().enumerate() {
+        if !kind.write_back.is_empty() {
+            paths.push((format!("/kinds/{i}/writeBack"), "writeBack"));
+        }
+    }
+    for (i, action) in m.actions.iter().enumerate() {
+        let promoted = action.mcp.as_ref().and_then(|v| v.get("promote"));
+        if promoted.is_some() {
+            paths.push((format!("/actions/{i}/mcp/promote"), "mcp.promote"));
+        }
+        if names_a_widget(&action.inputs) {
+            paths.push((format!("/actions/{i}/inputs"), "x-seikika-widget"));
+        }
+    }
+    paths
+        .into_iter()
+        .map(|(path, setting)| Diagnostic {
+            code: "setting.no-effect",
+            file: file.to_owned(),
+            path,
+            message: format!("{setting} has no effect in this release"),
+        })
+        .collect()
+}
+
+/// Whether an input schema names a widget anywhere.
+fn names_a_widget(schema: &Value) -> bool {
+    match schema {
+        Value::Object(o) => o.contains_key("x-seikika-widget") || o.values().any(names_a_widget),
+        Value::Array(items) => items.iter().any(names_a_widget),
+        _ => false,
+    }
 }
 
 /// A forge that says who people are (`identity: true`) but lists no approvers' account ids
@@ -249,7 +291,7 @@ pub fn validate_source(src: &Source) -> (Option<Manifest>, Vec<Diagnostic>) {
         manifest.field_origins = src.field_origins();
         manifest.review_sources = src.review_sources();
         manifest.review_files = src.review_files();
-        src.resolve_connector_paths(manifest);
+        src.resolve_program_paths(manifest);
         if let Some(branding) = manifest.portal.branding.as_mut()
             && let Err(message) = branding.resolve_logo(&src.root)
         {

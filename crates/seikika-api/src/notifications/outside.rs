@@ -179,6 +179,15 @@ pub(crate) async fn delivery_loop(s: Arc<AppState>) {
             "SEIKIKA_PUBLIC_URL is not set: notifications outside the portal have no link to it"
         );
     }
+    // Before the first snapshot, so that what is sent as soon as the portal is ready goes out too.
+    for channel in &channels {
+        if let Err(e) = pg
+            .start_channel(&s.manifest.portal.name, &channel.name)
+            .await
+        {
+            tracing::warn!(error = %e, channel = %channel.name, "could not start a notification channel yet");
+        }
+    }
     while !s.control.draining() {
         match pass(&s, &pg, &channels).await {
             Ok(true) => continue,

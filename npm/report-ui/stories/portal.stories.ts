@@ -103,7 +103,8 @@ function story(route: string, data: unknown = report, status = 200, options: { p
       if (url.pathname.startsWith("/v1/views/entity/") && options.detailUnavailable && detailAttempts++ === 0) return json({ detail: "Unavailable" }, 503);
       if (url.pathname.startsWith("/v1/views/entity/")) return json({
         actions: [{ name: "refresh-slo", description: "Read the latest SLO data", allowed: true }],
-        freshness: [{ connector: "git", kind: "service", last_read: "2026-11-25" }],
+        freshness: [{ connector: "git", kind: "service", last_read: "2026-11-25", problem: null }],
+        refreshable: true,
       }, 200, options.detailSnapshotMismatch ? "demo-2" : snapshot);
       if (init?.method === "POST" && url.pathname.endsWith("/refresh")) return json({ commands: ["demo"] }, 202);
       if (url.pathname.startsWith("/v1/commands/")) return json({ status: "succeeded", snapshot });

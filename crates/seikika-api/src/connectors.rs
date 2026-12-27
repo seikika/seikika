@@ -996,6 +996,48 @@ pub fn source_confinement(s: &AppState, source: Option<&String>) -> Option<&'sta
     s.confinement.lock().unwrap().get(name).map(|t| t.as_str())
 }
 
+/// The external ids to read again for an entity, by connector and record kind.
+pub(crate) type Refreshable = std::collections::BTreeMap<(String, String), Vec<String>>;
+
+/// What the registered connectors can read again for `e`. What the entity runs and its panels show
+/// is re-read with it, for a caller who may see it.
+pub(crate) fn refreshable(
+    s: &Arc<AppState>,
+    p: &Arc<crate::state::Published>,
+    caller: &crate::access::Caller,
+    id: &str,
+    e: &seikika_derive::Entity,
+    vis: crate::access::Visibility,
+) -> Refreshable {
+    let mut beside = crate::workloads::records(s, p, caller, id, vis);
+    beside.extend(crate::panels::records(s, p, caller, id, vis));
+    let mut groups = Refreshable::new();
+    for (connector, kind, ext) in e.records.iter().chain(&beside) {
+        if s.hub.can_refresh(connector, kind, "external_ids") {
+            let key = (connector.clone(), kind.clone());
+            groups.entry(key).or_default().push(ext.clone());
+        }
+    }
+    groups
+}
+
+/// Whether the caller may refresh `id`. For a kind without a `can_refresh` relation, anyone who can
+/// see the entity may.
+pub(crate) async fn may_refresh(
+    s: &AppState,
+    caller: &crate::access::Caller,
+    id: &str,
+) -> Result<bool, Response> {
+    if s.allowed(caller, "can_refresh", id).await? {
+        return Ok(true);
+    }
+    let ty = id.split(':').next().unwrap_or_default();
+    Ok(!s
+        .authz
+        .as_ref()
+        .is_some_and(|a| seikika_authz::fga_dsl::has_relation(a.model(), ty, "can_refresh")))
+}
+
 /// `POST /v1/entities/{id}/refresh` — ask the connectors behind an entity to re-read it.
 pub async fn refresh_entity(
     State(s): State<Arc<AppState>>,
@@ -1033,15 +1075,8 @@ pub async fn refresh_entity(
             format!("no entity {id}"),
         );
     };
-    let allowed = match s.allowed(&caller, "can_refresh", &id).await {
-        Ok(true) => true,
-        // Kinds without a can_refresh relation: anyone who can see the entity may refresh it.
-        Ok(false) => {
-            let ty = id.split(':').next().unwrap_or_default();
-            !s.authz
-                .as_ref()
-                .is_some_and(|a| seikika_authz::fga_dsl::has_relation(a.model(), ty, "can_refresh"))
-        }
+    let allowed = match may_refresh(&s, &caller, &id).await {
+        Ok(allowed) => allowed,
         Err(r) => return r,
     };
     if !allowed {
@@ -1051,24 +1086,11 @@ pub async fn refresh_entity(
             format!("{} lacks `can_refresh` on {id}", caller.user),
         );
     }
-    let mut groups: std::collections::BTreeMap<(String, String), Vec<String>> = Default::default();
-    // What the entity runs and its panels show is re-read with it, for a caller who may see it.
-    let beside = match s.visibility(&caller, &[id.as_str()]).await {
-        Ok(v) => {
-            let mut records = crate::workloads::records(&s, &p, &caller, &id, v[0]);
-            records.extend(crate::panels::records(&s, &p, &caller, &id, v[0]));
-            records
-        }
+    let vis = match s.visibility(&caller, &[id.as_str()]).await {
+        Ok(v) => v[0],
         Err(r) => return r,
     };
-    for (connector, kind, ext) in e.records.iter().chain(&beside) {
-        if s.hub.can_refresh(connector, kind, "external_ids") {
-            groups
-                .entry((connector.clone(), kind.clone()))
-                .or_default()
-                .push(ext.clone());
-        }
-    }
+    let groups = refreshable(&s, &p, &caller, &id, e, vis);
     if groups.is_empty() {
         return problem(
             StatusCode::CONFLICT,

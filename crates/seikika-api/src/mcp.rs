@@ -476,6 +476,17 @@ async fn campaign_report_call(
     .await
 }
 
+/// Whether a connector did not do what the refresh asked for.
+fn refresh_failed(v: &Value) -> bool {
+    let mut commands = v["commands"].as_array().into_iter().flatten();
+    commands.any(|c| {
+        matches!(
+            c["status"].as_str(),
+            Some("failed" | "cancelled" | "timed_out")
+        )
+    })
+}
+
 /// Run one tool; returns (markdown, structured JSON, is_error).
 async fn run_tool(
     state: &Arc<AppState>,
@@ -769,7 +780,8 @@ async fn run_tool(
         );
         return (msg, v, true);
     }
-    (markdown(name, a, &v), v, false)
+    let failed = name == "refresh_entity" && refresh_failed(&v);
+    (markdown(name, a, &v), v, failed)
 }
 
 fn write_run(s: &mut String, v: &Value) {
@@ -1226,7 +1238,9 @@ fn markdown(name: &str, a: &Value, v: &Value) -> String {
                 s,
                 "`{}`: {} (snapshot {} → {})",
                 v["entity"].as_str().unwrap_or(""),
-                if fields.is_empty() {
+                if fields.is_empty() && refresh_failed(v) {
+                    "not refreshed".to_owned()
+                } else if fields.is_empty() {
                     "no field changed".to_owned()
                 } else {
                     format!("changed {}", fields.join(", "))
@@ -1269,6 +1283,9 @@ fn markdown(name: &str, a: &Value, v: &Value) -> String {
                     c["status"].as_str().unwrap_or(""),
                     c["snapshot"].as_str().unwrap_or("pending")
                 );
+                for e in c["errors"].as_array().into_iter().flatten() {
+                    let _ = writeln!(s, "  - {}", e["message"].as_str().unwrap_or("no message"));
+                }
             }
         }
         "list_actions" => {

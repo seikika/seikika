@@ -695,6 +695,45 @@ async fn remote_resync_completion_covers_reconciled_deletions() {
     }
 }
 
+/// What the framework refuses by itself reads like every other refusal.
+#[tokio::test]
+async fn every_refusal_of_the_api_is_a_problem_document() {
+    let url = start().await;
+    let c = reqwest::Client::new();
+    let as_dave = |r: reqwest::RequestBuilder| r.header("x-seikika-user", "dave").send();
+    for (request, status, code) in [
+        (
+            c.get(format!("{url}/v1/entities?limit=many")),
+            400,
+            "invalid-request",
+        ),
+        (c.get(format!("{url}/v1/nothing-here")), 404, "not-found"),
+        (
+            c.delete(format!("{url}/v1/entities")),
+            405,
+            "method-not-allowed",
+        ),
+    ] {
+        let r = as_dave(request).await.unwrap();
+        assert_eq!(r.status(), status);
+        assert_eq!(
+            r.headers()["content-type"],
+            "application/problem+json",
+            "{status}"
+        );
+        assert_eq!(r.headers().contains_key("allow"), status == 405);
+        let body: Value = r.json().await.unwrap();
+        assert_eq!(body["code"], code, "{body}");
+        assert!(!body["detail"].as_str().unwrap().is_empty(), "{body}");
+    }
+    // A page of the portal and its assets are not the API.
+    let r = as_dave(c.delete(format!("{url}/"))).await.unwrap();
+    assert_ne!(
+        r.headers().get("content-type").map(|v| v.as_bytes()),
+        Some(&b"application/problem+json"[..])
+    );
+}
+
 fn service(name: &str, peer: &str, targets: &[&str]) -> Value {
     serde_json::json!({
         "type": "record", "kind": "service", "externalId": format!("service:{name}"),

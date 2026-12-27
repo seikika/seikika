@@ -32,6 +32,12 @@ const read = ref<string>();
 watch(current, shown => {
   if (shown) read.value = ((shown.freshness ?? []) as { last_read?: string | null }[]).map(source => source.last_read).filter((at): at is string => Boolean(at)).sort().pop();
 }, { immediate: true });
+/** What the latest reads left out. The time beside it is then of the last one that worked. */
+const unread = computed(() => {
+  const problems = ((current.value?.freshness ?? []) as { problem?: string | null }[]).map(source => source.problem).filter(Boolean);
+  if (!problems.length) return null;
+  return problems.every(problem => problem === "partial") ? "The last read left something out, so this may be out of date." : "The last read failed, so this may be out of date.";
+});
 const clock = (at: number) => new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 const offline = computed(() => "The portal cannot be reached. This page shows the catalog as it was " + (props.loaded ? "at " + clock(props.loaded) : "when it last answered")
   + ". Documentation and live details are missing until it answers again.");
@@ -154,8 +160,9 @@ onUnmounted(() => refreshController?.abort());
     </div>
     <div class="portal-tools">
       <span v-if="read" class="sub">Read <time :datetime="read" :title="new Date(read).toLocaleString()">{{ ago(read) }}</time></span>
+      <span v-if="unread" class="sub portal-failure" role="status">{{ unread }}</span>
       <a v-if="rated" :href="'#standard-decisions?entity=' + encodeURIComponent(id)">Review assigned standards</a>
-      <button type="button" class="sk-button" data-size="sm" :aria-disabled="running" :aria-busy="running" @click="refresh">Refresh</button>
+      <button v-if="current?.refreshable" type="button" class="sk-button" data-size="sm" :aria-disabled="running" :aria-busy="running" @click="refresh">Refresh</button>
       <span class="sub" :class="{ 'portal-failure': failed }" role="status">{{ message }}</span>
     </div>
     <SectionCard v-if="pages.length" title="Documentation" heading="h3">

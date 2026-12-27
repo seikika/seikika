@@ -218,29 +218,40 @@ impl Source {
             .max_by_key(|o| o.merged.len())
     }
 
-    pub(crate) fn resolve_connector_paths(&self, manifest: &mut crate::Manifest) {
+    /// Resolve the relative program paths of connectors and surfaces against the file that
+    /// declares them.
+    pub(crate) fn resolve_program_paths(&self, manifest: &mut crate::Manifest) {
         for (i, connector) in manifest.connectors.iter_mut().enumerate() {
-            let package = connector.package.as_str();
-            let path = Path::new(package);
-            if path.has_root()
-                || package.starts_with("builtin:")
-                || package.starts_with("github:")
-                || !package.contains(std::path::is_separator)
-            {
-                continue;
-            }
-            let file = match self.origin(&format!("/connectors/{i}/package")) {
-                Some(origin) => origin
-                    .package_file
-                    .clone()
-                    .unwrap_or_else(|| self.root.join(&origin.file)),
-                None => self.root.join(&self.manifest_file),
-            };
-            connector.resolved_package = file
-                .parent()
-                .and_then(|dir| std::path::absolute(dir.join(path)).ok())
-                .map(|p| p.display().to_string());
+            connector.resolved_package =
+                self.program_path(&connector.package, &format!("/connectors/{i}/package"));
         }
+        for (i, surface) in manifest.surfaces.iter_mut().enumerate() {
+            // Up to 0.20 these started at the working directory, so one that is only there counts.
+            surface.resolved_package = self
+                .program_path(&surface.package, &format!("/surfaces/{i}/package"))
+                .filter(|p| Path::new(p).exists() || !Path::new(&surface.package).exists());
+        }
+    }
+
+    /// The absolute path of a program that `package` names by a relative one, declared at `at`.
+    fn program_path(&self, package: &str, at: &str) -> Option<String> {
+        let path = Path::new(package);
+        if path.has_root()
+            || package.starts_with("builtin:")
+            || package.starts_with("github:")
+            || !package.contains(std::path::is_separator)
+        {
+            return None;
+        }
+        let file = match self.origin(at) {
+            Some(origin) => origin
+                .package_file
+                .clone()
+                .unwrap_or_else(|| self.root.join(&origin.file)),
+            None => self.root.join(&self.manifest_file),
+        };
+        let absolute = std::path::absolute(file.parent()?.join(path)).ok()?;
+        Some(absolute.display().to_string())
     }
 
     /// Point each diagnostic labelled with the root manifest at the file its value came from.
@@ -845,6 +856,45 @@ mod tests {
         let conflict = load(&root).unwrap_err().to_string();
         assert!(conflict.contains("pkg:fragments/tools.yaml") && conflict.contains("/connectors"));
         std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_surface_starts_at_the_file_that_declares_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        std::fs::create_dir(root.join("surfaces")).unwrap();
+        let surface = |name, package| json!({"name": name, "package": package});
+        std::fs::write(
+            root.join("seikika.json"),
+            json!({
+                "apiVersion": "seikika.com/v1alpha1",
+                "portal": {"name": "demo", "owner": "group:maintainers", "seikika": "0.1"},
+                "include": ["surfaces/own.json"],
+                // The tests run in the crate's directory, which has this file and the portal does
+                // not: up to 0.20 a surface started there.
+                "surfaces": [surface("earlier", "src/lib.rs"), surface("shipped", "builtin:backstage")],
+            })
+            .to_string(),
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("surfaces/own.json"),
+            json!({"surfaces": [surface("own", "./serve")]}).to_string(),
+        )
+        .unwrap();
+        let (manifest, errors) = crate::validate_source(&load(root).unwrap());
+        assert!(errors.is_empty(), "{errors:?}");
+        let manifest = manifest.unwrap();
+        let resolved = |name: &str| {
+            let surface = manifest.surfaces.iter().find(|s| s.name == name).unwrap();
+            surface
+                .resolved_package
+                .clone()
+                .map(std::path::PathBuf::from)
+        };
+        assert_eq!(resolved("own"), Some(root.join("surfaces/serve")));
+        assert_eq!(resolved("earlier"), None);
+        assert_eq!(resolved("shipped"), None);
     }
 
     #[test]

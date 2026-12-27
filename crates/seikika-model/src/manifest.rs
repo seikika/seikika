@@ -600,6 +600,9 @@ pub struct Surface {
     /// `builtin:<name>` (`seikika-surface-<name>`, shipped with Seikika), a released executable
     /// (`github:owner/repo[/app]@version`), or a path inside the image.
     pub package: String,
+    /// The absolute path when `package` is a relative one, from the file that declares it.
+    #[serde(skip)]
+    pub resolved_package: Option<String>,
     /// Passed to the program as `SEIKIKA_SURFACE_CONFIG`, after `${env:…}` and `${secret:…}`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub config: Option<Value>,

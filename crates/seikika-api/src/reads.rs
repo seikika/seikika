@@ -722,7 +722,14 @@ fn connector_freshness(s: &AppState, p: &Published, id: &str) -> Vec<Value> {
         .records
         .iter()
         .filter(|(c, k, _)| seen.insert((c.clone(), k.clone())))
-        .map(|(c, k, _)| json!({"connector": c, "kind": k, "last_read": s.hub.last_read(c, k).map(seikika_connect::hub::rfc3339)}))
+        .map(|(c, k, _)| {
+            let last = s.hub.last_read(c, k).map(seikika_connect::hub::rfc3339);
+            // Only the outcome: what went wrong can name what the reader may not see.
+            let problem = s
+                .hub
+                .read(|h| h.failed_read(c, k).map(|f| f.status.as_str()));
+            json!({"connector": c, "kind": k, "last_read": last, "problem": problem})
+        })
         .collect()
 }
 
@@ -771,9 +778,19 @@ pub async fn view_entity(State(s): S, headers: HeaderMap, Path(id): Path<String>
         let allowed = s.allowed(caller, &a.permission, &id).await.unwrap_or(false);
         actions.push(json!({"name": a.name, "description": a.description, "allowed": allowed, "permission": a.permission}));
     }
+    let refreshable = match crate::connectors::may_refresh(&s, caller, &id).await {
+        Ok(allowed) => {
+            allowed && {
+                let e = &p.derived.entities[&id];
+                !crate::connectors::refreshable(&s, p, caller, &id, e, read.visibility()).is_empty()
+            }
+        }
+        Err(r) => return r,
+    };
     Json(
         json!({"snapshot": p.snapshot_id, "entity": entity, "scorecards": scores, "fixes": fixes,
                 "relations": {"out": out_rel, "in": in_rel}, "actions": actions,
+                "refreshable": refreshable,
                 "freshness": connector_freshness(&s, p, &id), "viewer": viewer(caller)}),
     )
     .into_response()

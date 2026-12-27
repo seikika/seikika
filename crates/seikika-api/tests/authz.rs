@@ -702,6 +702,10 @@ async fn entity_reads_report_unavailable_permissions_instead_of_denial() {
         assert_eq!(status, 503, "{path}: {error}");
         assert_eq!(error["code"], "authz-unavailable", "{path}");
     }
+    // Nor does an administrator look like anyone else.
+    let (status, error) = get(&format!("{url}/v1/views/ops"), "alice").await;
+    assert_eq!(status, 503, "{error}");
+    assert_eq!(error["code"], "authz-unavailable");
 }
 
 #[tokio::test]

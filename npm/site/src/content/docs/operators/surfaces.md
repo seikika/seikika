@@ -23,7 +23,7 @@ surfaces:
 | Field | Meaning |
 | --- | --- |
 | `name` | The path segment under `/x/`. Names must be unique. `seikika validate` reports a repeated name as `xref.duplicate` |
-| `package` | `builtin:<name>` runs `seikika-surface-<name>`, found in `SEIKIKA_CONNECTORS_DIR`, next to `seikika` or on `PATH`. Any other value is the path of an executable. A relative path starts at the directory where you run `seikika serve` |
+| `package` | `builtin:<name>` runs `seikika-surface-<name>`, found in `SEIKIKA_CONNECTORS_DIR`, next to `seikika` or on `PATH`. Any other value is the path of an executable. In the Next edition, a relative path starts at the file that declares the surface. Up to 0.20 it starts at the directory where you run `seikika serve` |
 | `config` | Passed to the program as JSON. Each surface documents its own keys |
 
 Run `seikika validate` on the portal, then start the server. The server logs a line for each surface when it is ready:

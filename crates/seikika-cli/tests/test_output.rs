@@ -83,3 +83,21 @@ fn test_failures_name_the_file_and_the_reason() {
     }
     std::fs::remove_dir_all(root).unwrap();
 }
+
+#[test]
+fn a_portal_without_tests_does_not_pass() {
+    let root = tempfile::tempdir().unwrap();
+    write(
+        root.path(),
+        "seikika.yaml",
+        &MANIFEST.replace("tests: [tests/coverage.test.yaml]\n", ""),
+    );
+    write(root.path(), "standards/coverage.yaml", STANDARD);
+    let o = Command::new(env!("CARGO_BIN_EXE_seikika"))
+        .args(["test", root.path().to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert_eq!(o.status.code(), Some(1));
+    let said = String::from_utf8_lossy(&o.stderr);
+    assert!(said.contains("no tests: list test files"), "{said}");
+}
