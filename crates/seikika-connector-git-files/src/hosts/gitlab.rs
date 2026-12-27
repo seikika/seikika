@@ -14,6 +14,7 @@ const PROJECTS: &str = "pageInfo{hasNextPage endCursor} nodes{id fullPath webUrl
 /// Most pages of a folder's files, of a hundred each.
 const MAX_PAGES: usize = 1000;
 
+/// A GitLab server and the groups to read.
 pub struct GitLab {
     url: String,
     from: From,
@@ -28,6 +29,7 @@ enum From {
     All,
 }
 
+/// The host these settings name, and how its requests are signed.
 pub fn connect(
     org: &str,
     url: Option<String>,
@@ -74,6 +76,7 @@ fn is_missing(refusal: &Refusal) -> bool {
 }
 
 impl GitLab {
+    /// Its repositories, without archived ones.
     pub async fn repos(&self, http: &Http) -> Result<Vec<Repo>, String> {
         let mut found = Vec::new();
         match &self.from {
@@ -207,6 +210,7 @@ impl GitLab {
         format!("{}/api/v4/projects/{}/repository", self.url, repo.key)
     }
 
+    /// The files under `dir` at a commit.
     pub async fn under(
         &self,
         http: &Http,
@@ -244,6 +248,7 @@ impl GitLab {
         Ok(listing)
     }
 
+    /// A file at a commit.
     pub async fn file(
         &self,
         http: &Http,

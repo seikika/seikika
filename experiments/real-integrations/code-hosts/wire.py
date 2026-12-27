@@ -28,7 +28,12 @@ class Connector:
         )
         self.asked = 0
         self.register = self._line()
-        welcome = {"type": "welcome", "protocol": "v1", "seikika": "test", "features": FEATURES}
+        welcome = {
+            "type": "welcome",
+            "protocol": "v1",
+            "seikika": "test",
+            "features": FEATURES,
+        }
         self._send(welcome)
 
     def _line(self):
@@ -103,7 +108,11 @@ class Counter:
                 body = answer.read()
                 self.send_response(answer.status)
                 for name, value in answer.getheaders():
-                    if name.lower() not in ("transfer-encoding", "content-length", "connection"):
+                    if name.lower() not in (
+                        "transfer-encoding",
+                        "content-length",
+                        "connection",
+                    ):
                         self.send_header(name, value)
                 self.send_header("content-length", str(len(body)))
                 self.end_headers()
@@ -121,7 +130,9 @@ class Counter:
         if certificate:
             context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
             context.load_cert_chain(certificate)
-            self.server.socket = context.wrap_socket(self.server.socket, server_side=True)
+            self.server.socket = context.wrap_socket(
+                self.server.socket, server_side=True
+            )
             scheme = "https"
         self.url = f"{scheme}://localhost:{self.server.server_port}{prefix}"
         threading.Thread(target=self.server.serve_forever, daemon=True).start()

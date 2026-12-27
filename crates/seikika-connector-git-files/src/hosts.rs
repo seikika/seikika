@@ -165,6 +165,57 @@ fn encode_path(path: &str) -> String {
     path.split('/').map(encode).collect::<Vec<_>>().join("/")
 }
 
+/// The kind of host that `cfg` names, and how its requests are signed.
+fn connect(cfg: &Value, host: &str, org: &str) -> Result<(Kind, Http), String> {
+    // Only the token meant for this host: another host's must never be sent to it.
+    let token = |variable: &str| -> Result<Option<String>, String> {
+        let given = text(cfg, "token")?;
+        Ok(given.or_else(|| {
+            std::env::var(variable)
+                .ok()
+                .filter(|t| !t.trim().is_empty())
+        }))
+    };
+    let url = text(cfg, "url")?.map(|u| server(&u)).transpose()?;
+    let refuse = |keys: &[&str]| match keys.iter().find(|k| !cfg[**k].is_null()) {
+        Some(key) => Err(format!("`host: {host}` has no setting `{key}`")),
+        None => Ok(()),
+    };
+    let entra = ["tenantId", "clientId", "clientSecret"];
+    match host {
+        "gitlab" => {
+            refuse(&["projects", "username"])?;
+            refuse(&entra)?;
+            gitlab::connect(org, url, names(cfg, "groups")?, token("GITLAB_TOKEN")?)
+        }
+        "azure-devops" => {
+            refuse(&["groups", "username"])?;
+            let app = azure::App::parse(cfg)?;
+            let projects = names(cfg, "projects")?;
+            azure::connect(org, url, projects, token("AZURE_DEVOPS_TOKEN")?, app)
+        }
+        "bitbucket-cloud" => {
+            refuse(&["groups", "url"])?;
+            refuse(&entra)?;
+            let user = text(cfg, "username")?;
+            let projects = names(cfg, "projects")?;
+            bitbucket_cloud::connect(org, projects, user, token("BITBUCKET_TOKEN")?)
+        }
+        "bitbucket-data-center" => {
+            refuse(&["groups"])?;
+            refuse(&entra)?;
+            let url = url.ok_or("`host: bitbucket-data-center` needs the server's `url`")?;
+            let user = text(cfg, "username")?;
+            let projects = names(cfg, "projects")?;
+            bitbucket_data_center::connect(url, projects, user, token("BITBUCKET_TOKEN")?)
+        }
+        other => Err(format!(
+            "`host` {other} is not one of github, gitlab, azure-devops, bitbucket-cloud \
+                 and bitbucket-data-center"
+        )),
+    }
+}
+
 impl Remote {
     /// The host that `cfg` names; `None` for GitHub and local checkouts, which `main` reads.
     pub fn from_config(cfg: &Value, org: &str) -> Result<Option<Self>, String> {
@@ -185,55 +236,7 @@ impl Remote {
                 ));
             }
         }
-        // Only the token meant for this host: another host's must never be sent to it.
-        let token = |variable: &str| -> Result<Option<String>, String> {
-            let given = text(cfg, "token")?;
-            Ok(given.or_else(|| {
-                std::env::var(variable)
-                    .ok()
-                    .filter(|t| !t.trim().is_empty())
-            }))
-        };
-        let url = text(cfg, "url")?.map(|u| server(&u)).transpose()?;
-        let refuse = |keys: &[&str]| match keys.iter().find(|k| !cfg[**k].is_null()) {
-            Some(key) => Err(format!("`host: {host}` has no setting `{key}`")),
-            None => Ok(()),
-        };
-        let entra = ["tenantId", "clientId", "clientSecret"];
-        let (kind, http) = match host.as_str() {
-            "gitlab" => {
-                refuse(&["projects", "username"])?;
-                refuse(&entra)?;
-                gitlab::connect(org, url, names(cfg, "groups")?, token("GITLAB_TOKEN")?)?
-            }
-            "azure-devops" => {
-                refuse(&["groups", "username"])?;
-                let app = azure::App::parse(cfg)?;
-                let projects = names(cfg, "projects")?;
-                azure::connect(org, url, projects, token("AZURE_DEVOPS_TOKEN")?, app)?
-            }
-            "bitbucket-cloud" => {
-                refuse(&["groups", "url"])?;
-                refuse(&entra)?;
-                let user = text(cfg, "username")?;
-                let projects = names(cfg, "projects")?;
-                bitbucket_cloud::connect(org, projects, user, token("BITBUCKET_TOKEN")?)?
-            }
-            "bitbucket-data-center" => {
-                refuse(&["groups"])?;
-                refuse(&entra)?;
-                let url = url.ok_or("`host: bitbucket-data-center` needs the server's `url`")?;
-                let user = text(cfg, "username")?;
-                let projects = names(cfg, "projects")?;
-                bitbucket_data_center::connect(url, projects, user, token("BITBUCKET_TOKEN")?)?
-            }
-            other => {
-                return Err(format!(
-                    "`host` {other} is not one of github, gitlab, azure-devops, bitbucket-cloud \
-                     and bitbucket-data-center"
-                ));
-            }
-        };
+        let (kind, http) = connect(cfg, &host, org)?;
         let skip_forks = match cfg.get("skipForks") {
             None | Some(Value::Null) => false,
             Some(value) => value.as_bool().ok_or("`skipForks` must be true or false")?,
@@ -294,6 +297,13 @@ impl Remote {
                 && !(self.skip_forks && r.fork)
         });
         let repos: BTreeMap<String, Repo> = wanted.map(|r| (r.name.clone(), r)).collect();
+        if repos.is_empty() {
+            return Err(
+                "`repos`, `skipRepos` and `skipForks` leave none of the repositories that the \
+                 host lists"
+                    .into(),
+            );
+        }
         let repos = Arc::new(repos);
         let mut look = self.look.lock().expect("no holder panics");
         look.at = Some(Instant::now());

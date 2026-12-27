@@ -47,6 +47,14 @@ pub struct Config {
 }
 
 impl Config {
+    /// What is wrong when `orgFrom` names a repository that is not read.
+    fn missing(&self, repos: &[String]) -> Option<String> {
+        let missing = self.org_from.iter().find(|r| !repos.contains(r))?;
+        Some(format!(
+            "`backstage.orgFrom` names {missing}, which is not among the repositories read"
+        ))
+    }
+
     /// Read the setting, refusing one that would be misread. On a `host`, a repository's name can
     /// hold a project or group before a slash.
     pub fn parse(value: &Value, on_host: bool) -> Result<Self, String> {
@@ -400,15 +408,7 @@ async fn read(
     out: &mut Out,
 ) -> Result<Catalog, String> {
     let repos = source.repos().await?;
-    let mut org_said: Vec<String> = config
-        .org_from
-        .iter()
-        .find(|r| !repos.contains(r))
-        .map(|missing| {
-            format!("`backstage.orgFrom` names {missing}, which is not among the repositories read")
-        })
-        .into_iter()
-        .collect();
+    let mut org_said: Vec<String> = config.missing(&repos).into_iter().collect();
     source.warm(&repos).await?;
     let mut found = Found::default();
     let mut broken = Broken::default();

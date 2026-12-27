@@ -30,7 +30,9 @@ pub enum Auth {
 /// An answer that is not a success.
 #[derive(Debug)]
 pub struct Refusal {
+    /// The HTTP status, or 0 when there was no answer.
     pub status: u16,
+    /// The answer, if it was JSON.
     pub body: Value,
     /// What to tell an operator.
     pub message: String,
@@ -52,6 +54,7 @@ impl From<String> for Refusal {
     }
 }
 
+/// A host's API, and the credentials for it.
 pub struct Http {
     client: reqwest::Client,
     auth: Auth,
@@ -91,6 +94,7 @@ fn reason(body: &Value) -> String {
 }
 
 impl Http {
+    /// A client that signs its requests with `auth`.
     pub fn new(auth: Auth) -> Result<Self, String> {
         let client = reqwest::Client::builder()
             // A sign-in page is not an answer, and a token goes to no other server.
@@ -107,10 +111,12 @@ impl Http {
         })
     }
 
+    /// Whether requests are signed.
     pub fn has_credentials(&self) -> bool {
         !matches!(self.auth, Auth::None)
     }
 
+    /// Seconds a failed read was asked to wait, told once.
     pub fn asked_to_wait(&self) -> Option<u64> {
         self.wait.lock().expect("no holder panics").take()
     }
@@ -121,6 +127,38 @@ impl Http {
         *pause = Some(pause.map_or(until, |p| p.max(until)));
     }
 
+    /// Wait while the host asked for that, then add the credentials.
+    async fn sign(&self, request: RequestBuilder) -> Result<RequestBuilder, String> {
+        let pause = *self.pause.lock().expect("no holder panics");
+        if let Some(until) = pause {
+            tokio::time::sleep_until(until.into()).await;
+        }
+        Ok(match &self.auth {
+            Auth::None => request,
+            Auth::Bearer(token) => request.bearer_auth(token),
+            Auth::Basic(user, token) => request.basic_auth(user, Some(token)),
+            Auth::Entra(entra) => request.bearer_auth(entra.token(&self.client).await?),
+        })
+    }
+
+    /// Hold requests as long as a refusal asks for, or fail when that is too long to wait here.
+    fn held_back(&self, answer: &Response, tries: u32) -> Result<(), String> {
+        let given = asked(answer.headers());
+        // Without a time, a little longer after each try.
+        let secs = given.unwrap_or(5 * u64::from(tries * tries));
+        if tries < TRIES && secs <= PATIENCE {
+            self.hold(secs);
+            return Ok(());
+        }
+        let secs = given.unwrap_or(UNSAID);
+        *self.wait.lock().expect("no holder panics") = Some(secs);
+        Err(format!(
+            "HTTP {}: the host limits requests; asked to wait {secs} s. What was read so far is \
+             kept for the next try",
+            answer.status().as_u16()
+        ))
+    }
+
     /// Send a request, again when the host asks to wait or did not answer.
     async fn send(
         &self,
@@ -129,35 +167,13 @@ impl Http {
         let mut tries = 0;
         loop {
             tries += 1;
-            let pause = *self.pause.lock().expect("no holder panics");
-            if let Some(until) = pause {
-                tokio::time::sleep_until(until.into()).await;
-            }
-            let request = make(&self.client);
-            let request = match &self.auth {
-                Auth::None => request,
-                Auth::Bearer(token) => request.bearer_auth(token),
-                Auth::Basic(user, token) => request.basic_auth(user, Some(token)),
-                Auth::Entra(entra) => request.bearer_auth(entra.token(&self.client).await?),
-            };
+            let request = self.sign(make(&self.client)).await?;
             let answer = request.send().await;
             let last = tries == TRIES;
             match answer {
                 Ok(answer) => match answer.status() {
                     StatusCode::TOO_MANY_REQUESTS | StatusCode::SERVICE_UNAVAILABLE => {
-                        let given = asked(answer.headers());
-                        // Without a time, a little longer after each try.
-                        let secs = given.unwrap_or(5 * u64::from(tries * tries));
-                        if last || secs > PATIENCE {
-                            let secs = given.unwrap_or(UNSAID);
-                            *self.wait.lock().expect("no holder panics") = Some(secs);
-                            return Err(format!(
-                                "HTTP {}: the host limits requests; asked to wait {secs} s. What \
-                                 was read so far is kept for the next try",
-                                answer.status().as_u16()
-                            ));
-                        }
-                        self.hold(secs);
+                        self.held_back(&answer, tries)?;
                     }
                     StatusCode::BAD_GATEWAY | StatusCode::GATEWAY_TIMEOUT if !last => {
                         tokio::time::sleep(Duration::from_secs(u64::from(tries))).await;

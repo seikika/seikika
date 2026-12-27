@@ -11,12 +11,14 @@ use serde_json::Value;
 /// Most pages of a list, of a thousand entries each.
 const MAX_PAGES: usize = 100;
 
+/// A Bitbucket Data Center server.
 pub struct DataCenter {
     api: String,
     url: String,
     projects: Option<Vec<String>>,
 }
 
+/// The host these settings name, and how its requests are signed.
 pub fn connect(
     url: String,
     projects: Option<Vec<String>>,
@@ -80,6 +82,7 @@ impl DataCenter {
         Ok((found, true))
     }
 
+    /// Its repositories, without archived ones.
     pub async fn repos(&self, http: &Http) -> Result<Vec<Repo>, String> {
         let areas: Vec<(&str, String)> = match &self.projects {
             None => vec![("the repositories", format!("{}/repos", self.api))],
@@ -124,6 +127,7 @@ impl DataCenter {
         Ok(found)
     }
 
+    /// The newest commit of a repository's default branch.
     pub async fn head(&self, http: &Http, repo: &Repo) -> Result<Option<String>, String> {
         let url = format!("{}/{}/commits?limit=1", self.api, repo.key);
         let answer = match http.json(&url).await {
@@ -142,6 +146,7 @@ impl DataCenter {
         }
     }
 
+    /// The files under `dir` at a commit.
     pub async fn under(
         &self,
         http: &Http,
@@ -167,6 +172,7 @@ impl DataCenter {
         })
     }
 
+    /// A file at a commit.
     pub async fn file(
         &self,
         http: &Http,

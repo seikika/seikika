@@ -18,12 +18,14 @@ const MAX_PAGES: usize = 500;
 /// Most pages of changed files, of five hundred each. More is as good as everything.
 const MAX_CHANGES: usize = 4;
 
+/// A Bitbucket Cloud workspace.
 pub struct Cloud {
     pub(super) api: String,
     workspace: String,
     projects: Option<Vec<String>>,
 }
 
+/// The host these settings name, and how its requests are signed.
 pub fn connect(
     workspace: &str,
     projects: Option<Vec<String>>,
@@ -64,6 +66,7 @@ impl Cloud {
         Ok(Some(next.to_owned()))
     }
 
+    /// Its repositories, without archived ones.
     pub async fn repos(&self, http: &Http) -> Result<Vec<Repo>, String> {
         let list = format!(
             "{}/repositories/{}?pagelen=100&sort=slug&fields=next,values.slug,values.uuid,\
@@ -141,6 +144,7 @@ impl Cloud {
         Ok(None)
     }
 
+    /// The files under `dir` at a commit.
     pub async fn under(
         &self,
         http: &Http,
@@ -183,6 +187,7 @@ impl Cloud {
         Ok(listing)
     }
 
+    /// A file at a commit.
     pub async fn file(
         &self,
         http: &Http,

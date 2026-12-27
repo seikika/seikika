@@ -79,6 +79,7 @@ impl Cache {
         key(repo, head, path)
     }
 
+    /// What is known of a file at a commit.
     pub fn file(&mut self, repo: &str, head: &str, path: &str) -> Option<Kept> {
         let key = self.content(repo, head, path);
         self.clock += 1;
@@ -87,6 +88,7 @@ impl Cache {
         Some(kept.clone())
     }
 
+    /// Keep what was read of a file at a commit.
     pub fn keep_file(&mut self, repo: &str, head: &str, path: &str, kept: Kept) {
         let key = self.content(repo, head, path);
         self.last.insert(repo.to_owned(), head.to_owned());
@@ -98,6 +100,7 @@ impl Cache {
         self.shrink();
     }
 
+    /// What is known of the files under a folder at a commit.
     pub fn listing(&mut self, repo: &str, head: &str, dir: &str) -> Option<Arc<Listing>> {
         self.clock += 1;
         let (listing, used) = self.listings.get_mut(&key(repo, head, dir))?;
@@ -105,6 +108,7 @@ impl Cache {
         Some(listing.clone())
     }
 
+    /// Keep the files under a folder at a commit.
     pub fn keep_listing(&mut self, repo: &str, head: &str, dir: &str, listing: Arc<Listing>) {
         self.last.insert(repo.to_owned(), head.to_owned());
         self.clock += 1;

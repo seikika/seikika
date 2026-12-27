@@ -16,6 +16,7 @@ const VERSION: &str = "api-version=6.0";
 /// Azure DevOps itself, as Entra knows it.
 const SCOPE: &str = "499b84ac-1321-427f-aa17-267ca6975798/.default";
 
+/// An organization of Azure DevOps Services, or a collection of a server.
 pub struct Azure {
     /// The organization or collection.
     base: String,
@@ -30,6 +31,7 @@ pub struct App {
 }
 
 impl App {
+    /// The application that the settings name, if they do.
     pub fn parse(cfg: &Value) -> Result<Option<Self>, String> {
         let keys = ["tenantId", "clientId", "clientSecret"];
         let [tenant, client, secret] = keys.map(|key| text(cfg, key));
@@ -60,6 +62,7 @@ pub struct Entra {
 }
 
 impl Entra {
+    /// An application that signs in at `login`.
     pub(super) fn new(app: App, login: &str) -> Self {
         Entra {
             app,
@@ -68,6 +71,7 @@ impl Entra {
         }
     }
 
+    /// A token that is still good for a while.
     pub async fn token(&self, client: &reqwest::Client) -> Result<String, String> {
         let mut kept = self.token.lock().await;
         if let Some((token, until)) = &*kept
@@ -110,6 +114,7 @@ impl Entra {
     }
 }
 
+/// The host these settings name, and how its requests are signed.
 pub fn connect(
     org: &str,
     url: Option<String>,
@@ -142,6 +147,7 @@ fn is_missing(refusal: &Refusal) -> bool {
 }
 
 impl Azure {
+    /// Its repositories, without archived ones.
     pub async fn repos(&self, http: &Http) -> Result<Vec<Repo>, String> {
         let mut found = Vec::new();
         let areas: Vec<String> = match &self.projects {
@@ -189,6 +195,7 @@ impl Azure {
         format!("{}/{}", self.base, repo.key)
     }
 
+    /// The newest commit of a repository's default branch.
     pub async fn head(
         &self,
         http: &Http,
@@ -219,6 +226,7 @@ impl Azure {
         )
     }
 
+    /// The files under `dir` at a commit.
     pub async fn under(
         &self,
         http: &Http,
@@ -250,6 +258,7 @@ impl Azure {
         Ok(listing)
     }
 
+    /// A file at a commit.
     pub async fn file(
         &self,
         http: &Http,

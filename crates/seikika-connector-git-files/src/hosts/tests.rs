@@ -546,6 +546,14 @@ async fn half_an_answer_and_no_repositories_are_failures() {
 }
 
 #[tokio::test]
+async fn a_pattern_that_fits_no_repository_is_not_an_empty_catalog() {
+    let (url, _) = serve(|request| gitlab(request, "")).await;
+    let config = json!({"host": "gitlab", "org": "acme", "url": url, "repos": ["paymnts/**"]});
+    let message = remote(config).repos().await.unwrap_err();
+    assert!(message.contains("leave none"), "{message}");
+}
+
+#[tokio::test]
 async fn a_short_wait_is_kept_here_and_a_long_one_by_the_portal() {
     let count = Arc::new(Mutex::new(0));
     let (url, seen) = serve(move |request| {
@@ -582,7 +590,7 @@ async fn a_short_wait_is_kept_here_and_a_long_one_by_the_portal() {
 /// `CODE_HOST` is `{"config": {…}, "repo": "name", "clone": "/dir", "before": "<commit>"}`. With
 /// `before`, an earlier commit is read first, so that what is carried over is compared too.
 #[tokio::test]
-#[ignore = "needs the network and a clone; see experiments/real-integrations/README.md"]
+#[ignore = "experiments/real-integrations/code-hosts/public.sh runs this against public repositories"]
 async fn a_public_repository_equals_its_clone() {
     let given: Value = serde_json::from_str(&std::env::var("CODE_HOST").unwrap()).unwrap();
     let host = remote(given["config"].clone());

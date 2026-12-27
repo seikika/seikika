@@ -7,7 +7,7 @@ sidebar:
   order: 14
 ---
 
-The Git files connector reads `catalog-info.yaml` files, TechDocs pages, decision records and API definitions from GitLab, Azure DevOps and Bitbucket. Every entity and ID is the same as from local checkouts, so you can try a portal on checkouts and switch later.
+The Git files connector reads `catalog-info.yaml` files, TechDocs pages, decision records and API definitions from GitLab, Azure DevOps and Bitbucket. Each entity has the same ID as from local checkouts, so you can try a portal on checkouts and switch later.
 
 Start with [Build a portal from Backstage catalog files](/operators/catalog-files/). Then change the connector as shown here.
 
@@ -154,6 +154,7 @@ If your server's certificate comes from your own authority, set `SSL_CERT_FILE` 
 | `no GitLab group acme, or the token cannot see it` | Check the full path, and that the token belongs to the group or a member of it |
 | `the token may not read its files` | The token can see the project and not its code. Give it the Reporter role, or put the project in `skipRepos` |
 | `the host lists no repository that the token may read` | The token works, and nothing is shared with it |
+| `` `repos`, `skipRepos` and `skipForks` leave none `` | Compare the patterns with the names in [the table above](#name-and-choose-repositories) |
 | `the host could not be reached` | The line ends with the cause, such as an unknown name or certificate |
 | `its files are listed only in part` | The repository has more files than the connector lists. Name each descriptor file in `paths` |
 

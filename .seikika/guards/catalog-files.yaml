@@ -54,4 +54,8 @@ records:
     check: crates/seikika-connector-git-files/src/hosts/tests.rs
     scope:
     - crates/seikika-connector-git-files/src/hosts.rs
-    - crates/seikika-connector-git-files/src/hosts/**
+    - crates/seikika-connector-git-files/src/hosts/azure.rs
+    - crates/seikika-connector-git-files/src/hosts/bitbucket_cloud.rs
+    - crates/seikika-connector-git-files/src/hosts/bitbucket_data_center.rs
+    - crates/seikika-connector-git-files/src/hosts/gitlab.rs
+    - crates/seikika-connector-git-files/src/hosts/http.rs
