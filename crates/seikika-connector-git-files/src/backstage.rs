@@ -1086,7 +1086,7 @@ fn has_valid_name(reference: &EntityRef) -> bool {
 
 /// The kind that is read and that `kind` looks like, though it is not known to have been one. Short
 /// names are alike by chance, so only the case may differ there.
-fn meant(kind: &str) -> Option<&'static str> {
+pub(crate) fn meant(kind: &str) -> Option<&'static str> {
     let first = |name: &str| name.chars().next().map(|c| c.to_ascii_lowercase());
     let like = |read: &&&str| {
         kind.eq_ignore_ascii_case(read)
@@ -1114,7 +1114,7 @@ fn is_near(kind: &str, read: &str) -> bool {
 }
 
 /// Letters and digits, with `-`, `_` and `.` between them.
-fn is_name(name: &str) -> bool {
+pub(crate) fn is_name(name: &str) -> bool {
     let edge = |c: Option<char>| c.is_some_and(|c| c.is_ascii_alphanumeric());
     edge(name.chars().next())
         && edge(name.chars().next_back())
@@ -1140,13 +1140,13 @@ async fn resolve_definitions(
             definition(&entity.repo, &entity.path, &entity.doc, out)
         {
             if !listed.contains_key(&entity.repo) {
-                let files = Files::list(source, &entity.repo).await?;
+                let files = Files::known(source, &entity.repo).await?;
                 listed.insert(entity.repo.clone(), files);
             }
             match listed[&entity.repo].text(&path, limit).await {
                 Ok(None) => out.log("warn", &format!("{}/{path}: no such file", entity.repo)),
                 Ok(found) => text = found,
-                Err(ReadError::File(e)) => {
+                Err(ReadError::File(e) | ReadError::Unread(e)) => {
                     out.log("warn", &format!("{}: {e}; skipped", entity.repo));
                 }
                 Err(ReadError::Source(e)) => return Err(e),

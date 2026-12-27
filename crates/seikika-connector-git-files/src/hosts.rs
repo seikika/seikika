@@ -462,7 +462,7 @@ impl Remote {
                 Want::File(repo, path, limit) => match self.file(&repo, &path, limit).await {
                     Err(ReadError::Source(e)) => Err(e),
                     // Said where the file is used.
-                    Ok(_) | Err(ReadError::File(_)) => Ok(()),
+                    Ok(_) | Err(ReadError::File(_) | ReadError::Unread(_)) => Ok(()),
                 },
                 Want::Folder(repo, dir) => self.under(&repo, &dir).await.map(|_| ()),
             }

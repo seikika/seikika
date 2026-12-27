@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connector-git-files
 rubric: crate-design
-subjectHash: 9ddc6e434c0c
+subjectHash: b18e292f89d5
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor:
   kind: agent
@@ -11,41 +11,40 @@ contributors:
   - cursor-assessor-19
   - Codex release crate and stage assessor
   - Codex v0.7.0 release assessor
-at: 2026-12-27T08:02:15Z
+at: 2026-12-27T15:40:49Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
     verdict: pass
     reason: >-
-      The crate still turns the catalog files of repositories into records.
-      The crate docs now state the additions: Backstage records, the documents
-      those files point to, and reports of local edits. Each has its own
-      module and starts from the same files. Entity references and record
-      building stay in seikika-connector-backstage. This matches the connector
-      role in docs/v1-spec.md. The limit is size: ownership and restart rules
-      for Backstage are now the largest part.
+      The crate still turns the catalog files of repositories into records. It
+      now also reads them from GitLab, Azure DevOps and Bitbucket, and the
+      crate docs say so. That is the same job on other hosts, and it matches
+      the connector role in docs/v1-spec.md. Each host has its own module
+      behind one small set of questions, and caching and waiting are shared.
+      The limit is size: with its tests the crate has almost 9,000 lines, most
+      of them for Backstage and the hosts.
     quotes:
     - path: crates/seikika-connector-git-files/src/main.rs
-      line: 11
+      line: 5
       text: >-
-        //! `documents: true` also emits the TechDocs pages and API definitions
-        those entities point to,
-    - path: crates/seikika-connector-git-files/src/main.rs
-      line: 19
+        //! `host` reads GitLab, Azure DevOps or Bitbucket instead ([`hosts`]).
+    - path: crates/seikika-connector-git-files/src/hosts.rs
+      line: 3
       text: >-
-        //! With `root`, a change to a file it read is reported by itself,
-        without a schedule ([`watch`]).
+        //! What a host has to answer is small ([`Kind`]): its repositories, the
+        newest commit of each
   - criterion: small-contract
     revision: 1
     verdict: pass
     reason: >-
       It has only a binary target and no workspace crate depends on it. The
-      host reaches it through Source and run_stdio. The pub items in its three
+      host reaches it through Source and run_stdio. The pub items in its
       modules are not reachable from outside. The contract is its settings,
       record kinds, IDs and a cursor the portal stores as opaque text.
     quotes:
     - path: crates/seikika-connector-git-files/src/main.rs
-      line: 25
+      line: 29
       text: use seikika_connect::sdk::{Out, Source, run_stdio};
   - criterion: replaceable-defaults
     revision: 1
@@ -53,55 +52,63 @@ verdicts:
     reason: >-
       It wraps no default the charter names. The HTTP, YAML, glob and
       compression libraries stay inside the binary, and records carry JSON
-      only. Local and GitHub reads share the private Files type. The glob
-      syntax in paths is visible to operators, so another matcher would have
-      to keep it.
+      only. Checkouts, GitHub and the other hosts are read through the private
+      Files type. The glob syntax in paths and repos is visible to operators,
+      so another matcher would have to keep it.
     quotes:
     - path: crates/seikika-connector-git-files/src/documents.rs
-      line: 74
+      line: 84
       text: pub(crate) struct Files<'a> {
   - criterion: tests-match-risk
     revision: 1
     verdict: fail
-    since: 2026-12-27
     reason: >-
-      Backstage mode has strong tests for broken files, restarts, takeover,
-      membership and links, and the watcher and the size limits have their
-      own. All 45 tests passed. They miss partial reads that end as complete,
-      which lets a portal remove entities. I drove the built binary through
-      six such cases. With splitKinds, a YAML error in a file that was good
-      before dropped its entity with no log, and the read succeeded. A file
-      that is not UTF-8 did the same. The default mode logs the error but also
-      reports a complete read. In Backstage mode a broken file kept its entity
-      and lost its document records. A directory that cannot be listed, and a
-      Location pattern that GitHub's partial listing leaves unread, also ended
-      as complete reads.
+      The riskiest path is a partial read that ends as complete, because a
+      portal then removes records. All six cases of the last review are
+      repaired. I drove the built binary through them again, and none lost a
+      record. Tests now cover broken files in each mode, a directory that
+      cannot be listed, a pattern that is not followed, and refused or half
+      answers from the new hosts. All 73 tests that ran passed. Three partial
+      reads remain without a test. When GitHub lists only part of a
+      repository, or one documentation page cannot be read from a checkout,
+      the pages left out are removed after a warning. With splitKinds, a slip
+      in the key of a name removes the entity, and the log says only that
+      Component is not read. Backstage mode keeps it.
     suggestion: >-
-      Add a good read followed by a broken one for splitKinds, the default
-      mode and documents, and require no snapshot_complete for the affected
-      kinds and an error that names the file. Do the same for a directory that
-      cannot be listed and for a Location pattern under a truncated GitHub
-      tree, where the entity must also keep its repository. Then make those
-      paths report the failure.
+      Report a folder that is listed only in part, and a page that cannot be
+      read, through unread, as a directory that cannot be listed is now. Keep
+      skipping a page that is over the size limit. In splitKinds mode report a
+      document of a known kind without a name the same way. Test each with a
+      good read first, and require no snapshot_complete for the affected kind.
+    since: 2026-12-27
     quotes:
-    - path: crates/seikika-connector-git-files/src/main.rs
-      line: 64
-      text: if let Ok(value) = serde_norway::from_str::<Value>(doc)
-    - path: crates/seikika-connector-git-files/src/main.rs
-      line: 520
-      text: for kind in &kinds { out.snapshot_complete(kind); }
     - path: crates/seikika-connector-git-files/src/documents.rs
-      line: 257
-      text: let Ok(entries) = std::fs::read_dir(base.join(dir)) else {
-    - path: crates/seikika-connector-git-files/src/backstage.rs
-      line: 603
-      text: false => others = descriptors.problems,
-    - path: crates/seikika-connector-git-files/src/backstage/tests.rs
-      line: 303
+      line: 101
       text: >-
-        async fn a_broken_file_keeps_what_it_declared_and_stops_nobody_else()
-        {
+        &format!("{repo}: GitHub lists only part of its files; some documents
+        are missing"),
+    - path: crates/seikika-connector-git-files/src/documents.rs
+      line: 931
+      text: >-
+        Err(ReadError::File(e)) => out.log("warn", &format!("{}: {e}; skipped",
+        files.repo)),
+    - path: crates/seikika-connector-git-files/src/main.rs
+      line: 104
+      text: let name = doc.pointer("/metadata/name")?.as_str()?;
+    - path: crates/seikika-connector-git-files/src/main.rs
+      line: 1035
+      text: async fn a_file_that_is_not_yaml_removes_nothing() {
+    - path: crates/seikika-connector-git-files/src/backstage/tests.rs
+      line: 606
+      text: async fn a_directory_that_cannot_be_listed_removes_nothing() {
+    - path: crates/seikika-connector-git-files/src/backstage/tests.rs
+      line: 483
+      text: async fn a_slip_in_a_kind_a_name_or_a_pattern_removes_nothing() {
+    - path: crates/seikika-connector-git-files/src/hosts/tests.rs
+      line: 689
+      text: async fn half_an_answer_and_no_repositories_are_failures() {
 summary: >-
-  The connector keeps one job and a private implementation. Backstage
-  entities survive a broken file, but the other modes, documents and some
-  partial reads do not have that protection or a test for it.
+  The connector keeps one job on more hosts, and a private implementation.
+  Broken catalog files no longer remove entities. Pages of a partly listed
+  repository and a misspelled name with splitKinds still end as complete
+  reads.

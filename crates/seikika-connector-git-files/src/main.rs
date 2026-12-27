@@ -53,6 +53,8 @@ struct GitFiles {
     told_without: BTreeSet<String>,
     /// Whether the current command met a file whose records are not known.
     unknown: AtomicBool,
+    /// Whether it met a folder or a page whose documents are not known.
+    unknown_documents: AtomicBool,
     root: Option<PathBuf>,
     watch: watch::Watch,
     api: String,
@@ -105,9 +107,30 @@ fn catalog_kind(doc: &Value) -> Option<String> {
     if name.is_empty() {
         return None;
     }
-    match kind.as_str() {
-        "component" | "api" | "system" | "domain" | "resource" => Some(kind),
-        _ => None,
+    is_read(&kind).then_some(kind)
+}
+
+/// Whether `kind` is one of the five catalog kinds, in any case.
+fn is_read(kind: &str) -> bool {
+    let kinds = ["component", "api", "system", "domain", "resource"];
+    kinds.iter().any(|k| k.eq_ignore_ascii_case(kind))
+}
+
+/// What is wrong with the kind or the name of an entry that seems to be an entity which is read.
+fn slip(doc: &Value, backstage: bool) -> Option<String> {
+    let Some(kind) = doc["kind"].as_str() else {
+        let entity = doc["metadata"].is_object();
+        return entity.then(|| "an entry has no kind".to_owned());
+    };
+    match doc["metadata"]["name"].as_str() {
+        _ if !is_read(kind) => backstage::meant(kind)
+            .filter(|read| is_read(read))
+            .map(|read| format!("kind {kind:?} is not read, but {read} is")),
+        None | Some("") => Some(format!("{kind} without a metadata.name")),
+        Some(name) if backstage && !backstage::is_name(name) => {
+            Some(format!("{kind} {name:?} has no valid name"))
+        }
+        Some(_) => None,
     }
 }
 
@@ -161,6 +184,7 @@ impl GitFiles {
             told_skipped: false,
             told_without: BTreeSet::new(),
             unknown: false.into(),
+            unknown_documents: false.into(),
             root: s("root").map(PathBuf::from),
             watch: watch::Watch::default(),
             api: s("apiUrl")
@@ -276,15 +300,20 @@ impl GitFiles {
         if let Some(remote) = &self.remote {
             return match remote.file(repo, path, backstage::MAX_DESCRIPTOR).await {
                 Ok(bytes) => Ok(bytes.map(|b| String::from_utf8_lossy(&b).into_owned())),
-                Err(ReadError::File(e) | ReadError::Source(e)) => Err(format!("{repo}: {e}")),
+                Err(ReadError::File(e) | ReadError::Unread(e) | ReadError::Source(e)) => {
+                    Err(format!("{repo}: {e}"))
+                }
             };
         }
+        let file = self.contents(repo, path).await?;
+        Ok(file.and_then(|f| f["content"].as_str().map(decode_base64)))
+    }
+
+    /// One file from GitHub, with its content.
+    async fn contents(&self, repo: &str, path: &str) -> Result<Option<Value>, String> {
         // A catalog file can name the path. Whatever it holds, it stays one path in this repository.
-        let path = path
-            .replace('%', "%25")
-            .replace('#', "%23")
-            .replace('?', "%3F");
-        let mut file = self
+        let path = escaped(path);
+        let file = self
             .get(&format!("/repos/{}/{repo}/contents/{path}", self.org))
             .await?;
         // The contents API leaves out the content of a file over 1 MB. Read as empty, every entity
@@ -294,9 +323,9 @@ impl GitFiles {
             && let Some(sha) = f["sha"].as_str()
         {
             let blob = format!("/repos/{}/{repo}/git/blobs/{sha}", self.org);
-            file = self.get(&blob).await?;
+            return self.get(&blob).await;
         }
-        Ok(file.and_then(|f| f["content"].as_str().map(decode_base64)))
+        Ok(file)
     }
 
     async fn emit(&self, repo: &str, path: &str, out: &mut Out) -> Result<bool, String> {
@@ -313,7 +342,7 @@ impl GitFiles {
             Err(e) if yaml_problem(&text).is_none() => {
                 out.log("warn", &format!("{repo}/{path}: not valid YAML: {e}"));
             }
-            Err(e) => self.broken(repo, path, &e.to_string(), out),
+            Err(e) => self.broken(repo, path, &format!("not valid YAML: {e}"), out),
         }
         Ok(true)
     }
@@ -330,8 +359,8 @@ impl GitFiles {
         let Some(text) = self.read(repo, path).await? else {
             return Ok(false);
         };
-        if let Some(e) = yaml_problem(&text) {
-            self.broken(repo, path, &e, out);
+        if let Some(why) = self.problem(&text) {
+            self.broken(repo, path, &why, out);
         }
         for doc in yaml_documents(&text) {
             let Some(kind) = catalog_kind(&doc) else {
@@ -354,13 +383,33 @@ impl GitFiles {
 
     /// Report a file whose records are not known, so that none of them is taken for deleted.
     fn broken(&self, repo: &str, path: &str, why: &str, out: &mut Out) {
-        self.unread(&format!("{repo}/{path}: not valid YAML: {why}"), out);
+        self.unread(&format!("{repo}/{path}: {why}"), out);
+    }
+
+    /// Why a catalog file may declare more than what can be read from it: it is not all YAML, or
+    /// an entry has a slip in its kind or name.
+    fn problem(&self, text: &str) -> Option<String> {
+        let invalid = yaml_problem(text).map(|e| format!("not valid YAML: {e}"));
+        invalid.or_else(|| {
+            let docs = yaml_documents(text);
+            docs.iter()
+                .find_map(|doc| slip(doc, self.backstage.is_some()))
+        })
     }
 
     /// Report something that was not read, so that nothing is taken for deleted.
     fn unread(&self, why: &str, out: &mut Out) {
         self.unknown.store(true, Relaxed);
         let why = format!("{why}; nothing is removed until it is repaired");
+        out.log("warn", &why);
+        out.error("source", &why, None);
+    }
+
+    /// Report documents that were not read. Entities do not depend on them, so only documents are
+    /// kept.
+    fn unread_documents(&self, why: &str, out: &mut Out) {
+        self.unknown_documents.store(true, Relaxed);
+        let why = format!("{why}; no document is removed until this is solved");
         out.log("warn", &why);
         out.error("source", &why, None);
     }
@@ -497,8 +546,9 @@ impl GitFiles {
         }
         for (repo, wanted) in by_repo {
             self.unknown.store(false, Relaxed);
+            self.unknown_documents.store(false, Relaxed);
             let sent = documents::emit(self, &repo, Some(&wanted), self.known(), out).await?;
-            if self.unknown.load(Relaxed) {
+            if self.unknown.load(Relaxed) || self.unknown_documents.load(Relaxed) {
                 continue;
             }
             for id in wanted.into_iter().filter(|id| !sent.contains(*id)) {
@@ -613,8 +663,8 @@ impl GitFiles {
                     && id == self.doc_id(repo, path, kind, doc)
             });
             let Some(doc) = found else {
-                if let Some(e) = yaml_problem(&text) {
-                    self.broken(repo, path, &e, out);
+                if let Some(why) = self.problem(&text) {
+                    self.broken(repo, path, &why, out);
                 }
                 return Ok(false);
             };
@@ -657,6 +707,7 @@ impl GitFiles {
             self.learn(out).await?;
         }
         self.unknown.store(false, Relaxed);
+        self.unknown_documents.store(false, Relaxed);
         let mut skipped = BTreeSet::new();
         let mut without = BTreeSet::new();
         let repos = self.warm_repos().await?;
@@ -680,9 +731,17 @@ impl GitFiles {
     /// Say which of `kinds` were read in full.
     fn complete(&self, kinds: &[String], out: &mut Out) {
         let all_known = !self.unknown.load(Relaxed);
+        let documents_known = all_known && !self.unknown_documents.load(Relaxed);
         if self.split || self.backstage.is_some() {
-            for kind in kinds.iter().filter(|kind| *kind == "file" || all_known) {
-                out.snapshot_complete(kind);
+            for kind in kinds {
+                let known = match kind.as_str() {
+                    "file" => true,
+                    documents::KIND => documents_known,
+                    _ => all_known,
+                };
+                if known {
+                    out.snapshot_complete(kind);
+                }
             }
         } else if all_known {
             out.snapshot_complete("catalog-info");
@@ -717,6 +776,13 @@ fn told(skipped: &BTreeSet<String>) -> String {
         "`splitKinds` does not read these kinds: {}{hint}",
         kinds.join(", ")
     )
+}
+
+/// A path in an address of GitHub's API.
+fn escaped(path: &str) -> String {
+    path.replace('%', "%25")
+        .replace('#', "%23")
+        .replace('?', "%3F")
 }
 
 /// Whether GitHub allows `repo` as a repository name, which `.` and `..` are not.
@@ -921,6 +987,7 @@ metadata:
             told_skipped: false,
             told_without: BTreeSet::new(),
             unknown: false.into(),
+            unknown_documents: false.into(),
             root: Some(root),
             watch: watch::Watch::default(),
             api: String::new(),
@@ -1069,6 +1136,45 @@ metadata:
             assert!(closed[1].len() > closed[0].len());
             std::fs::remove_dir_all(src.root.unwrap()).unwrap();
         }
+    }
+
+    #[tokio::test]
+    async fn a_slip_in_a_kind_or_a_name_removes_nothing() {
+        let mut src = split_checkout("slip");
+        let file = src.root.as_ref().unwrap().join("web/catalog-info.yaml");
+        let good = "kind: Component\nmetadata: {name: alpha}\n";
+        for (text, slipped) in [
+            (good.to_owned(), None),
+            (
+                good.replace("name", "nmae"),
+                Some("Component without a metadata.name"),
+            ),
+            (good.replace("kind", "knid"), Some("an entry has no kind")),
+            (
+                good.replace("Component", "Componnet"),
+                Some("but Component is"),
+            ),
+            // Neither another kind nor a file of something else is a slip.
+            ("kind: Template\nmetadata: {name: alpha}\n".into(), None),
+            ("steps: []\n".into(), None),
+        ] {
+            std::fs::write(&file, &text).unwrap();
+            let welcome = json!({"features": ["open"]});
+            let kinds = ["component"];
+            let mut opened = seikika_connect::sdk::Opened::resync(&welcome, &kinds).unwrap();
+            let cmd = json!({"command": "resync", "kinds": kinds});
+            let result = src.handle(&cmd, opened.out()).await;
+            let lines = opened.finish(result);
+            let closed = lines.iter().any(|m| m["type"] == "snapshot_complete");
+            assert_eq!(closed, slipped.is_none(), "{text}: {lines:?}");
+            let done = lines.iter().find(|m| m["type"] == "complete").unwrap();
+            let why = done["errors"][0]["message"].as_str().unwrap_or_default();
+            assert!(why.contains(slipped.unwrap_or_default()), "{why}");
+            let id = "git:acme/web/catalog-info.yaml#component:alpha";
+            let answer = refresh(&mut src, "component", &[id]).await;
+            assert_eq!(answer.is_empty(), slipped.is_some(), "{answer:?}");
+        }
+        std::fs::remove_dir_all(src.root.unwrap()).unwrap();
     }
 
     #[tokio::test]
