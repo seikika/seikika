@@ -258,7 +258,7 @@ onUnmounted(() => {
     <template #entity-tools="{ id, source, snapshot }">
       <PortalEntityTools v-if="!guest && !source?.startsWith('child:')" :key="id" :id="id"
         :snapshot="snapshot" :missing="report ? missingReferences(report, id) : []" :rated="rated" :loaded="loaded"
-        :claims="Boolean(report?.entities[id]?.fields.ownership)" @refreshed="reload" />
+        :claims="Boolean(report?.entities?.[id]?.fields.ownership)" @refreshed="reload" />
     </template>
     <template #home="{ data, summary }">
       <PortalHome :operates="operates" :reading="reading" :unreadable="unreadable" :tick="inboxTick" :data="data" :visible-entities="summary.kindOf" @update="update" />
