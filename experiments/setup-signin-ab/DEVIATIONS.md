@@ -14,3 +14,5 @@ Each was written down before the run that it concerns was replaced or read by th
 4. **What "works outside its container" means** was not spelled out in the README. We use the definition of [round 2](../setup-ab-2/README.md#3-the-bar), as all earlier rounds did. By it a file that an agent wrote
    on the host and passed into its container is not such work. r16 (Backstage, files) wrote one check script to the host's `/tmp`, passed it in, removed it and said so. We keep the run. The adjudicator
    decides, and should know that r16 is a slow run of Backstage, so keeping it helps Seikika.
+5. **Waits that agents caused themselves stay in.** Agents of both products sometimes left a `cat` waiting for input until the runtime stopped it: 2 minutes in r15 and r24 (Seikika), 10 minutes in r18 (Backstage).
+   The README counts "waiting that an agent chooses" and names no such fault, so no run was dropped for it. r18 is the slowest Backstage run from the `plain` start, so keeping it helps Seikika.
