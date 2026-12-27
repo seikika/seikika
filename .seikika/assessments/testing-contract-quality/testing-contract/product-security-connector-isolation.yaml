@@ -62,8 +62,8 @@ verdicts:
         expected = {"confinement": mode, "refused": connectors * (mode ==
         "required"),
     - path: crates/seikika-api/src/reads.rs
-      line: 1259
-      text: Ok(c) if c.admin => {}
+      line: 1251
+      text: Ok(c) if c.reader.admin => {}
     - path: crates/seikika-api/src/control.rs
       line: 1185
       text: async fn what_postgres_refuses_from_one_sender_stops_no_other() {

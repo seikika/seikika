@@ -364,6 +364,7 @@ pub fn validate_manifest(doc: &Value, file: &str) -> (Option<Manifest>, Vec<Diag
             );
         }
     }
+    v.readers(&manifest);
     v.federated_display(&manifest);
     v.report_federation(&manifest);
     v.identity(&manifest);
@@ -1245,6 +1246,66 @@ impl Checker {
             path,
             message,
         });
+    }
+
+    /// Every part that `authz.readers` opens exists, and is one that its facet restricts: naming
+    /// readers for an open field would look like a restriction and be none.
+    fn readers(&mut self, m: &Manifest) {
+        let grants = m.authz.iter().flat_map(|a| &a.readers).enumerate();
+        for (gi, grant) in grants {
+            for (kind, fields) in &grant.fields {
+                let path = format!("/authz/readers/{gi}/fields/{kind}");
+                let Some(definition) = m.kinds.iter().find(|k| &k.name == kind) else {
+                    self.push(
+                        "xref.kind",
+                        path,
+                        format!("authz readers: unknown kind {kind}"),
+                    );
+                    continue;
+                };
+                for (i, name) in fields.iter().enumerate() {
+                    let why = match definition.fields.get(name).map(|f| f.facet.as_deref()) {
+                        None => format!("authz readers: {kind} has no field {name}"),
+                        Some(None | Some("public")) => format!(
+                            "authz readers: everyone who may view a {kind} reads its {name}; give the field a facet to restrict it"
+                        ),
+                        Some(_) => continue,
+                    };
+                    self.push("authz.readers", format!("{path}/{i}"), why);
+                }
+            }
+            for (name, parts) in &grant.scorecards {
+                let path = format!("/authz/readers/{gi}/scorecards/{name}");
+                let Some(card) = m.scorecards.iter().find(|c| &c.name == name) else {
+                    self.push(
+                        "xref.scorecard",
+                        path,
+                        format!("authz readers: unknown scorecard {name}"),
+                    );
+                    continue;
+                };
+                for (i, part) in parts.iter().enumerate() {
+                    if card.facet(part) == "public" {
+                        self.push(
+                            "authz.readers",
+                            format!("{path}/{i}"),
+                            format!("authz readers: everyone who may view the entity reads the {part} of {name}; give it a facet to restrict it"),
+                        );
+                    }
+                }
+                let summary = "summary".to_owned();
+                if parts.iter().any(|p| p == "details")
+                    && !parts.contains(&summary)
+                    && card.facet("summary") != "public"
+                {
+                    self.push(
+                        "authz.readers",
+                        path,
+                        format!("authz readers: the details of {name} give its level away, and its summary is restricted; name summary too"),
+                    );
+                }
+            }
+        }
     }
 
     fn traversal(&mut self, m: &Manifest, start: usize, field: &str, steps: &[String]) {

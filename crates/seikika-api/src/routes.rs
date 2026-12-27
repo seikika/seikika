@@ -1,7 +1,7 @@
 //! REST API (docs/v1-spec.md §7.2), M2 subset: entities, scorecards, native writes, ingest,
 //! snapshot info, health, metrics and the operator export used for differential checks.
 
-use crate::access::{Caller, Visibility};
+use crate::access::{Caller, Guard, Visibility};
 use crate::reads::{Incoming, readable_relations, relation_arrays};
 use crate::state::{AppState, Published, parse_min_snapshot};
 use crate::turns::Turn;
@@ -456,7 +456,7 @@ async fn snapshot_info(State(s): S, headers: HeaderMap, Query(q): Query<SnapQuer
     let mut body = json!({"snapshot": p.snapshot_id, "input_version": p.input_version,
         "manifest_hash": s.manifest_hash,
         "reading": crate::connectors::reading(&s, p.input_version)});
-    if caller.admin {
+    if caller.reader.admin {
         body["unreadable"] = json!(crate::connectors::unreadable(&s));
         body["recompute_ms"] = json!(p.recompute.as_millis() as u64);
         body["entities"] = json!(p.derived.entities.len());
@@ -519,9 +519,7 @@ fn list_candidates<'a>(
             .into_iter()
             .filter(|(f, _)| {
                 let field = k.fields.get(f);
-                f != "id"
-                    && field
-                        .is_some_and(|f| crate::access::facet_needs(f.facet.as_deref()).is_none())
+                f != "id" && field.is_some_and(|f| !Guard::field(Some(f)).restricted())
             })
             .map(|(f, v)| (p.by_field.get(&p.derived, &k.name, &f), v))
             .min_by_key(|(ix, v)| ix.get(v).map_or(0, Vec::len))
@@ -572,7 +570,7 @@ fn names(id: &str, fields: &serde_json::Map<String, Value>, needle: &str) -> boo
 fn restricts_title(s: &AppState, kind: &str) -> bool {
     let kind = s.manifest.kinds.iter().find(|k| k.name == kind);
     let title = kind.and_then(|k| k.fields.get("title"));
-    title.is_some_and(|title| crate::access::facet_needs(title.facet.as_deref()).is_some())
+    Guard::field(title).restricted()
 }
 
 /// A filter did more work for one entity than it may.
@@ -895,7 +893,7 @@ pub(crate) struct EntityRead<'a> {
     id: &'a str,
     pub(crate) caller: Caller,
     pub(crate) snapshot: Arc<Published>,
-    visibility: Visibility,
+    pub(crate) visibility: Visibility,
 }
 
 impl EntityRead<'_> {
@@ -1088,7 +1086,7 @@ async fn put_native(
         return crate::routes::synchronizing();
     };
     let visible = match s.visibility(&caller, &[id.as_str()]).await {
-        Ok(v) => v[0].view || caller.admin,
+        Ok(v) => v[0].view || caller.reader.admin,
         Err(r) => return r,
     };
     // An entity the caller may not see is answered as one that does not exist.
@@ -1120,7 +1118,7 @@ async fn put_native(
             ),
         );
     }
-    let may = if caller.admin {
+    let may = if caller.reader.admin {
         true
     } else {
         match s.allowed(&caller, "can_edit", &id).await {
@@ -1504,7 +1502,7 @@ fn header<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
 /// The reference-format outputs of the current snapshot (operator export for differential checks).
 async fn ops_derived(State(s): S, headers: HeaderMap, Query(q): Query<SnapQuery>) -> Response {
     match s.caller(&headers).await {
-        Ok(c) if c.admin => {}
+        Ok(c) if c.reader.admin => {}
         Ok(c) => {
             return problem(
                 StatusCode::FORBIDDEN,
@@ -1530,7 +1528,7 @@ async fn ops_derived(State(s): S, headers: HeaderMap, Query(q): Query<SnapQuery>
 async fn me(State(s): S, headers: HeaderMap) -> Response {
     match s.caller(&headers).await {
         Ok(c) => Json(
-            json!({"user": c.user, "subject": c.subject, "method": c.method, "admin": c.admin}),
+            json!({"user": c.user, "subject": c.subject, "method": c.method, "admin": c.reader.admin}),
         )
         .into_response(),
         Err(r) => r,
@@ -1665,7 +1663,10 @@ mod coherent_read_tests {
             user: "user:ann".into(),
             subject: "ann".into(),
             method: "dev",
-            admin: true,
+            reader: crate::access::Reader {
+                admin: true,
+                ..Default::default()
+            },
         };
         let allowed = state.allowed(&caller, "can_refresh", "service:a").await;
         assert!(matches!(allowed, Ok(false)));

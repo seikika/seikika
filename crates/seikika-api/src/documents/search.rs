@@ -6,7 +6,7 @@
 //! cannot open.
 
 use super::{Document, Format, markdown, openapi};
-use crate::access::facet_needs;
+use crate::access::Guard;
 use crate::state::Published;
 use seikika_model::Manifest;
 use serde_json::{Value, json};
@@ -161,7 +161,7 @@ fn entity_entries(manifest: &Manifest, p: &Published) -> Vec<(String, Entry)> {
                 .filter(|f| {
                     k.fields
                         .get(*f)
-                        .is_some_and(|d| facet_needs(d.facet.as_deref()).is_none())
+                        .is_some_and(|d| !Guard::field(Some(d)).restricted())
                 })
                 .collect();
             (k.name.as_str(), open)

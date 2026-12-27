@@ -46,7 +46,7 @@ pub async fn resync_connector(
     wanted: Result<axum::Json<Resync>, JsonRejection>,
 ) -> Response {
     let caller = match s.caller(&headers).await {
-        Ok(c) if c.admin => c,
+        Ok(c) if c.reader.admin => c,
         Ok(c) => {
             let detail = format!("{} is not a portal admin", c.user);
             return problem(StatusCode::FORBIDDEN, "forbidden", detail);

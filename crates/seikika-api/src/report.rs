@@ -1,8 +1,6 @@
 //! The shared read model for the live portal report and a generated snapshot.
 
-use crate::access::{
-    Caller, Visibility, facet_needs, protect_extension_fields, redacted, score_facet,
-};
+use crate::access::{Caller, Guard, Reader, Visibility, protect_extension_fields, redacted};
 use crate::routes::problem;
 use crate::state::{AppState, Published};
 use axum::{
@@ -419,7 +417,7 @@ fn published_children(
 fn viewer_of<'a>(audience: Option<&'a Audience<'_>>) -> Viewer<'a> {
     audience.map_or_else(Viewer::default, |a| Viewer {
         guest: a.guest,
-        admin: a.admin,
+        admin: a.reader.admin,
         signed_in: a.subject.is_some(),
         groups: Some(&a.groups),
     })
@@ -578,10 +576,13 @@ fn local_decisions(
                         assignment,
                         kind,
                         a.subject,
-                        a.admin,
+                        &a.reader,
                         a.visibility(scope),
                     ) && crate::rebellion::case_binding_visible(
-                        a.subject, a.admin, assignment, binding,
+                        a.subject,
+                        a.reader.admin,
+                        assignment,
+                        binding,
                     )
                 })
             }),
@@ -611,7 +612,7 @@ fn field_def(m: &Manifest, kind: &Kind, name: &str, f: &Field) -> Value {
     {
         field["description"] = json!(description);
     }
-    if facet_needs(f.facet.as_deref()).is_some() {
+    if Guard::field(Some(f)).restricted() {
         return field;
     }
     if let Some(owner) = f.owner.as_ref().or(kind.owner.as_ref()) {
@@ -646,7 +647,7 @@ fn calculation_inputs(kind: &Kind, name: &str, expression: Option<&str>) -> BTre
                 && kind
                     .fields
                     .get(input)
-                    .is_some_and(|f| facet_needs(f.facet.as_deref()).is_none())
+                    .is_some_and(|f| !Guard::field(Some(f)).restricted())
         })
         .collect()
 }
@@ -750,10 +751,8 @@ fn ref_edges<'a>(
             continue;
         };
         for (name, field) in &kind.fields {
-            let facet = field.facet.as_deref();
-            if facet_needs(facet).is_some()
-                && !audience.is_some_and(|a| !a.guest && a.facet(id, facet))
-            {
+            let guard = Guard::field(Some(field));
+            if guard.restricted() && !audience.is_some_and(|a| !a.guest && a.reads(id, guard)) {
                 continue;
             }
             let Some(to) = crate::reads::field_ref(d, kind, entity, name, field) else {
@@ -831,7 +830,7 @@ pub fn public_entity_overviews(m: &seikika_model::Manifest, d: &Derived) -> Map<
 /// Per-entity access for a live report request.
 pub struct Audience<'a> {
     subject: Option<&'a str>,
-    admin: bool,
+    reader: Reader,
     guest: bool,
     entities: BTreeMap<&'a str, Visibility>,
     /// Groups named by report-source audiences that the viewer is a member of.
@@ -843,8 +842,8 @@ impl Audience<'_> {
         self.entities.get(id).copied().unwrap_or_default()
     }
 
-    fn facet(&self, id: &str, facet: Option<&str>) -> bool {
-        self.visibility(id).allows_facet(self.admin, facet)
+    fn reads(&self, id: &str, guard: Guard<'_>) -> bool {
+        self.visibility(id).allows(&self.reader, guard)
     }
 }
 
@@ -856,13 +855,13 @@ fn restrict(m: &Manifest, d: &Derived, audience: &Audience<'_>) -> Derived {
             return false;
         }
         if let Some(kind) = m.kinds.iter().find(|kind| kind.name == entity.kind) {
-            entity.fields.retain(|name, _| {
-                audience.facet(id, kind.fields.get(name).and_then(|f| f.facet.as_deref()))
-            });
+            entity
+                .fields
+                .retain(|name, _| audience.reads(id, Guard::field(kind.fields.get(name))));
             protect_extension_fields(
                 &mut entity.fields,
                 &kind.fields,
-                |facet| audience.facet(id, Some(facet)),
+                |guard| audience.reads(id, guard),
                 |_| None,
             );
             entity
@@ -874,10 +873,10 @@ fn restrict(m: &Manifest, d: &Derived, audience: &Audience<'_>) -> Derived {
     for card in &m.scorecards {
         if let Some(scores) = d.scores.get_mut(&card.name) {
             scores.retain(|id, score| {
-                if !audience.facet(id, Some(score_facet(card, "summary"))) {
+                if !audience.reads(id, Guard::score(card, "summary")) {
                     return false;
                 }
-                if !audience.facet(id, Some(score_facet(card, "details"))) {
+                if !audience.reads(id, Guard::score(card, "details")) {
                     score.rules = None;
                     score.evidence.clear();
                     score.measures.clear();
@@ -896,8 +895,8 @@ fn restrict(m: &Manifest, d: &Derived, audience: &Audience<'_>) -> Derived {
                 std::iter::once(&comparison.subject)
                     .chain(&comparison.peers)
                     .all(|id| {
-                        audience.facet(id, Some(score_facet(card, "summary")))
-                            && audience.facet(id, Some(score_facet(card, "details")))
+                        audience.reads(id, Guard::score(card, "summary"))
+                            && audience.reads(id, Guard::score(card, "details"))
                     })
             });
         if !view && let Some(scores) = d.scores.get_mut(name) {
@@ -922,7 +921,7 @@ fn restrict_campaign(
     audience: &Audience<'_>,
 ) {
     progress.entities.retain(|id, _| {
-        crate::reads::reads_campaign(m, campaign, audience.visibility(id), audience.admin)
+        crate::reads::reads_campaign(m, campaign, audience.visibility(id), &audience.reader)
     });
     if progress.entities.len() != progress.in_scope {
         progress.in_scope = progress.entities.len();
@@ -944,7 +943,7 @@ fn restrict_campaign(
             m.scorecards
                 .iter()
                 .find(|card| card.name == include.scorecard)
-                .is_some_and(|card| !audience.facet(id, Some(score_facet(card, "details"))))
+                .is_some_and(|card| !audience.reads(id, Guard::score(card, "details")))
         })
     }) {
         progress.measure = None;
@@ -1037,17 +1036,15 @@ fn entity_fields(
             if !reportable_field(field, is_child_portal) {
                 return None;
             }
-            let facet = definitions
-                .and_then(|fields| fields.get(field))
-                .and_then(|field| field.facet.as_deref());
-            let Some(needs) = facet_needs(facet) else {
+            let guard = Guard::field(definitions.and_then(|fields| fields.get(field)));
+            if !guard.restricted() {
                 return Some((field.clone(), value.clone()));
-            };
+            }
             audience.filter(|a| !a.guest).map(|a| {
-                let visible = if a.facet(id, facet) {
+                let visible = if a.reads(id, guard) {
                     value.clone()
                 } else {
-                    redacted(collection, id, needs)
+                    redacted(collection, id, guard)
                 };
                 (field.clone(), visible)
             })
@@ -1057,11 +1054,11 @@ fn entity_fields(
         protect_extension_fields(
             &mut fields,
             defs,
-            |facet| audience.is_some_and(|a| !a.guest && a.facet(id, Some(facet))),
-            |needs| {
+            |guard| audience.is_some_and(|a| !a.guest && a.reads(id, guard)),
+            |guard| {
                 audience
                     .filter(|a| !a.guest)
-                    .map(|_| redacted(collection, id, needs))
+                    .map(|_| redacted(collection, id, guard))
             },
         );
     }
@@ -1169,13 +1166,12 @@ fn child_field<'a>(
 ) -> Option<&'a Value> {
     let value = e.fields.get(field)?;
     if frozen {
-        let facet = m
+        let field = m
             .kinds
             .iter()
             .find(|k| k.name == e.kind)
-            .and_then(|k| k.fields.get(field))
-            .and_then(|f| f.facet.as_deref());
-        if facet_needs(facet).is_some() {
+            .and_then(|k| k.fields.get(field));
+        if Guard::field(field).restricted() {
             return None;
         }
     }
@@ -1197,7 +1193,7 @@ fn projected_children<'a>(
         .filter(|(id, _)| {
             audience.is_none_or(|a| {
                 let v = a.visibility(id);
-                v.view && (v.details || a.admin || guest)
+                v.view && (v.details || a.reader.admin || guest)
             })
         })
         .filter_map(|(id, e)| {
@@ -1301,7 +1297,7 @@ fn actions(
             offered.entity.as_ref().is_none_or(|id| {
                 audience.is_none_or(|a| {
                     let v = a.visibility(id);
-                    v.view && (v.details || a.admin)
+                    v.view && (v.details || a.reader.admin)
                 })
             })
         })
@@ -1529,11 +1525,11 @@ async fn signed_in_audience<'a>(
         .collect();
     let access = state.visibility(caller, &ids).await?;
     let groups = state
-        .member_groups(caller, &state.report_publications.audience_groups())
+        .member_groups(&caller.user, &state.report_publications.audience_groups())
         .await?;
     Ok(Audience {
         subject: Some(&caller.subject),
-        admin: caller.admin,
+        reader: caller.reader.clone(),
         guest: false,
         groups,
         entities: ids.into_iter().zip(access).collect(),
@@ -1557,7 +1553,7 @@ pub(crate) fn guest_view(
     };
     let audience = Audience {
         subject: None,
-        admin: false,
+        reader: Reader::default(),
         guest: true,
         groups: BTreeSet::new(),
         entities: published
@@ -1629,7 +1625,7 @@ pub(crate) fn guest_service_entity(
     }
     let audience = Audience {
         subject: None,
-        admin: false,
+        reader: Reader::default(),
         guest: true,
         groups: BTreeSet::new(),
         entities: BTreeMap::new(),
@@ -2069,7 +2065,7 @@ mod tests {
         }
         let audience = Audience {
             subject: None,
-            admin: false,
+            reader: Reader::default(),
             guest: false,
             groups: BTreeSet::new(),
             entities: BTreeMap::from([(
@@ -2340,7 +2336,7 @@ mod tests {
         };
         let audience = Audience {
             subject: None,
-            admin: false,
+            reader: Reader::default(),
             guest: true,
             groups: BTreeSet::new(),
             entities: derived

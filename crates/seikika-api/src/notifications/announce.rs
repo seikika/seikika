@@ -66,7 +66,7 @@ fn key(id: &str) -> String {
 
 async fn administrator(s: &AppState, headers: &HeaderMap) -> Result<Caller, Response> {
     let caller = s.caller(headers).await?;
-    if caller.admin {
+    if caller.reader.admin {
         return Ok(caller);
     }
     let why = format!("{} is not a portal admin", caller.user);

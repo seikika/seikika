@@ -149,6 +149,12 @@ Most catalogs are **public by default**, and Seikika keeps that default: the shi
 Kinds, facts and scorecards declare **facets**: named groups of fields, each guarded by a permission
 in the model.
 
+**Built: readers named by group (D01MAVGR827VKDRDBAX04BYE6CC).** Today a facet is `public`, `operator` (portal
+admins) or owner-only. `authz.readers` adds the members of named groups as readers of given fields or scorecard
+parts, on entities they may view. [`access.rs`](../crates/seikika-api/src/access.rs) decides it with the facet, once
+for each person rather than for each entity. A permission of its own for each facet, as in the sketches below, is not
+built.
+
 **Information-flow rules** (enforced by the circuit, [incremental-computation.md](./design/incremental-computation.md) §3):
 - Every circuit column carries a **facet label**.
 - A derived value (rule outcome, `calc`/`mirror`/`aggregate` property, roll-up, `explain` text,

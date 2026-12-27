@@ -539,7 +539,7 @@ async fn an_instance_that_lags_answers_from_no_permissions_that_were_replaced() 
         user: "user:ann".into(),
         subject: "ann".into(),
         method: "dev",
-        admin: false,
+        reader: Default::default(),
     };
     let seen = behind.state.visibility(&ann, &["component:c0"]).await;
     let seen = seen.expect("OpenFGA answers");
