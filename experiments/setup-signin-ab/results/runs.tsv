@@ -8,3 +8,8 @@ r04	yes	backstage	files	true	395	90063	9
 r05	yes	seikika	plain	true	94	72969	7	
 r06	no	backstage	plain	true	2246	149309	32	our forwarder ran out of file descriptors: no download from the container worked after the first minutes. Replaced by r25 (DEVIATIONS.md)
 r07	no	backstage	files	false	1249	91832	14	this host restarted during the run and stopped the container. Not graded. Replaced by r26 (DEVIATIONS.md)
+r08	yes	seikika	files	true	256	91182	10	
+r09	yes	seikika	files	true	116	86559	9	
+r10	yes	backstage	files	true	866	95975	11	
+r11	yes	backstage	plain	true	208	79242	9	
+r12	yes	seikika	plain	true	112	75416	8	
