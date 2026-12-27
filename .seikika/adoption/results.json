@@ -225,6 +225,9 @@
       "crate:crates/seikika-org/Cargo.toml": {
         "level": "gold"
       },
+      "crate:crates/seikika-scaffold/Cargo.toml": {
+        "level": "gold"
+      },
       "crate:crates/seikika-secrets/Cargo.toml": {
         "level": "gold"
       },

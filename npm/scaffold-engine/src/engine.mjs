@@ -304,7 +304,7 @@ function answered(field, value, where) {
     try {
       return yaml.parse(value);
     } catch (error) {
-      throw new Error(`${field.title ?? "an answer"} is not valid YAML: ${error.message.split("\n")[0]}`);
+      throw new Error(`${field.title ?? "an answer"} is not valid YAML: ${error.message.split("\n")[0]}`, { cause: error });
     }
   }
   if (ENTITY_FIELDS.has(field["ui:field"])) return value.replace(/^([^:/]+):([^:/]+)$/, "$1:default/$2");
