@@ -1,9 +1,12 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connect
 rubric: crate-design
-subjectHash: d0cfde6e7a14
+subjectHash: c2139f0b163b
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex 0.17 release assessor, model: GPT-6}
+assessor:
+  kind: agent
+  name: Codex 0.20 connector and telemetry reviewer
+  model: GPT-6
 contributors:
   - cursor-assessor-19
   - Codex
@@ -17,123 +20,171 @@ contributors:
   - Codex v0.14.0 release assessor
   - Codex v0.15.0 release assessor
   - Codex 0.17 release assessor
-at: 2026-12-22T22:12:11Z
+at: 2026-12-27 07:11:35+00:00
 verdicts:
   - criterion: one-responsibility
+    revision: 1
     verdict: fail
     reason: >-
-      The SDK role in crates/seikika-connect/src/lib.rs covers connector
-      transport and conformance. The crate also fingerprints criterion inputs
-      for the CLI and decides which package judgments apply to local
-      definitions in src/assessment/package.rs.
+      The crate docs in crates/seikika-connect/src/lib.rs describe writing
+      connectors, queuing commands and testing protocol conformance. Offline
+      review planning also depends on this crate to select prior verdicts and
+      hash rubric inputs. Those decisions can change independently of the
+      connector protocol.
     suggestion: >-
-      Give shared judgment validation and fingerprinting a documented home
-      that both the CLI and portal can consume independently of the connector
-      runtime.
-    revision: 1
+      Move the shared review policy into an existing model module and let the
+      CLI and assessments connector call it directly.
     since: 2026-12-01
     quotes:
     - path: crates/seikika-connect/src/lib.rs
-      line: 1
-      text: //! Write and test connectors that supply records to a Seikika portal.
+      line: 7
+      text: |-
+        //! See the [`sdk`] module for a complete connector and [`conformance`] for the checks run by
+        //! `seikika connector test`. Portal hosts use [`hub`] to queue commands and track completion.
+    - path: crates/seikika-connect/src/assessment.rs
+      line: 17
+      text: |-
+        /// Identify one judgment's policy, subject and declared evidence. Missing evidence cannot be pinned.
+        pub fn criterion_input(
+    - path: crates/seikika-connect/src/assessment.rs
+      line: 60
+      text: Sha256::digest(key.to_string())
+    - path: crates/seikika-cli/src/lifecycle.rs
+      line: 72
+      text: >-
+        let saved = record.and_then(|doc|
+        seikika_connect::assessment::verdict_for(c, doc));
     - path: crates/seikika-cli/src/report/portable.rs
       line: 181
       text: >-
         seikika_connect::assessment::criterion_input(rubric, c, id,
         &entity.fields);
-    - path: crates/seikika-connect/src/assessment/package.rs
-      line: 283
-      text: 'pub fn reviews(m: &Manifest) -> Result<Vec<BoundReview>, String> {'
   - criterion: small-contract
+    revision: 1
     verdict: fail
     reason: >-
-      The CLI planner calls assessment schema helpers directly in
-      crates/seikika-cli/src/lifecycle.rs. The assessment reader also chooses
-      between two connector file walkers and calls the package review loader
-      separately.
+      The CLI still coordinates file discovery and package loading itself. The
+      host in crates/seikika-api/src/control.rs must also subscribe before
+      checking for work. Hub::changed exposes Tokio’s Notified type and
+      Hub::read exposes HubCore to the caller.
     suggestion: >-
-      Document one shared assessment interface for the planner and connector,
-      and restrict internal validation and file helpers to their intended
-      consumers.
-    revision: 1
+      Offer a single review loader and a hub operation that waits for
+      deliverable work, with the subscription and readiness check inside Hub.
     since: 2026-12-01
     quotes:
-    - path: crates/seikika-cli/src/lifecycle.rs
-      line: 124
-      text: let problems = seikika_connect::assessment::schema_problems(&doc);
     - path: crates/seikika-cli/src/assess.rs
-      line: 194
-      text: let list = if offline { walk_disk } else { walk };
+      line: 279
+      text: use seikika_connect::files::{walk, walk_disk};
     - path: crates/seikika-cli/src/assess.rs
-      line: 248
+      line: 334
       text: match seikika_connect::assessment::package::reviews(manifest) {
+    - path: crates/seikika-connect/src/hub.rs
+      line: 68
+      text: pub fn changed(&self) -> tokio::sync::futures::Notified<'_> {
+    - path: crates/seikika-connect/src/hub.rs
+      line: 77
+      text: 'pub fn read<T>(&self, f: impl FnOnce(&HubCore) -> T) -> T {'
+    - path: crates/seikika-api/src/control.rs
+      line: 591
+      text: |-
+        let changed = s.hub.changed();
+        let ready = s.hub.read(|h| h.deliverable(connector, now_ms()));
   - criterion: replaceable-defaults
+    revision: 1
     verdict: fail
     reason: >-
-      With github-app enabled, token_for_org requires a reqwest client and
-      request_failure accepts a reqwest error. The GitHub connector passes its
-      HTTP client directly, so replacing the library changes the public
-      contract.
-    revision: 1
+      The optional GitHub App support crosses a crate boundary.
+      Installation::token_for_org in crates/seikika-connect/src/github_app.rs
+      takes a reqwest client. Both GitHub and federation supply one, and
+      federation also hands reqwest errors back to the SDK. Changing HTTP
+      libraries would affect both clients.
+    suggestion: >-
+      Let the SDK own the installation client and translate transport errors
+      internally. Accept endpoint and organization settings in the token API.
+    since: 2026-12-18
     quotes:
     - path: crates/seikika-connect/src/github_app.rs
-      line: 49
-      text: 'http: &reqwest::Client,'
+      line: 47
+      text: |-
+        pub async fn token_for_org(
+        &self,
+        http: &reqwest::Client,
     - path: crates/seikika-connect/src/github_app.rs
       line: 179
       text: "pub fn request_failure(error: &reqwest::Error) -> &'static str {"
     - path: crates/seikika-connector-github/src/main.rs
-      line: 107
+      line: 118
       text: .token_for_org(&self.http, &self.api, &self.version, &self.org)
-    suggestion: >-
-      Expose a token provider with SDK-owned inputs and errors and keep the
-      HTTP adapter private.
-  - criterion: tests-match-risk
-    verdict: pass
-    reason: >-
-      The task expansion fixture now checks that the Runner binary survives
-      expansion. The SDK tests cover cancellation and lost batches. The CLI
-      init suite passed with 21 current reviews and exercises rejection of
-      copied reasons, fabricated quotes and duplicates. Changing one
-      definition leaves only 20 matching reviews in that negative case.
-    revision: 1
-    quotes:
-    - path: crates/seikika-connect/src/facts/tasks.rs
-      line: 139
-      text: assert!(expanded.contains("seikika-connector-runner"));
-    - path: crates/seikika-connect/src/sdk.rs
-      line: 1002
+    - path: crates/seikika-connector-federation/src/github_org.rs
+      line: 147
+      text: .token_for_org(&client, base, API_VERSION, &self.organization)
+    - path: crates/seikika-connector-federation/src/github_org.rs
+      line: 550
       text: >-
-        async fn
-        the_sdk_acks_on_arrival_and_honours_cancel_deadlines_and_partial_results()
-        {
+        let fail = |error: reqwest::Error| format!("{what}: {}",
+        request_failure(&error));
+  - criterion: tests-match-risk
+    revision: 1
+    verdict: fail
+    reason: >-
+      Notification protocol output is a new untested responsibility. The SDK
+      feature fixture does not call notify or withdraw_notification. The API
+      tests hand-built JSON. Both tests could pass if the SDK stopped sending
+      notifications or ignored capability negotiation. Other resync and
+      cancellation checks remain useful.
+    quotes:
     - path: crates/seikika-connect/src/sdk.rs
-      line: 1237
-      text: async fn a_batch_after_a_dropped_one_takes_its_number() {
-    - path: crates/seikika-cli/tests/init.rs
-      line: 355
-      text: assert_eq!(changed.len(), 20);
-    - path: crates/seikika-cli/tests/init.rs
-      line: 422
-      text: ("/verdicts/0/quotes/0/text", json!("fabricated evidence")),
-    - path: crates/seikika-cli/tests/init.rs
-      line: 430
-      text: assert!(reviews().is_err(), "{pointer}");
-    - path: crates/seikika-cli/tests/init.rs
-      line: 435
-      text: assert!(reviews().is_err());
-    - path: crates/seikika-cli/tests/init.rs
-      line: 600
-      text: assert_eq!(original["definitionSha256"], bumped["definitionSha256"]);
-    - path: crates/seikika-cli/tests/init.rs
-      line: 609
-      text: assert_eq!(reviews(&m).unwrap().len(), 20);
-    - path: crates/seikika-connect/src/facts/repo.rs
-      line: 397
-      text: fn recursive_removal_overrides_a_default_owner() {
-    - path: crates/seikika-connect/src/facts/repo.rs
-      line: 506
-      text: fn every_workflow_and_codeql_step_matters() {
+      line: 1341
+      text: |-
+        json!(["open"]),
+        vec!["open", "record", "snapshot_complete", "complete"],
+        ),
+        (json!(["progress"]), vec![]),
+    - path: crates/seikika-connect/src/sdk.rs
+      line: 1355
+      text: assert_eq!(types, expected);
+    - path: crates/seikika-connect/src/sdk.rs
+      line: 1209
+      text: assert_eq!(done("cmd_queued")["status"], "cancelled");
+    - path: crates/seikika-connect/src/sdk.rs
+      line: 1586
+      text: |-
+        let sent = recorded(&[202, 413, 202], msgs).await;
+        assert_eq!(ids(sent), [vec![0, 1], vec![2]]);
     - path: crates/seikika-connect/src/assessment.rs
-      line: 784
-      text: fn punctuation_alone_does_not_supply_a_repair() {
+      line: 863
+      text: >-
+        json!({"path": "./docs/plan.md", "line": 9, "text": "Every verdict
+        quotes"}),
+    - path: crates/seikika-connect/src/assessment.rs
+      line: 873
+      text: |-
+        json!({"path": "docs/plan.md", "text": "Every verdict cites"}),
+        "does not contain",
+    - path: crates/seikika-connect/src/assessment.rs
+      line: 896
+      text: >-
+        found.len() == 1 && found[0].starts_with("grounded: ") &&
+        found[0].contains(why),
+    - path: crates/seikika-connect/src/sdk.rs
+      line: 398
+      text: >-
+        pub fn notify(&mut self, id: &str, entity: &str, title: &str, more:
+        Value) -> bool {
+    - path: crates/seikika-connect/src/sdk.rs
+      line: 412
+      text: 'pub fn withdraw_notification(&mut self, id: &str) -> bool {'
+    - path: crates/seikika-connect/src/sdk.rs
+      line: 1262
+      text: tx.send(json!({"type":"welcome","protocol":"v1","features":["progress","connector_state","retry","later"],"state":"lsn:6"}))
+    - path: crates/seikika-api/src/notifications/compose.rs
+      line: 321
+      text: >-
+        let gone = send(json!({"type": "notification", "id": "inc-1",
+        "withdrawn": true})).unwrap();
+    suggestion: >-
+      Exercise both helpers before and after a welcome that enables
+      notifications. Check their boolean results and the exact emitted create,
+      update and withdrawal frames. Include a disabled consumer and an
+      ordinary command in the same run.
+    since: 2026-12-27

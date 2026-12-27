@@ -1,12 +1,12 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-deployment-defaults
 rubric: testing-contract-quality
-subjectHash: 757fd75fed70
+subjectHash: 00278962e9df
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
 assessor:
   kind: agent
-  name: Claude Code production readiness reviewer
-  model: claude-opus-5-6
+  name: Codex 0.20 testing contract reviewer
+  model: GPT-6
 contributors:
   - Codex release contract reviewer
   - claude-code
@@ -20,102 +20,113 @@ contributors:
   - Codex execution evidence review
   - Codex 0.16 graph release assessor
   - Codex 0.18.1 release assessor
-at: 2026-12-26T22:50:55Z
+  - Claude Code production readiness reviewer
+at: 2026-12-27T11:41:45Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
     verdict: pass
     reason: >-
-      The unit tests in crates/seikika-cli/src/server.rs cover the loopback
-      default, PORT and the acknowledgement for development mode.
-      crates/seikika-api/tests/anonymous.rs reads every route from the source
-      and requires a refusal, apart from a named list of open ones. An email
-      from a provider now matches the catalog in any ASCII case, which could
-      join two people. crates/seikika-api/tests/authz.rs covers two users
-      whose emails differ only in case, a third spelling that fits both, a
-      duplicate, and a Unicode letter that lowercases to an ASCII one.
-      crates/seikika-api/tests/signin.rs covers forged provider answers and a
-      planted session, and crates/seikika-authz/tests/authn.rs covers issuer
-      and audience.
+      The tests distinguish bare loopback from PORT and refuse unacknowledged
+      development or unrestricted shared access. They exercise anonymous REST
+      and MCP, missing JWT trust settings or claims, mismatched browser state,
+      a different provider and duplicate account mappings.
     quotes:
     - path: crates/seikika-cli/src/server.rs
-      line: 1098
-      text: fn explicit_dev_auth_off_loopback_needs_the_acknowledgement() {
-    - path: crates/seikika-api/tests/anonymous.rs
-      line: 124
-      text: async fn every_route_refuses_a_caller_without_credentials() {
-    - path: crates/seikika-api/tests/signin.rs
-      line: 601
-      text: async fn an_answer_this_browser_did_not_ask_for_signs_nobody_in() {
-    - path: crates/seikika-api/tests/signin.rs
-      line: 520
-      text: async fn an_id_token_that_fails_a_check_signs_nobody_in() {
-    - path: crates/seikika-authz/tests/authn.rs
-      line: 242
-      text: for field in ["issuer", "audience", "iss", "aud"] {
-    - path: crates/seikika-api/tests/authz.rs
-      line: 1291
-      text: async fn email_identity_requires_one_exact_catalog_mapping() {
-    - path: crates/seikika-api/tests/authz.rs
-      line: 1323
-      text: assert_eq!(get(&me, "ALICE@acme.example").await.0, 403);
-    - path: crates/seikika-api/tests/authz.rs
-      line: 1389
-      text: '"\u{212a}im@acme.example",'
-  - criterion: meaningful-oracles
-    revision: 2
-    verdict: pass
-    reason: >-
-      The expected answer is the status a client sees and the user it is told
-      it is, and neither comes from the code that decides it.
-      scripts/security-smoke.py also sends a valid token, so a server that
-      refuses everybody fails too. The route test takes its list from the
-      source, stops with an error at a path it cannot read, and requires that
-      each route refused at least one method. A surface's own route is outside
-      it and is covered in crates/seikika-surface. The email cases name the
-      expected user and the one spelling of the subject that policies compare.
-    quotes:
+      line: 1185
+      text: assert_eq!(listen_addr(None, None), "127.0.0.1:8080");
+    - path: scripts/security-smoke.py
+      line: 104
+      text: assert f"0.0.0.0:{port}" in startup, "PORT must bind all interfaces"
+    - path: scripts/security-smoke.py
+      line: 159
+      text: >-
+        assert refused.returncode == 2 and "SEIKIKA_ALLOW_DEV_AUTH_OFF_LOOPBACK"
+        in refused.stderr, refused.stderr
+    - path: scripts/security-smoke.py
+      line: 169
+      text: >-
+        assert refused.returncode == 2 and "SEIKIKA_ALLOW_UNRESTRICTED" in
+        refused.stderr, refused.stderr
     - path: scripts/security-smoke.py
       line: 97
       text: >-
         assert request(port, "/v1/me")[0] == 401, "anonymous REST request must
         be refused"
     - path: scripts/security-smoke.py
+      line: 99
+      text: >-
+        assert request(port, "/mcp", body=body)[0] == 401, "anonymous MCP
+        request must be refused"
+    - path: crates/seikika-authz/tests/authn.rs
+      line: 242
+      text: for field in ["issuer", "audience", "iss", "aud"] {
+    - path: crates/seikika-api/tests/signin.rs
+      line: 615
+      text: |-
+        "another flow's state",
+    - path: crates/seikika-api/tests/signin.rs
+      line: 786
+      text: '("another issuer", json!({"issuer": "https://evil.example"})),'
+    - path: crates/seikika-api/tests/authz.rs
+      line: 1423
+      text: assert_eq!(get(&me, "alice@acme.example").await.0, 403);
+  - criterion: meaningful-oracles
+    revision: 2
+    verdict: pass
+    reason: >-
+      A valid token must return the expected user alongside the anonymous
+      refusals. A mismatched flow and an ambiguous GitHub identity must leave
+      no session cookie. The latter test accepts a renamed account with the
+      original ID, so rejecting all sign-ins would fail too.
+    quotes:
+    - path: scripts/security-smoke.py
       line: 101
       text: >-
         assert status == 200 and json.loads(identity)["user"] == "user:smoke",
         "valid token must authenticate"
-    - path: crates/seikika-api/tests/anonymous.rs
-      line: 151
-      text: 'wrong.push(format!("{route}: no method was refused"));'
-    - path: crates/seikika-api/tests/authz.rs
-      line: 1306
-      text: assert_eq!(caller["subject"], "alice@acme.example");
+    - path: crates/seikika-api/tests/signin.rs
+      line: 656
+      text: assert!(!r.cookies().contains_key(SESSION), "{name}");
+    - path: crates/seikika-api/tests/signin_github.rs
+      line: 247
+      text: ("an id two users claim", 1002, "bob"),
+    - path: crates/seikika-api/tests/signin_github.rs
+      line: 254
+      text: assert!(r.cookie(SESSION).is_none(), "{name}");
+    - path: crates/seikika-api/tests/signin_github.rs
+      line: 267
+      text: assert_eq!(p.sign_in("").await.status, 303, "a rename changes nothing");
   - criterion: reliable-execution
     revision: 2
     verdict: pass
     reason: >-
-      scripts/security-smoke.py starts the built program with deployment
-      variables and makes real requests, which a parsed configuration would
-      not show. The email cases run with a real OpenFGA and signed tokens. The
-      sign-in tests use a provider on this machine that can lie. They show how
-      the portal treats an answer, not that a hosted provider sends one like
-      it. Reachability from outside still depends on the deployment's network.
-      The smoke test, the sign-in tests, the email cases and the route test
-      passed with this version.
+      The smoke test launches the server with PORT and makes HTTP requests.
+      The route sweep sends untrusted headers. Controlled provider responses
+      let the tests vary discovery and two concurrent sign-in flows through
+      the callback handler. They leave live provider configuration and ingress
+      routing unmeasured.
     quotes:
     - path: scripts/security-smoke.py
-      line: 104
-      text: assert f"0.0.0.0:{port}" in startup, "PORT must bind all interfaces"
-    - path: scripts/security-smoke.py
-      line: 105
+      line: 92
       text: >-
-        assert '"Token" auth' in startup, "PORT must default to token
-        authentication"
+        command, env={**env, "PORT": str(port), "SEIKIKA_CONNECTOR_CONFINEMENT":
+        mode},
+    - path: crates/seikika-api/tests/anonymous.rs
+      line: 140
+      text: .header("x-seikika-user", "dave")
+    - path: crates/seikika-api/tests/anonymous.rs
+      line: 144
+      text: match request.send().await.unwrap().status().as_u16() {
     - path: crates/seikika-api/tests/signin.rs
-      line: 220
-      text: 'fn lie(&self, edit: impl FnOnce(&mut Idp)) {'
-summary: >-
-  Every declared route has to refuse an anonymous caller. Matching an
-  email in any case cannot make one person of two in these tests. Sign-in
-  is judged against a local provider, not a hosted one.
+      line: 603
+      text: let mine = p.begin("/").await;
+    - path: crates/seikika-api/tests/signin.rs
+      line: 604
+      text: let theirs = p.begin("/").await;
+    - path: crates/seikika-api/tests/signin.rs
+      line: 654
+      text: let r = p.get(&format!("/auth/callback?{query}"), cookie).await;
+    - path: crates/seikika-api/tests/signin.rs
+      line: 802
+      text: p.lie(|idp| idp.discovery = discovery);

@@ -1,76 +1,149 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-telemetry
 rubric: crate-design
-subjectHash: 702a6baf345f
-assessor: {kind: agent, name: Codex v0.12.1 release assessor, model: GPT-6}
-at: 2026-12-14
-verdicts:
-  - criterion: one-responsibility
-    verdict: pass
-    reason: >-
-      crates/seikika-telemetry/src/lib.rs gives the crate responsibility for
-      bootstrapping exporters, building resources and owning the metric
-      catalog.
-    revision: 1
-    quotes:
-    - path: crates/seikika-telemetry/src/lib.rs
-      line: 3
-      text: >-
-        //! This crate is the **sole** place that installs exporters, builds the
-        resource
-  - criterion: small-contract
-    verdict: fail
-    reason: >-
-      crates/seikika-telemetry/src/catalog.rs returns Prometheus IntCounter
-      from ingest_records and IntGaugeVec from connector_lag_seconds. Those
-      public types tie instrument callers to Prometheus despite the
-      higher-level recording helpers.
-    suggestion: >-
-      Expose stable record operations for connector and ingest measurements
-      and keep the underlying instruments private.
-    revision: 1
-    since: 2026-12-01
-    quotes:
-    - path: crates/seikika-telemetry/src/catalog.rs
-      line: 73
-      text: pub fn ingest_records() -> IntCounter {
-  - criterion: replaceable-defaults
-    verdict: fail
-    reason: >-
-      crates/seikika-telemetry/src/catalog.rs exposes Prometheus instruments.
-      crates/seikika-telemetry/src/init.rs also exposes prometheus::Error in
-      its public TelemetryError, tying both recording and initialization to
-      the chosen exporter.
-    suggestion: >-
-      Hide the exporter-specific instrument types behind recording operations
-      and convert initialization failures into a Seikika-owned error type.
-    revision: 1
-    since: 2026-12-01
-    quotes:
-    - path: crates/seikika-telemetry/src/init.rs
-      line: 53
-      text: Prometheus(#[from] prometheus::Error),
-  - criterion: tests-match-risk
-    verdict: unsure
-    reason: >-
-      The catalog and structured logging tests in
-      crates/seikika-telemetry/tests exercise emitted names and logging. In
-      src/init.rs the exporter flag still reserves future scrape behavior. The
-      evidence leaves the disabled configuration unresolved.
-    suggestion: >-
-      Specify whether disabling Prometheus affects scraping, then test both
-      configurations at the exposition boundary.
-    revision: 1
-    since: 2026-12-01
-    quotes:
-    - path: crates/seikika-telemetry/src/init.rs
-      line: 116
-      text: >-
-        // Catalog instruments always exist in-process; `prometheus_on` is
-        reserved for
+subjectHash: 7406c8f48e03
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
+assessor:
+  kind: agent
+  name: Codex 0.20 connector and telemetry reviewer
+  model: GPT-6
 contributors:
   - Codex
   - Codex release crate and stage assessor
   - cursor-assessor-20
   - Codex v0.12.1 release assessor
+at: 2026-12-27T07:11:35Z
+verdicts:
+  - criterion: one-responsibility
+    revision: 1
+    verdict: pass
+    reason: >-
+      The API supplies database pool counts as numbers. The catalog in
+      crates/seikika-telemetry/src/catalog.rs owns their presentation
+      alongside the other operational signals. Initializing the tracer and
+      meter from one resource fits the bootstrap and metric catalog role in
+      §4.
+    quotes:
+    - path: crates/seikika-telemetry/src/lib.rs
+      line: 3
+      text: |-
+        //! This crate is the **sole** place that installs exporters, builds the resource
+        //! (`service.name`), owns the SemVer metric catalog, and bridges `tracing` to OTLP
+        //! logs. Other crates emit via [`tracing`] and [`catalog`] helpers only.
+    - path: crates/seikika-telemetry/src/init.rs
+      line: 131
+      text: |-
+        let tracer_provider = install_tracer(mode, &resource, otlp_endpoint.as_deref())?;
+        let meter_provider = install_metrics(&resource, mode, otlp_endpoint.as_deref())?;
+    - path: crates/seikika-telemetry/src/catalog.rs
+      line: 281
+      text: >-
+        pub fn set_postgres_connections(busy: u32, idle: u32, limit: u32) {
+    - path: crates/seikika-api/src/state.rs
+      line: 530
+      text: >-
+        catalog::set_postgres_connections(open.saturating_sub(idle), idle,
+        limit);
+  - criterion: small-contract
+    revision: 1
+    verdict: fail
+    reason: >-
+      The API can report failed reads with a count, but
+      crates/seikika-telemetry/src/catalog.rs also offers raw gauge vectors
+      and histograms. A consumer of those public getters must understand the
+      Prometheus instrument API and can supply labels outside the recording
+      helpers.
+    suggestion: >-
+      Keep raw instruments private and expose operations for the remaining
+      measurements, with label selection inside the catalog.
+    since: 2026-12-01
+    quotes:
+    - path: crates/seikika-telemetry/src/catalog.rs
+      line: 8
+      text: >-
+        use prometheus::{HistogramVec, IntCounter, IntCounterVec, IntGauge,
+        IntGaugeVec};
+    - path: crates/seikika-telemetry/src/catalog.rs
+      line: 124
+      text: >-
+        pub fn command_duration_seconds() -> HistogramVec {
+    - path: crates/seikika-telemetry/src/catalog.rs
+      line: 144
+      text: >-
+        pub fn connector_lag_seconds() -> IntGaugeVec {
+    - path: crates/seikika-api/src/state.rs
+      line: 523
+      text: >-
+        catalog::set_connector_failed_reads(&connector.name, kind, failed);
+  - criterion: replaceable-defaults
+    revision: 1
+    verdict: fail
+    reason: >-
+      Even a client that uses only init receives a public error whose
+      Prometheus variant carries the backend’s error type. The public snapshot
+      age getter in crates/seikika-telemetry/src/catalog.rs exposes the same
+      backend. Replacing it would change both error matching and gauge access.
+    suggestion: >-
+      Convert exporter errors to a Seikika diagnostic in init and expose
+      snapshot age through a numeric reading or recording function.
+    since: 2026-12-01
+    quotes:
+    - path: crates/seikika-telemetry/src/lib.rs
+      line: 24
+      text: >-
+        pub use init::{TelemetryError, TelemetryGuard, TelemetryMode,
+        TelemetryOptions, init};
+    - path: crates/seikika-telemetry/src/init.rs
+      line: 53
+      text: >-
+        Prometheus(#[from] prometheus::Error),
+    - path: crates/seikika-telemetry/src/catalog.rs
+      line: 119
+      text: >-
+        pub fn snapshot_age_seconds() -> Option<prometheus::Gauge> {
+    - path: crates/seikika-cli/src/server.rs
+      line: 461
+      text: >-
+        seikika_telemetry::init(seikika_telemetry::TelemetryOptions {
+  - criterion: tests-match-risk
+    revision: 1
+    verdict: unsure
+    reason: >-
+      Scrape configuration and incorrect metric labels are the main risks. The
+      API test checks counts for abandoned and panicking requests. The catalog
+      test requests Prometheus, while the MCP bridge requests it off. In
+      crates/seikika-telemetry/src/init.rs the option concerns serving but its
+      value is discarded. I could not establish the expected scrape result for
+      the bridge setting.
+    suggestion: >-
+      Document the effect of false on metrics_text and compare the two
+      settings after recording a sample in isolated processes.
+    since: 2026-12-01
+    quotes:
+    - path: crates/seikika-api/src/http_trace.rs
+      line: 201
+      text: >-
+        for (route, status) in [("/never", 499), ("/panics", 500)] {
+    - path: crates/seikika-api/src/http_trace.rs
+      line: 205
+      text: >-
+        assert!(metrics.contains(&count), "{metrics}");
+    - path: crates/seikika-telemetry/tests/prom_catalog.rs
+      line: 31
+      text: >-
+        prometheus: Some(true),
+    - path: crates/seikika-cli/src/client.rs
+      line: 69
+      text: >-
+        prometheus: Some(false),
+    - path: crates/seikika-telemetry/src/init.rs
+      line: 41
+      text: |-
+        /// Bind/serve Prometheus instruments (default true). Scrape is still via `metrics_text`.
+        pub prometheus: Option<bool>,
+    - path: crates/seikika-telemetry/src/init.rs
+      line: 116
+      text: |-
+        // Catalog instruments always exist in-process; `prometheus_on` is reserved for
+        // future scrape-toggle behaviour (helpers still record when false).
+        let _ = prometheus_on;

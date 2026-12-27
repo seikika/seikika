@@ -1,45 +1,150 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connector-github
 rubric: crate-design
-subjectHash: 7bf32cf65617
-assessor: {kind: agent, name: Codex v0.10.0 release assessor, model: GPT-6}
-at: 2026-12-10
-verdicts:
-  - criterion: one-responsibility
-    verdict: pass
-    reason: >-
-      crates/seikika-connector-github/src/main.rs dispatches repository,
-      CODEOWNERS, installation, App and workflow-run observations from a
-      single GitHub Source. Scoped refresh and resync call the same emit_kind
-      dispatch.
-  - criterion: small-contract
-    verdict: pass
-    reason: >-
-      crates/seikika-connector-github/src/main.rs implements the connector
-      Source trait for its executable and keeps its HTTP client behind that
-      contract.
-  - criterion: replaceable-defaults
-    verdict: pass
-    reason: >-
-      The configuration in crates/seikika-connector-github/src/main.rs permits
-      a configurable API URL and token or GitHub App credentials. The
-      connector SDK contract does not expose the HTTP client.
-  - criterion: tests-match-risk
-    verdict: pass
-    reason: >-
-      scripts/github-emulate/connector.test.mjs checks the emitted records and
-      completion counts for missing IDs, unauthorized refreshes and App
-      installation tokens restricted to the selected repository.
-      crates/seikika-connector-github/src/runs.rs checks the aggregation of
-      cancelled runs and reruns. crates/seikika-connector-github/src/main.rs
-      checks that repository, installation and app records are advertised only
-      when inventory is configured. The new inventory tests in
-      crates/seikika-connector-github/src/main.rs require opt-in snapshot
-      capability, stable identity and display fields.
+subjectHash: 9dc47390f881
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
+assessor:
+  kind: agent
+  name: Codex 0.20 connector and telemetry reviewer
+  model: GPT-6
 contributors:
   - Codex
   - Codex release crate and stage assessor
   - cursor-assessor-19
   - Codex v0.8.0 release assessor
   - Codex v0.10.0 release assessor
+at: 2026-12-27T07:11:35Z
+verdicts:
+  - criterion: one-responsibility
+    revision: 1
+    verdict: pass
+    reason: >-
+      Inventory and repository creation share the GitHub connector’s
+      configured organization and template definitions. The crate docs in
+      crates/seikika-connector-github/src/main.rs describe the action and the
+      generated repository record. The same command handler dispatches preview
+      and run, while the portal owns approval.
+    quotes:
+    - path: crates/seikika-connector-github/src/main.rs
+      line: 18
+      text: |-
+        //! - `generated-repository` `github:generated/<repo id>` (with `templates`): a repository created
+        //!   from a template, with the template commit and values it records
+        //!
+        //! Actions: each name in `templates` creates a repository from that template (`templates`).
+    - path: crates/seikika-connector-github/src/main.rs
+      line: 577
+      text: |-
+        Some("preview") => self.preview_create(cmd, out).await,
+        Some("run") => self.run_create(cmd, out).await,
+    - path: crates/seikika-connector-github/src/templates.rs
+      line: 12
+      text: |-
+        //! The new repository carries [`MARKER`], which records the template, the commit it was read at and
+        //! the values. The `generated-repository` record reads it back, so the catalog knows which version
+        //! of the template each repository came from.
+    - path: examples/create-service/acceptance.mjs
+      line: 167
+      text: >-
+        await call('bob', 'POST', `/v1/runs/${run.id}/approvals`, {});
+  - criterion: small-contract
+    revision: 1
+    verdict: pass
+    reason: >-
+      The example portal in examples/create-service/seikika.yaml names the
+      template and record kinds. The binary advertises preview support only
+      for configured actions and sends a plan with the commit and effects. No
+      caller needs access to the internal Template structure.
+    quotes:
+    - path: examples/create-service/seikika.yaml
+      line: 24
+      text: |-
+        templates:
+        create-service: # the name of the action below
+        repository: acme/service-template
+    - path: examples/create-service/seikika.yaml
+      line: 30
+      text: >-
+        records: [repository-template, generated-repository]
+    - path: crates/seikika-connector-github/src/main.rs
+      line: 538
+      text: |-
+        if !self.templates.is_empty() {
+        let actions = self.templates.keys();
+        capabilities["actions"] = actions
+        .map(|action| (action.clone(), json!({"preview": true, "cancel": false})))
+    - path: crates/seikika-connector-github/src/templates.rs
+      line: 569
+      text: >-
+        out.plan(json!({"commit": planned.commit, "effects": effects}));
+  - criterion: replaceable-defaults
+    revision: 1
+    verdict: pass
+    reason: >-
+      The request builder in crates/seikika-connector-github/src/main.rs is
+      private. GitHub App authentication couples this implementation to the
+      SDK’s HTTP client, but callers of the executable only exchange commands
+      and records. A replacement binary can keep that protocol without
+      exposing a reqwest type.
+    quotes:
+    - path: crates/seikika-connector-github/src/main.rs
+      line: 118
+      text: >-
+        .token_for_org(&self.http, &self.api, &self.version, &self.org)
+    - path: crates/seikika-connector-github/src/main.rs
+      line: 123
+      text: |-
+        async fn request(
+        &self,
+        method: reqwest::Method,
+        path: &str,
+        ) -> Result<reqwest::RequestBuilder, String> {
+    - path: crates/seikika-connector-github/src/main.rs
+      line: 558
+      text: >-
+        out.record(kind, &id, data);
+    - path: crates/seikika-connector-github/src/main.rs
+      line: 587
+      text: >-
+        Ok(src) => run_stdio(src).await,
+  - criterion: tests-match-risk
+    revision: 1
+    verdict: pass
+    reason: >-
+      Excess access, unsafe paths and changes during approval could affect the
+      wrong repository. The GitHub emulator checks the exact installation
+      scope and a denied refresh. In
+      crates/seikika-connector-github/src/templates.rs the renderer rejects
+      parent and Git directory components. The served portal test checks that
+      moving the tag yields preview_stale with the repository list unchanged.
+    quotes:
+    - path: scripts/github-emulate/connector.test.mjs
+      line: 251
+      text: >-
+        assert.deepEqual(entry.repository_ids, [activeId]);
+    - path: scripts/github-emulate/connector.test.mjs
+      line: 253
+      text: |-
+        assertFailedRefresh(await refresh(kind, [`github:codeowners/${archivedId}`], credentials),
+        `GET /repositories/${archivedId}: HTTP 403`);
+    - path: crates/seikika-connector-github/src/templates.rs
+      line: 805
+      text: |-
+        assert_eq!(ok.content, b"\xff${{ values.name }}");
+        for name in ["..", ".git", ".GIT", "", "a//b", "a\nb"] {
+        assert!(file("${{ values.name }}/x", name, b"").is_err(), "{name:?}");
+    - path: examples/create-service/acceptance.mjs
+      line: 105
+      text: >-
+        assert.deepEqual(await repositories(), ['service-template'], 'a preview
+        creates nothing');
+    - path: examples/create-service/acceptance.mjs
+      line: 165
+      text: |-
+        await github.api('/repos/acme/service-template/git/refs/tags/v1.0.0', 'DELETE');
+        await github.publish(github.files.filter((f) => f.path !== 'package.json'), 'v1.0.0');
+    - path: examples/create-service/acceptance.mjs
+      line: 170
+      text: |-
+        assert.match(done.error, /preview_stale/);
+        assert.deepEqual(await repositories(), before);

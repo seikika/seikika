@@ -1,74 +1,12 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:release-dependency-impact
 rubric: testing-contract-quality
-subjectHash: 352ea1c69c25
+subjectHash: 8f3cc55ffc81
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex 0.19 release assessor, model: GPT-6}
-at: 2026-12-26T03:10:41Z
-verdicts:
-  - criterion: risk-coverage
-    revision: 1
-    verdict: pass
-    reason: >-
-      scripts/release/impact.test.ts compares every three-node topology with
-      an independent transitive closure. scripts/test-npm-changesets.py
-      exercises a Rust binary packaged for npm and invalid graphs, and
-      scripts/test-npm-release-selection.mjs exercises a report-only release
-      with a local UI tarball present.
-    quotes:
-    - path: scripts/release/impact.test.ts
-      line: 66
-      text: >-
-        test("exhaustive three-node topologies agree with independent transitive
-        closure", () => {
-    - path: scripts/test-npm-changesets.py
-      line: 222
-      text: self.rejected("unknown release graph endpoint")
-  - criterion: meaningful-oracles
-    revision: 2
-    verdict: pass
-    reason: >-
-      The independent closure in scripts/release/impact.test.ts detects
-      missing or extra transitive releases for the supplied edges. It cannot
-      detect a mistake in the input graph itself.
-      scripts/test-npm-changesets.py checks dry-run and apply parity, repeat
-      application, lockfile contents and downstream tarball installs.
-      scripts/test-npm-release-selection.mjs requires the exact registry UI
-      version alongside the selected report tarball.
-    quotes:
-    - path: scripts/release/impact.test.ts
-      line: 79
-      text: if (from === n && !seen.has(to)) {
-    - path: scripts/release/impact.test.ts
-      line: 85
-      text: new Set(plan(edges, [[seed, "patch"]]).releases.keys()),
-  - criterion: reliable-execution
-    revision: 2
-    verdict: pass
-    reason: >-
-      The 0.19 projection selects 74 portable artifacts and no npm
-      publication. The 21 release tool tests, 19 npm changeset cases and
-      separate report-only selection test passed. The workflow tests reserve
-      the output digest comparison for the rebuilt Version Packages PR.
-      Neither that comparison nor registry availability follows from these
-      local tests.
-    quotes:
-    - path: scripts/test-npm-release-selection.mjs
-      line: 8
-      text: >-
-        test("report-only rehearsal uses the exact public UI even with a UI
-        tarball present", (t) => {
-    - path: scripts/test-npm-changesets.py
-      line: 219
-      text: "def test_graph_errors_never_write_partial_outputs(self):"
-    - path: scripts/test-npm-changesets.py
-      line: 395
-      text: "def test_unchanged_importer_must_match_lock(self):"
-    - path: scripts/test-version-packages.py
-      line: 17
-      text: >-
-        @unittest.skipUnless(os.environ.get("GITHUB_HEAD_REF") == BRANCH, "runs
-        on the rebuilt Version Packages PR")
+assessor:
+  kind: agent
+  name: Codex 0.20 testing contract reviewer
+  model: GPT-6
 contributors:
   - Codex release contract reviewer
   - claude-code
@@ -84,3 +22,97 @@ contributors:
   - Codex v0.16.0 release assessor
   - Codex 0.17 release assessor
   - Codex 0.18 release assessor
+  - Codex 0.19 release assessor
+at: 2026-12-27T07:11:22Z
+verdicts:
+  - criterion: risk-coverage
+    revision: 1
+    verdict: pass
+    reason: >-
+      The cascade starts with one npm request and reaches a portable release
+      through an Action. The test checks the requested source, resulting
+      versions and publication waves. A verification edge must leave its
+      target unreleased. Invalid endpoints and cyclic ordering must fail in
+      both preview and apply.
+    quotes:
+    - path: scripts/test-npm-changesets.py
+      line: 127
+      text: self.assertEqual(plan["versions"]["@fixture/core"], "1.0.0")
+    - path: scripts/test-npm-changesets.py
+      line: 128
+      text: self.assertEqual(plan["versions"]["seikika"], "0.4.0")
+    - path: scripts/test-npm-changesets.py
+      line: 130
+      text: self.assertIn("actions/demo", plan["waves"][0])
+    - path: scripts/test-npm-changesets.py
+      line: 131
+      text: self.assertIn("@fixture/core", plan["waves"][1])
+    - path: scripts/test-npm-changesets.py
+      line: 132
+      text: 'self.assertEqual(plan["requested"], {"@fixture/core": "minor"})'
+    - path: scripts/test-npm-changesets.py
+      line: 222
+      text: self.rejected("unknown release graph endpoint")
+    - path: scripts/test-npm-changesets.py
+      line: 225
+      text: self.rejected("cyclic publication")
+    - path: scripts/release/impact.test.ts
+      line: 55
+      text: edge(d, e, "verify"),
+    - path: scripts/release/impact.test.ts
+      line: 62
+      text: assert.ok(!result.releases.has(e));
+  - criterion: meaningful-oracles
+    revision: 2
+    verdict: pass
+    reason: >-
+      The graph test computes reachability with its own traversal for each
+      three-node topology. The CLI test compares preview text to apply output
+      and takes whole-tree byte snapshots around rejected plans. This catches
+      a correct-looking error printed after a partial write.
+    quotes:
+    - path: scripts/release/impact.test.ts
+      line: 71
+      text: for (let mask = 0; mask < 2 ** pairs.length; mask++) {
+    - {path: scripts/release/impact.test.ts, line: 80, text: seen.add(to);}
+    - path: scripts/release/impact.test.ts
+      line: 85
+      text: new Set(plan(edges, [[seed, "patch"]]).releases.keys()),
+    - path: scripts/test-npm-changesets.py
+      line: 95
+      text: self.assertEqual(self.cli().stdout, preview)
+    - path: scripts/test-npm-changesets.py
+      line: 105
+      text: self.assertEqual(snapshot(self.root), before)
+  - criterion: reliable-execution
+    revision: 2
+    verdict: pass
+    reason: >-
+      A temporary consumer installs packed modules and resolves transitive
+      versions. A separate selection test puts both tarballs on disk and
+      records npm arguments. A report-only release must select the exact
+      public UI version even when a local archive exists. Captured arguments
+      leave registry availability open.
+    quotes:
+    - path: scripts/test-npm-changesets.py
+      line: 263
+      text: self.npm(consumer, "install", *sorted(tarballs.glob("*.tgz")))
+    - path: scripts/test-npm-changesets.py
+      line: 275
+      text: assert.equal(fromAdapter('@fixture/core'), '0.3.0');
+    - path: scripts/test-npm-release-selection.mjs
+      line: 19
+      text: for (const archive of [ui, report]) writeFileSync(archive, "");
+    - path: scripts/test-npm-release-selection.mjs
+      line: 21
+      text: |-
+        writeFileSync(join(root, "bin", "npm"), '#!/bin/sh\nprintf "%s\\n" "$@" >&2\nexit 17\n', { mode: 0o755 });
+    - path: scripts/test-npm-release-selection.mjs
+      line: 29
+      text: assert.match(reportOnly, /\n@seikika\/ui@0\.4\.0\n/);
+    - path: scripts/test-npm-release-selection.mjs
+      line: 31
+      text: assert.ok(!reportOnly.includes("\n" + ui + "\n"));
+    - path: scripts/test-npm-release-selection.mjs
+      line: 33
+      text: assert.ok(both.includes("\n" + ui + "\n"));

@@ -1,9 +1,12 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-exec
 rubric: crate-design
-subjectHash: 0b0e411f8299
+subjectHash: 614fd22e61cb
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex 0.18.1 release assessor, model: GPT-6}
+assessor:
+  kind: agent
+  name: Codex independent Rust reviewer, 0.20
+  model: GPT-6
 contributors:
   - cursor-assessor-24
   - Codex release crate and stage assessor
@@ -13,84 +16,116 @@ contributors:
   - Codex v0.11.0 crate-design assessor
   - Codex v0.12.0 release assessor
   - Codex 0.18.1 release assessor
-at: 2026-12-25T21:37:09Z
+at: 2026-12-27T07:13:50Z
 verdicts:
   - criterion: one-responsibility
     verdict: pass
     reason: >-
-      crates/seikika-exec/src/lib.rs documents the action lifecycle, approval
-      grants, executor selection and CI/forge drivers. Each component supports
-      previewing or executing an action. The caller decides visibility. The
-      resolver applies that decision when naming child targets and reporting
-      unavailable actions.
+      Preview and execution both resynchronize the child checkout. Serializing
+      that mutation is part of executing a federated action and leaves the
+      executor responsible for running it.
     revision: 1
     quotes:
-    - path: crates/seikika-exec/src/federation.rs
-      line: 453
+    - path: crates/seikika-exec/src/lib.rs
+      line: 1
       text: >-
-        fn broken(d: &Derived, only: Option<&str>, seen: &dyn Fn(&str) -> bool)
-        -> String {
-    - path: crates/seikika-exec/src/federation.rs
-      line: 502
-      text: .filter(|(id, e)| e.kind == o.action.kind && seen(id))
+        //! Action runs (docs/design/action-runs.md,
+        docs/design/federated-actions.md): the Seikika layer of
+    - path: crates/seikika-exec/src/executor/federated.rs
+      line: 35
+      text: sync_clone(&self.portal, self.branch.as_deref())?;
+    - path: crates/seikika-exec/src/executor/federated.rs
+      line: 72
+      text: match sync_clone(&self.portal, self.branch.as_deref()).and_then(|()| {
+    - path: crates/seikika-exec/src/executor/federated.rs
+      line: 286
+      text: let _moving = seikika_model::federation::lock_clone(&dir)
   - criterion: small-contract
     verdict: fail
     reason: >-
-      crates/seikika-cli/src/run.rs composes federation, prepare, run and
-      observer APIs individually. crates/seikika-api/src/actions.rs also
-      switches on string-valued run states, so both consumers must know
-      lifecycle details. Adding a predicate to resolution required edits in
-      both callers. The API still branches on run states.
+      The host decides which interrupted runs to recover by enumerating state
+      strings. The CLI also assembles preparation, observation and the run
+      lifecycle. A state added by the executor can silently escape that host
+      recovery list.
     suggestion: >-
-      Expose a typed transition and recovery facade, and make callers consume
-      it for state-dependent operations.
+      Move interrupted-run classification into the run contract and make host
+      recovery query it with a typed run.
     since: 2026-12-05
     revision: 1
     quotes:
+    - path: crates/seikika-api/src/actions.rs
+      line: 124
+      text: if !matches!(
+    - path: crates/seikika-api/src/actions.rs
+      line: 126
+      text: '"previewed" | "confirmed" | "approved" | "running" | "dispatched"'
     - path: crates/seikika-cli/src/run.rs
-      line: 468
-      text: >-
-        let schema = federation::resolve(all, d, name, o.entity.as_deref(), &|_|
-        true)
-    - path: crates/seikika-api/src/actions.rs
-      line: 411
-      text: >-
-        federation::resolve(all, &p.derived, name, entity, &|id|
-        seen.contains(id)).map_err(|e| {
-    - path: crates/seikika-api/src/actions.rs
-      line: 100
-      text: run.state.as_str(),
+      line: 14
+      text: use seikika_exec::prepare::{Refused, Request, prepare};
+    - path: crates/seikika-cli/src/run.rs
+      line: 15
+      text: use seikika_exec::run::{self as lifecycle, Observer, Run};
   - criterion: replaceable-defaults
     verdict: pass
     reason: >-
-      crates/seikika-exec/src/executor/mod.rs defines Executor and parses
-      configured implementations. The lifecycle can dispatch through that
-      interface without exposing the CI or forge client's types. Resolution
-      accepts a caller function without binding the executor to the server or
-      OpenFGA.
+      The parser returns a Seikika Executor trait object. Concrete process
+      launching stays inside the adapter. The state coupling above is between
+      application modules and does not force a caller to use the process
+      library.
     revision: 1
     quotes:
     - path: crates/seikika-exec/src/executor/mod.rs
-      line: 100
+      line: 102
       text: 'pub trait Executor: std::fmt::Debug + Send + Sync + Any {'
-    - path: crates/seikika-exec/src/federation.rs
-      line: 476
-      text: 'seen: &dyn Fn(&str) -> bool,'
+    - path: crates/seikika-exec/src/executor/mod.rs
+      line: 176
+      text: 'pub fn parse(v: &Value) -> Result<Arc<dyn Executor>, String> {'
+    - path: crates/seikika-exec/src/executor/mod.rs
+      line: 349
+      text: let mut cmd = tokio::process::Command::from(cmd);
   - criterion: tests-match-risk
-    verdict: pass
+    verdict: unsure
     reason: >-
-      crates/seikika-exec/src/run.rs checks confirmation and self-approval.
-      src/decision.rs distinguishes an unknown baseline from an observed
-      change. scripts/m5-acceptance.sh exercises rejected requests, signed
-      approvals and recovery after a lost executor response. All 60 executor
-      unit tests passed. The hidden-child test compares refusal text with an
-      absent action and proves the visible offer resolves. It covers both
-      named and implicit targets.
+      Self-approval, stale verification and execution timeouts have direct
+      tests. The API also refuses approval before connector registration and
+      allows it afterwards. The new checkout path requires exclusive access
+      across fetch and reset. The model test acquires the lock itself and
+      would pass if sync_clone dropped the acquisition. I found no contention
+      test of that caller.
     revision: 1
     quotes:
-    - path: crates/seikika-exec/src/federation.rs
-      line: 679
-      text: assert!(refused("deploy", None, true).is_ok());
-    - path: crates/seikika-exec/src/federation.rs
-      line: 683
-      text: assert_eq!(hidden.replace("deploy", "nothing"), missing);
+    - path: crates/seikika-exec/src/run.rs
+      line: 694
+      text: fn approvals_need_someone_other_than_the_requester() {
+    - path: crates/seikika-exec/src/run.rs
+      line: 586
+      text: >-
+        fn verification_distinguishes_a_new_effect_from_an_existing_condition()
+        {
+    - path: crates/seikika-exec/src/executor/mod.rs
+      line: 635
+      text: async fn stops_an_action_that_outlives_its_budget() {
+    - path: crates/seikika-model/src/federation.rs
+      line: 365
+      text: fn one_holder_at_a_time_may_move_a_clone() {
+    - path: crates/seikika-exec/src/executor/federated.rs
+      line: 286
+      text: let _moving = seikika_model::federation::lock_clone(&dir)
+    - path: crates/seikika-exec/src/executor/federated.rs
+      line: 288
+      text: step(&["fetch", "-q", "origin", "--", b])?;
+    - path: crates/seikika-api/tests/actions_republish.rs
+      line: 270
+      text: (503, &json!("connector-unavailable"))
+    - path: crates/seikika-api/tests/actions_republish.rs
+      line: 281
+      text: assert_eq!(code, 200, "{approved}");
+    suggestion: >-
+      Hold the clone lock while a federated preview begins. Verify that it
+      cannot move that checkout until release and that an unrelated clone
+      remains usable.
+    since: 2026-12-27
+summary: >-
+  Rechecked for the 0.20 candidate at e43c04631. Executor adapters are
+  behind a trait. Recovery still requires a host to know the state
+  machine.

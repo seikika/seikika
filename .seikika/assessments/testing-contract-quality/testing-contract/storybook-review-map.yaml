@@ -1,9 +1,12 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:storybook-review-map
 rubric: testing-contract-quality
-subjectHash: 30b84ffa0639
+subjectHash: 69936dc978af
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex execution evidence review, model: GPT-6}
+assessor:
+  kind: agent
+  name: Codex 0.20 testing contract reviewer
+  model: GPT-6
 contributors:
   - Codex release 0.5 assessor
   - Codex release contract reviewer
@@ -16,39 +19,106 @@ contributors:
   - Codex v0.12.0 release assessor
   - Codex v0.12.1 release assessor
   - Codex v0.14.0 release assessor
-at: 2026-12-18T16:32:01Z
+  - Codex execution evidence review
+at: 2026-12-27T11:41:45Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
     verdict: pass
     reason: >-
-      review-map.test.mjs removes a declared state, repeats a scenario and
-      empties required text fields. It also exercises a missing Storybook
-      index and an index with no matching story. The browser probe walks the
-      links rendered from the review journeys.
+      The checker accepts a complete journey. Removing a required state,
+      leaving a note blank or dropping the built entries produces a distinct
+      diagnostic. The browser task also exercises keyboard access to the
+      assessment journey.
     quotes:
     - path: npm/report-ui/scripts/review-map.test.mjs
+      line: 22
+      text: assert.deepEqual(reviewMapProblems(sections, index), []);
+    - path: npm/report-ui/scripts/review-map.test.mjs
+      line: 24
+      text: >-
+        assert.match(reviewMapProblems([{ ...sections[0], scenarios:
+        scenarios.slice(1) }], index).join(" "), /No declared populated/);
+    - path: npm/report-ui/scripts/review-map.test.mjs
+      line: 30
+      text: >-
+        assert.match(reviewMapProblems([{ ...sections[0], scenarios:
+        [incomplete, ...scenarios.slice(1)] }], index).join(" "), /missing its
+        story, label, context, or state/, `${field}: ${JSON.stringify(blank)}`);
+    - path: npm/report-ui/scripts/review-map.test.mjs
       line: 54
-      text: 'Story not found in build: hosted-portal--home'
+      text: >-
+        assert.match(missing.stderr, /Story not found in build:
+        hosted-portal--home/);
+    - path: npm/report-ui/scripts/probe.mjs
+      line: 253
+      text: >-
+        assert.equal(await page.evaluate(() => document.activeElement?.id),
+        "review-journey-4");
   - criterion: meaningful-oracles
     revision: 2
     verdict: pass
     reason: >-
-      npm/report-ui/scripts/probe.mjs observes the link destination and focus
-      against the declared story. A count of rendered links could accept a
-      scenario pointing to the wrong destination. The browser probe compares
-      the accessible name and destination of every displayed scenario against
-      the declared map. Keyboard activation must move focus to the assessment
-      journey, and the first story link must navigate to the expected story.
+      The browser compares rendered names and destinations with the declared
+      map and follows a fixed first destination. This checks whether the
+      renderer follows its input. Exchanging the IDs for See what waits for
+      you and Browse on a phone in that input survived the map checker. Both
+      lists would inherit that swap. The check protects declared links,
+      context and states only. Whether those two stories actually suit their
+      tasks needs the separate design review.
     quotes:
     - path: npm/report-ui/scripts/probe.mjs
-      line: 267
-      text: Every scenario links to its declared story
+      line: 278
+      text: 'path: new URL(node.href).searchParams.get("path"),'
+    - path: npm/report-ui/scripts/probe.mjs
+      line: 280
+      text: >-
+        assert.deepEqual(actual, expected, "Every scenario links to its declared
+        story");
+    - path: npm/report-ui/scripts/probe.mjs
+      line: 282
+      text: >-
+        await page.waitForURL(url => url.searchParams.get("path") ===
+        "/story/hosted-portal--home");
+    - path: npm/report-ui/scripts/probe.mjs
+      line: 272
+      text: >-
+        const expected = reviewMap.flatMap(section =>
+        section.scenarios).map(scenario => ({
+    - path: npm/report-ui/stories/review-map.json
+      line: 14
+      text: '"name": "See what waits for you",'
+    - path: npm/report-ui/stories/review-map.json
+      line: 20
+      text: '"name": "Browse on a phone",'
+    - path: docs/design/storybook-review.md
+      line: 16
+      text: >-
+        | Can the reviewer find and compare the design? | The review map and
+        links to interactive stories; the built-index check | Whether navigation
+        is understandable without prior knowledge |
   - criterion: reliable-execution
     revision: 2
     verdict: pass
     reason: >-
-      The built Storybook in npm/report-ui/scripts/probe.mjs exercises browser
-      focus and keyboard activation. The synthetic map in
-      npm/report-ui/scripts/review-map.test.mjs isolates invalid declarations.
-      Either alone misses one of those failure modes.
+      A synthetic index isolates declaration errors. The probe separately
+      checks the built index and presses Enter inside Storybook's preview
+      frame, where navigation can lose focus. The delayed focus check samples
+      one interval and leaves later layout changes open.
+    quotes:
+    - path: npm/report-ui/scripts/review-map.test.mjs
+      line: 46
+      text: >-
+        const ids = journeys.flatMap(section => section.scenarios.map(story =>
+        story.id));
+    - path: npm/report-ui/scripts/probe.mjs
+      line: 1187
+      text: const reviewProblems = reviewMapProblems(reviewMap, index);
+    - path: npm/report-ui/scripts/probe.mjs
+      line: 258
+      text: const map = around.frameLocator("#storybook-preview-iframe");
+    - path: npm/report-ui/scripts/probe.mjs
+      line: 266
+      text: >-
+        assert.equal(await map.locator("#review-journey-10:focus").count(), 1,
+        "a preview took the keyboard focus");

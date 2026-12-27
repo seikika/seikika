@@ -1,9 +1,12 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-authz
 rubric: crate-design
-subjectHash: ccbd36b0018b
+subjectHash: a541314be044
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex 0.18 release assessor, model: GPT-6}
+assessor:
+  kind: agent
+  name: Codex independent Rust reviewer, 0.20
+  model: GPT-6
 contributors:
   - cursor-assessor-19
   - Claude Code
@@ -12,14 +15,14 @@ contributors:
   - Codex v0.10.0 release assessor
   - Codex 0.18 release assessor
   - Claude Code production operations author (citations only)
-at: 2026-12-25T05:38:21Z
+at: 2026-12-27T11:41:45Z
 verdicts:
   - criterion: one-responsibility
     verdict: pass
     reason: >-
-      The crate owns authentication and authorization. The private
-      configuration directory protects credentials during startup of the
-      selected authorization engine. Its lifetime stays inside the adapter.
+      Authenticating a browser and resolving a session to its subject extend
+      the authentication role in section 4. Session persistence is supplied
+      through a trait.
     revision: 1
     quotes:
     - path: crates/seikika-authz/src/lib.rs
@@ -27,77 +30,90 @@ verdicts:
       text: >-
         //! Authentication and authorization (docs/v1-spec.md §9;
         authorization.md §4.3, D38).
-    - path: crates/seikika-authz/src/openfga.rs
-      line: 76
-      text: struct ConfigDir(tempfile::TempDir);
+    - path: crates/seikika-authz/src/signin.rs
+      line: 94
+      text: 'pub trait SessionStore: Send + Sync {'
+    - path: crates/seikika-authz/src/signin.rs
+      line: 97
+      text: 'async fn subject(&self, hash: &str) -> Result<Option<String>, String>;'
   - criterion: small-contract
     verdict: fail
     reason: >-
-      crates/seikika-cli/src/server.rs passes its bootstrap transaction to
-      tuple_view_store and install_tuple_view_on, then binds the selected
-      OpenFGA store ID. Both functions expose sqlx::PgConnection in
-      crates/seikika-authz/src/openfga.rs.
+      The server obtains a transaction and passes it into tuple_view_store.
+      Its public argument is a SQLx PostgreSQL connection, making a driver
+      type part of the authorization bootstrap contract.
     suggestion: >-
-      Provide one initialization operation that owns tuple-view discovery and
-      installation without exposing SQLx or the engine store ID to the caller.
+      Move discovery and installation into one backend-owned bootstrap
+      operation that accepts an application-level store binding.
     since: 2026-12-05
     revision: 1
     quotes:
-    - path: crates/seikika-cli/src/server.rs
-      line: 210
-      text: let existing = seikika_authz::openfga::tuple_view_store(&mut tx).await?;
     - path: crates/seikika-authz/src/openfga.rs
-      line: 487
+      line: 704
       text: >-
         pub async fn tuple_view_store(conn: &mut sqlx::PgConnection) ->
         Result<Option<String>, String> {
-    - path: crates/seikika-authz/src/openfga.rs
-      line: 507
-      text: 'conn: &mut sqlx::PgConnection,'
+    - path: crates/seikika-cli/src/server.rs
+      line: 363
+      text: let mut tx = pg.authz_bootstrap().await.map_err(|e| e.to_string())?;
+    - path: crates/seikika-cli/src/server.rs
+      line: 367
+      text: let existing = seikika_authz::openfga::tuple_view_store(&mut tx).await?;
   - criterion: replaceable-defaults
     verdict: fail
     reason: >-
-      Request checks use Authorizer, but crates/seikika-cli/src/server.rs
-      constructs OpenFga with start_bound and coordinates its store ID with
-      PgStore inside the same bootstrap transaction. Replacing the engine
-      would change that consumer.
+      Request authorization has an interface. Startup still asks the CLI to
+      start a specific OpenFGA store, install its tuple view and persist its
+      binding. Changing the engine changes the CLI.
     suggestion: >-
-      Let the host select a backend through a Seikika-owned initializer that
-      handles any engine-specific binding.
+      Move engine selection and binding into a factory returning the
+      authorizer and its lifecycle handle.
     since: 2026-12-05
     revision: 1
     quotes:
+    - path: crates/seikika-authz/src/lib.rs
+      line: 24
+      text: 'pub trait Authorizer: Send + Sync {'
     - path: crates/seikika-cli/src/server.rs
-      line: 218
+      line: 375
       text: let fga = seikika_authz::OpenFga::start_bound(
     - path: crates/seikika-cli/src/server.rs
       line: 384
+      text: seikika_authz::openfga::install_tuple_view_on(&mut tx, &store).await?;
+    - path: crates/seikika-cli/src/server.rs
+      line: 385
       text: >-
-        seikika_authz::openfga::install_tuple_view_on(&mut tx,
-        &store).await?;
+        seikika_store::PgStore::bind_authz_store(&mut tx, &manifest.portal.name,
+        &store)
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
-      All four OpenFGA unit tests and 17 authentication cases passed. One test
-      keeps 1,000 temporary directories alive together. The private file test
-      checks Unix permissions and removal on drop. These exercise name
-      collisions and secret handling without claiming 1,000 simultaneous
-      server launches. The identity tests separate signing-key outages from
-      bad credentials.
+      Key rotation, replay of a stored session identifier and partial
+      permission publication could grant or deny the wrong access. The
+      provider and session tests check rotation and replay. The tuple retry
+      test checks convergence after a partial write.
     revision: 1
     quotes:
-    - path: crates/seikika-authz/src/openfga.rs
-      line: 639
-      text: 'let dirs: Vec<ConfigDir> = (0..1000)'
-    - path: crates/seikika-authz/src/openfga.rs
-      line: 628
-      text: assert_eq!(mode(dir.0.path()) & 0o777, 0o700);
-    - path: crates/seikika-authz/src/openfga.rs
-      line: 629
-      text: assert_eq!(mode(&file) & 0o777, 0o600);
-    - path: crates/seikika-authz/src/openfga.rs
-      line: 633
-      text: assert!(!path.exists());
-    - path: crates/seikika-authz/tests/authn.rs
-      line: 437
-      text: async fn signing_key_outages_are_distinct_from_invalid_credentials() {
+    - path: crates/seikika-authz/src/signin.rs
+      line: 872
+      text: >-
+        async fn
+        a_key_the_provider_rotated_in_is_fetched_once_and_not_on_demand() {
+    - path: crates/seikika-authz/src/signin.rs
+      line: 935
+      text: >-
+        async fn
+        a_session_ends_with_its_time_and_with_what_it_was_verified_against() {
+    - path: crates/seikika-authz/tests/fga.rs
+      line: 78
+      text: async fn retrying_tuple_publication_converges_after_partial_progress() {
+    - path: crates/seikika-authz/src/signin.rs
+      line: 958
+      text: assert_ne!(stored[0], session.token);
+    - path: crates/seikika-authz/src/signin.rs
+      line: 960
+      text: assert_eq!(replayed.unwrap(), None);
+summary: >-
+  Rechecked for the 0.20 candidate at e43c04631. Browser credentials sit
+  behind a session interface. The host still installs the OpenFGA tuple
+  view inside a SQLx transaction.

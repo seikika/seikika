@@ -1,9 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: site-page:npm/site/src/content/docs/operators/compiled-skills.md
 rubric: writing-quality
-subjectHash: b4574f3bcc45
+subjectHash: f3636d731cae
 rubricHash: e5b3d3a82098a964d65f7e4241890aefc5f5d5c6d833c8a0154eeb96f40a5096
-assessor: {kind: agent, name: Codex 0.19 release assessor, model: GPT-6}
+assessor: {kind: agent, name: Codex 0.20 rehearsal, model: GPT-6}
 contributors:
   - Codex release readiness assessor
   - Codex v0.6 release evidence reviewer
@@ -17,65 +17,66 @@ contributors:
   - Codex v0.13.0 writing assessor
   - Codex 0.17 release assessor
   - Codex 0.19 release assessor
-at: 2026-12-26T01:54:14Z
+at: 2026-12-27T05:55:42Z
 verdicts:
   - criterion: audience-fit
     verdict: pass
     reason: >-
-      The author supplies guidance and the operator chooses the local scope.
-      The decision table names a reason to pilot the skill and a reason to
-      keep an existing guide. Both roles can identify their next step.
+      The decision table tells authors when to pilot a skill. A separate
+      section explains what the operator must bind in the checkout.
     revision: 1
     quotes:
     - path: npm/site/src/content/docs/operators/compiled-skills.md
-      line: 16
-      text: The package author supplies guidance and examples.
+      line: 40
+      text: Pilot the skill on that task.
+    - path: npm/site/src/content/docs/operators/compiled-skills.md
+      line: 63
+      text: Operators bind the local standard
   - criterion: task-completion
     verdict: pass
     reason: >-
-      The worked example lists the CLI, Runner, checkout tool and consumer
-      files. I ran examples/standard-skill-consumer/verify.py with
-      packages/file-size. The consumer rejected a size regression and
-      separately detected wrong arithmetic. It also caught local limit and
-      upstream guide changes.
+      The published consumer rehearsal caught the local size change and the
+      wrong sum separately. After a change to the publisher’s guide, it
+      detected drift and verified the regenerated guidance.
     revision: 1
     quotes:
     - path: npm/site/src/content/docs/operators/compiled-skills.md
       line: 72
       text: assert total(2, 3) == 5
+    - path: npm/site/src/content/docs/operators/compiled-skills.md
+      line: 93
+      text: Test discovery, behavior and drift
   - criterion: example-accuracy
     verdict: pass
     reason: >-
-      The 0.19.0 CLI, Runner and Facts binaries exercised the consumer
-      example. The new file-size guide lets owners opt into a roster of
-      required files. The guide’s skill example still works without one. The
-      consumer distinguished exempt and absent files, and the separate
-      coverage exercise rejected a stale roster and checked the default when
-      no roster was configured.
+      The file-size package fixtures and consumer verification passed with the
+      local 0.20 CLI and Runner. The script separately exercised a collected
+      exempt file and an absent entity.
     revision: 1
     quotes:
-    - path: packages/file-size/README.md
-      line: 125
-      text: The portal owner can require a score for every tracked source file. Set
-    - path: packages/file-size/fragments/file-size.yaml
-      line: 11
-      text: "command: [seikika-facts, files, --json]"
     - path: npm/site/src/content/docs/operators/compiled-skills.md
-      line: 52
-      text: seikika skills publish receipt-size --portal seikika.yaml --format json
+      line: 50
+      text: seikika skills publish receipt-size
+    - path: npm/site/src/content/docs/operators/compiled-skills.md
+      line: 75
+      text: an empty rule map
   - criterion: accessibility
     verdict: pass
     reason: >-
-      The page source is unchanged from 0.17.0. On the public Stable page in
-      Chromium at 375 × 812, the document width was 375 pixels. From the main
-      landmark, seven Tab presses reached Copy. Enter copied the exact
-      preflight command including the portal argument. This checks the
-      published layout and keyboard path. The new rendering and screen reader
-      comprehension need separate checks.
+      The headings separate discovery, local binding and drift testing. The
+      first copyable example gives a preflight command. Chromium at 390 and
+      1280 CSS pixels showed no page overflow. Tab reached the first code copy
+      button and Enter copied the displayed example at both widths. This
+      checks that path only.
     revision: 1
     quotes:
     - path: npm/site/src/content/docs/operators/compiled-skills.md
+      line: 18
+      text: Find standards before you edit
+    - path: npm/site/src/content/docs/operators/compiled-skills.md
       line: 23
-      text: >-
-        seikika skills preflight
-        npm/site/src/content/docs/operators/assessments.md
+      text: seikika skills preflight
+summary: >-
+  The file-size consumer caught the behavior, size and guidance changes
+  with the current CLI. This test does not measure how often an agent
+  selects the skill.

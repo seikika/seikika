@@ -1,46 +1,160 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connector-tokei
 rubric: crate-design
-subjectHash: 10f43bd06e8d
+subjectHash: a3f51bb1bef5
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex v0.11.0 crate-design assessor, model: GPT-6}
-at: 2026-12-11
-verdicts:
-  - criterion: one-responsibility
-    verdict: pass
-    reason: >-
-      crates/seikika-connector-tokei/src/main.rs documents language summaries,
-      code-unit counts and opt-in source-file counts. All three describe
-      source composition. Its tests check enabled kinds, per-file identity and
-      exclusions.
-  - criterion: small-contract
-    verdict: pass
-    reason: >-
-      It is a binary target with no public items and no dependent crates (the
-      brief lists none); portals reach it only through the connector protocol
-      via seikika_connect::sdk::Source and run_stdio.
-  - criterion: replaceable-defaults
-    verdict: pass
-    reason: >-
-      tokei, globset and ignore are private to src/main.rs; the records
-      documented in the crate docs carry only Seikika-shaped JSON (counts,
-      ids, unit paths), so another counter could replace tokei without
-      changing the languages package or any crate.
-  - criterion: tests-match-risk
-    verdict: pass
-    reason: >-
-      crates/seikika-connector-tokei/src/tests.rs covers malformed
-      configuration, exclusion, per-unit counts, aliases and unknown IDs. Its
-      file fixture checks Rust line counts, the Rust display name and slug,
-      and the Markdown slug for a file with an embedded Rust block. CI
-      exercises the connector protocol via the tokei task in
-      .github/workflows/ci.yml.
-summary: >-
-  A single-purpose connector binary that keeps tokei behind the connector
-  protocol, with direct tests for its configuration and counting paths and
-  conformance tests for its protocol.
+assessor:
+  kind: agent
+  name: Codex 0.20 connector and telemetry reviewer
+  model: GPT-6
 contributors:
   - claude-code
   - Codex v0.7.0 release assessor
   - Codex v0.10.0 release assessor
   - Codex v0.11.0 crate-design assessor
+at: 2026-12-27T07:11:36Z
+verdicts:
+  - criterion: one-responsibility
+    revision: 1
+    verdict: pass
+    reason: >-
+      All three record kinds describe the same count of a source tree. In
+      crates/seikika-connector-tokei/src/main.rs a resync counts once and
+      selects language, unit or file records from the resulting snapshot. Unit
+      grouping adds a view of the counts within the connector’s stated role.
+    quotes:
+    - path: crates/seikika-connector-tokei/src/main.rs
+      line: 1
+      text: |-
+        //! The `tokei` connector (in-image, stdio): lines of code, comments and blanks per language,
+        //! counted by the [tokei](https://github.com/XAMPPRocky/tokei) library linked into this binary.
+    - path: crates/seikika-connector-tokei/src/main.rs
+      line: 622
+      text: >-
+        let supported = |kind: &str| [LANGUAGE, UNIT, FILE].contains(&kind);
+    - path: crates/seikika-connector-tokei/src/main.rs
+      line: 634
+      text: |-
+        let snapshot = self.count()?;
+        for kind in kinds {
+        for id in snapshot.external_ids(kind) {
+        if let Some(data) = snapshot.record(kind, &id) {
+        out.record(kind, &id, data);
+  - criterion: small-contract
+    revision: 1
+    verdict: pass
+    reason: >-
+      The languages package in packages/languages/fragments/languages.yaml
+      selects the built-in binary and requests only language and unit records.
+      The connector advertises unit and file kinds conditionally, and maps a
+      refresh for a missing ID to a protocol response. No Rust counting types
+      enter that interface.
+    quotes:
+    - path: packages/languages/fragments/languages.yaml
+      line: 7
+      text: |-
+        package: builtin:tokei # reads files only: no build, no network, no history walk
+        runtime: in-image
+    - path: packages/languages/fragments/languages.yaml
+      line: 17
+      text: |-
+        records: [language, code-unit]
+        refresh: {language: [external_ids], code-unit: [external_ids]}
+    - path: crates/seikika-connector-tokei/src/main.rs
+      line: 364
+      text: |-
+        if !self.groups.is_empty() {
+        kinds.push(UNIT);
+        }
+        if self.files {
+        kinds.push(FILE);
+        }
+    - path: crates/seikika-connector-tokei/src/main.rs
+      line: 652
+      text: |-
+        match snapshot.record(kind, id) {
+        Some(data) => out.record(kind, id, data),
+        None => out.not_found(kind, id),
+  - criterion: replaceable-defaults
+    revision: 1
+    verdict: pass
+    reason: >-
+      The binary links the counting library without its CLI. The workspace
+      globset dependency is used inside group_set in
+      crates/seikika-connector-tokei/src/main.rs. A replacement matcher must
+      preserve path separator rules and a replacement counter must preserve
+      language IDs, but neither library’s types escape in the records.
+    quotes:
+    - path: crates/seikika-connector-tokei/Cargo.toml
+      line: 14
+      text: |-
+        tokei = { version = "15", default-features = false }
+        globset.workspace = true
+    - path: crates/seikika-connector-tokei/src/main.rs
+      line: 217
+      text: |-
+        let glob = globset::GlobBuilder::new(pattern)
+        .literal_separator(true)
+    - path: crates/seikika-connector-tokei/src/main.rs
+      line: 280
+      text: >-
+        languages.get_statistics(&[&self.root], &ignored, &self.tokei);
+    - path: crates/seikika-connector-tokei/src/main.rs
+      line: 106
+      text: |-
+        json!({"files": self.files, "code": self.code, "comments": self.comments,
+        "blanks": self.blanks, "lines": self.lines()})
+    - path: crates/seikika-connector-tokei/src/main.rs
+      line: 23
+      text: |-
+        //! - `language`: `language:<id>` for each language tokei found, where `<id>` is tokei's language
+        //!   key in lower case (`rust`, `cplusplus`, `tsx`). Data: `id`, `name`, `literate`, `files`,
+  - criterion: tests-match-risk
+    revision: 1
+    verdict: pass
+    reason: >-
+      Incorrect path matching, overlapping units and double counting can
+      distort totals. The fixtures in
+      crates/seikika-connector-tokei/src/tests.rs reject parent globs,
+      distinguish the two crate paths from the root and check excluded and
+      embedded code separately. The C and header case checks the shared
+      language total against both input files.
+    quotes:
+    - path: crates/seikika-connector-tokei/src/tests.rs
+      line: 171
+      text: >-
+        assert!(bad(json!({"units": [{"group": "crate", "globs":
+        ["../up"]}]})).contains("relative"));
+    - path: crates/seikika-connector-tokei/src/tests.rs
+      line: 130
+      text: |-
+        assert_eq!(
+        paths,
+        [json!("crates/alpha"), json!("crates/beta"), json!(".")]
+        );
+    - path: crates/seikika-connector-tokei/src/tests.rs
+      line: 50
+      text: |-
+        // alpha/src/lib.rs and beta/src/lib.rs; target/ and the anchored fixtures are excluded.
+        assert_eq!(rust["files"], 2);
+        assert_eq!(rust["code"], 4);
+    - path: crates/seikika-connector-tokei/src/tests.rs
+      line: 62
+      text: |-
+        assert_eq!(rust["embedded"]["files"], 1);
+        assert_eq!(rust["embedded"]["code"], 1);
+    - path: crates/seikika-connector-tokei/src/tests.rs
+      line: 272
+      text: |-
+        (c["code"].clone(), header["code"].clone()),
+        (json!(2), json!(1))
+    - path: crates/seikika-connector-tokei/src/tests.rs
+      line: 277
+      text: >-
+        assert_eq!(c["linguistTotals"], header["linguistTotals"]);
+    - path: crates/seikika-connector-tokei/src/tests.rs
+      line: 279
+      text: |-
+        assert_eq!(totals["files"], 2);
+        assert_eq!(totals["code"], 3);
+        assert_eq!(totals["codeShare"], 100.0);

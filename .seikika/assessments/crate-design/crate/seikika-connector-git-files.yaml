@@ -1,41 +1,174 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connector-git-files
 rubric: crate-design
-subjectHash: 52d755147e33
+subjectHash: 9ddc6e434c0c
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex v0.7.0 release assessor, model: GPT-6}
+assessor:
+  kind: agent
+  name: Codex 0.20 connector and telemetry reviewer
+  model: GPT-6
 contributors:
   - cursor-assessor-19
   - Codex release crate and stage assessor
   - Codex v0.7.0 release assessor
-at: 2026-12-07
+at: 2026-12-27T11:41:45Z
 verdicts:
   - criterion: one-responsibility
+    revision: 1
     verdict: pass
     reason: >-
-      crates/seikika-connector-git-files/src/main.rs describes a single source
-      for repository files, their catalog documents and file existence. The
-      local directory and GitHub contents modes both emit those records.
+      The new Backstage and documentation paths still derive records from
+      repository files. In crates/seikika-connector-git-files/src/main.rs the
+      resync partitions catalog kinds, then reads the remaining kinds from the
+      same repositories. A watched edit invalidates the cached read so this
+      source can report the new contents.
+    quotes:
+    - path: crates/seikika-connector-git-files/src/main.rs
+      line: 11
+      text: |-
+        //! `documents: true` also emits the TechDocs pages and API definitions those entities point to,
+        //! as `document` records ([`documents`]), with their decision records. `readmes: true` adds each
+    - path: crates/seikika-connector-git-files/src/main.rs
+      line: 490
+      text: .partition(|k| self.backstage.is_some() && k.starts_with(PREFIX));
+    - path: crates/seikika-connector-git-files/src/main.rs
+      line: 495
+      text: >-
+        let done = backstage::resync(self, config, &catalog, priority, &mut
+        state, out).await;
+    - path: crates/seikika-connector-git-files/src/main.rs
+      line: 508
+      text: self.resync_split(repo, &kinds, &mut skipped, out).await?;
+    - path: crates/seikika-connector-git-files/src/main.rs
+      line: 651
+      text: |-
+        let kinds = self.watch.changed().await;
+        // The files have changed, so an answer from the last look at them would be old.
+        self.state.forget();
   - criterion: small-contract
+    revision: 1
     verdict: pass
     reason: >-
-      crates/seikika-connector-git-files/src/main.rs implements Source and
-      calls run_stdio from seikika-connect. Its capabilities and record IDs
-      form the public executable contract, including IDs for split
-      multi-document files.
+      Consumers select kinds and documents in configuration and receive
+      records over the connector protocol. File watching stays local. The
+      portal retains opaque state and returns it on startup. The connector
+      restores its own catalog from that state.
+    quotes:
+    - path: examples/backstage-docs/seikika.yaml
+      line: 20
+      text: |-
+        splitKinds: true
+        documents: true
+        records: [component, api, system, domain, resource, document]
+    - path: crates/seikika-connector-git-files/src/main.rs
+      line: 599
+      text: |-
+        // An entity's relations come from every file, so one cannot be read again alone.
+        if kind.starts_with(PREFIX) {
+        continue;
+    - path: crates/seikika-connector-git-files/src/main.rs
+      line: 603
+      text: refresh.insert(kind.clone(), json!(["external_ids"]));
+    - path: crates/seikika-connector-git-files/src/main.rs
+      line: 661
+      text: Ok(src) => run_stdio(src).await,
+    - path: crates/seikika-connector-git-files/src/backstage.rs
+      line: 244
+      text: out.connector_state(&last.kept);
+    - path: crates/seikika-connector-git-files/src/main.rs
+      line: 613
+      text: self.state = backstage::State::restore(self, config, kept);
   - criterion: replaceable-defaults
+    revision: 1
     verdict: pass
     reason: >-
-      Local filesystem and GitHub response handling are private to
-      crates/seikika-connector-git-files/src/main.rs. A consumer sees protocol
-      records and does not depend on its HTTP or YAML libraries.
+      GitFiles owns the HTTP client and the YAML decoder. In
+      crates/seikika-connector-git-files/src/main.rs the parser result becomes
+      a catalog record with repository, path and content fields. A different
+      implementation could emit those same fields over stdio without changing
+      the portal.
+    quotes:
+    - path: crates/seikika-connector-git-files/src/main.rs
+      line: 48
+      text: 'http: reqwest::Client,'
+    - path: crates/seikika-connector-git-files/src/main.rs
+      line: 255
+      text: |-
+        match serde_norway::from_str::<Value>(&text) {
+        Ok(content) => out.record(
+        "catalog-info",
+        &ext(&self.org, repo, path),
+        json!({"repo": repo, "path": path, "content": content}),
+    - path: crates/seikika-connector-git-files/src/main.rs
+      line: 25
+      text: use seikika_connect::sdk::{Out, Source, run_stdio};
   - criterion: tests-match-risk
-    verdict: pass
+    revision: 1
+    verdict: unsure
     reason: >-
-      crates/seikika-connector-git-files/src/main.rs asserts exact scoped IDs
-      for split catalogs, unsplit catalogs and files. The split-document test
-      asks for component alpha alongside sibling records and separately
-      requires exactly one not_found for a missing component. There is also a
-      test for not_found when a refresh requests an existing file omitted from
-      configuration. The guard checks the repository name and the configured
-      path before reading.
+      Restart tests protect the previous owner when a cursor is returned.
+      Losing the cursor during a version or configuration change is different.
+      The host fingerprints the version and configuration and the hub discards
+      state after a change. Tests cover incomplete reads and competing
+      declarations separately. A separate local portal trial confirmed that an
+      owner-only field can change readers when ownership history is missing.
+      The crate suite has no direct test of the combined case after repair.
+    quotes:
+    - path: crates/seikika-connector-git-files/src/backstage/tests.rs
+      line: 650
+      text: |-
+        // A restart changes nothing.
+        let again = resync(&mut restarted(&checkouts, &setting, &sent), COMPONENTS).await;
+        assert_eq!(again.records[id]["spec"]["owner"], "platform");
+    - path: crates/seikika-connector-git-files/src/backstage/tests.rs
+      line: 822
+      text: std::os::unix::fs::symlink("../outside.yaml", link).unwrap();
+    - path: crates/seikika-connector-git-files/src/backstage/tests.rs
+      line: 826
+      text: assert_eq!(ids, ["acme:component:default/web"]);
+    - path: crates/seikika-connector-git-files/src/backstage/tests.rs
+      line: 929
+      text: assert_eq!(record["spec"]["lifecycle"], "production");
+    - path: crates/seikika-connector-git-files/src/documents.rs
+      line: 1215
+      text: assert_eq!(records[0]["data"]["content"], "# Web");
+    - path: crates/seikika-connector-git-files/src/documents.rs
+      line: 1217
+      text: |-
+        read(&source(None, github(answers(500))), None)
+        .await
+        .is_err()
+    - path: crates/seikika-api/src/control.rs
+      line: 903
+      text: let version = match c.package.starts_with("builtin:") {
+    - path: crates/seikika-api/src/control.rs
+      line: 907
+      text: >-
+        crate::state::manifest_hash(&json!([c.package, c.runtime, c.config,
+        c.records, version]))
+    - path: crates/seikika-api/src/control.rs
+      line: 921
+      text: hub.define(&c.name, &definition(c), &c.records, &rescan);
+    - path: crates/seikika-connect-core/src/hub/shared.rs
+      line: 346
+      text: self.connector_state.remove(connector);
+    - path: crates/seikika-connector-git-files/src/backstage/tests.rs
+      line: 558
+      text: >-
+        let sent = resync(&mut restarted(&checkouts, &setting, &first),
+        COMPONENTS).await;
+    - path: crates/seikika-connector-git-files/src/backstage/tests.rs
+      line: 559
+      text: assert_eq!(sent.records[id]["spec"]["owner"], "platform");
+    - path: crates/seikika-connector-git-files/src/backstage/tests.rs
+      line: 655
+      text: let mut restarted = checkouts.source(setting);
+    - path: crates/seikika-connector-git-files/src/backstage/tests.rs
+      line: 658
+      text: assert_eq!(ids, ["acme:component:default/mine"]);
+    suggestion: >-
+      Compare the same two repositories across a normal restart and a cold
+      upgrade in a disposable catalog. Assert ownership and resulting access
+      before the change, during an incomplete read and after repair. Document
+      the required operator decision if the prior owner cannot be established.
+    since: 2026-12-27

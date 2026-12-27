@@ -1,50 +1,47 @@
 apiVersion: seikika.com/assessment/v1
 entity: site-page:npm/site/src/content/docs/connectors/grafana/example.md
 rubric: writing-quality
-subjectHash: 41a831c6a9f1
+subjectHash: 93cdb8608346
 rubricHash: e5b3d3a82098a964d65f7e4241890aefc5f5d5c6d833c8a0154eeb96f40a5096
-assessor: {kind: agent, name: Codex execution evidence review, model: GPT-6}
-at: 2026-12-18
+assessor: {kind: agent, name: Codex 0.20 rehearsal, model: GPT-6}
+at: 2026-12-27T05:55:42Z
 verdicts:
   - criterion: audience-fit
     revision: 1
     verdict: pass
     reason: >-
-      The opening gives a service owner a specific rollout decision. The
-      configuration reference explains the data source, queries and labels the
-      operator controls.
+      A service owner has to decide whether a quiet dashboard means zero
+      activity or missing evidence. The example states this question before
+      the connection details.
     quotes:
     - path: npm/site/src/content/docs/connectors/grafana/example.md
-      line: 9
+      line: 3
       text: A service owner sees a quiet dashboard during a rollout.
   - criterion: task-completion
     revision: 1
     verdict: pass
     reason: >-
-      I followed the Service link to Seikika demo and opened Production in the
-      fixture report. The stale notice directs the reader to Grafana. The
-      recorded fields still distinguish an absent series from a measured zero.
-      Checking the labels before interpreting silence protects the operator
-      from declaring the rollout safe on missing evidence.
+      I built the fixture report and followed the service link to Production
+      offline at 390 CSS pixels. The panel warned that the measurements were
+      stale and gave a dashboard link for current values.
     quotes:
     - path: npm/site/src/content/docs/connectors/grafana/example.md
+      line: 23
+      text: Catalog → Service → Seikika demo
+    - path: npm/site/src/content/docs/connectors/grafana/example.md
       line: 27
-      text: check the selected service and environment labels.
+      text: Open Grafana dashboard
   - criterion: example-accuracy
     revision: 1
     verdict: pass
     reason: >-
-      Seikika 0.14.0 replayed the command on line 20. Production showed
-      snapshot lag 12.5, unreported with status no-data and no value, and zero
-      with status ok and value 0. These agree with the recorded fixture and
-      the historical screenshot description. This run used no live Grafana
-      credentials.
+      The generated report preserved zero records for the measured series and
+      no value for the missing series. Those are the two distinct statuses in
+      the fixture.
     quotes:
     - path: npm/site/src/content/docs/connectors/grafana/example.md
       line: 20
-      text: >-
-        seikika report examples/service-catalog --fixtures -o html --out
-        grafana-report.html
+      text: seikika report examples/service-catalog --fixtures
     - path: examples/service-catalog/fixtures/grafana.ndjson
       line: 1
       text: '"status":"no-data","value":null'
@@ -55,14 +52,19 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      In Chromium at 390 CSS pixels I tabbed through the configuration,
-      installation, fixture and query links and the command copy control. The
-      page fit at 390 and 1280 pixels. The result paragraph gives the values
-      and the stale replay instructions in text alongside the image.
+      The page labels the configuration and interpretation separately. Text
+      explains what to inspect when a series is missing. Chromium at 390 and
+      1280 CSS pixels showed no page overflow. Tab reached the first code copy
+      button and Enter copied the displayed example at both widths. This
+      checks that path only.
     quotes:
     - path: npm/site/src/content/docs/connectors/grafana/example.md
-      line: 23
-      text: Replaying this historical report today shows a stale notice.
+      line: 11
+      text: What the operator connects
+    - path: npm/site/src/content/docs/connectors/grafana/example.md
+      line: 15
+      text: Read the result
 summary: >-
-  The guide explains how to inspect the saved measurement and when to
-  consult the live dashboard. The absence of data establishes no count.
+  The offline service report distinguished a measured zero from a missing
+  sample. Stale data stayed visibly marked. No live dashboard was queried.
+contributors: [Codex execution evidence review]

@@ -1,9 +1,12 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-expr
 rubric: crate-design
-subjectHash: be812c6854e8
+subjectHash: 347196cf08c3
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex 0.16 graph release assessor, model: GPT-6}
+assessor:
+  kind: agent
+  name: Codex independent Rust reviewer, 0.20
+  model: GPT-6
 contributors:
   - cursor-cloud-agent
   - Codex release crate and stage assessor
@@ -11,86 +14,99 @@ contributors:
   - Codex v0.9.0 release assessor
   - Codex v0.11.0 crate-design assessor
   - Codex 0.16 graph release assessor
-at: 2026-12-19T08:25:23Z
+at: 2026-12-27T07:13:50Z
 verdicts:
   - criterion: one-responsibility
     verdict: pass
     reason: >-
-      crates/seikika-expr/src/lib.rs documents CEL validation, evaluation,
-      lazy inputs and expression analysis. All four serve the
-      expression-language role in docs/v1-spec.md §4.
+      The question module compiles and evaluates restricted expressions with a
+      bounded result. This is still expression handling under section 4, with
+      HTTP concerns left to the host.
     quotes:
     - path: crates/seikika-expr/src/lib.rs
       line: 1
       text: >-
         //! CEL for Seikika (docs/v1-spec.md §4 "CEL compile and evaluate",
         §6.2): one crate owns the
-    - path: crates/seikika-expr/src/lib.rs
-      line: 8
+    - path: crates/seikika-expr/src/question.rs
+      line: 86
+      text: 'pub fn compile(source: &str) -> Result<Self, String> {'
+    - path: crates/seikika-expr/src/question.rs
+      line: 109
       text: >-
-        //! - **Compile and evaluate** ([`Expr`], [`eval`]): JSON in and out
-        through [`ExprValue`], variables
-    - path: crates/seikika-expr/src/lib.rs
-      line: 12
-      text: >-
-        //! - **Analysis** ([`analysis`]): node count, depth, loop nesting and
-        the fields an expression
+        pub fn eval(&self, vars: &[(&str, &ExprValue)]) -> Result<ExprValue,
+        Unanswered> {
   - criterion: small-contract
-    verdict: pass
+    verdict: fail
     reason: >-
-      crates/seikika-derive/src/lib.rs imports Expr, ExprValue and Scope, and
-      crates/seikika-model/src/validate.rs consumes site checks. Callers use
-      the wrapper's type vocabulary.
+      ExprValue hides CEL engine types. A consumer still receives a
+      third-party type. ExprValue::to_json returns serde_json::Value, which
+      the workloads selector passes to serde_json::from_value. The current
+      rule makes no exception for a shared JSON representation.
     quotes:
-    - path: crates/seikika-derive/src/traversal.rs
-      line: 137
+    - path: crates/seikika-expr/src/lib.rs
+      line: 29
+      text: pub use question::{Question, Unanswered, worked};
+    - path: crates/seikika-api/src/routes.rs
+      line: 632
       text: >-
-        .map(|path| ExprValue::list(path.iter().map(|&i| base[i as
-        usize].clone()))),
-    - path: crates/seikika-model/src/validate.rs
-      line: 14
-      text: use seikika_expr::Site;
+        let filter = match
+        q.filter.as_deref().map(Question::compile).transpose() {
+    - path: crates/seikika-expr/src/question.rs
+      line: 109
+      text: >-
+        pub fn eval(&self, vars: &[(&str, &ExprValue)]) -> Result<ExprValue,
+        Unanswered> {
+    - path: crates/seikika-expr/src/eval.rs
+      line: 28
+      text: pub fn to_json(&self) -> Result<serde_json::Value, String> {
+    - path: crates/seikika-api/src/workloads/mod.rs
+      line: 168
+      text: .to_json()?;
+    - path: crates/seikika-api/src/workloads/mod.rs
+      line: 172
+      text: 'let given: Selected = serde_json::from_value(given)'
+    suggestion: >-
+      Expose a Seikika-owned conversion from an evaluation result to a
+      requested selection type, or explicitly review a narrow exception for
+      the shared JSON data model before changing this verdict.
+    since: 2026-12-27
   - criterion: replaceable-defaults
     verdict: pass
     reason: >-
-      crates/seikika-expr/src/eval.rs keeps the CEL value and evaluation
-      context in crate-private fields. Scope::with_vars accepts ExprValue and
-      supplies a Seikika Scope to its callback, keeping the implementation’s
-      nested CEL context private.
+      The wrapper stores the CEL value in a crate-private field and exposes
+      the AST to this crate only. The workspace search for direct CEL imports
+      and dependencies found them confined to seikika-expr.
     quotes:
+    - path: crates/seikika-expr/src/eval.rs
+      line: 6
+      text: use cel::{Context, ExecutionError, Program, ResolveResult, Value};
     - path: crates/seikika-expr/src/eval.rs
       line: 13
       text: pub struct ExprValue(pub(crate) Value);
     - path: crates/seikika-expr/src/eval.rs
-      line: 114
-      text: pub struct Scope<'s>(pub(crate) &'s Context<'s, 's>);
-    - path: crates/seikika-expr/src/eval.rs
-      line: 119
-      text: >-
-        pub fn with_vars<R>(&self, vars: &[(&str, &ExprValue)], f: impl
-        FnOnce(&Scope<'_>) -> R) -> R {
+      line: 262
+      text: pub(crate) fn ast(&self) -> &cel::common::ast::IdedExpr {
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
-      crates/seikika-expr/src/eval.rs tests JSON conversion, lazy evaluation
-      and bound variables visible to custom functions, and src/known.rs checks
-      that missing inputs do not become exemptions.
-      crates/seikika-model/tests/trait_validation.rs exercises the identifier
-      analysis used to restrict access to private observations in trait
-      scorecards. The traversal test in crates/seikika-expr/src/eval.rs
-      rejects paths at an ordinary computed site. It accepts the same
-      expression at a traversal site and checks the order and repeated ID in
-      the result.
+      Runaway evaluation, deep input and refusal of ordinary filters under
+      load could each change a query result. Tests cover loop termination,
+      nested input, ordinary answers and the distinction between a busy host
+      and an over-budget expression.
     quotes:
-    - path: crates/seikika-expr/src/eval.rs
-      line: 395
-      text: assert!(crate::check(source, crate::Site::Computed).is_err());
-    - path: crates/seikika-expr/src/eval.rs
-      line: 396
-      text: assert!(crate::check(source, crate::Site::Traversal).is_ok());
-    - path: crates/seikika-expr/src/eval.rs
-      line: 401
-      text: assert_eq!(result.to_json(), Ok(json!(["b", "a", "b"])));
-    - path: crates/seikika-expr/src/known.rs
-      line: 77
-      text: fn partial_records_do_not_turn_missing_inputs_into_exemptions() {
+    - path: crates/seikika-expr/src/question.rs
+      line: 299
+      text: fn ordinary_filters_are_answered() {
+    - path: crates/seikika-expr/src/question.rs
+      line: 317
+      text: fn a_busy_machine_does_not_make_a_filter_too_much_work() {
+    - path: crates/seikika-expr/src/question.rs
+      line: 345
+      text: fn a_question_that_loops_too_often_ends() {
+    - path: crates/seikika-expr/src/question.rs
+      line: 363
+      text: fn deep_nesting_does_not_end_the_process() {
+summary: >-
+  Rechecked for the 0.20 candidate at e43c04631. The bounded question API
+  keeps the CEL engine behind Seikika values and errors.

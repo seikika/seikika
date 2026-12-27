@@ -1,9 +1,12 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-api
 rubric: crate-design
-subjectHash: e6a74bf3c8f8
+subjectHash: 87aab134da58
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex 0.18.1 release assessor, model: GPT-6}
+assessor:
+  kind: agent
+  name: Codex independent Rust reviewer, 0.20
+  model: GPT-6
 contributors:
   - cursor-assessor-19
   - Codex
@@ -21,183 +24,124 @@ contributors:
   - Codex 0.16 graph release assessor
   - Codex 0.17 release assessor
   - Codex 0.18.1 release assessor
-at: 2026-12-26T00:43:14Z
+at: 2026-12-27T11:41:45Z
 verdicts:
   - criterion: one-responsibility
     verdict: pass
     reason: >-
-      The host still assembles portal views as described in
-      crates/seikika-api/src/lib.rs. In frozen_child_report, an inspection
-      runner must have both the inspection flag and a matching portal record.
-      A command job with an unrelated record cannot supply a frozen child
-      through this branch. Storage and offline clients still cross the
-      boundaries identified below. The host now projects action offers,
-      command replies and related preview fields for the caller. It supplies
-      visibility to the resolver and keeps the underlying executor separate.
-      In reads.rs the host batches graph candidates by depth, then checks
-      target visibility and source field access. It computes reachability
-      again on the permitted edges before rendering the response.
+      The host serves views over portal state. The new limit on retained
+      document answers belongs at this boundary because it accounts for bytes
+      the HTTP client still holds.
     revision: 1
     quotes:
-    - path: crates/seikika-api/src/report.rs
-      line: 1140
-      text: '|| (connector.package == "builtin:runner"'
     - path: crates/seikika-api/src/lib.rs
       line: 1
       text: //! Hosts a Seikika portal over REST, MCP and the browser UI.
-    - path: crates/seikika-api/src/actions.rs
-      line: 411
+    - path: crates/seikika-api/src/documents/room.rs
+      line: 78
       text: >-
-        federation::resolve(all, &p.derived, name, entity, &|id|
-        seen.contains(id)).map_err(|e| {
-    - path: crates/seikika-api/src/connectors.rs
-      line: 902
-      text: fields.retain(|name, _| PUBLIC_COMMAND.contains(&name.as_str()));
-    - path: crates/seikika-api/src/reads.rs
-      line: 323
-      text: >-
-        let (seen, mut edges) = graph_candidates(&s, &p, &id, dir, depth,
-        q.relation.as_deref());
-    - path: crates/seikika-api/src/reads.rs
-      line: 112
-      text: if !vis.get(target).is_some_and(|v| v.view) {
-    - path: crates/seikika-api/src/reads.rs
-      line: 330
-      text: "&& readable_edge(&s, &p, &caller, &vis, from, relation, to)"
-    - path: crates/seikika-api/src/reads.rs
-      line: 332
-      text: >-
-        let (reachable, readable_edges) = reachable_graph(&id, dir, depth,
-        &edges);
+        pub(super) fn keep(&self, caller: &str, mut answer: Vec<u8>) ->
+        Option<Bytes> {
   - criterion: small-contract
     verdict: fail
     reason: >-
-      crates/seikika-cli/src/lifecycle.rs imports criterion_input through the
-      host's assess module and reaches into report::rebellion for
-      LocalDecisions and now. These offline planning clients depend on host
-      modules outside the server interface documented in
-      crates/seikika-api/src/lib.rs. The route changes leave the CLI imports
-      in place.
+      An offline CLI route calls an assessment helper re-exported from
+      seikika-connect via the API. It imports local decisions and a clock from
+      the host report module. Both imports tie planning to the server layout
+      even when the caller never starts a portal.
     suggestion: >-
-      Expose shared assessment and offline reporting operations from a
-      documented interface that does not depend on the HTTP host.
+      Expose an offline assessment planning operation with a public decision
+      reader and let the CLI and server share it.
     since: 2026-12-05
     revision: 1
     quotes:
     - path: crates/seikika-cli/src/lifecycle.rs
-      line: 234
-      text: use seikika_api::report::rebellion::{LocalDecisions, now};
+      line: 3
+      text: use seikika_api::assess;
     - path: crates/seikika-cli/src/lifecycle.rs
       line: 73
       text: let current = assess::criterion_input(r, c, id, fields);
+    - path: crates/seikika-cli/src/lifecycle.rs
+      line: 234
+      text: use seikika_api::report::rebellion::{LocalDecisions, now};
+    - path: crates/seikika-api/src/assess.rs
+      line: 6
+      text: >-
+        pub use seikika_connect::assessment::{criterion_input, problems,
+        rubric_hash};
   - criterion: replaceable-defaults
     verdict: fail
     reason: >-
-      crates/seikika-api/src/state.rs retains a concrete PgStore alongside the
-      Store trait. crates/seikika-api/src/actions/storage.rs consumes
-      PgRunLease directly and selects its own file lease when PostgreSQL is
-      absent. The host still carries the concrete PostgreSQL handle after the
-      visibility change.
+      The host stores a concrete PgStore. Action storage carries PgRunLease as
+      a variant, so a second durable backend must change host state and lease
+      dispatch.
     suggestion: >-
-      Give the API a storage contract for run leases and publication so a new
-      durable backend need not change the action handler.
+      Use a storage-owned lease interface for actions and pass the durable
+      capabilities into the host.
     since: 2026-12-05
     revision: 1
     quotes:
     - path: crates/seikika-api/src/state.rs
-      line: 114
+      line: 200
       text: 'pub pg: Option<PgStore>,'
+    - path: crates/seikika-api/src/actions/storage.rs
+      line: 15
+      text: Postgres(PgRunLease),
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
-      The MCP fixture in crates/seikika-api/tests/mcp.rs checks readOnlyHint
-      against the write set. With SEIKIKA_TEST_CLI set it compares CLI JSON to
-      the fixture's protocol results. That catches disagreement across
-      transports. It adds to the existing snapshot, redaction, cancellation
-      and divergence checks. The host still exposes storage and planning
-      details to callers. The two-hop field in
-      crates/seikika-api/tests/authz.rs runs against OpenFGA. Alice receives a
-      redacted field without the other repository name. Dave can see the
-      related repository. This tests access to an operator field. It does not
-      establish permission checks at every hop. Three restricted-catalog tests
-      passed with OpenFGA required. Comparing a hidden target with a missing
-      one detects disclosure in the body even when status codes agree. The
-      owner check rules out suppressing every response. On the 0.18.1 graph
-      patch, 7 API tests passed. With OpenFGA required, 18 authorization tests
-      and 3 restricted catalog tests also passed. The API graph fixture
-      compares exact nodes and edges through three hops and with a relation
-      filter. A separate test checks a protected reference in both directions.
-      Of the two viewers, only the operator sees the edge. A protected
-      mid-path hop with a readable descendant remains unproven by those cases.
+      Publication races, document disclosure, response retention, browser
+      writes and failed command persistence all risk exposing or changing the
+      wrong state. Tests retry protected reads, hide search matches, throttle
+      a slow reader while serving another, reject a cross-origin write and
+      keep a refused command out of later deliveries. The scorecard tests
+      compare visible and hidden evidence and count hidden results. Provider
+      and database cases require their respective environments.
     revision: 1
     quotes:
-    - path: crates/seikika-api/tests/mcp.rs
-      line: 198
-      text: assert_eq!(cli_json(url, args).await, *expected, "{args:?}");
-    - path: crates/seikika-api/tests/mcp.rs
-      line: 245
-      text: assert_eq!(t["annotations"]["readOnlyHint"], !writes, "{t}");
-    - path: crates/seikika-api/src/report/collections.rs
-      line: 173
-      text: assert!(snapshot["entities"]["pkg:alpha"].get("relations").is_none());
-    - path: crates/seikika-api/src/actions/storage.rs
-      line: 400
-      text: async fn cancelled_file_write_keeps_both_locks_until_it_finishes() {
-    - path: crates/seikika-api/tests/api.rs
-      line: 584
-      text: async fn remote_resync_completion_covers_reconciled_deletions() {
-    - path: crates/seikika-api/src/state.rs
-      line: 546
-      text: fn incremental_refresh_requires_explicit_opt_in() {
-    - path: crates/seikika-derive/src/incremental/tests.rs
-      line: 308
-      text: fn verification_serves_reference_and_quarantines_divergence() {
+    - path: crates/seikika-api/tests/documents.rs
+      line: 268
+      text: async fn hidden_matches_do_not_change_what_others_see_in_search() {
     - path: crates/seikika-api/tests/authz.rs
-      line: 1434
-      text: assert_eq!(limited["fields"]["sharedInstalls"]["redacted"], true);
-    - path: crates/seikika-api/tests/authz.rs
-      line: 1438
-      text: .contains("checkout-web")
-    - path: crates/seikika-api/tests/authz.rs
-      line: 1446
-      text: .contains(&json!("repository:checkout-web"))
-    - path: crates/seikika-api/tests/restricted_catalog.rs
-      line: 182
-      text: assert_eq!(body.replace(hidden, &missing), nobody, "{uri}");
-    - path: crates/seikika-api/tests/restricted_catalog.rs
-      line: 184
-      text: assert_eq!(owner, 200, "{uri} for its owner");
-    - path: crates/seikika-api/tests/restricted_catalog.rs
-      line: 233
-      text: assert_eq!(answer["related"]["siblings"].as_array().unwrap().len(), 3);
-    - path: crates/seikika-api/tests/api.rs
-      line: 753
-      text: '"direction=out&depth=3",'
-    - path: crates/seikika-api/tests/api.rs
-      line: 759
-      text: ("direction=in&depth=3", "abcde", vec![aa, bd, cd, de, ea]),
-    - path: crates/seikika-api/tests/api.rs
-      line: 766
-      text: ("relation=peer&depth=3", "ae", vec![self_ref, ea]),
-    - path: crates/seikika-api/tests/api.rs
-      line: 789
-      text: assert_eq!(graph["nodes"], serde_json::json!(expected), "{query}");
-    - path: crates/seikika-api/tests/api.rs
-      line: 790
-      text: assert_eq!(graph["edges"], serde_json::json!(edges), "{query}");
-    - path: crates/seikika-api/tests/authz.rs
-      line: 1398
+      line: 230
       text: >-
-        for (root, direction) in [("payments-api", "out"), ("checkout-web",
-        "in")] {
+        async fn
+        protected_read_straddling_publication_is_answered_from_the_new_snapshot()
+        {
+    - path: crates/seikika-api/tests/documents.rs
+      line: 347
+      text: async fn large_answers_that_wait_for_their_client_are_limited() {
+    - path: crates/seikika-api/src/documents/room.rs
+      line: 140
+      text: async fn long_pages_are_read_one_after_another() {
+    - path: crates/seikika-api/tests/documents.rs
+      line: 374
+      text: assert_eq!(refused.status(), 429);
+    - path: crates/seikika-api/tests/documents.rs
+      line: 381
+      text: assert_eq!(get(&url, "grace", &path).await.0, 200);
+    - path: crates/seikika-api/tests/signin.rs
+      line: 446
+      text: vec![("x-seikika-csrf", own), ("origin", "https://evil.example")],
+    - path: crates/seikika-api/tests/signin.rs
+      line: 470
+      text: assert_eq!(r.json()["code"], "csrf", "{name}");
+    - path: crates/seikika-api/src/control.rs
+      line: 1164
+      text: enqueue(&s, refresh("lost")).await.unwrap_err();
+    - path: crates/seikika-api/src/control.rs
+      line: 1178
+      text: assert_eq!(ids, [&json!(kept)]);
     - path: crates/seikika-api/tests/authz.rs
-      line: 1400
-      text: '"{url}/v1/entities/repository:{root}/graph?relation=internal.peer&direction={direction}&depth=3"'
+      line: 1758
+      text: assert_eq!(row["failing"][rule]["evidence"], evidence);
     - path: crates/seikika-api/tests/authz.rs
-      line: 1405
-      text: assert_eq!(limited["edges"], json!([]));
+      line: 1765
+      text: assert!(!response.to_string().contains(&evidence));
     - path: crates/seikika-api/tests/authz.rs
-      line: 1409
-      text: >-
-        assert_eq!(operator["edges"].as_array().unwrap().len(), 1,
-        "{operator}");
+      line: 1820
+      text: 'assert_eq!(archive["by_level"], json!({"hidden": 5}));'
+summary: >-
+  Rechecked for the 0.20 candidate at e43c04631. The new document reader
+  stays inside the host. Offline assessment planning and durable leases
+  still tie other clients to host details.

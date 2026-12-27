@@ -1,9 +1,12 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:scorecard-ratchet
 rubric: testing-contract-quality
-subjectHash: 95dc1337d80b
+subjectHash: b9ef0ff5b2bd
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex 0.17 release assessor, model: GPT-6}
+assessor:
+  kind: agent
+  name: Codex 0.20 testing contract reviewer
+  model: GPT-6
 contributors:
   - Codex release contract reviewer
   - claude-code
@@ -21,23 +24,43 @@ contributors:
   - Codex v0.16.0 release assessor
   - Codex 0.16 operator release assessor
   - Codex 0.17 release assessor
-at: 2026-12-22T22:12:11Z
+at: 2026-12-27T07:11:22Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
     verdict: pass
     reason: >-
-      ratchet.rs accepts existing debt, then checks that --ci rejects growing
-      evidence and a new rule failure together. The advisory case requires a
-      visible finding in Markdown, and skipping the input must leave one
-      unknown rule even with --fail-on-unknown.
+      The gate accepts unchanged baseline debt, then fails when evidence grows
+      and another rule breaks. An advisory review remains visible. A missing
+      observation fails strict mode, while explicitly skipping its source
+      keeps one unknown and permits the report.
     quotes:
+    - path: crates/seikika-cli/tests/ratchet.rs
+      line: 203
+      text: (0, &"pass".into(), &"ci".into())
+    - path: crates/seikika-cli/tests/ratchet.rs
+      line: 209
+      text: assert_eq!((code, v["result"].as_str()), (1, Some("regressed")));
     - path: crates/seikika-cli/tests/ratchet.rs
       line: 225
       text: ("quality", "thing:a", "documented evidence grew 1 → 2"),
     - path: crates/seikika-cli/tests/ratchet.rs
+      line: 226
+      text: ("quality", "thing:a", "tested now fails")
+    - path: crates/seikika-cli/tests/ratchet.rs
+      line: 492
+      text: assert_eq!(code, 0, "{md}{err}");
+    - path: crates/seikika-cli/tests/ratchet.rs
       line: 493
       text: 'assert!(md.contains("passes-review ✦: cites-nothing"), "{md}");'
+    - path: crates/seikika-cli/tests/ratchet.rs
+      line: 592
+      text: assert_eq!((code, v["result"].as_str()), (1, Some("unknown")), "{v}");
+    - path: crates/seikika-cli/tests/ratchet.rs
+      line: 621
+      text: >-
+        let (code, v) = report(&dir, &["--fail-on-unknown", "--skip",
+        "things"]);
     - path: crates/seikika-cli/tests/ratchet.rs
       line: 622
       text: assert_eq!((code, v["unknownRules"].as_u64()), (0, Some(1)), "{v}");
@@ -45,52 +68,58 @@ verdicts:
     revision: 2
     verdict: pass
     reason: >-
-      The ratchet tests compare status, evidence and bytes on disk. A
-      regression identifies the affected entity and connector record. The CLI
-      reports unknown coverage for an invalid roster and refuses the update
-      without changing the saved baseline. Replacing it with a valid roster
-      can restore complete coverage while CI still reports a stale revision.
-      The separate null rule case stays unknown even with a complete roster.
-      These checks catch a writer that advances after refusing an update or
-      mistakes complete inventory for successful validation.
+      The fixture adds usage beside existing intro debt. It requires the
+      verdict to name the addition, distinguish the old item and identify its
+      source. The terminal output must name the entity and rule too. An exit
+      code alone would accept an unrelated failure.
     quotes:
+    - path: crates/seikika-cli/tests/ratchet.rs
+      line: 207
+      text: portal(&dir, &[("a", false, &["intro", "usage"])]);
+    - path: crates/seikika-cli/tests/ratchet.rs
+      line: 234
+      text: '"documented: + usage",'
+    - path: crates/seikika-cli/tests/ratchet.rs
+      line: 235
+      text: '"documented: and 1 already in the baseline",'
     - path: crates/seikika-cli/tests/ratchet.rs
       line: 236
       text: '"from: connector things, record thing thing:a"'
     - path: crates/seikika-cli/tests/ratchet.rs
-      line: 865
-      text: assert_eq!(std::fs::read(baseline_file).unwrap(), before);
+      line: 308
+      text: assert!(out.starts_with("✗ worse   thing:a · quality\n"), "{out}");
     - path: crates/seikika-cli/tests/ratchet.rs
-      line: 1031
-      text: assert_eq!(v["coverage"]["quality"]["status"], "unknown");
-    - path: crates/seikika-cli/tests/ratchet.rs
-      line: 1032
-      text: assert_eq!(std::fs::read(&baseline).unwrap(), initial);
-    - path: crates/seikika-cli/tests/ratchet.rs
-      line: 1036
-      text: assert_eq!(v["coverage"]["quality"]["status"], "complete");
-    - path: crates/seikika-cli/tests/ratchet.rs
-      line: 1038
-      text: assert_eq!((code, v["result"].as_str()), (1, Some("stale")));
-    - path: crates/seikika-cli/tests/ratchet.rs
-      line: 1044
-      text: assert_eq!(v["result"], "unknown");
-    - path: crates/seikika-cli/tests/ratchet.rs
-      line: 1045
-      text: assert_eq!(v["coverage"]["quality"]["status"], "complete");
+      line: 309
+      text: 'assert!(out.contains("    documented: + usage\n"), "{out}");'
   - criterion: reliable-execution
     revision: 2
     verdict: pass
     reason: >-
-      All 21 ratchet tests passed with the candidate CLI code. The preview
-      test checks for a regression without changing the baseline. A separate
-      invalid-input case reloads the file to catch a destructive update. The
-      falling-ratchet test checks a failing process status, so success with a
-      warning alone would break the suite.
+      Independent CLI invocations read changed records and the same disk
+      baseline. The helper removes the old verdict before each run. The
+      preview test rereads baseline bytes to catch accidental writes. Fixture
+      records preserve gate behavior while leaving live connector collection
+      outside the test.
     quotes:
+    - path: crates/seikika-cli/tests/ratchet.rs
+      line: 47
+      text: >-
+        std::fs::write(dir.join("fixtures/things.ndjson"),
+        lines.join("\n")).unwrap();
+    - path: crates/seikika-cli/tests/ratchet.rs
+      line: 53
+      text: let _ = std::fs::remove_file(&verdict);
     - path: crates/seikika-cli/tests/ratchet.rs
       line: 54
       text: let o = Command::new(env!("CARGO_BIN_EXE_seikika"))
     - path: crates/seikika-cli/tests/ratchet.rs
-      line: 121
-      text: fn update_preserves_an_invalid_baseline() {
+      line: 57
+      text: .args(["--fixtures", "-o", "json", "--baseline"])
+    - path: crates/seikika-cli/tests/ratchet.rs
+      line: 64
+      text: >-
+        let v = std::fs::read_to_string(&verdict).expect("a verdict is always
+        written");
+    - path: crates/seikika-cli/tests/ratchet.rs
+      line: 109
+      text: assert_eq!(std::fs::read(dir.join("results.json")).unwrap(), baseline);

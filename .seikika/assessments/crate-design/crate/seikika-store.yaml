@@ -1,54 +1,109 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-store
 rubric: crate-design
-subjectHash: 870b7f5e7d1a
+subjectHash: 5881279927af
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex v0.8.0 release assessor, model: GPT-6}
+assessor:
+  kind: agent
+  name: Codex independent Rust reviewer, 0.20
+  model: GPT-6
 contributors:
   - cursor-assessor-20
   - Codex release crate and stage assessor
   - Codex v0.7.0 release assessor
   - Codex v0.8.0 release assessor
   - claude-code
-at: 2026-12-15
+at: 2026-12-27T07:13:50Z
 verdicts:
   - criterion: one-responsibility
     verdict: pass
     reason: >-
-      crates/seikika-store/src/lib.rs now describes the input snapshot,
-      durable publication, tuples, tokens and action runs. The concrete
-      Postgres implementation and fixture store both support that persistence
-      role.
+      Leader control and delivery history require durable coordination across
+      instances. Keeping them with snapshots and migrations matches the
+      persistence responsibility.
+    quotes:
+    - path: crates/seikika-store/src/lib.rs
+      line: 1
+      text: >-
+        //! Seikika's storage layer (docs/v1-spec.md §6.1, §8). The [`Store`]
+        trait exposes raw connector
+    - path: crates/seikika-store/tests/control_pg.rs
+      line: 82
+      text: async fn one_candidate_leads_until_its_lease_ends() {
+    - path: crates/seikika-store/tests/notifications.rs
+      line: 411
+      text: async fn instances_share_each_delivery_once() {
   - criterion: small-contract
     verdict: fail
     reason: >-
-      crates/seikika-store/src/pg.rs exposes PgPool on PgStore.
-      crates/seikika-cli/src/server.rs also obtains a SQLx transaction from
-      authz_bootstrap and uses it to coordinate tuple-view installation and
-      the stored binding.
+      The public pool and bootstrap transaction expose two SQLx abstractions.
+      The CLI obtains the transaction itself before coordinating policy state.
     suggestion: >-
-      Confine the pool and transaction objects behind a documented storage
-      initialization operation.
+      Make the pool private and provide an atomic binding operation whose
+      request and result are owned by Seikika.
     since: 2026-12-05
+    quotes:
+    - path: crates/seikika-store/src/pg.rs
+      line: 82
+      text: 'pub pool: PgPool,'
+    - path: crates/seikika-store/src/pg.rs
+      line: 698
+      text: >-
+        pub async fn authz_bootstrap(&self) -> Result<Transaction<'_, Postgres>,
+        StoreError> {
+    - path: crates/seikika-cli/src/server.rs
+      line: 363
+      text: let mut tx = pg.authz_bootstrap().await.map_err(|e| e.to_string())?;
   - criterion: replaceable-defaults
     verdict: fail
     reason: >-
-      Store in crates/seikika-store/src/lib.rs can use SharedMem, but PgStore
-      exposes sqlx::postgres::PgPool in src/pg.rs and
-      crates/seikika-api/src/state.rs keeps a concrete PgStore. Replacing
-      durable storage reaches beyond this crate.
+      The Store trait covers common inputs. The server still creates PgStore
+      with a connection limit and its API state holds the concrete type. A
+      different durable store requires edits in both callers.
     suggestion: >-
-      Introduce a backend-neutral durable-publication interface and remove the
-      public pool from the caller contract.
+      Inject a durable backend at composition time and move PostgreSQL
+      connection options into its adapter.
     since: 2026-12-05
+    quotes:
+    - path: crates/seikika-store/src/lib.rs
+      line: 87
+      text: 'pub trait Store: Send + Sync {'
+    - path: crates/seikika-cli/src/server.rs
+      line: 301
+      text: seikika_store::PgStore::connect_with_max_connections(url, cap)
+    - path: crates/seikika-api/src/state.rs
+      line: 200
+      text: 'pub pg: Option<PgStore>,'
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
-      crates/seikika-store/tests/publication.rs checks concurrent writers
-      against the input watermark, rejects approval with an old permission
-      generation and injects a constraint failure after tuple deletion to
-      verify rollback and retry. scripts/m2-acceptance.sh runs these tests
-      against disposable PostgreSQL.
-      crates/seikika-store/tests/schema_contract_pg.rs exercises migration
-      rollback, concurrent apply and a migration waiting for an active guarded
-      transaction. scripts/m2-acceptance.sh runs those database tests.
+      A former leader writing after failover, a partial migration and
+      duplicate notification delivery are the critical risks. PostgreSQL tests
+      directly address each, including simultaneous senders and failed
+      migration rollback. These are test source observations, not a new live
+      database run.
+    quotes:
+    - path: crates/seikika-store/tests/control_pg.rs
+      line: 110
+      text: async fn a_former_leader_stores_nothing() {
+    - path: crates/seikika-store/tests/schema_contract_pg.rs
+      line: 250
+      text: async fn a_failing_migration_leaves_nothing_applied() {
+    - path: crates/seikika-store/tests/notifications.rs
+      line: 338
+      text: async fn instances_sending_together_send_once_and_in_order() {
+    - path: crates/seikika-store/tests/notifications.rs
+      line: 461
+      text: >-
+        async fn
+        an_interrupted_delivery_repeats_only_where_the_receiver_can_tell() {
+    - path: crates/seikika-store/tests/control_pg.rs
+      line: 127
+      text: let refused = db.ingest_as_leader("fence", old, "fence", &after).await;
+    - path: crates/seikika-store/tests/control_pg.rs
+      line: 128
+      text: assert!(is_conflict(&refused));
+summary: >-
+  Rechecked for the 0.20 candidate at e43c04631. The store owns shared
+  state and migrations. Its public pool and bootstrap transaction still
+  couple the caller to PostgreSQL.

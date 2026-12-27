@@ -1,9 +1,12 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-derive
 rubric: crate-design
-subjectHash: 48626490ede8
+subjectHash: 93c611ead9c3
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex 0.16 graph release assessor, model: GPT-6}
+assessor:
+  kind: agent
+  name: Codex independent Rust reviewer, 0.20
+  model: GPT-6
 contributors:
   - Codex
   - claude-code
@@ -14,21 +17,31 @@ contributors:
   - Codex v0.11.0 crate-design assessor
   - Codex v0.15.0 release assessor
   - Codex 0.16 graph release assessor
-at: 2026-12-19T08:25:23Z
+at: 2026-12-27T07:13:50Z
 verdicts:
   - criterion: one-responsibility
     verdict: fail
     reason: >-
-      The crate overview covers full and incremental derivation. The
-      separately callable compose module also assembles views across built
-      portals. The CLI calls compose_view from report/tree.rs. The crate
-      overview still omits this responsibility.
+      The public compose module combines already built portals into another
+      view. The CLI calls it separately. This additional responsibility is
+      missing from the crate overview of the single-portal derivation
+      pipeline.
     revision: 1
     suggestion: >-
-      Document both single-portal derivation and cross-portal composition in
-      the crate contract, including which inputs and callers each serves.
+      Separate cross-portal composition behind its own documented boundary and
+      state explicitly where a built portal leaves the derivation pipeline.
     since: 2026-12-05
     quotes:
+    - path: crates/seikika-derive/src/lib.rs
+      line: 1
+      text: >-
+        //! The derived-state pipeline (docs/v1-spec.md §6) implements
+        [`DerivedState`] with
+    - path: crates/seikika-derive/src/compose.rs
+      line: 1
+      text: >-
+        //! Composing a federation: each portal's facts and, for a parent, the
+        view across the portals
     - path: crates/seikika-cli/src/report/tree.rs
       line: 374
       text: >-
@@ -37,18 +50,17 @@ verdicts:
   - criterion: small-contract
     verdict: fail
     reason: >-
-      Recomputation uses DerivedState, but crates/seikika-cli/src/install.rs
-      writes a lockfile with seikika_derive::pyjson::pretty, and
-      crates/seikika-cli/src/assess/run.rs uses it for assessment output.
-      These callers depend on an unrelated internal output-format helper.
+      Two unrelated CLI consumers use the derivation crate to serialize
+      lockfiles and assessments. This exposes a formatting helper
+      independently of the derived-state interface.
     suggestion: >-
-      Move canonical JSON serialization to a shared artifact/model interface
-      or keep it private and let each caller own its format.
+      Put the stable serializer behind the shared document format API and let
+      each writer call that API directly.
     revision: 1
     since: 2026-12-02
     quotes:
     - path: crates/seikika-cli/src/install.rs
-      line: 308
+      line: 418
       text: let text = seikika_derive::pyjson::pretty(&lock);
     - path: crates/seikika-cli/src/assess/run.rs
       line: 117
@@ -59,72 +71,52 @@ verdicts:
     verdict: fail
     since: 2026-12-18
     suggestion: >-
-      Expose evaluation and its verification report through a Seikika-owned
-      engine contract. Test the snapshot loop with a substitute that reports a
-      mismatch without depending on the incremental implementation.
+      Add an engine-neutral recompute result with optional verification
+      diagnostics and keep selection behind a factory.
     reason: >-
-      FullRecompute and Incremental implement DerivedState, but the API
-      snapshot loop takes a concrete Incremental and calls evaluate to inspect
-      its mismatch report. Replacing that engine requires changing the host
-      even if the substitute implements DerivedState.
+      The server creates Incremental itself and calls evaluate to obtain both
+      the derived result and verification diagnostics. A replacement
+      implementing only DerivedState cannot satisfy this path.
     revision: 1
     quotes:
-    - path: crates/seikika-derive/src/incremental.rs
-      line: 134
-      text: impl DerivedState for Incremental {
     - path: crates/seikika-api/src/state.rs
-      line: 32
-      text: "engine: Option<&Incremental>,"
+      line: 21
+      text: >-
+        Some("incremental") =>
+        Some(Arc::new(Incremental::new(manifest.clone()))),
     - path: crates/seikika-api/src/state.rs
-      line: 37
+      line: 47
+      text: 'engine: Option<&Incremental>,'
+    - path: crates/seikika-api/src/state.rs
+      line: 52
       text: let (derived, report) = engine.evaluate(manifest, inputs);
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
-      The reference tests compare canonical bytes and arrival order.
-      Incremental tests exercise a permission revocation after a sparse edit,
-      a new manifest with identical serialized bytes and a mismatch that
-      forces the verifier to serve the reference result. These cover both
-      stale authorization and incorrect cache reuse. An independent scan
-      enumerates all 512 directed graphs on three vertices in
-      crates/seikika-derive/src/traversal.rs. The incremental tests check
-      rewiring, a lost edge, overflow and recovery when entity ordinals
-      change. These cases constrain both wrong paths and stale reuse.
+      Incremental divergence and observer feedback into source scores are the
+      main risks. The differential property compares incremental and full
+      results. The observer test changes missing evidence to empty and then
+      populated gaps and checks that source scores are unchanged.
     revision: 1
     quotes:
-    - path: crates/seikika-derive/src/incremental/tests.rs
-      line: 110
+    - path: crates/seikika-derive/tests/properties.rs
+      line: 313
       text: >-
-        fn sparse_native_edit_revokes_access_and_updates_dependents_and_fleet()
-        {
-    - path: crates/seikika-derive/src/incremental/tests.rs
-      line: 282
+        fn incremental_matches_full_across_changes(before in world(), after in
+        world()) {
+    - path: crates/seikika-derive/tests/trait_scorecards.rs
+      line: 393
+      text: assert_eq!(state.scores["observations"][id].level, "none");
+    - path: crates/seikika-derive/tests/trait_scorecards.rs
+      line: 397
       text: >-
-        fn a_new_manifest_bypasses_even_when_its_serialized_form_is_identical()
-        {
-    - path: crates/seikika-derive/src/incremental/tests.rs
-      line: 308
-      text: fn verification_serves_reference_and_quarantines_divergence() {
-    - path: crates/seikika-derive/src/traversal.rs
-      line: 148
-      text: assert!(graph.walk(0, &["^self".into()], None).is_err());
-    - path: crates/seikika-derive/src/traversal.rs
-      line: 188
-      text: for mask in 0_u32..512 {
-    - path: crates/seikika-derive/src/traversal.rs
-      line: 225
-      text: "*result.paths, expected,"
-    - path: crates/seikika-derive/src/incremental/tests.rs
-      line: 444
-      text: >-
-        assert!(rewired.walks.reused > 0 && rewired.walks.reused <
-        rewired.walks.total);
-    - path: crates/seikika-derive/src/incremental/tests.rs
-      line: 451
-      text: assert_eq!(d.entities["service:a"].fields["downstream"], json!([]));
-    - path: crates/seikika-derive/src/incremental/tests.rs
-      line: 489
-      text: .any(|d| d.code == "computed.error" && d.location == "service:a.six")
-    - path: crates/seikika-derive/src/incremental/tests.rs
-      line: 494
-      text: assert_eq!(state.entities["service:a"].fields["six"], json!(1));
+        FullRecompute.apply_execution_gaps(&manifest, &mut state,
+        &[gap.into()]);
+    - path: crates/seikika-derive/tests/trait_scorecards.rs
+      line: 402
+      text: assert_eq!(state.scores["source-link"], plain.scores["source-link"]);
+summary: >-
+  Rechecked for the 0.20 candidate at e43c04631. Observer scores are
+  directly tested. Federation composition, JSON rendering and selection of
+  the incremental implementation still reach beyond the documented
+  recomputation interface.

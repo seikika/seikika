@@ -1,9 +1,12 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:release-host-recovery
 rubric: testing-contract-quality
-subjectHash: bd24d8bdb294
+subjectHash: 9abc715bf4d4
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex 0.19 release assessor, model: GPT-6}
+assessor:
+  kind: agent
+  name: Codex 0.20 testing contract reviewer
+  model: GPT-6
 contributors:
   - Codex release contract reviewer
   - claude-code
@@ -21,98 +24,114 @@ contributors:
   - Codex v0.16.0 release assessor
   - Codex 0.17 release assessor
   - Codex 0.18 release assessor
-at: 2026-12-26T03:10:41Z
+  - Codex 0.19 release assessor
+at: 2026-12-27T07:11:22Z
 verdicts:
-- criterion: risk-coverage
-  revision: 1
-  verdict: pass
-  reason: >-
-    The host tests reject a moved tag, changed manifest or conflicting
-    digest. Pages now prepares inputs before checking installers. The
-    workflow test requires the linked check before inventory and rendering.
-    The installer tests simulate a failed tagged source, recovery on main
-    and an unrelated revision.
-  quotes:
-  - path: scripts/test-publication-integrity.py
-    line: 290
-    text: >-
-      def
-      test_early_docs_preparation_waits_for_the_exact_stable_edition(self):
-  - path: scripts/retrospectives/pilot.test.mts
-    line: 524
-    text: >-
-      await assert.rejects(waitForInstallers("102", sha, read(resume,
-      restored, { head_sha: "e".repeat(40) }), pause));
-  - path: scripts/retrospectives/pilot.test.mts
-    line: 523
-    text: await waitForInstallers("102", sha, read(resume, restored), pause);
-  - path: scripts/release/dist-host.test.ts
-    line: 123
-    text: refused(producer, /release tag changed/);
-  - path: scripts/release/dist-host.test.ts
-    line: 169
-    text: >-
-      assert.throws(() => inspectArtifacts(assets, tag), /artifact inventory
-      differs from manifest/);
-  - path: scripts/test-publication-integrity.py
-    line: 345
-    text: self.assertEqual(guard["env"]["RELEASE_SHA"], "${{ inputs.release_sha }}")
-- criterion: meaningful-oracles
-  revision: 2
-  verdict: pass
-  reason: >-
-    scripts/release/dist-host.test.ts supplies conflicting local and remote
-    digests. Trusting only the upload response would miss an asset replaced
-    before recovery. dist-host.test.ts independently exercises manifest and
-    checksum mismatches. scripts/test-publication-integrity.py checks the
-    exact recovered installer revision passed to inventory.
-  quotes:
-  - path: scripts/release/dist-host.test.ts
-    line: 173
-    text: >-
-      const incomplete = { ...manifest, artifacts: { ...manifest.artifacts,
-      "missing.txt": {} } };
-  - path: scripts/release/dist-host.test.ts
-    line: 183
-    text: >-
-      assert.throws(() => inspectArtifacts(assets, tag), /manifest digest
-      differs: cli\.tar\.gz/);
-  - path: scripts/release/dist-host.test.ts
-    line: 186
-    text: >-
-      assert.throws(() => inspectArtifacts(assets, tag), /checksum file
-      differs: cli\.tar\.gz/);
-  - path: scripts/release/dist-host.test.ts
-    line: 269
-    text: assert.equal(done.publishes, 1);
-  - path: scripts/release/dist-host.test.ts
-    line: 272
-    text: assert.match(readFileSync(pauses, "utf8"), /137000/);
-- criterion: reliable-execution
-  revision: 2
-  verdict: pass
-  reason: >-
-    On the 0.19 projection, all ten publication integrity tests and ten
-    retrospective simulations passed. The interrupted host test observes a
-    single publication after retries. The installer simulation accepts the
-    resumed job and refuses a different revision. The new guide notice
-    records a closed partial release. It cannot authorize a retry or prove a
-    live deployment. Both release test commands remain in the same CI job.
-  quotes:
-  - path: scripts/retrospectives/pilot.test.mts
-    line: 529
-    text: assert.equal(waits, 31);
-  - path: scripts/release/dist-host.test.ts
-    line: 261
-    text: assert.equal(interrupted.uploads.length, 1);
-  - path: scripts/release/dist-host.test.ts
-    line: 264
-    text: >-
-      writeFileSync(state, JSON.stringify({ ...interrupted, rateLimit: true
-      }));
-  - path: .github/workflows/ci.yml
-    line: 266
-    text: mise run test:release:planning
-  - path: .github/workflows/ci.yml
-    line: 267
-    text: mise run test:release:workflows
+  - criterion: risk-coverage
+    revision: 1
+    verdict: pass
+    reason: >-
+      The source tests reject a moved tag, an unrelated history and a changed
+      manifest. Checks cover a substituted inventory, a conflicting remote
+      digest and changed local bytes. The recovery run encounters delayed
+      draft visibility, interruption and throttling. The Pages check follows
+      the recovered revision through the installer gate.
+    quotes:
+    - path: scripts/release/dist-host.test.ts
+      line: 123
+      text: refused(producer, /release tag changed/);
+    - path: scripts/release/dist-host.test.ts
+      line: 130
+      text: 'refused(divergent, /Command failed: git merge-base --is-ancestor/);'
+    - path: scripts/release/dist-host.test.ts
+      line: 135
+      text: 'refused(producer, /Command failed: git diff --quiet/);'
+    - path: scripts/release/dist-host.test.ts
+      line: 164
+      text: '{ name: "cli.tar.gz", state: "uploaded", digest: "sha256:incorrect" },'
+    - path: scripts/release/dist-host.test.ts
+      line: 169
+      text: >-
+        assert.throws(() => inspectArtifacts(assets, tag), /artifact inventory
+        differs from manifest/);
+    - path: scripts/release/dist-host.test.ts
+      line: 183
+      text: >-
+        assert.throws(() => inspectArtifacts(assets, tag), /manifest digest
+        differs: cli\.tar\.gz/);
+    - path: scripts/release/dist-host.test.ts
+      line: 229
+      text: if(s.releaseReadLag){s.releaseReadLag--;save();process.exit(0);}
+    - path: scripts/release/dist-host.test.ts
+      line: 264
+      text: >-
+        writeFileSync(state, JSON.stringify({ ...interrupted, rateLimit: true
+        }));
+    - path: scripts/test-publication-integrity.py
+      line: 321
+      text: '"${{ needs.recover-host.outputs.sha || github.sha }}",'
+    - path: scripts/test-publication-integrity.py
+      line: 355
+      text: self.assertFalse(gate.get("continue-on-error"))
+  - criterion: meaningful-oracles
+    revision: 2
+    verdict: pass
+    reason: >-
+      The host fixture records writes and requested delays outside the
+      publisher. After another retry it requires one publication and three
+      uploads, and rejects duplicate filenames. The Pages test captures the
+      dispatched run and SHA, then checks installer verification precedes
+      rendering. This would expose a dispatch that silently selected current
+      main.
+    quotes:
+    - path: scripts/release/dist-host.test.ts
+      line: 216
+      text: if(s.uploads.includes(name))process.exit(9);
+    - path: scripts/release/dist-host.test.ts
+      line: 263
+      text: assert.equal(readFileSync(pauses, "utf8").trim(), "500");
+    - path: scripts/release/dist-host.test.ts
+      line: 269
+      text: assert.equal(done.publishes, 1);
+    - path: scripts/release/dist-host.test.ts
+      line: 270
+      text: assert.equal(done.uploads.length, 3);
+    - path: scripts/release/dist-host.test.ts
+      line: 272
+      text: assert.match(readFileSync(pauses, "utf8"), /137000/);
+    - path: scripts/test-publication-integrity.py
+      line: 339
+      text: '"-f", "release_run=123", "-f", f"release_sha={sha}",'
+    - path: scripts/test-publication-integrity.py
+      line: 352
+      text: self.assertEqual(indices, sorted(indices))
+  - criterion: reliable-execution
+    revision: 2
+    verdict: pass
+    reason: >-
+      A temporary Git history exercises actual tag and ancestry checks. A
+      stateful gh substitute persists uploads between publisher processes and
+      simulates stale reads. Recording sleep requests preserves the retry
+      decision. The test runs the workflow's dispatch shell, leaving hosted
+      scheduling and actual installer success to release evidence.
+    quotes:
+    - path: scripts/release/dist-host.test.ts
+      line: 85
+      text: git("tag", tag, producer);
+    - path: scripts/release/dist-host.test.ts
+      line: 128
+      text: git("tag", "-f", tag, divergent);
+    - path: scripts/release/dist-host.test.ts
+      line: 217
+      text: s.uploads.push(name);s.assets.push({name,state:"uploaded",digest:"sha256:"+crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex")});
+    - path: scripts/release/dist-host.test.ts
+      line: 243
+      text: >-
+        await publish(process.env.ASSETS, process.env.RELEASE_TAG,
+        process.env.RELEASE_SHA,
+    - path: scripts/release/dist-host.test.ts
+      line: 244
+      text: async ms => appendFileSync(process.env.PAUSES, ms + "\\n"));
+    - path: scripts/test-publication-integrity.py
+      line: 335
+      text: '["bash", "-ec", dispatch["run"]], env=env, text=True'

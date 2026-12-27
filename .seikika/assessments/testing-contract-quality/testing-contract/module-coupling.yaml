@@ -1,9 +1,12 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:module-coupling
 rubric: testing-contract-quality
-subjectHash: e59d85956377
+subjectHash: e9780f2ac50f
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex execution evidence review, model: GPT-6}
+assessor:
+  kind: agent
+  name: Codex 0.20 testing contract reviewer
+  model: GPT-6
 contributors:
   - Codex release 0.5 assessor
   - Codex release contract reviewer
@@ -17,38 +20,96 @@ contributors:
   - Codex boundary reviewer
   - Codex v0.14.0 release assessor
   - Codex adoption review
-at: 2026-12-25
+  - Codex execution evidence review
+at: 2026-12-27T11:41:45Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
     verdict: pass
     reason: >-
-      The workspace patterns now include the connector SDK. The previously
-      missed cycle between npm and extensions/connectors/node produced the
-      exact expected cycle and a blocking exit in the local fixture.
+      The clean workspace has a passing control. The tests introduce Rust and
+      npm cycles, including an SDK edge outside npm, a private alias and
+      deployment imports. Guest cases cover an empty inventory and a
+      replacement scorecard.
     quotes:
     - path: scripts/check-coupling.test.mjs
+      line: 67
+      text: assert.equal(clean.code, 0, clean.stderr);
+    - path: scripts/check-coupling.test.mjs
       line: 75
-      text: assert.deepEqual(sdk.cycles
+      text: >-
+        assert.deepEqual(sdk.cycles, ["@fixture/connector -> @fixture/b ->
+        @fixture/connector"]);
+    - path: scripts/check-coupling.test.mjs
+      line: 116
+      text: assert.deepEqual(rust.cycles, ["a -> b -> a"]);
+    - path: scripts/check-coupling.test.mjs
+      line: 123
+      text: >-
+        assert.ok(checked.entrypoints.some(finding => finding.includes("bypasses
+        the package exports: ~private/index")));
+    - path: scripts/check-coupling.test.mjs
+      line: 125
+      text: >-
+        assert.ok(checked.boundaries.some(finding => finding.includes("imports
+        deployment data: ~deployment/catalog.json")));
+    - path: npm/report-ui/scripts/probe.mjs
+      line: 1116
+      text: >-
+        assert.equal(await page.getByRole("link", { name: "Public scorecards"
+        }).count(), 0);
+    - path: npm/report-ui/scripts/probe.mjs
+      line: 1119
+      text: 'await page.getByRole("link", { name: "Public scorecards" }).click();'
   - criterion: meaningful-oracles
     revision: 2
     verdict: pass
     reason: >-
-      The hand-specified cycle members and the browser's recovery behavior are
-      independent of how the import graph is traversed. For modules it
-      collects, the fixture requires the exact cycle and boundary findings and
-      the failing exit status. The guest-report probe checks the Recovery
-      readiness label and destination and rejects a link to the default
-      readiness scorecard.
+      The fixture names the expected cycle and requires a failing process
+      status. The guest probe looks for the replacement title and checks that
+      the old destination disappeared. Leaving the demo link alongside the new
+      one would fail this check.
     quotes:
     - path: scripts/check-coupling.test.mjs
       line: 120
-      text: assert.deepEqual(checked.cycles
+      text: >-
+        assert.deepEqual(checked.cycles, ["@fixture/b -> @fixture/a ->
+        @fixture/b"]);
+    - path: scripts/check-coupling.test.mjs
+      line: 132
+      text: assert.equal(rejected.code, 1, rejected.stderr);
+    - path: npm/report-ui/scripts/probe.mjs
+      line: 1125
+      text: assert.match(await recovery.innerText(), /Recovery readiness/);
+    - path: npm/report-ui/scripts/probe.mjs
+      line: 1126
+      text: >-
+        assert.equal(await page.locator('#report-body
+        a[href="#scorecard/readiness"]').count(), 0);
   - criterion: reliable-execution
     revision: 2
     verdict: pass
     reason: >-
-      scripts/check-coupling.test.mjs puts the SDK and npm packages on
-      different sides of a workspace boundary. The small graph makes a missed
-      edge visible. The built recovery view in npm/report-ui/scripts/probe.mjs
-      covers the separate risk that an unavailable module breaks navigation.
+      The checker runs as a child on a temporary workspace, preserving
+      manifest lookup and path resolution. Changing the supplied report in a
+      rendered story exercises guest navigation through the public link. The
+      static cases cover literal imports and leave computed paths open.
+    quotes:
+    - path: scripts/check-coupling.test.mjs
+      line: 12
+      text: const root = await mkdtemp(join(tmpdir(), "seikika-coupling-"));
+    - path: scripts/check-coupling.test.mjs
+      line: 30
+      text: >-
+        const child = spawn(process.execPath, [checker, `--root=${root}`,
+        ...args],
+    - path: npm/report-ui/stories/portal.stories.ts
+      line: 562
+      text: >-
+        scorecards: { recovery: { ...report.scorecards.readiness, title:
+        "Recovery readiness" } },
+    - path: npm/report-ui/scripts/probe.mjs
+      line: 1122
+      text: >-
+        await page.waitForFunction(() => document.querySelectorAll('#report-body
+        a[href="#scorecard/recovery"]').length === 1);
