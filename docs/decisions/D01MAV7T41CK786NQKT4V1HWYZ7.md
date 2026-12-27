@@ -1,33 +1,43 @@
 ---
 id: D01MAV7T41CK786NQKT4V1HWYZ7
-decided: 2026-12-27T07:52:59Z
+decided: 2026-12-27T07:52:00Z
 ---
 
-# A shared server takes its approval key from the environment
+# Take a shared server's approval key from the environment
 
-**A server that is not in `dev` mode signs the approvals it passes to child portals only with the
-key in the variable that `federation.signingKey` names. It neither makes nor reads a key of its
-own.** `seikika run` in a checkout and a server in `dev` mode still make one on first use and keep
-it under the state directory.
+## Context and Problem Statement
 
-1. **Why.** The portal's other secrets reach it from the environment or a secret store and stay in
-   memory (D01M8VTR44WHRZXHKDKCWYZ7JP0). The approval key now follows the same rule. A key made by
-   one server was also never enough for several, because children pin one key.
-2. **Why not refuse to start.** The portal still serves its catalog and its own actions. Only
-   actions of children that need its approval are blocked, and the preview and the log say what to
-   set.
-3. **Why `dev` keeps it.** There a caller says who they are, so the key protects nothing further,
-   and the practice guide works without preparing a secret.
-4. **What an upgrade needs.** A parent that relied on the kept key logs an error at start. Its
-   operator creates a new key, sets the variable, replaces the old key in each child's
-   `federation.acceptApprovalsFrom` and deletes the old file. The server never picks up the old key
-   by itself.
+A portal that approves its child portals' actions signs each approval. Without `federation.signingKey` it made a key
+on first use and kept it under its state directory. The portal's other secrets come from the environment or a secret
+store and stay in memory ([D01M8VTR44WHRZXHKDKCWYZ7JP0](D01M8VTR44WHRZXHKDKCWYZ7JP0.md)). A key that one server made
+was also never enough for several, because children pin one key. The maintainers of the actions runtime own this.
 
-**Owner:** the maintainers of the actions runtime. **Alternatives:** refuse to start without the key,
-which stops a catalog over a feature it may not use; keep the key in Postgres, which gives it to
-everyone who can read the database. **Evidence:** `a_shared_server_signs_only_with_the_key_it_is_given`
-in `crates/seikika-cli/tests/serve.rs`. **Reopen** when connectors run as another user than the
-server, or when the server can sign with a key a secret manager keeps.
+## Considered Options
 
-Details: [federated-actions.md](../design/federated-actions.md),
+- Refuse to start without the key. That stops a catalog over a feature that it may not use.
+- Keep the key in Postgres. That gives it to everyone who can read the database.
+- Take it only from the environment, and serve without it.
+
+## Decision Outcome
+
+A server that is not in `dev` mode signs only with the key in the variable that `federation.signingKey` names. It
+makes and reads no other. `seikika run` in a checkout and a server in `dev` mode still make one on first use. There a
+caller says who they are, so the key protects nothing further, and the practice guide needs no prepared secret.
+
+## Consequences
+
+Without the variable the portal still serves its catalog and its own actions. Its children's actions that need its
+approval are blocked, and the preview and the log say what to set.
+
+A parent that relied on the kept key logs an error after an upgrade. Its operator creates a new key, sets the
+variable, replaces the old key in each child's `federation.acceptApprovalsFrom` and deletes the old file. The server
+never picks up the old key by itself.
+
+## Confirmation
+
+`a_shared_server_signs_only_with_the_key_it_is_given` in `crates/seikika-cli/tests/serve.rs` fails if a server uses a
+kept key. Reopen this when connectors run as another user than the server, or when the server can sign with a key that
+a secret manager keeps.
+
+Details: [federated-actions.md](../design/federated-actions.md) and
 [connector-control.md](../design/connector-control.md).
