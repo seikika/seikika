@@ -226,8 +226,10 @@ const searchRows = computed<SearchRow[]>(() => items.value.map((entity: { id: st
   const fields = entity.fields ?? {};
   const ownership = fields.ownership as { owner?: unknown; status?: unknown } | undefined;
   // As the entity's own page has it. A field called owner can hold another system's name for somebody.
-  const ownerValue = ownership?.owner ?? (catalog.value ? answersFor(catalog.value, entity.id) : undefined) ?? fields.owner;
   const kind = catalog.value ? Object.entries(catalog.value.catalog).find(([, ids]) => ids.includes(entity.id))?.[0] : entity.kind;
+  // Whoever answers for the things without an owner does not own the teams and people.
+  const answering = catalog.value && kind !== "Group" && kind !== "User" ? answersFor(catalog.value, entity.id) : undefined;
+  const ownerValue = ownership?.owner ?? answering ?? fields.owner;
   const label = [fields.title, fields.displayName, fields.name].map(fieldText).find(Boolean) || (entity.label !== entity.id && entity.label) || (catalog.value ? titleOf(catalog.value, entity.id) : entity.id);
   // An id is a last resort. Its kind has a column of its own.
   const name = label === entity.id && kind ? label.slice(label.indexOf(":") + 1) : label;
@@ -251,6 +253,15 @@ const searchRows = computed<SearchRow[]>(() => items.value.map((entity: { id: st
   };
 })
   .map((row: SearchRow) => ({ row, at: standing(row) })).sort((a: { at: number }, b: { at: number }) => a.at - b.at).map(({ row }: { row: SearchRow }) => row));
+/** The kinds among the results, most first, to narrow them by. */
+const foundKinds = computed(() => {
+  const counts = new Map<string, number>();
+  for (const row of searchRows.value) counts.set(row.kind, (counts.get(row.kind) ?? 0) + 1);
+  return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+});
+const onlyKind = ref("");
+watch(() => props.query, () => { onlyKind.value = ""; });
+const listedRows = computed(() => searchRows.value.filter(row => !onlyKind.value || row.kind === onlyKind.value));
 /** Two rows that read the same are told apart by their id. */
 const repeated = computed(() => {
   const seen = new Set<string>();
@@ -285,15 +296,19 @@ const searchColumns = computed<DataGridColumn<SearchRow>[]>(() => {
       :loading="search ? 'Searching entities…' : 'Loading operations…'" @retry="reload" />
     <SectionCard v-else-if="search" title="Results" heading="h3">
       <p v-if="!items.length && reading" class="sub" role="status">Nothing that has been read so far matches{{ query ? ` “${query}”` : "" }}.</p>
-      <p v-else-if="!items.length" class="sub" role="status">No entities match{{ query ? ` “${query}”` : "" }}. Try another search term.</p>
+      <p v-else-if="!items.length" class="sub" role="status">No entities match{{ query ? ` “${query}”` : "" }}. Try fewer or other words, or <a href="#catalog">browse the catalog</a>.</p>
       <p v-else class="sub" role="status">{{ matches.length > items.length ? `The best ${items.length} of ${matches.length.toLocaleString()} matches. Add a word to narrow them` : `${items.length} ${items.length === 1 ? "result" : "results"}${items.length === LIMIT && (reading || !projected) ? ". There may be more matches, so refine your search" : ""}` }}.<template v-if="showSource"> {{ searchHint }}</template></p>
       <p v-if="mixedRoles" class="sub">A result marked Meta-standard scores a standard. Gold there means well-formed, not that the work passed. A result marked Standard scores the work.</p>
       <button v-if="items.length && showSource && searchChanged" type="button" class="portal-reset" @click="resetSearch">Reset columns</button>
       <div v-if="items.length" role="region" aria-label="Search results">
+        <div v-if="!showSource && foundKinds.length > 1" class="portal-narrow" role="group" aria-label="Show results of one kind">
+          <button type="button" class="sk-button" data-size="sm" :aria-pressed="!onlyKind" @click="onlyKind = ''">All {{ searchRows.length }}</button>
+          <button v-for="[kind, count] in foundKinds" :key="kind" type="button" class="sk-button" data-size="sm" :aria-pressed="onlyKind === kind" @click="onlyKind = kind">{{ kind }} {{ count }}</button>
+        </div>
         <table v-if="!showSource" class="portal-list">
           <thead><tr><th scope="col">Name</th><th scope="col">Kind</th><th v-if="!guest" scope="col">Owner</th></tr></thead>
           <tbody>
-            <tr v-for="row in searchRows" :key="row.id">
+            <tr v-for="row in listedRows" :key="row.id">
               <td><a :href="row.href">{{ row.label }}</a><span v-if="row.description" class="sub">{{ row.description }}</span><code v-if="repeated.has(row.label)" class="sub">{{ row.id }}</code></td>
               <td data-label="Kind">{{ row.kind }}<span v-if="repeated.has(row.label) && row.kindMeans" class="sub">{{ row.kindMeans }}</span><span v-if="row.role" class="sub">{{ ROLE[row.role].label }}</span></td>
               <td v-if="!guest" data-label="Owner" :data-empty="row.owner ? undefined : ''">

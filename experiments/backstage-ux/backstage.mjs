@@ -50,7 +50,7 @@ export const tasks = {
   },
   D6: async (h) => {
     await h.click("Create", side(h.page, "Create"));
-    await h.click("Choose", h.page.getByRole("button", { name: "Choose" }));
+    await h.click("Choose", h.page.locator(".MuiCard-root").filter({ hasNotText: "Node.js service" }).getByRole("button", { name: "Choose" }));
     await h.type("Service name", h.page.getByLabel(/Service name/), "Gift Cards");
     await h.type("Description", h.page.getByLabel(/^Description/), "Sells and checks gift cards.");
     await h.click("Owning team", h.page.getByLabel(/Owning team/));

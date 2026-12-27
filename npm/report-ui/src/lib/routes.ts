@@ -276,7 +276,7 @@ export function missingTarget(D: ReportData, route: Route) {
     const known = Object.values(D.catalog || {}).some(function (ids) {
       return ids.indexOf(route.id || "") >= 0;
     });
-    if (!known) return "No entity has the id “" + route.id + "” in this snapshot.";
+    if (!known) return "Nothing here has the id “" + route.id + "”.";
   }
   return null;
 }

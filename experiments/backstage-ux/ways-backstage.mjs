@@ -1,4 +1,5 @@
 // Backstage by keyboard, by touch and by ear. See ways.mjs. Search opens a dialog that has the focus.
+// In D4 the heading that Orca reaches with b has no keyboard focus, so Enter does nothing until Tab and Shift+Tab put it there.
 const page = (kind, name) => `/catalog/default/${kind}/${name}`;
 const search = async (h, text, result, href) => {
   await h.tabTo(/^Search$/); await h.key("Enter"); await h.type(text);
@@ -71,7 +72,7 @@ const after = (h, words) => words.test(h.said()) || "never said";
 export const reader = {
   D1: async (h) => { await hear(h, "payment", /Payments API/, page("component", "payments-api")); await h.key("ctrl+Home"); await h.until("h", /Payments API/); },
   D2: async (h) => { await hear(h, "payments", /Payments API/, page("component", "payments-api")); await h.key("ctrl+Home"); await h.until("Down", /lifecycle/i, 90); await h.until("Down", /runbook/i, 60); return after(h, /runbook/i); },
-  D4: async (h) => { await hear(h, "refunds", /Refunds API/); await h.key("ctrl+Home"); await h.until("b", /Create a refund/i); await h.key("space"); await h.wait(2500); await h.until("Down", /It was created|201/i, 60); },
+  D4: async (h) => { await hear(h, "refunds", /Refunds API/); await h.key("ctrl+Home"); await h.until("b", /Create a refund/i); await h.key("Tab"); await h.key("shift+Tab"); await h.key("Enter"); await h.wait(2500); return /It was created/.test(h.said()); },
   D6: async (h) => {
     await h.key("ctrl+Home"); await h.until("k", /^Create|Create link/i); await h.key("Enter"); await h.wait(3000);
     await h.until("b", /choose/i); await h.key("Enter"); await h.wait(3000);
@@ -81,6 +82,6 @@ export const reader = {
     await h.until("Tab", /review/i); await h.key("Enter"); await h.wait(1500);
     await h.key("shift+Tab"); await h.until("shift+Tab", /Service name/i);
   },
-  L2: async (h) => { await hear(h, "payments team", /Payments/); await h.key("ctrl+Home"); await h.until("Down", /Parent Group/i, 60); await h.key("Down", 2); await h.until("Down", /Marek/i, 90); },
+  L2: async (h) => { await hear(h, "payments team", /Payments link/, page("group", "payments")); await h.key("ctrl+Home"); await h.until("Down", /Parent Group/i, 60); await h.key("Down", 2); await h.until("Down", /Marek/i, 90); },
   O1: async (h) => { await hear(h, "legacy", /Legacy importer/); await h.key("ctrl+Home"); await h.until("Down", /not found/i, 60); await h.key("Down", 3); },
 };

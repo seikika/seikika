@@ -43,6 +43,9 @@ export function browsable(data: ReportData, kind: string): boolean {
   return kind === "Group" || kind === "User" || kindRole(kind, data.kinds) !== "meta";
 }
 
+/** What most readers look for by name. Teams, systems and databases often share the name and come after. */
+const WORKED_ON = new Set(["Component", "Service"]);
+
 export interface Match { id: string; title: string; kind: string; detail: string }
 
 /** How well a name answers a search: lower is better, and nothing when it does not. */
@@ -59,16 +62,27 @@ export function rank(term: string, title: string, id: string, description: strin
   return words.every(word => all.includes(word)) ? 4 : undefined;
 }
 
-/** The entities whose name, id or description answers a search, best first. */
+/**
+ * The entities whose name, id or description answers a search, best first. A short list holds at most three of
+ * one kind while other kinds match, so that a team or a system with the same name is not pushed out.
+ */
 export function findEntities(data: ReportData, query: string, limit: number, within?: ReadonlySet<string> | null): Match[] {
-  return allMatches(data, query, within).slice(0, limit);
+  const all = allMatches(data, query, within);
+  const held = new Map<string, number>();
+  const few = all.filter(match => {
+    const count = (held.get(match.kind) ?? 0) + 1;
+    held.set(match.kind, count);
+    return count <= 3;
+  });
+  const kept = new Set([...new Set([...few, ...all])].slice(0, limit));
+  return all.filter(match => kept.has(match));
 }
 
 /** Every entity that answers a search, best first. */
 export function allMatches(data: ReportData, query: string, within?: ReadonlySet<string> | null): Match[] {
   const term = query.trim().toLowerCase();
   if (!term) return [];
-  const found: (Match & { rank: number })[] = [];
+  const found: (Match & { rank: number; work: number })[] = [];
   for (const [kind, ids] of Object.entries(data.catalog)) {
     const last = browsable(data, kind) ? 0 : 10;
     for (const id of ids) {
@@ -78,10 +92,10 @@ export function allMatches(data: ReportData, query: string, within?: ReadonlySet
       const at = rank(term, title, data.entitySources?.[id]?.original ?? id, text(fields.description) ?? "");
       if (at === undefined) continue;
       const owner = ownerOf(data, id);
-      found.push({ id, title, kind: kindTitle(data, kind), detail: owner ? "owned by " + titleOf(data, owner) : text(fields.description) ?? "", rank: at + last });
+      found.push({ id, title, kind: kindTitle(data, kind), detail: text(fields.description) ?? (owner ? "owned by " + titleOf(data, owner) : ""), rank: at + last, work: WORKED_ON.has(kind) ? 0 : 1 });
     }
   }
-  return found.sort((a, b) => a.rank - b.rank || a.title.length - b.title.length || a.title.localeCompare(b.title));
+  return found.sort((a, b) => a.rank - b.rank || a.work - b.work || a.title.length - b.title.length || a.title.localeCompare(b.title));
 }
 
 export interface MissingReference { id: string; label: string }

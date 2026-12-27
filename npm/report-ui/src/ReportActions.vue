@@ -131,6 +131,13 @@ watch([() => action.value?.catalogId ?? action.value?.name, () => props.entity],
 }, { immediate: true });
 /** Asking which template it is about, for an action that has its name, is a question with one right answer. */
 const ownTarget = computed(() => workspace() && words(entityLabel(props.data, target.value)) === words(action.value?.name ?? ""));
+/** A portal shows its actions as a list to compare, and each one on a page of its own: fill in, review, follow. */
+const listing = computed(() => workspace() && !props.id && actions.value.length > 1 && actions.value.every(item => item.catalogId));
+const onOwnPage = computed(() => workspace() && !listing.value && Boolean(action.value));
+const allActions = computed(() => hrefTo("actions" + (props.entity ? "?entity=" + encodeURIComponent(props.entity) : "")));
+const actionHref = (id: string) => hrefTo("action/" + encodeURIComponent(id) + (props.entity ? "?entity=" + encodeURIComponent(props.entity) : ""));
+const step = computed(() => following.value ? 2 : preview.value ? 1 : 0);
+const steps = ["Fill in", "Review", "Follow"];
 const submitLabel = computed(() => {
   if (approval.value?.by_review) return "Open review proposal";
   if (approval.value?.required) return "Submit for approval";
@@ -143,6 +150,13 @@ async function requestAnother() {
   await nextTick();
   previewInvalidated.value = false;
   form.value?.querySelector<HTMLElement>("select, input, textarea, button")?.focus();
+}
+
+/** Back from the review to the form, which kept what was entered. */
+async function changeAnswers() {
+  preview.value = undefined;
+  await nextTick();
+  form.value?.querySelector<HTMLElement>("select, input, textarea")?.focus();
 }
 
 /** `create-service` as a reader says it: "Create service". */
@@ -242,8 +256,10 @@ function inputsFor(item: ReportAction) {
   return values;
 }
 
-function show(v: unknown) {
-  return typeof v === "string" ? v : JSON.stringify(v, null, 2);
+function show(v: unknown): string {
+  if (workspace() && Array.isArray(v) && v.every(item => typeof item === "string")) return v.map(show).join(", ");
+  if (workspace() && typeof v === "boolean") return v ? "Yes" : "No";
+  return typeof v === "string" ? (workspace() ? entityLabel(props.data, v) : v) : JSON.stringify(v, null, 2);
 }
 
 /** People by the names the catalog gives them. The offline report keeps their ids, which its readers search for. */
@@ -359,33 +375,46 @@ async function checkRun() {
 
 <template>
   <section class="report-actions">
-    <header class="action-heading"><h2>{{ workspace() ? "Create and request" : "Actions" }}</h2>
+    <header class="action-heading"><div>
+        <a v-if="onOwnPage && actions.length > 1" class="action-back" :href="allActions">All actions</a>
+        <h2>{{ onOwnPage && action ? title(action) : workspace() ? "Create and request" : "Actions" }}</h2>
+      </div>
       <a v-if="request" :href="actionRunHref(undefined, entity, historyTarget)">Run history</a>
     </header>
     <div v-if="entity" class="action-target-bar">
       <p>Target <a :href="hrefTo('entity/' + encodeURIComponent(entity))">{{ label(entity) }}</a></p>
-      <a :href="hrefTo('actions')">All actions</a>
+      <a v-if="!workspace()" :href="hrefTo('actions')">All actions</a><a v-else :href="hrefTo('actions')">Actions for everything</a>
     </div>
     <ActionDefinitions v-if="!actions.length && !entity && !id" :data="data" :connected="Boolean(request)" />
     <p v-else-if="!actions.length" class="sub">{{ entity ? "No actions are available for this target in the current snapshot." : "No actions are available in the current snapshot." }}</p>
     <template v-else>
-      <label v-if="actions.length > 1" class="report-field">Find actions
+      <label v-if="listing ? actions.length > 8 : actions.length > 1 && !workspace()" class="report-field">Find actions
         <input v-model="actionSearch" type="search" placeholder="Name, description, target kind or portal" :disabled="busy" />
       </label>
       <p v-if="actionSearch.trim() && !matchedActions.length" class="sub" role="status">No actions match your search.</p>
-      <label v-if="actions.length > 1 || !action || !workspace()" class="report-field">Action
+      <ul v-if="listing" class="action-list">
+        <li v-for="{ item } in matchedActions" :key="item.catalogId">
+          <a :href="actionHref(item.catalogId!)">{{ title(item) }}</a>
+          <p v-if="item.description">{{ item.description }}</p>
+          <p v-if="!item.entities.some(id => words(entityLabel(data, id)) === words(item.name))" class="sub">For {{ item.entities.length === 1 ? label(item.entities[0]!) : kindTitle(data, item.kind) }}</p>
+        </li>
+      </ul>
+      <label v-else-if="!action || !workspace()" class="report-field">Action
         <select v-model.number="chosen" :disabled="busy" @change="selectAction">
           <option v-if="!action" :value="-1" disabled>Choose an action</option>
           <option v-else-if="!chosenInResults" :value="chosen">{{ title(action) }} (selected)</option>
           <option v-for="{ item, index } in matchedActions" :key="index" :value="index">{{ title(item) }}</option>
         </select>
       </label>
-      <p v-if="!action" class="empty">This action is unavailable in this snapshot.</p>
-      <SectionCard v-else :title="workspace() ? heading(action.name) : action.name" heading="h3">
+      <p v-if="!action && !listing" class="empty">This action is unavailable in this snapshot.</p>
+      <component :is="workspace() ? 'div' : SectionCard" v-else-if="action && !listing" v-bind="workspace() ? {} : { title: action.name, heading: 'h3' }">
         <p v-if="action.description" class="action-description">{{ action.description }}</p>
-        <p v-if="live && workspace() && !following" class="sub">You see what will change, and who approves it, before anything is sent.</p>
+        <ol v-if="live && workspace()" class="action-steps" aria-label="Steps">
+          <li v-for="(name, at) in steps" :key="name" :aria-current="at === step ? 'step' : undefined" :data-done="at < step ? '' : undefined">{{ name }}<span v-if="at < step" class="sr"> (done)</span></li>
+        </ol>
+        <p v-if="live && workspace() && !step" class="sub">You see what will change, and who approves it, before anything is sent.</p>
         <p v-else-if="live && !workspace()" class="sub">Preview the target and approval policy first. Only confirmation sends the request. Follow the run to see its outcome.</p>
-        <details class="action-config">
+        <details v-if="!workspace()" class="action-config">
           <summary>Action configuration</summary>
           <dl class="action-facts">
             <dt>Owning portal</dt><dd>{{ sourceLabel(data, action.source) || action.portal?.name || "Local portal" }}</dd>
@@ -403,7 +432,7 @@ async function checkRun() {
             <dl class="action-facts"><template v-for="(entered, name) in sent" :key="name"><dt>{{ action.inputs?.properties?.[name]?.title ?? name }}</dt><dd>{{ show(entered) }}</dd></template></dl>
           </details>
         </RunProgress>
-        <form v-else ref="form" novalidate @submit.prevent="submit(false)">
+        <form v-else v-show="!workspace() || !preview" ref="form" novalidate @submit.prevent="submit(false)">
           <fieldset :disabled="busy" class="report-action-fields">
           <label v-if="!entity && action.entities.length && (action.entities.length > 1 || !workspace()) && !ownTarget" class="report-field">{{ workspace() ? kindTitle(data, action.kind) : "Target" }}
             <select v-model="target">
@@ -434,8 +463,8 @@ async function checkRun() {
           <p v-if="!request" class="sub">Preview only in this report. Open the running portal to submit a request.</p>
           <p v-else-if="!live" class="sub">Preview only in this portal. Submit the request in the action's owning portal.</p>
           <p v-if="previewInvalidated" class="sub" role="status">Selection updated. Preview again to review the new request.</p>
-          <p v-if="pending" role="status">{{ pending === "preview" ? "Preparing preview…" : pending === "dispatch" ? "Submitting action…" : "Checking run status…" }}</p>
         </form>
+        <p v-if="pending && !following" role="status">{{ pending === "preview" ? "Preparing preview…" : pending === "dispatch" ? "Submitting action…" : "Checking run status…" }}</p>
         <p v-if="error" ref="requestProblem" role="alert" tabindex="-1">{{ error }}</p>
         <p v-if="uncertainSubmission">
           <a :href="actionRunHref(undefined, entity || target, action.target || target)">Check recent runs for this target</a>
@@ -457,10 +486,13 @@ async function checkRun() {
               <dt>Portal execution target</dt><dd>{{ preview.entity }}</dd>
             </template>
           </dl>
-          <details v-if="live && preview.entered && Object.keys(preview.entered).length" :open="Object.keys(preview.entered).length <= 3">
+          <template v-if="workspace() && preview.entered && Object.keys(preview.entered).length">
+            <h4>Your answers</h4>
+            <dl class="action-facts action-answers"><template v-for="(entered, name) in preview.entered" :key="name"><dt>{{ action.inputs?.properties?.[name]?.title ?? name }}</dt><dd>{{ show(entered) }}</dd></template></dl>
+          </template>
+          <details v-else-if="live && preview.entered && Object.keys(preview.entered).length" :open="Object.keys(preview.entered).length <= 3">
             <summary>Values for this request</summary>
-            <dl v-if="workspace()" class="action-facts"><template v-for="(entered, name) in preview.entered" :key="name"><dt>{{ action.inputs?.properties?.[name]?.title ?? name }}</dt><dd>{{ show(entered) }}</dd></template></dl>
-            <ActionValues v-else :value="preview.entered" />
+            <ActionValues :value="preview.entered" />
           </details>
           <p v-if="!live" class="sub">This preview shows the submitted inputs and executor.</p>
           <p v-else-if="executionPreview?.executor_preview === false" class="sub">The executor did not provide a preview of its effects.</p>
@@ -498,9 +530,10 @@ async function checkRun() {
           <p v-if="live && preview.blockers?.length" class="sub">Resolve the blockers, then request a fresh preview.</p>
           <p v-else-if="live && !preview.confirm_token" class="sub">Request a fresh preview before submitting.</p>
           <button v-if="live" type="button" class="action-submit" :disabled="busy || !preview.confirm_token || Boolean(preview.blockers?.length)" @click="submit(true)">{{ submitLabel }}</button>
+          <button v-if="workspace()" type="button" class="action-change" :disabled="busy" @click="changeAnswers">Change answers</button>
         </div>
-      </SectionCard>
-      <slot v-if="action?.catalogId" :id="action.catalogId" />
+      </component>
+      <slot v-if="action?.catalogId && !listing" :id="action.catalogId" />
     </template>
   </section>
 </template>
