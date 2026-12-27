@@ -2142,7 +2142,7 @@
     },
     {
       "name": "template import",
-      "about": "Write the actions and the GitHub connector's settings that run Backstage templates in a portal. The manifest goes to stdout and the list of what to check goes to stderr. The templates are read, not run or changed. Exit 1 when one of them needs something that Seikika does not support",
+      "about": "Write the actions and the connector's settings that run Backstage templates in a portal. The manifest goes to stdout and the list of what to check goes to stderr. The templates are read, not run or changed. Exit 1 when one of them needs something that Seikika does not support",
       "mcpTool": null,
       "args": [
         {
@@ -2173,6 +2173,11 @@
         {
           "name": "host",
           "long": "host",
+          "positional": false
+        },
+        {
+          "name": "host_kind",
+          "long": "host-kind",
           "positional": false
         },
         {

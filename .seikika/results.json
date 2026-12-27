@@ -584,6 +584,68 @@
         "simple-functions": [
           "72f5e70d"
         ]
+      },
+      "crate:seikika-templates": {
+        "fully-documented": [
+          "045cdd1a",
+          "0c1c6f7c",
+          "15e93268",
+          "210d7e84",
+          "287944cc",
+          "3a96845d",
+          "3d502ea3",
+          "3eca2664",
+          "48121c7f",
+          "5b1b1193",
+          "5b9d0284",
+          "68681edd",
+          "7dc3f5fd",
+          "9b195832",
+          "c0f8ed78",
+          "c2c6c2eb",
+          "d4a76109",
+          "dd089a7b",
+          "ddb19f65",
+          "e029bd4a",
+          "e82aaa28",
+          "fbdbc5b0",
+          "fd44d4a1"
+        ],
+        "public-api-documented": [
+          "045cdd1a",
+          "0c1c6f7c",
+          "15e93268",
+          "210d7e84",
+          "287944cc",
+          "3a96845d",
+          "3d502ea3",
+          "3eca2664",
+          "48121c7f",
+          "5b1b1193",
+          "5b9d0284",
+          "68681edd",
+          "7dc3f5fd",
+          "9b195832",
+          "c0f8ed78",
+          "c2c6c2eb",
+          "d4a76109",
+          "dd089a7b",
+          "ddb19f65",
+          "e029bd4a",
+          "e82aaa28",
+          "fbdbc5b0",
+          "fd44d4a1"
+        ],
+        "short-functions": [
+          "37d32a0c",
+          "8290f317",
+          "94e5674b",
+          "ddba3909",
+          "e2736368"
+        ],
+        "simple-functions": [
+          "7a1458c2"
+        ]
       }
     },
     "maintainer-dependency": {
@@ -1014,6 +1076,11 @@
       "task:mise:acceptance:singer": {
         "portable": [
           "432ac56e"
+        ]
+      },
+      "task:mise:acceptance:template-places": {
+        "portable": [
+          "7c4e8144"
         ]
       },
       "task:mise:acceptance:tool-panels": {
@@ -4196,6 +4263,19 @@
           "clippy-clean",
           "tests-pass"
         ]
+      },
+      "crate:seikika-templates": {
+        "failing": {
+          "fully-documented": 23,
+          "public-api-documented": 23,
+          "short-functions": 5,
+          "simple-functions": 1
+        },
+        "level": "bronze",
+        "unknown": [
+          "clippy-clean",
+          "tests-pass"
+        ]
       }
     },
     "maintainer-decision-coverage": {},
@@ -4224,6 +4304,9 @@
         "level": "gold"
       },
       "dependency:cargo:clap": {
+        "level": "gold"
+      },
+      "dependency:cargo:crypto_box": {
         "level": "gold"
       },
       "dependency:cargo:docker_credential": {
@@ -4326,6 +4409,9 @@
         "level": "gold"
       },
       "dependency:cargo:serde_norway": {
+        "level": "gold"
+      },
+      "dependency:cargo:sha1": {
         "level": "gold"
       },
       "dependency:cargo:sha2": {
@@ -7569,6 +7655,9 @@
         },
         "level": "bronze"
       },
+      "task:mise:acceptance:gitlab:templates": {
+        "level": "gold"
+      },
       "task:mise:acceptance:kubernetes": {
         "failing": {
           "portable": 1
@@ -7627,6 +7716,12 @@
         "level": "bronze"
       },
       "task:mise:acceptance:singer": {
+        "failing": {
+          "portable": 1
+        },
+        "level": "bronze"
+      },
+      "task:mise:acceptance:template-places": {
         "failing": {
           "portable": 1
         },

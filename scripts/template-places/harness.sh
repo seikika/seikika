@@ -150,16 +150,16 @@ down() {
 }
 
 case ${1:-} in
-up) up ;;
-env) echo "$state/env" ;;
-down) down ;;
-test)
-  trap down EXIT
-  up >/dev/null
-  node --test "$(dirname "$0")/places.test.mjs"
-  ;;
-*)
-  sed -n '2,11p' "$0" >&2
-  exit 2
-  ;;
+  up) up ;;
+  env) echo "$state/env" ;;
+  down) down ;;
+  test)
+    trap down EXIT
+    up >/dev/null
+    node --test "$(dirname "$0")/places.test.mjs"
+    ;;
+  *)
+    sed -n '2,11p' "$0" >&2
+    exit 2
+    ;;
 esac

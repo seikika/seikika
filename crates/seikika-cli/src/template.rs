@@ -322,19 +322,7 @@ pub fn command(command: Command) -> Result<ExitCode, String> {
         .or_else(|| portal.as_ref().and_then(|p| p.host.clone()))
         .or_else(|| repository.is_none().then_some(origin.as_ref()?.0.clone()))
         .unwrap_or_else(|| "github.com".into());
-    let kind = host_kind.or_else(|| portal.as_ref()?.kind);
-    let kind = kind.unwrap_or(match host.contains("gitlab") {
-        true => HostKind::Gitlab,
-        false => HostKind::Github,
-    });
-    if ["bitbucket", "dev.azure", "gitea", "codeberg"]
-        .iter()
-        .any(|other| host.contains(other))
-    {
-        return Err(format!(
-            "Seikika runs templates from GitHub and GitLab, and {host} is neither"
-        ));
-    }
+    let kind = kind_of(&host, host_kind.or_else(|| portal.as_ref()?.kind))?;
     let nested = kind == HostKind::Gitlab;
     let repository = repository
         .or_else(|| Some(origin?.1))
@@ -378,6 +366,25 @@ pub fn command(command: Command) -> Result<ExitCode, String> {
     imported.refused.splice(0..0, refused);
     let blocked = !imported.refused.is_empty()
         || imported.templates.iter().any(|t| t.status == "unsupported");
+    print(&imported, &present, format);
+    Ok(ExitCode::from(u8::from(blocked)))
+}
+
+/// Whether a host is a GitHub or a GitLab, when nobody said so.
+fn kind_of(host: &str, said: Option<HostKind>) -> Result<HostKind, String> {
+    let others = ["bitbucket", "dev.azure", "gitea", "codeberg"];
+    if others.iter().any(|other| host.contains(other)) {
+        return Err(format!(
+            "Seikika runs templates from GitHub and GitLab, and {host} is neither"
+        ));
+    }
+    Ok(said.unwrap_or(match host.contains("gitlab") {
+        true => HostKind::Gitlab,
+        false => HostKind::Github,
+    }))
+}
+
+fn print(imported: &Imported, present: &[String], format: crate::Format) {
     match format {
         crate::Format::Json => {
             let mut out = json!(imported);
@@ -388,10 +395,9 @@ pub fn command(command: Command) -> Result<ExitCode, String> {
             if !imported.templates.is_empty() {
                 print!("{}", imported.manifest);
             }
-            eprint!("{}", report(&imported, &present));
+            eprint!("{}", report(imported, present));
         }
     }
-    Ok(ExitCode::from(u8::from(blocked)))
 }
 
 fn report(imported: &Imported, present: &[String]) -> String {

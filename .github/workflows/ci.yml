@@ -938,8 +938,9 @@ jobs:
       - uses: ./.github/actions/build-embedded-ui # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
       - run: >-
           cargo build --locked -p seikika-cli -p seikika-connector-gitlab -p
-          seikika-connector-github -p seikika-connector-assessments -p seikika-connector-federation -p
-          seikika-connector-runner -p seikika-facts
+          seikika-connector-github -p seikika-connector-assessments -p
+          seikika-connector-federation -p seikika-connector-runner -p
+          seikika-facts
       - name: GitLab CE 19.6.1 and a shell runner with seikika mounted
         run: mise run acceptance:gitlab:harness up
       - name: >-
