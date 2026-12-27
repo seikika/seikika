@@ -4,11 +4,12 @@
 //! `backstage_arm --backstage DIR --src DIR --corpus FILE --half dev --out DIR [--id ID] [--engine-only]`
 //!
 //! Actions outside the workspace are recorded, as in the Backstage arm. One that no Seikika connector
-//! runs makes the case `unsupported`, and so does an input or a host that the GitHub connector
-//! refuses. `--engine-only` answers for those too, to compare the rest.
+//! runs makes the case `unsupported`, and so does a step that `seikika template import` calls that.
+//! An operator is taken to have given the connector access to the services that the steps change.
+//! `--engine-only` answers for those too, to compare the rest.
 
 use seikika_scaffold::run::Outputs;
-use seikika_scaffold::{Change, File, Need, Options, Run, State, Tree, publish, workspace};
+use seikika_scaffold::{Change, File, Need, Options, Run, State, Tree, publish, run, workspace};
 use serde::Deserialize;
 use serde_json::value::RawValue;
 use serde_json::{Value, json};
@@ -80,6 +81,42 @@ fn git(directory: &Path, args: &[&str]) -> Result<Vec<u8>, String> {
 }
 
 /// A read from another host than GitHub, which the connector does not serve.
+/// Whether a connector carries out this action itself.
+fn runs(action: &str) -> bool {
+    let known: [&[&str]; 5] = [
+        &publish::GITHUB,
+        &publish::GITLAB,
+        &publish::GITEA,
+        &publish::ARGO_CD,
+        &publish::KUBERNETES,
+    ];
+    known.iter().any(|actions| actions.contains(&action))
+}
+
+/// The steps that the import calls unsupported, and why.
+fn refused(text: &str, case: &Case) -> Vec<(String, String)> {
+    let import = run::Import {
+        repository: case.repo.clone(),
+        reference: "main".into(),
+        host: "github.com".into(),
+        kind: "github".into(),
+        org: case.repo.split('/').next().unwrap_or_default().to_owned(),
+        connector: "github".into(),
+        template_kind: "SoftwareTemplate".into(),
+        kinds: vec![],
+        portal: Value::Null,
+    };
+    // Picks the document of a file that holds several.
+    let text = run::include(text, Some(case.doc), &BTreeMap::new());
+    let text = text.unwrap_or_default();
+    let Ok(imported) = run::import(&[(case.path.clone(), text)], &import) else {
+        return vec![];
+    };
+    let notes = imported.templates.into_iter().flat_map(|t| t.notes);
+    let notes = notes.filter(|note| note.level == "unsupported");
+    notes.map(|note| (note.at, note.message)).collect()
+}
+
 fn elsewhere(url: &str) -> Option<String> {
     let host = url.split('/').nth(2).unwrap_or_default();
     (host != "github.com").then(|| format!("fetch from {host}"))
@@ -207,6 +244,10 @@ impl Arm {
         } else {
             seikika_scaffold::run::include(&text, Some(case.doc), &files)?
         };
+        let refused = match self.engine_only {
+            true => vec![],
+            false => refused(&text, case),
+        };
         let info = case.template_info.as_ref();
         let options = Options {
             base: info.map_or(address, |i| i.base_url.clone()),
@@ -255,15 +296,12 @@ impl Arm {
                     run.entities(references.iter().map(|r| entity(r)).collect());
                 }
                 Need::Operation(operation) => {
-                    if !publish::GITHUB.contains(&operation.action.as_str()) {
+                    if !runs(&operation.action) {
                         unsupported.insert(operation.action.clone());
                     }
-                    for refused in ["secrets", "forceFork"] {
-                        let given = &operation.input[refused];
-                        if ![json!(null), json!(false), json!({})].contains(given) {
-                            unsupported.insert(format!("{} with {refused}", operation.action));
-                        }
-                    }
+                    let at = |step: &String| *step == operation.step || *step == operation.action;
+                    let steps = refused.iter().filter(|(step, _)| at(step));
+                    unsupported.extend(steps.map(|(step, why)| format!("{step} {why}")));
                     match outputs(&operation.action, &operation.input, case) {
                         Ok(found) => run.done(found),
                         Err(e) => run.fail(&e),

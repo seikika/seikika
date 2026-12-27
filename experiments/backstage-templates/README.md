@@ -38,6 +38,21 @@ category or action. `--after-freeze` lifts that.
 **Result:** 46.3% in the held half on 2026-12-27, with the supporting readings and what to doubt in the
 [research log](../../docs/research-log/2026-12-27-public-backstage-templates-in-seikika.md).
 
+## The second round
+
+*Registered on 2026-12-27, before anything of these templates was compared.* The held half is used up, so
+the second round has templates of its own. `corpus/fresh.tsv` lists 649 from 474 repositories. None of the
+repositories, and no template with the same parameters and steps, is in the first corpus. All of them count
+as held: they are compared once, with the commit that this section arrived in.
+
+The metric is the same. Two things about the Seikika arm are not, because the connectors do more now:
+
+- The steps for GitLab, Gitea, Argo CD and Kubernetes run. The operator is taken to have given the connector
+  access to those services, as it has to GitHub. Steps that need another setting, such as
+  `http:backstage:request`, still count against it.
+- A step that `seikika template import` calls unsupported makes its case `unsupported`, so the comparison
+  cannot promise more than the product.
+
 ## What is real and what is recorded
 
 | Part | Here |
@@ -102,6 +117,9 @@ mkdir -p "$ENGINE" && cp engine/package*.json "$ENGINE" && npm --prefix "$ENGINE
 # The corpus. Code search changes, so a new search gives another corpus. corpus.tsv is the one that was used.
 python3 -I corpus/search.py "$DATA" && python3 -I corpus/fetch.py "$DATA"
 python3 -I corpus/templates.py "$DATA" && python3 -I corpus/freeze.py "$DATA" corpus/corpus.tsv
+
+# For the second round: another search in another DATA directory, without what the first one used
+python3 -I corpus/freeze.py "$DATA" corpus/fresh.tsv --fresh corpus/corpus.tsv
 
 # What the templates read, then the Backstage arm. Repeat the last two lines until nothing new arrives.
 python3 -I corpus/sources.py "$DATA/corpus.json" "$SRC" --half dev
