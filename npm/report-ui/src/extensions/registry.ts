@@ -68,6 +68,8 @@ export function createCatalogRegistry(entries: unknown) {
       const entry = lookup.get(JSON.stringify([kind]));
       return entry?.target === "page" ? entry : undefined;
     },
+    /** Whether a block has this id, for any kind. */
+    has: (id: string) => lookup.has(JSON.stringify({ block: id })),
     /** The block a page spec names, when it may appear on this kind. */
     block: (id: string, kind: string) => {
       const entry = lookup.get(JSON.stringify({ block: id })) as BlockExtension | undefined;

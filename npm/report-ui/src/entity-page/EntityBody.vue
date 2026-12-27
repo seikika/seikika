@@ -48,6 +48,13 @@ function extensionBlock(name: string): BlockExtension | undefined {
   };
   return extension && (extension.requires ?? []).every(has) ? extension : undefined;
 }
+/** Say in the console that the portal's build lacks a component that the page places, once for each. */
+const missing = new Set<string>();
+function reportMissing(name: string) {
+  if (!registry || registry.value.has(name) || missing.has(name)) return;
+  missing.add(name);
+  console.warn(`This portal's build has no component named ${name}, which its page of ${props.ctx.kind} places.`);
+}
 const dynamic = (name: string, params: Record<string, unknown>) => name === "table" || "when" in params || template(params);
 const resolved = computed(() => props.spec.sections.map(section => {
   const values = props.ctx.data.views?.[props.ctx.id]?.blocks ?? {};
@@ -65,6 +72,7 @@ const resolved = computed(() => props.spec.sections.map(section => {
     if (def) return [{ place: i, name, def, params }];
     if (!name.includes("/")) return [{ place: i, name, params }];
     const extension = extensionBlock(name);
+    if (!extension) reportMissing(name);
     return extension ? [{ place: i, name, extension, params }] : [];
   });
   return { ...section, blocks };

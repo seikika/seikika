@@ -36,8 +36,8 @@ pub const PROTOCOL: &str = "v1";
 const READY_TIMEOUT: Duration = Duration::from_secs(15);
 /// How long a surface has to answer one request; its credential lives this long at most.
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(60);
-/// The largest request body passed to a surface.
-const MAX_BODY: usize = 1 << 20;
+/// The largest request body passed to a surface that sets no `maxRequestMiB`.
+const MAX_REQUEST_MIB: u8 = 1;
 /// The header that carries the surface's key, so it answers only core. Core sets it, and the
 /// next three, on every forwarded request; a caller's own copies are dropped.
 pub const KEY_HEADER: &str = "seikika-surface-key";
@@ -415,7 +415,8 @@ async fn proxy(
         Ok(c) => c,
         Err(r) => return r,
     };
-    forward_request(&s, name, &prefix, caller, req).await
+    let limit = model.max_request_mib.unwrap_or(MAX_REQUEST_MIB);
+    forward_request(&s, name, &prefix, limit, caller, req).await
 }
 
 /// Forward the request with a delegated read credential for the authenticated caller.
@@ -423,6 +424,7 @@ async fn forward_request(
     s: &AppState,
     name: &str,
     prefix: &str,
+    limit: u8,
     caller: crate::access::Caller,
     req: Request,
 ) -> Response {
@@ -439,13 +441,13 @@ async fn forward_request(
     };
     let method = req.method().clone();
     let req_headers = req.headers().clone();
-    let body = match axum::body::to_bytes(req.into_body(), MAX_BODY).await {
+    let body = match axum::body::to_bytes(req.into_body(), usize::from(limit) << 20).await {
         Ok(b) => b,
         Err(_) => {
             return problem(
                 StatusCode::PAYLOAD_TOO_LARGE,
                 "body-too-large",
-                format!("a request to a surface is at most {MAX_BODY} bytes"),
+                format!("a request to {name} is at most {limit} MiB"),
             );
         }
     };

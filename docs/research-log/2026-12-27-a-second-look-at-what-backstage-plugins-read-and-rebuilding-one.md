@@ -55,3 +55,17 @@ survives a restart. It is about 360 lines. What the agent met:
 | Nothing says how a surface knows an owner | `caller.seesOwnerFacet` in `GET /v1/entities/{id}` |
 | A caller with a `read` token could change what the surface keeps | The surface receives `seikika-scope` |
 | Every entity page logs a 404 for an ownership claim it does not have | Asked for only when there is a claim |
+
+**Code coverage** (`@backstage-community/plugin-code-coverage` and its backend): CI posts a report for a component, and
+the page shows the current coverage, a history chart and the files. Another agent did it on a build with the changes
+above. It works in Chromium for an owner and someone else, after a restart, for Cobertura, JaCoCo and LCOV. Four
+reports gave the same totals as Backstage's own converters. The JaCoCo report was written by hand, and GitHub, the
+identity provider and the CI job were stand-ins. It is about 375 lines and 99 lines of manifest. What the agent met:
+
+| Met | Now |
+|---|---|
+| A 6.2 MB report gets 413 | `maxRequestMiB` for a surface. The guide says that a compressed body passes |
+| A misspelled component in `display.pages` looks like one with no data | The browser's console names it. `validate` cannot know what a build contains |
+| "0 of 0 pass" for a reader who may not see the rules | "Restricted" |
+| No recipe for a program that posts to a surface | "Accept data from CI" in the surfaces guide |
+| `seikika init` from this build includes the released Backstage package, which lacks `annotations` | Open. It ends when the version of the build is released |

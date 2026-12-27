@@ -87,7 +87,7 @@ const vacuous = (r: Row) => r.standing.reason === "review" ? "unjudged" as const
             <span class="rc-level"><LevelBadge v-if="r.standing.state === 'unconfirmed'" :level="r.standing.level" :vacuous="vacuous(r)"
               :label="'level ' + r.standing.rung + ', unconfirmed'" /><LevelBadge v-else :level="r.standing.level" /><small v-if="r.standing.state === 'unconfirmed'" class="rc-unconfirmed">unconfirmed</small></span>
             <span class="rc-marks"><LevelLadder :sc="r.sc" :score="r.score" :sc-name="r.name" :unjudged="r.unjudged" :standing="r.standing" compact /></span>
-            <span class="rc-checks"><small>{{ r.standing.pass }} of {{ r.standing.checks }} pass</small></span>
+            <span class="rc-checks"><small v-if="r.standing.checks">{{ r.standing.pass }} of {{ r.standing.checks }} pass</small><small v-else-if="!r.score.rules">Restricted</small></span>
           </summary>
           <div class="rc-body">
             <p v-if="!r.score.rules" class="sub">Rule details require access.</p>

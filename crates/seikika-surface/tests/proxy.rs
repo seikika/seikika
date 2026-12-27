@@ -37,6 +37,7 @@ async fn start() -> String {
         }],
         "surfaces": [
             {"name": "echo", "package": ECHO, "config": {"greeting": "hello"}},
+            {"name": "large", "package": ECHO, "maxRequestMiB": 2},
             {"name": "missing", "package": dir.join("no-such-program").display().to_string()},
         ],
     });
@@ -275,12 +276,26 @@ async fn a_body_is_forwarded_up_to_its_limit() {
         .await
         .unwrap();
     assert_eq!(posted["method"], "POST");
-    let huge = client
-        .post(format!("{url}/x/echo/"))
-        .header("x-seikika-user", "ada")
-        .body(vec![b'x'; (1 << 20) + 1])
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(huge.status(), 413);
+    let post = async |surface: &str, bytes: usize| {
+        client
+            .post(format!("{url}/x/{surface}/"))
+            .header("x-seikika-user", "ada")
+            .body(vec![b'x'; bytes])
+            .send()
+            .await
+            .unwrap()
+            .status()
+    };
+    assert_eq!(post("echo", (1 << 20) + 1).await, 413);
+    // `large` sets its own limit. It may still be starting.
+    let mut status = post("large", (1 << 20) + 1).await;
+    for _ in 0..100 {
+        if status != 503 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        status = post("large", (1 << 20) + 1).await;
+    }
+    assert_eq!(status, 200);
+    assert_eq!(post("large", (2 << 20) + 1).await, 413);
 }

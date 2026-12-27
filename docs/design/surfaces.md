@@ -90,7 +90,7 @@ A request to `/x/<name>/<path>` is handled by core:
    A surface that keeps data of its own decides with it whether the caller may change that. Core drops
    the caller's `authorization`, `cookie`, identity-proxy assertions, `x-seikika-user`,
    `x-seikika-connector` and hop-by-hop headers, and replaces the surface headers if the
-   caller sent them. Bodies are limited to 1 MiB (413); a request times out after
+   caller sent them. Bodies are limited to `maxRequestMiB`, 1 MiB unless the manifest sets it (413), and a compressed body passes as it is sent; a request times out after
    60 seconds.
 4. **Return** the answer with `content-security-policy: sandbox; default-src 'none'` and
    `x-content-type-options: nosniff`, because it is served from the portal's origin. Only headers
@@ -121,7 +121,7 @@ included, and resolves it to the caller's `user:` id directly.
 | The credential reaches no surface, the one it was minted for included | `a_surface_gets_the_request_and_a_credential_that_reads_as_the_caller` |
 | A token with the `read` scope may use a surface, and one with `report:read` may not | `a_token_that_only_reads_may_use_a_surface` |
 | Unknown and stopped surfaces say so | `an_unknown_or_stopped_surface_says_so` |
-| A body over 1 MiB is refused | `a_body_is_forwarded_up_to_its_limit` |
+| A body over the surface's limit is refused | `a_body_is_forwarded_up_to_its_limit` |
 | A credential cannot be guessed or reused by another server | `a_surface_credential_cannot_be_guessed_or_reused_across_authenticators` |
 | `include=relations`, `GET /v1/entities/{id}`, its `graph` and `/v1/views/entity/{id}` name only entities the caller may view | `listed_relations_name_only_what_the_caller_may_view` |
 | A relation read from a field the caller may not see is not listed | `a_relation_read_from_a_hidden_field_is_not_listed` |

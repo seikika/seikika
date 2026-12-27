@@ -120,7 +120,7 @@ named collections, bounded relation targets and bilateral cardinality.
 | `portal` | Name, owner, pinned Seikika version |
 | `policies` | Named values, readable in CEL as `policy.<name>` |
 | `connectors` | Package, runtime (`in-image` or `remote`), config with `${env:…}` and `${secret:…}`, record kinds, required refresh scopes, freshness per record kind |
-| `surfaces` | Other products' APIs served behind `/x/<name>/`: name, package (`builtin:<name>` is `seikika-surface-<name>`, or an executable) and config (D01M96X8TGAM7WXTFXRARRX1PCQ, [surfaces.md](./design/surfaces.md)) |
+| `surfaces` | Other products' APIs served behind `/x/<name>/`: name, package (`builtin:<name>` is `seikika-surface-<name>`, or an executable), config and `maxRequestMiB` (D01M96X8TGAM7WXTFXRARRX1PCQ, [surfaces.md](./design/surfaces.md)) |
 | `kinds` | Fields (types, facets, computed, authority), relations, identity sources, per-field source precedence, write-back, mapping rules and optional `implements` contracts |
 | `traits` | Named field contracts implemented by concrete kinds. An implementing kind may have observations with missing values. |
 | `collections` | Named views selecting either concrete `kinds` or a `trait`. Optional shared columns, scalar equality filter, and card facts selected by discriminator. |

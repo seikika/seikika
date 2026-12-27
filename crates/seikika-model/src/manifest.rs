@@ -593,6 +593,13 @@ pub struct Surface {
     /// Passed to the program as `SEIKIKA_SURFACE_CONFIG`, after `${env:…}` and `${secret:…}`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub config: Option<Value>,
+    /// The largest request body passed to the program, in MiB; 1 when left out.
+    #[serde(
+        rename = "maxRequestMiB",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub max_request_mib: Option<u8>,
     /// Machine-client authentication handled by core before proxying this surface.
     #[serde(
         rename = "tokenExchange",

@@ -24,6 +24,8 @@ leave the page when there was nothing to show, and the backend could not tell an
 3. `GET /v1/entities/{id}` says in `caller.seesOwnerFacet` whether the caller may see what is kept for owners.
 4. A surface gets `seikika-scope` when the caller's token is limited, such as `read`. Whether such a caller may change
    data that the surface keeps is the surface's choice, as it was.
+5. A surface may set `maxRequestMiB`, from 1 to 64. It stays 1 otherwise, because the server holds a request in memory.
+   A second trial needed it for coverage reports.
 
 A component is the operator's code, built into the portal. `fetch` gives it nothing that code on the page could not
 already ask for. It saves each author the sign-in of every mode.
