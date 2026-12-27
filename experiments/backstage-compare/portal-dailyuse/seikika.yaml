@@ -68,7 +68,7 @@ authz:
     - {static: [{user: user:*, relation: viewer, object: portal:bench}]}
     - kind: Group
       emit: >-
-        record.members.map(m, {'user': 'user:' + m, 'relation': 'member',
+        entity.members.map(m, {'user': 'user:' + m, 'relation': 'member',
                                'object': entity.id})
     - kind: Component
       emit: >-

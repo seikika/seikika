@@ -16,6 +16,7 @@ separately and noted in the write-up)."""
 import json
 import sys
 import time
+import urllib.error
 import urllib.parse
 from pathlib import Path
 
@@ -36,6 +37,17 @@ class Calls:
     def get(self, url, headers, timeout=10):
         self.n += 1
         return self._get(url, headers, timeout)
+
+    def maybe_get(self, url, headers, timeout=10):
+        """Like get, but a 404 (measure.get raises HTTPError on it) returns (404, None) instead of
+        raising — for presence checks on entities that may have been retired."""
+        self.n += 1
+        try:
+            return self._get(url, headers, timeout)
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return 404, None
+            raise
 
 
 class SeikikaDU(measure.Seikika):
@@ -60,10 +72,12 @@ class SeikikaDU(measure.Seikika):
 
     # --- read primitives ---
     def get_component(self, c, calls):
-        status, body = calls.get(f"{self.base}/v1/entities/component:{c}", self.headers)
+        status, body = calls.maybe_get(f"{self.base}/v1/entities/component:{c}", self.headers)
         if status == 404:
             return None
-        return json.loads(body)
+        f = json.loads(body)["fields"]
+        return {"owner": f.get("owner"), "system": f.get("system"),
+                "lifecycle": f.get("lifecycle")}
 
     def _list(self, filter_cel, calls):
         q = urllib.parse.quote(filter_cel)
@@ -89,8 +103,8 @@ class SeikikaDU(measure.Seikika):
         while url:
             page = json.loads(calls.get(url, self.headers)[1])
             out += [{"name": e["id"].removeprefix("component:"),
-                     "owner": e["data"].get("owner", "").removeprefix("group:"),
-                     "lifecycle": e["data"].get("lifecycle")} for e in page["items"]]
+                     "owner": e["fields"].get("owner", "").removeprefix("group:"),
+                     "lifecycle": e["fields"].get("lifecycle")} for e in page["items"]]
             cur = page.get("next_cursor")
             url = cur and (f"{self.base}/v1/entities?kind=Component&limit=100"
                            f"&cursor={urllib.parse.quote(cur)}")
@@ -108,36 +122,39 @@ class SeikikaDU(measure.Seikika):
         return out
 
     def group_members(self, g, calls):
-        status, body = calls.get(f"{self.base}/v1/entities/group:{g}", self.headers)
+        status, body = calls.maybe_get(f"{self.base}/v1/entities/group:{g}", self.headers)
         if status == 404:
             return None
-        return [m.removeprefix("user:") for m in json.loads(body)["data"].get("members", [])]
+        return [m.removeprefix("user:") for m in json.loads(body)["fields"].get("members", [])]
 
-    def all_groups_members(self, calls):
+    def user_teams(self, p, calls):
+        """The teams a person is on. The reserved User kind does not surface the mapped memberOf
+        field, so read it from the group side (membership rides on group.members); one group list
+        answers it."""
         url = f"{self.base}/v1/entities?kind=Group&limit=100"
-        out = {}
+        teams = []
         while url:
             page = json.loads(calls.get(url, self.headers)[1])
             for e in page["items"]:
-                out[e["id"].removeprefix("group:")] = [
-                    m.removeprefix("user:") for m in e["data"].get("members", [])]
+                if p in [m.removeprefix("user:") for m in e["fields"].get("members", [])]:
+                    teams.append(e["id"].removeprefix("group:"))
             cur = page.get("next_cursor")
             url = cur and (f"{self.base}/v1/entities?kind=Group&limit=100"
                            f"&cursor={urllib.parse.quote(cur)}")
-        return out
+        return sorted(teams)
 
 
 class BackstageDU(measure.Backstage):
     """Backstage arm over the same evolving catalog."""
 
     def get_component(self, c, calls):
-        status, body = calls.get(
+        status, body = calls.maybe_get(
             f"{self.base}/api/catalog/entities/by-name/component/default/{c}", self.headers)
         if status == 404:
             return None
         e = json.loads(body)
-        return {"data": {"owner": e["spec"].get("owner", ""), "system": e["spec"].get("system"),
-                         "lifecycle": e["spec"].get("lifecycle")}}
+        return {"owner": e["spec"].get("owner", ""), "system": e["spec"].get("system"),
+                "lifecycle": e["spec"].get("lifecycle")}
 
     def _byquery(self, filt, calls):
         url = (f"{self.base}/api/catalog/entities/by-query?limit=100&filter={filt}")
@@ -185,7 +202,7 @@ class BackstageDU(measure.Backstage):
         return names
 
     def group_members(self, g, calls):
-        status, body = calls.get(
+        status, body = calls.maybe_get(
             f"{self.base}/api/catalog/entities/by-name/group/default/{g}", self.headers)
         if status == 404:
             return None
@@ -193,11 +210,15 @@ class BackstageDU(measure.Backstage):
         return sorted(r["targetRef"].split("/")[-1]
                       for r in e.get("relations", []) if r["type"] == "hasMember")
 
-    def all_groups_members(self, calls):
-        out = {}
-        for g in self.all_group_names(calls):
-            out[g] = self.group_members(g, calls) or []
-        return out
+    def user_teams(self, p, calls):
+        """The teams a person is on, from the user entity's memberOf relations (1 call)."""
+        status, body = calls.maybe_get(
+            f"{self.base}/api/catalog/entities/by-name/user/default/{p}", self.headers)
+        if status == 404:
+            return []
+        e = json.loads(body)
+        return sorted(r["targetRef"].split("/")[-1]
+                      for r in e.get("relations", []) if r["type"] == "memberOf")
 
 
 def norm_scalar(s):
@@ -209,10 +230,10 @@ def answer(arm, task, calls):
     tid = task["id"]
     if tid.startswith("owner-"):
         c = arm.get_component(tid[len("owner-"):], calls)
-        return norm_scalar(c["data"]["owner"]) if c else None
+        return norm_scalar(c["owner"]) if c else None
     if tid.startswith("system-"):
         c = arm.get_component(tid[len("system-"):], calls)
-        return norm_scalar(c["data"]["system"]) if c else None
+        return norm_scalar(c["system"]) if c else None
     if tid.startswith("count-"):
         return len(arm.owned(tid[len("count-"):], calls))
     if tid.startswith("list-"):
@@ -227,14 +248,14 @@ def answer(arm, task, calls):
         comp = arm.get_component(c, calls)
         if not comp:
             return []
-        s = norm_scalar(comp["data"]["system"])
+        s = norm_scalar(comp["system"])
         return sorted(x for x in arm.in_system(s, calls) if x != c)
     if tid.startswith("sysowners-"):
         c = tid[len("sysowners-"):]
         comp = arm.get_component(c, calls)
         if not comp:
             return []
-        s = norm_scalar(comp["data"]["system"])
+        s = norm_scalar(comp["system"])
         members = arm.in_system(s, calls)
         allc = {x["name"]: x for x in arm.all_components(calls)}
         return sorted({allc[m]["owner"] for m in members if m in allc})
@@ -254,9 +275,7 @@ def answer(arm, task, calls):
     if tid.startswith("members-"):
         return sorted(arm.group_members(tid[len("members-"):], calls) or [])
     if tid.startswith("teams-"):
-        p = tid[len("teams-"):]
-        gm = arm.all_groups_members(calls)
-        return sorted(g for g, mem in gm.items() if p in mem)
+        return sorted(arm.user_teams(tid[len("teams-"):], calls))
     if tid.startswith("member-"):
         _, p, g = tid.split("-")
         return p in (arm.group_members(g, calls) or [])
