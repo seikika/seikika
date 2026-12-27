@@ -66,7 +66,7 @@ These differ from Backstage:
 | Results | Links with a `url` and the texts of `output` show on the run page. Markdown in a text is not formatted, and a link with only an `entityRef` is left out. |
 | Fields people cannot change | A hidden, read-only or disabled field is not in the form. The template always gets its default. |
 | Answers from other services | A preview does not know what a `POST`, `PUT`, `PATCH` or `DELETE` request will answer. A run stops when a later change depends on that answer. |
-| Limits | One run reads at most 1,000 files and 20 MiB, holds 5,000 files and 64 MiB, makes 100 changes, repeats steps 1,000 times, computes for a minute and waits for 5 minutes. |
+| Limits | One run reads at most 1,000 files and 20 MiB, holds 5,000 files and 64 MiB, publishes files 100 times, repeats steps 1,000 times, computes for a minute and waits for 5 minutes. |
 | Time and random choices | The clock stands still for a day, and the same request makes the same random choices. A preview would not match its run otherwise. Do not generate passwords in a template. |
 
 A run that fails halfway lists the changes it already made, also when only a part of one was made. It does not undo them.

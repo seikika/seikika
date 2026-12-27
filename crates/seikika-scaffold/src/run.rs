@@ -14,7 +14,8 @@ use std::collections::BTreeMap;
 const MAX_FILES: usize = 5000;
 const MAX_BYTES: usize = 64 * 1024 * 1024;
 const MAX_ITERATIONS: usize = 1000;
-const MAX_OPERATIONS: usize = 100;
+/// Each one keeps its files, for a later `catalog:register`.
+const MAX_COMMITS: usize = 100;
 
 /// The actions that [`Run`] carries out itself.
 pub const LOCAL: [&str; 29] = [
@@ -306,7 +307,7 @@ pub struct Run {
     /// The bytes put in the workspace since it was last counted.
     held: usize,
     repeated: usize,
-    operations: usize,
+    commits: usize,
 }
 
 impl Run {
@@ -362,7 +363,7 @@ impl Run {
             output: None,
             held: 0,
             repeated: 0,
-            operations: 0,
+            commits: 0,
         })
     }
 
@@ -1023,10 +1024,10 @@ impl Run {
     fn operate(&mut self, input: &Input<'_>) -> Result<Progress, String> {
         let files = publish::files(&self.workspace, input.action, input.input)?;
         let Some(Supplied::Outputs(outputs)) = self.supplied.take() else {
-            self.operations += 1;
-            if self.operations > MAX_OPERATIONS {
+            self.commits += usize::from(files.is_some());
+            if self.commits > MAX_COMMITS {
                 return Err(format!(
-                    "the template changes more than {MAX_OPERATIONS} things"
+                    "the template publishes files more than {MAX_COMMITS} times"
                 ));
             }
             return Ok(Progress::Needs(Need::Operation(Operation {

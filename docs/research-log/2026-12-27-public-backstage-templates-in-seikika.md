@@ -73,14 +73,17 @@ Current Backstage fails a run when an action gets an input it does not declare. 
 often with `allowedHosts` on `publish:github`. Seikika warns and goes on. In the kept-back half it completes 374
 of 655 cases that Backstage does not. This is a difference, and it is not counted as compatibility.
 
-UNKNOWN_READING
+The registered second reading lets Backstage accept such inputs too, as earlier releases did. Then 582 kept-back
+templates in 369 repositories complete. 48.4% are compatible weighted by repository, and 98.2% with the outside
+actions recorded. 202 run unchanged (36.2% weighted), 116 need an edit or a setting (18.8%), 254 need
+something unsupported (43.2%) and 10 differ (1.8%).
 
 ## What to doubt
 
 - One kept-back case was seen by accident before the comparison: template `0158ca488c12` of
   `thschue/backstage-templates`, with its minimal inputs. Without that repository the primary metric is 46.1%.
-- Two edits came after the frozen commit: a method was renamed, and the connector got guards for branches of
-  pull requests. The comparison used the frozen build.
+- The code changed after the frozen commit, as [described below](#what-changed-after-the-comparison). The
+  numbers above come from the frozen build.
 - The Backstage arm is Backstage's own engine and workspace actions. What reaches outside is recorded, so
   nothing here shows a result on GitHub.com.
 - Both arms ran with generated answers. A custom form field returned a value of its declared type.
@@ -89,6 +92,32 @@ UNKNOWN_READING
 - The supporting reading that allows undeclared inputs was started again in the kept-back half, because the
   machine ran out of memory. The primary run finished the first time.
 - Code search finds public templates. Private ones may use other actions.
+
+## What changed after the comparison
+
+Two agents that had not written the code reviewed it, one for access and secrets and one for the import and the
+form. They found faults that the comparison could not show, because it runs well-meant templates to the end:
+
+- a template could fill the connector's memory or keep it busy without end;
+- a run could make a change that its preview showed differently, after an answer that no preview knows;
+- a run that failed on a read did not list what it had already changed;
+- the import called templates unchanged that a required secret, a fork or a password field would stop.
+
+Each is fixed with a test in `scripts/github-emulate/scaffold.test.mjs` or `crates/seikika-cli/tests/template.rs`.
+The import now asks for more care, so its counts moved. Both halves were compared again to see that nothing got
+worse. For the kept-back half that is a regression check, not a second measurement of the registered metric.
+
+| After the fixes | Working half | Kept-back half |
+|---|---|---|
+| Compatible, weighted by repository | 43.4% | 46.3% |
+| Unchanged | 122 | 135 |
+| An edit or a setting | 83 | 80 |
+| Not supported | 205 | 178 |
+| Ran and differed | 3 | 9 |
+
+The three more that differ are templates of one repository. They copy all of its 22,601 files, which the new limit
+on a workspace refuses. This check also showed that a first limit of 100 changes in a run stopped templates that ask
+a service 240 times whether it is ready. The limit now counts only the steps that publish files.
 
 ## Checks of the product itself
 
