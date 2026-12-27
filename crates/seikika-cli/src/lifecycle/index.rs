@@ -47,7 +47,8 @@ pub(super) fn staged_plan(
     let dest = path.to_str().ok_or("checkout path is not UTF-8")?;
     materialize(&root, &tree, dest)?;
     let result = (|| {
-        let mut child = Command::new(std::env::current_exe().map_err(|e| e.to_string())?);
+        let mut child =
+            Command::new(seikika_model::artifacts::own_program().map_err(|e| e.to_string())?);
         for name in git(&root, &["rev-parse", "--local-env-vars"])?.lines() {
             child.env_remove(name);
         }

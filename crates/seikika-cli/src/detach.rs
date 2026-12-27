@@ -187,7 +187,7 @@ fn spawn(
     let err = log
         .try_clone()
         .map_err(|e| format!("{}: {e}", log_file.display()))?;
-    let exe = std::env::current_exe().unwrap_or_else(|_| "seikika".into());
+    let exe = seikika_model::artifacts::own_program().unwrap_or_else(|_| "seikika".into());
     let mut cmd = std::process::Command::new(exe);
     cmd.arg("serve").arg(path).arg("--listen").arg(listen);
     cmd.arg("--keep");

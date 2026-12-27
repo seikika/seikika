@@ -498,7 +498,8 @@ fn act(
         Ok(i) => i,
         Err(e) => return error(o, 2, e),
     };
-    let program = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("seikika"));
+    let program =
+        seikika_model::artifacts::own_program().unwrap_or_else(|_| PathBuf::from("seikika"));
     let requested_by = match actor(o, m) {
         Ok((a, _)) => a,
         Err(e) => return error(o, 2, e),
@@ -740,7 +741,8 @@ fn approved_again(
     d: &seikika_derive::Derived,
     run: &Run,
 ) -> Result<(Prepared, Option<String>), String> {
-    let program = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("seikika"));
+    let program =
+        seikika_model::artifacts::own_program().unwrap_or_else(|_| PathBuf::from("seikika"));
     let req = Request {
         action: &run.action,
         entity: Some(&run.entity),
@@ -1210,7 +1212,8 @@ fn verify_file(o: &Options, portal: &Path, file: &Path) -> ExitCode {
             format!("{} no longer has action {}", m.portal.name, run.action),
         );
     };
-    let program = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("seikika"));
+    let program =
+        seikika_model::artifacts::own_program().unwrap_or_else(|_| PathBuf::from("seikika"));
     let exec = match off.executor(&program) {
         Ok(x) => x,
         Err(e) => return error(o, 2, e),

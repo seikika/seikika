@@ -172,7 +172,7 @@ pub(crate) async fn renotify(s: Arc<AppState>) {
 pub struct Via(pub &'static str);
 
 fn program() -> std::path::PathBuf {
-    std::env::current_exe().unwrap_or_else(|_| "seikika".into())
+    seikika_model::artifacts::own_program().unwrap_or_else(|_| "seikika".into())
 }
 
 fn cwd() -> std::path::PathBuf {
