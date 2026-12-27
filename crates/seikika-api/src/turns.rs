@@ -1,7 +1,7 @@
 //! Turns for reads that take work, such as filters that callers send, searches, tool panels and pages
 //! over the whole catalog. Each keeps a processor busy, so it happens in short slices or off the
-//! threads that answer, fewer at once than there are processors, and one at a time for a caller
-//! whose reads have taken long. Other reads always find a processor.
+//! threads that answer, fewer at once than there are processors. A caller whose reads have taken long
+//! leaves one of those places to others. Other reads always find a processor.
 
 use crate::state::AppState;
 use axum::extract::{Request, State};
@@ -10,6 +10,7 @@ use axum::middleware::Next;
 use axum::response::Response;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
+use std::task::Poll;
 use std::time::{Duration, Instant};
 use tokio::runtime::RuntimeFlavor;
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
@@ -25,27 +26,29 @@ const ASKED: usize = 1000;
 const COSTLY: Duration = Duration::from_secs(10);
 /// How long a request waits for the turn without which it has no answer.
 const PATIENCE: Duration = Duration::from_secs(4);
-/// How long a page waits for its only turn. In a large portal each takes seconds.
-const PAGE: Duration = Duration::from_secs(10);
-/// How many requests of a costly caller may wait. More are refused.
-const WAITING: usize = 8;
+/// How long a request waits for its first turn. In a large portal a page takes seconds.
+const FIRST: Duration = Duration::from_secs(10);
+/// How many requests of a costly caller may wait. More are refused. Waiting costs little, and a
+/// service that sends 20 searches a second has this many at once after a failover.
+const WAITING: usize = 32;
 
-/// A costly caller: until when, and the one place their reads share.
+/// A costly caller: until when, and the places their reads share.
 struct Lane {
     until: Instant,
-    place: Arc<Semaphore>,
+    places: Arc<Semaphore>,
     waiting: usize,
 }
 
-/// A layer for pages that read as much of the catalog as their caller may see: each has one turn,
-/// for as long as it takes. Callers who are not known share one.
+/// A layer for pages that read as much of the catalog as their caller may see: each turn lasts until
+/// the page waits for something. Callers who are not known share one.
 pub(crate) async fn page(State(s): State<Arc<AppState>>, req: Request, next: Next) -> Response {
     let caller = s.caller(req.headers()).await;
     let caller = caller.map_or_else(|_| String::new(), |caller| caller.user);
-    match s.turns.start(&caller, PAGE).await {
-        Ok(turn) => turn.whole(next.run(req)).await,
-        Err(refused) => refused.answer(),
-    }
+    let read = async {
+        let turn = s.turns.start(&caller, FIRST).await?;
+        turn.whole(next.run(req)).await
+    };
+    read.await.unwrap_or_else(TooMany::answer)
 }
 
 /// The places of one instance.
@@ -54,9 +57,8 @@ pub(crate) struct Turns {
     costly: Arc<Costly>,
 }
 
-/// The costly callers.
-#[derive(Default)]
-struct Costly(Mutex<HashMap<String, Lane>>);
+/// The costly callers, and how many places each of them has.
+struct Costly(Mutex<HashMap<String, Lane>>, usize);
 
 impl Costly {
     fn add(&self, caller: &str) {
@@ -65,7 +67,7 @@ impl Costly {
         lanes.retain(|_, lane| lane.waiting > 0 || lane.until > now);
         let lane = lanes.entry(caller.to_owned()).or_insert_with(|| Lane {
             until: now,
-            place: Arc::new(Semaphore::new(1)),
+            places: Arc::new(Semaphore::new(self.1)),
             waiting: 0,
         });
         lane.until = now + COSTLY;
@@ -75,10 +77,7 @@ impl Costly {
 impl Default for Turns {
     fn default() -> Self {
         let processors = std::thread::available_parallelism().map_or(1, usize::from);
-        Self {
-            places: Arc::new(Semaphore::new(processors.saturating_sub(1).max(1))),
-            costly: Arc::default(),
-        }
+        Self::new(processors.saturating_sub(1).max(1))
     }
 }
 
@@ -131,7 +130,15 @@ pub(crate) struct Turn<'a> {
 }
 
 impl Turns {
-    /// Wait for the first turn of a request that may take until `limit` from now.
+    fn new(places: usize) -> Self {
+        let own = places.saturating_sub(1).max(1);
+        Self {
+            places: Arc::new(Semaphore::new(places)),
+            costly: Arc::new(Costly(Mutex::default(), own)),
+        }
+    }
+
+    /// Wait for the first turn of a request that may take `limit` from then on.
     pub(crate) async fn start<'a>(
         &'a self,
         caller: &'a str,
@@ -140,17 +147,18 @@ impl Turns {
         let mut turn = Turn {
             turns: self,
             caller,
-            deadline: tokio::time::Instant::now() + limit,
+            deadline: tokio::time::Instant::now() + FIRST,
             used: Duration::ZERO,
             asked: 0,
             place: None,
             own: None,
         };
         turn.resume().await?;
+        turn.deadline = tokio::time::Instant::now() + limit;
         Ok(turn)
     }
 
-    /// The caller's own place, if their filters are costly, and room in its queue.
+    /// The caller's own places, if their reads are costly, and room in their queue.
     fn lane(&self, caller: &str) -> Result<Option<Arc<Semaphore>>, TooMany> {
         let mut costly = self.costly.0.lock().unwrap();
         let Some(lane) = costly.get_mut(caller) else {
@@ -164,7 +172,7 @@ impl Turns {
             return Err(TooMany);
         }
         lane.waiting += 1;
-        Ok(Some(lane.place.clone()))
+        Ok(Some(lane.places.clone()))
     }
 
     async fn place(
@@ -263,23 +271,39 @@ impl Turn<'_> {
         Ok(out)
     }
 
-    /// Do all of `read` here, while other tasks move to other threads. It runs in the same task, so
-    /// it still knows which request it answers.
-    async fn whole<T>(mut self, read: impl Future<Output = T>) -> T {
-        let runtime = tokio::runtime::Handle::current();
+    /// Do all of `read`, which computes long between its waits. Other tasks move to other threads
+    /// meanwhile, and while it waits, for the database say, its place is free for others.
+    async fn whole<T>(mut self, read: impl Future<Output = T>) -> Result<T, TooMany> {
         // A runtime with one thread has no other to move them to.
-        let out = match runtime.runtime_flavor() {
-            RuntimeFlavor::CurrentThread => read.await,
-            _ => {
-                self.begin();
-                tokio::task::block_in_place(|| runtime.block_on(read))
+        let alone =
+            tokio::runtime::Handle::current().runtime_flavor() == RuntimeFlavor::CurrentThread;
+        let mut read = std::pin::pin!(read);
+        self.begin();
+        loop {
+            let polled = std::future::poll_fn(|cx| {
+                let mut poll = || read.as_mut().poll(cx);
+                Poll::Ready(match alone {
+                    true => poll(),
+                    false => tokio::task::block_in_place(poll),
+                })
+            });
+            let polled = polled.await;
+            self.ask(0);
+            if self.used > QUICK {
+                self.turns.costly.add(self.caller);
             }
-        };
-        self.used += self.slice().unwrap_or_default();
-        if self.used > QUICK {
-            self.turns.costly.add(self.caller);
+            if let Poll::Ready(out) = polled {
+                return Ok(out);
+            }
+            // What `read` waits for wakes this task.
+            let mut woken = false;
+            std::future::poll_fn(|_| match std::mem::replace(&mut woken, true) {
+                true => Poll::Ready(()),
+                false => Poll::Pending,
+            })
+            .await;
+            self.resume().await?;
         }
-        out
     }
 
     /// Give the processor's place back while permission for `entities` is asked. Asking is work for
@@ -316,13 +340,6 @@ impl Turn<'_> {
 mod tests {
     use super::*;
 
-    fn turns(places: usize) -> Turns {
-        Turns {
-            places: Arc::new(Semaphore::new(places)),
-            costly: Arc::default(),
-        }
-    }
-
     fn work(time: Duration) {
         let began = seikika_expr::worked();
         while seikika_expr::worked() - began < time {
@@ -333,7 +350,7 @@ mod tests {
     #[cfg(unix)]
     #[tokio::test]
     async fn waiting_for_a_processor_is_not_work() {
-        let turns = turns(1);
+        let turns = Turns::new(1);
         let mut turn = turns.start("ann", 10 * LIMIT).await.unwrap();
         for _ in 0..5 {
             std::thread::sleep(QUICK);
@@ -346,7 +363,7 @@ mod tests {
 
     #[tokio::test]
     async fn quick_filters_of_one_caller_run_side_by_side() {
-        let turns = turns(2);
+        let turns = Turns::new(2);
         let one = turns.start("ann", LIMIT).await.unwrap();
         let two = turns.start("ann", LIMIT).await.unwrap();
         assert!(one.place.is_some() && two.place.is_some());
@@ -354,7 +371,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_costly_caller_leaves_a_place_for_others() {
-        let turns = turns(2);
+        let turns = Turns::new(2);
         let mut slow = turns.start("ann", LIMIT).await.unwrap();
         work(QUICK + SLICE);
         assert!(slow.goes_on().await);
@@ -367,8 +384,19 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_costly_caller_leaves_one_of_many_places() {
+        let turns = Turns::new(3);
+        turns.costly.add("ann");
+        let _one = turns.start("ann", LIMIT).await.unwrap();
+        let _two = turns.start("ann", LIMIT).await.unwrap();
+        let next = tokio::time::timeout(LIMIT / 3, turns.start("ann", LIMIT)).await;
+        assert!(next.is_err());
+        turns.start("bob", LIMIT).await.unwrap();
+    }
+
+    #[tokio::test]
     async fn asking_for_many_permissions_is_costly_and_done_one_request_at_a_time() {
-        let turns = turns(2);
+        let turns = Turns::new(2);
         let mut slow = turns.start("ann", LIMIT).await.unwrap();
         slow.ask(ASKED + 1);
         slow.resume().await.unwrap();
@@ -383,7 +411,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_queue_that_is_full_refuses_and_empties_when_clients_leave() {
-        let turns = turns(1);
+        let turns = Turns::new(1);
         turns.costly.add("ann");
         let first = turns.start("ann", LIMIT).await.unwrap();
         let mut waiting: Vec<_> = (0..WAITING)
@@ -401,7 +429,7 @@ mod tests {
 
     #[tokio::test]
     async fn work_whose_client_left_keeps_its_place_and_counts() {
-        let turns = turns(1);
+        let turns = Turns::new(1);
         let (go, wait) = std::sync::mpsc::channel();
         let mut turn = turns.start("ann", LIMIT).await.unwrap();
         let mut long = Box::pin(turn.work(move || {
@@ -422,7 +450,7 @@ mod tests {
     async fn a_page_that_computes_leaves_other_tasks_a_thread() {
         tokio::task_local!(static REQUEST: u8);
         let page = async {
-            let turns = turns(1);
+            let turns = Turns::new(1);
             let turn = turns.start("ann", LIMIT).await.unwrap();
             let (answered, answer) = std::sync::mpsc::channel();
             let request = turn.whole(async move {
@@ -434,7 +462,7 @@ mod tests {
                     REQUEST.with(|r| *r),
                 )
             });
-            let seen = request.await;
+            let seen = request.await.unwrap();
             assert!(turns.costly.0.lock().unwrap().contains_key("ann"));
             assert_eq!(turns.places.available_permits(), 1);
             seen
@@ -444,8 +472,27 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_page_that_waits_leaves_its_place_to_others() {
+        let turns = Turns::new(1);
+        turns.costly.add("ann");
+        let (go, wait) = tokio::sync::oneshot::channel();
+        let turn = turns.start("ann", LIMIT).await.unwrap();
+        let mut page = Box::pin(turn.whole(async { wait.await.unwrap() }));
+        assert!(futures_util::poll!(page.as_mut()).is_pending());
+        let other = turns.start("bob", LIMIT).await.unwrap();
+        // Ann's next one still waits for this one.
+        let next = tokio::time::timeout(LIMIT / 3, turns.start("ann", LIMIT)).await;
+        assert!(next.is_err());
+        go.send(7).unwrap();
+        assert!(futures_util::poll!(page.as_mut()).is_pending());
+        drop(other);
+        assert_eq!(page.await.unwrap(), 7);
+        turns.start("ann", LIMIT).await.unwrap();
+    }
+
+    #[tokio::test]
     async fn a_page_ends_with_its_time() {
-        let turns = turns(1);
+        let turns = Turns::new(1);
         let mut turn = turns.start("ann", LIMIT).await.unwrap();
         let began = Instant::now();
         while turn.goes_on().await {
