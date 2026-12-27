@@ -161,7 +161,9 @@ curl -s -H "Authorization: Bearer $ADMIN_TOKEN" http://127.0.0.1:8080/v1/connect
 
 The command prints nothing when all is well. For an alert, use `seikika_connector_incomplete_read` in [the metrics](/operators/observability/). It is 1 while a file is left out. A portal that has never read the file without the error counts the read in `seikika_connector_failed_reads` instead, so alert on both.
 
-With Postgres, this also holds after a restart. If you change the connector's settings while a file is broken, entities you remove from other files stay until it is repaired.
+With Postgres, this also holds after a restart. If you upgrade Seikika or change the connector's settings while a file is broken, entities you remove from other files stay until it is repaired.
+
+Without Postgres, every restart reads everything as if for the first time. Another repository can then take over what a broken file held, with the access that ownership gives, and keeps it after you repair the file. Repair broken files before you restart such a portal.
 
 **To find the file of an entity,** read its annotation `backstage.io/managed-by-location`. It holds the repository and path, or the address on GitHub.
 
