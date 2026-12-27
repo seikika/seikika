@@ -1223,7 +1223,19 @@ impl GitHub {
                 .unwrap_or_default();
             let there = listing["tree"].as_array().into_iter().flatten();
             let there: BTreeSet<&str> = there.filter_map(|e| e["path"].as_str()).collect();
-            files.retain(|path, c| *c != Change::Delete || there.contains(path.as_str()));
+            let mut gone = vec![];
+            for (path, change) in &files {
+                if *change != Change::Delete || there.contains(path.as_str()) {
+                    continue;
+                }
+                // GitHub lists only part of a large repository, so ask for the file itself.
+                let path_there = path.split('/').map(segment).collect::<Vec<_>>().join("/");
+                let at = format!("/repos/{slug}/contents/{path_there}?ref={parent}");
+                if listing["truncated"] != true || self.get(&at).await?.is_none() {
+                    gone.push(path.clone());
+                }
+            }
+            files.retain(|path, _| !gone.contains(path));
         }
         let tree = match files.is_empty() {
             true => below.clone(),

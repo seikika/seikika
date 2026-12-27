@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-connector-isolation
 rubric: testing-contract-quality
-subjectHash: 72e3fd815902
+subjectHash: 5a880906a234
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
 assessor:
   kind: agent
@@ -23,28 +23,20 @@ contributors:
   - Claude Code effort branch maintainer (citations only)
   - Claude Code production operations author (citations only)
   - Claude Code production readiness reviewer
-at: 2026-12-27T15:40:49Z
+at: 2026-12-27T16:25:48Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      A shared server now keeps files from the connectors and surfaces it
-      starts, and two new tests show it for the state directory and for
-      another connector's temporary files. Both failed when I made the server
-      start programs without the rules. The other ways to a credential keep
-      their tests: memory, variables, the settings of OpenFGA, a mounted
-      directory and the approval key. Two promises of the contract have none.
-      When I left out the files that hold the server's own credentials, such
-      as the one in GOOGLE_APPLICATION_CREDENTIALS, every library test of
-      seikika-api passed. So it did when I left out the settings and programs
-      of the server's user, which its own git obeys.
-    suggestion: >-
-      Start the probe with GOOGLE_APPLICATION_CREDENTIALS, or another of the
-      four variables, naming a file outside the state directory, and require
-      that it cannot read the file. Then require that it cannot write to a
-      directory on PATH or to .gitconfig in the server's home.
-    since: 2026-12-27
+      Every way to a credential that the contract names has a direct test:
+      memory, variables, the settings of OpenFGA, a mounted directory, the
+      approval key, the state directory and another connector's temporary
+      files. The files that hold the server's own credentials, and the
+      settings and programs of its user, had none in the last review. A
+      confined program now tries to read the first and to write to the second.
+      I took out the file rules, the credential files and the settings one at
+      a time, and each time a test failed.
     quotes:
     - path: crates/seikika-api/src/confine.rs
       line: 254
@@ -62,7 +54,7 @@ verdicts:
         a_mounted_secrets_directory_stops_the_server_before_any_connector_starts()
         {
     - path: crates/seikika-api/src/connectors.rs
-      line: 1654
+      line: 1660
       text: async fn a_started_connector_has_only_the_listed_variables() {
     - path: crates/seikika-authz/src/openfga.rs
       line: 1073
@@ -71,7 +63,7 @@ verdicts:
       line: 156
       text: '| T24 | The approval signing key is read from the state directory |'
     - path: crates/seikika-api/src/connectors.rs
-      line: 1688
+      line: 1694
       text: >-
         async fn a_shared_server_starts_a_connector_that_cannot_read_its_files()
         {
@@ -80,11 +72,11 @@ verdicts:
       text: >-
         async fn a_shared_server_starts_a_surface_that_cannot_read_its_files() {
     - path: crates/seikika-api/src/confine/files.rs
-      line: 105
-      text: hidden.extend(credentials_of_the_server());
+      line: 400
+      text: async fn a_connector_keeps_its_own_files_and_not_the_servers() {
     - path: crates/seikika-api/src/confine/files.rs
-      line: 106
-      text: let mut fixed = settings_of_programs();
+      line: 420
+      text: '"GOOGLE_APPLICATION_CREDENTIALS" => "keys/google.json",'
   - criterion: meaningful-oracles
     revision: 2
     verdict: pass
@@ -112,7 +104,7 @@ verdicts:
       line: 337
       text: assert!(!confined, "a confined connector signalled a sibling");
     - path: crates/seikika-api/src/connectors.rs
-      line: 1664
+      line: 1670
       text: let out = started.unwrap().unwrap().wait_with_output().await.unwrap();
     - path: crates/seikika-cli/tests/serve.rs
       line: 129
@@ -124,10 +116,13 @@ verdicts:
       line: 1085
       text: assert_eq!(other.unwrap().stdout, b"");
     - path: crates/seikika-api/src/confine/files.rs
-      line: 324
+      line: 335
       text: >-
         let mut servers = vec![(server(FileAccess::Open), "run\nsecret of
         another\nown\n")];
+    - path: crates/seikika-api/src/confine/files.rs
+      line: 466
+      text: assert_eq!(free.lines().count(), 18, "{free}");
   - criterion: reliable-execution
     revision: 2
     verdict: pass
@@ -162,11 +157,10 @@ verdicts:
       line: 30
       text: 'fn wait_until_ready(server: &mut Child, addr: &str, log: &Path) {'
     - path: crates/seikika-api/src/confine/files.rs
-      line: 270
+      line: 281
       text: >-
         "SEIKIKA_REQUIRE_LANDLOCK is set, but this kernel cannot keep files from
         a connector"
 summary: >-
-  Every way to a credential that existed before, the state directory and a
-  sibling's temporary files have direct tests. The server's own credential
-  files and the settings of its programs have none.
+  Every way to a credential that the contract names has a direct test, and
+  each of three faults put into the file rules made one fail.
