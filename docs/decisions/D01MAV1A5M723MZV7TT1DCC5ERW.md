@@ -29,8 +29,8 @@ Using neither of two declarations in one file is safe and leaves clients without
 warning alone is what the agents did not see.
 
 The name without a file was first decided the other way: its entities were removed. Four more agents then tried a
-build with these repairs. All four saw that a misspelled name removes entities, that another repository can take one by
-declaring it, and that it keeps it after the correction. A real Backstage was asked too (catalog backend, files read
+build with these repairs. All four saw that a misspelled name removes entities. The three that then declared one of them in another
+repository saw that it gets the entity, and keeps it after the correction. A real Backstage was asked too (catalog backend, files read
 every 5 seconds). It kept the entity for 90 seconds, both when the name was misspelled and when the file was deleted.
 
 ## Decision Outcome
@@ -49,8 +49,8 @@ every 5 seconds). It kept the entity for 90 seconds, both when the name was miss
 
 ## Consequences
 
-An entity whose file was deleted stays, with an alert, until no `Location` names the file. Teams no longer need to repair
-broken files before an upgrade.
+An entity whose file was deleted stays, with an alert, until no `Location` names the file. Teams no longer need to
+repair broken files before an upgrade.
 
 ## Confirmation
 
