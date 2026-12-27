@@ -145,7 +145,8 @@ async fn answer(
         read,
         inputs: inputs(&to),
     };
-    let mut body = ask(s, &question).await.map_err(unanswered)?;
+    let turn = s.live.own(&to.caller.user).await.map_err(unanswered)?;
+    let mut body = ask(s, turn, &question).await.map_err(unanswered)?;
     body["entity"] = json!(id);
     body["workload"] = json!(asked.workload);
     body["read_at"] = json!(rfc3339(now()));
@@ -158,7 +159,7 @@ fn unanswered(why: Unanswered) -> Response {
             let mut response = problem(
                 StatusCode::SERVICE_UNAVAILABLE,
                 "busy",
-                "many people are reading from the clusters now; try again in a few seconds",
+                "too many reads from the clusters are running now; try again in a few seconds",
             );
             response
                 .headers_mut()

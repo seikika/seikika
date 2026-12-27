@@ -75,7 +75,7 @@ impl Job {
 }
 
 struct Runner {
-    legacy_capabilities: Option<Value>,
+    legacy: Option<legacy::Checkout>,
     /// The connector's name in the manifest (`name` in the config; default `runner`).
     name: String,
     root: PathBuf,
@@ -433,7 +433,7 @@ impl Runner {
         }
         Ok(Runner {
             name: cfg["name"].as_str().unwrap_or("runner").to_owned(),
-            legacy_capabilities: None,
+            legacy: None,
             root: PathBuf::from(cfg["root"].as_str().unwrap_or(".")),
             jobs: Self::parse_jobs(&cfg)?,
         })
@@ -805,8 +805,20 @@ impl Runner {
         Ok(())
     }
 
-    async fn run_ndjson(&self, job: &Job, out: &mut Sink<'_>) -> Result<(), String> {
-        let run = self.run(&job.command).await;
+    async fn read_records(
+        &self,
+        job: &Job,
+        command: &[String],
+        out: Option<&mut Sink<'_>>,
+    ) -> Result<Vec<NdjsonRecord>, String> {
+        let run = self.run(command).await;
+        let Some(out) = out else {
+            return if run.ok {
+                ndjson_records(&run.stdout)
+            } else {
+                Err(run.stderr)
+            };
+        };
         if !run.ok {
             return Err(format!(
                 "job {}: {}",
@@ -814,28 +826,16 @@ impl Runner {
                 tail(&run.stderr, 500).trim()
             ));
         }
-        let records = read_ndjson(&run.stdout, |level, message| {
+        read_ndjson(&run.stdout, |level, message| {
             if out.ids.is_none() {
                 out.log(level, message);
             }
         })
-        .map_err(|e| format!("job {}: {e}", job.name))?;
-        if self.legacy_capabilities.is_some() {
-            // Close each requested kind exactly once, even when it has no records.
-            let mut by_kind = BTreeMap::<String, Vec<NdjsonRecord>>::new();
-            for record in records {
-                by_kind.entry(record.kind.clone()).or_default().push(record);
-            }
-            for kind in &job.kinds {
-                for record in by_kind.remove(kind).into_iter().flatten() {
-                    out.record_at(kind, &record.id, record.data, record.observed_at);
-                }
-                if out.ids.is_none() {
-                    out.snapshot_complete(kind);
-                }
-            }
-            return Ok(());
-        }
+        .map_err(|e| format!("job {}: {e}", job.name))
+    }
+
+    async fn run_ndjson(&self, job: &Job, out: &mut Sink<'_>) -> Result<(), String> {
+        let records = self.read_records(job, &job.command, Some(out)).await?;
         for record in records {
             out.record_at(&record.kind, &record.id, record.data, record.observed_at);
         }
@@ -869,6 +869,7 @@ impl Runner {
         } else {
             BTreeMap::new()
         };
+        let mut batch = legacy::Batch::default();
         for job in &self.jobs {
             if !out.wants_any(&self.kinds_of(job)) {
                 continue;
@@ -876,11 +877,15 @@ impl Runner {
             if job.per_crate {
                 self.execute_per_crate(job, &crates, ids, out).await;
             } else if self.selected(job, ids, out.kinds.is_some()) {
+                if self.legacy.is_some() {
+                    batch.emit(self, job, out).await?;
+                    continue;
+                }
                 self.run_job(job, out).await?;
             } else {
                 continue;
             }
-            if resync && self.legacy_capabilities.is_none() {
+            if resync {
                 for k in self.kinds_of(job) {
                     out.snapshot_complete(k);
                 }
@@ -954,8 +959,8 @@ impl Source for Runner {
     }
 
     fn capabilities(&self) -> Value {
-        if let Some(caps) = &self.legacy_capabilities {
-            return caps.clone();
+        if let Some(checkout) = &self.legacy {
+            return checkout.capabilities.clone();
         }
         let kinds: Vec<&str> = self.jobs.iter().flat_map(|j| self.kinds_of(j)).collect();
         let refresh: serde_json::Map<String, Value> = kinds

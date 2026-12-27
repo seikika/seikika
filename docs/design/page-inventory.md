@@ -49,7 +49,7 @@ Mark a page with `@entry` when readers start from it. Two things then hold it to
 | Question | Answered by | When it fails |
 | --- | --- | --- |
 | Does it open in time, fit a phone and lead somewhere, with this repository's real records? | `mise run acceptance:self-pages`, in a browser, in CI | The build fails |
-| Is it good to use? | The [`page-experience` rubric](../../.seikika/standards/pages.yaml), answered by someone who did not build the page | The **Page experience, reviewed by agents** scorecard shows it. It advises and does not gate |
+| Is it good to use? | The [`page-experience` rubric](../../.seikika/standards/pages.yaml), answered by someone who did not build the page | The **Page use, judged by reviewers** scorecard shows it. It advises and does not gate |
 
 Storybook cannot replace either. Its data is invented, so its names are short, its lists small and its
 sources always read. Pages that passed there took over a minute to open in this portal, named an owner

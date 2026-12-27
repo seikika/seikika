@@ -47,7 +47,7 @@ Planning it exposed four API needs that v1-spec lacked:
 | `/runs/:id` | **Run** | Requester, approvers, owners | `GET /v1/runs/{id}` + SSE events | Timeline including "checking the result"; cancel; final state with snapshot |
 | `/runs` | **My runs** | Everyone | `GET /v1/runs?mine=true` | — |
 | `/approvals` | **Approvals** | Approvers | `GET /v1/approvals?mine=true` | Approve or reject with a comment (D57) |
-| `/ops` | **Operations** | Portal admins (`operator` facet) | `GET /v1/views/ops`: snapshot lag and recompute time, connectors (registration, heartbeat, last sync, errors), pending commands, diagnostics (map errors, unverified claims, orphans, held deletes) | Trigger resync; open diagnostics |
+| `/ops` | **Operations** | Portal admins (`operator` facet) | `GET /v1/views/ops`: snapshot lag and recompute time, connectors (registration, heartbeat, last sync, errors), pending commands, diagnostics (map errors, unverified claims, held deletes), and by kind what one source reports and the listing source leaves out (`unlisted`) | Trigger resync; open diagnostics |
 
 The catalog includes a [schema map and direct entity connections](catalog-maps/opportunities.md) (D01M9G59GF9TW9PFK0HERD6EFZ1). Both read the current snapshot.
 

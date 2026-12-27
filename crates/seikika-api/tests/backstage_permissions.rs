@@ -23,6 +23,10 @@ fn example() -> PathBuf {
 }
 
 async fn start() -> Option<Arc<seikika_api::AppState>> {
+    start_with(|_| {}).await
+}
+
+async fn start_with(edit: impl FnOnce(&mut Value)) -> Option<Arc<seikika_api::AppState>> {
     let openfga = std::process::Command::new(seikika_authz::openfga::binary())
         .arg("version")
         .output();
@@ -34,7 +38,8 @@ async fn start() -> Option<Arc<seikika_api::AppState>> {
         eprintln!("skipping: openfga binary not found");
         return None;
     }
-    let src = seikika_model::load::load(&example()).unwrap();
+    let mut src = seikika_model::load::load(&example()).unwrap();
+    edit(&mut src.document);
     let (manifest, problems) = seikika_model::validate_manifest(&src.document, "seikika.yaml");
     assert!(problems.is_empty());
     let dsl = std::fs::read_to_string(example().join("authz/model.fga")).unwrap();
@@ -120,6 +125,49 @@ async fn listed(state: &Arc<seikika_api::AppState>, user: &str, kind: &str) -> V
     let body: Value = serde_json::from_str(&body).unwrap();
     let ids = body["items"].as_array().unwrap().iter();
     ids.map(|e| e["id"].as_str().unwrap().to_owned()).collect()
+}
+
+/// The Backstage package keeps the owner in `owner`, not in `ownership`.
+#[tokio::test]
+async fn a_message_to_the_owners_reaches_the_team_of_an_imported_component() {
+    let portal = seikika_exec::run::new_id("owners").replace('_', "-");
+    let served = seikika_api::actions::served_dir(&portal);
+    let state_root = served.parent().unwrap();
+    std::fs::create_dir_all(state_root).unwrap();
+    let _state_directory = tempfile::Builder::new()
+        .prefix(&portal)
+        .rand_bytes(0)
+        .tempdir_in(state_root)
+        .unwrap();
+    let started = start_with(|doc| {
+        let text = doc.to_string();
+        *doc = serde_json::from_str(&text.replace("portal:acme", &format!("portal:{portal}")))
+            .unwrap();
+        doc["portal"]["name"] = json!(portal);
+        doc["connectors"][0]["notify"] = json!(true);
+    });
+    let Some(s) = started.await else { return };
+    let connector = s.manifest.connectors[0].name.clone();
+    let messages = json!([{"type": "notification", "id": "outage", "title": "Payments is down",
+        "entity": COMPONENT}]);
+    let request = Request::builder()
+        .method(Method::POST)
+        .uri("/v1/ingest")
+        .header("x-seikika-connector", connector)
+        .header("content-type", "application/json")
+        .body(Body::from(messages.to_string()))
+        .unwrap();
+    let sent = seikika_api::routes::router(s.clone())
+        .oneshot(request)
+        .await
+        .unwrap();
+    assert_eq!(sent.status().as_u16(), 202);
+    let (_, inbox) = get(&s, JUN, "/v1/notifications").await;
+    assert!(inbox.contains("Payments is down"), "{inbox}");
+    // Sam may see the component too, but is not in the team that owns it.
+    let (status, inbox) = get(&s, SAM, "/v1/notifications").await;
+    assert_eq!(status, 200, "{inbox}");
+    assert!(!inbox.contains("Payments is down"), "{inbox}");
 }
 
 #[tokio::test]

@@ -19,6 +19,7 @@ const showInstances = channel === 'next' || releaseProvides(stableRelease(readIn
 const showBackstageTemplates = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['backstage-templates']);
 const showTemplates = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['repository-templates']);
 const showCatalogFiles = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['catalog-files']);
+const showBackstageMove = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['backstage-takeover']);
 const showDocuments = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['entity-documents']);
 const showChecks = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['snapshot-checks']);
 const showSignIn = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['browser-sign-in']);
@@ -104,7 +105,7 @@ export default defineConfig({
               'operators/publish', 'operators/branding', 'operators/standards', 'operators/languages', 'operators/compiled-skills',
               'operators/compiled-skills/playground', 'operators/assessments',
               'operators/surfaces', ...(showCatalogFiles ? ['operators/catalog-files'] : []),
-              'operators/how-it-works', 'operators/migrate-from-backstage',
+              ...(showBackstageMove ? ['operators/how-it-works', 'operators/migrate-from-backstage'] : []),
             ] },
             { label: 'Package authors', collapsed: true, items: [
               'authors', 'authors/registries', 'authors/connectors', 'authors/connector-quickstart', 'authors/secrets',

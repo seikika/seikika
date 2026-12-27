@@ -13,12 +13,24 @@ connectors:
             path: '/job/{{+ key }}/api/json'
             slash: /job/
             query:
-              tree: jobs[name,url],builds[number,url,building,result,timestamp,duration]{0,10}
-          items: "has(response.builds) ? response.builds : []"
+              tree: >-
+                jobs[displayName,url,lastBuild[number,url,building,result,timestamp,duration]]{0,100},builds[number,url,building,result,timestamp,duration]{0,10}
+          # A folder and a multibranch project have jobs in place of builds: one for each branch.
+          # Those whose last build did not succeed come first.
+          items: >-
+            has(response.jobs) ? response.jobs.filter(j, has(j.lastBuild) &&
+            j.lastBuild != null && j.lastBuild.result != 'SUCCESS') +
+            response.jobs.filter(j, !(has(j.lastBuild) && j.lastBuild != null &&
+            j.lastBuild.result != 'SUCCESS')) : has(response.builds) ?
+            response.builds.map(b, {'lastBuild': b}) : []
+          limit: 100
           record: >-
-            {'number': item.number, 'url': item.url, 'building': item.building,
-            'result': item.result, 'at': item.timestamp, 'seconds': item.duration /
-            1000}
+            {'job': has(item.displayName) ? item.displayName : null, 'build':
+            has(item.lastBuild) && item.lastBuild != null ? {'number':
+            item.lastBuild.number, 'url': item.lastBuild.url, 'building':
+            item.lastBuild.building, 'result': item.lastBuild.result, 'at':
+            item.lastBuild.timestamp, 'seconds': item.lastBuild.duration / 1000} :
+            null, 'url': has(item.url) ? item.url : null}
     records: [jenkins-build]
 
 panels:
@@ -28,11 +40,15 @@ panels:
     from: jenkins-panels/jenkins-build
     select: ${param:select}
     show: >-
-      {'title': 'Build ' + string(record.number), 'url': record.url, 'status':
-      record.building ? 'building' : record.result, 'tone': record.building ?
-      'accent' : record.result == 'SUCCESS' ? 'success' : record.result ==
-      'FAILURE' ? 'danger' : record.result == 'UNSTABLE' ? 'warning' :
-      'neutral', 'at': record.at, 'facts': [['Seconds', record.building ? null
-      : record.seconds]]}
+      record.build == null ? {'title': record.job, 'url': record.url,
+      'status': 'no build of its own', 'tone': 'neutral'} : {'title':
+      (record.job == null ? '' : record.job + ' ') + 'Build ' +
+      string(record.build.number), 'url': record.build.url, 'status':
+      record.build.building ? 'building' : record.build.result, 'tone':
+      record.build.building ? 'accent' : record.build.result == 'SUCCESS' ?
+      'success' : record.build.result == 'FAILURE' ? 'danger' :
+      record.build.result == 'UNSTABLE' ? 'warning' : 'neutral', 'at':
+      record.build.at, 'facts': [['Seconds', record.build.building ? null :
+      record.build.seconds]]}
     empty: The job has no builds
     facet: ${param:facet}

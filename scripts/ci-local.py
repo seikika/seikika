@@ -37,6 +37,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 
@@ -84,7 +85,17 @@ UPLOAD = "actions/upload-artifact"
 IMAGE_TOOLS = {"zstd": "zstd"}
 # A step's variable that this machine cannot honour, and what the round then leaves unshown.
 UNPRIVILEGED = "SEIKIKA_REQUIRE_LANDLOCK"
-AS_ROOT = "the connector confinement test in crates/seikika-api/src/confine.rs"
+# Tests that return early for root, by the test binary they are in. A round that runs as root runs
+# them once more as another user, because their early pass shows nothing.
+ORDINARY = {
+    "seikika_api": ["a_confined_connector_cannot_read_a_sibling"],
+    "serve": ["a_same_user_process_cannot_read_the_server_environment"],
+}
+ORDINARY_STEP = "Tests that show nothing when root runs them, as an ordinary user"
+# Where Cargo unpacks the crates of a registry that has no host, as the packaged ones do.
+PACKAGED = re.compile(r"/\S+/registry/src/-[0-9a-f]+(?=/)")
+# A step that only builds what later steps of its job read.
+BUILD = re.compile(r"^(cargo build|mise run (\w+:)?build)\b[^\n]*$")
 # `playwright install` downloads a browser from a host that cloud sessions block.
 PLAYWRIGHT_INSTALL = re.compile(r"""^.*playwright["']?\s+install\b.*$""", re.M)
 
@@ -400,6 +411,60 @@ class Job:
         return ok, outputs_of(files["OUTPUT"])
 
 
+def ordinary_can_read():
+    """Whether another user can run this checkout's test binaries. Root's home is closed to them."""
+    return bool(shutil.which("runuser")) and not subprocess.run(
+        ["runuser", "-u", "nobody", "--", "test", "-r", str(TREE / "Cargo.toml")]
+    ).returncode
+
+
+def as_ordinary_user(round_):
+    """Run the `ORDINARY` tests as `nobody`, from the binaries that job `rust` built."""
+    round_.now("rust", ORDINARY_STEP)
+    began, log = time.monotonic(), HOME / "jobs/ordinary-user.log"
+    with log.open("w") as out, tempfile.TemporaryDirectory() as home:
+        shutil.chown(home, "nobody")
+        built = subprocess.run(
+            ["cargo", "test", "--locked", "--no-run", "--message-format=json"], cwd=TREE, env=round_.env,
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=out, text=True, start_new_session=True,
+        )
+        binaries = test_binaries(built.stdout)
+        # Only these variables: the caller's name files that another user cannot read.
+        env = {"PATH": round_.env["PATH"], "HOME": home, "TMPDIR": home, UNPRIVILEGED: "1"}
+        ok = built.returncode == 0 and all([
+            passes_as_nobody(binaries.get(target), test, env, out)
+            for target, tests in ORDINARY.items() for test in tests
+        ])
+    round_.record("rust", ORDINARY_STEP, "passed" if ok else "failed", time.monotonic() - began, log, None)
+
+
+def test_binaries(messages):
+    """The test binary of each target, from Cargo's JSON messages."""
+    found = {}
+    for line in messages.splitlines():
+        message = json.loads(line) if line.startswith("{") else {}
+        if message.get("executable") and message["profile"]["test"]:
+            found[message["target"]["name"]] = message["executable"]
+    return found
+
+
+def passes_as_nobody(binary, test, env, out):
+    if not binary:
+        print(f"error: no test binary for {test}", file=out, flush=True)
+        return False
+    run = subprocess.run(
+        ["timeout", "300", "runuser", "-u", "nobody", "--", binary, test, "--nocapture"],
+        cwd=TREE, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        text=True, start_new_session=True,
+    )
+    print(run.stdout, file=out, flush=True)
+    if run.returncode == 0 and "1 passed" not in run.stdout:
+        # A renamed test matches nothing, and its binary calls that a success.
+        print(f"error: {test} did not run", file=out, flush=True)
+        return False
+    return run.returncode == 0
+
+
 def reads_outputs(step, ids):
     """Whether a step uses what one of these earlier steps would have reported."""
     text = json.dumps([step.get("env"), step.get("run")])
@@ -527,7 +592,7 @@ class Round:
             {"uses": "./.github/actions/build-embedded-ui"},
             {"name": "Build the workspace once", "run": "cargo build --locked"},
         ]}, self)
-        if not self.failed_only:
+        if self.plan["build"]:
             wants, self.wants = self.wants, lambda *_: True
             first.run()
             self.wants = wants
@@ -547,6 +612,8 @@ class Round:
             thread.start()
         for thread in threads:
             thread.join()
+        if self.plan["ordinary"] and self.wants("rust", ORDINARY_STEP) and not self.disk_full():
+            as_ordinary_user(self)
 
 
 def environment():
@@ -557,7 +624,7 @@ def environment():
     env |= {
         "CI": "true", "MISE_OFFLINE": "1", "MISE_TASK_RUN_AUTO_INSTALL": "false",
         "MISE_TRUSTED_CONFIG_PATHS": str(TREE), "MISE_CEILING_PATHS": str(HOME),
-        "ASTRO_TELEMETRY_DISABLED": "1",
+        "ASTRO_TELEMETRY_DISABLED": "1", "SEIKIKA_ASSESSMENT_SECONDS": "900",
         # Incremental sessions of a round are never used again, and they fill the disk.
         "CARGO_INCREMENTAL": "0",
         # Line tables take most of target/, and only the line numbers of a backtrace need them.
@@ -640,13 +707,34 @@ def alive(state):
     return True
 
 
+def forget_packaged(target):
+    """Make Cargo compile the packaged crates again. "Verify the crates.io archives" builds each one
+    against the others, which Cargo unpacks as crates of a registry. Such a crate counts as unchanged
+    while its version is the same, so a later commit would be checked against an earlier one."""
+    copies = set()
+    for listed in target.glob("*/deps/*.d"):
+        found = PACKAGED.search(listed.read_text(errors="replace"))
+        if found:
+            copies.add(Path(found[0]))
+            # Cargo builds what has no fingerprint. Its name ends in the same hash.
+            mark = listed.stem.rpartition("-")[2]
+            for kept in (listed.parents[1] / ".fingerprint").glob(f"*-{mark}"):
+                shutil.rmtree(kept)
+    for copy in copies:
+        shutil.rmtree(copy, ignore_errors=True)
+
+
 def install_image_tools():
     missing = [package for command, package in IMAGE_TOOLS.items() if not shutil.which(command)]
     if not missing:
         return
-    install = ["apt-get", "install", "-y", *missing]
-    if os.geteuid() or not shutil.which("apt-get") or subprocess.run(
-        install, stdout=subprocess.DEVNULL
+    # A new container has no package lists, so the first install fails without an update. An update
+    # can fail for a source that has nothing to do with these packages, so only the install decides.
+    allowed = os.geteuid() == 0 and shutil.which("apt-get")
+    if allowed:
+        subprocess.run(["apt-get", "update"], stdout=subprocess.DEVNULL)
+    if not allowed or subprocess.run(
+        ["apt-get", "install", "-y", *missing], stdout=subprocess.DEVNULL
     ).returncode:
         raise SystemExit(f"ci-local: install {', '.join(missing)} first, which GitHub's runners have")
     print(f"installed {', '.join(missing)}, as GitHub's runners have")
@@ -689,6 +777,7 @@ def prepare(merge):
         git("checkout", "--detach", "-q", merge, cwd=TREE)
     if (TREE / "target").exists():
         subprocess.run([sys.executable, "scripts/clean-target.py"], cwd=TREE, check=True)
+        forget_packaged(TREE / "target")
     free = shutil.disk_usage(HOME).free / 1e9
     needed = FREE_GB_AGAIN if (TREE / "target/debug").exists() else FREE_GB
     if free < needed:
@@ -730,16 +819,23 @@ def start(args):
         # What they gave belongs to the commit of the last round, and some of it is pinned to that.
         steps += [[job, title] for job in args.job for title in givers(job) if [job, title] not in steps]
     jobs = yaml.safe_load(git("show", f"{merge}:{WORKFLOW}"))["jobs"]
+    # A round that was stopped may not have built its own commit.
+    built = (TREE / "target/debug/seikika").exists()
+    build = not args.failed or merge != last["merge"] or bool(last.get("stopped")) or not built
+    if args.failed and build:
+        steps += [step for step in builds(jobs, steps) if step not in steps]
     run, left = selected(jobs, args.job, args.all, base)
     HOME.mkdir(parents=True, exist_ok=True)
     prepare(merge)
-    if os.geteuid() == 0:
-        left[AS_ROOT] = "cannot run as root"
+    ordinary = os.geteuid() == 0 and "rust" in run
+    if ordinary and not ordinary_can_read():
+        ordinary = False
+        left |= {test: "cannot run as root" for tests in ORDINARY.values() for test in tests}
     if not args.failed:
         shutil.rmtree(HOME / "jobs", ignore_errors=True)
     plan = {
         "merge": merge, "base": base, "head": head, "failed": args.failed, "steps": steps,
-        "branch": git("rev-parse", "--abbrev-ref", "HEAD"), "left": left, "jobs": list(run),
+        "build": build, "ordinary": ordinary, "branch": git("rev-parse", "--abbrev-ref", "HEAD"), "left": left, "jobs": list(run),
         "began": time.time(),
     }
     STATE.write_text(json.dumps(plan | {"pid": 0, "results": [], "running": {}, "done": False}))
@@ -754,6 +850,19 @@ def start(args):
         print(f"  not run: {name} ({why})")
     print("Next: python3 scripts/ci-local.py wait")
     return 0
+
+
+def builds(jobs, steps):
+    """The builds that come before one of these steps in its job. The checkout still has what an
+    earlier commit built, and a step that reads it would judge that commit."""
+    found = []
+    for name, job in jobs.items():
+        listed = job.get("steps") or []
+        titles = [step_title(step, index) for index, step in enumerate(listed)]
+        last = max((titles.index(t) for wanted, t in steps if wanted == name and t in titles), default=0)
+        found += [[name, title] for title, step in zip(titles[:last], listed)
+                  if BUILD.match((step.get("run") or "").strip())]
+    return found
 
 
 def givers(job):
@@ -864,7 +973,7 @@ def stop(_args):
     os.kill(state["pid"], signal.SIGKILL)
     for pid in children:
         end_group(int(pid))
-    STATE.write_text(json.dumps(state | {"done": True}))
+    STATE.write_text(json.dumps(state | {"done": True, "stopped": True}))
     print("ci-local: stopped")
     return 0
 
@@ -951,7 +1060,7 @@ def main(argv=None):
     begin.add_argument("--step", action="append", default=[], help="only steps whose title has this text")
     begin.add_argument("--all", action="store_true", help="also jobs whose inputs did not change")
     begin.add_argument("--failed", action="store_true",
-                       help="only the steps that failed last time, and those that prepare their job")
+                       help="only the steps that failed last time, and those that prepare or build what they read")
     begin.add_argument("--lanes", type=int, default=max(1, (os.cpu_count() or 2) // 2),
                        help="jobs to run side by side (default: half the CPUs; more makes timed tests fail)")
     begin.set_defaults(run=start)

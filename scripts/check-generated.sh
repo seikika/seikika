@@ -64,6 +64,16 @@ ci_tool_setup_hint() {
   echo '  setup=$(scripts/self-report.sh --setup-only --print-env) && eval "$setup"'
 }
 
+# A missing or wrong tool makes the ratchet fail minutes later for a reason that is not in the
+# files. This asks first, which takes a second.
+"$seikika" doctor .seikika >"$tmp/doctor" 2>&1 || {
+  grep -E '^(MISSING|WRONG)|^ {10}' "$tmp/doctor" >&2 || cat "$tmp/doctor" >&2
+  echo "Nothing was checked: the tools above are missing or have the wrong version." >&2
+  echo "Run it with CI's tools: python3 scripts/ci-local.py exec -- $0${1:+ $1}" >&2
+  ci_tool_setup_hint >&2
+  exit 2
+}
+
 # A generated file: the command that prints it, and where it lives.
 generated() {
   local file=$1
