@@ -112,8 +112,8 @@ verdicts:
         writeFileSync(state, JSON.stringify({ ...interrupted, rateLimit: true
         }));
     - path: .github/workflows/ci.yml
-      line: 288
+      line: 293
       text: mise run test:release:planning
     - path: .github/workflows/ci.yml
-      line: 289
+      line: 294
       text: mise run test:release:workflows

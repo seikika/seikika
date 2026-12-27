@@ -80,7 +80,7 @@ verdicts:
       line: 148
       text: fn unknown_ids_are_not_found() {
     - path: .github/workflows/ci.yml
-      line: 193
+      line: 198
       text: >-
         mise run test:connector tokei .seikika
         target/debug/seikika-connector-tokei

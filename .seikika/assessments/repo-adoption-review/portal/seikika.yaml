@@ -144,7 +144,7 @@ verdicts:
       action, and the workflow files have a named owner.
     quotes:
     - path: .github/workflows/ci.yml
-      line: 1071
+      line: 1076
       text: >-
         - name: A pull request makes something worse (an individual in
         CODEOWNERS)
