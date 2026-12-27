@@ -1,41 +1,107 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connector-git-files
 rubric: crate-design
-subjectHash: 52d755147e33
+subjectHash: 9ddc6e434c0c
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex v0.7.0 release assessor, model: GPT-6}
+assessor:
+  kind: agent
+  name: Claude Code 0.20.0 release assessor
+  model: claude-opus-5-6
 contributors:
   - cursor-assessor-19
   - Codex release crate and stage assessor
   - Codex v0.7.0 release assessor
-at: 2026-12-07
+at: 2026-12-27T08:02:15Z
 verdicts:
   - criterion: one-responsibility
+    revision: 1
     verdict: pass
     reason: >-
-      crates/seikika-connector-git-files/src/main.rs describes a single source
-      for repository files, their catalog documents and file existence. The
-      local directory and GitHub contents modes both emit those records.
+      The crate still turns the catalog files of repositories into records.
+      The crate docs now state the additions: Backstage records, the documents
+      those files point to, and reports of local edits. Each has its own
+      module and starts from the same files. Entity references and record
+      building stay in seikika-connector-backstage. This matches the connector
+      role in docs/v1-spec.md. The limit is size: ownership and restart rules
+      for Backstage are now the largest part.
+    quotes:
+    - path: crates/seikika-connector-git-files/src/main.rs
+      line: 11
+      text: >-
+        //! `documents: true` also emits the TechDocs pages and API definitions
+        those entities point to,
+    - path: crates/seikika-connector-git-files/src/main.rs
+      line: 19
+      text: >-
+        //! With `root`, a change to a file it read is reported by itself,
+        without a schedule ([`watch`]).
   - criterion: small-contract
+    revision: 1
     verdict: pass
     reason: >-
-      crates/seikika-connector-git-files/src/main.rs implements Source and
-      calls run_stdio from seikika-connect. Its capabilities and record IDs
-      form the public executable contract, including IDs for split
-      multi-document files.
+      It has only a binary target and no workspace crate depends on it. The
+      host reaches it through Source and run_stdio. The pub items in its three
+      modules are not reachable from outside. The contract is its settings,
+      record kinds, IDs and a cursor the portal stores as opaque text.
+    quotes:
+    - path: crates/seikika-connector-git-files/src/main.rs
+      line: 25
+      text: use seikika_connect::sdk::{Out, Source, run_stdio};
   - criterion: replaceable-defaults
+    revision: 1
     verdict: pass
     reason: >-
-      Local filesystem and GitHub response handling are private to
-      crates/seikika-connector-git-files/src/main.rs. A consumer sees protocol
-      records and does not depend on its HTTP or YAML libraries.
+      It wraps no default the charter names. The HTTP, YAML, glob and
+      compression libraries stay inside the binary, and records carry JSON
+      only. Local and GitHub reads share the private Files type. The glob
+      syntax in paths is visible to operators, so another matcher would have
+      to keep it.
+    quotes:
+    - path: crates/seikika-connector-git-files/src/documents.rs
+      line: 74
+      text: pub(crate) struct Files<'a> {
   - criterion: tests-match-risk
-    verdict: pass
+    revision: 1
+    verdict: fail
+    since: 2026-12-27
     reason: >-
-      crates/seikika-connector-git-files/src/main.rs asserts exact scoped IDs
-      for split catalogs, unsplit catalogs and files. The split-document test
-      asks for component alpha alongside sibling records and separately
-      requires exactly one not_found for a missing component. There is also a
-      test for not_found when a refresh requests an existing file omitted from
-      configuration. The guard checks the repository name and the configured
-      path before reading.
+      Backstage mode has strong tests for broken files, restarts, takeover,
+      membership and links, and the watcher and the size limits have their
+      own. All 45 tests passed. They miss partial reads that end as complete,
+      which lets a portal remove entities. I drove the built binary through
+      six such cases. With splitKinds, a YAML error in a file that was good
+      before dropped its entity with no log, and the read succeeded. A file
+      that is not UTF-8 did the same. The default mode logs the error but also
+      reports a complete read. In Backstage mode a broken file kept its entity
+      and lost its document records. A directory that cannot be listed, and a
+      Location pattern that GitHub's partial listing leaves unread, also ended
+      as complete reads.
+    suggestion: >-
+      Add a good read followed by a broken one for splitKinds, the default
+      mode and documents, and require no snapshot_complete for the affected
+      kinds and an error that names the file. Do the same for a directory that
+      cannot be listed and for a Location pattern under a truncated GitHub
+      tree, where the entity must also keep its repository. Then make those
+      paths report the failure.
+    quotes:
+    - path: crates/seikika-connector-git-files/src/main.rs
+      line: 64
+      text: if let Ok(value) = serde_norway::from_str::<Value>(doc)
+    - path: crates/seikika-connector-git-files/src/main.rs
+      line: 520
+      text: for kind in &kinds { out.snapshot_complete(kind); }
+    - path: crates/seikika-connector-git-files/src/documents.rs
+      line: 257
+      text: let Ok(entries) = std::fs::read_dir(base.join(dir)) else {
+    - path: crates/seikika-connector-git-files/src/backstage.rs
+      line: 603
+      text: false => others = descriptors.problems,
+    - path: crates/seikika-connector-git-files/src/backstage/tests.rs
+      line: 303
+      text: >-
+        async fn a_broken_file_keeps_what_it_declared_and_stops_nobody_else()
+        {
+summary: >-
+  The connector keeps one job and a private implementation. Backstage
+  entities survive a broken file, but the other modes, documents and some
+  partial reads do not have that protection or a test for it.
