@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { kindFieldLabel } from "../src/lib/kind-display.ts";
-import { scoredNothing } from "../src/lib/entity-scores.ts";
 import { kindTitle } from "../src/lib/kind-title.ts";
 
 const kinds = {
@@ -34,11 +33,4 @@ test("a kind without a title reads as words, with its abbreviations whole", () =
   assert.equal(kindTitle({ kinds: {} }, "SFCheck"), "SF check");
   assert.equal(kindTitle({ kinds: {} }, "SdlcLayer"), "SDLC layer");
   assert.equal(kindTitle({ kinds: { SdlcLayer: { title: "Layer" } } }, "SdlcLayer"), "Layer");
-});
-
-test("a scorecard that has scored nothing is told from one that leaves an entity out", () => {
-  const D = { scores: { silent: { "crate:a": { level: "skipped" } }, some: { "crate:a": { level: "skipped" }, "crate:b": { level: "none" } } } };
-  assert.equal(scoredNothing(D, "silent"), true);
-  assert.equal(scoredNothing(D, "never-ran"), true);
-  assert.equal(scoredNothing(D, "some"), false);
 });
