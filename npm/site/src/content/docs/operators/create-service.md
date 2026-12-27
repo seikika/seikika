@@ -37,7 +37,7 @@ You need a [Seikika source checkout](/start/install/#build-from-source) with the
 6. Copy the part of the address that starts with `#` and open it after `http://127.0.0.1:8080/report/?as=bob`. Bob selects **Approve**, then **Confirm approval**.
 7. Return to Ann's page and wait for **Succeeded**. Select the target, `template:create-service`, and reload the page. The template lists `ledger`, and the `ledger` service shows its description, owner, and template version.
 
-If the service name is taken, the preview lists a blocker and offers no submit button.
+If the service name is taken, the preview lists a blocker and you cannot submit.
 
 ## Connect your organization
 
@@ -64,7 +64,7 @@ A GitHub App installed on selected repositories may be unable to write to a repo
 
 ### Configure the portal
 
-Copy `examples/create-service/seikika.yaml` and change these values:
+Copy `seikika.yaml`, `tests/` and `fixtures/` from `examples/create-service` into a new directory, and change these values in `seikika.yaml`:
 
 | Setting | Change it to |
 |---|---|
@@ -76,7 +76,7 @@ Copy `examples/create-service/seikika.yaml` and change these values:
 
 The name under `templates` must match the action's name. See the [GitHub connector settings](/connectors/github/reference/#settings) for the rest.
 
-Before you share the portal, set up [sign-in and access](/operators/access/) and [deploy it with Postgres](/operators/deploy/). An approval such as `['group:platform']` needs an authorization model that resolves the group's members.
+Before you share the portal, set up [sign-in and access](/operators/access/) and [deploy it with Postgres](/operators/deploy/). An approval such as `['group:platform']` needs an authorization model that resolves the group's members. A person approves in the portal after signing in through a browser or an access proxy. An access token cannot approve, so a portal in `token` mode cannot offer actions that need approval.
 
 Run `seikika validate .`, preview a service, and check the listed changes. For the first run, use a disposable service name and compare the repository with the preview.
 
@@ -92,7 +92,7 @@ Every action input is a value. Write `${{ values.name }}` in a file or a file pa
 
 ## Release a new version
 
-Push a new tag to the template repository and change `ref` in the portal's manifest. New requests use the new version. Existing services keep the version they were created from, which the catalog shows as `templateVersion`.
+Push a new tag to the template repository, change `ref` in the portal's manifest, and redeploy the portal. A running portal does not notice the change. New requests then use the new version. Existing services keep the version they were created from, which the catalog shows as `templateVersion`.
 
 If you move a tag while a request waits for approval, the run fails with `preview_stale` and creates nothing. The requester previews the new version and submits it again.
 

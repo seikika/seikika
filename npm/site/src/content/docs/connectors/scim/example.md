@@ -20,7 +20,7 @@ From a Seikika source checkout, run the CLI against the packaged fixtures. Open 
 seikika report examples/reference-portal --fixtures -o html --out scim-report.html
 ```
 
-Open **Catalog → Group → checkout**. Under **Fields**, find `bob` in `members` and `group:payments` in `parent`. Both fields show `connector:idp`. The report captures the membership before the rotation.
+Open **Catalog → Group → checkout**. Under **Fields**, find `bob` in **Members** and **Payments** in **Parent**. Select **View provenance** beside each value to see its source, `connector:idp`. The report captures the membership before the rotation.
 
 ![Review who belongs to Checkout in the Seikika fixture report for group:checkout](/connectors/screens/scim.png)
 

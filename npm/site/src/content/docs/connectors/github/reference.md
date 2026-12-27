@@ -15,9 +15,9 @@ Use these settings in the connector’s `config` object in `seikika.yaml`. [Conn
 | `org` | Required string | Organization login, such as `acme`. |
 | `apiUrl` | `GITHUB_API_URL`, then `https://api.github.com` | Set the REST root for Enterprise Server, including `/api/v3`. |
 | `apiVersion` | `2022-11-28` | Version string sent in the REST request header. |
-| `token` | `GITHUB_TOKEN`, if set | Secret reference. A configured or environment token takes precedence over App authentication. |
+| `token` | Omitted | Set `${env:GITHUB_TOKEN}`. Commands such as `seikika report` also use `GITHUB_TOKEN` when this is omitted. A running portal does not pass it to the connector. Secret reference. A configured or environment token takes precedence over App authentication. |
 | `appId` | Optional string | GitHub App ID. Set with a private key for installation authentication. |
-| `privateKey` | Required with `appId` | Secret reference to the App’s PEM private key. |
+| `privateKey` | Required with `appId`. Without it, `appId` has no effect | Secret reference to the App’s PEM private key. |
 | `installationId` | Discover by organization | Set the installation ID as a string to skip discovery. |
 | `inventory` | `true` | Use the default inventory of `repository`, `codeowners`, `installation`, and `app`. Set `false` for none or list the kinds you want. Declare the enabled kinds in `records`. |
 | `actions` | Omitted | Object enabling workflow statistics. Include `workflow-runs` in the manifest’s record list. |
@@ -49,6 +49,7 @@ connectors:
     config:
       org: acme
       token: ${env:GITHUB_TOKEN}
+      inventory: [repository, codeowners]
     records: [repository, codeowners]
 ```
 
@@ -73,7 +74,7 @@ Look for a `repository` record with a known repository name. For a repository wi
 | `codeowners` | Repository name, file patterns, and their owners |
 | `installation` | Installation ID, app slug, repository selection, and visible repositories |
 | `app` | App slug, owner, and permissions |
-| `workflow-runs` | Failure rate, reruns, consecutive failures, and run times per workflow and branch |
+| `workflow-runs` | `failRate`, `firstTryFailRate`, `rerunRate`, `failingStreak`, `medianSeconds` and `p90Seconds` per workflow and branch, for the first 100 workflows of a repository |
 | `repository-template` | Action name, template repository, ref, and the commit the ref points to |
 | `generated-repository` | Repository created from a template, with the template commit and the values it was created with |
 

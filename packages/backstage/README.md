@@ -47,7 +47,8 @@ No Backstage running? The `git-files` connector's `backstage` setting sends the 
   `providesApi` and `consumesApi` relations, and an API lists its `providers` and `consumers`.
 - Every kind keeps the whole descriptor. `annotations` has the annotations, and `backstage` has the
   rest of `metadata` and `spec`. `backstage.references` says how the descriptor spells its
-  references, such as `name` or `kind:name`, and never what they name. For groups all of it is under
+  references, such as `name` or `kind:name`, and never what they name. `backstage.missing` names the
+  APIs that a component uses or provides and that Backstage itself does not have. For groups all of it is under
   `backstage`. Annotations and labels of people stay out, because they often hold directory ids.
 - On Components, Resources and APIs, `dependsOn` links to a Component, Resource, API or System.
   Open the target to see its dependents. The existing `dependsOn` field still contains the source

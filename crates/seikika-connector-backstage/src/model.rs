@@ -12,7 +12,7 @@
 //! when the user has none, so the same person in two deployments has one login.
 
 use serde_json::{Map, Value, json};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Each Backstage kind is a record kind of its own, `backstage-<kind>` lowercased, so a map rule
 /// reads one kind and an entry's `records` choose what it reads.
@@ -280,6 +280,35 @@ fn extra(entity: &Value, group: bool) -> Value {
         "spec": without(&entity["spec"], &SPEC_ELSEWHERE),
         "references": references(entity),
     })
+}
+
+/// The relations that only a relation holds, not a field with the target's id.
+const API_RELATIONS: [&str; 2] = ["consumesApi", "providesApi"];
+
+/// The APIs that `entity` provides or consumes, by canonical reference.
+pub fn apis_of(entity: &Value) -> impl Iterator<Item = (&str, String)> {
+    let relations = entity["relations"].as_array().into_iter().flatten();
+    relations.filter_map(|rel| {
+        let relation = rel["type"].as_str()?;
+        let target = EntityRef::parse(rel["targetRef"].as_str()?, None, "default")?;
+        (API_RELATIONS.contains(&relation) && target.kind.eq_ignore_ascii_case("api"))
+            .then(|| (relation, target.canonical()))
+    })
+}
+
+/// Name in `extra.missing` the APIs of a record that Backstage itself does not have (`absent`), by
+/// relation. The portal has no entity to relate to or to hide, and without the name nobody could
+/// see that the component uses such an API.
+pub fn name_missing_apis(record: &mut Value, absent: &BTreeSet<String>) {
+    let mut missing: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for (relation, api) in apis_of(record) {
+        if absent.contains(&api) {
+            missing.entry(relation.to_owned()).or_default().insert(api);
+        }
+    }
+    if !missing.is_empty() {
+        record["extra"]["missing"] = json!(missing);
+    }
 }
 
 /// The record for one entity: the entity as Backstage serves it, plus `deployment`, `ref`, its

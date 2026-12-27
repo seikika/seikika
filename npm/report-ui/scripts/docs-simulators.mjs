@@ -522,7 +522,7 @@ await check("core explorer lights what each capability uses", "maintainers/archi
   await waitForCount(lab.locator("li[data-lit]"), 0);
 });
 
-await check("operator walkthrough and move step from the keyboard", "operators/how-it-works/", async page => {
+await check("operator walkthrough and move step from the keyboard", "next/operators/how-it-works/", async page => {
   const load = file => JSON.parse(readFileSync(join(root, "npm/site/src/data", file), "utf8"));
   await waitForCount(page.locator("astro-island:not([ssr]) .explainer"), 3);
   const walk = page.getByRole("region", { name: "Portal walkthrough" });
