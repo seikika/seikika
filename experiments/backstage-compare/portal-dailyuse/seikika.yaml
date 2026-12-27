@@ -59,6 +59,24 @@ kinds:
         {'title': record.title, 'lifecycle': record.lifecycle,
          'owner': 'group:' + record.owner, 'system': 'system:' + record.system}
 
+# A scorecard whose rule DETAILS are owner-only (facets: details: owner, D15): everyone signed in
+# sees the level (summary), but only a member of the component's owning team sees the rule's evidence.
+# This is the per-user access the security-reviewer round exercises.
+scorecards:
+  - name: health
+    kind: Component
+    rationale: A component should carry a live lifecycle; a deprecated one still in the catalog is an
+      unfinished migration its owners must answer for.
+    owner: group:g0
+    levels: [bronze]
+    rules:
+    - name: not-deprecated
+      level: bronze
+      check: entity.lifecycle != 'deprecated'
+      fix: Retire the component or set a live lifecycle.
+      rationale: A deprecated component still listed is a migration nobody finished.
+    facets: {summary: public, details: owner}
+
 # Like Backstage's permission framework with a policy: every entity read is checked by the OpenFGA
 # co-process. Membership tuples come from each group's `members`, so a person can read the
 # owner-only details of their own team's components.
