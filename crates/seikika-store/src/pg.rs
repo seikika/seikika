@@ -78,6 +78,10 @@ pub const MIGRATIONS: &[(&str, &str)] = &[
         "0012_served_policies",
         include_str!("../migrations/0012_served_policies.sql"),
     ),
+    (
+        "0013_kept_deliveries",
+        include_str!("../migrations/0013_kept_deliveries.sql"),
+    ),
 ];
 
 #[derive(Clone)]
@@ -962,22 +966,51 @@ impl PgStore {
     }
 
     /// Remove all but the newest `keep` input versions and snapshots. Records and native values
-    /// keep the version they came with, and the snapshot that is served always stays.
+    /// keep the version they came with, and the snapshot that is served always stays. A long history
+    /// goes in parts, so that no statement runs for long and what is removed stays removed.
     pub async fn prune_history(&self, keep: u32) -> Result<(), StoreError> {
-        for statement in [
-            "DELETE FROM seikika.input_versions
-             WHERE version <= (SELECT max(version) FROM seikika.input_versions) - $1",
-            "DELETE FROM seikika.snapshots s
-             WHERE s.published_at <= (SELECT published_at FROM seikika.snapshots
-                                     ORDER BY published_at DESC OFFSET $1 LIMIT 1)
-               AND NOT EXISTS (SELECT 1 FROM seikika.publication_head h
-                               WHERE h.snapshot_id = s.snapshot_id)",
-        ] {
-            sqlx::query(statement)
-                .bind(i64::from(keep))
+        const PART: i64 = 10_000;
+        let keep = i64::from(keep);
+        let (first, last): (Option<i64>, Option<i64>) =
+            sqlx::query_as("SELECT min(version), max(version) - $1 FROM seikika.input_versions")
+                .bind(keep)
+                .fetch_one(&self.pool)
+                .await
+                .map_err(err)?;
+        let (mut next, last) = (first.unwrap_or(0), last.unwrap_or(-1));
+        while next <= last {
+            sqlx::query("DELETE FROM seikika.input_versions WHERE version BETWEEN $1 AND $2")
+                .bind(next)
+                .bind(last.min(next + PART - 1))
                 .execute(&self.pool)
                 .await
                 .map_err(err)?;
+            next += PART;
+        }
+        let until: Option<String> = sqlx::query_scalar(
+            "SELECT published_at::text FROM seikika.snapshots
+             ORDER BY published_at DESC OFFSET $1 LIMIT 1",
+        )
+        .bind(keep)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(err)?;
+        while let Some(until) = &until {
+            let removed = sqlx::query(
+                "DELETE FROM seikika.snapshots WHERE snapshot_id = ANY(ARRAY(
+                     SELECT snapshot_id FROM seikika.snapshots s WHERE published_at <= $1::timestamptz
+                       AND NOT EXISTS (SELECT 1 FROM seikika.publication_head h
+                                       WHERE h.snapshot_id = s.snapshot_id)
+                     LIMIT $2))",
+            )
+            .bind(until)
+            .bind(PART)
+            .execute(&self.pool)
+            .await
+            .map_err(err)?;
+            if removed.rows_affected() < PART as u64 {
+                break;
+            }
         }
         Ok(())
     }

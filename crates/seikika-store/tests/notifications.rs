@@ -474,8 +474,23 @@ async fn instances_share_each_delivery_once() {
     }
     let distinct: std::collections::BTreeSet<_> = claimed.iter().collect();
     assert_eq!((claimed.len(), distinct.len()), (40, 40));
-    let hour = db.sent_last_hour("org", "webhook:w", "user:ann").await;
-    assert_eq!(hour.unwrap(), 40);
+    // Withdrawing a message does not take it out of the hourly limit.
+    let withdrawn = Change::Withdraw {
+        source: "connector:alerts".into(),
+        key: "n0".into(),
+    };
+    db.notify("org", &[withdrawn]).await.unwrap();
+    let hour = async || db.sent_last_hour("org", "webhook:w", "user:ann").await;
+    assert_eq!(hour().await.unwrap(), 40);
+    let days = "UPDATE seikika.notification_deliveries SET changed = now() - interval '3 days'
+                WHERE id = (SELECT min(id) FROM seikika.notification_deliveries)";
+    let aged = sqlx::query(days).execute(&db.pool).await.unwrap();
+    assert!(aged.rows_affected() > 0);
+    db.expire_notifications("org").await.unwrap();
+    let old = "SELECT count(*) FROM seikika.notification_deliveries
+               WHERE changed < now() - interval '1 day'";
+    let old: i64 = sqlx::query_scalar(old).fetch_one(&db.pool).await.unwrap();
+    assert_eq!(old, 0, "two days are enough");
 }
 
 #[tokio::test]

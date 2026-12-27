@@ -285,6 +285,11 @@ pub fn create(path: &Path, options: &Options) -> Result<bool, Box<dyn std::error
         env!("CARGO_PKG_VERSION_MINOR")
     );
     let manifest = MANIFEST
+        // Quoted where the name alone would be `true` or a number.
+        .replace(
+            "__NAME_VALUE__",
+            serde_norway::to_string(&options.name)?.trim(),
+        )
         .replace("__NAME__", &options.name)
         .replace("__OWNER__", &json!(access.owner).to_string())
         .replace("__SEIKIKA__", &json!(version).to_string())
@@ -330,7 +335,7 @@ Administrator: {admin}.
 
 Next, with DATABASE_URL set to a PostgreSQL database:
   seikika install{arg}
-  SEIKIKA_AUTH_MODE=token seikika serve{arg} --listen 127.0.0.1:8080 --detach
+  SEIKIKA_AUTH_MODE=token seikika serve --listen 127.0.0.1:8080 --detach{arg}
   seikika token create --user catalog-reader --scope read
 `install` fetches the connectors and the OpenFGA server unless this machine has them. The token is
 for a program: any name that is nobody's reads what every signed-in person reads.

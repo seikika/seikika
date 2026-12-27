@@ -231,7 +231,8 @@ pub struct AppState {
     pub(crate) served: std::sync::atomic::AtomicBool,
     /// Whether the database serves a policy that this deployment may not replace.
     pub(crate) policy_refused: std::sync::atomic::AtomicBool,
-    /// The input version at which this instance last removed old history.
+    /// The input version at which this instance last removed old history, or the highest number while
+    /// it does.
     pub(crate) pruned: std::sync::atomic::AtomicU64,
     /// Reads asking Postgres for the installed publication, `None` if it could not say.
     pub(crate) heads: crate::rounds::Rounds<Option<Option<PublicationHead>>>,
@@ -592,16 +593,22 @@ impl AppState {
         }
     }
 
-    /// Remove history nothing reads any more, once enough has been added since the last time.
-    async fn prune(&self, version: u64) {
-        let Some(pg) = &self.pg else { return };
-        if version < self.pruned.load(Ordering::Relaxed) + PRUNE_EVERY {
+    /// Start to remove history nothing reads any more, once enough has been added since the last
+    /// time. Publication does not wait for it, and a failure is not tried again before the next time.
+    fn prune(self: &Arc<Self>, version: u64) {
+        let Some(pg) = self.pg.clone() else { return };
+        let due = self.pruned.load(Ordering::Relaxed);
+        if version < due.saturating_add(PRUNE_EVERY) {
             return;
         }
-        match pg.in_reach(pg.prune_history(KEEP_HISTORY)).await {
-            Ok(()) => self.pruned.store(version, Ordering::Relaxed),
-            Err(error) => tracing::warn!(%error, "could not remove old history"),
-        }
+        self.pruned.store(u64::MAX, Ordering::Relaxed);
+        let state = self.clone();
+        tokio::spawn(async move {
+            if let Err(error) = pg.in_reach(pg.prune_history(KEEP_HISTORY)).await {
+                tracing::warn!(%error, "could not remove old history");
+            }
+            state.pruned.store(version, Ordering::Relaxed);
+        });
     }
 
     /// Wait until the published snapshot covers `version` (or `timeout` passes).
@@ -984,7 +991,7 @@ impl AppState {
                     )
                     .await;
                 match attempt {
-                    Attempt::Published => self.prune(latest).await,
+                    Attempt::Published => self.prune(latest),
                     Attempt::Superseded => {}
                     Attempt::Failed => {
                         seikika_telemetry::catalog::record_publication_failure();

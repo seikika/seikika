@@ -70,10 +70,10 @@ pub fn shutdown_grace(value: Option<&str>) -> Result<std::time::Duration, String
     let Some(value) = value.map(str::trim).filter(|v| !v.is_empty()) else {
         return Ok(std::time::Duration::from_secs(8));
     };
-    value
-        .parse()
-        .map(std::time::Duration::from_secs)
-        .map_err(|_| format!("{SHUTDOWN_GRACE} must be a whole number of seconds"))
+    let seconds = value.parse().ok().filter(|s| *s <= 86_400);
+    let seconds = seconds.map(std::time::Duration::from_secs);
+    seconds
+        .ok_or_else(|| format!("{SHUTDOWN_GRACE} must be a whole number of seconds, 86400 at most"))
 }
 
 fn truthy(v: Option<String>) -> bool {
@@ -1059,6 +1059,7 @@ mod tests {
         assert_eq!(seconds(None), Ok(8));
         assert_eq!(seconds(Some("45")), Ok(45));
         assert!(seconds(Some("45s")).is_err());
+        assert!(seconds(Some("18446744073709551615")).is_err());
     }
 
     #[test]

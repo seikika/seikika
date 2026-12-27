@@ -70,3 +70,8 @@ migrations:
       by itself
     minWriter: 1
     minReader: 1
+  - id: 13
+    file: migrations/0013_kept_deliveries.sql
+    description: what was sent stays on record when its notification is withdrawn
+    minWriter: 1
+    minReader: 1

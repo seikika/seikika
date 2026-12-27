@@ -275,6 +275,18 @@ tools:
         text(&o)
     );
 
+    // A lock that cannot be read has pins that nobody can check, so it is not taken for an empty one.
+    let good = std::fs::read_to_string(portal.join("seikika.lock")).unwrap();
+    for damaged in [&format!("<<<<<<< HEAD\n{good}"), "", "[]"] {
+        std::fs::write(portal.join("seikika.lock"), damaged).unwrap();
+        let o = seikika(&["install", p], &env);
+        assert_eq!(o.status.code(), Some(2), "{}", text(&o));
+        assert!(text(&o).contains("seikika.lock: "), "{}", text(&o));
+        let kept = std::fs::read_to_string(portal.join("seikika.lock")).unwrap();
+        assert_eq!(kept, *damaged);
+    }
+    std::fs::write(portal.join("seikika.lock"), good).unwrap();
+
     // A re-published (tampered) archive no longer matches the lock: install refuses it.
     release(&rel, target, "#!/bin/sh\necho evil\n");
     let o = seikika(&["install", p, "--frozen"], &env);
@@ -364,8 +376,15 @@ authz: {model: authz/model.fga, tuples: []}
     let key = format!("github:seikika/seikika/seikika-connector-git-files@v{version}");
     assert_eq!(lock["connectors"][&key][target].as_str().unwrap().len(), 64);
 
-    // Another machine with the same lock refuses a release that changed.
+    // A pinned program that cannot be fetched is no warning under --frozen, as in CI.
     std::fs::remove_dir_all(&cache).unwrap();
+    std::fs::rename(&rel, base.path().join("away")).unwrap();
+    assert_eq!(run(&["install", "--frozen"]).status.code(), Some(2));
+    assert!(run(&["install"]).status.success());
+    std::fs::rename(base.path().join("away"), &rel).unwrap();
+
+    // Another machine with the same lock refuses a release that changed.
+    let _ = std::fs::remove_dir_all(&cache);
     publish("seikika-connector-git-files", "#!/bin/sh\necho evil\n");
     let changed = run(&["install"]);
     assert_eq!(changed.status.code(), Some(2), "{}", text(&changed));

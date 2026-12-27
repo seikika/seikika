@@ -20,7 +20,14 @@ fn rejected(frame: &Value) -> String {
     };
     let problems: Vec<String> = seikika_connect::core::check::problems(frame, None)
         .iter()
-        .map(ToString::to_string)
+        .map(|problem| {
+            let said = problem.to_string();
+            // The schema's message quotes the value, which can be a secret in the wrong place.
+            match frame.pointer(&problem.pointer) {
+                Some(value) => said.replace(&value.to_string(), "the value"),
+                None => said,
+            }
+        })
         .collect();
     format!(
         "the connector sent an invalid {what}: {}",
@@ -102,6 +109,11 @@ mod tests {
             assert!(said.contains(part), "{part}: {said}");
         }
         assert!(!said.contains("s3cret"));
+        let misplaced = json!({"type": "record", "kind": "user", "externalId": "user:ada",
+            "data": "password=s3\"cret"});
+        let said = validate(&misplaced).unwrap_err();
+        assert!(said.contains("/data: the value is not of type"), "{said}");
+        assert!(!said.contains("password"), "{said}");
         assert!(
             validate(&json!({"kind": "user"}))
                 .unwrap_err()

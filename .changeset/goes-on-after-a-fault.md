@@ -11,3 +11,4 @@ A portal goes on in more situations:
 - Long documentation pages take less memory while the portal prepares the search.
 - An action form keeps what you filled in, and the answer to a request that is on its way, when new portal data arrives.
 - The Rust connector library's `push` sends a large batch in several requests, so it no longer goes over the portal's size limit.
+- Removing old history no longer holds up new data, and it finishes when the database limits how long a statement may take.

@@ -322,7 +322,10 @@ pub fn start(
     if in_memory {
         println!("run records: {}/<run id>.json", dir.join("runs").display());
     }
-    println!("stop it with: seikika serve {} --stop", path.display());
+    println!(
+        "stop it with: seikika serve --stop{}",
+        crate::init::shell_path(path)
+    );
     ExitCode::SUCCESS
 }
 

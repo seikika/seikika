@@ -653,6 +653,13 @@ fn init_writes_a_valid_shared_portal_from_catalog_files() {
     let example = fs::read_to_string(example_catalog().join("authz/model.fga")).unwrap();
     assert_eq!(model, example, "the example's tests cover this policy");
 
+    let named = Scratch::new();
+    let output = init_catalog(&named, &[&admin[..], &["--name", "true"]].concat());
+    assert!(output.status.success(), "{output:?}");
+    let odd = fs::read_to_string(named.0.join("portal/seikika.yaml")).unwrap();
+    let odd: Value = serde_norway::from_str(&odd).unwrap();
+    assert_eq!(odd["portal"]["name"], "true");
+
     // The published package, from the checkout, so that the test needs no network.
     let pinned = concat!(
         "package: github:seikika/seikika/packages/backstage@v",

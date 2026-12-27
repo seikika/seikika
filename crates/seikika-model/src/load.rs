@@ -599,10 +599,14 @@ fn include_package(
         return Err(err(e));
     }
     let dir = crate::package::locate(root, spec);
-    let lock: Value = std::fs::read_to_string(root.join("seikika.lock"))
-        .ok()
-        .and_then(|t| serde_json::from_str(&t).ok())
-        .unwrap_or(Value::Null);
+    // A damaged file is not the same as none: its pins would go unchecked.
+    let lock: Value = match std::fs::read_to_string(root.join("seikika.lock")) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Value::Null,
+        text => text
+            .map_err(|e| e.to_string())
+            .and_then(|text| serde_json::from_str(&text).map_err(|e| e.to_string()))
+            .map_err(|e| err(format!("seikika.lock cannot be read: {e}")))?,
+    };
     if let Some(pinned) = lock["packages"][spec].as_str() {
         let got = crate::package::content_hash(&dir);
         if got != pinned {

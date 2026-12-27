@@ -883,7 +883,12 @@ struct ServeArgs {
     database_url: Option<String>,
     /// A store adapter to keep the inputs in instead: a command speaking store protocol 1 on
     /// stdin and stdout, split on whitespace (for example `python3 sqlite_store.py inputs.db`).
-    #[arg(long, env = "SEIKIKA_STORE_COMMAND", conflicts_with = "database_url")]
+    #[arg(
+        long,
+        env = "SEIKIKA_STORE_COMMAND",
+        hide_env_values = true,
+        conflicts_with = "database_url"
+    )]
     store_command: Option<String>,
     /// In-memory mode only: load the portal's fixtures at start.
     #[arg(long)]
@@ -1678,7 +1683,8 @@ fn help_hides_the_values_of_secret_variables() {
     fn shown(command: &clap::Command, found: &mut Vec<String>) {
         for arg in command.get_arguments() {
             let name = arg.get_env().and_then(|v| v.to_str()).unwrap_or_default();
-            let secret = name.ends_with("_TOKEN") || name == "DATABASE_URL";
+            let secret = name.ends_with("_TOKEN")
+                || matches!(name, "DATABASE_URL" | "SEIKIKA_STORE_COMMAND");
             if secret && !arg.is_hide_env_values_set() {
                 found.push(format!("{} {name}", command.get_name()));
             }

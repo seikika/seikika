@@ -292,6 +292,7 @@ impl Api {
         };
         let mut items = Vec::new();
         let mut seen = BTreeSet::new();
+        let mut left_out = Vec::new();
         for page in 0..MAX_PAGES {
             // An API that ignores the page asked for would give the first one for ever.
             if !seen.insert(url.to_string()) {
@@ -310,10 +311,22 @@ impl Api {
                 return Err(format!("{} has nothing at {}", self.tool, first.path()).into());
             };
             let found = self.items(kind, scope, &answer.body)?;
-            let empty = found.is_empty();
+            // `items` may leave out everything a page holds, and the next one can hold more. Past the
+            // end there is nothing, or the same again, such as the names of filters.
+            let empty = found.is_empty() && {
+                let mut lists = Vec::new();
+                filled_lists(&answer.body, &mut lists);
+                let end = lists.is_empty() || lists == left_out;
+                left_out = lists;
+                end
+            };
             items.extend(found);
             if let Next::Page { step, .. } = &kind.next {
                 number += step;
+            }
+            if !asked && answer.next.is_some() && matches!(kind.next, Next::None) {
+                let (tool, at) = (&self.tool, first.path());
+                return Err(format!("{tool} has more pages at {at}; set the kind's `next`").into());
             }
             let next = self.next(kind, &first, number, answer, empty)?;
             if asked && items.len() >= kind.limit {
@@ -328,11 +341,13 @@ impl Api {
                 None => return Ok(Some(items)),
             }
         }
+        let (tool, at) = (&self.tool, first.path());
+        if items.len() <= kind.limit {
+            return Err(format!("{tool} did not end its list at {at} in {MAX_PAGES} pages").into());
+        }
+        let limit = kind.limit;
         Err(format!(
-            "{} has more than {} items at {}; raise the kind's `limit` or read fewer",
-            self.tool,
-            kind.limit,
-            first.path()
+            "{tool} has more than {limit} items at {at}; raise the kind's `limit` or read fewer"
         )
         .into())
     }
@@ -426,6 +441,15 @@ fn with(url: &Url, name: &str, value: &str) -> Url {
     let mut url = url.clone();
     url.query_pairs_mut().append_pair(name, value);
     url
+}
+
+/// The lists of an answer that have items.
+fn filled_lists(body: &Value, out: &mut Vec<Value>) {
+    match body {
+        Value::Array(items) if !items.is_empty() => out.push(body.clone()),
+        Value::Object(fields) => fields.values().for_each(|v| filled_lists(v, out)),
+        _ => {}
+    }
 }
 
 /// The `rel="next"` address of a `Link` header (RFC 8288).
