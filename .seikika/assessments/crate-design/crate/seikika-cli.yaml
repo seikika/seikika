@@ -30,7 +30,7 @@ contributors:
   - Codex 0.18 release assessor
   - Codex 0.18.1 release assessor
   - Codex 0.20 startup review
-at: 2026-12-27T20:45:43Z
+at: 2026-12-27T21:21:55Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
@@ -107,7 +107,8 @@ verdicts:
       with a model that has no members, and OpenFGA left behind by a killed
       background server. Starting surfaces before the portal runs came later
       and has a test for one that starts, one that refuses its settings and
-      one that is missing.
+      one that is missing. No test replaces the program and then starts a
+      server in the background.
     suggestion: >-
       Serve a portal on Postgres, give a stored token a holder, let another
       person take the login, and require that the token still answers as its

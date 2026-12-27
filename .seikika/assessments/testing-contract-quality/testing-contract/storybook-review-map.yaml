@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:storybook-review-map
 rubric: testing-contract-quality
-subjectHash: afc39e9f22fc
+subjectHash: ee128140726a
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
 assessor:
   kind: agent
@@ -21,7 +21,7 @@ contributors:
   - Codex v0.14.0 release assessor
   - Codex execution evidence review
   - Claude Code 0.20.0 release assessor
-at: 2026-12-27T20:45:44Z
+at: 2026-12-27T21:21:56Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -65,7 +65,7 @@ verdicts:
         assert.equal(await page.evaluate(() => document.activeElement?.id),
         "review-journey-4");
     - path: npm/report-ui/scripts/probe.mjs
-      line: 1303
+      line: 1305
       text: "the story's play function failed:"
   - criterion: reliable-execution
     revision: 2
@@ -74,15 +74,17 @@ verdicts:
       The probe reads the built Storybook and its index in a browser and stops
       before any story if the map has a problem. An old build made it stop
       with the name of the missing story. With the Storybook built from this
-      version all 1,076 views of 269 stories passed, and the unit tests
-      passed.
+      branch all 1,076 views of 269 stories passed, and the unit tests passed.
+      A later change added one check to the story of an entity whose details
+      are newer than the page. The stories of that page and the review map
+      passed again on a new build.
     quotes:
     - path: npm/report-ui/scripts/probe.mjs
-      line: 1212
+      line: 1214
       text: const reviewProblems = reviewMapProblems(reviewMap, index);
     - path: npm/report-ui/scripts/probe.mjs
       line: 258
       text: const map = around.frameLocator("#storybook-preview-iframe");
 summary: >-
   The map, its links and its stories were checked together on a Storybook
-  built from this version, and all views passed.
+  built from this branch, and all views passed.

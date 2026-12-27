@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:module-coupling
 rubric: testing-contract-quality
-subjectHash: 96eb2619243d
+subjectHash: 6838b4c43c6e
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
 assessor:
   kind: agent
@@ -22,7 +22,7 @@ contributors:
   - Codex adoption review
   - Codex execution evidence review
   - Claude Code 0.20.0 release assessor
-at: 2026-12-27T20:45:43Z
+at: 2026-12-27T21:21:55Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -46,7 +46,7 @@ verdicts:
       line: 126
       text: 'imports deployment data: ~deployment/script.js'
     - path: npm/report-ui/scripts/probe.mjs
-      line: 1138
+      line: 1140
       text: '"hosted-portal--guest-report-without-scorecards": async (page) => {'
     - path: npm/ui/src/components/PortalApp.vue
       line: 59
@@ -70,7 +70,7 @@ verdicts:
       line: 132
       text: assert.equal(rejected.code, 1, rejected.stderr);
     - path: npm/report-ui/scripts/probe.mjs
-      line: 1150
+      line: 1152
       text: assert.match(await recovery.innerText(), /Recovery readiness/);
   - criterion: reliable-execution
     revision: 2
@@ -82,8 +82,10 @@ verdicts:
       checkout. The guest cases run the live portal component in a browser on
       the built Storybook, with fixture answers in place of a server. The
       probe now also fails when a story's own interaction failed. I built the
-      Storybook from this version and ran the whole probe: 269 stories in four
-      views each, 1,076 passed and none failed.
+      Storybook from this branch and ran the whole probe: 269 stories in four
+      views each, 1,076 passed and none failed. After a later change to the
+      Refresh button and its check, the stories of an entity's page and the
+      review map passed again.
     quotes:
     - path: scripts/check-coupling.test.mjs
       line: 30
@@ -91,7 +93,7 @@ verdicts:
         const child = spawn(process.execPath, [checker, `--root=${root}`,
         ...args],
     - path: npm/report-ui/scripts/probe.mjs
-      line: 1303
+      line: 1305
       text: "the story's play function failed:"
 summary: >-
   The gate is tested on a workspace built to break each rule, and passes
