@@ -605,8 +605,7 @@ impl AppState {
         tokio::task::spawn_blocking(move || {
             let mut derived = derive_snapshot(&manifest, &inputs, engine.as_deref());
             let previous = previous.as_deref();
-            let parts = Parts::project(&capabilities, &manifest, &inputs, &mut derived, previous);
-            drop(inputs);
+            let parts = Parts::project(&capabilities, &manifest, inputs, &mut derived, previous);
             // Indexed before anything is published, so readers don't wait for it.
             let (graph, tuples) = std::thread::scope(|scope| {
                 let graph = scope.spawn(|| authz.and_then(|authz| authz.graph(&derived.tuples)));

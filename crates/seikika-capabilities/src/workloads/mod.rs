@@ -44,7 +44,9 @@ impl Capability for EntityWorkloads {
     }
 
     fn project(&self, from: &Source) -> Projection {
-        Projection::new(Workloads::of_inputs(from.manifest, from.inputs), Vec::new())
+        Projection::of_records(workload_records(from.manifest, from.inputs), |records| {
+            Workloads(records.into_iter().map(Workload::new).collect())
+        })
     }
 
     fn waits(&self, route: &str) -> bool {
@@ -196,25 +198,19 @@ impl Workload {
 #[derive(Debug, Default)]
 pub struct Workloads(Vec<Workload>);
 
-impl Workloads {
-    pub(crate) fn of_inputs(manifest: &Manifest, inputs: &InputSnapshot) -> Self {
-        let rules: Vec<&WorkloadRule> = manifest
-            .kinds
-            .iter()
-            .filter_map(|k| k.workloads.as_ref())
-            .collect();
-        if rules.is_empty() {
-            return Workloads::default();
-        }
-        let records = inputs.records.iter();
-        Workloads(
-            records
-                .filter(|r| rules.iter().any(|w| w.reads(&r.connector, &r.kind)))
-                .map(|r| Workload::new(r.clone()))
-                .collect(),
-        )
-    }
+/// Where the inputs hold a record that some kind's `workloads` rule reads.
+fn workload_records(manifest: &Manifest, inputs: &InputSnapshot) -> Vec<usize> {
+    let kinds = manifest.kinds.iter();
+    let rules: Vec<&WorkloadRule> = kinds.filter_map(|k| k.workloads.as_ref()).collect();
+    let reads = |r: &Record| rules.iter().any(|w| w.reads(&r.connector, &r.kind));
+    let records = inputs.records.iter().enumerate();
+    records
+        .filter(|(_, r)| reads(r))
+        .map(|(at, _)| at)
+        .collect()
+}
 
+impl Workloads {
     fn of(&self, rule: &WorkloadRule, wanted: &Selection) -> Vec<&Workload> {
         let mut found: Vec<&Workload> = self
             .0

@@ -1,0 +1,43 @@
+---
+date: 2026-12-27
+---
+
+# The core before and after two moves
+
+Checks [the decision that capabilities plug into the server](../decisions/D01MATQNM6BB5112H80MJMNYSZW.md). Two builds
+with the `quick` profile were compared on one 4-CPU cloud machine: the effort branch at 0d390a05, and the
+same with both moves. The comparison scripts are in the project's files, not in this repository.
+
+**Size.** The first line is the measure the site publishes. It counts tests inside source files, comments and blank lines.
+
+| Lines of Rust in the core | Before | After |
+|---|---|---|
+| As published | 125,791 in 14 crates | 88,619 in 13 crates |
+| Code only | 90,646 | 61,002 |
+
+Of the 29,644 lines of code that left, about 24,600 are the command line, which no longer counts because the server
+cannot call it. The server crate itself went from 23,514 to 19,996. The workspace has about 330 more lines in all.
+
+**Behavior.** 7,470 answers were compared: each route and MCP read tool about each entity of five example portals, as four
+readers and one who is not signed in. After times and process ids were blanked, none differed. The examples were served
+from fixtures, so answers read live from a tool were covered by the tests only.
+
+**Speed.** On a portal of 5,000 components with 30,000 records, both builds took turns. Medians in milliseconds:
+
+| | Before | After | The old build against itself |
+|---|---|---|---|
+| Publish one change | 681 | 685 | 680 and 680 |
+| of which recompute | 148 | 155 | 151 and 147 |
+| Entity page | 0.46 | 0.47 | 0.45 and 0.46 |
+| Workloads | 2.15 | 2.17 | 2.11 and 2.08 |
+| Search | 30.7 | 30.6 | 30.2 and 30.2 |
+| Peak memory, MiB | 444 | 448 | 442 and 443 |
+
+With the two builds in each other's place, the new one recomputed in 156 and the old one in 152. The remaining difference
+is within what the old build shows against itself. The first measurement was worse: 214 against 172, because the
+workloads copied every record that the old code had taken over. `Projection::of_records` hands records over instead.
+
+**Program size.** RELEASE
+
+A program that only serves (`cargo build -p seikika-serve --example server`) links 311 crates, against 374 for `seikika`.
+It is not shipped. A portal with `languages:` still starts `seikika resolve`, so the server is not yet complete without the command line.
