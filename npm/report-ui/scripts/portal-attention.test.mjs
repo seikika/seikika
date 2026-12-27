@@ -124,3 +124,13 @@ test("part of a name finds the thing before the files below its folder", async (
   assert.deepEqual(found, ["shop-authz", "crates/shop-authz/README.md", "crates/shop-authz/src/lib.rs"]);
   assert.deepEqual(findEntities(report, "lib", 10).map(match => match.title), ["crates/shop-authz/src/lib.rs"]);
 });
+
+test("a short list of suggestions starts with the software and keeps the team of the same name", async () => {
+  const { findEntities } = await import("../../ui/src/catalog.ts");
+  const names = { Component: ["api", "sdk", "worker", "gateway"], Resource: ["db"], Group: [""], System: [""] };
+  const catalog = Object.fromEntries(Object.entries(names).map(([kind, all]) => [kind, all.map(name => kind.toLowerCase() + ":payments" + (name && "-" + name))]));
+  const entities = Object.fromEntries(Object.values(catalog).flat().map(id => [id, { fields: { title: id.split(":")[1].replace("-", " ") } }]));
+  const found = findEntities({ catalog, entities, kinds: {}, scorecards: {} }, "payment", 6);
+  assert.deepEqual(found.map(match => match.id), ["component:payments-api", "component:payments-sdk", "component:payments-worker", "group:payments", "system:payments", "resource:payments-db"]);
+  assert.equal(findEntities({ catalog: { Component: catalog.Component }, entities, kinds: {}, scorecards: {} }, "payment", 4).length, 4, "other kinds are not needed to fill the list");
+});

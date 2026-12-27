@@ -100,7 +100,8 @@ pair of many: NVDA and VoiceOver were not tried.
 ## Results
 
 [The audit of 26 December 2026](../../docs/audits/portal-and-backstage-2026-12-26.md) has all rounds, every
-dimension where Seikika is behind, and what was fixed.
+dimension where Seikika is behind, and what was fixed. [Round 6](../../docs/audits/portal-and-backstage-2026-12-27.md)
+has its own page.
 
 ## Run it
 
@@ -122,3 +123,17 @@ export PLAYWRIGHT_CHROMIUM_EXECUTABLE=/path/to/chromium
 node experiments/backstage-ux/capture.mjs backstage /tmp/evidence/portal-a
 node experiments/backstage-ux/capture.mjs seikika /tmp/evidence/portal-b
 ```
+
+`ONLY=D6,D7` records just those tasks. D7 also needs the template of #950 in both portals, imported into Seikika
+with `seikika template import`.
+
+4. Record the tasks by keyboard, by touch and with the screen reader:
+
+```bash
+node experiments/backstage-ux/ways.mjs seikika keyboard /tmp/evidence/portal-b
+node experiments/backstage-ux/ways.mjs seikika phone /tmp/evidence/portal-b
+node experiments/backstage-ux/ways.mjs seikika reader /tmp/evidence/portal-b D1
+```
+
+`reader` needs Orca, Xvfb and `xdotool` on Linux. [orca/hear.mjs](orca/hear.mjs) starts them on a display of their
+own, sends real keys, and writes what Orca hands to its voice. Record one task at a time.
