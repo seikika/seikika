@@ -21,6 +21,7 @@ import { actionRunHref, type ActionRequest } from "./action-request";
 import ActionDefinitions from "./views/ActionDefinitions.vue";
 import { useWorkspace } from "./lib/workspace";
 import { anyOf, principalLabel, words } from "@seikika/ui/entity";
+import ActionFacts from "./ActionFacts.vue";
 import RunProgress from "./RunProgress.vue";
 import type { FollowedRun } from "./lib/run-progress";
 import ActionValues from "./ActionValues.vue";
@@ -423,14 +424,7 @@ async function checkRun() {
         <p v-else-if="live && !workspace()" class="sub">Preview the target and approval policy first. Only confirmation sends the request. Follow the run to see its outcome.</p>
         <details v-if="!workspace()" class="action-config">
           <summary>Action configuration</summary>
-          <dl class="action-facts">
-            <dt>Owning portal</dt><dd>{{ sourceLabel(data, action.source) || action.portal?.name || "Local portal" }}</dd>
-            <dt>Target kind</dt><dd>{{ kindTitle(data, action.kind) }}</dd>
-            <dt>Executor</dt><dd><code>{{ action.executor }}</code></dd>
-            <template v-if="action.permission"><dt>Required permission</dt><dd><code>{{ action.permission }}</code></dd></template>
-            <template v-if="action.approval"><dt>Approval policy</dt><dd><code>{{ action.approval }}</code></dd></template>
-          </dl>
-          <p><a href="https://seikika.com/operators/actions/">Define and test an action</a></p>
+          <ActionFacts :data="data" :action="action" />
         </details>
         <RunProgress v-if="following && request" :key="following.id" :request="request" :initial="following" :people="approvers"
           :run-href="actionRunHref(following.id, entity, historyTarget)" @again="requestAnother">
@@ -540,7 +534,12 @@ async function checkRun() {
           <button v-if="workspace()" type="button" class="action-change" :disabled="busy" @click="changeAnswers">Change answers</button>
         </div>
       </component>
-      <slot v-if="action?.catalogId && !listing" :id="action.catalogId" />
+      <details v-if="workspace() && action && !listing" class="action-config">
+        <summary>How this action is defined</summary>
+        <ActionFacts :data="data" :action="action" />
+        <slot v-if="action.catalogId" :id="action.catalogId" />
+      </details>
+      <slot v-else-if="action?.catalogId && !listing" :id="action.catalogId" />
     </template>
   </section>
 </template>
