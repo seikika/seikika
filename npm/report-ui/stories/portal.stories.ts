@@ -302,9 +302,12 @@ const plainReport: ReportData = {
 export const HomeWithoutScorecards = story("overview", plainReport, 200, {
   owned: [{ id: "component:importer", levels: {}, failing: [] }, { id: "component:ledger", levels: {}, failing: [] }],
 });
+const { "component:importer": _broken, ...sound } = plainReport.entities!;
+/** Without the importer, whose owner and dependency are not in the catalog. */
+const soundReport: ReportData = { ...plainReport, entities: sound, catalog: { ...plainReport.catalog, Component: ["component:ledger"] } };
 /** A reader with nothing to do is told what was checked. */
 export const HomeInGoodOrder = {
-  ...story("overview", plainReport, 200, { owned: [{ id: "component:ledger", levels: {}, failing: [] }] }),
+  ...story("overview", soundReport, 200, { owned: [{ id: "component:ledger", levels: {}, failing: [] }] }),
   play: async ({ canvasElement }) => {
     await within(canvasElement).findByText("Nothing right now.");
   },

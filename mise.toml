@@ -702,8 +702,8 @@ tags = ["seikika:maintainer:test"]
 
 [tasks."check:writing"]
 description = "Lint a prose draft or all writing profiles with Vale (errors fail, warnings ratchet in the portal)"
-usage = 'arg "[path]" default="." help="Checkout-relative file or directory"'
-run = "python3 scripts/check-writing.py {{usage.path | quote}}"
+usage = 'arg "[paths]" var=#true help="Checkout-relative files or directories (default: all)"'
+run = "python3 scripts/check-writing.py {% for path in usage.paths | default(value=[]) %}{{path | quote}} {% endfor %}"
 tags = ["seikika:maintainer:test"]
 
 [tasks."test:writing"]
@@ -1227,7 +1227,13 @@ run = "scripts/self-report.sh"
 tags = ["seikika:operator:monitor"]
 
 [tasks.check]
-description = "The fast checks to run before a push"
+description = "The fast checks to run before a push. A failed one does not hide the others"
+run = "mise run --continue-on-error check:all"
+tags = ["seikika:maintainer:test"]
+
+[tasks."check:all"]
+description = "The tasks of `check`, which mise stops at the first failure"
+hide = true
 depends = [
   "check:tasks",
   "check:yaml",
