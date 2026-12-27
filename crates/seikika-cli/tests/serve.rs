@@ -190,7 +190,12 @@ fn a_detached_server_answers_once_started_and_is_gone_once_stopped() {
     }
     let pid = out.split("(pid ").nth(1).and_then(|r| r.split(',').next());
     let killed = Command::new("kill").args(["-9", pid.unwrap()]).status();
-    assert!(killed.unwrap().success());
+    // It failed here once on GitHub, because the server had already ended. The log says why.
+    assert!(
+        killed.unwrap().success(),
+        "{out}{}",
+        std::fs::read_to_string(&log_file).unwrap()
+    );
     let deadline = Instant::now() + Duration::from_secs(30);
     while ready(&addr)
         || !std::fs::read_to_string(&log_file)
