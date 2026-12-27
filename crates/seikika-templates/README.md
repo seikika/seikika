@@ -1,6 +1,6 @@
 # seikika-templates
 
-[Bring your Backstage templates to a portal](https://seikika.com/next/operators/backstage-templates/).
+[Collect GitLab groups and projects](https://seikika.com/connectors/gitlab/).
 
 Carries out a Backstage software template as an action with a preview. `seikika-scaffold` runs the steps in
 memory. This crate reads the files that the steps fetch and makes the changes that they publish: on the source
@@ -10,7 +10,8 @@ A preview lists every change and makes none. A run goes through the template aga
 the confirmed ones, and only then makes them. It stops at a change that differs. A change whose answer was
 lost is listed as one that may have been made.
 
-This Rust crate is a tool that the GitHub and GitLab connectors use.
+This Rust crate is a tool that the GitHub and GitLab connectors use. Operators start with the
+[guide to Backstage templates](https://seikika.com/next/operators/backstage-templates/).
 
 ## Where to start
 

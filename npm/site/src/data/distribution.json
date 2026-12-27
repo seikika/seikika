@@ -155,8 +155,8 @@
     "url": "https://crates.io/crates/seikika-store"
   },
   "seikika-templates": {
-    "guide": "/operators/backstage-templates/",
-    "task": "Bring your Backstage templates to a portal",
+    "guide": "/connectors/gitlab/",
+    "task": "Collect GitLab groups and projects",
     "url": "https://crates.io/crates/seikika-templates"
   },
   "seikika-surface": {
