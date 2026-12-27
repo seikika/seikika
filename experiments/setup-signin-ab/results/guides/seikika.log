@@ -1,0 +1,196 @@
++ cd /work
++ tar xf /downloads/seikika-cli-x86_64-unknown-linux-gnu.tar.xz
+++ echo /work/seikika-cli-x86_64-unknown-linux-gnu/
++ export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/work/seikika-cli-x86_64-unknown-linux-gnu/
++ PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/work/seikika-cli-x86_64-unknown-linux-gnu/
++ seikika init portal --name acme --from-catalog /repos --org-from org --owner (name removed)
+Created portal/seikika.yaml and portal/authz/model.fga.
+It reads catalog-info.yaml, org.yaml in 32 repositories, and again when a file changes.
+Groups and users come only from org, whose writers decide who is in a team (backstage.orgFrom).
+Portal owner: group:default/(name removed)
+Administrator: none, so nobody sees restricted fields. Name one under authz in seikika.yaml before the first start.
+
+Next, with DATABASE_URL set to a PostgreSQL database, which `serve` creates if it is missing:
+  seikika install portal
+  SEIKIKA_AUTH_MODE=token seikika serve portal --listen 127.0.0.1:8080 --detach
+  seikika token create --user catalog-reader --scope read
+To let people sign in with your OpenID Connect provider, start it with these instead. Tokens work too:
+  SEIKIKA_AUTH_MODE=oidc SEIKIKA_ISSUER=... SEIKIKA_OIDC_CLIENT_ID=... SEIKIKA_OIDC_CLIENT_SECRET=...
+  SEIKIKA_PUBLIC_URL=http://127.0.0.1:8080, and SEIKIKA_PUBLIC_URL/auth/callback as redirect address
+`install` fetches the connectors and the OpenFGA server unless this machine has them. The token is
+for a program: any name that is nobody's reads what every signed-in person reads.
+Guide: https://seikika.com/next/operators/catalog-files/
++ seikika install portal
+package github:seikika/seikika/packages/backstage@v0.17.0 → /root/.cache/seikika/packages/seikika/seikika/0.17.0/packages/backstage
+catalog github:seikika/seikika/seikika-connector-git-files@v0.19.0 → /root/.cache/seikika/connectors/seikika/seikika/0.19.0/x86_64-unknown-linux-gnu/seikika-connector-git-files
+seikika github:seikika/seikika/seikika-connector-runner@v0.19.0 → /root/.cache/seikika/connectors/seikika/seikika/0.19.0/x86_64-unknown-linux-gnu/seikika-connector-runner
+seikika-assessments github:seikika/seikika/seikika-connector-assessments@v0.19.0 → /root/.cache/seikika/connectors/seikika/seikika/0.19.0/x86_64-unknown-linux-gnu/seikika-connector-assessments
+openfga 1.22.1 → /root/.cache/seikika/tools/openfga/1.22.1/x86_64-unknown-linux-gnu/openfga
+pinned in portal/seikika.lock
++ seikika connector records --portal portal --name catalog
++ wc -l
+97
++ umask 077
++ cat
++ . ./portal.env
+++ export DATABASE_URL=postgres://postgres:portal@127.0.0.1:5432/seikika
+++ DATABASE_URL=postgres://postgres:portal@127.0.0.1:5432/seikika
+++ export SEIKIKA_AUTH_MODE=oidc
+++ SEIKIKA_AUTH_MODE=oidc
+++ export SEIKIKA_ISSUER=http://127.0.0.1:9000
+++ SEIKIKA_ISSUER=http://127.0.0.1:9000
+++ export SEIKIKA_OIDC_CLIENT_ID=portal
+++ SEIKIKA_OIDC_CLIENT_ID=portal
+++ export SEIKIKA_OIDC_CLIENT_SECRET=portal-secret
+++ SEIKIKA_OIDC_CLIENT_SECRET=portal-secret
+++ export SEIKIKA_PUBLIC_URL=http://127.0.0.1:8080
+++ SEIKIKA_PUBLIC_URL=http://127.0.0.1:8080
++ seikika serve portal --listen 127.0.0.1:8080 --detach
+seikika: serving acme on http://127.0.0.1:8080 (pid 66, log /root/.local/state/seikika/served/acme/serve.log)
+it starts again by itself after a crash, but not after a reboot; stop it with: seikika serve portal --stop
++ seikika token create --user catalog-reader --scope read
+personal access token for catalog-reader, limited to read (shown once; only its hash is stored)
++ jq -r '.items[] | .id, .fields.owner'
+++ cat token
++ curl -s -H 'Authorization: Bearer (token)' 'http://127.0.0.1:8080/v1/entities?kind=Component&limit=200'
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+component:default/(name removed)
+group:default/(name removed)
+exit 0

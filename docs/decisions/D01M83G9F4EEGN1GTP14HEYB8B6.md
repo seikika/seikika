@@ -5,6 +5,8 @@ decided: 2026-11-23T08:00:00Z
 
 # Close the review findings: safety rules in the floor, claims checked against facts, citations that resolve
 
+## Decision Outcome
+
 **The `close-review-findings` campaign changed the standards its independent reviews failed,
 rather than the reviews:**
 1. Credential and hidden-instruction rules move from gold to bronze in all ten scorecards.
@@ -22,6 +24,8 @@ rather than the reviews:**
    - meta-field: computed CEL within budget;
    - meta-connector: a map must read its record.
 
+## Decision Drivers
+
 **Why:** a fresh, independent reviewer failed every one of the 16 meta-gold entities it
 sampled, each with a concrete gaming route
 ([meta-standards-review.md](../design/meta-standards-review.md) §2). Fixing the review to agree
@@ -29,6 +33,8 @@ would have been the silent agreement the re-evaluation warned about.
 
 **Thresholds** are justified in [thresholds.md](../design/thresholds.md). Each is measured on this
 repository or labelled as a choice.
+
+## More Information
 
 **Status:** ✅ amends D70, D72, D73, D87 and D01M831P5QWJQ4A2FT85N5MXJQF
 

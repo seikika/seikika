@@ -14,6 +14,7 @@ const channel = docsChannel();
 const showData = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['distributed-inputs']);
 const showNotifications = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['portal-notifications']);
 const showObservations = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['portable-observations']);
+const showChart = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['helm-chart']);
 const showRecovery = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['portal-recovery']);
 const showInstances = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['several-instances']);
 const showBackstageTemplates = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['backstage-templates']);
@@ -94,7 +95,7 @@ export default defineConfig({
             { label: 'Operators', collapsed: true, items: [
               'operators', 'operators/portal', 'operators/ratchets', 'operators/ci',
               ...(showObservations ? ['operators/observations'] : []),
-              'operators/deploy', ...(showInstances ? ['operators/instances'] : []), ...(showRecovery ? ['operators/recover'] : []), 'operators/observability', 'operators/access',
+              'operators/deploy', ...(showChart ? ['operators/deploy-kubernetes'] : []), ...(showInstances ? ['operators/instances'] : []), ...(showRecovery ? ['operators/recover'] : []), 'operators/observability', 'operators/access',
               ...(showDocuments ? ['operators/documentation'] : []),
               ...(showChecks ? ['operators/permission-checks'] : []),
               ...(showSignIn ? ['operators/browser-sign-in', 'operators/backstage-permissions'] : []),

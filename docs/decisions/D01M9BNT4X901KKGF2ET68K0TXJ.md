@@ -5,6 +5,8 @@ decided: 2026-12-08T20:34:07Z
 
 # The report card answers first and says the next step once
 
+## Decision Outcome
+
 **An entity's standings now open with a one-sentence verdict, and its rows start folded.** On
 Seikika's own crate page it took about 2,100 pixels to learn three things: the agent review holds
 bronze, the Rust crates level can't be confirmed because two checks didn't run, and two long
@@ -28,6 +30,8 @@ that rests on either of the last two is *unconfirmed*, which replaces both "not 
 **The next step lives in `next-steps` alone.** The standings no longer carry a Next column or a
 next-step callout. Both blocks stay separate so templates can order them: `guide` puts the
 verdict first and `improve` the fix list.
+
+## Pros and Cons of the Options
 
 **Alternatives prototyped:**
 

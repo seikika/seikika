@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Why an entity holds the level it does on one scorecard: each level of the ladder, lowest first,
- * with its checks and their outcome in four words (passes, fails, didn't run, awaiting review). The
+ * with its checks and their outcome in four words (passes, fails, didn't run, not assessed). The
  * level it holds is marked "here"; a level that rests on checks not run or reviewed yet, "not confirmed".
  * `compact` draws one mark per check, grouped by level, for a summary row.
  */

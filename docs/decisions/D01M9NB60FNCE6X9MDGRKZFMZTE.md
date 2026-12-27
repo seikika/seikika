@@ -5,6 +5,8 @@ decided: 2026-12-12T14:41:00Z
 
 # Keep clause meaning, measurement and verification portable
 
+## Decision Outcome
+
 An [OpenClauseSpec clause](../../openclausespec/FORMAT.md) describes one
 obligation and its evidence contract. Producers observe subjects. The
 [standalone verifier](../../verification/README.md) checks an adopter's

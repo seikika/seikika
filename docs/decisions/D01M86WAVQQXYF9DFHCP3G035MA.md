@@ -5,6 +5,8 @@ decided: 2026-11-24T18:00:00Z
 
 # A parent portal holds approvals without a server
 
+## Decision Outcome
+
 **Extends D01M86J769VGE6K5FJJQ76EP4AA.** Until now only a served portal kept approvals: a
 request with approvers in any checkout stopped at exit 3, and approving needed `seikika serve`,
 a port, `SEIKIKA_URL` and a server that stayed up. In rounds 5 and 6 of the actions DX Benchmark
@@ -38,10 +40,14 @@ grants nothing new: whoever can use the state directory can read the signing key
 a grant directly. An operator who needs approvers proven puts the parent behind `seikika serve`
 with a proxy or OIDC and keeps the key on that host only.
 
+## Pros and Cons of the Options
+
 Rejected: finding a running server from the state directory when `SEIKIKA_URL` is unset (it keeps
 the server as the only way, and a stale pid or address would pick the wrong one), and an approval
 file committed to the parent's repository (git history is not a lock, and two approvers could
 both start a run).
+
+## More Information
 
 Owning docs: [federated-actions.md](../design/federated-actions.md) §5.2, §5.3 (T4, T6), §6.4,
 [examples/federated-actions](../../examples/federated-actions/README.md), the `add-action` and

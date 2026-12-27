@@ -5,6 +5,8 @@ decided: 2026-12-26T10:00:00Z
 
 # An upgrade continues with the same policy, whatever the release changed in its own kinds
 
+## Context and Problem Statement
+
 This is top-down work, on the central portal, and about the box. It was made in a coding session and awaits
 the owner's review in the pull request.
 
@@ -12,6 +14,8 @@ the owner's review in the pull request.
 replace it only when the operator approves it. The digest covered the kinds that Seikika adds to every
 manifest. A release that worded one of them anew therefore changed the digest of every portal. Upgraded from
 0.17.0 or 0.19.0, a portal with unchanged files never became ready, and only one warning in its log said why.
+
+## Decision Outcome
 
 **Decision.**
 
@@ -26,9 +30,13 @@ manifest. A release that worded one of them anew therefore changed the digest of
 model and the relationships, and both stay covered. A release that changes how a core kind yields
 relationships has to change its tuple templates, which the digest covers.
 
+## Considered Options
+
 **Alternatives.** Accepting any digest whose portal name matches would let a changed access model in without
 approval. Asking the operator at each upgrade teaches them to approve digests without reading them. Storing the
 whole document would say what differs, and needs a schema change in every release that follows.
+
+## Confirmation
 
 **Evidence.** [The operations rehearsal](../../experiments/operations/README.md) upgrades and goes back, and
 `upgrade_policy.py` there repeats it from both releases over five portals.

@@ -142,6 +142,149 @@ feels to run Seikika over time beside Backstage. These are not scored rules.
   (one version installed); its rollback is forward Knex migrations with ~1.5 manual steps per release
   (`upgrade.py`). Failure drills and sustained-load soak are with the self-use thread.
 
+- **Daily use over simulated weeks** ([dailyuse.py](./dailyuse.py) +
+  [dailyuse_agent.py](./dailyuse_agent.py), effort head 939ef1b4 (the 0.20.0 candidate; agent channel
+  on the prior head 762276a7, frictions re-confirmed on 939ef1b4),
+  [research log](../../docs/research-log/2026-12-27-daily-use-benchmark.md)): one engineering org
+  evolved over four weekly snapshots (a reorg that dissolves a team and leaves one orphan, a churn week
+  that retires and adds services, an access-change week), with five roles (new joiner, service owner,
+  on-call, platform engineer, security reviewer) asking realistic questions each week. Answers are
+  computed from the org model, so the grader never trusts a product to describe itself. **On
+  correctness the two are even through every change — 88/88 each on the browser/API channel across all
+  four weeks, 22/22 each on the agent channel (week 2), including retired components (both 404) and the
+  deliberate orphan (both report the dangling owner).** The differences: **Seikika answers reads ~2.6×
+  faster** (median 1.0 ms vs 2.7 ms; p95 3.2 vs 8.9), consistent in every role, with effort tied at
+  120 calls. A fresh **agent** completes every role on both surfaces (Seikika MCP's 27 tools; Backstage
+  catalog REST); Seikika's one `query` answers estate-wide aggregation in fewer calls. **Published
+  losses (Seikika agent surface):** the obvious `owner_of` MCP tool returns a misleading
+  `not-found (404): Component has no field ownership` for a component owned via the standard `owner`
+  ref (it answers CODEOWNERS evidence, a different thing), so an agent must fall back to `get`/`query`;
+  and the `User` entity does not surface `memberOf`, so "which teams is this person on" needs a
+  group-side reverse query where Backstage reads it from the user directly. Both small, both filed as
+  faults (both since **fixed for after-0.20.0** by the production-grade thread: `owner_of` now falls
+  back to the `owner` field and says it is unverified, and `graph` on a person lists the teams that
+  have them as a member). Per-user authorization is not compared here (both channels use a full-access
+  token; the bench Backstage has no per-user policy); that A/B is Round 2. Reported, not scored.
+- **Daily use, Round 2 — harder, people signed in as themselves**
+  ([research log](../../docs/research-log/2026-12-27-daily-use-benchmark-round-2.md),
+  pre-registered in [DAILYUSE-ROUND2.md](./DAILYUSE-ROUND2.md), same four weekly snapshots, effort
+  head 939ef1b4): four channels, each graded against the org model.
+  - **R2-A, per-user access ([dailyuse_access.py](./dailyuse_access.py)):** each sampled person is
+    given a per-user token and probed on a component their team owns and one it does not. **Seikika
+    enforces owner-only scorecard detail: 56/56 probes correct across the four weeks** (owner/admin
+    sees the rule outcomes; an outsider gets `redacted` with `requires: can_view_details`), and the
+    week-3 access change flips correctly (p0 sees group g0's detail in week 0, group g5's in week 3).
+    The public summary (the scorecard *level*) stays visible to everyone — the facet split
+    (`summary: public, details: owner`). The bench Backstage install wires no per-user catalog policy,
+    so there is no equivalent per-field gate to grade on that side; Backstage's permission framework
+    exists but was not provisioned in this install.
+  - **R2-B, change actions:** neither product's change-action *execution* is reproducible in this
+    offline bench — Seikika's reference action targets entities from a live GitHub resync (403
+    offline) and Backstage's scaffolder needs a scaffolder-scoped token (the bench's catalog token is
+    403 for it) plus a running executor. What is inspectable without a live run: **Seikika's action is
+    a declarative contract in the manifest** — typed inputs, a `permission` gate (`can_install_apps`),
+    conditional `approval` routing (`… ? ['group:security'] : []`), CEL `preconditions`, an `executor`
+    that acts for the requester, and an `expect.postcondition` with a `refresh` and a `within` — and
+    `seikika run` drives the whole preview → confirm → verify lifecycle (and request/approve/reject
+    with a signed grant across federation) with no server. Backstage's action is a scaffolder Template
+    entity whose steps run in its backend. Both are real self-service surfaces; Seikika's contract is
+    inspectable and previewable offline, Backstage's requires a provisioned backend.
+  - **R2-C, incident needing several sources ([dailyuse_agent.py](./dailyuse_agent.py) incident
+    task):** an on-call agent, given only "component:c15 is paging", must name the owner, the system,
+    the sibling services in that system, and the people to page. **Both products returned the exact
+    ground truth** (owner g3, system s7, co-services c23/c31/c39/c47/c55, members p3/p11/p15/p23/p27/
+    p35/p39/p47). Effort: Backstage 3 calls (its dense `relations` carry owner, system and members
+    without fan-out); Seikika 5 (one depth-2 `graph` collapsed owner + system + co-services into a
+    single call — a strength — but membership is a field not a graph edge, so +1 `get`, and +1 was
+    wasted on the `graph` tool's `entity`-vs-`id` argument confusion). Both agents flagged that c15's
+    owner (g3) differs from its system's owner (g7) — a real paging nuance.
+  - **R2-D, real browser pages ([dailyuse_browser.cjs](./dailyuse_browser.cjs), headless Chromium):**
+    **Seikika's UI is browsable out of the box** — loaded as a signed-in person (`?as=user:…`, dev
+    identity) it renders the entity page with the correct current facts (Owner Team 3, System
+    System 7, Lifecycle experimental) and the scorecard, **and the per-user gate is visible in the
+    page**: the owner p3 sees "1 of 1 passed" with the rule breakdown, the outsider p20 sees the same
+    Bronze summary but "0 of 0 pass" with the checks withheld. **Backstage's frontend could not be
+    browsed in this bench**: guest sign-in is disabled in the install ("you must enable the legacy
+    guest token or configure the auth backend to support guest sign in"), so no catalog page renders
+    without standing up an external auth backend. This is setup friction in the bench, not a claim
+    that Backstage lacks a UI — but it is a real difference in time-to-first-page: Seikika served a
+    working, identity-aware page immediately; Backstage required auth configuration first.
+    Screenshots: `/mnt/project-files/backstage-effort/lifecycle/round2-browser/`.
+- **Daily use, Round 3 — a fair Backstage setup, then the reruns**
+  ([research log](../../docs/research-log/2026-12-27-daily-use-benchmark-round-3.md),
+  `round3_gen.py`): Round 2's browser and per-user-access comparisons were not a fair fight (the bench
+  Backstage had guest sign-in disabled and no per-user policy). Round 3 gives Backstage a competent
+  setup — a real OIDC browser sign-in, an owner-only `catalog.entity.read` permission policy, and a
+  scaffolder — and reruns the tasks on both products against **identical data** (one org model emitted
+  as both a Backstage catalog and a Seikika ingest). **R2-D browser:** both are now equally browsable;
+  a signed-in person sees the correct facts on each, and Seikika additionally surfaces its per-user
+  scorecard-detail gate in the page. **R2-A per-user access:** both now gate per user, so it is a fair
+  A/B — and the finding is that the **models differ**: Backstage (the documented owner-only policy)
+  hides whole non-owned entities (`ada` sees 3 of 9, `edsger` the mirror), while Seikika keeps entities
+  and summaries visible to everyone signed in and gates the scorecard **detail** to owners. Neither is
+  "more correct"; a matched owner-only-read Seikika config exists
+  (`examples/backstage-permissions`) for an identical-policy A/B. **R2-B change action (real GitLab):**
+  both products ran the **same** scaffolder template (`register-service`,
+  `publish:gitlab:merge-request`) against a real GitLab CE 19.6.1, each opening a merge request that
+  adds `services/ledger.yaml`. Verified through the GitLab API, the two merge requests match on title,
+  description, target, labels and the byte-identical changed file; the only difference is Seikika
+  stamping `Seikika-Run`/`Requested-By` provenance trailers on the commit. Both deliver the same
+  change; Seikika does *more* without altering the diff — a preview before confirm, commit provenance,
+  and an honest `unverified` state (the imported action declares no post-check). Needs a build of
+  PR 950 on top of 0.20.0, so labelled **after 0.20.0**. (Gitea could not answer this: Backstage's
+  Gitea module has no pull-request action.) **Role runs (lived experience):** fresh agents on both
+  products, on-call incident and core-escalation multi-hop, **tie on correctness and effort** (3 HTTP
+  calls each, equal join-shape friction) — the products separate on the access model, not routine-task
+  difficulty. Reported, not scored.
+- **Daily use Round 4 — the platform team's month (operator SDLC)**
+  ([research log](../../docs/research-log/2026-12-27-daily-use-benchmark-round-4.md),
+  `DAILYUSE-ROUND4.md` pre-registered before the run): everyday reading ties, so this round takes the
+  two operator tasks no thread had measured as a lived A/B, and hunts for **Backstage wins**. **Task 2
+  (why is an entry missing or stale?) — no Backstage win on 0.20.0** (an earlier "Backstage wins"
+  reading is **withdrawn** as a test artifact; see below). Confirmed firsthand on PR 833 head
+  (commit **`d8ca5f3a`**, the 0.20.0 code), Seikika reading catalog **files** via `git-files` with the
+  operator signed in as **admin**: when a previously-good catalog file breaks — whether invalid YAML
+  (parse-broken) **or** readable-but-invalid (required `spec.owner` removed) — Seikika **keeps the
+  last-good entity serving (200)** and reports the file + component + reason to operators via a server
+  `WARN` ("…what it declared before stays until it is repaired") and `connectors[].failed_reads`
+  (`status: partial`). Fair framing vs Backstage: Backstage puts `level: error` on the entity for
+  *everyone* to see; Seikika keeps the entity serving and surfaces the fault to *operators* — different
+  philosophies, not a Seikika deficiency. The keep-last-good is **new in 0.20.0** (PR 833, `0e88c242`);
+  published 0.19.0 lacks it. The earlier "silently drops, no diagnostic" finding was two stacked test
+  errors — a 0.19.0 binary and a file-truncating edit script that wrote an *empty* file (an empty file
+  declares nothing and is correctly dropped on any version) — now withdrawn. Scenario 2 (stale source)
+  **resolves in Seikika's favour** on the files setup: git-files reconciles and removes a dropped entity
+  within ~5s (faster than Backstage's orphan-then-remove), restoring it when the file returns; the
+  earlier SCIM staleness was the `builtin:scim` connector's incremental model, not Seikika's catalog
+  model. Inverse also noted: Seikika's `lifecycle` enum catches an invalid value Backstage's free-form
+  field does not. **Task 1 (grant a new on-call group read access to detail) — a Backstage win on grant
+  granularity (commit `d8ca5f3a`).** Seikika gates detail *fields* by a fixed facet ladder
+  (`public`/`view`/`owner`/`operator`/`none`); the restricted field is `operator` = portal-admins-only,
+  with **no level for a custom group**, so the only native way to grant the on-call group is to make
+  them **portal admin** — verified to over-grant (the on-call member then also reaches `/v1/views/ops`
+  and `/v1/connectors`). Backstage's code policy grants **exactly** `catalog-entity` read to the group
+  (no write/refresh). Loop: Seikika edits YAML + validate + restart (no build) but hits the 0.20.0
+  policy-approval restart (a second restart with `SEIKIKA_REPLACES_POLICY=<active hash>`; patch 0010
+  after 0.20.0 removes it); Backstage needs a TS edit + `yarn build:backend` (14s warm) + bundle
+  extract + restart. H2 (shorter Seikika loop) holds with that caveat; **H3 (Backstage edge on
+  granularity) confirmed**. Counterpoint: Seikika gates individual fields, finer than Backstage's
+  whole-entity gate — granular on different axes. Seikika arm run + verified firsthand; Backstage arm
+  edit + build verified, full OIDC sign-in verification not executed. Reported, not scored.
+- **Daily use Round 5 — operator integrations & recovery (operator SDLC)**
+  ([research log](../../docs/research-log/2026-12-27-daily-use-benchmark-round-5.md),
+  `DAILYUSE-ROUND5.md` pre-registered; commit `d8ca5f3a`). **T1 (add an integration the portal lacks) —
+  a tie on adding a catalog source.** Both add a second catalog source via config + restart with no code
+  build (Seikika: a second `builtin:git-files` connector; Backstage: a `catalog.locations` entry); the
+  new component appears on both (count 9→10, correct owner/system). Seikika's only extra cost is the
+  0.20.0 **manifest-change policy-approval restart** — the guard fires even for adding a connector, so a
+  second restart with `SEIKIKA_REPLACES_POLICY` (patch 0010 removes it after 0.20.0). H1 (ecosystem
+  breadth) is a real Backstage edge on **tool plugins**, not catalog sources — stated qualitatively (no
+  tool-plugin A/B run; needs real services). **T2 (upgrade) and T3 (recover from a bad change)** are the
+  operator-loop synthesis of already-measured mechanics (upgrade-exec.py / rollback-exec.py + the
+  deployment/production threads), not re-measured: Seikika's loops need no code build but carry the
+  policy flag on rollback/replay; Backstage's `versions:bump` is one guided command with a rebuild; no
+  data loss on either. Reported, not scored.
+
 ## Verdict
 
 **The factor verdict is unchanged from round 3: Seikika is ahead of Backstage on seven of the eight

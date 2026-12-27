@@ -1,0 +1,75 @@
+[
+  {
+    "id": "assurance-resilience",
+    "claim": "How well frozen implementation signals rank future targeted detection on seeded challenges.",
+    "task": "Evaluate sixteen profiles on two policies in each of four pinned checkouts before challenging them.",
+    "artifact": "Frozen baseline.json and later observations.json containing targeted outcomes.",
+    "measurement": "Within-tree pair concordance, escape counts and clean alarms.",
+    "unit": "One profile, package and tree with eight planted decisions",
+    "threshold": "0.80 concordance and 0.05 gain per stratum, decreasing escapes, top escapes at most 20% and clean alerts at most 5%.",
+    "limits": [
+      "Open engineered probes and synthetic approvals. No field or labor inference."
+    ],
+    "sharedConditions": [
+      "Same source trees, standard, connector, review procedure, probes and grader."
+    ],
+    "heldOut": "Known challenge families. Random paths and magnitudes drawn after baseline commit.",
+    "controlRoles": {
+      "targetMiss": "other",
+      "invalidSuccess": "otherCard",
+      "positive": "hit"
+    },
+    "expected": {
+      "hit": true,
+      "other": false,
+      "otherCard": false,
+      "test": true,
+      "absent": false,
+      "tie": true,
+      "reverse": false
+    },
+    "observations": {
+      "hit": {
+        "pointer": "/hit",
+        "equals": true
+      },
+      "other": {
+        "pointer": "/other",
+        "equals": true
+      },
+      "otherCard": {
+        "pointer": "/otherCard",
+        "equals": true
+      },
+      "test": {
+        "pointer": "/test",
+        "equals": true
+      },
+      "absent": {
+        "pointer": "/absent",
+        "equals": true
+      },
+      "tie": {
+        "pointer": "/tie",
+        "equals": true
+      },
+      "reverse": {
+        "pointer": "/reverse",
+        "equals": true
+      }
+    },
+    "graderFile": "experiments/assurance-resilience/grade.py",
+    "benchmarkSource": "experiments/assurance-resilience/grade.py",
+    "receipt": "experiments/assurance-resilience/controls.json",
+    "replayCommand": "python3 -B experiments/assurance-resilience/grade.py",
+    "replayFiles": [
+      "experiments/assurance-resilience/README.md",
+      "experiments/adoption-validity/run.py",
+      "experiments/assurance-resilience/run.py",
+      "experiments/assurance-resilience/summary.py",
+      "experiments/adoption-execution/run.py",
+      "experiments/adoption-execution/grade.py",
+      "experiments/assurance-signals/run.py"
+    ]
+  }
+]

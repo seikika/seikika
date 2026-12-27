@@ -309,9 +309,12 @@ const plainReport: ReportData = {
 export const HomeWithoutScorecards = story("overview", plainReport, 200, {
   owned: [{ id: "component:importer", levels: {}, failing: [] }, { id: "component:ledger", levels: {}, failing: [] }],
 });
+/** Without the importer, whose owner and dependency are not in the catalog. */
+const soundReport: ReportData = { ...plainReport,
+  entities: { "component:ledger": plainReport.entities!["component:ledger"] }, catalog: { ...plainReport.catalog, Component: ["component:ledger"] } };
 /** A reader with nothing to do is told what was checked. */
 export const HomeInGoodOrder = {
-  ...story("overview", plainReport, 200, { owned: [{ id: "component:ledger", levels: {}, failing: [] }] }),
+  ...story("overview", soundReport, 200, { owned: [{ id: "component:ledger", levels: {}, failing: [] }] }),
   play: async ({ canvasElement }) => {
     await within(canvasElement).findByText("Nothing right now.");
   },
@@ -669,6 +672,8 @@ export const StillReadingEntity = {
 };
 export const Opening = story(entityRoute, report, 200, { neverAnswers: true });
 export const SignIn = story("overview", { title: "Authentication required" }, 401);
+/** No browser can sign in here, so no link says that one could. */
+export const TokensOnly = story("overview", { title: "unauthenticated", sign_in: null }, 401);
 export const Missing = story("entity/service%3Amissing");
 
 export const PublicCatalog = story("overview", {

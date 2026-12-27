@@ -277,15 +277,39 @@ pub(crate) fn collect_connectors(
         drop(done);
         results
     });
+    let mut failed = Vec::new();
     for (name, result) in results {
-        let batch = result.map_err(|message| EvaluationError {
-            stage: "connector",
-            connector: Some(name.clone()),
-            message,
-        })?;
-        store.ingest(name, &batch);
+        match result {
+            Ok(batch) => {
+                store.ingest(name, &batch);
+            }
+            Err(message) => failed.push((name.as_str(), message)),
+        }
     }
-    Ok(())
+    connector_failures(failed)
+}
+
+/// One error that names every connector that failed, so that a reader does not meet them one run at
+/// a time.
+fn connector_failures(failed: Vec<(&str, String)>) -> Result<(), EvaluationError> {
+    let names: Vec<_> = failed.iter().map(|(name, _)| *name).collect();
+    let skip = names.join(",");
+    let mut failed = failed.into_iter();
+    let Some((first, mut message)) = failed.next() else {
+        return Ok(());
+    };
+    for (_, why) in failed {
+        message.push('\n');
+        message.push_str(&why);
+    }
+    if skip != first {
+        message.push_str(&format!("\n--skip {skip} leaves all of these out"));
+    }
+    Err(EvaluationError {
+        stage: "connector",
+        connector: Some(first.to_owned()),
+        message,
+    })
 }
 
 /// When a connector is still running after this long, say which and how to leave it out.
@@ -1900,6 +1924,23 @@ fn decisions_md(body: &mut String, local: &Value) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_connector_that_failed_is_named_at_once() {
+        assert!(connector_failures(Vec::new()).is_ok());
+        let one = connector_failures(vec![("tokei", "not found".into())]).unwrap_err();
+        assert_eq!(one.message, "not found");
+        let two = connector_failures(vec![
+            ("tokei", "not found".into()),
+            ("scim", "no token".into()),
+        ])
+        .unwrap_err();
+        assert_eq!(two.connector.as_deref(), Some("tokei"));
+        assert_eq!(
+            two.message,
+            "not found\nno token\n--skip tokei,scim leaves all of these out"
+        );
+    }
 
     #[test]
     fn a_live_language_inventory_does_not_reuse_a_checkout_cache_entry() {

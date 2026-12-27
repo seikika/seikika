@@ -5,6 +5,8 @@ decided: 2026-12-04T16:01:08Z
 
 # An entity page reads as a report card among its peers
 
+## Decision Outcome
+
 **The `guide` template's first two sections now show an entity against the rest of its kind.**
 Readers asked what a number means before they asked what it is. A crate's 49 unwraps say little
 until the page shows that 19 of the other 20 crates have fewer. The design was chosen from three
@@ -35,10 +37,14 @@ peers this entity beats. It comes from one of two places:
   observed range (`== 100` for a percentage), and `== 0` reads as lower-is-better. Anything else
   shows no direction.
 
+## Pros and Cons of the Options
+
 Those same checks are the thresholds drawn on the chart and listed as chips. A scorecard that
 skips the entity sets none.
 
 **Alternatives prototyped:**
+
+## More Information
 
 | Direction | Why not |
 |---|---|

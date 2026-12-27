@@ -5,6 +5,8 @@ decided: 2026-12-25T21:40:00Z
 
 # `seikika install` fetches the programs a portal lacks, OpenFGA included
 
+## Decision Outcome
+
 **One downloaded CLI is enough to serve a portal. `seikika install` fetches the first-party connectors from the CLI's own
 release and the OpenFGA server from its release, unless the machine has them.** This is about the box, the operator SDLC
 and the top-down end.
@@ -29,8 +31,12 @@ and the top-down end.
 8. **Rejected for now: a `service:` identity for programs.** A token whose name is nobody's already reads what every signed-in
    person reads. [user-sdlc.md](../design/user-sdlc.md) keeps the full design.
 
+## Consequences
+
 **Third-party terms.** OpenFGA is under the [Apache License 2.0](https://github.com/openfga/openfga/blob/v1.22.1/LICENSE), which
 permits this use. The operator's machine downloads it from its publisher. Seikika already ships it in the server image.
+
+## Confirmation
 
 **Owner:** the maintainers of `seikika install`.
 

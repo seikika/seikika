@@ -3,6 +3,8 @@
 const after = Boolean(process.env.SEIKIKA_AFTER);
 export const base = process.env.SEIKIKA_URL ?? "http://127.0.0.1:8080";
 const signedOut = process.env.SEIKIKA_SIGNED_OUT_URL ?? "http://127.0.0.1:8081";
+// Where a screen reader starts: Orca opens the address itself.
+export const reader = "/?as=ada@acme.example";
 export async function enter(page) { await page.goto(base + "/?as=ada@acme.example"); await page.waitForTimeout(800); }
 const at = (hash) => "/?as=ada@acme.example" + hash;
 const entity = (id) => at("#entity/" + encodeURIComponent(id));
@@ -53,6 +55,7 @@ export const tasks = {
   },
   D6: async (h) => {
     await h.click(after ? "Create and request" : "Actions", h.page.getByRole("tab", { name: after ? /^Create and request/ : /^Actions/ }));
+    if (after) await h.click("Create service", main(h.page).getByRole("link", { name: "Create service" }));
     await h.type("Service name", h.page.getByLabel(/^Service name/), "Gift Cards");
     await h.type("Description", h.page.getByLabel(/^Description/), "Sells and checks gift cards.");
     await h.choose("Owning team", h.page.getByLabel(/^Owning team/), "checkout");
@@ -63,9 +66,27 @@ export const tasks = {
     await h.page.screenshot({ path: process.argv[3] + "/task-D6-review.jpg", type: "jpeg", quality: 82 });
     await h.click("Submit", h.page.getByRole("button", { name: /Submit|Confirm/ }).first());
   },
+  // The template of #950's example, which `seikika template import` added to the portal.
+  D7: async (h) => {
+    const { page } = h;
+    await h.click("Create and request", page.getByRole("tab", { name: /^Create and request/ }));
+    await h.click("Node service", main(page).getByRole("link", { name: "Node service" }));
+    await h.type("Service name", page.getByLabel(/^Service name/), "gift-cards");
+    await h.type("Description", page.getByLabel(/^Description/), "Sells and checks gift cards.");
+    await h.type("Owner", page.getByLabel(/^Owner/), "Checkout");
+    // The browser draws these suggestions itself, so this script fills in what choosing one does.
+    await h.click("the suggestion Checkout", page.getByLabel(/^Owner/));
+    await page.getByLabel(/^Owner/).fill("group:default/checkout");
+    await h.choose("Database", page.getByLabel(/^Database/), "PostgreSQL");
+    await h.type("Tables", page.getByLabel(/^Tables/), "cards\npayments");
+    await h.type("Repository", page.getByLabel(/^Repository/), "gift-cards");
+    await page.screenshot({ path: process.argv[3] + "/task-D7-form.jpg", type: "jpeg", quality: 82, fullPage: true });
+    await h.click("Preview", page.getByRole("button", { name: /Preview/ }));
+    return main(page).getByText("Create the private repository acme/gift-cards").first().isVisible(); // settled: h.click waits until the page is quiet
+  },
   L1: async (h) => {
     if (after) { await h.click("Payments", main(h.page).getByRole("link", { name: "Payments", exact: true }).first()); return true; }
-    await main(h.page).getByText(/owned entities/).first().scrollIntoViewIfNeeded(); return main(h.page).getByText("17 owned entities").isVisible(); // settled: each step waits until the page stops changing
+    await main(h.page).getByText(/owned (entities|items)/).first().scrollIntoViewIfNeeded(); return main(h.page).getByText(/17 owned (entities|items)/).isVisible(); // settled: each step waits until the page stops changing
   },
   L2: async (h) => {
     if (after) await h.click("Payments", main(h.page).getByRole("link", { name: "Payments", exact: true }).first());

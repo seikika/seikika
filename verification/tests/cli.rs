@@ -356,3 +356,16 @@ fn assessment_pins_bind_exact_bytes_even_when_the_decision_would_be_unchanged() 
     fs::write(d.join("c.yaml"), format!("{clause}\n")).unwrap();
     assert!(invoke(d, &assess, 3).is_empty());
 }
+
+#[test]
+fn lean_rosters_agree_with_the_offline_engine() {
+    use seikika_core::{Status::*, rollup};
+    let cases: Vec<(Vec<usize>, String)> =
+        serde_json::from_str(include_str!("rollup.json")).unwrap();
+    let states = [NotApplicable, Pass, Unknown, Fail];
+    assert_eq!(cases.len(), 1 + 4 + 16 + 64);
+    for (indices, expected) in cases {
+        let actual = rollup(indices.iter().map(|&i| states[i]));
+        assert_eq!(json!(actual), expected, "roster {indices:?}");
+    }
+}

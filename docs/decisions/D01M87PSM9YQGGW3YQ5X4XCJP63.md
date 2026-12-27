@@ -5,6 +5,8 @@ decided: 2026-11-24T21:40:00Z
 
 # Design review runs on stories, probes and two reference portals, and stops on a plateau
 
+## Decision Outcome
+
 **The hosted report is built from ES modules bundled by esbuild into the one file the binary
 embeds. Every page and shared component has Storybook stories over committed report fixtures from
 two reference portals, Seikika's own and an OpenFGA repository's, plus synthetic edge cases. A story

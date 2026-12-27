@@ -84,6 +84,7 @@ try {
   const meta = components.scores["@payments/runtime/meta-rule"]["@payments/runtime/rule:app/file-size/within-limit"];
   assert.equal(meta.level, "gold");
   assert.equal(meta.rules["pins-both-outcomes"], "pass");
+  assert.equal(meta.rules["boundary-fixtures"], "pass");
   assert.equal(components.scorecards["@web/meta-rule"], undefined);
   // Every intermediate portal can declare aliases in its own namespace.
   const small = (id, children = [], catalogAliases = []) => ({

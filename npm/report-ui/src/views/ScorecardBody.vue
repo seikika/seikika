@@ -29,7 +29,7 @@ import { basisCounts, basisOf } from "../lib/basis";
 import { levelName, nextLevel } from "../lib/campaigns";
 import { enc } from "../lib/href";
 import { kindCount, kindTitle } from "../lib/kinds";
-import { ONLY_LEVEL, fill } from "../lib/levels";
+import { ONLY_LEVEL, fill, scoredNothing } from "../lib/levels";
 import { useGrown } from "../lib/motion";
 import { isTop, shortId } from "../lib/rings";
 import { trackPath, type Route } from "../lib/routes";
@@ -119,7 +119,7 @@ const segs = computed(() => [
     label: "Level",
     current: levelFilter.value,
     set: (v: string) => { levelFilter.value = v; },
-    options: [{ label: "All levels", value: "all" }].concat(order.value.filter(l => parts.value.some(p => p.level === l)).map(l => ({ label: l === "skipped" ? "not in scope" : l, value: l }))),
+    options: [{ label: "All levels", value: "all" }].concat(order.value.filter(l => parts.value.some(p => p.level === l)).map(l => ({ label: l === "skipped" ? (scoredNothing(props.data, props.active) ? "without results" : "not in scope") : l, value: l }))),
   },
   {
     label: "Outcome",
@@ -318,7 +318,7 @@ function toCatalog(event: MouseEvent, target: string) {
       <div class="sc-status-t">
         <span class="sub">{{ scored.length ? "Lowest level " : "" }}</span>
         <FloorPill v-if="floorHere" :data="data" :name="active" />
-        <b v-else>{{ scored.length ? "not scored" : "No entities collected yet" }}</b>
+        <b v-else>{{ scored.length ? "not scored" : (parts.length ? "No results yet" : "No entities collected yet") }}</b>
         <span v-if="floorHere && isTop(data, active, floorHere) && !ONLY_LEVEL.has(floorHere)" class="topmark">{{ " ✓ top level" }}</span>
         <span v-if="topHere && scored.length" class="sep" aria-hidden="true">·</span>
         <span v-if="topHere && scored.length" class="fact">{{ fmt(atTop) + " of " + fmt(scored.length) + " at the top level (" + levelName(topHere) + ")" }}</span>
@@ -328,7 +328,7 @@ function toCatalog(event: MouseEvent, target: string) {
       <LevelBar :parts="split" cls="lg" />
       <div class="legend">
         <span v-for="(p, i) in parts" :key="i">
-          <template v-if="p.level === 'skipped'"><b>{{ fmt(p.n) }}</b>{{ " not in scope" }}</template>
+          <template v-if="p.level === 'skipped'"><b>{{ fmt(p.n) }}</b>{{ scoredNothing(data, active) ? " without results. Its source may have delivered nothing yet, or none is in scope" : " not in scope" }}</template>
           <template v-else-if="p.level === 'unscored'"><span class="dot unscored"></span><b>{{ fmt(p.n) }}</b>{{ " not scored" }}</template>
           <template v-else><span :class="'dot' + (p.hollow ? ' hatch' : p.unrun ? ' dots' : '')"
             :style="p.hollow || p.unrun ? { '--seg': fill(p.level) } : { background: fill(p.level) }"></span><b>{{ fmt(p.n) }}</b>{{ " " + p.level + (p.hollow ? " not assessed" : p.unrun ? " ◌ provisional" : "") }}</template>

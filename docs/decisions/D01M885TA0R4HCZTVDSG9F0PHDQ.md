@@ -5,11 +5,15 @@ decided: 2026-11-25T01:41:54Z
 
 # Dev auth off loopback needs an explicit acknowledgement, or the server refuses to start
 
+## Decision Outcome
+
 **`seikika serve` with `SEIKIKA_AUTH_MODE=dev` on a non-loopback address refuses to start unless
 `SEIKIKA_ALLOW_DEV_AUTH_OFF_LOOPBACK=1` is also set. With it, the server starts and logs the
 warning it logged before.** This amends point 2 of D01M857ZB3FZJZWX8G3BF5W1RNR, under which an
 explicit `dev` worked anywhere and only logged a warning. The defaults don't change: `dev` on
 loopback, `token` elsewhere.
+
+## Decision Drivers
 
 1. **Why.** Dev auth trusts the `x-seikika-user` header, so any client that can reach the port
    can claim any identity, an operator's included. One variable set by mistake is enough. It can
@@ -33,6 +37,8 @@ loopback, `token` elsewhere.
    must add the acknowledgement or switch to a real mode. The error message says so. Loopback
    servers, the acceptance scripts and the DX Benchmarks' harnesses bind `127.0.0.1` and are
    unchanged.
+
+## More Information
 
 **Status:** ✅
 

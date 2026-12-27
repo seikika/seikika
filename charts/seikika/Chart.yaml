@@ -1,0 +1,12 @@
+apiVersion: v2
+name: seikika
+description: Run a Seikika portal on Kubernetes, with your own Postgres database.
+type: application
+# A release packages the chart with its own version in both places (.github/workflows/image.yml), so
+# chart X.Y.Z installs image X.Y.Z. From a checkout, set `image.tag`.
+version: 0.0.0
+appVersion: 0.0.0
+kubeVersion: ">=1.27.0-0"
+home: https://seikika.com/operators/deploy-kubernetes/
+sources: [https://github.com/seikika/seikika]
+keywords: [seikika, developer-portal, software-catalog]

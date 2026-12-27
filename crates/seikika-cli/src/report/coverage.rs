@@ -9,6 +9,109 @@ use std::path::{Component, Path};
 #[serde(deny_unknown_fields)]
 struct Inventory {
     subjects: Vec<String>,
+    tracked: Option<Tracked>,
+}
+
+/// The committed list is a floor. Additions immediately participate in
+/// coverage, while a deletion cannot silently shrink the denominator.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Tracked {
+    prefix: String,
+    include: Vec<String>,
+    #[serde(default)]
+    exclude: Vec<String>,
+}
+
+impl Tracked {
+    fn discover(&self, root: &Path) -> Result<BTreeSet<String>, String> {
+        if self.prefix.trim().is_empty() || self.prefix.chars().any(char::is_control) {
+            return Err("expected a nonempty subject prefix".into());
+        }
+        let mut git = std::process::Command::new("git");
+        let portal = root.canonicalize().map_err(|e| e.to_string())?;
+        let checkout = if portal.ends_with(".seikika") {
+            portal.parent().ok_or("no checkout")?
+        } else {
+            &portal
+        };
+        git.current_dir(checkout).args([
+            "-c",
+            "core.fsmonitor=false",
+            "ls-files",
+            "--cached",
+            "-z",
+            "--",
+        ]);
+        if self.include.is_empty() {
+            return Err("expected at least one Git glob".into());
+        }
+        for (magic, pattern) in self
+            .include
+            .iter()
+            .map(|p| ("glob", p))
+            .chain(self.exclude.iter().map(|p| ("glob,exclude", p)))
+        {
+            if pattern.is_empty()
+                || !Path::new(pattern)
+                    .components()
+                    .all(|c| matches!(c, Component::Normal(_)))
+            {
+                return Err("expected checkout-relative Git globs".into());
+            }
+            git.arg(format!(":({magic}){pattern}"));
+        }
+        let output = git.output().map_err(|e| e.to_string())?;
+        if !output.status.success() {
+            return Err("could not enumerate tracked files".into());
+        }
+        let paths = std::str::from_utf8(&output.stdout).map_err(|e| e.to_string())?;
+        let mut ids = BTreeSet::new();
+        for path in paths.split_terminator('\0') {
+            if path.chars().any(char::is_control) {
+                return Err("invalid tracked path".into());
+            }
+            ids.insert(format!("{}{path}", self.prefix));
+        }
+        if ids.is_empty() {
+            return Err("tracked inventory matched no files".into());
+        }
+        Ok(ids)
+    }
+}
+
+pub(crate) fn enrollment_gaps(root: &Path, manifest: &seikika_model::Manifest) -> Vec<String> {
+    let mut gaps = Vec::new();
+    let mut configured = false;
+    for card in &manifest.scorecards {
+        let Some(source) = card
+            .expected_inventory
+            .as_ref()
+            .or_else(|| manifest.portal.expected_inventories.get(&card.name))
+        else {
+            continue;
+        };
+        configured = true;
+        let row = compare(root, source, None);
+        let reason = if row.error.is_some() {
+            "inventory unavailable".to_owned()
+        } else if row.tracked.is_none() {
+            "no tracked discovery".to_owned()
+        } else if !row.added.is_empty() || !row.removed.is_empty() {
+            format!(
+                "{} new, {} absent from Git",
+                row.added.len(),
+                row.removed.len()
+            )
+        } else {
+            continue;
+        };
+        gaps.push(format!("{}: {reason}", card.name));
+    }
+    if !configured {
+        gaps.push("No expected inventory configured".into());
+    }
+    gaps
 }
 
 #[derive(Serialize)]
@@ -19,6 +122,12 @@ pub(crate) struct Coverage {
     pub(super) status: &'static str,
     expected: Option<usize>,
     reported: usize,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    tracked: Option<usize>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    added: Vec<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    removed: Vec<String>,
     observed_expected: Option<usize>,
     missing: Vec<String>,
     skipped: Vec<String>,
@@ -89,6 +198,9 @@ fn compare(root: &Path, source: &str, scores: Option<&BTreeMap<String, Score>>) 
         revision: None,
         status: "unknown",
         expected: None,
+        tracked: None,
+        added: vec![],
+        removed: vec![],
         reported: scores.map_or(0, BTreeMap::len),
         observed_expected: None,
         missing: vec![],
@@ -115,6 +227,13 @@ fn compare(root: &Path, source: &str, scores: Option<&BTreeMap<String, Score>>) 
                     "expected unique nonempty subject IDs without control characters".into(),
                 );
             }
+        }
+        if let Some(tracked) = inventory.tracked {
+            let discovered = tracked.discover(root)?;
+            row.tracked = Some(discovered.len());
+            row.added = discovered.difference(&subjects).cloned().collect();
+            row.removed = subjects.difference(&discovered).cloned().collect();
+            subjects.extend(discovered);
         }
         Ok(subjects)
     });
@@ -198,6 +317,57 @@ mod tests {
         {
             std::os::unix::fs::symlink(outside, portal.join("link")).unwrap();
             assert!(read(&portal, "link").is_err());
+        }
+    }
+
+    #[test]
+    fn git_enrollment_keeps_removals_and_finds_new_files_without_reading_scores() {
+        let repo = tempfile::tempdir().unwrap();
+        let portal = repo.path().join(".seikika");
+        std::fs::create_dir(&portal).unwrap();
+        let git = |args: &[&str]| {
+            assert!(
+                std::process::Command::new("git")
+                    .current_dir(repo.path())
+                    .args(args)
+                    .status()
+                    .unwrap()
+                    .success()
+            );
+        };
+        git(&["init", "-q"]);
+        std::fs::create_dir(repo.path().join("src")).unwrap();
+        for name in [
+            "src/new item.py",
+            "ignored.py",
+            "other.rs",
+            "not-indexed.py",
+        ] {
+            std::fs::write(repo.path().join(name), "").unwrap();
+        }
+        git(&[
+            "add",
+            "-f",
+            "--",
+            "src/new item.py",
+            "ignored.py",
+            "other.rs",
+        ]);
+        let inventory = portal.join("expected.json");
+        let data = serde_json::json!({"subjects":["file:old.py"],"tracked":{
+            "prefix":"file:","include":["**/*.py"],"exclude":["ignored.py"]}});
+        std::fs::write(&inventory, data.to_string()).unwrap();
+        let row = compare(&portal, "expected.json", None);
+        assert_eq!(row.expected, Some(2));
+        assert_eq!(row.added, ["file:src/new item.py"]);
+        assert_eq!(row.removed, ["file:old.py"]);
+        assert_eq!(row.missing, ["file:old.py", "file:src/new item.py"]);
+        assert_eq!(row.status, "incomplete");
+        for pattern in ["", "../*.py", "*.none"] {
+            let mut bad = data.clone();
+            bad["tracked"]["include"] = serde_json::json!([pattern]);
+            std::fs::write(&inventory, bad.to_string()).unwrap();
+            assert!(compare(&portal, "expected.json", None).error.is_some());
         }
     }
 }

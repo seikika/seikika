@@ -9,6 +9,16 @@ A shared portal needs a validated configuration, a persistent Postgres database,
 
 To apply your organization's branding, [add a logo and brand color](/operators/branding/) before validating and deploying the manifest.
 
+## Choose where it runs
+
+| You have | Start with |
+|---|---|
+| A Kubernetes cluster | The Helm chart, in the Next edition's [Kubernetes guide](https://seikika.com/next/operators/deploy-kubernetes/) |
+| A Linux host or a virtual machine | [A systemd service behind Caddy](https://github.com/seikika/seikika/tree/main/examples/linux-host) |
+| Docker Compose | [Three instances behind HAProxy](https://github.com/seikika/seikika/tree/main/examples/high-availability) |
+| Cloudflare | [A Worker and a Container](https://github.com/seikika/seikika/tree/main/examples/cloudflare-containers) |
+| Another platform that runs containers | This page. One image and a Postgres database are enough |
+
 ## Prepare the deployment
 
 1. Choose a [release or source revision](/start/versions/) and pin it. For a container, replace `<version>` in `ghcr.io/seikika/seikika:<version>` with a [published image tag](https://github.com/seikika/seikika/pkgs/container/seikika) and add your portal directory at `/portal`. The [image Dockerfile](https://github.com/seikika/seikika/blob/v0.19.0/image/Dockerfile) lists what it contains. Without a container, put the CLI and required connectors on the host, and install OpenFGA.
@@ -48,7 +58,7 @@ If readiness fails or catalog data is missing, start with [portal troubleshootin
 
 ## Plan instances and restarts
 
-Through release 0.18, run a portal that runs connectors as one instance. Those releases keep connector commands, sync cursors and the connector processes they supervise in the memory of one instance. Set your platform's minimum and maximum instance count to 1. The Next edition explains how later releases [run several instances](https://seikika.com/next/operators/instances/).
+Through release 0.19, run a portal that runs connectors as one instance. Those releases keep connector commands, sync cursors and the connector processes they supervise in the memory of one instance. Set your platform's minimum and maximum instance count to 1. The Next edition explains how later releases [run several instances](https://seikika.com/next/operators/instances/).
 
 Keep CPU allocated between requests (on Cloud Run, instance-based billing) so syncs and action checks keep running.
 

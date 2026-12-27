@@ -207,3 +207,19 @@ Keep `tests/` when you copy the package. Add a campaign with a concrete scope an
 for the gaps you intend to close. The [organization portal](../../examples/github-org-federation/meta.yaml)
 tracks review coverage, and [Seikika for Seikika](../../.seikika/campaigns.yaml) tracks open findings
 and, in `sharpen-rubrics`, rubrics at gold on both `meta-rubric` and `review-rubric`.
+
+## Integer boundary fixtures
+
+Gold on `meta-rule` requires passing assertions for adjacent decisions on
+direct comparisons of the form `entity.field <= 500`. Pin the rule by
+name and entity ID. A level assertion alone cannot identify the rule.
+Default fixtures and independent fixture sets can supply the two sides
+separately. Shipped assertions count for matching package definitions.
+
+For `<=` or `>`, exercise the literal and the next integer. For `<` or
+`>=`, use the preceding integer and the literal. Equality uses the
+literal and the preceding integer, except that zero uses zero and one.
+This check covers a single direct field and a nonnegative integer
+literal. Compound expressions, fractions and other exceptional values
+need dedicated tests. Missing evidence from an older describing CLI
+leaves the check open.

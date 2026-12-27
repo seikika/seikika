@@ -5,4 +5,4 @@ include:
     with: {files: [src/*.rs], limit: 5}
   - package: ../../../../../../packages/meta-scoring
     with: {owner: group:payments}
-tests: [standards.test.yaml]
+tests: [standards.test.yaml, edge.test.yaml]

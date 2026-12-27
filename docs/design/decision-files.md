@@ -19,7 +19,7 @@ The log used to be one table, `docs/decisions.md`. The next id was "one more tha
 | What happens to D1–D98? | Each file has `legacy: Dnn`. Citations of those numbers stay valid and were not rewritten |
 | What happens to open questions? | They stay one list, [questions.md](../questions.md). They are not the collision |
 
-`cited-decisions-exist` reads `id` and `legacy` from each file. A citation is a legacy `D` plus one to four digits, or `D` plus 26 Crockford characters. The directory is not scored for wording: the entries are the log, and a later wording rule does not reach back into them. Its relative links are checked, by `maintainer-decision-links`: correcting a broken one is the only edit a decision file takes (D01M97554M5GE1XD815V74FAA40).
+`cited-decisions-exist` reads `id` and `legacy` from each file. A citation is a legacy `D` plus one to four digits, or `D` plus 26 Crockford characters. The directory is not scored for wording: the entries are the log, and a later wording rule does not reach back into them. Its relative links are checked, by `maintainer-decision-links`: after the one-time migration below, correcting a broken one remains the only permitted edit (D01M97554M5GE1XD815V74FAA40).
 
 ## 2. Which id
 
@@ -60,7 +60,41 @@ Citations of `Dnn` were left in place. Rewriting them would be a second conflict
 
 Open questions stay in `docs/questions.md` with their `Q` numbers. The directory is the decision log only. `docs/decisions/README.md` explains the format and does not list the decisions: a list in one file is the table we just removed.
 
+## Verify the migration
+
+On 2026-12-27, [the MADR decision](../decisions/D01MAV4TT4P8YSHQ2VRVW8CTHET.md)
+authorized a single pass over the 310 records at `decisions-before-madr`
+(`b19c0fc4e0dc54a125d52a77c1d4cc361e19eb03`). We compared titles, dates,
+paragraph boundaries and existing labels across that inventory. We checked
+mixed lists and tables for misplaced headings first because splitting them
+can change how a reader associates a reason with an option.
+
+The [authoring guide](../decisions/README.md#write-a-record) uses Markdown
+Architectural Decision Records (MADR). Headings follow the original order
+of the evidence. Short records keep their reasons with the outcome.
+The index derives its section list from each file and its scoped dispositions
+from the review roster. A link to an earlier record alone cannot establish
+that all its obligations ended.
+
+At the migration revision, run these checks from the repository root with
+the baseline commit available.
+
+```sh
+base=b19c0fc4e0dc54a125d52a77c1d4cc361e19eb03
+git diff --shortstat --diff-filter=M "$base" -- 'docs/decisions/D*.md'
+git diff -U0 --diff-filter=M "$base" -- 'docs/decisions/D*.md' |
+  grep -E '^[-+]' | grep -vE '^(--- |\+\+\+ )' | sort | uniq -c
+python3 scripts/decision-id.py --self-test
+```
+
+We found 310 modified records, only blank lines and eight kinds of heading
+added, and zero deletions. Removing the additions restored all 310 originals
+byte for byte. Review the placement separately. A heading above the wrong
+paragraph can pass both the diff and the structural check.
+
 ## Sources
+
+- [MADR templates](https://adr.github.io/madr/)
 
 - ULID: [github.com/ulid/spec](https://github.com/ulid/spec). The compatibility vector is `TestAlizainCompatibility` in [oklog/ulid](https://github.com/oklog/ulid) `ulid_test.go`.
 - UUID version 7: RFC 9562 §5.7, May 2024.

@@ -342,3 +342,47 @@ async fn a_record_that_is_no_document_is_reported_and_the_rest_are_served() {
     let (_, index) = get(&url, "alice", PAYMENTS).await;
     assert_eq!(index["items"].as_array().unwrap().len(), 3);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn large_answers_that_wait_for_their_client_are_limited() {
+    let mut image = page("large.png", &"A".repeat(7 << 20));
+    image["data"]["format"] = "image".into();
+    let large = page("large.md", "# Large\n\n![Drawing](large.png)\n");
+    let Some((url, _state)) = start(&[image, large]).await else {
+        return;
+    };
+    let path = format!("{PAYMENTS}/large.md");
+    let (status, shown) = get(&url, "alice", &path).await;
+    assert_eq!((status, &shown["title"]), (200, &json!("Large")));
+    // Clients that read the head of an answer and not its body.
+    let ask = || async {
+        let request = reqwest::Client::new().get(format!("{url}{path}"));
+        let answer = request.header("x-seikika-user", "alice").send().await;
+        answer.unwrap()
+    };
+    let mut held = Vec::new();
+    let refused = loop {
+        let answer = ask().await;
+        if answer.status() != 200 {
+            break answer;
+        }
+        assert_eq!(answer.headers()["content-type"], "application/json");
+        assert!(answer.headers().contains_key("x-seikika-snapshot"));
+        held.push(answer);
+        assert!(held.len() < 20, "nothing limits the answers that wait");
+    };
+    assert_eq!(refused.status(), 429);
+    assert!(refused.headers().contains_key("retry-after"));
+    // Short pages, and large ones for others, are still served.
+    assert_eq!(
+        get(&url, "alice", &format!("{PAYMENTS}/index.md")).await.0,
+        200
+    );
+    assert_eq!(get(&url, "grace", &path).await.0, 200);
+    drop(held);
+    let started = std::time::Instant::now();
+    while ask().await.status() != 200 {
+        assert!(started.elapsed() < Duration::from_secs(10));
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+}

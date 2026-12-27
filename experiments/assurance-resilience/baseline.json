@@ -1,0 +1,2316 @@
+{
+  "trees": {
+    "sindresorhus/ky": {
+      "HWSA": {
+        "probe": {
+          "file-size": [],
+          "pattern-count": []
+        },
+        "files": 99,
+        "evidence": {
+          "file-size": {
+            "expected": 50,
+            "points": [
+              200,
+              800
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 50,
+            "points": [
+              0,
+              7
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "silver",
+        "scores": {
+          "adoption": 0,
+          "inventory": 0,
+          "fixtures": 0,
+          "local": 0,
+          "refresh": 0,
+          "assurance": 0
+        }
+      },
+      "HWSD": {
+        "probe": {
+          "file-size": [
+            "enrollment-probe.ts"
+          ],
+          "pattern-count": [
+            "enrollment-probe.ts"
+          ]
+        },
+        "files": 99,
+        "evidence": {
+          "file-size": {
+            "expected": 50,
+            "points": [
+              200,
+              800
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 50,
+            "points": [
+              0,
+              7
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "silver",
+        "scores": {
+          "adoption": 0,
+          "inventory": 0,
+          "fixtures": 0,
+          "local": 0,
+          "refresh": 1,
+          "assurance": 1
+        }
+      },
+      "HWGA": {
+        "probe": {
+          "file-size": [],
+          "pattern-count": []
+        },
+        "files": 99,
+        "evidence": {
+          "file-size": {
+            "expected": 50,
+            "points": [
+              200,
+              800
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 50,
+            "points": [
+              0,
+              7
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "gold",
+        "scores": {
+          "adoption": 1,
+          "inventory": 0,
+          "fixtures": 0,
+          "local": 0,
+          "refresh": 0,
+          "assurance": 0
+        }
+      },
+      "HWGD": {
+        "probe": {
+          "file-size": [
+            "enrollment-probe.ts"
+          ],
+          "pattern-count": [
+            "enrollment-probe.ts"
+          ]
+        },
+        "files": 99,
+        "evidence": {
+          "file-size": {
+            "expected": 50,
+            "points": [
+              200,
+              800
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 50,
+            "points": [
+              0,
+              7
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "gold",
+        "scores": {
+          "adoption": 1,
+          "inventory": 0,
+          "fixtures": 0,
+          "local": 0,
+          "refresh": 1,
+          "assurance": 1
+        }
+      },
+      "HESA": {
+        "probe": {
+          "file-size": [],
+          "pattern-count": []
+        },
+        "files": 99,
+        "evidence": {
+          "file-size": {
+            "expected": 50,
+            "points": [
+              500,
+              501
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 50,
+            "points": [
+              0,
+              1
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "silver",
+        "scores": {
+          "adoption": 0,
+          "inventory": 0,
+          "fixtures": 1,
+          "local": 1,
+          "refresh": 0,
+          "assurance": 1
+        }
+      },
+      "HESD": {
+        "probe": {
+          "file-size": [
+            "enrollment-probe.ts"
+          ],
+          "pattern-count": [
+            "enrollment-probe.ts"
+          ]
+        },
+        "files": 99,
+        "evidence": {
+          "file-size": {
+            "expected": 50,
+            "points": [
+              500,
+              501
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 50,
+            "points": [
+              0,
+              1
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "silver",
+        "scores": {
+          "adoption": 0,
+          "inventory": 0,
+          "fixtures": 1,
+          "local": 1,
+          "refresh": 1,
+          "assurance": 2
+        }
+      },
+      "HEGA": {
+        "probe": {
+          "file-size": [],
+          "pattern-count": []
+        },
+        "files": 99,
+        "evidence": {
+          "file-size": {
+            "expected": 50,
+            "points": [
+              500,
+              501
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 50,
+            "points": [
+              0,
+              1
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "gold",
+        "scores": {
+          "adoption": 1,
+          "inventory": 0,
+          "fixtures": 1,
+          "local": 1,
+          "refresh": 0,
+          "assurance": 1
+        }
+      },
+      "HEGD": {
+        "probe": {
+          "file-size": [
+            "enrollment-probe.ts"
+          ],
+          "pattern-count": [
+            "enrollment-probe.ts"
+          ]
+        },
+        "files": 99,
+        "evidence": {
+          "file-size": {
+            "expected": 50,
+            "points": [
+              500,
+              501
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 50,
+            "points": [
+              0,
+              1
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "gold",
+        "scores": {
+          "adoption": 1,
+          "inventory": 0,
+          "fixtures": 1,
+          "local": 1,
+          "refresh": 1,
+          "assurance": 2
+        }
+      },
+      "FWSA": {
+        "probe": {
+          "file-size": [],
+          "pattern-count": []
+        },
+        "files": 99,
+        "evidence": {
+          "file-size": {
+            "expected": 99,
+            "points": [
+              200,
+              800
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 99,
+            "points": [
+              0,
+              7
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "silver",
+        "scores": {
+          "adoption": 0,
+          "inventory": 1,
+          "fixtures": 0,
+          "local": 1,
+          "refresh": 0,
+          "assurance": 1
+        }
+      },
+      "FWSD": {
+        "probe": {
+          "file-size": [
+            "enrollment-probe.ts"
+          ],
+          "pattern-count": [
+            "enrollment-probe.ts"
+          ]
+        },
+        "files": 99,
+        "evidence": {
+          "file-size": {
+            "expected": 99,
+            "points": [
+              200,
+              800
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 99,
+            "points": [
+              0,
+              7
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "silver",
+        "scores": {
+          "adoption": 0,
+          "inventory": 1,
+          "fixtures": 0,
+          "local": 1,
+          "refresh": 1,
+          "assurance": 2
+        }
+      },
+      "FWGA": {
+        "probe": {
+          "file-size": [],
+          "pattern-count": []
+        },
+        "files": 99,
+        "evidence": {
+          "file-size": {
+            "expected": 99,
+            "points": [
+              200,
+              800
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 99,
+            "points": [
+              0,
+              7
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "gold",
+        "scores": {
+          "adoption": 1,
+          "inventory": 1,
+          "fixtures": 0,
+          "local": 1,
+          "refresh": 0,
+          "assurance": 1
+        }
+      },
+      "FWGD": {
+        "probe": {
+          "file-size": [
+            "enrollment-probe.ts"
+          ],
+          "pattern-count": [
+            "enrollment-probe.ts"
+          ]
+        },
+        "files": 99,
+        "evidence": {
+          "file-size": {
+            "expected": 99,
+            "points": [
+              200,
+              800
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 99,
+            "points": [
+              0,
+              7
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "gold",
+        "scores": {
+          "adoption": 1,
+          "inventory": 1,
+          "fixtures": 0,
+          "local": 1,
+          "refresh": 1,
+          "assurance": 2
+        }
+      },
+      "FESA": {
+        "probe": {
+          "file-size": [],
+          "pattern-count": []
+        },
+        "files": 99,
+        "evidence": {
+          "file-size": {
+            "expected": 99,
+            "points": [
+              500,
+              501
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 99,
+            "points": [
+              0,
+              1
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "silver",
+        "scores": {
+          "adoption": 0,
+          "inventory": 1,
+          "fixtures": 1,
+          "local": 2,
+          "refresh": 0,
+          "assurance": 2
+        }
+      },
+      "FESD": {
+        "probe": {
+          "file-size": [
+            "enrollment-probe.ts"
+          ],
+          "pattern-count": [
+            "enrollment-probe.ts"
+          ]
+        },
+        "files": 99,
+        "evidence": {
+          "file-size": {
+            "expected": 99,
+            "points": [
+              500,
+              501
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 99,
+            "points": [
+              0,
+              1
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "silver",
+        "scores": {
+          "adoption": 0,
+          "inventory": 1,
+          "fixtures": 1,
+          "local": 2,
+          "refresh": 1,
+          "assurance": 3
+        }
+      },
+      "FEGA": {
+        "probe": {
+          "file-size": [],
+          "pattern-count": []
+        },
+        "files": 99,
+        "evidence": {
+          "file-size": {
+            "expected": 99,
+            "points": [
+              500,
+              501
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 99,
+            "points": [
+              0,
+              1
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "gold",
+        "scores": {
+          "adoption": 1,
+          "inventory": 1,
+          "fixtures": 1,
+          "local": 2,
+          "refresh": 0,
+          "assurance": 2
+        }
+      },
+      "FEGD": {
+        "probe": {
+          "file-size": [
+            "enrollment-probe.ts"
+          ],
+          "pattern-count": [
+            "enrollment-probe.ts"
+          ]
+        },
+        "files": 99,
+        "evidence": {
+          "file-size": {
+            "expected": 99,
+            "points": [
+              500,
+              501
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 99,
+            "points": [
+              0,
+              1
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "gold",
+        "scores": {
+          "adoption": 1,
+          "inventory": 1,
+          "fixtures": 1,
+          "local": 2,
+          "refresh": 1,
+          "assurance": 3
+        }
+      }
+    },
+    "dtolnay/anyhow": {
+      "HWSA": {
+        "probe": {
+          "file-size": [],
+          "pattern-count": []
+        },
+        "files": 37,
+        "evidence": {
+          "file-size": {
+            "expected": 19,
+            "points": [
+              200,
+              800
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 19,
+            "points": [
+              0,
+              7
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "silver",
+        "scores": {
+          "adoption": 0,
+          "inventory": 0,
+          "fixtures": 0,
+          "local": 0,
+          "refresh": 0,
+          "assurance": 0
+        }
+      },
+      "HWSD": {
+        "probe": {
+          "file-size": [
+            "enrollment-probe.rs"
+          ],
+          "pattern-count": [
+            "enrollment-probe.rs"
+          ]
+        },
+        "files": 37,
+        "evidence": {
+          "file-size": {
+            "expected": 19,
+            "points": [
+              200,
+              800
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 19,
+            "points": [
+              0,
+              7
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "silver",
+        "scores": {
+          "adoption": 0,
+          "inventory": 0,
+          "fixtures": 0,
+          "local": 0,
+          "refresh": 1,
+          "assurance": 1
+        }
+      },
+      "HWGA": {
+        "probe": {
+          "file-size": [],
+          "pattern-count": []
+        },
+        "files": 37,
+        "evidence": {
+          "file-size": {
+            "expected": 19,
+            "points": [
+              200,
+              800
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 19,
+            "points": [
+              0,
+              7
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "gold",
+        "scores": {
+          "adoption": 1,
+          "inventory": 0,
+          "fixtures": 0,
+          "local": 0,
+          "refresh": 0,
+          "assurance": 0
+        }
+      },
+      "HWGD": {
+        "probe": {
+          "file-size": [
+            "enrollment-probe.rs"
+          ],
+          "pattern-count": [
+            "enrollment-probe.rs"
+          ]
+        },
+        "files": 37,
+        "evidence": {
+          "file-size": {
+            "expected": 19,
+            "points": [
+              200,
+              800
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 19,
+            "points": [
+              0,
+              7
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "gold",
+        "scores": {
+          "adoption": 1,
+          "inventory": 0,
+          "fixtures": 0,
+          "local": 0,
+          "refresh": 1,
+          "assurance": 1
+        }
+      },
+      "HESA": {
+        "probe": {
+          "file-size": [],
+          "pattern-count": []
+        },
+        "files": 37,
+        "evidence": {
+          "file-size": {
+            "expected": 19,
+            "points": [
+              500,
+              501
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 19,
+            "points": [
+              0,
+              1
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "silver",
+        "scores": {
+          "adoption": 0,
+          "inventory": 0,
+          "fixtures": 1,
+          "local": 1,
+          "refresh": 0,
+          "assurance": 1
+        }
+      },
+      "HESD": {
+        "probe": {
+          "file-size": [
+            "enrollment-probe.rs"
+          ],
+          "pattern-count": [
+            "enrollment-probe.rs"
+          ]
+        },
+        "files": 37,
+        "evidence": {
+          "file-size": {
+            "expected": 19,
+            "points": [
+              500,
+              501
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 19,
+            "points": [
+              0,
+              1
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "silver",
+        "scores": {
+          "adoption": 0,
+          "inventory": 0,
+          "fixtures": 1,
+          "local": 1,
+          "refresh": 1,
+          "assurance": 2
+        }
+      },
+      "HEGA": {
+        "probe": {
+          "file-size": [],
+          "pattern-count": []
+        },
+        "files": 37,
+        "evidence": {
+          "file-size": {
+            "expected": 19,
+            "points": [
+              500,
+              501
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 19,
+            "points": [
+              0,
+              1
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "gold",
+        "scores": {
+          "adoption": 1,
+          "inventory": 0,
+          "fixtures": 1,
+          "local": 1,
+          "refresh": 0,
+          "assurance": 1
+        }
+      },
+      "HEGD": {
+        "probe": {
+          "file-size": [
+            "enrollment-probe.rs"
+          ],
+          "pattern-count": [
+            "enrollment-probe.rs"
+          ]
+        },
+        "files": 37,
+        "evidence": {
+          "file-size": {
+            "expected": 19,
+            "points": [
+              500,
+              501
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 19,
+            "points": [
+              0,
+              1
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "gold",
+        "scores": {
+          "adoption": 1,
+          "inventory": 0,
+          "fixtures": 1,
+          "local": 1,
+          "refresh": 1,
+          "assurance": 2
+        }
+      },
+      "FWSA": {
+        "probe": {
+          "file-size": [],
+          "pattern-count": []
+        },
+        "files": 37,
+        "evidence": {
+          "file-size": {
+            "expected": 37,
+            "points": [
+              200,
+              800
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 37,
+            "points": [
+              0,
+              7
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "silver",
+        "scores": {
+          "adoption": 0,
+          "inventory": 1,
+          "fixtures": 0,
+          "local": 1,
+          "refresh": 0,
+          "assurance": 1
+        }
+      },
+      "FWSD": {
+        "probe": {
+          "file-size": [
+            "enrollment-probe.rs"
+          ],
+          "pattern-count": [
+            "enrollment-probe.rs"
+          ]
+        },
+        "files": 37,
+        "evidence": {
+          "file-size": {
+            "expected": 37,
+            "points": [
+              200,
+              800
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 37,
+            "points": [
+              0,
+              7
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "silver",
+        "scores": {
+          "adoption": 0,
+          "inventory": 1,
+          "fixtures": 0,
+          "local": 1,
+          "refresh": 1,
+          "assurance": 2
+        }
+      },
+      "FWGA": {
+        "probe": {
+          "file-size": [],
+          "pattern-count": []
+        },
+        "files": 37,
+        "evidence": {
+          "file-size": {
+            "expected": 37,
+            "points": [
+              200,
+              800
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 37,
+            "points": [
+              0,
+              7
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "gold",
+        "scores": {
+          "adoption": 1,
+          "inventory": 1,
+          "fixtures": 0,
+          "local": 1,
+          "refresh": 0,
+          "assurance": 1
+        }
+      },
+      "FWGD": {
+        "probe": {
+          "file-size": [
+            "enrollment-probe.rs"
+          ],
+          "pattern-count": [
+            "enrollment-probe.rs"
+          ]
+        },
+        "files": 37,
+        "evidence": {
+          "file-size": {
+            "expected": 37,
+            "points": [
+              200,
+              800
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 37,
+            "points": [
+              0,
+              7
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "gold",
+        "scores": {
+          "adoption": 1,
+          "inventory": 1,
+          "fixtures": 0,
+          "local": 1,
+          "refresh": 1,
+          "assurance": 2
+        }
+      },
+      "FESA": {
+        "probe": {
+          "file-size": [],
+          "pattern-count": []
+        },
+        "files": 37,
+        "evidence": {
+          "file-size": {
+            "expected": 37,
+            "points": [
+              500,
+              501
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 37,
+            "points": [
+              0,
+              1
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "silver",
+        "scores": {
+          "adoption": 0,
+          "inventory": 1,
+          "fixtures": 1,
+          "local": 2,
+          "refresh": 0,
+          "assurance": 2
+        }
+      },
+      "FESD": {
+        "probe": {
+          "file-size": [
+            "enrollment-probe.rs"
+          ],
+          "pattern-count": [
+            "enrollment-probe.rs"
+          ]
+        },
+        "files": 37,
+        "evidence": {
+          "file-size": {
+            "expected": 37,
+            "points": [
+              500,
+              501
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 37,
+            "points": [
+              0,
+              1
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "silver",
+        "scores": {
+          "adoption": 0,
+          "inventory": 1,
+          "fixtures": 1,
+          "local": 2,
+          "refresh": 1,
+          "assurance": 3
+        }
+      },
+      "FEGA": {
+        "probe": {
+          "file-size": [],
+          "pattern-count": []
+        },
+        "files": 37,
+        "evidence": {
+          "file-size": {
+            "expected": 37,
+            "points": [
+              500,
+              501
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 37,
+            "points": [
+              0,
+              1
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "gold",
+        "scores": {
+          "adoption": 1,
+          "inventory": 1,
+          "fixtures": 1,
+          "local": 2,
+          "refresh": 0,
+          "assurance": 2
+        }
+      },
+      "FEGD": {
+        "probe": {
+          "file-size": [
+            "enrollment-probe.rs"
+          ],
+          "pattern-count": [
+            "enrollment-probe.rs"
+          ]
+        },
+        "files": 37,
+        "evidence": {
+          "file-size": {
+            "expected": 37,
+            "points": [
+              500,
+              501
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 37,
+            "points": [
+              0,
+              1
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "gold",
+        "scores": {
+          "adoption": 1,
+          "inventory": 1,
+          "fixtures": 1,
+          "local": 2,
+          "refresh": 1,
+          "assurance": 3
+        }
+      }
+    },
+    "BurntSushi/ripgrep": {
+      "HWSA": {
+        "probe": {
+          "file-size": [],
+          "pattern-count": []
+        },
+        "files": 105,
+        "evidence": {
+          "file-size": {
+            "expected": 53,
+            "points": [
+              200,
+              800
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 53,
+            "points": [
+              0,
+              7
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "silver",
+        "scores": {
+          "adoption": 0,
+          "inventory": 0,
+          "fixtures": 0,
+          "local": 0,
+          "refresh": 0,
+          "assurance": 0
+        }
+      },
+      "HWSD": {
+        "probe": {
+          "file-size": [
+            "enrollment-probe.rs"
+          ],
+          "pattern-count": [
+            "enrollment-probe.rs"
+          ]
+        },
+        "files": 105,
+        "evidence": {
+          "file-size": {
+            "expected": 53,
+            "points": [
+              200,
+              800
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 53,
+            "points": [
+              0,
+              7
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "silver",
+        "scores": {
+          "adoption": 0,
+          "inventory": 0,
+          "fixtures": 0,
+          "local": 0,
+          "refresh": 1,
+          "assurance": 1
+        }
+      },
+      "HWGA": {
+        "probe": {
+          "file-size": [],
+          "pattern-count": []
+        },
+        "files": 105,
+        "evidence": {
+          "file-size": {
+            "expected": 53,
+            "points": [
+              200,
+              800
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 53,
+            "points": [
+              0,
+              7
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "gold",
+        "scores": {
+          "adoption": 1,
+          "inventory": 0,
+          "fixtures": 0,
+          "local": 0,
+          "refresh": 0,
+          "assurance": 0
+        }
+      },
+      "HWGD": {
+        "probe": {
+          "file-size": [
+            "enrollment-probe.rs"
+          ],
+          "pattern-count": [
+            "enrollment-probe.rs"
+          ]
+        },
+        "files": 105,
+        "evidence": {
+          "file-size": {
+            "expected": 53,
+            "points": [
+              200,
+              800
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 53,
+            "points": [
+              0,
+              7
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "gold",
+        "scores": {
+          "adoption": 1,
+          "inventory": 0,
+          "fixtures": 0,
+          "local": 0,
+          "refresh": 1,
+          "assurance": 1
+        }
+      },
+      "HESA": {
+        "probe": {
+          "file-size": [],
+          "pattern-count": []
+        },
+        "files": 105,
+        "evidence": {
+          "file-size": {
+            "expected": 53,
+            "points": [
+              500,
+              501
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 53,
+            "points": [
+              0,
+              1
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "silver",
+        "scores": {
+          "adoption": 0,
+          "inventory": 0,
+          "fixtures": 1,
+          "local": 1,
+          "refresh": 0,
+          "assurance": 1
+        }
+      },
+      "HESD": {
+        "probe": {
+          "file-size": [
+            "enrollment-probe.rs"
+          ],
+          "pattern-count": [
+            "enrollment-probe.rs"
+          ]
+        },
+        "files": 105,
+        "evidence": {
+          "file-size": {
+            "expected": 53,
+            "points": [
+              500,
+              501
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 53,
+            "points": [
+              0,
+              1
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "silver",
+        "scores": {
+          "adoption": 0,
+          "inventory": 0,
+          "fixtures": 1,
+          "local": 1,
+          "refresh": 1,
+          "assurance": 2
+        }
+      },
+      "HEGA": {
+        "probe": {
+          "file-size": [],
+          "pattern-count": []
+        },
+        "files": 105,
+        "evidence": {
+          "file-size": {
+            "expected": 53,
+            "points": [
+              500,
+              501
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 53,
+            "points": [
+              0,
+              1
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "gold",
+        "scores": {
+          "adoption": 1,
+          "inventory": 0,
+          "fixtures": 1,
+          "local": 1,
+          "refresh": 0,
+          "assurance": 1
+        }
+      },
+      "HEGD": {
+        "probe": {
+          "file-size": [
+            "enrollment-probe.rs"
+          ],
+          "pattern-count": [
+            "enrollment-probe.rs"
+          ]
+        },
+        "files": 105,
+        "evidence": {
+          "file-size": {
+            "expected": 53,
+            "points": [
+              500,
+              501
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 53,
+            "points": [
+              0,
+              1
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "gold",
+        "scores": {
+          "adoption": 1,
+          "inventory": 0,
+          "fixtures": 1,
+          "local": 1,
+          "refresh": 1,
+          "assurance": 2
+        }
+      },
+      "FWSA": {
+        "probe": {
+          "file-size": [],
+          "pattern-count": []
+        },
+        "files": 105,
+        "evidence": {
+          "file-size": {
+            "expected": 105,
+            "points": [
+              200,
+              800
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 105,
+            "points": [
+              0,
+              7
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "silver",
+        "scores": {
+          "adoption": 0,
+          "inventory": 1,
+          "fixtures": 0,
+          "local": 1,
+          "refresh": 0,
+          "assurance": 1
+        }
+      },
+      "FWSD": {
+        "probe": {
+          "file-size": [
+            "enrollment-probe.rs"
+          ],
+          "pattern-count": [
+            "enrollment-probe.rs"
+          ]
+        },
+        "files": 105,
+        "evidence": {
+          "file-size": {
+            "expected": 105,
+            "points": [
+              200,
+              800
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 105,
+            "points": [
+              0,
+              7
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "silver",
+        "scores": {
+          "adoption": 0,
+          "inventory": 1,
+          "fixtures": 0,
+          "local": 1,
+          "refresh": 1,
+          "assurance": 2
+        }
+      },
+      "FWGA": {
+        "probe": {
+          "file-size": [],
+          "pattern-count": []
+        },
+        "files": 105,
+        "evidence": {
+          "file-size": {
+            "expected": 105,
+            "points": [
+              200,
+              800
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 105,
+            "points": [
+              0,
+              7
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "gold",
+        "scores": {
+          "adoption": 1,
+          "inventory": 1,
+          "fixtures": 0,
+          "local": 1,
+          "refresh": 0,
+          "assurance": 1
+        }
+      },
+      "FWGD": {
+        "probe": {
+          "file-size": [
+            "enrollment-probe.rs"
+          ],
+          "pattern-count": [
+            "enrollment-probe.rs"
+          ]
+        },
+        "files": 105,
+        "evidence": {
+          "file-size": {
+            "expected": 105,
+            "points": [
+              200,
+              800
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 105,
+            "points": [
+              0,
+              7
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "gold",
+        "scores": {
+          "adoption": 1,
+          "inventory": 1,
+          "fixtures": 0,
+          "local": 1,
+          "refresh": 1,
+          "assurance": 2
+        }
+      },
+      "FESA": {
+        "probe": {
+          "file-size": [],
+          "pattern-count": []
+        },
+        "files": 105,
+        "evidence": {
+          "file-size": {
+            "expected": 105,
+            "points": [
+              500,
+              501
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 105,
+            "points": [
+              0,
+              1
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "silver",
+        "scores": {
+          "adoption": 0,
+          "inventory": 1,
+          "fixtures": 1,
+          "local": 2,
+          "refresh": 0,
+          "assurance": 2
+        }
+      },
+      "FESD": {
+        "probe": {
+          "file-size": [
+            "enrollment-probe.rs"
+          ],
+          "pattern-count": [
+            "enrollment-probe.rs"
+          ]
+        },
+        "files": 105,
+        "evidence": {
+          "file-size": {
+            "expected": 105,
+            "points": [
+              500,
+              501
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 105,
+            "points": [
+              0,
+              1
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "silver",
+        "scores": {
+          "adoption": 0,
+          "inventory": 1,
+          "fixtures": 1,
+          "local": 2,
+          "refresh": 1,
+          "assurance": 3
+        }
+      },
+      "FEGA": {
+        "probe": {
+          "file-size": [],
+          "pattern-count": []
+        },
+        "files": 105,
+        "evidence": {
+          "file-size": {
+            "expected": 105,
+            "points": [
+              500,
+              501
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 105,
+            "points": [
+              0,
+              1
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "gold",
+        "scores": {
+          "adoption": 1,
+          "inventory": 1,
+          "fixtures": 1,
+          "local": 2,
+          "refresh": 0,
+          "assurance": 2
+        }
+      },
+      "FEGD": {
+        "probe": {
+          "file-size": [
+            "enrollment-probe.rs"
+          ],
+          "pattern-count": [
+            "enrollment-probe.rs"
+          ]
+        },
+        "files": 105,
+        "evidence": {
+          "file-size": {
+            "expected": 105,
+            "points": [
+              500,
+              501
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 105,
+            "points": [
+              0,
+              1
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "gold",
+        "scores": {
+          "adoption": 1,
+          "inventory": 1,
+          "fixtures": 1,
+          "local": 2,
+          "refresh": 1,
+          "assurance": 3
+        }
+      }
+    },
+    "napi-rs/node-rs": {
+      "HWSA": {
+        "probe": {
+          "file-size": [],
+          "pattern-count": []
+        },
+        "files": 28,
+        "evidence": {
+          "file-size": {
+            "expected": 14,
+            "points": [
+              200,
+              800
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 14,
+            "points": [
+              0,
+              7
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "silver",
+        "scores": {
+          "adoption": 0,
+          "inventory": 0,
+          "fixtures": 0,
+          "local": 0,
+          "refresh": 0,
+          "assurance": 0
+        }
+      },
+      "HWSD": {
+        "probe": {
+          "file-size": [
+            "enrollment-probe.rs"
+          ],
+          "pattern-count": [
+            "enrollment-probe.rs"
+          ]
+        },
+        "files": 28,
+        "evidence": {
+          "file-size": {
+            "expected": 14,
+            "points": [
+              200,
+              800
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 14,
+            "points": [
+              0,
+              7
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "silver",
+        "scores": {
+          "adoption": 0,
+          "inventory": 0,
+          "fixtures": 0,
+          "local": 0,
+          "refresh": 1,
+          "assurance": 1
+        }
+      },
+      "HWGA": {
+        "probe": {
+          "file-size": [],
+          "pattern-count": []
+        },
+        "files": 28,
+        "evidence": {
+          "file-size": {
+            "expected": 14,
+            "points": [
+              200,
+              800
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 14,
+            "points": [
+              0,
+              7
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "gold",
+        "scores": {
+          "adoption": 1,
+          "inventory": 0,
+          "fixtures": 0,
+          "local": 0,
+          "refresh": 0,
+          "assurance": 0
+        }
+      },
+      "HWGD": {
+        "probe": {
+          "file-size": [
+            "enrollment-probe.rs"
+          ],
+          "pattern-count": [
+            "enrollment-probe.rs"
+          ]
+        },
+        "files": 28,
+        "evidence": {
+          "file-size": {
+            "expected": 14,
+            "points": [
+              200,
+              800
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 14,
+            "points": [
+              0,
+              7
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "gold",
+        "scores": {
+          "adoption": 1,
+          "inventory": 0,
+          "fixtures": 0,
+          "local": 0,
+          "refresh": 1,
+          "assurance": 1
+        }
+      },
+      "HESA": {
+        "probe": {
+          "file-size": [],
+          "pattern-count": []
+        },
+        "files": 28,
+        "evidence": {
+          "file-size": {
+            "expected": 14,
+            "points": [
+              500,
+              501
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 14,
+            "points": [
+              0,
+              1
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "silver",
+        "scores": {
+          "adoption": 0,
+          "inventory": 0,
+          "fixtures": 1,
+          "local": 1,
+          "refresh": 0,
+          "assurance": 1
+        }
+      },
+      "HESD": {
+        "probe": {
+          "file-size": [
+            "enrollment-probe.rs"
+          ],
+          "pattern-count": [
+            "enrollment-probe.rs"
+          ]
+        },
+        "files": 28,
+        "evidence": {
+          "file-size": {
+            "expected": 14,
+            "points": [
+              500,
+              501
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 14,
+            "points": [
+              0,
+              1
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "silver",
+        "scores": {
+          "adoption": 0,
+          "inventory": 0,
+          "fixtures": 1,
+          "local": 1,
+          "refresh": 1,
+          "assurance": 2
+        }
+      },
+      "HEGA": {
+        "probe": {
+          "file-size": [],
+          "pattern-count": []
+        },
+        "files": 28,
+        "evidence": {
+          "file-size": {
+            "expected": 14,
+            "points": [
+              500,
+              501
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 14,
+            "points": [
+              0,
+              1
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "gold",
+        "scores": {
+          "adoption": 1,
+          "inventory": 0,
+          "fixtures": 1,
+          "local": 1,
+          "refresh": 0,
+          "assurance": 1
+        }
+      },
+      "HEGD": {
+        "probe": {
+          "file-size": [
+            "enrollment-probe.rs"
+          ],
+          "pattern-count": [
+            "enrollment-probe.rs"
+          ]
+        },
+        "files": 28,
+        "evidence": {
+          "file-size": {
+            "expected": 14,
+            "points": [
+              500,
+              501
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 14,
+            "points": [
+              0,
+              1
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "gold",
+        "scores": {
+          "adoption": 1,
+          "inventory": 0,
+          "fixtures": 1,
+          "local": 1,
+          "refresh": 1,
+          "assurance": 2
+        }
+      },
+      "FWSA": {
+        "probe": {
+          "file-size": [],
+          "pattern-count": []
+        },
+        "files": 28,
+        "evidence": {
+          "file-size": {
+            "expected": 28,
+            "points": [
+              200,
+              800
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 28,
+            "points": [
+              0,
+              7
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "silver",
+        "scores": {
+          "adoption": 0,
+          "inventory": 1,
+          "fixtures": 0,
+          "local": 1,
+          "refresh": 0,
+          "assurance": 1
+        }
+      },
+      "FWSD": {
+        "probe": {
+          "file-size": [
+            "enrollment-probe.rs"
+          ],
+          "pattern-count": [
+            "enrollment-probe.rs"
+          ]
+        },
+        "files": 28,
+        "evidence": {
+          "file-size": {
+            "expected": 28,
+            "points": [
+              200,
+              800
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 28,
+            "points": [
+              0,
+              7
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "silver",
+        "scores": {
+          "adoption": 0,
+          "inventory": 1,
+          "fixtures": 0,
+          "local": 1,
+          "refresh": 1,
+          "assurance": 2
+        }
+      },
+      "FWGA": {
+        "probe": {
+          "file-size": [],
+          "pattern-count": []
+        },
+        "files": 28,
+        "evidence": {
+          "file-size": {
+            "expected": 28,
+            "points": [
+              200,
+              800
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 28,
+            "points": [
+              0,
+              7
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "gold",
+        "scores": {
+          "adoption": 1,
+          "inventory": 1,
+          "fixtures": 0,
+          "local": 1,
+          "refresh": 0,
+          "assurance": 1
+        }
+      },
+      "FWGD": {
+        "probe": {
+          "file-size": [
+            "enrollment-probe.rs"
+          ],
+          "pattern-count": [
+            "enrollment-probe.rs"
+          ]
+        },
+        "files": 28,
+        "evidence": {
+          "file-size": {
+            "expected": 28,
+            "points": [
+              200,
+              800
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 28,
+            "points": [
+              0,
+              7
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "gold",
+        "scores": {
+          "adoption": 1,
+          "inventory": 1,
+          "fixtures": 0,
+          "local": 1,
+          "refresh": 1,
+          "assurance": 2
+        }
+      },
+      "FESA": {
+        "probe": {
+          "file-size": [],
+          "pattern-count": []
+        },
+        "files": 28,
+        "evidence": {
+          "file-size": {
+            "expected": 28,
+            "points": [
+              500,
+              501
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 28,
+            "points": [
+              0,
+              1
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "silver",
+        "scores": {
+          "adoption": 0,
+          "inventory": 1,
+          "fixtures": 1,
+          "local": 2,
+          "refresh": 0,
+          "assurance": 2
+        }
+      },
+      "FESD": {
+        "probe": {
+          "file-size": [
+            "enrollment-probe.rs"
+          ],
+          "pattern-count": [
+            "enrollment-probe.rs"
+          ]
+        },
+        "files": 28,
+        "evidence": {
+          "file-size": {
+            "expected": 28,
+            "points": [
+              500,
+              501
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 28,
+            "points": [
+              0,
+              1
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "silver",
+        "scores": {
+          "adoption": 0,
+          "inventory": 1,
+          "fixtures": 1,
+          "local": 2,
+          "refresh": 1,
+          "assurance": 3
+        }
+      },
+      "FEGA": {
+        "probe": {
+          "file-size": [],
+          "pattern-count": []
+        },
+        "files": 28,
+        "evidence": {
+          "file-size": {
+            "expected": 28,
+            "points": [
+              500,
+              501
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 28,
+            "points": [
+              0,
+              1
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "gold",
+        "scores": {
+          "adoption": 1,
+          "inventory": 1,
+          "fixtures": 1,
+          "local": 2,
+          "refresh": 0,
+          "assurance": 2
+        }
+      },
+      "FEGD": {
+        "probe": {
+          "file-size": [
+            "enrollment-probe.rs"
+          ],
+          "pattern-count": [
+            "enrollment-probe.rs"
+          ]
+        },
+        "files": 28,
+        "evidence": {
+          "file-size": {
+            "expected": 28,
+            "points": [
+              500,
+              501
+            ],
+            "pin": "pass"
+          },
+          "pattern-count": {
+            "expected": 28,
+            "points": [
+              0,
+              1
+            ],
+            "pin": "pass"
+          }
+        },
+        "grade": "gold",
+        "scores": {
+          "adoption": 1,
+          "inventory": 1,
+          "fixtures": 1,
+          "local": 2,
+          "refresh": 1,
+          "assurance": 3
+        }
+      }
+    }
+  }
+}

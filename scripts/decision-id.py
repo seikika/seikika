@@ -3,16 +3,18 @@
 
 The id is time-sortable and needs no shared counter, so two agents can each
 add a decision without claiming the same number. ``--self-test`` checks the
-encoding against oklog/ulid's published vector. Backfilled ids use a zero
+encoding against oklog/ulid's published vector and checks the decision log. Backfilled ids use a zero
 random part; a new id uses 80 bits from ``secrets``.
 """
 
 from __future__ import annotations
 
 import argparse
+import re
 import secrets
 import sys
 import time
+from pathlib import Path
 
 ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 _INDEX = {c: i for i, c in enumerate(ALPHABET)}
@@ -89,21 +91,150 @@ def self_test() -> None:
         raise SystemExit(f"same-millisecond ids were not independent: {a} {b}")
 
 
+ROOT = Path(__file__).resolve().parents[1]
+DECISIONS = ROOT / "docs/decisions"
+
+
+def decision_sections(text: str) -> list[str]:
+    """Read ATX sections outside fenced examples and HTML comments."""
+    lines = []
+    fence = ""
+    comment = False
+    for line in text.splitlines():
+        if fence:
+            if re.fullmatch(rf" {{0,3}}{fence}{fence[0]}*\s*", line):
+                fence = ""
+            continue
+        if not comment and (opening := re.match(r" {0,3}(`{3,}|~{3,})", line)):
+            fence = opening[1]
+            continue
+        visible = []
+        while line:
+            chunk, marker, line = line.partition("-->" if comment else "<!--")
+            if not comment:
+                visible.append(chunk)
+            if marker:
+                comment = not comment
+        lines.append("".join(visible).rstrip())
+    return re.split(r"^ {0,3}##[ \t]+", "\n".join(lines), flags=re.MULTILINE)
+
+
+def valid_outcome(sections: list[str]) -> bool:
+    bodies = []
+    for part in sections[1:]:
+        heading, _, body = part.partition("\n")
+        if heading.rstrip(" #") == "Decision Outcome":
+            bodies.append(body.strip())
+    if len(bodies) != 1:
+        return False
+    prose = re.sub(r"(?m)^ {0,3}#{1,6}\s+.*$", "", bodies[0]).strip()
+    return bool(re.search(r"\w", prose)) and not re.fullmatch(
+        r"(?i)[\W_]*(?:tbd|todo|tba|to be determined|what we chose and why)[\W_]*", prose
+    )
+
+
+def check_examples() -> None:
+    heading = "## Decision Outcome\n"
+    choice = heading + "Use stable identifiers.\n"
+    for opening, closing in (("```md", "```"), ("~~~~md", "~~~~"), ("<!--", "-->")):
+        example = opening + "\n" + choice + closing + "\n"
+        if not valid_outcome(decision_sections(example + choice)):
+            raise SystemExit("an example hid the real decision")
+        for invalid in (example, heading + example):
+            if valid_outcome(decision_sections(invalid)):
+                raise SystemExit(f"accepted an example as the decision: {invalid!r}")
+    if not valid_outcome(decision_sections(heading + "<!-- note -->Keep<!-- a\nb --> IDs.")):
+        raise SystemExit("comments hid the outcome")
+    for invalid in (
+        "", heading, heading + "**TBD**", heading + "<!-- draft -->",
+        heading + "<What we chose and why.>", choice + choice,
+        choice + "## Decision Outcome", heading + "<!-- a --> <!-- b\nc -->",
+    ):
+        if valid_outcome(decision_sections(invalid)):
+            raise SystemExit(f"accepted an incomplete decision: {invalid!r}")
+
+
+def records():
+    for path in sorted(DECISIONS.glob("D*.md"), reverse=True):
+        text = path.read_text(encoding="utf-8")
+        sections = decision_sections(text)
+        if not valid_outcome(sections):
+            raise SystemExit(f"{path}: expected one nonempty ## Decision Outcome")
+        title = re.search(r"^# (.+)$", sections[0], re.MULTILINE)
+        if not title:
+            raise SystemExit(f"{path}: missing title")
+        date = re.search(r"^decided: (\d{4}-\d{2}-\d{2})", sections[0], re.MULTILINE)
+        yield path, title[1], date[1] if date else "unknown", [s.splitlines()[0] for s in sections[1:]]
+
+
+def evidence():
+    """Join guard and disposition records by their immutable decision ID."""
+    import yaml
+
+    reviews = {}
+    seen = set()
+    for folder in ("guards", "dispositions"):
+        for file in sorted((ROOT / ".seikika" / folder).glob("*.yaml")):
+            for item in yaml.safe_load(file.read_text(encoding="utf-8"))["records"]:
+                key = item["decision"]
+                if item["id"] in seen:
+                    raise SystemExit(f"{file}: duplicate evidence id {item['id']}")
+                seen.add(item["id"])
+                if item["decisionDoc"] != f"docs/decisions/{key}.md":
+                    raise SystemExit(f"{file}: mismatched decision path for {key}")
+                target = item.get("check") or item.get("policy") or item["scope"][0]
+                link = f"[{item['basis']}]({target})"
+                reviews.setdefault(key, []).append(f"{item['statement']} {link}")
+    return reviews
+
+
+def check_inventory(ids: set[str], linked: set[str]) -> None:
+    # Keep the audited population covered even if removing its last guard
+    # would take an older record out of the portal's adoption filter.
+    last = "D01MAV4TT4P8YSHQ2VRVW8CTHET"
+    missing = {key for key in ids - linked if key <= last}
+    if missing or linked - ids:
+        raise SystemExit(
+            f"missing evidence: {sorted(missing)}, missing decisions: {sorted(linked - ids)}"
+        )
+
+
+def decision_index():
+    """Render Markdown with paths relative to the repository root."""
+    reviews = evidence()
+    print("# Decisions by date\n")
+    print("Sections describe the record. Evidence applies only to its stated scope.\n")
+    for path, title, date, sections in records():
+        status = ", ".join(reviews.get(path.stem, ["no recorded evidence"]))
+        print(f"- {date} [{path.stem}]({path.relative_to(ROOT).as_posix()}) {title}")
+        print(f"  — {status}. Sections — {', '.join(sections)}.")
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--self-test", action="store_true", help="check the ULID vector and exit"
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--index", action="store_true", help="print the decision index as Markdown")
+    mode.add_argument(
+        "--self-test", action="store_true", help="check ULIDs, outcomes and historical evidence (requires PyYAML)"
     )
     args = parser.parse_args(argv)
+    if args.index:
+        decision_index()
+        return 0
     if args.self_test:
         self_test()
+        check_examples()
+        ids = {path.stem for path, *_ in records()}
+        if not ids:
+            raise SystemExit("empty decision log")
+        check_inventory(ids, set(evidence()))
         print("ok")
         return 0
     decision = new_id()
     print(decision)
     # stderr, so `id=$(python3 scripts/decision-id.py)` still captures only the id.
     print(
-        f"next: write docs/decisions/{decision}.md with owner, alternatives, evidence and reopen trigger. "
+        f"next: write docs/decisions/{decision}.md using the MADR template in docs/decisions/README.md. "
         "Cite a clause, successor or context in .seikika/dispositions/ or a specific breach in .seikika/guards/.",
         file=sys.stderr,
     )

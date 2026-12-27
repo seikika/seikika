@@ -6,6 +6,8 @@
 
 This is about the box: the hosted portal of an operator, as developers, team leads and operators use it.
 
+[Round 6](portal-and-backstage-2026-12-27.md) added the keyboard, a screen reader, phone use and an existing Backstage template.
+
 ## Scores
 
 Medians of three, from 0 to 4. A 2 means the reader succeeds with effort, a 3 means success with rough edges.

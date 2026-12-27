@@ -1,0 +1,141 @@
+{
+  "install": {
+    "installed_s": 4.4,
+    "helm_test": true,
+    "serving_through_ingress": true,
+    "warnings": [],
+    "met": true
+  },
+  "restricted": {
+    "pods": 2,
+    "nodes": 2,
+    "root_read_only": true,
+    "cluster_token_in_pod": false,
+    "met": true
+  },
+  "access": {
+    "with_token": 200,
+    "without_token": 401,
+    "wrong_token": 401,
+    "other_team_pod": "000",
+    "met": true
+  },
+  "secrets": {
+    "looked_in": 7,
+    "found_in": [],
+    "met": true
+  },
+  "upgrade": {
+    "change_s": 6.6,
+    "reads": 1888,
+    "failed": 0,
+    "kinds": {},
+    "slowest_s": 0.03,
+    "met": true
+  },
+  "rollback": {
+    "change_s": 6.3,
+    "reads": 1789,
+    "failed": 0,
+    "kinds": {},
+    "slowest_s": 0.03,
+    "met": true
+  },
+  "changed_portal": {
+    "unapproved": {
+      "change_s": 26.0,
+      "reads": 4098,
+      "failed": 0,
+      "kinds": {},
+      "slowest_s": 0.08
+    },
+    "log_names_the_setting": true,
+    "approved": {
+      "change_s": 6.9,
+      "reads": 1549,
+      "failed": 292,
+      "kinds": {
+        "503": 292
+      },
+      "slowest_s": 0.06,
+      "failing_for_s": 2.4
+    },
+    "setting_removed": {
+      "change_s": 7.0,
+      "reads": 1568,
+      "failed": 0,
+      "kinds": {},
+      "slowest_s": 0.08
+    },
+    "met": false
+  },
+  "pod_lost": {
+    "change_s": 7.8,
+    "reads": 1800,
+    "failed": 41,
+    "kinds": {
+      "502": 41
+    },
+    "slowest_s": 0.04,
+    "failing_for_s": 0.6,
+    "connectors_moved_s": 7.5,
+    "met": true
+  },
+  "node_drained": {
+    "change_s": 7.3,
+    "reads": 1653,
+    "failed": 0,
+    "kinds": {},
+    "slowest_s": 0.06,
+    "met": true
+  },
+  "node_lost": {
+    "change_s": 49.2,
+    "reads": 1284,
+    "failed": 62,
+    "kinds": {
+      "502": 8,
+      "TimeoutError": 54
+    },
+    "slowest_s": 5.03,
+    "failing_for_s": 45.9,
+    "all_reads_answered_after_s": 48.5,
+    "node": "agent1",
+    "met": true
+  },
+  "database_lost": {
+    "change_s": 36.5,
+    "reads": 5851,
+    "failed": 5061,
+    "kinds": {
+      "503": 5061
+    },
+    "slowest_s": 2.03,
+    "failing_for_s": 36.4,
+    "reads_back_after_s": 0.6,
+    "starts": [
+      {
+        "seikika-6d6d964b5f-8fnrd": 0,
+        "seikika-6d6d964b5f-sv8b6": 1
+      },
+      {
+        "seikika-6d6d964b5f-8fnrd": 0,
+        "seikika-6d6d964b5f-sv8b6": 1
+      }
+    ],
+    "met": true
+  },
+  "own_account": {
+    "seen_after_s": 0.2,
+    "failed_reads": null,
+    "answer": "{\"clusters\":[{\"cluster\":\"production\",\"connector\":\"production\",\"last_read\":\"2026-12-26T22:57:46Z\",\"stale\":false}],\"entity\":\"component:portal\",\"items\":[{\"autoscaler\":null,\"cluster\":\"production\",\"controller\":null,\"createdAt\":\"2026-12-26T22:53:58Z\",\"id\":\"kubernetes:production/portal/deployment/seikika\",",
+    "met": true
+  },
+  "removal": {
+    "left_behind": [],
+    "database_connections": 0,
+    "secret_kept": true,
+    "serving_again": true,
+    "met": true
+  }
+}

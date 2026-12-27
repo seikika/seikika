@@ -205,6 +205,8 @@ pub struct AppState {
     pub(crate) behind_since: Mutex<Option<Instant>>,
     /// Whose filter runs next.
     pub(crate) turns: crate::turns::Turns,
+    /// Bounds the memory that long documents take (crate::documents).
+    pub(crate) room: crate::documents::Room,
     /// Whether this instance has served a snapshot.
     pub(crate) served: std::sync::atomic::AtomicBool,
     /// Whether the database serves a policy that this deployment may not replace.
@@ -219,6 +221,8 @@ pub struct AppState {
     pub confinement: std::sync::Mutex<std::collections::BTreeMap<String, crate::confine::Started>>,
     /// In-image connector → what it warned about lately, for Operations.
     pub(crate) warnings: std::sync::Mutex<std::collections::BTreeMap<String, Vec<(String, u64)>>>,
+    /// Why a connector of this instance ended before it registered, and when. Gone once it registers.
+    pub(crate) not_started: std::sync::Mutex<std::collections::BTreeMap<String, (String, u64)>>,
     /// Where notifications go outside the portal, once first asked for.
     pub(crate) outside: std::sync::OnceLock<crate::notifications::Outside>,
     /// Bounds how many connector processes live reads start at once (crate::live).

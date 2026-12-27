@@ -95,6 +95,7 @@ pub fn app_state_with(
         policy_refused: Default::default(),
         served: Default::default(),
         turns: Default::default(),
+        room: Default::default(),
         pruned: Default::default(),
         heads: Default::default(),
         changed: tokio::sync::Notify::new(),
@@ -102,6 +103,7 @@ pub fn app_state_with(
         report_publications,
         confinement: Default::default(),
         warnings: Default::default(),
+        not_started: Default::default(),
         outside: Default::default(),
         live: Default::default(),
         panel_answers: Default::default(),
@@ -151,6 +153,12 @@ pub async fn serve_until(
     match actions::restore(&state).await {
         Ok(0) => {}
         Ok(n) => tracing::info!(runs = n, "restored action runs"),
+        Err(e) if state.pg.is_none() => {
+            return Err(std::io::Error::other(format!(
+                "action runs: {e}, in {}; set SEIKIKA_STATE_DIR to a directory this server can write",
+                seikika_model::federation::state_dir().display()
+            )));
+        }
         Err(e) => return Err(std::io::Error::other(format!("action runs: {e}"))),
     }
     keep_running("action runs", &state, actions::runs_loop);

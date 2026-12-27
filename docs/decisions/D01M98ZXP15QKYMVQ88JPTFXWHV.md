@@ -5,6 +5,8 @@ decided: 2026-12-07T21:10:00Z
 
 # A migration is checksummed byte for byte, runs inside the migrator's transaction, and names nothing reserved
 
+## Decision Outcome
+
 **`seikika contract check` refuses a migration file that has a carriage return or a byte order
 mark, that controls the transaction (`BEGIN`, `COMMIT`, `ROLLBACK`, `END`, `ABORT`, `START`,
 `PREPARE TRANSACTION`), or that runs a statement Postgres refuses in a transaction block
@@ -34,6 +36,8 @@ however many migrations there are.**
    a checksum version and re-hashing every ledger.
 7. **Rejected: quote every identifier.** Refusing reserved words keeps the SQL a reader writes
    against the views the same as the contract's names.
+
+## More Information
 
 **Status:** ✅ Built, with unit tests in `crates/seikika-store/src/schema_contract/` and Postgres
 tests in `crates/seikika-store/tests/schema_contract_pg.rs`, run by `scripts/m2-acceptance.sh`.

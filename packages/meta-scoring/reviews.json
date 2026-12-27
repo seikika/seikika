@@ -100,16 +100,16 @@
     {
       "kind": "Scorecard",
       "name": "meta-rule",
-      "definitionSha256": "ed813d960c41bf54cec8c2392705e16ae39c8aafcf0a78350a637d9c31ba7276",
+      "definitionSha256": "3b9940bf66d19e6f3ed16c2f0d4d00c25c1e7fe61311bf0248e691b24b77b099",
       "rubricSha256": "5a524b8bfb71afe34d7a1f5dd2b3f7ea6c91c8e95f0c8b7280f289315b699654",
       "rubric": "scorecard-quality",
       "assessor": {
         "kind": "agent",
         "name": "Codex",
         "model": "GPT-6",
-        "config": "Package author recheck on the tested rule fixture with three ineffective fixes and a paired repair"
+        "config": "Checked boundary evidence with file-size and pattern-count and reviewed the existing fixture controls"
       },
-      "at": "2026-12-18",
+      "at": "2026-12-26",
       "verdicts": [
         {
           "criterion": "one-concern",
@@ -127,7 +127,7 @@
           "criterion": "rules-measure-intent",
           "revision": 1,
           "verdict": "pass",
-          "reason": "The rule projection reads the fix from the definition and the asserted outcomes from the test record. A failure-only fixture failed pins-both-outcomes even though the rule had been exercised. The prose leaves the effectiveness of a repair to review.",
+          "reason": "The rule projection reads the fix from the definition and the asserted outcomes from the test record. A failure-only fixture failed pins-both-outcomes even though the rule had been exercised. The prose leaves the effectiveness of a repair to review. The file-size example still fails boundary-fixtures when a distant failure and an exact passing example pin both outcomes.",
           "quotes": [
             {
               "path": "fragments/catalog.yaml",
@@ -163,7 +163,7 @@
           "criterion": "levels-justified",
           "revision": 1,
           "verdict": "pass",
-          "reason": "Bronze catches incomplete instructions and untested rules. Silver requires both results on fixtures. Gold requires explicit assertions for each because a rule that always rejects can satisfy a failure-only suite.",
+          "reason": "Bronze catches incomplete instructions and untested rules. Silver requires both results on fixtures. Gold requires explicit assertions for each because a rule that always rejects can satisfy a failure-only suite. Gold also requires adjacent examples for simple integer cutoffs. At 800 lines, 1070 alone cannot distinguish an accidental limit of 801.",
           "quotes": [
             {
               "path": "fragments/catalog.yaml",
@@ -175,7 +175,7 @@
           "criterion": "covers-the-concern",
           "revision": 1,
           "verdict": "pass",
-          "reason": "A rule can produce both results without anyone checking them. The assertion requirement covers that gap alongside explanation, evidence, evaluation cost and the location of a repair.",
+          "reason": "A rule can produce both results without anyone checking them. The assertion requirement covers that gap alongside explanation, evidence, evaluation cost and the location of a repair. The boundary check covers direct integer comparisons. Compound expressions and isolated exceptions still need separate tests.",
           "quotes": [
             {
               "path": "fragments/catalog.yaml",

@@ -1,0 +1,1 @@
+{"data":{"linePercent":100,"path":"packages/demo/focused/package.json","tool":"node:test","uncoveredLineCount":1,"uncoveredLines":["src/main.js:1"]},"externalId":"js-coverage:packages/demo/focused/package.json","kind":"js-coverage","type":"record"}

@@ -1251,7 +1251,10 @@ mod tests {
         assert_eq!(read, ["b.yaml", "catalog-info.yaml"]);
         let said = found.problems.said().join("\n");
         assert!(said.contains("a/*.yaml is not followed"), "{said}");
-        assert_eq!(found.missing["gone.yaml"], "web/gone.yaml: no such file");
+        assert_eq!(
+            found.missing["gone.yaml"],
+            "web/gone.yaml: no such file, but catalog-info.yaml names it"
+        );
 
         // A pattern of the operator's is another matter.
         source.paths = vec!["**/catalog-info.yaml".into()];

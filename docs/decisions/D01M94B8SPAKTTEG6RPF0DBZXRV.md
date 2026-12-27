@@ -5,6 +5,8 @@ decided: 2026-12-06T00:15:12Z
 
 # The research log is one file per entry
 
+## Decision Outcome
+
 **The research log is a directory, `docs/research-log/`, with one Markdown file per entry, named
 `YYYY-MM-DD-slug.md`.** `docs/research-log.md` was one file that every pull request with a
 hands-on check appended to, near the top or at the end of one table. Two open branches that each
@@ -30,6 +32,8 @@ D01M7XKEXQH4HG5371629M50E2G. A new file is a change no other branch touches.
 
 `python3 scripts/research-log.py check`, run in CI, fails when `docs/research-log.md` exists again,
 a name or front matter is malformed, or a relative link does not resolve.
+
+## More Information
 
 **Status:** ✅
 

@@ -44,7 +44,7 @@ export function capture(data: ReportData, label: string): CheckSnapshot {
     for (const [id, score] of Object.entries(data.scores[card] ?? {})) {
       for (const [name, result] of Object.entries(score.rules ?? {})) {
         const rule = ruleset.rules?.[name];
-        const state = classify(result, pending.has(id), rule);
+        const state = classify(result, pending.has(id), rule, score.evidence?.[name]);
         if (state && rule) results.push([card, name, id, state]);
       }
     }
