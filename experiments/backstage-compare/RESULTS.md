@@ -236,6 +236,22 @@ feels to run Seikika over time beside Backstage. These are not scored rules.
   products, on-call incident and core-escalation multi-hop, **tie on correctness and effort** (3 HTTP
   calls each, equal join-shape friction) — the products separate on the access model, not routine-task
   difficulty. Reported, not scored.
+- **Daily use Round 4 — the platform team's month (operator SDLC)**
+  ([research log](../../docs/research-log/2026-12-27-daily-use-benchmark-round-4.md),
+  `DAILYUSE-ROUND4.md` pre-registered before the run): everyday reading ties, so this round takes the
+  two operator tasks no thread had measured as a lived A/B, and hunts for **Backstage wins**. **Task 2
+  (why is an entry missing or stale?) — Backstage wins.** On an invalid record (a dropped required
+  `owner`), Backstage puts a clear `level: error` on the entity ("Instance does not have required
+  property owner") within 10s and keeps the entity visible; Seikika's ingest returns `accepted` but
+  **silently drops** the entity to a reasonless 404, with the connector diagnostics admin-gated and
+  unreachable in this portal. On a stale source (the record stops being sent), Backstage marks the
+  entity `orphan: true` then removes it within 30s; the SCIM-fed Seikika leaves it stale with an
+  unchanged snapshot. Filed as two Seikika frictions. Caveats: not tested with an operator PAT /
+  reachable admin / `seikika explain`; the staleness is the `builtin:scim` connector's incremental
+  model, not Seikika's catalog model in general (a directory-reconciling `git-files` connector would
+  remove it); and the inverse exists — Seikika's `lifecycle` enum catches an invalid value Backstage's
+  free-form field does not. **Task 1 (change who-can-see)** pending (needs a Backstage backend rebuild).
+  Reported, not scored.
 
 ## Verdict
 
