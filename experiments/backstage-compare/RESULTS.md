@@ -247,10 +247,13 @@ feels to run Seikika over time beside Backstage. These are not scored rules.
   unreachable in this portal. On a stale source (the record stops being sent), Backstage marks the
   entity `orphan: true` then removes it within 30s; the SCIM-fed Seikika leaves it stale with an
   unchanged snapshot. **Fair re-run** (per the coordinator: Seikika reading catalog **files** via
-  `git-files`, operator signed in as an **admin**): scenario 1 is unchanged — the entity is still
-  silently dropped with no operator diagnostic (`diagnostics:[]`, no problems file, no log warning),
-  so **Backstage wins and this is a genuine fault candidate**, not a setup artifact (reported to the
-  production-grade thread). Scenario 2 **resolves in Seikika's favour** on the files setup: git-files
+  `git-files`, operator signed in as an **admin**): on the **0.19.0** build the entity is still silently
+  dropped with no operator diagnostic — a real 0.19.0 gap. But two sibling threads' code reading (and my
+  own re-check) showed the fix is in **0.20.0** (`0e88c242`, PR 833): the files connector keeps the
+  last-good entity and reports the file + reason to operators via the log and `connectors[].failed_reads`
+  (I had looked in the wrong field and on the older build). Fair 0.20.0 wording: Backstage shows the
+  error on the entity to everyone, Seikika shows it to operators. Not a 0.20.0 fault. Scenario 2
+  **resolves in Seikika's favour** on the files setup: git-files
   reconciles and removes a dropped entity within 5s, so the earlier staleness was the `builtin:scim`
   connector's incremental model, not Seikika's catalog model. Inverse also noted: Seikika's `lifecycle`
   enum catches an invalid value Backstage's free-form field does not. **Task 1 (change who-can-see)**

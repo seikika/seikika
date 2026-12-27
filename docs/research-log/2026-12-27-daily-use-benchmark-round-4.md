@@ -71,12 +71,21 @@ this refines it. Evidence: `/mnt/project-files/backstage-effort/lifecycle/round4
 | **1. invalid record** (dropped required `owner`) | `level: error` on the entity within 10s, visible to all | entity still **silently dropped** (count 9→8, 404) — as **admin**, `/v1/views/ops` shows `diagnostics:[]`, `/v1/ops/derived` has no problems file, and the server log has no warning |
 | **2. stale** (source file removed) | `orphan: true` ~20s, then removed ~30s | git-files **reconciles**: removed within 5s, restored when the file returns |
 
+**Build correction (important).** My binaries were the `0.19.0` build (ndkull @ `7098df93`), and I first
+looked in the wrong place (`diagnostics`/`orphans`, not `connectors[].failed_reads`). Two sibling threads
+read the current code and showed that at `0e88c242` (in PR 833, i.e. **0.20.0**, not 0.19.0) the files /
+backstage-mode connector **keeps the last-good entity** when its file breaks, logs a `WARN` naming the
+file + component + reason, and reports the same under `connectors[].failed_reads`. On my 0.19.0 build I
+confirmed none of that is present: `failed_reads` is `{}`, there is no such log line, and the entity is
+dropped (9→8). So the silent drop is a **real 0.19.0 gap that 0.20.0 already fixes**, not a standing
+fault. Repro artifacts for the sibling threads to confirm the delta on 833 head:
+`/mnt/project-files/backstage-effort/missing-field/`.
+
 Refined verdict:
-- **Scenario 1 — Backstage still wins, and it is now a genuine fault candidate.** The silent drop holds
-  on the proper files setup *and* for an admin operator, so it is not a setup artifact. The predicted
-  `map.error` problem does **not** surface on the files / backstage-package path (the record appears to
-  be dropped at validation, before any failing CEL map). Reported to the production-grade thread, which
-  had asked me to confirm or deny exactly this.
+- **Scenario 1.** On **0.19.0** the invalid entry is silently dropped with no operator diagnostic —
+  Backstage is clearly better there. On **0.20.0** the fair wording is: Backstage shows the error on the
+  entity to *everyone*; Seikika keeps the last-good entity and shows the file + reason to *operators*
+  (log + `connectors[].failed_reads`). Not a 0.20.0 fault.
 - **Scenario 2 — resolves in Seikika's favour on the fair setup.** The earlier SCIM staleness was a
   connector-choice artifact (the production thread agreed); the directory-reconciling git-files
   connector removes a dropped entity cleanly (and faster than Backstage's orphan-then-remove). Not a
