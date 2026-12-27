@@ -1,11 +1,11 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-deployment-defaults
 rubric: testing-contract-quality
-subjectHash: 757fd75fed70
+subjectHash: ff85c008ee71
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
 assessor:
   kind: agent
-  name: Claude Code production readiness reviewer
+  name: Claude Code 0.20.0 release assessor
   model: claude-opus-5-6
 contributors:
   - Codex release contract reviewer
@@ -20,30 +20,40 @@ contributors:
   - Codex execution evidence review
   - Codex 0.16 graph release assessor
   - Codex 0.18.1 release assessor
-at: 2026-12-26T22:50:55Z
+  - Claude Code production readiness reviewer
+at: 2026-12-27T09:35:42Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
     verdict: pass
     reason: >-
-      The unit tests in crates/seikika-cli/src/server.rs cover the loopback
-      default, PORT and the acknowledgement for development mode.
-      crates/seikika-api/tests/anonymous.rs reads every route from the source
-      and requires a refusal, apart from a named list of open ones. An email
-      from a provider now matches the catalog in any ASCII case, which could
-      join two people. crates/seikika-api/tests/authz.rs covers two users
-      whose emails differ only in case, a third spelling that fits both, a
-      duplicate, and a Unicode letter that lowercases to an ASCII one.
-      crates/seikika-api/tests/signin.rs covers forged provider answers and a
-      planted session, and crates/seikika-authz/tests/authn.rs covers issuer
-      and audience.
+      The unit tests in server.rs cover the loopback default, PORT and the
+      acknowledgement for development mode. anonymous.rs reads every route
+      from the source and requires a refusal, apart from a named list of open
+      ones. Several entity and scorecard routes moved and now share one
+      authenticated read, and new cases in authz.rs require the same 404 for a
+      hidden and a missing entity. A token with the read scope may now use
+      surfaces with any method. crates/seikika-surface/tests/proxy.rs requires
+      that an anonymous or forged caller never reaches one. authz.rs covers
+      emails that differ in case, duplicates and a letter that lowercases to
+      an ASCII one. signin.rs covers forged provider answers and a planted
+      session, and authn.rs covers issuer and audience.
     quotes:
     - path: crates/seikika-cli/src/server.rs
-      line: 1098
+      line: 1191
       text: fn explicit_dev_auth_off_loopback_needs_the_acknowledgement() {
     - path: crates/seikika-api/tests/anonymous.rs
       line: 124
       text: async fn every_route_refuses_a_caller_without_credentials() {
+    - path: crates/seikika-api/tests/authz.rs
+      line: 640
+      text: >-
+        async fn
+        entity_reads_distinguish_visible_from_hidden_but_not_hidden_from_missing()
+        {
+    - path: crates/seikika-surface/tests/proxy.rs
+      line: 186
+      text: async fn a_caller_core_does_not_know_never_reaches_the_surface() {
     - path: crates/seikika-api/tests/signin.rs
       line: 601
       text: async fn an_answer_this_browser_did_not_ask_for_signs_nobody_in() {
@@ -54,26 +64,24 @@ verdicts:
       line: 242
       text: for field in ["issuer", "audience", "iss", "aud"] {
     - path: crates/seikika-api/tests/authz.rs
-      line: 1291
+      line: 1387
       text: async fn email_identity_requires_one_exact_catalog_mapping() {
     - path: crates/seikika-api/tests/authz.rs
-      line: 1323
+      line: 1419
       text: assert_eq!(get(&me, "ALICE@acme.example").await.0, 403);
-    - path: crates/seikika-api/tests/authz.rs
-      line: 1389
-      text: '"\u{212a}im@acme.example",'
   - criterion: meaningful-oracles
     revision: 2
     verdict: pass
     reason: >-
       The expected answer is the status a client sees and the user it is told
       it is, and neither comes from the code that decides it.
-      scripts/security-smoke.py also sends a valid token, so a server that
-      refuses everybody fails too. The route test takes its list from the
-      source, stops with an error at a path it cannot read, and requires that
-      each route refused at least one method. A surface's own route is outside
-      it and is covered in crates/seikika-surface. The email cases name the
-      expected user and the one spelling of the subject that policies compare.
+      security-smoke.py also sends a valid token, so a server that refuses
+      everybody fails too. The route test takes its list from the source,
+      stops with an error at a path it cannot read, and requires that each
+      route refused at least one method. It skips what follows the first unit
+      test in a file. I compared both counts, and no production route is
+      hidden that way now. The email cases name the expected user and the one
+      spelling of the subject that policies compare.
     quotes:
     - path: scripts/security-smoke.py
       line: 97
@@ -88,21 +96,25 @@ verdicts:
     - path: crates/seikika-api/tests/anonymous.rs
       line: 151
       text: 'wrong.push(format!("{route}: no method was refused"));'
+    - path: crates/seikika-api/tests/anonymous.rs
+      line: 35
+      text: all += file.split("#[cfg(test)]").next().unwrap();
     - path: crates/seikika-api/tests/authz.rs
-      line: 1306
+      line: 1402
       text: assert_eq!(caller["subject"], "alice@acme.example");
   - criterion: reliable-execution
     revision: 2
     verdict: pass
     reason: >-
-      scripts/security-smoke.py starts the built program with deployment
-      variables and makes real requests, which a parsed configuration would
-      not show. The email cases run with a real OpenFGA and signed tokens. The
-      sign-in tests use a provider on this machine that can lie. They show how
-      the portal treats an answer, not that a hosted provider sends one like
-      it. Reachability from outside still depends on the deployment's network.
-      The smoke test, the sign-in tests, the email cases and the route test
-      passed with this version.
+      security-smoke.py starts the built program with deployment variables and
+      makes real requests, which a parsed configuration would not show. The
+      email cases run with a real OpenFGA. The sign-in tests use a provider on
+      this machine that can lie. They show how the portal treats an answer,
+      not that a hosted provider sends one like it. The smoke test, the route,
+      sign-in, authenticator and server unit tests, and the email cases passed
+      on this version. No listed test builds image/Dockerfile, which now also
+      sets a state directory, a working directory and who may read openfga.
+      Reachability from outside depends on the deployment's network.
     quotes:
     - path: scripts/security-smoke.py
       line: 104
@@ -115,7 +127,8 @@ verdicts:
     - path: crates/seikika-api/tests/signin.rs
       line: 220
       text: 'fn lie(&self, edit: impl FnOnce(&mut Idp)) {'
+    - {path: image/Dockerfile, line: 34, text: ENV PORT=8080}
 summary: >-
-  Every declared route has to refuse an anonymous caller. Matching an
+  Every declared route has to refuse an anonymous caller, and matching an
   email in any case cannot make one person of two in these tests. Sign-in
-  is judged against a local provider, not a hosted one.
+  is judged against a local provider, and the image itself is not started.
