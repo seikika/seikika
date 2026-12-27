@@ -94,6 +94,19 @@ in [integration-evidence.md](../../docs/design/integration-evidence.md): integra
 against independent software (Emulate, Postfix/Dovecot, Mattermost, k3s, Keycloak), not real services.
 Full write-up: [research log](../../docs/research-log/2026-12-26-backstage-comparison-effort-head-72b2424d.md).
 
+### Rerun on 0.20.0 main vs the effort head (8190bc6c / 13ea6eed, 2026-12-27)
+
+Full reads + memory + two-instance comparison on **main @`8190bc6c`** (0.20.0's code, the #833
+merge) and the **effort head @`13ea6eed`**, beside the same Backstage install. **No regression on
+the effort branch:** every 10k three-run-median delta against 0.20.0 main is under the 10% parity
+line (warm get −1.8%, warm list −4.3%, cold get −3.5%, cold list +1.5%, loaded RSS +1.2%). The
+**scale gate is unchanged** — identical 91% two-instance/one-instance get ratio on both builds
+(single-run dips did not survive medians). Both Seikika builds still dominate Backstage: 10k warm
+get ~46k vs 2.9k rps, cold get ~30k vs 3.3k, loaded RSS ~216 MB vs 686 MB, ready <1 s vs 3.7 s.
+Full write-up:
+[research log](../../docs/research-log/2026-12-27-performance-comparison-0-20-0-main-vs-effort-branch-vs-backstage.md);
+raw JSON in `/mnt/project-files/backstage-effort/perf-0.20-vs-effort/`.
+
 ### Lifecycle benchmarks (lived experience, reported-not-gated)
 
 Beyond the scored factors, a growing set of operator-lifecycle runs on effort-branch builds — how it
