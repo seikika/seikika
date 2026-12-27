@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /** One field of an action's form, or a nested object's fields together. */
 import { computed, ref } from "vue";
+import { entityTyped } from "./lib/entity-suggestions";
 import { choicesOf, shown, type Entered, type EnteredValues, type Field } from "./lib/action-form";
 
 export interface Suggestion { id: string; label: string }
@@ -38,14 +39,24 @@ const nameOf = (id: string) => suggestions.value.find(item => item.id === id && 
 /** The page submits the id. The reader sees whose it is. */
 const chosen = computed(() => props.field.control === "text" ? nameOf(String(value.value)) : undefined);
 function add() {
-  const id = adding.value.trim();
+  const id = entityTyped(suggestions.value, adding.value);
   if (!id) return;
   added.value = "Added " + (nameOf(id) ?? id) + ".";
   value.value = [...String(value.value).split("\n").filter(line => line.trim() && line.trim() !== id), id].join("\n");
   adding.value = "";
 }
 
-const described = computed(() => [input.value.description || props.field.control === "lines" ? hintId.value : "",
+/** Someone who types a name and picks no suggestion means the entity of that name. */
+function settle() {
+  if (kinds.value) value.value = entityTyped(suggestions.value, String(value.value));
+}
+const hint = computed(() => {
+  const { description } = input.value;
+  const told = props.field.control !== "lines" || /\b(each|per|separate) line/i.test(description ?? "");
+  return [description, !told && "Enter one on each line."].filter(Boolean).join(" ");
+});
+
+const described = computed(() => [hint.value ? hintId.value : "",
   chosen.value && nameId.value, fallback.value && fallbackId.value, problem.value && problemId.value].filter(Boolean).join(" ") || undefined);
 const state = computed(() => ({ "aria-labelledby": titleId.value, "aria-invalid": problem.value ? true as const : undefined, "aria-describedby": described.value,
   "aria-required": props.field.required || undefined }));
@@ -69,7 +80,7 @@ const state = computed(() => ({ "aria-labelledby": titleId.value, "aria-invalid"
   <template v-else>
     <label class="report-field">
       <span :id="titleId">{{ field.title }}<template v-if="field.required"> (required)</template></span>
-      <small v-if="input.description || field.control === 'lines'" :id="hintId" class="sub">{{ [input.description, field.control === "lines" && "Enter one on each line."].filter(Boolean).join(" ") }}</small>
+      <small v-if="hint" :id="hintId" class="sub">{{ hint }}</small>
       <select v-if="field.control === 'select'" v-model="value" v-bind="state">
         <option value="">{{ placeholder ?? "Select a value" }}</option>
         <option v-for="option in field.options" :key="String(option.value)" :value="String(option.value)">{{ option.label }}</option>
@@ -81,7 +92,7 @@ const state = computed(() => ({ "aria-labelledby": titleId.value, "aria-invalid"
       <textarea v-else-if="['lines', 'json', 'textarea'].includes(field.control)" v-model="value as string" v-bind="state" rows="3"
         :placeholder="placeholder ?? (field.control === 'json' ? input.type === 'array' ? '[]' : '{}' : undefined)"></textarea>
       <input v-else-if="field.control === 'number'" v-model="value" v-bind="state" type="number" :step="input.type === 'integer' ? '1' : 'any'" :placeholder="placeholder" />
-      <input v-else v-model="value" v-bind="state" type="text" :placeholder="placeholder" :list="kinds ? listId : undefined" :autocomplete="kinds ? 'off' : undefined" />
+      <input v-else v-model="value" v-bind="state" type="text" :placeholder="placeholder" :list="kinds ? listId : undefined" :autocomplete="kinds ? 'off' : undefined" @change="settle" />
       <small v-if="fallback" :id="fallbackId" class="sub">{{ fallback }}</small>
       <small v-if="chosen" :id="nameId" class="sub">{{ chosen }}</small>
       <span v-if="problem" :id="problemId" class="action-problem">{{ problem }}</span>

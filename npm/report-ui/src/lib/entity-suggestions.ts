@@ -17,9 +17,20 @@ export function entitySuggestions(data: ReportData, kinds: string[], text: strin
     const own = observed?.original ?? id;
     const label = entityLabel(data, id);
     const at = Math.min(...[own.toLowerCase(), label.toLowerCase()].map(name => name.indexOf(wanted)).filter(place => place >= 0));
-    return Number.isFinite(at) ? [{ id: own, label, rank: own.toLowerCase() === wanted ? 0 : at === 0 ? 1 : 2 }] : [];
+    return Number.isFinite(at) ? [{ id: own, label, rank: [own, label].some(name => name.toLowerCase() === wanted) ? 0 : at === 0 ? 1 : 2 }] : [];
   });
-  // The entity with this very id comes first, then names that start with the text.
+  // An entity with this very id or name comes first, then names that start with the text.
   return found.sort((a, b) => a.rank - b.rank || a.label.localeCompare(b.label) || a.id.localeCompare(b.id))
     .slice(0, limit).map(({ id, label }) => ({ id, label }));
+}
+
+/**
+ * The id to send for what the reader typed: that of the one entity with this id, name or last part
+ * of an id. The text stays as it is when no entity or more than one is called that.
+ */
+export function entityTyped(suggestions: { id: string; label: string }[], text: string): string {
+  const wanted = text.trim().toLowerCase();
+  if (!wanted || suggestions.some(item => item.id === text.trim())) return text.trim();
+  const named = suggestions.filter(({ id, label }) => [id, label, id.split(/[:/]/).at(-1) ?? id].some(name => name.toLowerCase() === wanted));
+  return named.length === 1 ? named[0]!.id : text.trim();
 }

@@ -6,7 +6,7 @@ const root = fileURLToPath(new URL("../../../", import.meta.url));
 const vite = await createServer({ root, configFile: false, server: { middlewareMode: true, ws: false }, appType: "custom" });
 after(() => vite.close());
 const { collect, fieldsFor, holds, problems, sectionsFor, titles } = await vite.ssrLoadModule("/npm/report-ui/src/lib/action-form.ts");
-const { entitySuggestions } = await vite.ssrLoadModule("/npm/report-ui/src/lib/entity-suggestions.ts");
+const { entitySuggestions, entityTyped } = await vite.ssrLoadModule("/npm/report-ui/src/lib/entity-suggestions.ts");
 const { aggregateReport } = await vite.ssrLoadModule("/npm/report-ui/src/lib/federation.ts");
 
 const text = { type: "string" };
@@ -185,6 +185,16 @@ test("suggestions come from the catalog of the page, by name or id", () => {
   assert.deepEqual(ids(["Group"], "group:hidden"), []);
   assert.deepEqual(ids(["Missing"], ""), []);
   assert.equal(entitySuggestions(catalog, ["Group"], "", "local", 2).length, 2);
+});
+
+test("a typed name that only one entity has becomes that entity", () => {
+  const typed = (kinds, text) => entityTyped(entitySuggestions(catalog, kinds, text), text);
+  for (const text of ["developer platform", " Platform ", "GROUP:platform"]) assert.equal(typed(["Group"], text), "group:platform", text);
+  assert.equal(typed(["Group"], "group:pay"), "group:pay");
+  assert.equal(typed(["Group"], "plat"), "plat", "a part of a name is no choice");
+  assert.equal(typed(["Group"], ""), "");
+  const twins = [{ id: "group:a/web", label: "Web" }, { id: "group:b/web", label: "Web" }];
+  assert.equal(entityTyped(twins, "web"), "web", "two entities have this name");
 });
 
 test("an action of another portal is offered that portal's entities by its own ids", () => {
