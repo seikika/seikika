@@ -40,6 +40,7 @@ ENV SEIKIKA_STATE_DIR=/tmp/seikika
 # A connector's relative path, such as `root: ./catalog`, starts at the portal.
 WORKDIR /portal
 USER 65532:65532
+RUN openfga version && test ! -r /usr/local/bin/openfga
 EXPOSE 8080
 ENTRYPOINT ["seikika"]
 CMD ["serve", "/portal"]
