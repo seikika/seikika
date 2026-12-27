@@ -80,16 +80,22 @@ opt-in token store that writes to a secret manager
 
 It still runs as the server's user, and a same-user process can read `/proc/<pid>/environ` of any
 dumpable process. So on Linux `seikika serve` makes itself non-dumpable at start-up, and the
-OpenFGA co-process gets the same kind of allowlist plus its datastore URI in a `0600`
-`config.yaml` that is deleted once OpenFGA is up, not in its argv (`/proc/<pid>/cmdline` is
-readable by every local user). The same file gives OpenFGA a preshared key minted at start-up,
-so a local process that finds its loopback port cannot read or rewrite the authorization model.
-That leaves OpenFGA's memory, which holds both: Seikika cannot make OpenFGA non-dumpable, and
+OpenFGA co-process gets the same kind of allowlist plus its datastore URI in a
+`config.yaml`, not in its argv (`/proc/<pid>/cmdline` is readable by every local user). On Linux
+that entry points at OpenFGA's own standard input, which is memory, so the secrets are on no disk.
+Elsewhere it is a `0600` file that is deleted once OpenFGA is up. The configuration also gives
+each OpenFGA process a preshared key of its own, so a local process that finds its loopback port
+cannot read or rewrite the authorization model. Before the server sends that key it asks for proof
+that it reached OpenFGA: 32 random keys, of which only the configuration says which 16 are
+accepted. An answer counts only while the process still runs.
+That leaves OpenFGA's memory, which holds both: the server cannot make another program non-dumpable, and
 whether a same-user process may read it is the host's Yama setting, which an image cannot
-choose. So each in-image connector starts in its own Landlock domain
+choose. Seikika's image can do something else: there the server's user may run OpenFGA but not
+read its program (mode `0711`), and Linux makes such a process non-dumpable. For other
+installations each in-image connector starts in its own Landlock domain
 (`crates/seikika-api/src/confine.rs`): a process in one cannot ptrace, or open `/proc/<pid>/mem`
-or `environ` of, any process outside it, OpenFGA and other connectors included. Its files and
-network are unchanged. On a host without Landlock, `SEIKIKA_CONNECTOR_CONFINEMENT` decides
+or `environ` of, any process outside it, OpenFGA and other connectors included. From Linux 6.12 it
+cannot signal one either. Its files and network are unchanged. On a host without Landlock, `SEIKIKA_CONNECTOR_CONFINEMENT` decides
 (D01M88668MR8K559A1NYSNQQTX0). `best-effort`, the default, starts the connector unconfined and
 says so: the server logs a warning, `/readyz` counts the connectors that started unconfined, and
 `/v1/connectors` names them. A field's explain includes `sourceConfinement` when an in-image

@@ -5,7 +5,7 @@
 //! deltas are written through its API instead.
 
 use serde_json::{Value, json};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::process::Stdio;
 use std::sync::{Arc, Mutex, RwLock};
 use std::time::Duration;
@@ -50,6 +50,38 @@ pub struct Place {
     pub model_id: String,
     /// The process id, for tests and logs.
     pub pid: Option<u32>,
+    key: Key,
+}
+
+impl Place {
+    /// Whether the process that was asked has not ended. Once it has, another program can answer
+    /// in its place.
+    #[cfg(unix)]
+    fn is_running(&self) -> bool {
+        use rustix::process::{Pid, WaitId, WaitIdOptions, waitid};
+        let Some(pid) = self.pid.and_then(|p| Pid::from_raw(p.cast_signed())) else {
+            return false;
+        };
+        // NOWAIT leaves the end to the supervisor.
+        let options = WaitIdOptions::EXITED | WaitIdOptions::NOHANG | WaitIdOptions::NOWAIT;
+        matches!(waitid(WaitId::Pid(pid), options), Ok(None))
+    }
+
+    #[cfg(not(unix))]
+    fn is_running(&self) -> bool {
+        true
+    }
+}
+
+/// What one OpenFGA process accepts requests with. Each process gets its own, so the key of one
+/// that ended opens nothing.
+#[derive(Clone, Default, PartialEq, Eq)]
+struct Key(String);
+
+impl std::fmt::Debug for Key {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Key(..)")
+    }
 }
 
 /// The task that waits for the process. Dropping it kills the process.
@@ -61,17 +93,66 @@ impl Drop for Supervisor {
     }
 }
 
-/// An HTTP client that authenticates with `key`.
-fn client(key: &str) -> Result<reqwest::Client, String> {
-    let mut auth = reqwest::header::HeaderValue::try_from(format!("Bearer {key}"))
-        .map_err(|e| e.to_string())?;
-    auth.set_sensitive(true);
-    let headers = [(reqwest::header::AUTHORIZATION, auth)];
-    reqwest::Client::builder()
-        .default_headers(headers.into_iter().collect())
-        .timeout(REQUEST)
-        .build()
-        .map_err(|e| e.to_string())
+fn client() -> Result<reqwest::Client, String> {
+    let client = reqwest::Client::builder().timeout(REQUEST);
+    client.build().map_err(|e| e.to_string())
+}
+
+fn new_key() -> Result<String, String> {
+    crate::authn::new_pat().map_err(|e| format!("no random source: {e}"))
+}
+
+/// The keys of one process: the one it is used with, and others that prove it is the one asked.
+struct Keys {
+    key: String,
+    /// Random keys, and whether OpenFGA's configuration has them. In the order of their text, so
+    /// the order says nothing.
+    proof: BTreeMap<String, bool>,
+}
+
+impl Keys {
+    /// How many keys of each kind prove it. A program that guesses is right once in 600 million.
+    const PROOF: usize = 16;
+
+    fn new() -> Result<Keys, String> {
+        let mut proof = BTreeMap::new();
+        for i in 0..2 * Self::PROOF {
+            proof.insert(new_key()?, i % 2 == 0);
+        }
+        let key = new_key()?;
+        Ok(Keys { key, proof })
+    }
+
+    /// The keys OpenFGA is to accept.
+    fn accepted(&self) -> Vec<&str> {
+        let proof = self.proof.iter().filter(|(_, accepted)| **accepted);
+        std::iter::once(self.key.as_str())
+            .chain(proof.map(|(key, _)| key.as_str()))
+            .collect()
+    }
+
+    /// Whether the program at `base` knows which keys are accepted. Only the process that read our
+    /// configuration does. `None` when it cannot say yet. The key it is used with is not sent,
+    /// since it may be another program.
+    async fn proven(&self, http: &reqwest::Client, base: &str) -> Option<bool> {
+        for (key, accepted) in &self.proof {
+            let asked = http
+                .get(format!("{base}/stores?page_size=1"))
+                .bearer_auth(key);
+            let status = asked.send().await.ok()?.status();
+            let as_expected = match accepted {
+                true => status.is_success(),
+                false => status == reqwest::StatusCode::UNAUTHORIZED,
+            };
+            if status.is_server_error() {
+                return None;
+            }
+            if !as_expected {
+                return Some(false);
+            }
+        }
+        Some(true)
+    }
 }
 
 /// How often to try other ports when OpenFGA stops while it starts.
@@ -89,6 +170,8 @@ fn free_ports() -> std::io::Result<(u16, u16)> {
 enum StartError {
     /// The process stopped, as it does when another program has one of its ports.
     Stopped(std::process::ExitStatus),
+    /// Another program answers where it should.
+    Another,
     Failed(String),
 }
 
@@ -97,16 +180,18 @@ enum StartError {
 async fn run_server(
     http: &reqwest::Client,
     config: &ConfigDir,
+    keys: &Keys,
     bin: &str,
     args: &[String],
     mut ports: impl FnMut() -> std::io::Result<(u16, u16)>,
 ) -> Result<(String, Child), String> {
-    let mut stopped = None;
+    let mut why = String::new();
     for _ in 0..START_ATTEMPTS {
         let (http_port, grpc_port) =
             ports().map_err(|e| format!("no free port for OpenFGA: {e}"))?;
         let mut child = config
             .command(bin)
+            .map_err(|e| format!("cannot start {bin}: {e}"))?
             .arg("run")
             .args(args)
             .args(["--http-addr", &format!("127.0.0.1:{http_port}")])
@@ -117,22 +202,23 @@ async fn run_server(
             .spawn()
             .map_err(|e| format!("cannot start {bin}: {e}"))?;
         let base = format!("http://127.0.0.1:{http_port}");
-        match wait_healthy(http, &base, &mut child, HEALTHY).await {
+        match wait_healthy(http, keys, &base, &mut child, HEALTHY).await {
             Ok(()) => return Ok((base, child)),
-            Err(StartError::Stopped(status)) => stopped = Some(status),
+            Err(StartError::Stopped(status)) => why = format!(" ({status})"),
+            Err(StartError::Another) => why = " (another program answers on its port)".into(),
             Err(StartError::Failed(e)) => return Err(e),
         }
     }
-    let status = stopped.map(|s| format!(" ({s})")).unwrap_or_default();
     Err(format!(
-        "OpenFGA stopped while it started, {START_ATTEMPTS} times{status}"
+        "OpenFGA stopped while it started, {START_ATTEMPTS} times{why}"
     ))
 }
 
 /// Wait until `child` answers at `base`. An answer counts only while the process runs, because
-/// another program may be the one listening there.
+/// another program may be the one listening there, and once it has proven itself.
 async fn wait_healthy(
     http: &reqwest::Client,
+    keys: &Keys,
     base: &str,
     child: &mut Child,
     timeout: Duration,
@@ -149,8 +235,13 @@ async fn wait_healthy(
             ask().await,
             Ok(r) if r.status().is_success()
         );
+        let proven = match healthy {
+            true => keys.proven(http, base).await,
+            false => None,
+        };
         match child.try_wait() {
-            Ok(None) if healthy => return Ok(()),
+            Ok(None) if proven == Some(true) => return Ok(()),
+            Ok(None) if proven == Some(false) => return Err(StartError::Another),
             Ok(None) => {}
             Ok(Some(status)) => return Err(StartError::Stopped(status)),
             Err(e) => return Err(StartError::Failed(format!("cannot watch OpenFGA: {e}"))),
@@ -167,11 +258,11 @@ async fn wait_healthy(
 async fn launch(
     http: &reqwest::Client,
     datastore: &Datastore,
-    key: &str,
     ports: impl FnMut() -> std::io::Result<(u16, u16)>,
 ) -> Result<(Child, Place), String> {
     let bin = binary();
-    let config = ConfigDir::new(datastore, key)?;
+    let keys = Keys::new()?;
+    let config = ConfigDir::new(datastore, &keys.accepted())?;
     let engine = match datastore {
         Datastore::Postgres(_) => "postgres",
         Datastore::Memory => "memory",
@@ -185,12 +276,13 @@ async fn launch(
         "warn",
     ]
     .map(str::to_owned);
-    let (base, child) = run_server(http, &config, &bin, &args, ports).await?;
+    let (base, child) = run_server(http, &config, &keys, &bin, &args, ports).await?;
     drop(config);
     let pid = child.id();
     let place = Place {
         base,
         pid,
+        key: Key(keys.key),
         ..Place::default()
     };
     Ok((child, place))
@@ -200,7 +292,6 @@ async fn launch(
 async fn supervise(
     http: reqwest::Client,
     datastore: Datastore,
-    key: String,
     model: Value,
     written: Arc<Mutex<BTreeSet<Tuple>>>,
     place: Arc<RwLock<Option<Place>>>,
@@ -215,7 +306,7 @@ async fn supervise(
             tokio::time::sleep(pause).await;
             pause = (pause * 2).min(RESTART.1);
             let started = async {
-                let (child, mut next) = launch(&http, &datastore, &key, free_ports).await?;
+                let (child, mut next) = launch(&http, &datastore, free_ports).await?;
                 match &datastore {
                     // The store, its model and the tuples are in Postgres.
                     Datastore::Postgres(_) => {
@@ -224,7 +315,8 @@ async fn supervise(
                     }
                     Datastore::Memory => {
                         let tuples: Vec<Tuple> = written.lock().unwrap().iter().cloned().collect();
-                        let api = Api(&http, &next.base);
+                        let at = next.clone();
+                        let api = Api(&http, &at);
                         next.store = api.create_store("restarted").await?;
                         next.model_id = api.write_model(&next.store, &model).await?;
                         api.write(&next, &tuples, &[]).await?;
@@ -244,8 +336,8 @@ async fn supervise(
     }
 }
 
-/// Requests to the OpenFGA at an address.
-struct Api<'a>(&'a reqwest::Client, &'a str);
+/// Requests to an OpenFGA process.
+struct Api<'a>(&'a reqwest::Client, &'a Place);
 
 impl Api<'_> {
     async fn call(
@@ -254,8 +346,10 @@ impl Api<'_> {
         path: &str,
         body: Option<Value>,
     ) -> Result<Value, String> {
-        let Api(http, base) = self;
-        let mut req = http.request(method, format!("{base}{path}"));
+        let Api(http, place) = self;
+        let mut req = http
+            .request(method, format!("{}{path}", place.base))
+            .bearer_auth(&place.key.0);
         if let Some(b) = body {
             req = req.json(&b);
         }
@@ -265,6 +359,9 @@ impl Api<'_> {
             .map_err(|e| format!("OpenFGA {path}: {e}"))?;
         let status = resp.status();
         let v: Value = resp.json().await.unwrap_or(Value::Null);
+        if !place.is_running() {
+            return Err(format!("OpenFGA {path}: it ended meanwhile"));
+        }
         if !status.is_success() {
             return Err(format!("OpenFGA {path}: {status} {v}"));
         }
@@ -360,54 +457,98 @@ fn openfga_env() -> impl Iterator<Item = (String, String)> {
     })
 }
 
-/// A private directory holding OpenFGA's `config.yaml`, which it reads from its working directory
-/// at start-up. The datastore URI and the preshared key go there rather than into argv, which
-/// every local user can read in `/proc/<pid>/cmdline`, or the environment. Removed on drop, once
-/// OpenFGA has read it.
-struct ConfigDir(tempfile::TempDir);
+/// A private directory with OpenFGA's `config.yaml`, which it reads from its working directory at
+/// start-up. The datastore URI and the preshared key go there rather than into argv, which every
+/// local user can read in `/proc/<pid>/cmdline`, or the environment. On Linux the entry only points
+/// at OpenFGA's own standard input, which is memory, so they are on no disk. Elsewhere, or where
+/// that memory cannot be opened again, it is a file. Removed on drop, once OpenFGA has read it.
+struct ConfigDir {
+    dir: tempfile::TempDir,
+    /// The configuration, unless `config.yaml` holds it.
+    memory: Option<std::fs::File>,
+}
+
+/// `config` in a file that has no name. OpenFGA opens it more than once, so a pipe would not do.
+#[cfg(target_os = "linux")]
+fn in_memory(config: &str) -> Option<std::fs::File> {
+    use std::os::fd::AsRawFd as _;
+    let flags = rustix::fs::MemfdFlags::CLOEXEC;
+    let mut memory = std::fs::File::from(rustix::fs::memfd_create("openfga", flags).ok()?);
+    std::io::Write::write_all(&mut memory, config.as_bytes()).ok()?;
+    // A sandbox may not let a process open its own descriptor again.
+    let again = std::fs::read(format!("/proc/self/fd/{}", memory.as_raw_fd()));
+    again
+        .is_ok_and(|a| a == config.as_bytes())
+        .then_some(memory)
+}
+
+#[cfg(not(target_os = "linux"))]
+fn in_memory(_config: &str) -> Option<std::fs::File> {
+    None
+}
+
+/// OpenFGA's configuration for `datastore`, which accepts only `keys`.
+fn config_yaml(datastore: &Datastore, keys: &[&str]) -> String {
+    let quote = |s: &str| serde_json::to_string(s).expect("a string serialises");
+    let datastore = match datastore {
+        Datastore::Postgres(uri) => format!(
+            "datastore:\n  engine: postgres\n  maxOpenConns: {MAX_CONNECTIONS}\n  uri: {}\n",
+            quote(uri)
+        ),
+        Datastore::Memory => "datastore:\n  engine: memory\n".to_owned(),
+    };
+    let keys: Vec<String> = keys.iter().map(|k| quote(k)).collect();
+    let keys = keys.join(", ");
+    format!("{datastore}authn:\n  method: preshared\n  preshared:\n    keys: [{keys}]\n")
+}
+
+fn config_dir() -> Result<tempfile::TempDir, String> {
+    // `tempfile` retries a random name until it creates one, so instances cannot collide.
+    let mut builder = tempfile::Builder::new();
+    builder.prefix("seikika-openfga-");
+    #[cfg(unix)]
+    builder.permissions(std::os::unix::fs::PermissionsExt::from_mode(0o700));
+    builder
+        .tempdir()
+        .map_err(|e| format!("cannot create OpenFGA's configuration directory: {e}"))
+}
 
 impl ConfigDir {
-    fn new(datastore: &Datastore, key: &str) -> Result<ConfigDir, String> {
-        // `tempfile` retries a random name until it creates one, so instances cannot collide.
-        let mut builder = tempfile::Builder::new();
-        builder.prefix("seikika-openfga-");
-        #[cfg(unix)]
-        builder.permissions(std::os::unix::fs::PermissionsExt::from_mode(0o700));
-        let dir = builder
-            .tempdir()
-            .map_err(|e| format!("cannot create OpenFGA's configuration directory: {e}"))?;
-        let quote = |s: &str| serde_json::to_string(s).expect("a string serialises");
-        let mut config = match datastore {
-            Datastore::Postgres(uri) => {
-                format!(
-                    "datastore:\n  engine: postgres\n  maxOpenConns: {MAX_CONNECTIONS}\n  uri: {}\n",
-                    quote(uri)
-                )
-            }
-            Datastore::Memory => "datastore:\n  engine: memory\n".to_owned(),
-        };
-        config += &format!(
-            "authn:\n  method: preshared\n  preshared:\n    keys: [{}]\n",
-            quote(key)
-        );
+    fn new(datastore: &Datastore, keys: &[&str]) -> Result<ConfigDir, String> {
+        let config = config_yaml(datastore, keys);
+        Self::holding(config_dir()?, &config, in_memory(&config))
+    }
+
+    fn holding(
+        dir: tempfile::TempDir,
+        config: &str,
+        memory: Option<std::fs::File>,
+    ) -> Result<ConfigDir, String> {
+        let path = dir.path().join("config.yaml");
+        let error = |e: std::io::Error| format!("{}: {e}", path.display());
+        #[cfg(target_os = "linux")]
+        if memory.is_some() {
+            std::os::unix::fs::symlink("/proc/self/fd/0", &path).map_err(error)?;
+            return Ok(ConfigDir { dir, memory });
+        }
         let mut options = std::fs::OpenOptions::new();
         options.write(true).create_new(true);
         #[cfg(unix)]
         std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
-        std::io::Write::write_all(
-            &mut options
-                .open(dir.path().join("config.yaml"))
-                .map_err(|e| format!("{}: {e}", dir.path().display()))?,
-            config.as_bytes(),
-        )
-        .map_err(|e| format!("{}: {e}", dir.path().display()))?;
-        Ok(ConfigDir(dir))
+        let mut file = options.open(&path).map_err(error)?;
+        std::io::Write::write_all(&mut file, config.as_bytes()).map_err(error)?;
+        Ok(ConfigDir { dir, memory })
     }
 
-    fn command(&self, bin: &str) -> Command {
+    fn command(&self, bin: &str) -> std::io::Result<Command> {
         let mut c = Command::new(bin);
-        c.current_dir(self.0.path()).env_clear().envs(openfga_env());
-        c
+        c.current_dir(self.dir.path())
+            .env_clear()
+            .envs(openfga_env());
+        if let Some(memory) = &self.memory {
+            c.stdin(memory.try_clone()?);
+        }
+        Ok(c)
     }
 }
 
@@ -455,12 +596,11 @@ impl OpenFga {
         bound: Option<&str>,
         ports: impl FnMut() -> std::io::Result<(u16, u16)>,
     ) -> Result<OpenFga, String> {
-        // Any local process can reach the loopback port; only the server holds the key.
-        let key = crate::authn::new_pat().map_err(|e| format!("no random source: {e}"))?;
         if let Datastore::Postgres(_) = &datastore {
             let bin = binary();
-            let out = ConfigDir::new(&datastore, &key)?
+            let out = ConfigDir::new(&datastore, &[])?
                 .command(&bin)
+                .map_err(|e| format!("cannot run {bin}: {e}"))?
                 .args(["migrate", "--datastore-engine", "postgres"])
                 .output()
                 .await
@@ -472,9 +612,11 @@ impl OpenFga {
                 ));
             }
         }
-        let http = client(&key)?;
-        let (child, mut first) = launch(&http, &datastore, &key, ports).await?;
-        let api = Api(&http, &first.base);
+        let http = client()?;
+        // Any local process can reach the loopback port; only the server holds the key.
+        let (child, mut first) = launch(&http, &datastore, ports).await?;
+        let at = first.clone();
+        let api = Api(&http, &at);
         first.store = Self::resolve_store(&api, store_name, bound).await?;
         first.model_id = api.write_model(&first.store, &model).await?;
         let place = Arc::new(RwLock::new(Some(first)));
@@ -482,7 +624,6 @@ impl OpenFga {
         let supervisor = tokio::spawn(supervise(
             http.clone(),
             datastore.clone(),
-            key,
             model.clone(),
             written.clone(),
             place.clone(),
@@ -537,7 +678,7 @@ impl OpenFga {
     async fn ask(&self, path: &str, body: impl FnOnce(&Place) -> Value) -> Result<Value, String> {
         let place = self.place()?;
         let path = format!("/stores/{}{path}", place.store);
-        Api(&self.http, &place.base)
+        Api(&self.http, &place)
             .call(reqwest::Method::POST, &path, Some(body(&place)))
             .await
     }
@@ -565,7 +706,8 @@ impl OpenFga {
     /// Switch to a new, empty store (with the same model), e.g. one per test.
     pub async fn fresh_store(&mut self, name: &str) -> Result<(), String> {
         let mut place = self.place()?;
-        let api = Api(&self.http, &place.base);
+        let at = place.clone();
+        let api = Api(&self.http, &at);
         place.store = api.create_store(&store_name(name)).await?;
         place.model_id = api.write_model(&place.store, &self.model).await?;
         self.written.lock().unwrap().clear();
@@ -576,7 +718,7 @@ impl OpenFga {
     /// Write a model to the current store and return its authorization model ID.
     pub async fn write_model(&self, model: &Value) -> Result<String, String> {
         let place = self.place()?;
-        Api(&self.http, &place.base)
+        Api(&self.http, &place)
             .write_model(&place.store, model)
             .await
     }
@@ -624,7 +766,7 @@ impl OpenFga {
     /// Memory datastore only: apply a tuple delta through the write API.
     pub async fn write_tuples(&self, added: &[Tuple], removed: &[Tuple]) -> Result<(), String> {
         let place = self.place()?;
-        let api = Api(&self.http, &place.base);
+        let api = Api(&self.http, &place);
         api.write(&place, added, removed).await?;
         let mut written = self.written.lock().unwrap();
         for tuple in removed {
@@ -827,25 +969,53 @@ mod tests {
         assert!(batch_results(&missing, &chunk).is_err());
     }
 
-    #[test]
-    fn the_datastore_uri_and_key_are_in_a_private_file_until_dropped() {
-        let uri = r#"postgres://u:p"w@db/x?sslmode=disable"#;
-        let dir = ConfigDir::new(&Datastore::Postgres(uri.into()), "k").unwrap();
-        let file = dir.0.path().join("config.yaml");
-        let text = std::fs::read_to_string(&file).unwrap();
+    const URI: &str = r#"postgres://u:p"w@db/x?sslmode=disable"#;
+
+    fn holds_uri_and_key(text: &str) {
         assert!(
             text.contains(r#"uri: "postgres://u:p\"w@db/x?sslmode=disable""#),
             "{text}"
         );
         assert!(text.contains(r#"keys: ["k"]"#), "{text}");
+    }
+
+    /// Whoever else opens `config.yaml` gets their own standard input, not the secrets.
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    async fn the_datastore_uri_and_key_are_in_no_file() {
+        let dir = ConfigDir::new(&Datastore::Postgres(URI.into()), &["k"]).unwrap();
+        let path = dir.dir.path().to_owned();
+        let file = path.join("config.yaml");
+        // Twice, as OpenFGA does.
+        let mut reader = dir.command("sh").unwrap();
+        reader.args(["-c", "cat config.yaml && cat config.yaml"]);
+        let read = String::from_utf8(reader.output().await.unwrap().stdout).unwrap();
+        holds_uri_and_key(&read);
+        assert_eq!(read.matches("uri: ").count(), 2, "{read}");
+        let mut other = Command::new("cat");
+        let other = other.arg(&file).stdin(Stdio::null()).output().await;
+        assert_eq!(other.unwrap().stdout, b"");
+        for entry in std::fs::read_dir(&path).unwrap() {
+            assert!(entry.unwrap().file_type().unwrap().is_symlink());
+        }
+        drop(dir);
+        assert!(!path.exists());
+    }
+
+    #[test]
+    fn without_such_memory_they_are_in_a_private_file_until_dropped() {
+        let config = config_yaml(&Datastore::Postgres(URI.into()), &["k"]);
+        let dir = ConfigDir::holding(config_dir().unwrap(), &config, None).unwrap();
+        let path = dir.dir.path().to_owned();
+        let file = path.join("config.yaml");
+        holds_uri_and_key(&std::fs::read_to_string(&file).unwrap());
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
             let mode = |p: &std::path::Path| std::fs::metadata(p).unwrap().permissions().mode();
-            assert_eq!(mode(dir.0.path()) & 0o777, 0o700);
+            assert_eq!(mode(&path) & 0o777, 0o700);
             assert_eq!(mode(&file) & 0o777, 0o600);
         }
-        let path = dir.0.path().to_owned();
         drop(dir);
         assert!(!path.exists());
     }
@@ -854,7 +1024,7 @@ mod tests {
     fn many_live_instances_each_get_their_own_directory() {
         // Names built from a released port repeat well before this many (#640).
         let dirs: Vec<ConfigDir> = (0..1000)
-            .map(|_| ConfigDir::new(&Datastore::Memory, "k").unwrap())
+            .map(|_| ConfigDir::new(&Datastore::Memory, &["k"]).unwrap())
             .collect();
         drop(dirs);
     }
@@ -899,6 +1069,39 @@ mod tests {
             assert!(started.is_ok(), "{:?}", started.err());
             assert_eq!(attempts, 2, "HTTP port taken: {http_is_taken}");
         }
+    }
+
+    /// A program that took the port and says yes to everything, before OpenFGA could find out.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn another_program_on_the_port_is_not_asked() {
+        let keys = Keys::new().unwrap();
+        let other = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", other.local_addr().unwrap());
+        let heard = Arc::<Mutex<String>>::default();
+        let log = heard.clone();
+        tokio::spawn(async move {
+            use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
+            while let Ok((mut socket, _)) = other.accept().await {
+                let mut request = vec![0; 4096];
+                let n = socket.read(&mut request).await.unwrap_or(0);
+                let request = String::from_utf8_lossy(&request[..n]);
+                log.lock().unwrap().push_str(&request);
+                let yes = "HTTP/1.1 200 OK\r\ncontent-length: 2\r\nconnection: close\r\n\r\n{}";
+                let _ = socket.write_all(yes.as_bytes()).await;
+            }
+        });
+        let mut starting = Command::new("sleep")
+            .arg("60")
+            .kill_on_drop(true)
+            .spawn()
+            .unwrap();
+        let http = client().unwrap();
+        let started = wait_healthy(&http, &keys, &base, &mut starting, HEALTHY).await;
+        assert!(matches!(started, Err(StartError::Another)));
+        let heard = heard.lock().unwrap();
+        assert!(heard.contains("/stores"), "it was asked for proof");
+        assert!(!heard.contains(&keys.key), "it was sent the key");
     }
 
     #[tokio::test]
@@ -947,6 +1150,8 @@ mod tests {
         .await
         .expect("OpenFGA is started again");
         assert_ne!(after.pid, before.pid);
+        assert_ne!(after.key, before.key, "the old key opens nothing");
+        assert!(after.is_running() && !before.is_running());
         let checks = [doc("user:ann"), doc("user:bob")];
         assert_eq!(fga.batch_check(&checks).await.unwrap(), [true, false]);
     }
