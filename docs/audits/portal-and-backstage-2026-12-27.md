@@ -104,9 +104,9 @@ These come from the reviewers. The last column says what happened since.
 
 | | Review of the same template |
 |---|---|
-| Backstage | ![The review step in Backstage lists six answers in a table](evidence/portal-and-backstage-2026-12-27/review-backstage.jpg) |
-| Seikika, as the reviewers saw it | ![The review in Seikika below the form, with the answers folded](evidence/portal-and-backstage-2026-12-27/review-seen.jpg) |
-| Seikika, after the fixes | ![The review step in Seikika with six answers and four changes](evidence/portal-and-backstage-2026-12-27/review-after.jpg) |
+| Backstage | ![The review step in Backstage lists six answers in a table](evidence/portal-and-backstage-2026-12-27/review-backstage.png) |
+| Seikika, as the reviewers saw it | ![The review in Seikika below the form, with the answers folded](evidence/portal-and-backstage-2026-12-27/review-seen.png) |
+| Seikika, after the fixes | ![The review step in Seikika with six answers and four changes](evidence/portal-and-backstage-2026-12-27/review-after.png) |
 
 ## What else was fixed
 

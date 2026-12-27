@@ -7017,6 +7017,9 @@
       "site-page:npm/site/src/content/docs/operators/ci.mdx": {
         "level": "gold"
       },
+      "site-page:npm/site/src/content/docs/operators/code-hosts.md": {
+        "level": "gold"
+      },
       "site-page:npm/site/src/content/docs/operators/compiled-skills.md": {
         "level": "gold"
       },

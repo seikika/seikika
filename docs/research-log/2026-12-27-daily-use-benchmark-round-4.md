@@ -1,3 +1,7 @@
+---
+date: 2026-12-27
+---
+
 # Daily-use Round 4 — the platform team's month (operator SDLC)
 
 Reported, not scored. Pre-registration: `experiments/backstage-compare/DAILYUSE-ROUND4.md` (committed

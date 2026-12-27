@@ -1153,8 +1153,11 @@ fn test(path: &std::path::Path, format: Format) -> ExitCode {
         println!("{} passed, {failed} failed", results.len() - failed);
     }
     if results.is_empty() && authz_tests.is_empty() {
+        if !local.manifest.tests.is_empty() {
+            eprintln!("the files under `tests` in the manifest hold no test");
+            return ExitCode::from(1);
+        }
         eprintln!("no tests: list test files under `tests` or `authz.tests` in the manifest");
-        return ExitCode::from(1);
     }
     let authz_failed = authz_failures(&local.root, &authz_tests, format);
     if failed == 0 && authz_failed == 0 {

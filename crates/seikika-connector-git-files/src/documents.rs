@@ -14,6 +14,7 @@
 //! repository, through `..` or a link, is skipped, and no address in a catalog file is fetched.
 
 use crate::backstage::Known;
+use crate::hosts::Want;
 use crate::watch::Watch;
 use crate::{GitFiles, catalog_kind, yaml_documents, yaml_problem};
 use base64::Engine as _;
@@ -70,6 +71,15 @@ pub(crate) enum ReadError {
     Source(String),
 }
 
+/// The files under a folder.
+pub(crate) struct Under {
+    pub(crate) paths: Vec<String>,
+    /// Whether the host listed only part of them.
+    pub(crate) partial: bool,
+    /// Why a folder of the checkout could not be listed.
+    pub(crate) problem: Option<String>,
+}
+
 /// One repository's files: paths under a directory, and their bytes.
 pub(crate) struct Files<'a> {
     source: &'a GitFiles,
@@ -81,7 +91,8 @@ pub(crate) struct Files<'a> {
 }
 
 impl<'a> Files<'a> {
-    /// The repository's files, with a warning when GitHub lists only part of them.
+    /// The repository's files, with a warning when GitHub lists only part of them. A `host` is
+    /// asked for each folder instead.
     async fn open(source: &'a GitFiles, repo: &str, out: &mut Out) -> Result<Self, String> {
         let files = Self::known(source, repo).await?;
         if files.partial {
@@ -97,12 +108,25 @@ impl<'a> Files<'a> {
     pub(crate) async fn list(source: &'a GitFiles, repo: &str) -> Result<Self, String> {
         let files = Self::known(source, repo).await?;
         if files.partial {
-            return Err(format!(
-                "{repo}: GitHub lists only part of its files, so patterns there cannot be read; name \
-                 its descriptor files in `paths`"
-            ));
+            return Err(Self::too_many(repo));
         }
         Ok(files)
+    }
+
+    pub(crate) fn too_many(repo: &str) -> String {
+        format!(
+            "{repo}: its files are listed only in part, so patterns there cannot be read; name its \
+             descriptor files in `paths`"
+        )
+    }
+
+    /// Who lists the files, for a message.
+    pub(crate) fn lister(&self) -> &'static str {
+        if self.source.remote.is_some() {
+            "the host"
+        } else {
+            "GitHub"
+        }
     }
 
     /// The repository's files, as far as GitHub lists them.
@@ -110,6 +134,7 @@ impl<'a> Files<'a> {
         let mut blobs = BTreeMap::new();
         let mut partial = false;
         if source.root.is_none()
+            && source.remote.is_none()
             && let Some(tree) = source
                 .get(&format!(
                     "/repos/{}/{repo}/git/trees/HEAD?recursive=1",
@@ -137,17 +162,16 @@ impl<'a> Files<'a> {
         })
     }
 
-    /// [`Files::under`] for documents: what cannot be listed is reported, and nothing is removed.
-    fn listed(&self, dir: &str, out: &mut Out) -> Vec<String> {
-        let (paths, problem) = self.under(dir);
-        if let Some(why) = problem {
-            self.source.unread(&why, out);
-        }
-        paths
-    }
-
     /// Files under `dir`, in path order, without hidden ones, and why some may be missing.
-    pub(crate) fn under(&self, dir: &str) -> (Vec<String>, Option<String>) {
+    pub(crate) async fn under(&self, dir: &str) -> Result<Under, String> {
+        if let Some(remote) = &self.source.remote {
+            let listing = remote.under(&self.repo, dir).await?;
+            return Ok(Under {
+                paths: listing.paths(dir),
+                partial: listing.partial,
+                problem: None,
+            });
+        }
         let mut paths = Vec::new();
         let mut problem = None;
         if let Some(root) = &self.source.root {
@@ -171,10 +195,26 @@ impl<'a> Files<'a> {
             );
         }
         paths.sort();
-        (paths, problem)
+        Ok(Under {
+            paths,
+            partial: self.partial,
+            problem,
+        })
     }
 
-    /// Whether the repository has `path`, a file.
+    /// Whether the repository has the page `path`.
+    async fn has_page(&self, path: &str) -> Result<bool, String> {
+        if let Some(remote) = &self.source.remote {
+            return match remote.file(&self.repo, path, MAX_PAGE).await {
+                Ok(found) => Ok(found.is_some()),
+                Err(ReadError::File(_)) => Ok(true),
+                Err(ReadError::Source(e)) => Err(e),
+            };
+        }
+        Ok(self.has(path))
+    }
+
+    /// Whether the checkout, or what GitHub lists, has `path`, a file.
     fn has(&self, path: &str) -> bool {
         let Some(root) = &self.source.root else {
             return self.blobs.contains_key(path);
@@ -187,6 +227,10 @@ impl<'a> Files<'a> {
 
     /// A file's bytes, or `None` when it does not exist.
     async fn read(&self, path: &str, limit: u64) -> Result<Option<Vec<u8>>, ReadError> {
+        if let Some(remote) = &self.source.remote {
+            let bytes = remote.file(&self.repo, path, limit).await?;
+            return Ok(bytes.map(|b| b.to_vec()));
+        }
         let too_large =
             |size: u64| ReadError::File(format!("{path} has {size} bytes, more than {limit}"));
         if let Some(root) = &self.source.root {
@@ -230,11 +274,6 @@ impl<'a> Files<'a> {
             .decode(encoded.split_ascii_whitespace().collect::<String>())
             .map(Some)
             .map_err(|e| ReadError::Source(format!("{path}: {e}")))
-    }
-
-    /// Whether GitHub listed only part of the files.
-    pub(crate) fn is_partial(&self) -> bool {
-        self.partial
     }
 
     pub(crate) async fn text(&self, path: &str, limit: u64) -> Result<Option<String>, ReadError> {
@@ -400,8 +439,10 @@ pub async fn emit(
                     &owner,
                     &entity(files, &kind, &doc),
                     &mut documents,
-                );
+                )
+                .await?;
             }
+            warm(files, wanted, &documents).await?;
             for found in documents {
                 if wanted.is_some_and(|w| !w.contains(found.id.as_str()))
                     || sent.contains(&found.id)
@@ -416,6 +457,25 @@ pub async fn emit(
         }
     }
     Ok(sent)
+}
+
+/// With a `host`, read the files of these documents ahead, several at once.
+async fn warm(
+    files: &Files<'_>,
+    wanted: Option<&BTreeSet<&str>>,
+    documents: &[Found],
+) -> Result<(), String> {
+    let Some(remote) = &files.source.remote else {
+        return Ok(());
+    };
+    let asked = documents
+        .iter()
+        .filter(|d| wanted.is_none_or(|w| w.contains(d.id.as_str())));
+    let reads = asked.filter_map(|d| match &d.content {
+        Content::File { path, limit } => Some(Want::File(files.repo.clone(), path.clone(), *limit)),
+        Content::Inline(_) => None,
+    });
+    remote.warm(reads.collect()).await
 }
 
 fn techdocs_ref(doc: &Value) -> Option<&str> {
@@ -440,18 +500,25 @@ fn entity(files: &Files<'_>, kind: &str, doc: &Value) -> Value {
 }
 
 /// The README beside `catalog`, unless a page has its place.
-fn add_readme(files: &Files<'_>, catalog: &str, owner: &str, base: &Value, found: &mut Vec<Found>) {
+async fn add_readme(
+    files: &Files<'_>,
+    catalog: &str,
+    owner: &str,
+    base: &Value,
+    found: &mut Vec<Found>,
+) -> Result<(), String> {
     if found.iter().any(|f| f.data["path"] == README) {
-        return;
+        return Ok(());
     }
     let path = join(parent(catalog), README);
-    if !files.has(&path) {
-        return;
+    if !files.has_page(&path).await? {
+        return Ok(());
     }
     let mut data = base.clone();
     data["position"] = FIRST.into();
     data["title"] = "README".into();
     found.push(page(files, owner, data, README, "markdown", path));
+    Ok(())
 }
 
 /// The documents one catalog entity points to.
@@ -493,7 +560,7 @@ async fn find(
     }
     if let Some(location) = adr_location(doc) {
         match adr_folder(files, catalog, location) {
-            Some(dir) => decisions(files, &dir, owner, &base, &mut found, out),
+            Some(dir) => decisions(files, &dir, owner, &base, &mut found, out).await?,
             None => out.log(
                 "warn",
                 &format!(
@@ -507,10 +574,13 @@ async fn find(
 }
 
 /// The folder an `adr-location` names: a path beside the catalog file, or the address of a folder
-/// of this repository on GitHub, which Backstage's plugin also takes.
+/// of this repository on its host, which Backstage's plugin also takes.
 fn adr_folder(files: &Files<'_>, catalog: &str, location: &str) -> Option<String> {
     if !location.contains("://") {
         return within(parent(catalog), location);
+    }
+    if let Some(remote) = &files.source.remote {
+        return within("", &remote.folder(&files.repo, location)?);
     }
     let url = reqwest::Url::parse(location).ok()?;
     let here = [files.source.org.as_str(), &files.repo];
@@ -526,14 +596,14 @@ fn adr_folder(files: &Files<'_>, catalog: &str, location: &str) -> Option<String
 }
 
 /// Add the decision records in `dir` that are not among the pages already found.
-fn decisions(
+async fn decisions(
     files: &Files<'_>,
     dir: &str,
     owner: &str,
     base: &Value,
     found: &mut Vec<Found>,
     out: &mut Out,
-) {
+) -> Result<(), String> {
     let prefix = join(dir, "");
     let known: BTreeSet<String> = found
         .iter()
@@ -542,10 +612,8 @@ fn decisions(
             Content::Inline(_) => None,
         })
         .collect();
-    let paths = files
-        .listed(dir, out)
-        .into_iter()
-        .filter(|p| !known.contains(p));
+    let listed = folder(files, dir, out).await?;
+    let paths = listed.into_iter().filter(|p| !known.contains(p));
     for (at, file) in paths.take(MAX_FILES).enumerate() {
         let Some(format) = format_of(&file) else {
             continue;
@@ -556,6 +624,25 @@ fn decisions(
         let path = format!("{}{}", DECISIONS.0, &file[prefix.len()..]);
         found.push(page(files, owner, data, &path, format, file));
     }
+    Ok(())
+}
+
+/// The files under `dir`. What cannot be listed is reported, and nothing is removed. A `host` that
+/// lists only part of them gets a warning. For GitHub, [`Files::open`] gives it once for the
+/// repository.
+async fn folder(files: &Files<'_>, dir: &str, out: &mut Out) -> Result<Vec<String>, String> {
+    let found = files.under(dir).await?;
+    if let Some(why) = found.problem {
+        files.source.unread(&why, out);
+    }
+    if found.partial && files.source.remote.is_some() {
+        let repo = &files.repo;
+        out.log(
+            "warn",
+            &format!("{repo}/{dir}: the host lists only part of its files; some are missing"),
+        );
+    }
+    Ok(found.paths)
 }
 
 /// How a file of a documentation folder is shown, if it is.
@@ -685,7 +772,7 @@ async fn techdocs(
         return Ok(Vec::new());
     };
     let prefix = join(&docs, "");
-    let mut paths = files.listed(&docs, out);
+    let mut paths = folder(files, &docs, out).await?;
     if paths.len() > MAX_FILES {
         out.log(
             "warn",
@@ -895,6 +982,7 @@ mod tests {
             api,
             token: None,
             http: reqwest::Client::new(),
+            remote: None,
         }
     }
 

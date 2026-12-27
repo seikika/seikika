@@ -23,7 +23,7 @@ mod kept;
 use crate::documents::{Content, Files, ReadError, definition};
 use crate::{GitFiles, repo_name};
 use files::Problems;
-pub use files::{Descriptors, check_paths};
+pub use files::{Descriptors, MAX_DESCRIPTOR, check_paths, first_reads, glob};
 use seikika_connect::sdk::Out;
 use seikika_connector_backstage::model::{self, DEFAULT_KINDS, EntityRef};
 use serde::Deserialize as _;
@@ -50,8 +50,9 @@ pub struct Config {
 }
 
 impl Config {
-    /// Read the setting, refusing one that would be misread.
-    pub fn parse(value: &Value) -> Result<Self, String> {
+    /// Read the setting, refusing one that would be misread. On a `host`, a repository's name can
+    /// hold a project or group before a slash.
+    pub fn parse(value: &Value, on_host: bool) -> Result<Self, String> {
         let given = value
             .as_object()
             .ok_or("`backstage` must be an object with a `deployment`")?;
@@ -77,7 +78,13 @@ impl Config {
             Some(Value::Array(names)) => names
                 .iter()
                 .map(|n| {
-                    n.as_str().filter(|n| repo_name(n)).map(str::to_owned).ok_or(
+                    n.as_str()
+                        .filter(|n| match on_host {
+                            true => !n.is_empty() && !n.contains(['*', '?', '[', '{']),
+                            false => repo_name(n),
+                        })
+                        .map(str::to_owned)
+                        .ok_or(
                         "`backstage.orgFrom` must list repository names, without patterns: their \
                          files decide who belongs to each group",
                     )
@@ -484,7 +491,7 @@ async fn read(
     last: Option<&Catalog>,
     out: &mut Out,
 ) -> Result<Catalog, String> {
-    let repos = source.repos().await?;
+    let repos = source.warm_repos().await?;
     let mut org_said: Vec<String> = absent_org(config, &repos).into_iter().collect();
     let mut found = Found::default();
     let mut broken = Broken::default();

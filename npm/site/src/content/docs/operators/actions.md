@@ -99,7 +99,7 @@ Expect five passing cases. They check who may approve, what happens with invalid
 
 **For a `command`, the test runs the command for real.** Anything it does outside the scratch copy happens, such as a call to a service or an edit to a file by its absolute path. For such an action, test only the requests that are refused, or point the command at a test system. In the Next edition, a case runs a command only if it says `runCommand: true`. Connectors still read your real checkout during a test, so a test cannot meet a postcondition about a file that a `command` changes. Check that case in a local portal.
 
-List each test file under `tests` in the manifest, for example `tests: [tests/add-code-of-conduct.test.yaml]`. If `seikika test` prints `0 passed, 0 failed`, no file is listed. In the Next edition it also says `no tests` and exits with status 1.
+List each test file under `tests` in the manifest, for example `tests: [tests/add-code-of-conduct.test.yaml]`. If `seikika test` prints `0 passed, 0 failed`, no file is listed. In the Next edition it also says `no tests`.
 
 The portal must be in a Git repository. If you made it with `seikika init`, run `git init` in it first.
 

@@ -2,11 +2,13 @@
 //! `SEIKIKA_CONNECTOR_CONFIG`: `{"org", "paths": ["catalog-info.yaml"], "root"?: "/dir"}` reads
 //! `<root>/<repo>/<path>` from a local checkout; without `root` it lists the org's repositories
 //! and reads files through the GitHub contents API (`token`, `apiUrl` as for `github`).
+//! `host` reads GitLab, Azure DevOps or Bitbucket instead ([`hosts`]).
 //! Record: `git:<org>/<repo>/<path>` → `{repo, path, content}` (content parsed from YAML).
 //!
 //! `splitKinds: true` emits one record per Backstage document (`component`, `api`, `system`,
 //! `domain`, `resource`) so a multi-document `catalog-info.yaml` becomes one entity per kind.
 //! `files` (for example `["README.md"]`) emits `file` records `{repo, path, present: true}`.
+//! On those hosts a repository's name can hold a slash, written `%2F` in an id.
 //! The external id of a split document is `git:<org>/<repo>/<path>#<kind>:<name>`.
 //! `documents: true` also emits the TechDocs pages and API definitions those entities point to,
 //! as `document` records ([`documents`]), with their decision records. `readmes: true` adds each
@@ -20,14 +22,19 @@
 
 mod backstage;
 mod documents;
+mod hosts;
 mod watch;
 
+use documents::ReadError;
 use seikika_connect::sdk::{Out, Source, run_stdio};
 use seikika_connector_backstage::model::PREFIX;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+
+/// Seconds a full read of a `host` may take. Later ones ask only for what changed.
+const FIRST_READ: u64 = 3600;
 
 struct GitFiles {
     org: String,
@@ -51,6 +58,8 @@ struct GitFiles {
     api: String,
     token: Option<String>,
     http: reqwest::Client,
+    /// A code host other than GitHub, which answers in place of `api`.
+    remote: Option<hosts::Remote>,
 }
 
 fn ext(org: &str, repo: &str, path: &str) -> String {
@@ -123,8 +132,10 @@ impl GitFiles {
         let flag = |k: &str| cfg.get(k).and_then(Value::as_bool).unwrap_or(false);
         let backstage = match cfg.get("backstage") {
             None | Some(Value::Null) => None,
-            Some(value) => Some(backstage::Config::parse(value)?),
+            Some(value) => Some(backstage::Config::parse(value, cfg["host"].is_string())?),
         };
+        let org = s("org").ok_or("config needs `org`")?;
+        let remote = hosts::Remote::from_config(cfg, &org)?;
         let paths = list("paths").unwrap_or_else(|| vec!["catalog-info.yaml".into()]);
         if backstage.is_some() {
             if flag("splitKinds") {
@@ -139,7 +150,7 @@ impl GitFiles {
             return Err("`readmes: true` needs `documents: true`".into());
         }
         Ok(GitFiles {
-            org: s("org").ok_or("config needs `org`")?,
+            org,
             paths,
             files: list("files").unwrap_or_default(),
             split: flag("splitKinds"),
@@ -157,6 +168,7 @@ impl GitFiles {
                 .unwrap_or_else(|| "https://api.github.com".into()),
             token: s("token").or_else(|| std::env::var("GITHUB_TOKEN").ok()),
             http: reqwest::Client::new(),
+            remote,
         })
     }
 
@@ -198,6 +210,9 @@ impl GitFiles {
     }
 
     async fn repos(&self) -> Result<Vec<String>, String> {
+        if let Some(remote) = &self.remote {
+            return Ok(remote.repos().await?.keys().cloned().collect());
+        }
         if let Some(root) = &self.root {
             self.watch.saw(root);
             let mut v: Vec<String> = std::fs::read_dir(root)
@@ -258,6 +273,12 @@ impl GitFiles {
             let text = std::fs::read(&file).map_err(|e| format!("{repo}/{path}: {e}"))?;
             return Ok(Some(String::from_utf8_lossy(&text).into_owned()));
         }
+        if let Some(remote) = &self.remote {
+            return match remote.file(repo, path, backstage::MAX_DESCRIPTOR).await {
+                Ok(bytes) => Ok(bytes.map(|b| String::from_utf8_lossy(&b).into_owned())),
+                Err(ReadError::File(e) | ReadError::Source(e)) => Err(format!("{repo}: {e}")),
+            };
+        }
         // A catalog file can name the path. Whatever it holds, it stays one path in this repository.
         let path = path
             .replace('%', "%25")
@@ -285,7 +306,7 @@ impl GitFiles {
         match serde_norway::from_str::<Value>(&text) {
             Ok(content) => out.record(
                 "catalog-info",
-                &ext(&self.org, repo, path),
+                &self.ext(repo, path),
                 json!({"repo": repo, "path": path, "content": content}),
             ),
             // Several documents are valid, and only `splitKinds` reads them.
@@ -350,7 +371,7 @@ impl GitFiles {
         }
         out.record(
             "file",
-            &ext(&self.org, repo, path),
+            &self.ext(repo, path),
             json!({"repo": repo, "path": path, "present": true}),
         );
         Ok(true)
@@ -359,11 +380,30 @@ impl GitFiles {
     /// The external id of one split document: `git:<org>/<repo>/<path>#<kind>:<name>`.
     fn doc_id(&self, repo: &str, path: &str, kind: &str, doc: &Value) -> String {
         let name = doc["metadata"]["name"].as_str().unwrap_or_default();
-        format!("git:{}/{repo}/{path}#{kind}:{name}", self.org)
+        format!("{}#{kind}:{name}", self.ext(repo, path))
     }
 
-    /// Where a reader can open a file, when the repositories are on github.com.
+    /// The external id of a file.
+    fn ext(&self, repo: &str, path: &str) -> String {
+        match &self.remote {
+            Some(_) => ext(&self.org, &hosts::encode(repo), path),
+            None => ext(&self.org, repo, path),
+        }
+    }
+
+    /// The repository that the segment of an id names, if one like it can exist.
+    async fn repo_of(&self, segment: &str) -> Result<Option<String>, String> {
+        match &self.remote {
+            Some(remote) => remote.named(segment).await,
+            None => Ok(Some(segment.to_owned()).filter(|repo| repo_name(repo))),
+        }
+    }
+
+    /// Where a reader can open a file, when the repositories are on github.com or another `host`.
     fn web_url(&self, repo: &str, path: &str) -> Option<String> {
+        if let Some(remote) = &self.remote {
+            return remote.web_url(repo, path);
+        }
         let on_github = self.root.is_none() && self.api == "https://api.github.com";
         let mut url = reqwest::Url::parse("https://github.com").ok()?;
         url.path_segments_mut()
@@ -371,6 +411,18 @@ impl GitFiles {
             .extend([self.org.as_str(), repo, "blob", "HEAD"])
             .extend(path.split('/'));
         on_github.then(|| url.into())
+    }
+
+    /// The repositories. With a `host`, what each is asked for is read ahead, several at once.
+    async fn warm_repos(&self) -> Result<Vec<String>, String> {
+        let repos = self.repos().await?;
+        if let Some(remote) = &self.remote {
+            let paths = self.paths.iter().chain(&self.files);
+            let paths: Vec<String> = paths.cloned().collect();
+            let wanted = repos.iter().flat_map(|r| backstage::first_reads(r, &paths));
+            remote.warm(wanted.collect()).await?;
+        }
+        Ok(repos)
     }
 
     /// A file as Backstage writes a location. In checkouts it starts at `root`.
@@ -426,13 +478,16 @@ impl GitFiles {
     /// its own catalog files point to can match, so an id cannot name any other file.
     async fn refresh_documents(&self, ids: &[&str], out: &mut Out) -> Result<(), String> {
         let prefix = format!("git:{}/", self.org);
-        let mut by_repo: BTreeMap<&str, BTreeSet<&str>> = BTreeMap::new();
+        let mut by_repo: BTreeMap<String, BTreeSet<&str>> = BTreeMap::new();
         for id in ids {
-            let repo = id
+            let segment = id
                 .strip_prefix(&prefix)
                 .and_then(|rest| rest.split_once('/'))
-                .map(|(repo, _)| repo)
-                .filter(|repo| repo_name(repo));
+                .map(|(segment, _)| segment);
+            let repo = match segment {
+                Some(segment) => self.repo_of(segment).await?,
+                None => None,
+            };
             match repo {
                 Some(repo) => {
                     by_repo.entry(repo).or_default().insert(id);
@@ -442,7 +497,7 @@ impl GitFiles {
         }
         for (repo, wanted) in by_repo {
             self.unknown.store(false, Relaxed);
-            let sent = documents::emit(self, repo, Some(&wanted), self.known(), out).await?;
+            let sent = documents::emit(self, &repo, Some(&wanted), self.known(), out).await?;
             if self.unknown.load(Relaxed) {
                 continue;
             }
@@ -515,34 +570,38 @@ impl GitFiles {
         id_path.split('#').next().unwrap_or(id_path)
     }
 
-    /// Whether a refresh id may name `repo` and `path`: a repository name GitHub allows (not `.`
-    /// or `..`), and a path the config lists for this kind. Ids can come from an action's inputs,
-    /// so `git:acme/../secret` must not read outside the checkout or call another API path (#508).
-    fn refreshable(&self, kind: &str, repo: &str, path: &str) -> bool {
+    /// Whether a refresh id may name `path`: one the config lists for this kind. With
+    /// [`Self::repo_of`], which takes only a repository's name (not `.` or `..`), this keeps an id
+    /// such as `git:acme/../secret` from reading outside the checkout or calling another API path:
+    /// ids can come from an action's inputs (#508).
+    fn refreshable(&self, kind: &str, path: &str) -> bool {
         let configured = if kind == "file" {
             &self.files
         } else {
             &self.paths
         };
-        repo_name(repo) && configured.iter().any(|p| p == path)
+        configured.iter().any(|p| p == path)
     }
 
     async fn refresh_one(&self, kind: &str, id: &str, out: &mut Out) -> Result<bool, String> {
         let prefix = format!("git:{}/", self.org);
-        let Some((repo, raw)) = id
+        let Some((segment, raw)) = id
             .strip_prefix(&prefix)
             .and_then(|rest| rest.split_once('/'))
         else {
             return Ok(false);
         };
         let path = Self::file_path(raw);
-        if !self.refreshable(kind, repo, path) {
+        if !self.refreshable(kind, path) {
             return Ok(false);
         }
+        let Some(repo) = &self.repo_of(segment).await? else {
+            return Ok(false);
+        };
         // A scoped refresh re-reads exactly the ids it names (connector-control §4), so only the
         // requested record is emitted, never its siblings in the same file.
         if kind == "file" && (self.split || self.backstage.is_some()) {
-            return Ok(id == ext(&self.org, repo, path) && self.emit_file(repo, path, out).await?);
+            return Ok(id == self.ext(repo, path) && self.emit_file(repo, path, out).await?);
         }
         if self.split {
             let Some(text) = self.read(repo, path).await? else {
@@ -566,7 +625,7 @@ impl GitFiles {
             );
             return Ok(true);
         }
-        if kind == "catalog-info" && id == ext(&self.org, repo, path) {
+        if kind == "catalog-info" && id == self.ext(repo, path) {
             return self.emit(repo, path, out).await;
         }
         Ok(false)
@@ -600,7 +659,7 @@ impl GitFiles {
         self.unknown.store(false, Relaxed);
         let mut skipped = BTreeSet::new();
         let mut without = BTreeSet::new();
-        let repos = self.repos().await?;
+        let repos = self.warm_repos().await?;
         for repo in &repos {
             if !self.resync_repo(repo, &kinds, &mut skipped, out).await? {
                 without.insert(repo.clone());
@@ -693,7 +752,7 @@ impl Source for GitFiles {
 
     fn capabilities(&self) -> Value {
         if !self.split && self.backstage.is_none() {
-            return json!({"refresh": {"catalog-info": ["external_ids"]}, "resync": ["catalog-info"], "max_concurrency": 1});
+            return self.timed(json!({"refresh": {"catalog-info": ["external_ids"]}, "resync": ["catalog-info"], "max_concurrency": 1}));
         }
         let kinds = self.kinds();
         let mut refresh = serde_json::Map::new();
@@ -704,7 +763,7 @@ impl Source for GitFiles {
             }
             refresh.insert(kind.clone(), json!(["external_ids"]));
         }
-        json!({"refresh": refresh, "resync": kinds, "max_concurrency": 1})
+        self.timed(json!({"refresh": refresh, "resync": kinds, "max_concurrency": 1}))
     }
 
     fn welcome(&mut self, welcome: &Value) {
@@ -724,7 +783,7 @@ impl Source for GitFiles {
             let given = cmd[key].as_array().into_iter().flatten();
             given.filter_map(Value::as_str).map(Into::into).collect()
         };
-        match cmd["command"].as_str() {
+        let result = match cmd["command"].as_str() {
             Some("resync") => {
                 let priority = cmd["priority"].as_str().unwrap_or("background");
                 let mut kinds = names("kinds");
@@ -732,14 +791,27 @@ impl Source for GitFiles {
                     kinds = self.kinds();
                 }
                 self.watch.wants(&kinds);
+                if let Some(remote) = &self.remote {
+                    remote.begin(&kinds, priority);
+                }
                 self.resync(kinds, priority, out).await
             }
             Some("refresh") => {
                 let kind = cmd["kind"].as_str().unwrap_or("catalog-info");
+                if let Some(remote) = &self.remote {
+                    remote.begin(&[], "interactive");
+                }
                 self.refresh(kind, &names("external_ids"), out).await
             }
             other => Err(format!("unsupported command {other:?}")),
+        };
+        let wait = self.remote.as_ref().and_then(|r| r.asked_to_wait());
+        if let Some(secs) = wait
+            && result.is_err()
+        {
+            out.retry_after(secs);
         }
+        result
     }
 
     async fn changed(&mut self) -> Vec<String> {
@@ -748,6 +820,14 @@ impl Source for GitFiles {
 }
 
 impl GitFiles {
+    /// The capabilities, with time for the first read of a host that limits requests.
+    fn timed(&self, mut capabilities: Value) -> Value {
+        if self.remote.is_some() {
+            capabilities["durations"] = json!({"resync": FIRST_READ});
+        }
+        capabilities
+    }
+
     /// Wait for a file or directory of the last read to change. Never ends without `root`.
     async fn wait_for_change(&mut self) -> Vec<String> {
         if self.root.is_none() {
@@ -843,6 +923,7 @@ metadata:
             api: String::new(),
             token: None,
             http: reqwest::Client::new(),
+            remote: None,
         }
     }
 
