@@ -5,7 +5,7 @@ description: Look up registration, scans, targeted reads, actions, completion, a
 
 A stdio connector is a child process that reads commands from standard input and writes replies to standard output. Use this reference when implementing a connector without an SDK or interpreting a failed host check. [Build your first stdio connector](/authors/connector-quickstart/)
 
-To watch the protocol run before you write one, open the [connector workbench](/connector-sandbox/). It runs JavaScript connectors in your browser against the host rules from the current source on `main`, which can be newer than 0.7.0. Its [protocol tour](/connector-sandbox/tour/) shows one rule per chapter.
+To watch the protocol run before you write one, open the [connector workbench](/connector-sandbox/). It runs JavaScript connectors in your browser against the host rules from the current source on `main`, which can be newer than your CLI. Its [protocol tour](/connector-sandbox/tour/) shows one rule per chapter.
 
 To see how this protocol compares with Airbyte, Singer, Port Ocean, Backstage, Crossplane, Terraform, MCP and LSP, and to tell us where it falls short, read [Connector protocols compared](/compare/protocols/).
 
@@ -29,7 +29,7 @@ The connector writes its registration first. Here it advertises a full scan and 
 {"type":"register","connector":"example","version":"0.1.0","instance":"example-42","capabilities":{"resync":["example-item"],"refresh":{"example-item":["external_ids"]},"max_concurrency":1}}
 ```
 
-The host requests a full scan on stdin.
+The host can first send a `welcome` message that lists the features it supports. Ignore every message whose `type` is not `command`. Then the host requests a full scan on stdin.
 
 ```json
 {"type":"command","command_id":"cmd_1","command":"resync","kinds":["example-item"]}
@@ -46,13 +46,40 @@ The connector writes four lines to stdout. Echo the host's `command_id` exactly 
 
 Send one `snapshot_complete` for each kind you finished scanning. This allows the host to remove previously seen records that the scan omitted. An empty successful scan also needs its marker. If an upstream page fails, leave that kind open and complete the command with an error. Records already sent can be visible.
 
+## What every reader must handle
+
+- Skip a message whose `type` you do not know, and ignore fields you do not know.
+- Skip a line that is not valid JSON and keep reading.
+- If a command's `deadline` has passed, do not read the source. Complete it as `cancelled` with the error code `deadline_exceeded`.
+- Start every `externalId` with lowercase letters, digits or hyphens and a colon, such as `example:alpha`. The host refuses any other form.
+
+`seikika connector test` checks each of these.
+
 ## Targeted reads and failures
+
+This transcript asks for two records, one of which no longer exists. The first line comes from the host.
+
+```jsonl
+{"type":"command","command_id":"cmd_2","command":"refresh","kind":"example-item","external_ids":["example:alpha","example:gone"],"priority":"interactive","deadline":"2099-01-01T00:00:00Z"}
+{"type":"ack","command_id":"cmd_2"}
+{"type":"record","command_id":"cmd_2","kind":"example-item","externalId":"example:alpha","data":{"id":"alpha","title":"Example alpha"}}
+{"type":"not_found","command_id":"cmd_2","kind":"example-item","externalId":"example:gone"}
+{"type":"complete","command_id":"cmd_2","status":"succeeded"}
+```
+
+A `not_found` does not remove the entity from the catalog. A completed full scan that omits the record does, and so does a `delete` message:
+
+```json
+{"type":"delete","command_id":"cmd_1","kind":"example-item","externalId":"example:gone"}
+```
+
+If a scan omits 90% or more of a kind's records, and the kind had more than one, the portal keeps them and logs `held resync deletes`. Send a `delete` for each record that no longer exists. The portal does not hold those.
 
 | Situation | What to send |
 | --- | --- |
 | A `refresh` requests `external_ids` | Acknowledge it. Send a `record` or a `not_found` for each distinct requested ID. Complete the command. A targeted read leaves unrelated records alone. |
 | Upstream confirms a requested ID is absent | Send `not_found` with the command ID, kind, and `externalId`. |
-| Upstream times out or returns a service error | Complete with status `failed` and an error object, for example `{"code":"upstream","message":"Inventory returned HTTP 503"}`. |
+| Upstream times out or returns a service error | Complete with status `failed` and a list of errors, for example `"errors":[{"code":"upstream","message":"Inventory returned HTTP 503"}]`. |
 | The host cancels work or its deadline passes | Bound upstream I/O. A connector that interrupts a command can complete it as `cancelled`. The serial SDKs check deadlines between callbacks and process pending input after the current callback returns. |
 
 For every field, status, supported scope, and deadline rule, use the schema and specification for your host. Implementing a remote HTTP connector also requires authentication and command polling. [0.19.0 message schema](https://github.com/seikika/seikika/blob/v0.19.0/crates/seikika-model/schema/connector-messages.schema.json) · [v1 wire specification and refresh transcript](https://github.com/seikika/seikika/blob/v0.19.0/extensions/connectors/v1.md) · [Remote transport](https://github.com/seikika/seikika/blob/v0.19.0/docs/design/connector-control.md)

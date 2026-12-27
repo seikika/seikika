@@ -19,6 +19,7 @@ type component
     define owner: [user, group]
     define can_view: viewer from portal
     define can_view_details: owner or member from owner or admin from portal
+    define can_run_actions: owner or member from owner or admin from portal
     define can_refresh: owner or member from owner or admin from portal
 
 type api
@@ -27,6 +28,7 @@ type api
     define owner: [user, group]
     define can_view: viewer from portal
     define can_view_details: owner or member from owner or admin from portal
+    define can_run_actions: owner or member from owner or admin from portal
 
 type system
   relations
@@ -34,6 +36,7 @@ type system
     define owner: [user, group]
     define can_view: viewer from portal
     define can_view_details: owner or member from owner or admin from portal
+    define can_run_actions: owner or member from owner or admin from portal
 
 type domain
   relations
@@ -41,6 +44,7 @@ type domain
     define owner: [user, group]
     define can_view: viewer from portal
     define can_view_details: owner or member from owner or admin from portal
+    define can_run_actions: owner or member from owner or admin from portal
 
 # A conditional decision with Backstage's isEntityOwner rule: only an owner, a member of the owning
 # group or a portal admin reads these.
@@ -50,3 +54,4 @@ type resource
     define owner: [user, group]
     define can_view: owner or member from owner or admin from portal
     define can_view_details: owner or member from owner or admin from portal
+    define can_run_actions: owner or member from owner or admin from portal
