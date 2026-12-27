@@ -7,6 +7,7 @@
 # PGPORT (default: a free port the kernel picks), PGBIN and PGDIR override the Postgres defaults.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+source scripts/fixtures/free-ports.sh
 source scripts/fixtures/write-when-ready.sh
 PGBIN=${PGBIN:-/usr/lib/postgresql/16/bin}
 PGDIR=${PGDIR:-/var/lib/postgresql/seikika-m4}
@@ -24,13 +25,14 @@ if [ crates/seikika-api/ui-dist/index.html -nt "$T/seikika" ]; then
   exit 1
 fi
 PORTAL=examples/reference-portal
-WORK=$(mktemp -d)
 RUNAS=""
 [ "$(id -u)" = 0 ] && RUNAS="runuser -u postgres --"
 API=127.0.0.1:${API_PORT:-18085}
 URL=http://$API
 GH=${GH_PORT:-18996}
 SCIM=127.0.0.1:${SCIM_PORT:-19101}
+require_free_ports "$API" "$SCIM" "127.0.0.1:$GH"
+WORK=$(mktemp -d)
 : "${SEIKIKA_OPENFGA_BIN:?set SEIKIKA_OPENFGA_BIN}"
 export SEIKIKA_OPENFGA_BIN
 PIDS=()

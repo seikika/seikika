@@ -6,11 +6,14 @@
 # Usage: scripts/m5-acceptance.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."
+source scripts/fixtures/free-ports.sh
 BIN=$(cd "${SEIKIKA_BIN_DIR:-target/debug}" && pwd)
 EX=$PWD/examples/federated-actions
-WORK=$(mktemp -d)
 API=127.0.0.1:${API_PORT:-18095}
 URL=http://$API
+API2=127.0.0.1:$((${API_PORT:-18095} + 1))
+require_free_ports "$API" "$API2"
+WORK=$(mktemp -d)
 export SEIKIKA_STATE_DIR=$WORK/state SEIKIKA_CONNECTORS_DIR=$BIN
 G=(-c user.name=acceptance -c user.email=acceptance@example.com)
 # Git as a fresh machine has it: a user's global or system config (commit signing,
@@ -328,7 +331,6 @@ OUT=$(run "$WORK/gitorg" add-license --entity portal:beta -i spdx=Apache-2.0 --y
 [ "$(echo "$OUT" | field "['state']")" = proposed ] || fail "add-license on a cloned beta: $OUT"
 git --git-dir "$WORK/origin-beta.git" rev-parse -q --verify "$(echo "$OUT" | field "['child']['outputs']['branch']")" >/dev/null ||
   fail "the cloned child's branch is not on beta's origin: $OUT"
-API2=127.0.0.1:$((${API_PORT:-18095} + 1))
 detached_run=("$BIN/seikika" run --url "http://$API2" -o json)
 OUT=$("$BIN/seikika" serve "$WORK/gitorg" --listen "$API2" --detach) || fail "serve --detach: $OUT"
 DETACHED=$WORK/gitorg
