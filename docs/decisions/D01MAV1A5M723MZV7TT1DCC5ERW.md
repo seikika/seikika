@@ -24,8 +24,11 @@ week of edits. All ten would keep Backstage off, with conditions. The conditions
 
 1. Each entity carries `backstage.io/managed-by-location` with its file, as in Backstage.
 2. The last of several declarations in one file counts. Between files of one repository the first path still does.
-3. A name without a file makes the read `partial`. The alert for incomplete reads fires, and removals go on.
-4. When a file that named others is broken, the connector reads the files that were known through it.
+3. A name without a file makes the read `partial`, and the alert for incomplete reads fires. What the repository
+   declared before in files that nothing names now stays, with its repository, until the name is corrected or removed.
+   A name that led nowhere from the start, and took nothing with it, holds up no removal.
+4. When a file that named others is broken, the connector reads the files that were known through it. It holds up
+   groups and users only if one of them is gone with it.
 5. After a change of a connector's settings or of Seikika's version, `welcome` has the earlier connector-wide cursor as
    `previous_state`, until the connector reports a new one. Every read is still a full one, so the connector must not
    resume there. The Git files connector takes from it which repository holds each entity, and under the same settings
@@ -34,6 +37,11 @@ week of edits. All ten would keep Backstage off, with conditions. The conditions
 **Alternatives.** Keeping `state` over a change would have other connectors resume from a cursor that no longer fits.
 Using neither of two declarations in one file is safe and leaves clients without an entity that Backstage had. A
 warning alone is what the agents did not see.
+
+**The name without a file** was first decided the other way: its entities were removed. Four more agents then tried a
+build with these repairs. All four saw that a misspelled name removes entities, that another repository can take one by
+declaring it, and that it keeps it after the correction. A real Backstage was asked too (catalog backend, files read
+every 5 seconds). It kept the entity for 90 seconds, both when the name was misspelled and when the file was deleted.
 
 **Evidence.** Connector and hub tests cover each point. The connector before and after read 13 public catalogs, as
 published and after the week. Apart from the new annotation, records differ only where one file declares an entity
