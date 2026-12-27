@@ -270,6 +270,20 @@ feels to run Seikika over time beside Backstage. These are not scored rules.
   granularity) confirmed**. Counterpoint: Seikika gates individual fields, finer than Backstage's
   whole-entity gate — granular on different axes. Seikika arm run + verified firsthand; Backstage arm
   edit + build verified, full OIDC sign-in verification not executed. Reported, not scored.
+- **Daily use Round 5 — operator integrations & recovery (operator SDLC)**
+  ([research log](../../docs/research-log/2026-12-27-daily-use-benchmark-round-5.md),
+  `DAILYUSE-ROUND5.md` pre-registered; commit `d8ca5f3a`). **T1 (add an integration the portal lacks) —
+  a tie on adding a catalog source.** Both add a second catalog source via config + restart with no code
+  build (Seikika: a second `builtin:git-files` connector; Backstage: a `catalog.locations` entry); the
+  new component appears on both (count 9→10, correct owner/system). Seikika's only extra cost is the
+  0.20.0 **manifest-change policy-approval restart** — the guard fires even for adding a connector, so a
+  second restart with `SEIKIKA_REPLACES_POLICY` (patch 0010 removes it after 0.20.0). H1 (ecosystem
+  breadth) is a real Backstage edge on **tool plugins**, not catalog sources — stated qualitatively (no
+  tool-plugin A/B run; needs real services). **T2 (upgrade) and T3 (recover from a bad change)** are the
+  operator-loop synthesis of already-measured mechanics (upgrade-exec.py / rollback-exec.py + the
+  deployment/production threads), not re-measured: Seikika's loops need no code build but carry the
+  policy flag on rollback/replay; Backstage's `versions:bump` is one guided command with a rebuild; no
+  data loss on either. Reported, not scored.
 
 ## Verdict
 
