@@ -69,7 +69,14 @@ export function parseHash(hash: string, extraViews: readonly string[] = []): Rou
   }
 }
 
+/** The route of a path. The report has plain objects by name, where `constructor` finds a function. */
 export function parsePath(h: string): Route {
+  const route = readPath(h);
+  const names = [route.kind, route.id, route.name, route.scorecard, route.rule];
+  return names.some(name => name !== undefined && name in Object.prototype) ? { mode: "missing" } : route;
+}
+
+function readPath(h: string): Route {
   if (!h || h === "overview") return { mode: "overview" };
   if (h === "meta") return { mode: "meta" };
   if (h === "actions") return { mode: "actions" };

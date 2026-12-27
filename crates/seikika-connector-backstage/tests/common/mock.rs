@@ -46,6 +46,8 @@ pub struct Catalog {
     pub denied: bool,
     /// Give page 2 no items but a next cursor, as no real catalog does.
     pub empty_page_with_cursor: bool,
+    /// A proxy that lets only reads through.
+    pub only_get: bool,
 }
 
 pub type Shared = Arc<Mutex<Catalog>>;
@@ -336,6 +338,9 @@ async fn by_refs(
             "Missing credentials",
             url,
         );
+    }
+    if c.only_get {
+        return (StatusCode::METHOD_NOT_ALLOWED, "not allowed").into_response();
     }
     if let Some(r) = trouble(&c) {
         return r;
