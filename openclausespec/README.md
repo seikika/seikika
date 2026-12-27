@@ -220,4 +220,10 @@ fixed regressions and seeded multi-key comparisons. Each concrete witness
 must reproduce both decisions under the reference evaluator. A mismatch
 prints a smaller replay pair where possible. Copy both `require` objects
 into `REGRESSIONS` when fixing a failure. The consumer also passes
-`--standards` to challenge every adopted clause with a synthetic type change.
+`--standards` to check synthetic edits to every adopted clause. Rewording, changes of
+evidence, adding and removing a requirement, and incompatible types cover
+all five relations. Each inclusive bound also moves one step in each valid
+direction. Swapping keys tests overlapping pass sets. Changing two types at
+once tests multiple conflicts when the clause has at least two keys. The
+reference evaluator checks the exact conflict list even when the readers
+agree. The log reports counts separately from real policy amendments.

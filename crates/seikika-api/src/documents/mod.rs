@@ -7,8 +7,11 @@
 
 mod markdown;
 mod openapi;
+mod room;
 pub(crate) mod routes;
 mod search;
+
+pub(crate) use room::Room;
 
 use crate::access::Visibility;
 use seikika_derive::{Derived, Diagnostic};

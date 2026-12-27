@@ -14,4 +14,8 @@ tracks:
     - title: Standards for standards
       url: https://seikika.com/packages/meta-scoring/
 languages: {}
-tests: [tests/reviews.yaml, tests/meta-standards.yaml, tests/languages.yaml]
+tests:
+  - tests/reviews.yaml
+  - tests/meta-standards.yaml
+  - tests/languages.yaml
+  - tests/edges.yaml

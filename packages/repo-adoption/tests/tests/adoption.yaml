@@ -88,3 +88,7 @@ assert:
     expect: >-
       score('repo-adoption', 'portal:partial').evidence['component-coverage']
       == ['scope needs evidence', 'scope: Run the web check.']
+  - name: Only local inventory and boundary evidence earns assurance
+    expect: >-
+      score('repo-adoption','portal:healthy').rules['assurance'] == 'pass' &&
+      score('repo-adoption','portal:starter').rules['assurance'] == 'fail'

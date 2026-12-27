@@ -1,0 +1,39 @@
+records:
+  - id: assurance-signals
+    title: Which warnings identify incorrect reports?
+    question: >-
+      Can assurance signals detect incorrect file decisions within a ten
+      percent false alarm budget?
+    layers: [operator, package-author]
+    stages: [operator/monitor]
+    hypotheses: [diagnostic-value, unique-coverage, false-alarms]
+    rival: Use execution gaps and failing tests alone.
+    repos:
+    - sindresorhus/ky@1feef4d0774c3704a5bf1e36f3c9f4e10367b72a
+    - dtolnay/anyhow@d31ea48146d747359f550c4df79914b9c75aeefe
+    - BurntSushi/ripgrep@3e85c6c148fdce38a99ceeb9d2780dc7b03b4a4f
+    - napi-rs/node-rs@4531610d66f84d85d45e505e6ccca89c32d0970a
+    status: complete
+    ran: 2026-12-26
+    outcome: >-
+      Execution and tests caught 16 of 36 wrong reports with four false alarms
+      in 44 correct reports. No bundle met both targets.
+    changed:
+    - >-
+      Extend subject reconciliation and boundary evidence before adding a
+      scorecard.
+    servedValue: ''
+    blockedOn: ''
+    readme: experiments/assurance-signals/README.md
+    results: experiments/assurance-signals/RESULTS.md
+    protocol: 2
+    deterministic: true
+    measure: >-
+      Exact decision maps against source counts and authorized scope, then
+      detection and false alarm counts per tree.
+    designer: Codex benchmark author
+    adjudicator: Independent claim-fit reviewer
+    fitAudit: >-
+      Paired changes separate warnings from accuracy on one policy with
+      synthetic reviews.
+    frozenAt: f68dae664af640516aa8f0e28cd54768f98f7104

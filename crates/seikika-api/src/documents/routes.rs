@@ -2,27 +2,33 @@
 //! A document the caller may not read answers as one that does not exist.
 
 use super::markdown::{self, Target};
+use super::room::Room;
 use super::search::{self, Query as Search};
 use super::{Document, Format, openapi};
 use crate::access::{Caller, Visibility};
-use crate::routes::{problem, snapshot_for, with_snapshot};
+use crate::routes::{of_snapshot, problem, snapshot_for, with_snapshot};
 use crate::state::{AppState, Published};
 use crate::turns::{TooMany, Turn};
 use axum::Router;
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
-use axum::response::Response;
+use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::cell::Cell;
 use std::collections::{BTreeSet, HashMap};
 use std::sync::Arc;
+use std::time::Duration;
+use tokio::sync::OwnedSemaphorePermit;
 
 type S = State<Arc<AppState>>;
 
 /// Image data one page may carry, in base64 characters. Later images show their text instead.
 const MAX_PAGE_IMAGES: usize = 8 << 20;
+
+/// How long a reader waits for a page while others are read.
+const PAGE_WAIT: Duration = Duration::from_secs(10);
 
 pub(crate) fn routes() -> Router<Arc<AppState>> {
     Router::new()
@@ -61,7 +67,10 @@ struct SearchQuery {
 
 /// A caller's own view of the documents must not be kept by a shared cache.
 fn private(p: &Published, body: Value) -> Response {
-    let mut response = with_snapshot(p, body);
+    unshared(with_snapshot(p, body))
+}
+
+fn unshared(mut response: Response) -> Response {
     response.headers_mut().insert(
         header::CACHE_CONTROL,
         HeaderValue::from_static("private, no-store"),
@@ -220,22 +229,36 @@ async fn document(
     else {
         return missing(&format!("{id} has no document {path}"));
     };
-    // Parsing a long page or definition is work for a blocking thread.
-    let shown = tokio::task::spawn_blocking(move || {
-        show(&documents, &found, q.operation.as_deref()).map(|mut body| {
+    let mut turn = match s.turns.start(&caller.user, PAGE_WAIT).await {
+        Ok(turn) => turn,
+        Err(refused) => return refused.answer(),
+    };
+    let reading = match room_to_read(&s, &mut turn, found.text().len()).await {
+        Ok(reading) => reading,
+        Err(refused) => return refused.answer(),
+    };
+    // Its nodes are gone before the next long page is read, so only its bytes wait to be sent.
+    let (state, snapshot, user) = (s.clone(), p.snapshot_id.clone(), caller.user.clone());
+    let shown = turn.work(move || {
+        let answer = show(&documents, &found, q.operation.as_deref()).map(|mut body| {
             if q.source_text && found.format() != Format::Markdown {
                 body["source_text"] = found.text().into();
             }
             body["entity"] = id.into();
-            body
-        })
-    })
-    .await;
-    match shown {
-        Ok(Some(mut body)) => {
-            body["snapshot"] = p.snapshot_id.clone().into();
-            private(&p, body)
+            body["snapshot"] = snapshot.into();
+            body.to_string().into_bytes()
+        });
+        drop(reading);
+        answer.map(|answer| state.room.keep(&user, answer))
+    });
+    match shown.await {
+        Ok(Some(Some(answer))) => {
+            let mut response = answer.into_response();
+            let json = HeaderValue::from_static("application/json");
+            response.headers_mut().insert(header::CONTENT_TYPE, json);
+            unshared(of_snapshot(&p, response))
         }
+        Ok(Some(None)) => TooMany.answer(),
         Ok(None) => missing("the API has no such operation"),
         Err(error) => {
             tracing::error!(%error, "showing a document failed");
@@ -246,6 +269,22 @@ async fn document(
             )
         }
     }
+}
+
+/// Waits until a page with this much text may be read. Its processor is free for others meanwhile.
+async fn room_to_read(
+    s: &AppState,
+    turn: &mut Turn<'_>,
+    text: usize,
+) -> Result<Option<OwnedSemaphorePermit>, TooMany> {
+    if !Room::is_long(text) {
+        return Ok(None);
+    }
+    turn.ask(0);
+    let reading = tokio::time::timeout(PAGE_WAIT, s.room.reading(text)).await;
+    let reading = reading.map_err(|_| TooMany)?;
+    turn.resume().await?;
+    Ok(Some(reading))
 }
 
 /// A document's content for its reader; `None` for an operation it does not have.

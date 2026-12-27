@@ -4,5 +4,11 @@
     "json-schema:crates/seikika-model/schema/connector-messages.schema.json",
     "json-schema:crates/seikika-model/schema/entity-view.schema.json",
     "json-schema:crates/seikika-model/schema/manifest.schema.json"
-  ]
+  ],
+  "tracked": {
+    "prefix": "json-schema:",
+    "include": [
+      "crates/seikika-model/schema/*.schema.json"
+    ]
+  }
 }

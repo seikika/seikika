@@ -48,7 +48,7 @@ If readiness fails or catalog data is missing, start with [portal troubleshootin
 
 ## Plan instances and restarts
 
-Through release 0.18, run a portal that runs connectors as one instance. Those releases keep connector commands, sync cursors and the connector processes they supervise in the memory of one instance. Set your platform's minimum and maximum instance count to 1. The Next edition explains how later releases [run several instances](https://seikika.com/next/operators/instances/).
+Through release 0.19, run a portal that runs connectors as one instance. Those releases keep connector commands, sync cursors and the connector processes they supervise in the memory of one instance. Set your platform's minimum and maximum instance count to 1. The Next edition explains how later releases [run several instances](https://seikika.com/next/operators/instances/).
 
 Keep CPU allocated between requests (on Cloud Run, instance-based billing) so syncs and action checks keep running.
 

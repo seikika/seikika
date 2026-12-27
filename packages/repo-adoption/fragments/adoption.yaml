@@ -81,6 +81,10 @@ kindExtensions:
     owner: ${param:owner}
     description: Repository onboarding evidence from the current portal and checkout.
     fields:
+      assuranceGaps:
+        type: list
+        items: string
+        description: Enrollment drift, unverified refresh and missing boundary assertions.
       inScope:
         type: boolean
         description: The operator owns the implementation review for this portal.
@@ -151,6 +155,15 @@ kindExtensions:
         computed: >-
           inbound.adoptionReviews.size() == 0 ? [] :
           inbound.adoptionReviews[0].adoption.accepted
+
+    map:
+    - from: seikika/portal
+      id: "'portal:' + record.portal"
+      set: >-
+        {'assuranceGaps': has(record.enrollmentGaps) && has(record.boundaryGaps)
+        ? record.enrollmentGaps + record.boundaryGaps.map(r, 'Missing boundary
+        fixtures: ' + r) : ['Assurance evidence unavailable. Update the
+        describing CLI.']}
 
 scorecards:
   - name: repo-adoption
@@ -250,6 +263,18 @@ scorecards:
         Declare an independent expected inventory for a scorecard, restore
         missing inputs, check scope and resolve unknown outcomes. Run the local
         report again.
+    - name: assurance
+      level: gold
+      check: entity.adoption.local && entity.adoption.assuranceGaps.size() == 0
+      evidence: >-
+        entity.adoption.local ? entity.adoption.assuranceGaps : ['Run the report
+        in ' + entity.portal]
+      rationale: >-
+        Complete execution of a fixed list can miss new subjects. Passing tests
+        with distant examples can miss a changed numeric limit.
+      fix: >-
+        In .seikika/ reconcile each inventory with its tracked Git scope. Review
+        removals and pin adjacent outcomes in tests/. Run seikika report.
     - name: component-coverage
       level: gold
       check: >-

@@ -14,6 +14,10 @@ use serde_json::{Map, Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
+mod boundary;
+pub(crate) use boundary::Witnesses;
+type Boundaries = BTreeMap<(String, String), Witnesses>;
+
 type Pinned = BTreeMap<(String, String), BTreeSet<String>>;
 
 pub(crate) fn test_mentions(
@@ -42,6 +46,7 @@ type LevelCounts = BTreeMap<String, BTreeMap<String, u64>>;
 /// pinned by passing assertions, once per (set, card, entity). Entity lookups
 /// remain local to the default model population, even when IDs repeat.
 pub(crate) struct FixtureEvidence {
+    pub(crate) boundaries: Boundaries,
     pub coverage: seikika_derive::testing::FixtureCoverage,
     pub rules: RuleCounts,
     pub levels: LevelCounts,
@@ -50,6 +55,7 @@ pub(crate) struct FixtureEvidence {
 pub(crate) fn fixture_evidence(local: &crate::portal::Local) -> Result<FixtureEvidence, String> {
     use seikika_derive::testing;
     let (mut rules, mut levels) = fixture_outcomes(&local.derived);
+    let mut boundaries = Boundaries::new();
     let mut coverage = testing::FixtureCoverage::default();
     crate::fixture_sets::visit(local, |name, files, derived| {
         if !name.is_empty()
@@ -73,10 +79,12 @@ pub(crate) fn fixture_evidence(local: &crate::portal::Local) -> Result<FixtureEv
                 count_score(&mut rules, &mut levels, card, score);
             }
         }
+        boundary::collect(&local.manifest, &derived, &verified.scores, &mut boundaries);
         coverage.scores.extend(verified.scores);
         Ok(())
     })?;
     Ok(FixtureEvidence {
+        boundaries,
         coverage,
         rules,
         levels,
@@ -213,6 +221,7 @@ struct RuleFacts<'a> {
     card_id: &'a str,
     tested: &'a Pinned,
     fixture: &'a RuleCounts,
+    boundaries: &'a Boundaries,
     /// Live outcomes and the entities the card scored, for a card that is not meta.
     live: Option<(&'a RuleCounts, u64)>,
     judged: &'a BTreeSet<(String, String)>,
@@ -229,10 +238,12 @@ fn rule_record(
 ) -> (String, String, Value) {
     let (portal, card_id) = (facts.portal, facts.card_id);
     let key = (sc.name.clone(), r.name.clone());
+    let mut witnesses = facts.boundaries.get(&key).cloned().unwrap_or_default();
     let mut f = facts.fixture.get(&key).copied().unwrap_or_default();
     let mut outcomes = facts.tested.get(&key).cloned().unwrap_or_default();
     if let Some(e) = facts.evidence.rule(facts.manifest, sc, r) {
         f = crate::package_evidence::stronger(f, e.fixture);
+        witnesses.0.extend(e.witnesses.0.iter().cloned());
         outcomes.extend(e.outcomes.iter().cloned());
     }
     let mut data = json!({
@@ -242,7 +253,7 @@ fn rule_record(
         "check": cel(&r.check),
         "evidence": r.evidence.as_deref().map(cel),
         "tested": facts.tested.contains_key(&key) || !outcomes.is_empty(),
-        "testedOutcomes": outcomes,
+        "testedOutcomes": outcomes, "boundaryGaps":boundary::gaps(&r.check,&witnesses),
         "fixture": {"pass": f[0], "fail": f[1], "unknown": f[2]},
         "explained": crate::model::filled(&r.rationale),
         "links": r.links.len(),
@@ -267,6 +278,7 @@ fn describe_portal(
     let portal = m.portal.name.clone();
     let FixtureEvidence {
         coverage,
+        boundaries,
         rules: fixture,
         levels: fixture_levels,
     } = fixture_evidence(&local)?;
@@ -313,6 +325,7 @@ fn describe_portal(
             card_id: &card_id,
             tested: &tested_rules,
             fixture: &fixture,
+            boundaries: &boundaries,
             live: live.as_ref().zip(live_entities),
             judged: &judged,
             evidence: &evidence,
@@ -338,6 +351,28 @@ fn finish(
     let mut root = crate::standards_graph::root(local, out, committed);
     // Outside the hash: the journal changes with every hearing, and the voice card reads the clock.
     if let Some(data) = root.2.as_object_mut() {
+        data.insert(
+            "enrollmentGaps".into(),
+            json!(crate::report::coverage::enrollment_gaps(
+                &local.root,
+                &local.manifest
+            )),
+        );
+        let gaps: Vec<_> = out
+            .iter()
+            .filter(|(k, _, _)| k == "rule")
+            .filter_map(|(_, _, rule)| {
+                let missing = rule["boundaryGaps"].as_array()?;
+                (!missing.is_empty()).then(|| {
+                    format!(
+                        "{}/{}",
+                        rule["scorecard"].as_str().unwrap_or_default(),
+                        rule["name"].as_str().unwrap_or_default()
+                    )
+                })
+            })
+            .collect();
+        data.insert("boundaryGaps".into(), json!(gaps));
         data.extend(crate::voice::facts(local, committed, crate::voice::now()));
     }
     out.push(root);

@@ -1,0 +1,41 @@
+records:
+  - id: adoption-execution
+    title: Does Gold predict execution coverage?
+    question: >-
+      Which planted faults trigger new findings as review and enrollment
+      change?
+    layers: [operator, package-author]
+    stages: [operator/monitor]
+    hypotheses: [gold-recall, gain-over-bronze, clean-alarms]
+    rival: Regenerate subject lists from tracked files on each edit.
+    repos:
+    - sindresorhus/ky@1feef4d0774c3704a5bf1e36f3c9f4e10367b72a
+    - dtolnay/anyhow@d31ea48146d747359f550c4df79914b9c75aeefe
+    - BurntSushi/ripgrep@3e85c6c148fdce38a99ceeb9d2780dc7b03b4a4f
+    - napi-rs/node-rs@4531610d66f84d85d45e505e6ccca89c32d0970a
+    status: complete
+    ran: 2026-12-26
+    outcome: >-
+      Fixed Gold detected 24 of 28 faults with eight alerts on 20 clean edits.
+      Refreshed Gold detected all 28 with no alerts. Matched Silver and Gold
+      had identical results.
+    changed:
+    - >-
+      Prioritize enrollment diffs and review of removals before rewarding
+      automatic refresh.
+    servedValue: ''
+    blockedOn: ''
+    readme: experiments/adoption-execution/README.md
+    results: experiments/adoption-execution/RESULTS.md
+    protocol: 2
+    deterministic: true
+    measure: >-
+      New targeted findings, clean alerts and roster changes per isolated
+      edit.
+    designer: Codex benchmark author
+    adjudicator: Independent claim-fit reviewer
+    fitAudit: >-
+      Separate changes in approval from changes in enrollment with a matched
+      Silver and Gold comparison. The open replay measures automatic feedback
+      only.
+    frozenAt: 0615f9ef8b88e4f7dade1c95466d5398f9b12cc3

@@ -1,0 +1,1 @@
+{"type":"record","kind":"crate-coverage","externalId":"crate:seikika-derive","data":{"name":"seikika-derive","path":"crates/seikika-derive","tool":"llvm-cov","linePercent":40,"uncoveredLines":["crates/seikika-derive/src/plan.rs:12"],"uncoveredLineCount":1}}
