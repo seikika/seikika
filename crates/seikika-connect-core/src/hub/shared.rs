@@ -9,6 +9,7 @@
 //! The external ids a running scan has seen are not stored, because a scan can see every record a
 //! connector has. [`HubCore::scan_bases`] says how a new leader finds them again.
 
+use super::held::HeldRemoval;
 use super::reads::FailedRead;
 use super::{Command, HubCore, Lease, Rate, Registration, Status};
 use serde::{Deserialize, Serialize};
@@ -42,6 +43,7 @@ pub struct ConnectorState {
     batches: BTreeMap<String, u64>,
     rate: Option<Rate>,
     failed_reads: BTreeMap<String, FailedRead>,
+    held: BTreeMap<String, HeldRemoval>,
 }
 
 /// What the hub keeps for one command, including the fields its public JSON leaves out.
@@ -170,6 +172,7 @@ impl HubCore {
                 .collect(),
             rate: self.rates.get(connector).cloned(),
             failed_reads: of(&self.failed_reads, connector),
+            held: of(&self.held, connector),
         }
     }
 
@@ -237,6 +240,7 @@ impl HubCore {
         replace(&mut self.tried, connector, s.tried);
         replace(&mut self.cursors, connector, s.cursors);
         replace(&mut self.failed_reads, connector, s.failed_reads);
+        replace(&mut self.held, connector, s.held);
         let batches = s.batches.into_iter().map(|(i, n)| (i, (n, None))).collect();
         replace(&mut self.batches, connector, batches);
     }
@@ -346,6 +350,7 @@ impl HubCore {
             self.connector_state.remove(connector);
             self.cursors.retain(|(c, _), _| c != connector);
             self.failed_reads.retain(|(c, _), _| c != connector);
+            self.held.retain(|(c, _), _| c != connector);
         }
     }
 

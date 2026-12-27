@@ -49,6 +49,19 @@ Use the exact ID that `/v1/me` shows as `user` for that person. In a portal buil
 2. Ensure the OpenFGA executable is available to the server. Set `SEIKIKA_OPENFGA_BIN` to its path when needed. The server starts OpenFGA and loads the model.
 3. Verify one allowed and one denied or redacted read as different callers. Check the scorecard details as well as the entity itself. A caller may be able to see a score while its evidence stays restricted.
 
+### Let members own their team's page
+
+`can_view_details` decides who sees the owner-only fields of an entity, and what a panel or a [surface](/operators/surfaces/) shows to owners alone. A type without that relation leaves them to administrators. For a team's own page, add one line to `type group` in the model:
+
+```text
+type group
+  relations
+    define member: [user, group#member]
+    define can_view_details: member
+```
+
+In the Next edition, `seikika init` writes this line for a new portal over catalog files. A member of a child group is a member of its parents, so they also see the owner-only fields of those.
+
 ## Issue a personal access token
 
 Use the same Postgres database as the portal. In a trusted operator shell, set `DATABASE_URL` to the portal's database. `token create` reads the connection URL from that variable.

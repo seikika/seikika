@@ -17,6 +17,14 @@ tests:
         can_view: true
         can_view_details: false
         can_run_actions: false
+  - name: members see the owner-only fields of their own group
+    check:
+    - user: user:ada@acme.example # payments
+      object: group:default/payments
+      assertions: {can_view_details: true}
+    - user: user:ada@acme.example
+      object: group:default/platform
+      assertions: {can_view_details: false}
   - name: members of the platform group are administrators
     check:
     - user: user:grace@acme.example

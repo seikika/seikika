@@ -26,6 +26,7 @@ counter.
 | `seikika_connector_freshness_seconds` | gauge | s | `connector`,`kind` | How old records may get before they are read again; only for kinds with a `freshness` policy |
 | `seikika_connector_failed_reads` | gauge | 1 | `connector`,`kind` | Reads that failed since the last successful one; 0 when the last one succeeded or was incomplete |
 | `seikika_connector_incomplete_read` | gauge | 1 | `connector`,`kind` | 1 while the last read left something out, such as a file with an error; otherwise 0 |
+| `seikika_connector_held_removals` | gauge | 1 | `connector`,`kind` | Records that the last full read did not report and that are kept until an administrator accepts their removal; otherwise 0 |
 | `seikika_scoring_backlog` | gauge | 1 | — | Not recorded yet; always 0 |
 | `seikika_action_runs_total` | counter | 1 | `action`,`state` | The same transitions by action |
 | `seikika_index_freshness_seconds` | gauge | s | `index` | How long the index has been behind the published snapshot; `documents` is the only one |

@@ -41,6 +41,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 
+pub mod held;
 pub mod reads;
 pub mod shared;
 
@@ -195,6 +196,9 @@ pub struct Command {
     pub records: Vec<Value>,
     #[serde(skip)]
     keep_records: bool,
+    /// How many records of a kind it may remove whatever their share, as an administrator accepted.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub accepted_removals: usize,
     #[serde(skip)]
     late_errors: Vec<Value>,
     #[serde(skip)]
@@ -204,6 +208,10 @@ pub struct Command {
     /// The input version before a scan was first delivered (`shared::ScanBase`).
     #[serde(skip)]
     scan_base: Option<u64>,
+}
+
+fn is_zero(n: &usize) -> bool {
+    *n == 0
 }
 
 /// The status a `complete` reports. A connector that stopped at the deadline itself timed out,
@@ -275,6 +283,7 @@ impl Command {
             keep_records: r.keep_records || r.body.is_some(),
             body: r.body,
             idempotent: r.idempotent,
+            accepted_removals: r.accepted_removals,
             result: None,
             external: None,
             records: vec![],
@@ -469,6 +478,9 @@ pub struct Request {
     /// Keep the records the command answers with in [`Command::records`], as an action command
     /// always does: for a refresh whose requester reads them, such as a run's tracked record.
     pub keep_records: bool,
+    /// For a `resync`: how many records of a kind it may remove whatever their share, because an
+    /// administrator accepted a removal that was held ([`HubCore::held_removal`]).
+    pub accepted_removals: usize,
 }
 
 impl Request {
@@ -489,6 +501,7 @@ impl Request {
             body: None,
             idempotent: false,
             keep_records: false,
+            accepted_removals: 0,
         }
     }
 
@@ -531,6 +544,8 @@ pub struct Snapshot {
     pub seen: BTreeSet<String>,
     /// A quarantined message of this snapshot had no usable id.
     pub tainted: bool,
+    /// How many records it may remove whatever their share ([`Request::accepted_removals`]).
+    pub accepted_removals: usize,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -625,6 +640,8 @@ pub struct HubCore {
     unread: HashMap<String, BTreeSet<String>>,
     /// (connector, kind) → how its reads failed since the last successful one.
     failed_reads: HashMap<(String, String), reads::FailedRead>,
+    /// The removals that the last full read of a kind left waiting.
+    held: HashMap<(String, String), held::HeldRemoval>,
     events: Vec<Event>,
 }
 
@@ -742,6 +759,7 @@ impl HubCore {
                 && c.selector == r.selector
                 && c.since == r.since
                 && c.keep_records == r.keep_records
+                && c.accepted_removals == r.accepted_removals
         };
         // An action command carries a body and is never joined.
         let joins = |c: &Command| c.body.is_none() && r.body.is_none();
@@ -1625,7 +1643,9 @@ impl HubCore {
                 "snapshot_complete" => {
                     let key = (cid, text(m, "kind"));
                     if let Some(seen) = self.seen.remove(&key) {
+                        let command = self.commands.get(&key.0);
                         closed.push(Snapshot {
+                            accepted_removals: command.map_or(0, |c| c.accepted_removals),
                             kind: key.1.clone(),
                             seen,
                             tainted: self.tainted.remove(&key),

@@ -216,7 +216,11 @@ on the same session, so its credentials, concurrency and rate-limit budget are d
 - **Validation:** an invalid result of a known command is quarantined (dropped, reported on the
   command as `invalid_message`, which then finishes `partial` at best); anything else invalid
   rejects its batch. A resync never deletes records another command wrote while it ran, and holds
-  its deletes when they reach 90% of a kind or a quarantined message hid an id.
+  its deletes when they reach 90% of a kind or a quarantined message hid an id. The hub keeps what
+  was held, `/v1/connectors` and Operations show it, and `seikika_connector_held_removals` counts it.
+- **Accepting a held removal (D01MAV6GHZAF839BX8D9PJWN113).** An administrator names the kind and the number
+  of records they saw. The portal reads the kind again, and that one read may remove up to that many.
+  A read that hid an id cannot be accepted.
 - **Read-your-writes:** after `complete`, the next recompute includes the results. `GET
   /v1/commands/{id}?wait=…` returns the terminal status and the **snapshot id** that contains the
   results, so API, MCP, CLI and UI can show fresh data deterministically.

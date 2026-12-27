@@ -69,3 +69,29 @@ identity provider and the CI job were stand-ins. It is about 375 lines and 99 li
 | "0 of 0 pass" for a reader who may not see the rules | "Restricted" |
 | No recipe for a program that posts to a surface | "Accept data from CI" in the surfaces guide |
 | `seikika init` from this build includes the released Backstage package, which lacks `annotations` | Open. It ends when the version of the build is released |
+
+**Cost Insights** (`@backstage-community/plugin-cost-insights`): a team sees what its software costs and how that
+changes. A new agent built a card for the page of a team and of a component, with a surface that asks a stand-in for the
+billing API. It works in Chromium for members of the team, others and an administrator. It is 249 lines of JavaScript
+and TypeScript, and about 35 lines of manifest and policy. What the agent met:
+
+| Met | Now |
+|---|---|
+| `caller.seesOwnerFacet` is false for the members of a team on its own page, because the policy that `init` writes says nothing about groups | `type group` has `can_view_details: member` in a new portal, and the access guide has the line for others |
+| A member of a team passes the same check on each parent team, so a sum over a parent could show another team's cost | The surfaces guide says to check each team before adding up |
+| `doctor` says nothing about a surface whose program is missing | It lists each surface |
+| The log calls a surface a connector when its secret has no value | It names the configuration |
+
+**PuppetDB entity provider** (`@backstage-community/plugin-catalog-backend-module-puppetdb`): the machines that Puppet
+manages appear in the catalog. Another agent built a connector with the Node SDK, 66 lines, a
+transformer of a company's own and 29 lines of mapping, against a stand-in for PuppetDB. `connector test` passes its 17
+checks. Wrong and empty answers of the source removed nothing. What the agent met:
+
+| Met | Now |
+|---|---|
+| When a source drops nearly all its records, only the log says that the portal kept them, and an SDK connector cannot accept it | Operations shows it and an administrator accepts it. A metric counts it |
+| 5 missing records and 1 new one is 83%, so the 5 are removed. The guide did not say that new records count | The guide says so. The rule stays |
+| An error in the company's own function reaches the log as `source failed` | The SDKs also log the error's name and the lines that threw it |
+| A kind of the connector's own breaks `dependsOn: [resource:…]` in existing catalog files | A text for the connector guide says how to send `Resource` records |
+| The page of a team shows the kind's name instead of its title, and Refresh is offered to people who may not use it | Open |
+

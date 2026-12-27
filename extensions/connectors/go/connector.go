@@ -121,6 +121,8 @@ func Serve(src Source) error {
 			if errors.Is(err, context.DeadlineExceeded) {
 				detail = &Error{"deadline", "command deadline elapsed"}
 			} else if !errors.As(err, &detail) {
+				// Its text can hold a token or a private answer, so the log gets only its type.
+				fmt.Fprintf(os.Stderr, "source failed: %T. Return a connector.Error to say why\n", err)
 				detail = &Error{"source", "source failed"}
 			}
 			result["status"] = "failed"

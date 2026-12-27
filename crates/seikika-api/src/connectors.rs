@@ -285,7 +285,7 @@ async fn reconcile(
     snapshot: &seikika_connect::hub::Snapshot,
     reported_later: impl Fn(&str) -> bool,
 ) -> Result<Option<u64>, seikika_store::StoreError> {
-    use seikika_connect::core::reconcile::{Plan, plan};
+    use seikika_connect::core::reconcile::{Plan, plan_accepting};
     let snap = s.store.snapshot().await?;
     let kind = snapshot.kind.as_str();
     let existing: Vec<&String> = snap
@@ -294,7 +294,14 @@ async fn reconcile(
         .filter(|r| r.connector == connector && r.kind == kind && !reported_later(&r.external_id))
         .map(|r| &r.external_id)
         .collect();
-    match plan(&existing, &snapshot.seen, snapshot.tainted) {
+    let decided = plan_accepting(
+        &existing,
+        &snapshot.seen,
+        snapshot.tainted,
+        snapshot.accepted_removals,
+    );
+    crate::removals::note(s, connector, snapshot, &decided);
+    match decided {
         Plan::Nothing => {}
         Plan::Hold {
             missing,
@@ -370,6 +377,7 @@ fn initial_resync(s: &Arc<AppState>, connector: &str) {
             body: None,
             idempotent: false,
             keep_records: false,
+            accepted_removals: 0,
         });
     }
 }
@@ -955,7 +963,7 @@ pub async fn list_connectors(State(s): State<Arc<AppState>>, headers: HeaderMap)
             let last: serde_json::Map<String, Value> =
                 c.records.iter().map(|k| (k.clone(), json!(s.hub.last_read(&c.name, k).map(seikika_connect::hub::rfc3339)))).collect();
             json!({"name": c.name, "runtime": c.runtime, "registration": regs.get(&c.name), "last_read": last,
-                "failed_reads": failed_reads(&s, c),
+                "failed_reads": failed_reads(&s, c), "held_removals": crate::removals::held(&s, c),
                 "confinement": started.get(&c.name).map(|t| t.as_str())})
         })
         .collect();
@@ -1349,6 +1357,7 @@ mod tests {
                 body: None,
                 idempotent: false,
                 keep_records: false,
+                accepted_removals: 0,
             });
             let dispatched = state.hub.take("github", Duration::ZERO).await;
             assert_eq!(dispatched[0]["command_id"], command);
@@ -1367,6 +1376,15 @@ mod tests {
             let records = state.store.snapshot().await.unwrap().records;
             let ids: BTreeSet<_> = records.into_iter().map(|r| r.external_id).collect();
             assert_eq!(ids, (0..expected).map(|i| format!("repo:{i}")).collect());
+            let held = |h: &seikika_connect::core::hub::HubCore| {
+                Some(h.held_removal("github", "repository")?.missing)
+            };
+            let expected = (kept == 1).then_some(9);
+            assert_eq!(
+                state.hub.read(held),
+                expected,
+                "shown until a read settles it"
+            );
         }
         // An invalid result of a known command is quarantined; the rest of its batch is kept.
         let mut r = Request::new("github", "refresh", "interactive", 30_000);

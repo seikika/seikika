@@ -1703,6 +1703,17 @@ async fn relation_conflict_evidence_is_limited_to_operators() {
     let (code, forbidden) = get(&format!("{url}/v1/views/ops"), "erin").await;
     assert_eq!(code, 403, "{forbidden}");
     assert!(!forbidden.to_string().contains(marker));
+    // Only an administrator accepts a held removal, or learns that none is waiting.
+    for (who, expected) in [("erin", 403), ("dave", 404)] {
+        let answer = reqwest::Client::new()
+            .post(format!("{url}/v1/connectors/github/removals"))
+            .header("x-seikika-user", who)
+            .json(&json!({"kind": "repository", "missing": 1}))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(answer.status(), expected, "{who}");
+    }
     for route in ["/v1/snapshot", "/v1/views/report?partial=true"] {
         let (code, limited) = get(&format!("{url}{route}"), "erin").await;
         assert_eq!(code, 200, "{route}: {limited}");

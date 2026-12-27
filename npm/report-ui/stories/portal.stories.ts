@@ -89,7 +89,8 @@ function story(route: string, data: unknown = report, status = 200, options: { /
         connectors: [{ name: "git", runtime: "in-image", registered: null, last_read: { service: null, team: null },
           failed_reads: Object.fromEntries(["service", "team"].map(kind => [kind, { failures: 3, status: "failed", at: "2026-11-25T12:00:00Z", retry_after: null,
             error: { code: "source", message: "cannot run git: No such file or directory (os error 2)" } }])) },
-          { name: "advisories", runtime: "in-image", registered: "2026-11-25T12:00:00Z", last_read: { advisory: "2026-11-25T12:00:00Z" }, warnings: [{ message: "job advisories: cannot run osv-scanner; skipped (optional)", at: "2026-11-25T12:00:00Z" }] }],
+          { name: "advisories", runtime: "in-image", registered: "2026-11-25T12:00:00Z", last_read: { advisory: "2026-11-25T12:00:00Z" }, warnings: [{ message: "job advisories: cannot run osv-scanner; skipped (optional)", at: "2026-11-25T12:00:00Z" }] },
+          { name: "hr", runtime: "in-image", registered: "2026-11-25T12:00:00Z", last_read: { team: "2026-11-25T12:00:00Z" }, held_removals: { team: { missing: 38, existing: 40, reason: "a resync may not remove 90% or more of a kind's records", acceptable: true, at: "2026-11-25T12:00:00Z" } } }],
         pending_commands: [], unverified_ownership: [], orphans: ["workflow:dynamic/dependabot/dependabot-security-updates", ...Array.from({ length: 2632 }, (_, index) => `review-file:docs/${index}.md`)],
         diagnostics: [{ code: "connector-unavailable", location: "git", message: "The connector could not be reached." }],
       });

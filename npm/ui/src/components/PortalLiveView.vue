@@ -31,6 +31,7 @@ import { ago, allMatches, answersFor, brokenEntities, browsable, fieldsOf, kindT
 import { explain } from "../diagnostics";
 import PortalDocSearch from "./PortalDocSearch.vue";
 import KeptDetails from "./KeptDetails.vue";
+import PortalHeldRemoval from "./PortalHeldRemoval.vue";
 import PortalStatus from "./PortalStatus.vue";
 
 const props = defineProps<{ mode: string; query: string; guestReport?: ReportData; publicCatalog?: boolean; projected?: ReportData; scoped?: boolean; reading?: number; /** The catalog itself is still on its way. */ pending?: boolean }>();
@@ -102,7 +103,8 @@ const leftOut = ref<HTMLElement>();
 const entityLink = (id: string) => "#entity/" + encodeURIComponent(id);
 const entries = (record: Record<string, Json> | undefined) => Object.entries(record ?? {});
 interface Failure { failures: number; status: string; at: string; retry_after?: string | null; error?: { message?: string } | null }
-interface Source { warnings?: { message: string; at: string }[]; name: string; runtime: string; registered: string | null; last_read: Record<string, Json>; failed_reads?: Record<string, Failure> }
+interface HeldRemoval { missing: number; existing: number; reason: string; acceptable: boolean; at: string }
+interface Source { warnings?: { message: string; at: string }[]; name: string; runtime: string; registered: string | null; last_read: Record<string, Json>; failed_reads?: Record<string, Failure>; held_removals?: Record<string, HeldRemoval> }
 /** One line for each thing that went wrong with a source: its record kinds often fail for the same reason. */
 function failures(source: Source) {
   const said = new Map<string, { kinds: string[]; failure: Failure }>();
@@ -133,6 +135,9 @@ const silent = computed(() => search.value || props.reading ? [] : connectors.va
   && entries(source.last_read).length && !Object.values(source.last_read).some(Boolean)));
 const warned = computed(() => search.value ? [] : connectors.value.filter(source => source.warnings?.length && !failures(source).length));
 const failing = computed(() => search.value ? [] : connectors.value.filter(source => failures(source).length));
+/** Records that a source no longer reports and that were kept, because they are too many to trust it. */
+const held = computed(() => search.value ? [] : connectors.value.flatMap(source =>
+  Object.entries(source.held_removals ?? {}).map(([kind, removal]) => ({ source: source.name, kind, removal }))));
 /** A connector's reads in one line. The oldest one says how old its data can be. */
 function reads(record: Record<string, Json>) {
   const times = Object.values(record);
@@ -162,7 +167,7 @@ const diagnosed = computed(() => {
   return [...codes];
 });
 const problemCount = computed(() => !search.value && result.value?.status === 200
-  ? failing.value.length + Number(silent.value.length > 0) + warned.value.length + broken.value.reduce((sum, entity) => sum + entity.missing.length, 0)
+  ? failing.value.length + held.value.length + Number(silent.value.length > 0) + warned.value.length + broken.value.reduce((sum, entity) => sum + entity.missing.length, 0)
     + [body.value.unverified_ownership, diagnosed.value].reduce((sum, list) => sum + (list?.length ?? 0), 0) : 0);
 const searchKey = computed(() => "seikika.grid.search:" + location.pathname + ":" + (props.projected?.portal ?? props.guestReport?.portal ?? ""));
 const { grouping: searchGrouping, columnOrder: searchOrder, columnVisibility: searchVisibility, pinned: searchPinned, reset: resetSearch } = useGridView(() => searchKey.value, () => ({
@@ -301,6 +306,7 @@ const searchColumns = computed<DataGridColumn<SearchRow>[]>(() => {
         <ul class="ops-list">
           <li v-for="source in failing" :key="'source ' + source.name"><strong>{{ source.name }}</strong> could not be read.
             <div v-for="item in failures(source)" :key="item.message"><code v-if="item.message">{{ item.message }}</code><span class="sub">Affects {{ item.kinds.join(", ") }}. Tried {{ ago(item.failure.at) }}{{ item.failure.failures > 1 ? ", " + item.failure.failures + " times in a row" : "" }}.</span></div></li>
+          <li v-for="item in held" :key="'held ' + item.source + item.kind"><PortalHeldRemoval v-bind="item" @accepted="reload" /></li>
           <template v-for="entity in broken" :key="'broken ' + entity.id"><li v-for="item in entity.missing" :key="item.label + item.id"><a :href="entityLink(entity.id)">{{ entity.title }}</a> names what is not in the catalog:
             {{ item.label.toLowerCase() }} <code>{{ item.id }}</code>. Correct its source file, or add what is missing.</li></template>
           <li v-for="id in body.unverified_ownership" :key="id"><a :href="entityLink(id)">{{ projected ? titleOf(projected, id) : id }}</a> has an owner that nobody has confirmed. Its page says what is missing.</li>
