@@ -1140,4 +1140,5 @@ tests:
   - tests/standards.test.yaml
   - tests/review-scope.test.yaml
   - tests/handoff.test.yaml
+  - tests/edges.test.yaml
   - tests/release.test.yaml

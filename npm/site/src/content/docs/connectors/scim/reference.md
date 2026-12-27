@@ -61,7 +61,7 @@ Expose the connector to your identity provider through an HTTPS proxy that enfor
 | `user` | Login, display name, and email. From release 0.21, also `externalId`, `title` and `department` when the provider sends them |
 | `group` | Slug, display name, member logins, and optional parent and GitHub team. The provider sends `slug`, `parent` and `githubTeam` in the extension `urn:ietf:params:scim:schemas:extension:seikika:2.0:Group`. Without `slug`, it is the lowercase display name with hyphens for spaces. From release 0.21, also `externalId`, and `memberGroups` with the slugs of groups that belong to the group |
 
-A User record carries the login, name and first email address. From release 0.20, a user sent with `active: false`, or deleted, leaves the portal and every group that lists them.
+A User record carries the login, name and first email address. From release 0.20, a user sent with `active: false`, or deleted, leaves the portal and every group that lists them. Before, only a group update took them out of a group.
 
 SCIM is push-only. The provider sends changes and deletes, so resync and refresh commands are unavailable.
 

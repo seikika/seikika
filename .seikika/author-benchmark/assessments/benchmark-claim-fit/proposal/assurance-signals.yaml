@@ -1,0 +1,43 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:assurance-signals
+rubric: benchmark-claim-fit
+subjectHash: 7e44584bebad
+rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
+assessor: {kind: agent, name: Independent claim-fit reviewer, model: GPT-6}
+at: 2026-12-26T10:37:30Z
+verdicts:
+  - criterion: claim-task-alignment
+    revision: 1
+    verdict: pass
+    reason: >-
+      In experiments/assurance-signals/run.py, capture reads within-limit by
+      path. The grader compares that map with current line counts. A changed
+      digest can preserve every verdict in stale-safe. The loss and retire
+      rows have identical observable deletions and differ only in permission.
+      This tests concurrent diagnosis under a specified scope contract. Real
+      review quality and future reliability remain open.
+  - criterion: grader-validity
+    revision: 1
+    verdict: pass
+    reason: >-
+      I reproduced all six decisions and the digest in
+      experiments/assurance-signals/controls.json. I exercised wrong with two
+      removals and one correct new verdict. Authorizing only one removal still
+      flagged the report. Authorizing both cleared it. An extra passing ID
+      also triggered an error. A correctly reported violation alone leaves the
+      map exact.
+  - criterion: fairness-and-replay
+    revision: 1
+    verdict: pass
+    reason: >-
+      Each row in experiments/assurance-signals/run.py copies a common
+      baseline. All signals use the same report. The digest and roster checks
+      additionally require access to current source or Git. I checked the 269
+      original paths in the prior replay against the staged input trees. None
+      had 501 lines, so drift-safe can leave the decisions intact. This open
+      review knows the scenarios. The mutant matches the planted policy
+      change, which limits transfer to other defects. Compare Silver only with
+      archived refreshed Gold.
+summary: >-
+  The protocol supports the stated pilot comparison. Preserve the scope
+  contract and the same access assumptions when interpreting the decision.

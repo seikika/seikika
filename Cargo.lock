@@ -3625,6 +3625,7 @@ name = "seikika-connector-git-files"
 version = "0.19.0"
 dependencies = [
  "base64 0.23.1",
+ "flate2",
  "globset",
  "reqwest",
  "seikika-connect",

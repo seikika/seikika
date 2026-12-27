@@ -1,0 +1,10 @@
+{
+  "hit": true,
+  "other": false,
+  "otherCard": false,
+  "test": true,
+  "absent": false,
+  "tie": true,
+  "reverse": false,
+  "benchmarkSha256": "ac6ab1f6b556a611202c00bf6aad7aa5cd3274ca98ed4e4c131dcdddc01f49c6"
+}

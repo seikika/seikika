@@ -358,11 +358,13 @@ kinds:
         items: string
         description: Ids of the entities it depends on, such as a queue.
       providers:
+        facet: operator
         type: list
         items: string
         computed: inbound.providesApi.map(c, c.id)
         description: Components that provide the API, from every deployment.
       consumers:
+        facet: operator
         type: list
         items: string
         computed: inbound.consumesApi.map(c, c.id)

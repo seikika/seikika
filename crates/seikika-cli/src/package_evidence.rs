@@ -19,6 +19,7 @@ pub(crate) struct RuleEvidence {
     /// The [`card_scope`] of the scorecard the rule was tested on.
     scope: String,
     /// Outcomes a passing assertion pins for the rule.
+    pub(crate) witnesses: crate::meta::Witnesses,
     pub(crate) outcomes: BTreeSet<String>,
     /// `[pass, fail, unknown]` over the test portal's fixtures.
     pub(crate) fixture: [u64; 3],
@@ -175,6 +176,7 @@ fn load(dir: &Path) -> Result<Evidence, String> {
     let m = &test.manifest;
     let crate::meta::FixtureEvidence {
         coverage,
+        boundaries,
         rules: fixture,
         levels,
     } = crate::meta::fixture_evidence(&test)?;
@@ -207,6 +209,7 @@ fn load(dir: &Path) -> Result<Evidence, String> {
                 RuleEvidence {
                     hash: hash(r),
                     scope: card_scope(m, sc),
+                    witnesses: boundaries.get(&key).cloned().unwrap_or_default(),
                     outcomes: pinned.get(&key).cloned().unwrap_or_default(),
                     fixture: fixture.get(&key).copied().unwrap_or_default(),
                 },

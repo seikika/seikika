@@ -205,6 +205,8 @@ pub struct AppState {
     pub(crate) behind_since: Mutex<Option<Instant>>,
     /// Whose filter runs next.
     pub(crate) turns: crate::turns::Turns,
+    /// Bounds the memory that long documents take (crate::documents).
+    pub(crate) room: crate::documents::Room,
     /// Whether this instance has served a snapshot.
     pub(crate) served: std::sync::atomic::AtomicBool,
     /// Whether the database serves a policy that this deployment may not replace.
