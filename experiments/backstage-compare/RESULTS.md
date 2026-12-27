@@ -161,8 +161,55 @@ feels to run Seikika over time beside Backstage. These are not scored rules.
   ref (it answers CODEOWNERS evidence, a different thing), so an agent must fall back to `get`/`query`;
   and the `User` entity does not surface `memberOf`, so "which teams is this person on" needs a
   group-side reverse query where Backstage reads it from the user directly. Both small, both filed as
-  faults. Per-user authorization is not compared here (both channels use a full-access token; the
-  bench Backstage has no per-user policy); that A/B is a Round-2 item. Reported, not scored.
+  faults (both since **fixed for after-0.20.0** by the production-grade thread: `owner_of` now falls
+  back to the `owner` field and says it is unverified, and `graph` on a person lists the teams that
+  have them as a member). Per-user authorization is not compared here (both channels use a full-access
+  token; the bench Backstage has no per-user policy); that A/B is Round 2. Reported, not scored.
+- **Daily use, Round 2 — harder, people signed in as themselves**
+  ([research log](../../docs/research-log/2026-12-27-daily-use-benchmark-round-2.md),
+  pre-registered in [DAILYUSE-ROUND2.md](./DAILYUSE-ROUND2.md), same four weekly snapshots, effort
+  head 939ef1b4): four channels, each graded against the org model.
+  - **R2-A, per-user access ([dailyuse_access.py](./dailyuse_access.py)):** each sampled person is
+    given a per-user token and probed on a component their team owns and one it does not. **Seikika
+    enforces owner-only scorecard detail: 56/56 probes correct across the four weeks** (owner/admin
+    sees the rule outcomes; an outsider gets `redacted` with `requires: can_view_details`), and the
+    week-3 access change flips correctly (p0 sees group g0's detail in week 0, group g5's in week 3).
+    The public summary (the scorecard *level*) stays visible to everyone — the facet split
+    (`summary: public, details: owner`). The bench Backstage install wires no per-user catalog policy,
+    so there is no equivalent per-field gate to grade on that side; Backstage's permission framework
+    exists but was not provisioned in this install.
+  - **R2-B, change actions:** neither product's change-action *execution* is reproducible in this
+    offline bench — Seikika's reference action targets entities from a live GitHub resync (403
+    offline) and Backstage's scaffolder needs a scaffolder-scoped token (the bench's catalog token is
+    403 for it) plus a running executor. What is inspectable without a live run: **Seikika's action is
+    a declarative contract in the manifest** — typed inputs, a `permission` gate (`can_install_apps`),
+    conditional `approval` routing (`… ? ['group:security'] : []`), CEL `preconditions`, an `executor`
+    that acts for the requester, and an `expect.postcondition` with a `refresh` and a `within` — and
+    `seikika run` drives the whole preview → confirm → verify lifecycle (and request/approve/reject
+    with a signed grant across federation) with no server. Backstage's action is a scaffolder Template
+    entity whose steps run in its backend. Both are real self-service surfaces; Seikika's contract is
+    inspectable and previewable offline, Backstage's requires a provisioned backend.
+  - **R2-C, incident needing several sources ([dailyuse_agent.py](./dailyuse_agent.py) incident
+    task):** an on-call agent, given only "component:c15 is paging", must name the owner, the system,
+    the sibling services in that system, and the people to page. **Both products returned the exact
+    ground truth** (owner g3, system s7, co-services c23/c31/c39/c47/c55, members p3/p11/p15/p23/p27/
+    p35/p39/p47). Effort: Backstage 3 calls (its dense `relations` carry owner, system and members
+    without fan-out); Seikika 5 (one depth-2 `graph` collapsed owner + system + co-services into a
+    single call — a strength — but membership is a field not a graph edge, so +1 `get`, and +1 was
+    wasted on the `graph` tool's `entity`-vs-`id` argument confusion). Both agents flagged that c15's
+    owner (g3) differs from its system's owner (g7) — a real paging nuance.
+  - **R2-D, real browser pages ([dailyuse_browser.cjs](./dailyuse_browser.cjs), headless Chromium):**
+    **Seikika's UI is browsable out of the box** — loaded as a signed-in person (`?as=user:…`, dev
+    identity) it renders the entity page with the correct current facts (Owner Team 3, System
+    System 7, Lifecycle experimental) and the scorecard, **and the per-user gate is visible in the
+    page**: the owner p3 sees "1 of 1 passed" with the rule breakdown, the outsider p20 sees the same
+    Bronze summary but "0 of 0 pass" with the checks withheld. **Backstage's frontend could not be
+    browsed in this bench**: guest sign-in is disabled in the install ("you must enable the legacy
+    guest token or configure the auth backend to support guest sign in"), so no catalog page renders
+    without standing up an external auth backend. This is setup friction in the bench, not a claim
+    that Backstage lacks a UI — but it is a real difference in time-to-first-page: Seikika served a
+    working, identity-aware page immediately; Backstage required auth configuration first.
+    Screenshots: `/mnt/project-files/backstage-effort/lifecycle/round2-browser/`.
 
 ## Verdict
 
