@@ -44,7 +44,25 @@ def require_bindings(operations, checked):
         raise ValueError(f"review operation-to-theorem bindings: {digest}")
 
 
-def proofs():
+def correspondence(tables, write=False):
+    paths = {
+        "rollup": ROOT / "verification/tests/rollup.json",
+        "rollback": ROOT / "examples/action-playground/lean.json",
+        "federation": ROOT / "crates/seikika-org/src/peers/federation.json",
+        "peers": ROOT / "crates/seikika-org/src/peers/heartbeat.json",
+    }
+    if tables.keys() != paths.keys():
+        raise ValueError("incomplete Lean correspondence inventory")
+    for name, path in paths.items():
+        lines = [json.dumps(row) for row in tables[name]]
+        data = ("[\n  " + ",\n  ".join(lines) + "\n]\n").encode()
+        if write:
+            path.write_bytes(data)
+        elif path.read_bytes() != data:
+            raise ValueError(f"review Lean correspondence for {name} and regenerate with score.py vectors")
+
+
+def proofs(write=False):
     raw = subprocess.check_output([sys.executable, "-B", "proof.py", "--standards",
                                    ROOT / "verification/standards"], cwd=SPEC)
     result = json.loads(raw)
@@ -52,6 +70,7 @@ def proofs():
                    result["checked"], result["model_sha256"])
     checked = set(result["checked"])
     require_bindings(inventory(), checked)
+    correspondence(result["correspondence"], write)
     record("lean", result["required"], len(checked), 0)
 
 
@@ -85,4 +104,4 @@ def gate():
 
 
 if __name__ == "__main__":
-    {"proof": proofs, "replay": replays, "gate": gate}[sys.argv[1]]()
+    {"proof": proofs, "vectors": lambda: proofs(write=True), "replay": replays, "gate": gate}[sys.argv[1]]()

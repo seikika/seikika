@@ -134,4 +134,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as folder:
         digest = check(Path(folder), args.write, args.standards)
-    print(json.dumps(dict(required=len(CLAIMS), checked=CLAIMS, model_sha256=digest)))
+        vectors = subprocess.check_output(["lean", "-DwarningAsError=true", "--run", "Correspondence.lean"],
+                                          env=dict(os.environ, LEAN_PATH=folder))
+    print(json.dumps(dict(required=len(CLAIMS), checked=CLAIMS, model_sha256=digest,
+                          correspondence=json.loads(vectors))))

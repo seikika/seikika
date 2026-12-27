@@ -68,6 +68,29 @@ then inspect the named implementation and evidence. Only then copy the
 reported digest to `APPROVED_OPERATIONS`. This detects a change to the review
 decision. It cannot determine whether the reviewer chose a relevant theorem.
 
+## Check the implementation against Lean
+
+Run `python3 -B verification/assurance/score.py proof` from the root to
+compare fresh Lean outputs with four committed tables. Review changes to
+`Correspondence.lean` before using `score.py vectors` to regenerate them.
+Review the table diffs too. Each consumer checks its own examples.
+
+- The offline Rust rollup checks all 85 rosters of length zero through three
+  over exempt, pass, unknown and fail, in that order.
+- The rollback simulator replays 16 histories. Each step checks the WebAssembly
+  host against the JavaScript model. The final phase must match Lean.
+- The peer tests replay nine pairs of relayed heartbeats around a dropped
+  member's last observation. They check the latest heartbeat and membership
+  in a reader's mutual federation. A separate check covers all 64 directed
+  graphs on three peers without self links. After two rounds, the reader
+  must see exactly the peers it can reach along mutual links. Lean checks
+  that the two-hop calculation agrees with `History.Path` for these graphs.
+
+These bounded comparisons leave longer histories, network timing and real
+deployments outside their scope. Run `mise run test:portable`,
+`mise run test:assurance` and `cargo test --locked -p seikika-org --lib`
+to exercise all three.
+
 ## Shadow policy amendments
 
 Python owns the amendment report and prior-policy decision. On pull requests,
