@@ -760,11 +760,13 @@ def alive(state):
     return True
 
 
-def forget_packaged(target):
+def forget_packaged(target, sources, crates):
     """Make Cargo compile the packaged crates again. "Verify the crates.io archives" builds each one
     against the others, which Cargo unpacks as crates of a registry. Such a crate counts as unchanged
-    while its version is the same, so a later commit would be checked against an earlier one."""
-    copies = set()
+    while its version is the same, so a later commit would be checked against an earlier one.
+    A deleted target/ no longer says where the copies are, so they are also found by name."""
+    ours = re.compile(rf"(?:{'|'.join(map(re.escape, crates))})-[0-9]")
+    copies = {entry.parent for entry in sources.glob("-*/*") if ours.match(entry.name)}
     for listed in target.glob("*/deps/*.d"):
         found = PACKAGED.search(listed.read_text(errors="replace"))
         if found:
@@ -832,7 +834,8 @@ def prepare(merge):
         git("checkout", "--detach", "-q", merge, cwd=TREE)
     if (TREE / "target").exists():
         subprocess.run([sys.executable, "scripts/clean-target.py"], cwd=TREE, check=True)
-        forget_packaged(TREE / "target")
+    cargo_home = Path(os.environ.get("CARGO_HOME") or Path.home() / ".cargo")
+    forget_packaged(TREE / "target", cargo_home / "registry/src", [p.parent.name for p in TREE.glob("crates/*/Cargo.toml")])
     free = shutil.disk_usage(HOME).free / 1e9
     needed = FREE_GB_AGAIN if (TREE / "target/debug").exists() else FREE_GB
     missing = install_image_tools()
@@ -849,6 +852,18 @@ def prepare(merge):
             [sys.executable, "-m", "venv", "--system-site-packages", str(TOOLS / "python")], check=True
         )
     install_node()
+    pinned = re.search(r'^ruff = "(.+)"$', (TREE / "mise.toml").read_text(), re.M)[1]
+    if found := other_ruff(pinned, environment()["PATH"]):
+        print(f"ci-local: {found}, but mise.toml pins {pinned}, so the Python checks can fail", file=sys.stderr)
+
+
+def other_ruff(pinned, path):
+    """The ruff that the steps would find first, when it is not the pinned one."""
+    program = shutil.which("ruff", path=path)
+    if not program:
+        return None
+    version = subprocess.run([program, "--version"], capture_output=True, text=True).stdout.split()[-1:]
+    return None if version == [pinned] else f"{program} is ruff {' '.join(version) or 'of unknown version'}"
 
 
 def start(args):

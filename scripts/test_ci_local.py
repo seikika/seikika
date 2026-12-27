@@ -235,9 +235,25 @@ class Jobs(unittest.TestCase):
             (source / name).mkdir(parents=True)
         (debug / "deps/store-1a.d").write_text(f"{debug}/deps/store-1a.d: {source}/-3c/store/src/lib.rs\n")
         (debug / "deps/serde-2b.d").write_text(f"x: {source}/index.crates.io-4d/serde/src/lib.rs\n")
-        ci.forget_packaged(ci.HOME / "target")
+        ci.forget_packaged(ci.HOME / "target", source, ["store"])
         self.assertEqual([p.name for p in (debug / ".fingerprint").iterdir()], ["serde-2b"])
         self.assertEqual([p.name for p in source.iterdir()], ["index.crates.io-4d"])
+
+    def test_a_ruff_that_is_not_the_pinned_one_is_named(self):
+        bin_ = ci.HOME / "ruff-bin"
+        bin_.mkdir()
+        self.assertIsNone(ci.other_ruff("0.14.0", str(bin_)))
+        (bin_ / "ruff").write_text("#!/bin/sh\necho ruff 0.14.0\n")
+        (bin_ / "ruff").chmod(0o755)
+        self.assertIsNone(ci.other_ruff("0.14.0", str(bin_)))
+        self.assertEqual(ci.other_ruff("0.15.1", str(bin_)), f"{bin_}/ruff is ruff 0.14.0")
+
+    def test_packaged_crates_are_found_by_name_once_target_is_gone(self):
+        source = ci.HOME / "by-name/registry/src"
+        for name in ("-3c/store-0.19.0", "-5e/storefront-1.0.0", "index.crates.io-4d/store-0.18.0"):
+            (source / name).mkdir(parents=True)
+        ci.forget_packaged(ci.HOME / "by-name/target", source, ["store"])
+        self.assertEqual(sorted(p.name for p in source.iterdir()), ["-5e", "index.crates.io-4d"])
 
     def test_a_test_that_did_not_run_as_an_ordinary_user_is_a_failure(self):
         said = mock.Mock(returncode=0, stdout="test result: ok. 0 passed; 0 failed")

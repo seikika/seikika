@@ -54,7 +54,7 @@ tags = ["seikika:maintainer:build"]
 
 [tasks."build:rust"]
 description = "Build the seikika CLI and connectors into target/debug"
-run = "cargo build --locked"
+run = ["python3 scripts/clean-target.py --when-low", "cargo build --locked"]
 tags = ["seikika:maintainer:build"]
 
 [tasks.build]
@@ -92,7 +92,7 @@ tags = ["seikika:maintainer:build"]
 
 [tasks."test:rust"]
 description = "Run every crate's tests (OpenFGA tests need SEIKIKA_OPENFGA_BIN)"
-run = "cargo test --locked"
+run = ["python3 scripts/clean-target.py --when-low", "cargo test --locked"]
 tags = ["seikika:maintainer:test"]
 
 [tasks."test:rust:receipts"]
@@ -136,7 +136,7 @@ tags = ["seikika:maintainer:test"]
 
 [tasks."lint:rust"]
 description = "Run clippy on all targets with warnings as errors"
-run = "cargo clippy --all-targets --locked -- -D warnings"
+run = ["python3 scripts/clean-target.py --when-low", "cargo clippy --all-targets --locked -- -D warnings"]
 tags = ["seikika:maintainer:test"]
 
 [tasks."check:fmt"]
@@ -578,7 +578,7 @@ tags = ["seikika:maintainer:test"]
 [tasks."test:rust:crate"]
 description = "Run one crate's tests with every feature on, as a workspace run would (e.g. seikika-connect's facts tests)"
 usage = 'arg "<crate>" help="The crate to test, e.g. seikika-connect"'
-run = "cargo test --locked --all-features -p {{usage.crate | quote}}"
+run = ["python3 scripts/clean-target.py --when-low", "cargo test --locked --all-features -p {{usage.crate | quote}}"]
 tags = ["seikika:maintainer:test"]
 
 [tasks."test:rust:authz"]
@@ -635,6 +635,11 @@ description = "Check that every in-image connector instance in a portal advertis
 usage = 'arg "[portal]" default=".seikika" help="The portal whose instances to start, e.g. packages/tokei/tests"'
 run = "seikika connector test --all --portal {{usage.portal | quote}}"
 tags = ["seikika:package-author:test"]
+
+[tasks."check:example-registrations"]
+description = "Check that each example portal's connectors register as it declares, without the services they read"
+run = "scripts/check-example-registrations.sh"
+tags = ["seikika:maintainer:test"]
 
 [tasks."check:connector-sandbox"]
 description = "Check the connector sandbox cards natively and replay the browser simulation (needs the wasm32 target)"

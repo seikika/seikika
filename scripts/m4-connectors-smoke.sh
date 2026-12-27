@@ -4,15 +4,17 @@
 # native tier through the API. The derived outputs must be byte-identical to the reference model's.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+source scripts/fixtures/free-ports.sh
 source scripts/fixtures/write-when-ready.sh
 T=${T:-target/debug}
 T=$(cd "$T" && pwd)
 PORTAL=${SEIKIKA_REFERENCE_PORTAL:-examples/reference-portal}
-WORK=$(mktemp -d)
-API=127.0.0.1:${API_PORT:-18082}
+API=127.0.0.1:${API_PORT:-18086}
 URL=http://$API
 GH=${GH_PORT:-18997}
 SCIM=127.0.0.1:${SCIM_PORT:-19100}
+require_free_ports "$API" "$SCIM" "127.0.0.1:$GH"
+WORK=$(mktemp -d)
 PIDS=()
 cleanup() {
   kill "${PIDS[@]}" 2>/dev/null || true
