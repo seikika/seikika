@@ -39,7 +39,7 @@ export default [{
 }] satisfies CatalogExtension[];
 ```
 
-`mount` runs at once and gets an `AbortSignal` as its third argument. Remove listeners and unmount your framework when it aborts. Return `false` from `mount` to use the standard view for a value that you do not handle. For a framework, copy the small adapters from the [worked example](https://github.com/seikika/seikika/tree/main/examples/catalog-ui-extensions), which has a component in each one.
+`mount` runs at once and gets an `AbortSignal` as its third argument. Remove listeners and unmount your framework when it aborts. For type checking, map `@seikika/astro-report/extensions` to `npm/report-ui/src/extensions/contract.ts` of your checkout under `paths` in `tsconfig.json`. The build does not need it. Return `false` from `mount` to use the standard view for a value that you do not handle. For a framework, copy the small adapters from the [worked example](https://github.com/seikika/seikika/tree/main/examples/catalog-ui-extensions), which has a component in each one.
 
 ## Add a card
 
@@ -83,7 +83,9 @@ A component can ask a [surface](/operators/surfaces/#run-your-own-backend-as-a-s
 const answer = await fetch(`/x/notes/entities/${encodeURIComponent(props.entityId)}`, { signal });
 ```
 
-To change something with a `POST`, repeat the value of the `__Host-seikika-csrf` cookie in the `x-seikika-csrf` header.
+A local portal in `dev` mode has no sign-in, so this request gets HTTP 401. While you develop, add the header `x-seikika-user` with the name that you use in `?as=`. Remove it before you deploy.
+
+To change something with a `POST`, repeat the value of the `__Host-seikika-csrf` cookie in the `x-seikika-csrf` header. On `127.0.0.1` without HTTPS, the cookie is called `seikika-csrf`.
 
 ## Build it into the portal
 

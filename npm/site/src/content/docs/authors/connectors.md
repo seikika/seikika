@@ -59,13 +59,28 @@ A running portal does not pass its environment to a connector, except `PATH`, `H
 
 A connector does the work of an entity provider. A completed scan replaces everything that the connector sent before, like a `full` mutation. The portal asks for scans on the `freshness` interval in the manifest, so you need no scheduler. Send your system's own fields and map them to a kind in the manifest. You do not build `Component` envelopes.
 
-A scan that would remove 90% or more of a kind's records is held, and the portal keeps them. A kind with a single record is not protected. If the removal is right, send a [`delete` message](/reference/connector-protocol/#targeted-reads-and-failures) for each record.
+**Import teams as `Group` and people as `User`.** Seikika defines both kinds, so leave out `fields` and `relations`. The home page, ownership and permissions use them, and a kind that you name `Team` yourself gets none of that:
+
+```yaml
+kinds:
+  - name: Group
+    identityFrom: [connector:directory]
+    sources: {default: [connector:directory]}
+    map:
+      - from: directory/team
+        id: "'group:' + record.slug"
+        set: "{'title': record.name, 'members': record.logins}"
+```
+
+The entity's ID comes from `id` in the `map`, not from the external ID. If it contains a name that changes, a rename makes a new entity, and links to the old one stop working. Two records with the same `id` become one entity without a message.
+
+A scan that would remove 90% or more of a kind's records is held, and the portal keeps them. A kind with a single record is not protected. If the removal is right, send a [`delete` message](/reference/connector-protocol/#targeted-reads-and-failures) for each record. The Python, Node and Go SDKs have no call for it, so write that connector on the protocol directly.
 
 ## Replace a Backstage processor
 
 | Your processor | In Seikika |
 |---|---|
-| Adds or renames fields | The `set` expression in the kind's `map` |
+| Adds or renames fields | The `set` expression in the kind's `map`. [It can test and join text, but not change it](/operators/manifest/#relate-entities) |
 | Adds fields to a kind that a package defines | `kindExtensions`, with your own namespace |
 | Emits relations | [`relations` in the kind's `map`](/operators/manifest/#relate-entities) |
 | Validates an entity | A scorecard rule. It reports the problem and does not reject the entity |

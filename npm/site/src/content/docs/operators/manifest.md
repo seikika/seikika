@@ -75,7 +75,9 @@ kinds:
         relations: {parent: "record.parent == null ? [] : ['team:' + record.parent]"}
 ```
 
-If a mapping expression fails for a record, the portal leaves that entity out. `seikika validate` and the server's log do not show the failure. Run `seikika report PATH_TO_PORTAL` to see it, as a line that starts with `WARN kinds[Team].map[0]`.
+If a mapping expression fails for a record, the portal leaves that entity out. `seikika validate` and the server's log do not show the failure. Run `seikika report PATH_TO_PORTAL` to see it, as a line that starts with `WARN kinds[Team].map[0]`. The same report names a relation whose target is not in the catalog. The portal drops that relation.
+
+Expressions can test text with `startsWith`, `endsWith`, `contains` and `matches`, and join it with `+`. They cannot change it, because there is no `split`, `replace`, `substring`, `lowerAscii` or `trim`. Do that work in the connector and send the result as a field.
 
 ## Fill one kind from two connectors
 

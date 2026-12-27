@@ -172,6 +172,7 @@ The command prints nothing when all is well. For an alert, use `seikika_connecto
 | `… is declared in …, so it is left out` | Two repositories declare the same entity. Its owner may have access, so Seikika does not guess. Remove one of them. A running portal keeps the one it already had |
 | A component is missing | Its file already had an error when the portal first read it, such as invalid YAML or no `spec.owner`. The log names the file, and **Operations** lists the five newest warnings of each connector |
 | Components you deleted are still there | A read that would remove 90% or more of a kind is held, unless the kind had only one entity. A small trial catalog meets this easily. Put the files back, then delete them a few at a time and wait for a read in between. [Why the portal keeps them](/operators/observability/#fix-a-connector-that-fails-or-falls-behind) |
+| The log says `people with the same email become one user` | Two `User` entities have the same email. **That person is in the groups of both.** Give each person their own email |
 | `kinds not read` | The connector reads the seven kinds in `records`. It skips others, such as `Template` |
 | An API without a definition | `$text` must name a file in the same repository. Seikika does not fetch URLs |
 | `"redacted":true` in place of a value | The token's person is not an administrator. Check `/v1/me`, then the `admin` line in `authz` |
@@ -193,7 +194,7 @@ If you stopped the portal first, start it without the variable. With `--detach`,
 
 ## Check a file before it is merged
 
-A pull request can break a catalog file, and the component then leaves the portal. To check a file in CI, save this as `check/seikika.yaml`:
+A pull request can break a catalog file. The portal then keeps the old values and ignores later edits to that file until someone repairs it. To check a file in CI, save this as `check/seikika.yaml`:
 
 ```yaml
 apiVersion: seikika.com/v1alpha1
@@ -218,5 +219,7 @@ test ! -s problems.txt
 ```
 
 A problem prints a line such as `connector warn: payments/catalog-info.yaml: …`. Use the second command's result, because `seikika` exits with 0 when another entity in the files is valid. The check does not notice an owner that does not exist, because groups are defined in another repository.
+
+The check also fails for a file with a kind that Seikika does not read, such as `Template`, and for a file with groups or users. To accept other kinds, remove the lines that contain `kinds not read`. For the repository that defines your groups, add `orgFrom` and the two kinds, as in your portal.
 
 The [example portal](https://github.com/seikika/seikika/tree/main/examples/backstage-files) has these files, three small repositories and tests for the policy.

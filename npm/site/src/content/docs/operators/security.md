@@ -25,6 +25,7 @@ To limit a connector's files and network, run it on another host with `runtime: 
 | --- | --- |
 | Someone requests, approves, rejects or cancels an action | The run in Postgres, with the requester, the approvers, the inputs, the effects and each state |
 | Someone changes a value in the portal | The value's history in Postgres, with the author, the reason and the time |
+| Someone creates an access token | A row in Postgres with the person it is for and the time. It does not say who created it, so restrict access to the database |
 | Someone reads pod logs in the portal, in the Next edition | A line in the portal's log with the person, the entity and the pod |
 | Any other request | A line in the portal's log with the method, the route and the status. It does not name the person |
 
@@ -53,6 +54,7 @@ OpenFGA runs beside the server and listens on loopback only. `seikika install` d
 | Postgres | A remote connection checks the server's certificate and name unless you set `sslmode` | Provide the certificate authority |
 | Data at rest | It stores access tokens and sessions as hashes. It encrypts nothing else | Encrypt the database volume and its backups |
 | Browser | Portal pages load scripts, styles and data from the portal only, and cannot be framed | |
+| Metrics | `/metrics` answers without sign-in, with the names of your connectors | Block that path at your proxy |
 | Request limits | It limits expensive filters for each caller. It has no general request limit | Set request limits at your proxy |
 
 ## Personal data

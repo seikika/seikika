@@ -13,7 +13,7 @@ Seikika is younger than Backstage and much less proven. This page answers the qu
 | How old is it? | The first release was on November 21, 2026. Backstage has been open source since 2020 |
 | Which versions get security fixes? | The latest release only |
 | Has an outside firm audited its security? | No. The [security page](/operators/security/) lists what protects a portal, so your own team can review it |
-| What is the license? | MIT, for everything in the repository |
+| What is the license? | MIT for Seikika's own code. A few files copied from other projects keep their own license, which is beside them |
 | Who maintains it? | One person, who works with coding agents. Your company can fork it under the license |
 | Can I buy support? | No. There is no paid support and no paid edition |
 | Where do I get help? | [GitHub Issues](https://github.com/seikika/seikika/issues). No response time is promised, except for [security reports](/operators/security/#updates-and-vulnerability-reports) |

@@ -50,7 +50,7 @@ Send one `snapshot_complete` for each kind you finished scanning. This allows th
 
 - Skip a message whose `type` you do not know, and ignore fields you do not know.
 - Skip a line that is not valid JSON and keep reading.
-- If a command's `deadline` has passed, do not read the source. Complete it as `cancelled` with the error code `deadline_exceeded`.
+- If a command's `deadline` has passed, do not read the source. Complete it as `cancelled` with the error code `deadline_exceeded`. The Python, Node and Go SDKs send `failed` with the code `deadline`, which the portal also accepts.
 - Start every `externalId` with lowercase letters, digits or hyphens and a colon, such as `example:alpha`. The host refuses any other form.
 
 `seikika connector test` checks each of these.
@@ -73,7 +73,7 @@ A `not_found` does not remove the entity from the catalog. A completed full scan
 {"type":"delete","command_id":"cmd_1","kind":"example-item","externalId":"example:gone"}
 ```
 
-If a scan omits 90% or more of a kind's records, and the kind had more than one, the portal keeps them and logs `held resync deletes`. Send a `delete` for each record that no longer exists. The portal does not hold those.
+If a scan omits 90% or more of a kind's records, and the kind had more than one, the portal keeps them and logs `held resync deletes`. Send a `delete` for each record that no longer exists. The Python, Node and Go SDKs have no call for it. The portal does not hold those.
 
 | Situation | What to send |
 | --- | --- |

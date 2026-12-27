@@ -120,4 +120,4 @@ A portal without Postgres keeps sessions in memory. A restart signs everyone out
 
 ## Call the API from a page
 
-Scripts on the portal's own pages use the session automatically for reads. A request that changes something must also send the value of the `__Host-seikika-csrf` cookie in the `x-seikika-csrf` header. Without it, the response is HTTP 403 with the code `csrf`. Command-line tools and agents should use a [personal access token](/operators/access/#issue-a-personal-access-token).
+Scripts on the portal's own pages use the session automatically for reads. A request that changes something must also send the value of the `__Host-seikika-csrf` cookie in the `x-seikika-csrf` header. On `127.0.0.1` without HTTPS, the cookie is called `seikika-csrf`. Without it, the response is HTTP 403 with the code `csrf`. Command-line tools and agents should use a [personal access token](/operators/access/#issue-a-personal-access-token).
