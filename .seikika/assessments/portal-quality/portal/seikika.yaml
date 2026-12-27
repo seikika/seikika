@@ -1,120 +1,12 @@
 apiVersion: seikika.com/assessment/v1
 entity: portal:seikika
 rubric: portal-quality
-subjectHash: 222817d549ab
+subjectHash: 309a1e57e521
 rubricHash: ab65cfb583845a5d3263859d0717d59f5f65428510839e138aeb0cbcca91f8a3
-assessor: {kind: agent, name: Codex repository adoption review, model: GPT-6}
-at: 2026-12-25T00:37:00Z
-verdicts:
-  - criterion: serves-the-goals
-    revision: 2
-    verdict: pass
-    reason: >-
-      The 82 cards cover eight track goals. The standards track now checks
-      whether the local implementation reaches the code it describes. The
-      evidence track checks the delivery stages, the operator track checks the
-      CLI, MCP and skills, and the comparison track checks the Backstage
-      study. Maintainer, delivery, product security and documentation each
-      have direct checks.
-    quotes:
-    - path: .seikika/campaigns.yaml
-      line: 60
-      text: The portal's scorecards, rules, kinds and assessments, scored for form
-    - path: .seikika/campaigns.yaml
-      line: 71
-      text: 'Whether Seikika delivers on its claims: every SDLC layer and stage'
-    - path: .seikika/seikika.yaml
-      line: 1062
-      text: '- package: ../packages/repo-adoption'
-  - criterion: judges-what-needs-it
-    since: 2026-12-05
-    revision: 1
-    verdict: fail
-    reason: >-
-      The new adoption review exercises a regression in one consumer. It
-      cannot tell us whether a reader can follow each Example. A command and
-      valid links can earn credit even when a prerequisite is missing. The
-      writing rubric covers SitePage only.
-    quotes:
-    - path: docs/design/standard-rebellion.md
-      line: 107
-      text: The internal portal evaluates use of the process.
-    - path: .seikika/standards/examples.yaml
-      line: 48
-      text: write-up a reader can follow
-    - path: .seikika/standards/examples.yaml
-      line: 84
-      text: 'check: entity.commandLines > 0'
-    - {path: .seikika/writing-rubric.yaml, line: 3, text: 'kind: SitePage'}
-    suggestion: >-
-      Replay the advertised procedure on a clean consumer, then assess whether
-      its prerequisites and expected result are clear. Link the judgment to
-      the example and keep a case that omits a necessary step.
-  - criterion: judges-at-the-root
-    revision: 1
-    verdict: pass
-    reason: >-
-      None of the 13 rubrics sits beneath another judged kind. Only stage
-      quality has a to-one parent. The current roll-up has no layer with two
-      assessed children to compare. There is no evidence to justify moving
-      stage findings to their parent.
-    quotes:
-    - path: .seikika/standards/sdlc.yaml
-      line: 152
-      text: 'relations: {stageOf: {to: SdlcLayer, many: false}}'
-  - criterion: worth-its-cost
-    revision: 2
-    verdict: pass
-    reason: >-
-      Before adding the three adoption records, scorecard and stage reviews
-      accounted for 324 and 135 of 679 judgments. Both have evidence of
-      follow-up. Two campaigns target review-scorecard. The release stage
-      records the measured delivery interval in response to the feedback
-      concern. The 0.15 retrospective then identified a missed navigation
-      check. The release procedure now requires a candidate Stable preview
-      before publication.
-    quotes:
-    - path: .seikika/campaigns.yaml
-      line: 139
-      text: 'includes: [{scorecard: review-scorecard, atLeast: bronze}]'
-    - path: .seikika/campaigns.yaml
-      line: 151
-      text: 'includes: [{scorecard: review-scorecard, atLeast: gold}]'
-    - path: .seikika/assessments/sdlc-stage-quality/sdlc-stage/maintainer/release.yaml
-      line: 59
-      text: records 69 minutes from merge to delivery.
-    - path: docs/RELEASING.md
-      line: 831
-      text: >-
-        writer's commit. Verify the candidate PR's projected Stable navigation
-        along
-    - path: docs/RELEASING.md
-      line: 832
-      text: with the installed Stable and Next editions. The preview never ships.
-  - criterion: honest-exceptions
-    revision: 1
-    verdict: pass
-    reason: >-
-      The thiserror waiver expires and a dependency change forces another
-      check. The closure record lists seven historical campaigns, including
-      the since-retired command skill count. Six ended campaigns remain in the
-      portal. All five active campaigns have end dates and at least one
-      remaining shortfall. Earlier success in the skills campaign does not
-      imply that the current skill inventory meets its former target.
-    quotes:
-    - {path: .seikika/waivers.yaml, line: 16, text: 'expires: 2027-06-01'}
-    - path: .seikika/waivers.yaml
-      line: 18
-      text: '- file: ../crates/seikika-connector-tokei/Cargo.toml'
-    - path: .seikika/obligations/README.md
-      line: 522
-      text: '| cli-skill-coverage | 63 / 63 | cli-skill |'
-    - {path: .seikika/seikika.yaml, line: 892, text: 'campaignStatus: ended'}
-    - {path: .seikika/campaigns.yaml, line: 148, text: 'end: 2027-03-27'}
-    - {path: .seikika/campaigns.yaml, line: 224, text: 'end: 2027-03-31'}
-summary: >-
-  The standards track now checks the implementation itself. Example
-  procedures still need evidence that a reader can follow them.
+assessor:
+  kind: agent
+  name: Claude Code 0.20.0 release assessor
+  model: claude-opus-5-6
 contributors:
   - Codex v0.6 release evidence reviewer
   - claude-code independent assessor
@@ -128,3 +20,137 @@ contributors:
   - Codex v0.14.0 release assessor
   - Codex 0.16 operator release assessor
   - Codex repository adoption review
+at: 2026-12-27T09:24:39Z
+verdicts:
+  - criterion: serves-the-goals
+    revision: 2
+    verdict: pass
+    reason: >-
+      The 83 scorecards sit on eight tracks, and I matched each to a stated
+      goal. The one track with a changed set is standards: repo-adoption asks
+      whether the checks reach the code, which is what a standards portal has
+      to show about itself. Maintainer, delivery, docs, product security,
+      operator, standards, evidence and comparison each have cards for the
+      goal that their description states. I found no card on a track whose
+      goal does not ask for it.
+    quotes:
+    - path: .seikika/campaigns.yaml
+      line: 9
+      text: >-
+        Seikika's own code: the Rust crates, their dependencies, schemas,
+        connectors, scripts and runtime signals
+    - path: .seikika/campaigns.yaml
+      line: 71
+      text: 'Whether Seikika delivers on its claims: every SDLC layer and stage'
+    - path: .seikika/seikika.yaml
+      line: 1105
+      text: '- package: ../packages/repo-adoption'
+  - criterion: judges-what-needs-it
+    revision: 1
+    verdict: fail
+    reason: >-
+      The example card says that bronze is a write-up a reader can follow. Its
+      checks count command lines and links, so an example that leaves out a
+      prerequisite passes. No rubric judges an Example, and an Example has no
+      parent that is judged. The writing rubric covers site pages only. The
+      pages of the portal have had their own rubric since the page-experience
+      review was added, so the gap is now this one kind.
+    suggestion: >-
+      Add a rubric for Example, or widen the writing rubric to it: replay the
+      write-up on a clean checkout and judge whether its prerequisites and
+      expected result are stated. Keep a case that omits a step.
+    since: 2026-12-05
+    quotes:
+    - path: .seikika/standards/examples.yaml
+      line: 48
+      text: write-up a reader can follow
+    - path: .seikika/standards/examples.yaml
+      line: 84
+      text: 'check: entity.commandLines > 0'
+    - {path: .seikika/writing-rubric.yaml, line: 3, text: 'kind: SitePage'}
+  - criterion: judges-at-the-root
+    revision: 1
+    verdict: pass
+    reason: >-
+      Two rubrics judge a kind with one parent. Sibling stages of a layer
+      agree on 5% of the verdicts and pages of one surface on 40%, both below
+      the 80% that would make them candidates for one judgement at the parent.
+      The brief lists no rubric beneath another judged kind, and each finding
+      names the stage, page, crate or card to change.
+    quotes:
+    - path: .seikika/standards/sdlc.yaml
+      line: 152
+      text: 'relations: {stageOf: {to: SdlcLayer, many: false}}'
+  - criterion: worth-its-cost
+    revision: 2
+    verdict: pass
+    reason: >-
+      Of 731 verdicts to refresh, scorecard-quality accounts for 330 and
+      sdlc-stage-quality for 135, together 64%. Two open campaigns include the
+      review of scorecards. For stages I read the history from 2026-12-05, the
+      date of all 27 reviews, to 2026-12-27 and found one finding that was
+      acted on in part: the distribute review asked for a resolver that
+      fetches packages from an OCI registry by digest and verifies
+      attestations, and commit 4c0aa581 of 2026-12-08 added the fetching.
+      Attestations are still not verified. Most of the other stage findings
+      are still open, 22 of the 27 stages have one, and neither the stage
+      definitions nor their reviews changed in that time. The rubric passes on
+      that one partial repair, narrowly.
+    suggestion: >-
+      Review the distribute stage again, since half of its finding is
+      answered. Put the open stage findings in a campaign, or retire the
+      stages whose exit is only planned, before paying for another 135
+      verdicts.
+    quotes:
+    - path: .seikika/campaigns.yaml
+      line: 139
+      text: 'includes: [{scorecard: review-scorecard, atLeast: bronze}]'
+    - path: .seikika/campaigns.yaml
+      line: 151
+      text: 'includes: [{scorecard: review-scorecard, atLeast: gold}]'
+    - path: >-
+        .seikika/assessments/sdlc-stage-quality/sdlc-stage/package-author/distribute.yaml
+      line: 43
+      text: >-
+        from an OCI mirror by digest and verifying attestations need resolver
+        code that crates/seikika-cli/src/install.rs does not have
+    - path: docs/design/packages.md
+      line: 3
+      text: >-
+        `oci://` packages from any OCI registry and `SEIKIKA_PACKAGE_MIRROR` are
+        built (§4.5).
+  - criterion: honest-exceptions
+    revision: 1
+    verdict: pass
+    reason: >-
+      Both waivers accept a second version of a library that a dependency
+      requires. Each names the upstream release that ends it, expires on
+      2027-06-01 and lapses when the manifest that needs it changes. The sha2
+      waiver is new; its decision explains why the alternative library was
+      refused. Its pin was renewed when the authorization crate gained a
+      dependency of its own, and the reason still holds: oauth2 is what needs
+      the old version. The five open campaigns have end dates and between 7
+      and 319 subjects short. The module coupling campaign reached its goal
+      and is ended.
+    quotes:
+    - path: .seikika/waivers.yaml
+      line: 27
+      text: It ends when an oauth2 release moves to sha2 0.11.
+    - path: .seikika/waivers.yaml
+      line: 14
+      text: >-
+        It ends when a tokei release puts table_formatter behind its cli
+        feature.
+    - path: docs/decisions/D01MAP487Y245V9DAXKZNEXCKNY.md
+      line: 36
+      text: >-
+        The waiver in `.seikika/waivers.yaml` lapses when the crate's
+        dependencies change.
+    - {path: .seikika/campaigns.yaml, line: 148, text: 'end: 2027-03-27'}
+    - {path: .seikika/campaigns.yaml, line: 162, text: 'end: 2027-03-31'}
+summary: >-
+  Read on 2026-12-27 at cbf8170d, and the waivers again after the
+  authorization crate changed. The goals are covered and the exceptions
+  end. Examples still have no review of whether a reader can follow them.
+  The reviews of SDLC stages are the weakest value for their cost: I found
+  one finding partly acted on in three weeks.

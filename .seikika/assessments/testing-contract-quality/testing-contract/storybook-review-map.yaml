@@ -1,9 +1,12 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:storybook-review-map
 rubric: testing-contract-quality
-subjectHash: 30b84ffa0639
+subjectHash: 69936dc978af
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex execution evidence review, model: GPT-6}
+assessor:
+  kind: agent
+  name: Claude Code 0.20.0 release assessor
+  model: claude-opus-5-6
 contributors:
   - Codex release 0.5 assessor
   - Codex release contract reviewer
@@ -16,39 +19,65 @@ contributors:
   - Codex v0.12.0 release assessor
   - Codex v0.12.1 release assessor
   - Codex v0.14.0 release assessor
-at: 2026-12-18T16:32:01Z
+  - Codex execution evidence review
+at: 2026-12-27T07:33:38Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
     verdict: pass
     reason: >-
-      review-map.test.mjs removes a declared state, repeats a scenario and
-      empties required text fields. It also exercises a missing Storybook
-      index and an index with no matching story. The browser probe walks the
-      links rendered from the review journeys.
+      review-map.test.mjs removes a declared state, repeats a scenario,
+      empties each required field, and tries a missing index and an index
+      without the stories. The map has grown to 10 journeys and 95 scenarios.
+      The probe now also opens it inside Storybook and requires that a journey
+      link keeps the reader there and that no preview takes the keyboard
+      focus. Whether a story shows the state it declares is left to reviewers,
+      as the script says.
     quotes:
+    - path: npm/report-ui/scripts/review-map.test.mjs
+      line: 24
+      text: /No declared populated/
     - path: npm/report-ui/scripts/review-map.test.mjs
       line: 54
       text: 'Story not found in build: hosted-portal--home'
+    - path: npm/report-ui/scripts/probe.mjs
+      line: 266
+      text: '"a preview took the keyboard focus"'
   - criterion: meaningful-oracles
     revision: 2
     verdict: pass
     reason: >-
-      npm/report-ui/scripts/probe.mjs observes the link destination and focus
-      against the declared story. A count of rendered links could accept a
-      scenario pointing to the wrong destination. The browser probe compares
-      the accessible name and destination of every displayed scenario against
-      the declared map. Keyboard activation must move focus to the assessment
-      journey, and the first story link must navigate to the expected story.
+      The probe compares the name and destination of every rendered link with
+      the declared map, in order, so a right count with a wrong target fails.
+      Keyboard activation must move the focus to the named journey, and the
+      first story link must open that story. The unit cases state the expected
+      message for each broken map.
     quotes:
     - path: npm/report-ui/scripts/probe.mjs
-      line: 267
-      text: Every scenario links to its declared story
+      line: 280
+      text: '"Every scenario links to its declared story"'
+    - path: npm/report-ui/scripts/probe.mjs
+      line: 253
+      text: >-
+        assert.equal(await page.evaluate(() => document.activeElement?.id),
+        "review-journey-4");
+    - path: npm/report-ui/scripts/review-map.test.mjs
+      line: 30
+      text: /missing its story, label, context, or state/
   - criterion: reliable-execution
     revision: 2
     verdict: pass
     reason: >-
-      The built Storybook in npm/report-ui/scripts/probe.mjs exercises browser
-      focus and keyboard activation. The synthetic map in
-      npm/report-ui/scripts/review-map.test.mjs isolates invalid declarations.
-      Either alone misses one of those failure modes.
+      The probe reads the built Storybook and its index in a browser, where
+      links, frames and focus behave as they do for a reader. It stops before
+      any story if the map has a problem. The unit test keeps invalid maps
+      apart from it. The three unit tests passed, and each of the 95 ids
+      matches an exported story by name. I did not build the Storybook or run
+      the probe.
+    quotes:
+    - path: npm/report-ui/scripts/probe.mjs
+      line: 1187
+      text: const reviewProblems = reviewMapProblems(reviewMap, index);
+    - path: npm/report-ui/scripts/probe.mjs
+      line: 258
+      text: const map = around.frameLocator("#storybook-preview-iframe");
