@@ -1705,6 +1705,74 @@ async fn relation_conflict_evidence_is_limited_to_operators() {
 }
 
 #[tokio::test]
+async fn single_scorecard_reads_agree_with_the_entity_and_respect_rule_access() {
+    let Some(url) = start_with(None, |manifest| {
+        for card in manifest["scorecards"].as_array_mut().unwrap() {
+            for rule in card["rules"].as_array_mut().unwrap() {
+                rule["evidence"] = json!(format!(
+                    "'{} evidence for ' + entity.title",
+                    rule["name"].as_str().unwrap()
+                ));
+            }
+        }
+    })
+    .await
+    else {
+        return;
+    };
+    let id = "repository:checkout-web";
+    let levels = json!({"bronze": 2, "none": 1, "silver": 1, "skipped": 1});
+    for (user, can_read) in [("erin", false), ("bob", true)] {
+        let (status, entity) = get(&format!("{url}/v1/entities/{id}/scorecards"), user).await;
+        assert_eq!(status, 200, "{entity}");
+        let (status, list) = get(&format!("{url}/v1/scorecards"), user).await;
+        assert_eq!(status, 200, "{list}");
+        let cards = list["scorecards"].as_array().unwrap();
+        let ownership = cards.iter().find(|c| c["name"] == "ownership").unwrap();
+        assert_eq!(ownership["by_level"], levels);
+
+        // Both cards score the same entity but disagree about its level and failing rule.
+        for (name, level, rule) in [
+            ("ownership", "bronze", "branch-protected"),
+            ("github-app-hygiene", "none", "only-approved-apps"),
+        ] {
+            let card = &entity["scorecards"][name];
+            assert_eq!(card["level"], level);
+            let path = format!("{url}/v1/scorecards/{name}");
+            let (status, detail) = get(&format!("{path}?entity={id}"), user).await;
+            assert_eq!(status, 200, "{detail}");
+            assert_eq!(detail["score"], *card);
+            let (status, filtered) = get(&format!("{path}?rule={rule}"), user).await;
+            assert_eq!(status, 200, "{filtered}");
+            let (status, view) = get(&format!("{url}/v1/views/scorecard/{name}"), user).await;
+            assert_eq!(status, 200, "{view}");
+            assert_eq!(
+                view["by_level"]["skipped"],
+                json!(["repository:legacy-tool"])
+            );
+            let evidence = format!("{rule} evidence for Checkout web app");
+            if can_read {
+                assert_eq!(filtered["count"], 1);
+                let row = &filtered["entities"][0];
+                assert_eq!(row["id"], id);
+                assert_eq!(row["failing"][rule], card["rules"][rule]);
+                assert_eq!(row["failing"][rule]["evidence"], evidence);
+                assert_eq!(view["failing_rules"][rule], 1);
+            } else {
+                assert_eq!(card["rules"]["redacted"], true);
+                let (status, results) = get(&path, user).await;
+                assert_eq!(status, 200, "{results}");
+                for response in [&detail, &results, &view] {
+                    assert!(!response.to_string().contains(&evidence));
+                }
+                assert_eq!(filtered["entities"], json!([]));
+                assert_eq!(view["failing_rules"], json!({}));
+            }
+        }
+    }
+}
+
+#[tokio::test]
 async fn private_trait_applicability_stays_private_across_score_and_campaign_reads() {
     let Some(url) = start_with(None, |manifest| {
         let repos = manifest["kinds"].as_array_mut().unwrap().iter_mut()
@@ -1739,9 +1807,24 @@ async fn private_trait_applicability_stays_private_across_score_and_campaign_rea
         let route = format!("{url}/v1/scorecards/archive-status?entity={id}");
         let (_, restricted) = get(&route, "erin").await;
         assert_eq!(restricted["eligibility"], "restricted");
+        assert_eq!(restricted["score"], *score);
         let (_, operator) = get(&route, "dave").await;
         assert_eq!(operator["eligibility"], state);
     }
+    let (code, list) = get(&format!("{url}/v1/scorecards"), "erin").await;
+    assert_eq!(code, 200, "{list}");
+    let cards = list["scorecards"].as_array().unwrap();
+    let archive = cards
+        .iter()
+        .find(|c| c["name"] == "archive-status")
+        .unwrap();
+    assert_eq!(archive["by_level"], json!({"hidden": 5}));
+    let route = format!("{url}/v1/scorecards/archive-status?level=skipped");
+    let (code, limited) = get(&route, "erin").await;
+    assert_eq!(code, 200, "{limited}");
+    assert_eq!(limited["entities"], json!([]));
+    let (_, operator) = get(&route, "dave").await;
+    assert_eq!(operator["count"], 1);
     let route = format!("{url}/v1/campaigns/archive-campaign");
     let (code, limited) = get(&route, "erin").await;
     assert_eq!(code, 200, "{limited}");
