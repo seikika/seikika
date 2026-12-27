@@ -389,12 +389,14 @@ a Backstage install. Design and protocol: [surfaces.md](./surfaces.md).
 **Held against real catalogs.** [`experiments/backstage-answer-key`](../../experiments/backstage-answer-key/README.md)
 loads public catalogs into a real Backstage and into Seikika, sends both the requests that Backstage's
 clients and plugins send, and names the reason for every difference. It led to these rules
-([D01MAT57XNBKS0HSB3F6JGJ3JEK](../decisions/D01MAT57XNBKS0HSB3F6JGJ3JEK.md)):
+([D01MAT57XNBKS0HSB3F6JGJ3JEK](../decisions/D01MAT57XNBKS0HSB3F6JGJ3JEK.md), and
+[D01MATDRQ9F34EN78RY82SF650Y](../decisions/D01MATDRQ9F34EN78RY82SF650Y.md) for missing APIs):
 
 | Rule | Why |
 |---|---|
 | With `deployment`, an entity keeps the reference it has in that Backstage | A client's stored references and filters go on working after the move |
 | Relations from an owner, system, domain, parent or dependency stay when the target is missing or hidden | Backstage does so, and the field already names the target |
+| Relations to an API stay when Backstage itself does not have it; one that the portal hides stays out | The connector asks Backstage which targets are absent and names only those, in `backstage.missing` |
 | Metadata and `spec` fields that no Seikika field holds are kept under `backstage` and served where Backstage has them | Plugins read annotations, labels and custom keys that no mapping can foresee |
 | Annotations and labels of people stay out | They often hold directory ids |
 | With `deployment`, `spec` spells references as the descriptor does and has only its keys | Three of three migration trials would not switch clients while a script that compares `spec.owner` with a short name silently found nothing |

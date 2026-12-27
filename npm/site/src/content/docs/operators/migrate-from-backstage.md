@@ -25,7 +25,7 @@ Read this table before you start. If your teams depend on a row marked **No**, p
 | Users | Yes, without annotations and labels | Name, email, picture, description, links and membership arrive. People who share one email become one person, who is in all of their groups. |
 | Entity references in API clients | Yes | The Backstage-compatible API serves every entity under the reference it has in Backstage, users included. |
 | Entity references in Seikika itself | Changed | `component:default/checkout` keeps that ID. `component:payments/ledger` becomes `component:default/payments/ledger`, and a person's ID is their email. |
-| References to an entity that is not in the catalog | Yes, except for APIs | An owner, system, domain, parent or dependency keeps the reference. `providesApis` and `consumesApis` lose it. |
+| References to an entity that is not in the catalog | Yes | Clients of the compatible API still see the name. Pages in Seikika do not list a missing API on the components that use it. |
 | Custom entity kinds | If you map them | The connector can read them. You write the kind and its mapping. |
 | Permission policy | No | Backstage policies are TypeScript. You rewrite the decisions as an authorization model in [step 5](#5-rewrite-the-permission-policy). [Translate common rules](/operators/backstage-permissions/) |
 | Sign-in providers and resolvers | No | You set up sign-in again in [step 6](#6-replace-sign-in), with one OpenID Connect provider, GitHub or a proxy. |
@@ -67,7 +67,10 @@ backend:
           subject: seikika-catalog
         accessRestrictions:
           - plugin: catalog
+            permissionAttribute: {action: read}
 ```
+
+Keep the `permissionAttribute` line. Without it, the token can also register and delete locations.
 
 In the terminal you use for this guide, set the backend's address and the same token. Then count the entities by kind:
 
@@ -177,7 +180,7 @@ If the second request fails with `surface-unavailable`, wait a few seconds and r
 
 | Line | Why |
 |---|---|
-| `< component:… consumesApi …`, `providesApi`, `apiConsumedBy` and `spec.consumesApis` | The target is not in the catalog, or is not an API. Correct the reference in the file |
+| `< component:… consumesApi …`, `providesApi`, `apiConsumedBy` and `spec.consumesApis` | The target is not an API. Correct the reference in the file |
 | `< group:… childOf …`, `parentOf` and `spec.children` | Two groups list the same child and Seikika keeps one of them, or the child does not exist |
 | `< user:… exists`, and changed `memberOf` and `hasMember` lines | People with the same email are one person in Seikika, with the groups of all of them. **If one of them is an administrator, all of them are.** Give each their own email |
 | `> group:… spec.children` or `spec.members` | The other end says it: a child names this group as its parent, or a person lists it. Backstage has those only as relations |
@@ -201,6 +204,8 @@ It prints each relation to something that is not in the catalog, with the number
 ```sh
 jq -r -f missing.jq backstage.json
 ```
+
+A target can be missing although its file is correct. If an API's definition is on a host that Backstage may not read, Backstage leaves out the whole entity and its log has `NotAllowedError`. Allow the host under `backend.reading.allow` or add an integration for it.
 
 Nobody belongs to a missing group, so nobody gets an owner's permissions on those entities. Import the real groups and people into Backstage from your identity provider, or correct the owners. A group without members fixes the reference but still gives nobody access. You can continue with some owners missing, because administrators can still read those entities.
 
@@ -236,7 +241,7 @@ kindExtensions:
 
 Restart the server and read the entity again. The value appears as `source.repository`.
 
-To carry a custom kind such as `Template`, add it to the connector's `kinds` and `records` lists and define a kind that maps `backstage-template`. [Connector settings](/connectors/backstage/reference/#settings)
+To carry a custom kind such as `Template`, add it to the connector's `kinds` and `records` lists and define a kind that maps `backstage-template`. Give the kind a type in the model of step 5. For the compatible API, also set `kinds` in the `config` of the `surfaces` entry. That list replaces the default, so name every kind that you serve. [Connector settings](/connectors/backstage/reference/#settings)
 
 ## 5. Rewrite the permission policy
 
@@ -257,7 +262,9 @@ List the decisions your Backstage `PermissionPolicy` makes, then find each one h
 
 **Group membership is wider in Seikika.** Seikika treats a member of a child group as a member of every parent group. Backstage's default sign-in counts only the groups a user belongs to directly. If `infrastructure` is the parent of `team-a`, everyone in `team-a` gains whatever you grant to `infrastructure`. Grant administrator access to a group with no child groups, and check who owns entities through a parent group.
 
-This model lets every signed-in person read everything except resources. Only the owner, the owning group and administrators can read a resource. Save it as `portal/authz/model.fga`:
+**If your Backstage has no policy, everyone who signs in reads everything.** To keep that, use the model below with one change: on `type resource`, write `define can_view: viewer from portal`. The policy test further down then expects `can_view: true` for all three people.
+
+As written, the model lets every signed-in person read everything except resources. Only the owner, the owning group and administrators can read a resource, and everyone else misses resources without an error. Save it as `portal/authz/model.fga`:
 
 ```text
 model
@@ -407,7 +414,7 @@ curl -s -H "Authorization: Bearer $SEIKIKA_TOKEN" http://127.0.0.1:8080/v1/me
 
 The response contains the matching `user:` ID, and `"admin":false` for someone outside the administrators' group. The `x-seikika-user` header no longer works in this mode. For the proxy settings, see [Authentication and authorization](/operators/access/#choose-an-authentication-mode). For HTTPS, containers and readiness checks, see [Deploy and operate a portal](/operators/deploy/).
 
-**From now on, a changed `seikika.yaml` or policy needs one more step.** With a database, the portal refuses requests with `policy-not-approved` until you say that the new file may replace the one in use. The log prints the value to set. Start the portal once with it, and remove it afterwards:
+**From now on, a changed `seikika.yaml` or policy needs one more step.** With a database, the portal refuses requests with `policy-not-approved` until you say that the new file may replace the one in use. The log prints the value to set, as `active_policy`. Until then, clients of the compatible API get HTTP 503. Start the portal once with it, and remove it afterwards:
 
 ```sh
 SEIKIKA_REPLACES_POLICY=VALUE_FROM_THE_LOG SEIKIKA_AUTH_MODE=token seikika serve portal
@@ -418,24 +425,29 @@ SEIKIKA_REPLACES_POLICY=VALUE_FROM_THE_LOG SEIKIKA_AUTH_MODE=token seikika serve
 ## 7. Move clients and people
 
 1. List what calls `/api/catalog` on Backstage. In each client, change the base URL to `<portal>/x/backstage/api/catalog` and the credential to a personal access token.
-2. Create a token for each caller, with `DATABASE_URL` set as in step 6. Choose a name that is nobody's. The `read` scope can read and ask for refreshes, and change nothing. Add `--expires-in 90d` to make the token end by itself:
+2. Create a token for each caller, with `DATABASE_URL` set as in step 6. Choose a name that is nobody's. The `read` scope can change nothing. A client can still ask the compatible API to refresh an entity, if the policy lets the caller, but the `seikika refresh` command needs a full token. Add `--expires-in 90d` to make the token end by itself:
 
    ```sh
    seikika token create --user svc-deploys --scope read --label "Deploy script"
    ```
 
-   This caller sees what every signed-in person sees. With the policy in step 5 it misses all resources, the relations that start from them, and people's emails, with no error. If it needs the resources of one team, add a User entity for it to that team in Backstage, and create the token with that user's email.
+   This caller sees what every signed-in person sees. With the policy in step 5 it misses all resources, the relations that start from them, and people's emails, with no error. Choose what each caller may read before you compare its results:
+
+   - **The resources of one team:** add a User entity for it to that team in Backstage, and create the token with that user's email.
+   - **Everything, emails included:** grant the caller `admin` under `static` in `authz.tuples`, with `{user: user:svc-deploys, relation: admin, object: portal:acme}`, and give it only tokens with `--scope read`. It then sees all that an administrator sees and can change nothing. A full token for the same name could.
 3. Run each client against both portals and compare the results. For the entities that came from Backstage, the compatible API writes references as your files do, so `spec.owner` stays `team-a` if the file says so, and filters match what they match in Backstage. These answers differ:
 
    | The client asks for | What changes |
    |---|---|
-   | `kind=location`, `kind=template` | Nothing is returned, because they are not imported |
+   | `kind=location`, `kind=template` | Nothing is returned, because they are not imported. [Step 4](#4-give-the-fields-you-rely-on-a-name) says how to carry templates |
    | `backstage.io/managed-by-location` | It names the portal, not the source file |
    | Every annotation | There are more, which start with `seikika.com/` |
    | `metadata.uid`, `metadata.etag` | Different values, so do not carry stored ones over |
    | `spec` | It also has the fields that you added in step 4, on every entity of the kind, and no `dependencyOf` |
    | A list without an order | It is sorted by reference. Ask for an order if the client needs one |
    | `fullTextFilterTerm` without `fullTextFilterFields` | Every field is searched. Backstage searches only the field it sorts by |
+   | `POST /entities/by-query`, `POST /entity-facets` | HTTP 501. The Backstage client sends these only when code gives it a `query`. Use `filter` instead |
+   | `/ancestry` | Only the entity itself, without the locations it came from |
    | `GET /locations` | An empty list. Every write, such as registering a location, returns HTTP 501 |
 
 4. Send people to the new portal and leave Backstage running. Keep `uiUrl` set, so each entity links back to its Backstage page.

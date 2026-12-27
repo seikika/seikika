@@ -158,6 +158,21 @@ async fn files_give_the_records_a_running_backstage_gives() {
 }
 
 #[tokio::test]
+async fn an_api_that_no_file_describes_is_named_by_its_consumer() {
+    let files = "apiVersion: backstage.io/v1alpha1\nkind: Component\nmetadata: {name: cart}\nspec: \
+                 {type: service, lifecycle: production, owner: web, consumesApis: [pay, vault]}\n\
+                 ---\napiVersion: backstage.io/v1alpha1\nkind: API\nmetadata: {name: pay}\nspec: \
+                 {type: openapi, lifecycle: production, owner: web, definition: x}\n";
+    let checkouts = Checkouts::new("missing", &[("shop/catalog-info.yaml", files)]);
+    let mut source = checkouts.source(json!({"deployment": "acme"}));
+    let sent = resync(&mut source, COMPONENTS).await;
+    assert_eq!(
+        sent.records["acme:component:default/cart"]["extra"]["missing"],
+        json!({"consumesApi": ["api:default/vault"]})
+    );
+}
+
+#[tokio::test]
 async fn groups_and_users_come_only_from_the_repositories_named() {
     let payments = [
         component("payments", "platform"),

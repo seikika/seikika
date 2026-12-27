@@ -1,6 +1,6 @@
 # Backstage as the answer key
 
-**Result: on 18 public catalogs, Seikika gives Backstage's answer to 4,421 of 4,505 catalog requests. Of the rest, 80
+**Result: on 18 public catalogs, Seikika gives Backstage's answer to 4,451 of 4,505 catalog requests. Of the rest, 50
 have a named reason and 4 are one fault in the source files.** The build before this work gave 3,126, and 1,197
 differed without a good reason.
 
@@ -28,12 +28,13 @@ its owner's to publish.
 | | Same | Explained | Different |
 |---|---|---|---|
 | Before, effort branch at 762276a7 | 3,126 | 182 | 1,197 |
-| After | 4,421 | 80 | 4 |
+| First version, at 6d19ed6b | 4,421 | 80 | 4 |
+| After missing APIs keep their consumers | 4,451 | 50 | 4 |
 
 | Why an answer still differs | Requests |
 |---|---|
 | People share one email, so they are one person. One catalog, where six people become one | 36 |
-| The relation is to an entity that is not in the catalog, mostly an API | 32 |
+| The relation is to an entity that is not in the catalog. It was 32 while missing APIs were dropped | 2 |
 | Location and Template are not imported | 6 |
 | `consumesApis` names something that is not an API | 5 |
 | A group has two parents, and Seikika keeps one | 1 |
@@ -43,9 +44,10 @@ its owner's to publish.
 valid in Backstage. These still get lost without a request noticing: annotations and labels of people, the letter
 case of emails, and `spec.dependencyOf`, whose relation stays.
 
-## Eight readers
+## Ten readers
 
-Fresh agents migrated a catalog with only the guide. Each finished steps 1 to 7.
+Fresh agents migrated a catalog with only the guide. Each finished steps 1 to 7. The last two had catalogs that no
+earlier reader had seen.
 
 | Round | Readers | Would switch their clients | What decided it |
 |---|---|---|---|
@@ -53,7 +55,19 @@ Fresh agents migrated a catalog with only the guide. Each finished steps 1 to 7.
 | First repair | 3 | None | Answers spelled references in full, so scripts that compare short names found nothing |
 | Second repair | 2 | None | The guide's read-only token was refused with HTTP 403. Both said the data would not stop them |
 
-The token now works, and a page without a limit has 200 entities as in Backstage, where it had 20. **No reader has tried the final build.**
+The token now works, and a page without a limit has 200 entities as in Backstage, where it had 20. 
+
+**The last round** used 6d19ed6b, the first build that no reader had asked to change:
+
+| Reader | Would switch their clients | What decided it |
+|---|---|---|
+| 9 | Yes, one at a time, with Backstage still running | Both its clients gave the same answers, 13 of 13 lookups in one, once the caller had a grant to read everything. It had to guess that grant |
+| 10 | Not all. Yes for one that looks up entities, no for one that reads API relations | "Who consumes this API" gave 0 where Backstage gave 4, with HTTP 200, because Backstage could not load that API |
+
+Neither would turn Backstage off, because Seikika still reads from it and they had not tried the other sources.
+Afterwards the second reader's question gives the same four consumers, and the guide shows the grant. **No reader has
+tried the build with those repairs.** Reader 9 also found that the token which the guide called read-only could
+register a location in Backstage. The guide now restricts it.
 
 ## Limits
 

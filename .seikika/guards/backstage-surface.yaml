@@ -25,3 +25,15 @@ records:
     scope:
     - crates/seikika-authz/src/authn.rs
     - crates/seikika-api/src/surfaces.rs
+  - id: missing-apis-keep-their-consumers
+    name: an_api_that_backstage_lacks_keeps_its_consumers
+    decision: D01MATDRQ9F34EN78RY82SF650Y
+    decisionDoc: docs/decisions/D01MATDRQ9F34EN78RY82SF650Y.md
+    statement: >-
+      A component keeps its relation to an API that its Backstage names and
+      does not have.
+    basis: measured
+    check: crates/seikika-surface-backstage/src/catalog.rs
+    scope:
+    - crates/seikika-connector-backstage/src/model.rs
+    - crates/seikika-connector-git-files/src/backstage.rs

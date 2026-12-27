@@ -208,6 +208,15 @@ fn emit(
     {
         out.log("warn", &shared);
     }
+    let mut absent: BTreeSet<String> = relations
+        .values()
+        .flatten()
+        .filter(|(relation, _)| matches!(*relation, "consumesApi" | "providesApi"))
+        .map(|(_, target)| target.clone())
+        .collect();
+    for entity in &catalog.entities {
+        absent.remove(&entity.reference.canonical());
+    }
     let mut records = Vec::new();
     for (entity, mut doc) in catalog.entities.iter().zip(docs) {
         let kind = entity.reference.kind.to_lowercase();
@@ -235,6 +244,7 @@ fn emit(
         if let Some((id, mut data)) =
             model::record(&config.deployment, &doc, config.ui.as_deref(), &logins)
         {
+            model::name_missing_apis(&mut data, &absent);
             data["repo"] = entity.repo.clone().into();
             data["path"] = entity.path.clone().into();
             records.push((model::record_kind(&kind), id, data));

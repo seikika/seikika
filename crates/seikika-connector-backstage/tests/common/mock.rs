@@ -320,9 +320,55 @@ async fn by_name(
     }
 }
 
+/// `POST /entities/by-refs`: each entity in order, `null` for one the catalog does not have.
+async fn by_refs(
+    State(s): State<Shared>,
+    headers: HeaderMap,
+    axum::Json(body): axum::Json<Value>,
+) -> Response {
+    let mut c = s.lock().unwrap();
+    let url = "/entities/by-refs";
+    c.calls.push(url.to_owned());
+    if !authorized(&headers) {
+        return backstage_error(
+            StatusCode::UNAUTHORIZED,
+            "AuthenticationError",
+            "Missing credentials",
+            url,
+        );
+    }
+    if let Some(r) = trouble(&c) {
+        return r;
+    }
+    let reference = |e: &Value| {
+        let part = |v: &Value| v.as_str().unwrap_or("default").to_lowercase();
+        let (kind, meta) = (part(&e["kind"]), &e["metadata"]);
+        format!(
+            "{kind}:{}/{}",
+            part(&meta["namespace"]),
+            part(&meta["name"])
+        )
+    };
+    let items: Vec<Value> = body["entityRefs"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|r| {
+            let mut found = c.entities.iter().filter(|_| !c.denied);
+            let found = found.find(|e| r.as_str() == Some(reference(e).as_str()));
+            found.map_or(Value::Null, |e| json!({"kind": e["kind"]}))
+        })
+        .collect();
+    axum::Json(json!({"items": items})).into_response()
+}
+
 pub fn router(state: Shared) -> Router {
     Router::new()
         .route("/api/catalog/entities/by-query", get(by_query))
+        .route(
+            "/api/catalog/entities/by-refs",
+            axum::routing::post(by_refs),
+        )
         .route(
             "/api/catalog/entities/by-name/{kind}/{namespace}/{name}",
             get(by_name),

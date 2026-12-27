@@ -33,6 +33,8 @@ Point a client at `<portal>/x/backstage/api/catalog`.
 | `POST /refresh` | Asks the portal to re-read the entity, as the caller |
 | Every write | 501: a portal's sources are where its catalog is written |
 
+- `POST /entities/by-query` and `POST /entity-facets`, which take a predicate `query`, answer `501`.
+- With `deployment`, a relation to an API that Backstage names and does not have stays.
 - With `deployment`, entities of that Backstage keep its references, and two of its people whom the
   portal merged by email both resolve to the one user. `spec` spells references as the descriptor
   does, lacks what the descriptor lacks, and filters match what they match in Backstage.
