@@ -1,0 +1,15 @@
+why: >-
+  An extension's rule after one over every connector entry is reported
+  where it was written, though the first has become two rules.
+patch:
+  +/connectors:
+    name: ci-eu
+    package: builtin:gitlab
+    runtime: remote
+    records: [pipeline]
+  /kindExtensions/0/map/0/from: '*/pipeline'
+  +/kindExtensions/0/map:
+    from: gone/run
+    id: "'service:' + record.project"
+    set: "{'signed': record.signed}"
+expect: [xref.map-from /kindExtensions/0/map/1/from]

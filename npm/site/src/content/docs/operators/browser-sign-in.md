@@ -110,10 +110,10 @@ Signing out ends the session on every replica. It does not sign the person out o
 
 Removing a person's `User` from the catalog blocks their requests after the next catalog update, even while their session is open. A [personal access token](/operators/access/#list-and-revoke-tokens) issued under a name other than their email keeps working, so revoke those tokens too. The provider cannot end a session itself.
 
-To sign out one person now, delete their sessions in the portal's database. The subject is the claim value the provider sent, or the account's IDs with GitHub, such as `github-id:583231 github-node-id:MDQ6VXNlcjU4MzIzMQ==`.
+To sign out one person now, delete their sessions in the portal's database. The subject is the claim value the provider sent, or the account's IDs with GitHub, such as `github-id:583231 github-node-id:MDQ6VXNlcjU4MzIzMQ==`. Compare it without regard to case, because the portal shows the spelling of the catalog and stores the spelling of the provider. Check that the statement reports at least one deleted row.
 
 ```sql
-DELETE FROM seikika.sessions WHERE subject = 'alice@example.com';
+DELETE FROM seikika.sessions WHERE lower(subject) = lower('alice@example.com');
 ```
 
 To sign out everyone, delete all rows. Changing the issuer, client ID, or subject claim also ends every earlier session.

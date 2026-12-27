@@ -33,6 +33,20 @@ fn manifest(path: &Path) -> Result<seikika_model::Manifest, ExitCode> {
     Ok(crate::portal::manifest_from(&src).expect("validated above"))
 }
 
+/// The portal's name, from its manifest alone: what `--stop` needs. The rest may not be valid, as
+/// while someone edits it, and an included package may be gone.
+fn name(path: &Path) -> Result<String, String> {
+    let (dir, file) = seikika_model::load::resolve(path).map_err(|e| e.to_string())?;
+    let file = dir.join(file);
+    let text = std::fs::read_to_string(&file).map_err(|e| format!("{}: {e}", file.display()))?;
+    let doc: serde_json::Value =
+        serde_norway::from_str(&text).map_err(|e| format!("{}: {e}", file.display()))?;
+    doc["portal"]["name"]
+        .as_str()
+        .map(str::to_owned)
+        .ok_or_else(|| format!("{}: portal.name is missing", file.display()))
+}
+
 /// Where the state of a server in the background is kept.
 struct Files {
     server: PathBuf,
@@ -42,8 +56,8 @@ struct Files {
 }
 
 impl Files {
-    fn of(m: &seikika_model::Manifest) -> Self {
-        let dir = seikika_api::actions::served_dir(&m.portal.name);
+    fn of(portal: &str) -> Self {
+        let dir = seikika_api::actions::served_dir(portal);
         Files {
             server: dir.join("serve.pid"),
             keeper: dir.join("keep.pid"),
@@ -86,8 +100,8 @@ fn reach(listen: &str) -> String {
     }
 }
 
-/// The body of `GET <path>` on `addr`, when it answers 200.
-fn get(addr: &str, path: &str) -> Option<String> {
+/// The status and body that `GET <path>` on `addr` answers.
+fn ask(addr: &str, path: &str) -> Option<(u16, String)> {
     let mut s = std::net::TcpStream::connect(addr).ok()?;
     let _ = s.set_read_timeout(Some(Duration::from_secs(2)));
     s.write_all(format!("GET {path} HTTP/1.0\r\nHost: {addr}\r\n\r\n").as_bytes())
@@ -97,7 +111,12 @@ fn get(addr: &str, path: &str) -> Option<String> {
     let _ = s.read_to_end(&mut answer);
     let answer = String::from_utf8_lossy(&answer);
     let (head, body) = answer.split_once("\r\n\r\n")?;
-    (head.split(' ').nth(1) == Some("200")).then(|| body.to_owned())
+    Some((head.split(' ').nth(1)?.parse().ok()?, body.to_owned()))
+}
+
+/// The body of `GET <path>` on `addr`, when it answers 200.
+fn get(addr: &str, path: &str) -> Option<String> {
+    ask(addr, path).and_then(|(status, body)| (status == 200).then_some(body))
 }
 
 /// Whether `GET <path>` on `addr` answers 200.
@@ -192,6 +211,14 @@ fn spawn(
     Ok((child, since))
 }
 
+/// What the server says when it waits for an approval, which no wait ends: only a restart with a
+/// setting does (`policy-not-approved`, `seikika_api::routes::not_ready`).
+fn needs_approval(body: &str) -> Option<String> {
+    let problem: serde_json::Value = serde_json::from_str(body).ok()?;
+    (problem["code"] == "policy-not-approved")
+        .then(|| problem["detail"].as_str().unwrap_or_default().to_owned())
+}
+
 /// `seikika serve --keep`, which `--detach` runs: start the server, and start it again whenever it
 /// ends without being asked to. Returns when the server cannot start the first time, when somebody
 /// stops it, or on SIGTERM, which it passes on. Its pid file appears once the server has answered,
@@ -204,7 +231,7 @@ pub fn keep(path: &Path, listen: &str, fixtures: bool) -> ExitCode {
         Ok(m) => m,
         Err(code) => return code,
     };
-    let files = Files::of(&m);
+    let files = Files::of(&m.portal.name);
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
@@ -319,8 +346,20 @@ fn ready(
                 new.trim_end()
             ));
         }
-        if running(&files.keeper).is_some() && answers(addr, "/readyz") {
-            return Ok(());
+        match ask(addr, "/readyz") {
+            Some((200, _)) if running(&files.keeper).is_some() => return Ok(()),
+            Some((_, body)) => {
+                if let Some(detail) = needs_approval(&body) {
+                    return Err(format!(
+                        "the server (pid {}) runs but serves nothing yet: {detail}. \
+                         `seikika serve --stop` stops it; its log {} says:\n{}",
+                        child.id(),
+                        log_file.display(),
+                        unstyled(&tail(log_file, since))
+                    ));
+                }
+            }
+            None => {}
         }
         if Instant::now() > deadline {
             return Err(format!(
@@ -338,8 +377,12 @@ fn ready(
 
 /// Print what else to know about the server that just started: the key that children pin, and any
 /// connector that has not read its entities yet.
-fn notes(m: &seikika_model::Manifest, addr: &str, reading: u64) {
-    if let Some(k) = seikika_api::actions::approval_key_for(m) {
+fn notes(m: &seikika_model::Manifest, listen: &str, reading: u64) {
+    let addr = reach(listen);
+    // The server has started, so it accepted its mode.
+    let mode = std::env::var("SEIKIKA_AUTH_MODE").ok();
+    let mode = crate::server::auth_mode(listen, mode.as_deref(), true).unwrap_or_default();
+    if let Some(k) = seikika_api::actions::served_approval_key(m, &mode) {
         println!(
             "approval key: {k} (children pin `{{portal: {}, key: {k}}}` in federation.acceptApprovalsFrom)",
             m.portal.name
@@ -367,7 +410,7 @@ pub fn start(
         Ok(m) => m,
         Err(code) => return code,
     };
-    let files = Files::of(&m);
+    let files = Files::of(&m.portal.name);
     let (log_file, dir) = (&files.log, &files.dir);
     if let Some(pid) = files.running() {
         eprintln!(
@@ -415,14 +458,14 @@ pub fn start(
         running(&files.server).unwrap_or_default(),
         log_file.display()
     );
-    notes(&m, &addr, reading);
+    notes(&m, listen, reading);
     if in_memory {
         println!("run records: {}/<run id>.json", dir.join("runs").display());
     }
     println!(
         "it starts again by itself after a crash, but not after a reboot; stop it with: seikika \
-         serve {} --stop",
-        path.display()
+         serve --stop{}",
+        crate::init::shell_path(path)
     );
     ExitCode::SUCCESS
 }
@@ -430,17 +473,17 @@ pub fn start(
 /// `seikika serve --stop`: SIGTERM the server `--detach` started for this portal and wait for it
 /// to exit. Nothing to stop is not an error.
 pub fn stop(path: &Path) -> ExitCode {
-    let m = match manifest(path) {
-        Ok(m) => m,
-        Err(code) => return code,
+    let portal = match name(path) {
+        Ok(portal) => portal,
+        Err(e) => {
+            eprintln!("error: {e}");
+            return ExitCode::from(2);
+        }
     };
-    let files = Files::of(&m);
+    let files = Files::of(&portal);
     let Some(pid) = files.running() else {
         files.forget();
-        println!(
-            "seikika: {} is not being served from this host",
-            m.portal.name
-        );
+        println!("seikika: {portal} is not being served from this host");
         return ExitCode::SUCCESS;
     };
     let p = rustix::process::Pid::from_raw(pid).expect("running() checked it");
@@ -457,12 +500,34 @@ pub fn stop(path: &Path) -> ExitCode {
         std::thread::sleep(Duration::from_millis(100));
     }
     files.forget();
-    println!("seikika: stopped {} (pid {pid})", m.portal.name);
+    println!("seikika: stopped {portal} (pid {pid})");
     ExitCode::SUCCESS
 }
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_server_that_waits_for_an_approval_is_told_from_one_that_starts() {
+        let body = r#"{"code":"policy-not-approved","detail":"set it","status":503}"#;
+        assert_eq!(super::needs_approval(body).as_deref(), Some("set it"));
+        assert_eq!(
+            super::needs_approval(r#"{"code":"snapshot-not-ready"}"#),
+            None
+        );
+        assert_eq!(super::needs_approval("bad gateway"), None);
+    }
+
+    #[test]
+    fn the_portal_to_stop_is_known_while_its_manifest_is_not_valid() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("seikika.yaml");
+        let write = |text: &str| std::fs::write(&file, text).unwrap();
+        write("portal: {name: acme}\ninclude: [gone.yaml]\nkinds: [{nme: Broken}]\n");
+        assert_eq!(super::name(dir.path()).unwrap(), "acme");
+        write("portal: {title: Acme}\n");
+        assert!(super::name(dir.path()).unwrap_err().contains("portal.name"));
+    }
+
     #[test]
     fn a_wildcard_listen_address_is_reached_on_loopback() {
         assert_eq!(super::reach("0.0.0.0:8443"), "127.0.0.1:8443");

@@ -56,7 +56,8 @@ surfaces:
 
 `package` resolves as a connector's does (D90): `builtin:<name>` is `seikika-surface-<name>` in
 `SEIKIKA_CONNECTORS_DIR`, beside `seikika` or on `PATH`; a `github:` artifact is installed; any
-other value is a path to an executable in any language. Names are unique (`xref.duplicate`).
+other value is a path to an executable in any language, from the file that declares the surface when
+it is relative. Names are unique (`xref.duplicate`).
 
 `seikika serve` starts each surface with a cleared environment, the connectors' confinement and
 four variables:

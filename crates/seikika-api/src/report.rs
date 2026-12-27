@@ -460,8 +460,6 @@ fn compose_snapshot(
         "organization": organization(m),
         "snapshot": d.snapshot,
         "catalog": catalog,
-        "entityOverview": public_entity_overviews(m, d),
-        "entities": entity_details(m, d, collection, audience),
         "actions": if audience.is_some_and(|a| a.guest) { Vec::new() } else { actions(m, collection, d, audience) },
         "catalogAliases": catalog_aliases,
         "kinds": kind_defs(m),
@@ -469,8 +467,6 @@ fn compose_snapshot(
         "tracks": track_defs(m),
         "campaigns": campaign_defs(m, d, starts),
         "scorecards": scorecard_defs(m),
-        "scores": own_scores(d),
-        "views": crate::view::report_views(m, d),
         "pageTemplates": seikika_model::page::templates(),
         "assessmentKinds": judged::assessment_kinds(m),
         "rubrics": rubric_defs(m, namespace),
@@ -478,6 +474,11 @@ fn compose_snapshot(
         "comparisons": comparison_defs(m, d),
         "repoRollup": m.policies.get("repoRollup").cloned().unwrap_or(Value::Null),
     });
+    // What grows with the catalog is moved in, because `json!` copies what it is given.
+    report["entityOverview"] = Value::Object(public_entity_overviews(m, d));
+    report["entities"] = Value::Object(entity_details(m, d, collection, audience));
+    report["scores"] = Value::Object(own_scores(d));
+    report["views"] = Value::Object(crate::view::report_views(m, d));
     if let Some(branding) = m
         .portal
         .branding
@@ -991,13 +992,19 @@ fn entity_details(
                 .filter(|(k, _)| fields.contains_key(k.split('.').next().unwrap_or(k.as_str())))
                 .map(|(k, v)| (k.clone(), json!(v)))
                 .collect();
-            let mut detail = json!({"fields": fields, "provenance": provenance});
+            let object = |parts: [(&str, Value); 2]| {
+                Value::Object(parts.map(|(k, v)| (k.to_owned(), v)).into_iter().collect())
+            };
+            let mut detail = object([
+                ("fields", Value::Object(fields)),
+                ("provenance", Value::Object(provenance)),
+            ]);
             // ReportEntity.relations is optional. Preserve both directions whenever either
             // has edges, but keep isolated entities small for the 16 MiB publication limit.
             let inbound = incoming.remove(id.as_str()).unwrap_or_default();
             let outbound = outgoing.remove(id.as_str()).unwrap_or_default();
             if !inbound.is_empty() || !outbound.is_empty() {
-                detail["relations"] = json!({"in": inbound, "out": outbound});
+                detail["relations"] = object([("in", inbound.into()), ("out", outbound.into())]);
             }
             (id.clone(), detail)
         })

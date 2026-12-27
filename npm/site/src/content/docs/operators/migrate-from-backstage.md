@@ -416,13 +416,7 @@ curl -s -H "Authorization: Bearer $SEIKIKA_TOKEN" http://127.0.0.1:8080/v1/me
 
 The response contains the matching `user:` ID, and `"admin":false` for someone outside the administrators' group. The `x-seikika-user` header no longer works in this mode. For the proxy settings, see [Authentication and authorization](/operators/access/#choose-an-authentication-mode). For HTTPS, containers and readiness checks, see [Deploy and operate a portal](/operators/deploy/).
 
-**From now on, a changed `seikika.yaml` or policy needs one more step.** With a database, the portal refuses requests with `policy-not-approved` until you say that the new file may replace the one in use. The log prints the value to set, as `active_policy`. Until then, clients of the compatible API get HTTP 503. Start the portal once with it, and remove it afterwards:
-
-```sh
-SEIKIKA_REPLACES_POLICY=VALUE_FROM_THE_LOG SEIKIKA_AUTH_MODE=token seikika serve portal
-```
-
-[Roll out a shared policy](/operators/access/#roll-out-a-shared-policy-on-postgres)
+**To change `seikika.yaml` or the policy from now on,** edit the file and restart the portal. In the Next edition a new version takes over by itself. Going back to one that the database already served needs an approval, and 0.20 and earlier ask for it after each change. Until then, clients get HTTP 503 with the code `policy-not-approved`, and the log names the setting to restart with. [Roll out a shared policy](/operators/access/#roll-out-a-shared-policy-on-postgres)
 
 ## 7. Move clients and people
 

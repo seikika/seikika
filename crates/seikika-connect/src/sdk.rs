@@ -1002,12 +1002,13 @@ pub async fn run_remote(
     Ok(())
 }
 
-/// Sends one unsolicited batch to the portal's ingest endpoint.
+/// Sends unsolicited messages to the portal's ingest endpoint, in order and in as many requests as
+/// their size needs. When one fails, the rest is not sent, and the portal has those before it.
 ///
 /// Call this on a Tokio runtime from a webhook or other event receiver. Pass the portal base URL
 /// without a trailing slash and a list of connector protocol messages. Supply a connector bearer
 /// token, or pass `None` to identify `connector` with `x-seikika-connector` in dev mode.
-/// A successful HTTP status returns the decoded response body, or JSON `null` if decoding fails.
+/// A successful HTTP status returns the decoded body of the last response, or JSON `null` if decoding fails.
 ///
 /// # Errors
 ///
@@ -1022,21 +1023,22 @@ pub async fn push(
     token: Option<&str>,
     msgs: Vec<Value>,
 ) -> Result<Value, String> {
-    let mut r = reqwest::Client::new()
-        .post(format!("{url}/v1/ingest"))
-        .json(&msgs);
-    r = match token {
-        Some(t) => r.bearer_auth(t),
-        None => r.header("x-seikika-connector", connector),
-    };
-    let resp = r.send().await.map_err(|e| e.to_string())?;
-    let status = resp.status();
-    let body: Value = resp.json().await.unwrap_or_default();
-    if status.is_success() {
-        Ok(body)
-    } else {
-        Err(format!("{status}: {body}"))
+    let client = reqwest::Client::new();
+    let mut answer = Value::Null;
+    for part in batches(msgs) {
+        let r = client.post(format!("{url}/v1/ingest")).json(&part);
+        let r = match token {
+            Some(t) => r.bearer_auth(t),
+            None => r.header("x-seikika-connector", connector),
+        };
+        let resp = r.send().await.map_err(|e| e.to_string())?;
+        let status = resp.status();
+        answer = resp.json().await.unwrap_or_default();
+        if !status.is_success() {
+            return Err(format!("{status}: {answer}"));
+        }
     }
+    Ok(answer)
 }
 
 #[cfg(test)]

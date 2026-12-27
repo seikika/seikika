@@ -36,6 +36,8 @@ const SPARE: u32 = 2;
 /// How long `connect` waits for a database that doesn't answer yet.
 const STARTUP_WAIT: Duration = Duration::from_secs(30);
 
+const TOKEN_SCOPE: &str = "0006_token_scope";
+
 /// Migrations, applied in order at start-up under an advisory lock. Each is idempotent
 /// (expand-only, `IF NOT EXISTS`), so re-running is safe.
 pub const MIGRATIONS: &[(&str, &str)] = &[
@@ -51,7 +53,7 @@ pub const MIGRATIONS: &[(&str, &str)] = &[
         include_str!("../migrations/0005_store_epoch.sql"),
     ),
     (
-        "0006_token_scope",
+        TOKEN_SCOPE,
         include_str!("../migrations/0006_token_scope.sql"),
     ),
     (
@@ -74,7 +76,18 @@ pub const MIGRATIONS: &[(&str, &str)] = &[
         "0011_history",
         include_str!("../migrations/0011_history.sql"),
     ),
+    (
+        "0012_served_policies",
+        include_str!("../migrations/0012_served_policies.sql"),
+    ),
+    (
+        "0013_kept_deliveries",
+        include_str!("../migrations/0013_kept_deliveries.sql"),
+    ),
 ];
+
+/// How long a request waits for one of the sessions that hold locks. Actions keep theirs while they run.
+const LEASE_TURN: Duration = Duration::from_secs(5);
 
 #[derive(Clone)]
 /// PostgreSQL inputs, publication state and served action storage.
@@ -162,6 +175,7 @@ impl Losses {
         let (before, after) = (self.clone(), self.clone());
         options
             .test_before_acquire(false)
+            .after_connect(|connection, _| Box::pin(let_go(connection)))
             .before_acquire(move |connection, meta| {
                 let bounded = BOUNDED.try_with(|()| ()).is_ok();
                 let test = !bounded || meta.idle_for >= Self::FRESH || before.suspect();
@@ -194,6 +208,25 @@ impl Losses {
                 })
             })
     }
+}
+
+/// Have the database end a transaction whose instance has stopped going on with it, and the session
+/// of a host that is gone. Either keeps its locks until then, and another instance that takes over
+/// waits for them. A shorter limit that the operator set stays.
+async fn let_go(connection: &mut sqlx::PgConnection) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "SELECT set_config(s.name, b.cap::text, false)
+         FROM pg_catalog.pg_settings s
+         JOIN (VALUES ('idle_in_transaction_session_timeout', 10000),
+                      ('tcp_keepalives_idle', 10),
+                      ('tcp_keepalives_interval', 5),
+                      ('tcp_keepalives_count', 3)) b(name, cap) ON s.name = b.name
+         WHERE CASE WHEN s.setting ~ '^[0-9]+$'
+                    THEN s.setting = '0' OR s.setting::bigint > b.cap END",
+    )
+    .execute(connection)
+    .await
+    .map(drop)
 }
 
 /// No answer came in time.
@@ -372,11 +405,14 @@ impl PgStore {
     }
 
     async fn lease_session(&self) -> Result<LeaseSession, StoreError> {
-        let slot =
-            self.lease_slots.clone().try_acquire_owned().map_err(|_| {
-                StoreError::Unavailable("all database lease sessions are busy".into())
-            })?;
-        let connection = self.pool.connect_options().connect().await.map_err(err)?;
+        // Most are held for moments, so many requests at once take turns.
+        let slot = self.lease_slots.clone().acquire_owned();
+        let slot = tokio::time::timeout(LEASE_TURN, slot).await;
+        let slot = slot.ok().and_then(Result::ok).ok_or_else(|| {
+            StoreError::Unavailable("all database lease sessions are busy".into())
+        })?;
+        let mut connection = self.pool.connect_options().connect().await.map_err(err)?;
+        let_go(&mut connection).await.map_err(err)?;
         Ok(LeaseSession {
             open: Some((connection, slot)),
             unanswered: false,
@@ -450,12 +486,27 @@ impl PgStore {
             .execute(&mut *tx)
             .await
             .map_err(err)?;
-        for (_, sql) in MIGRATIONS {
+        for (name, sql) in MIGRATIONS {
+            if *name == TOKEN_SCOPE && Self::has_token_scope(&mut tx).await? {
+                continue;
+            }
             // include_str! is &'static; iterating the slice yields &&str — deref for SqlSafeStr.
             sqlx::raw_sql(*sql).execute(&mut *tx).await.map_err(err)?;
         }
         tx.commit().await.map_err(err)?;
         Ok(Self::with_losses(pool, losses))
+    }
+
+    /// Whether [`TOKEN_SCOPE`] has run. It would lock the tokens again, and so wait for all who
+    /// read them, such as a backup. Its text may not change once a database has applied it.
+    async fn has_token_scope(tx: &mut Transaction<'_, Postgres>) -> Result<bool, StoreError> {
+        sqlx::query_scalar(
+            "SELECT EXISTS (SELECT FROM pg_attribute WHERE attrelid = 'seikika.tokens'::regclass
+                            AND attname = 'scope' AND NOT attisdropped)",
+        )
+        .fetch_one(&mut **tx)
+        .await
+        .map_err(err)
     }
 
     async fn write_native(
@@ -722,6 +773,9 @@ pub struct Publication<'a> {
     pub manifest_hash: &'a str,
     /// Digest the operator authorizes this deployment to replace.
     pub replaces_policy: Option<&'a str>,
+    /// Every digest of this policy, if it may replace any other one that the database serves, as
+    /// long as the database never served this one. `None` if that needs an approval too.
+    pub new_policy: Option<&'a [String]>,
     pub summary: &'a Value,
     pub added: &'a [Tuple],
     pub removed: &'a [Tuple],
@@ -729,6 +783,12 @@ pub struct Publication<'a> {
     pub previous_snapshot: Option<&'a PublicationHead>,
     pub all: &'a [Tuple],
 }
+
+/// Whether the database ever served a policy under one of the digests `$1`. Releases that do not
+/// know `served_policies` record a policy with its snapshots only.
+const SERVED_BEFORE: &str =
+    "SELECT EXISTS (SELECT 1 FROM seikika.served_policies WHERE digest = ANY($1))
+         OR EXISTS (SELECT 1 FROM seikika.snapshots WHERE manifest_hash = ANY($1))";
 
 /// Publishing derived results (only the instance holding the advisory lock calls these).
 impl PgStore {
@@ -810,6 +870,58 @@ impl PgStore {
         }))
     }
 
+    /// Whether this database ever served a policy under one of these digests.
+    pub async fn served_before(&self, digests: &[String]) -> Result<bool, StoreError> {
+        self.ask(|connection| {
+            Box::pin(
+                sqlx::query_scalar(SERVED_BEFORE)
+                    .bind(digests.to_vec())
+                    .fetch_one(connection),
+            )
+        })
+        .await
+    }
+
+    /// Whether `p` may replace the policy that `installed` serves since generation `since`.
+    async fn may_replace(
+        tx: &mut sqlx::PgConnection,
+        p: &Publication<'_>,
+        installed: &PublicationHead,
+        since: i64,
+    ) -> Result<bool, StoreError> {
+        let current = installed.policy_hash();
+        // Input writes can advance the head while an upgrade is preparing. Only a
+        // policy activation invalidates that deployment's observed predecessor.
+        let observed = p.previous_snapshot.is_some_and(|p| {
+            p.policy_hash() == current && (since..=installed.generation).contains(&p.generation)
+        });
+        if observed && current == p.replaces_policy {
+            return Ok(true);
+        }
+        let Some(digests) = p.new_policy else {
+            return Ok(false);
+        };
+        let served: bool = sqlx::query_scalar(SERVED_BEFORE)
+            .bind(digests)
+            .fetch_one(tx)
+            .await
+            .map_err(err)?;
+        Ok(!served)
+    }
+
+    /// Remember the policies of the stored snapshots as served. The one that was just replaced is
+    /// among them, also when a release without the table served it.
+    async fn remember_policies(tx: &mut sqlx::PgConnection) -> Result<(), StoreError> {
+        sqlx::query(
+            "INSERT INTO seikika.served_policies (digest)
+             SELECT DISTINCT manifest_hash FROM seikika.snapshots ON CONFLICT DO NOTHING",
+        )
+        .execute(tx)
+        .await
+        .map_err(err)?;
+        Ok(())
+    }
+
     /// The `(object, relation, subject)` tuples installed by the publication at `generation`,
     /// read in one statement with the head. None are returned once another has replaced it.
     pub async fn installed_tuples(&self, generation: i64) -> Result<BTreeSet<Tuple>, StoreError> {
@@ -865,16 +977,9 @@ impl PgStore {
                 return Ok(Some((head, false)));
             }
             same_base = Some(&head) == p.previous_snapshot;
-            let current_policy = head.policy_hash();
-            let switching = current_policy != Some(p.manifest_hash);
-            // Input writes can advance the head while an upgrade is preparing. Only a
-            // policy activation invalidates that deployment's observed predecessor.
-            let observed_predecessor = p.previous_snapshot.is_some_and(|p| {
-                p.policy_hash() == current_policy
-                    && (installed_since..=installed).contains(&p.generation)
-            });
+            let switching = head.policy_hash() != Some(p.manifest_hash);
             if version > p.input_version as i64
-                || (switching && (current_policy != p.replaces_policy || !observed_predecessor))
+                || (switching && !Self::may_replace(&mut tx, p, &head, installed_since).await?)
             {
                 return Ok(None);
             }
@@ -909,6 +1014,9 @@ impl PgStore {
         .execute(&mut *tx)
         .await
         .map_err(err)?;
+        if policy_since == generation {
+            Self::remember_policies(&mut tx).await?;
+        }
         tx.commit().await.map_err(err)?;
         let head = PublicationHead {
             snapshot_id: p.snapshot_id.to_owned(),
@@ -918,22 +1026,51 @@ impl PgStore {
     }
 
     /// Remove all but the newest `keep` input versions and snapshots. Records and native values
-    /// keep the version they came with, and the snapshot that is served always stays.
+    /// keep the version they came with, and the snapshot that is served always stays. A long history
+    /// goes in parts, so that no statement runs for long and what is removed stays removed.
     pub async fn prune_history(&self, keep: u32) -> Result<(), StoreError> {
-        for statement in [
-            "DELETE FROM seikika.input_versions
-             WHERE version <= (SELECT max(version) FROM seikika.input_versions) - $1",
-            "DELETE FROM seikika.snapshots s
-             WHERE s.published_at <= (SELECT published_at FROM seikika.snapshots
-                                     ORDER BY published_at DESC OFFSET $1 LIMIT 1)
-               AND NOT EXISTS (SELECT 1 FROM seikika.publication_head h
-                               WHERE h.snapshot_id = s.snapshot_id)",
-        ] {
-            sqlx::query(statement)
-                .bind(i64::from(keep))
+        const PART: i64 = 10_000;
+        let keep = i64::from(keep);
+        let (first, last): (Option<i64>, Option<i64>) =
+            sqlx::query_as("SELECT min(version), max(version) - $1 FROM seikika.input_versions")
+                .bind(keep)
+                .fetch_one(&self.pool)
+                .await
+                .map_err(err)?;
+        let (mut next, last) = (first.unwrap_or(0), last.unwrap_or(-1));
+        while next <= last {
+            sqlx::query("DELETE FROM seikika.input_versions WHERE version BETWEEN $1 AND $2")
+                .bind(next)
+                .bind(last.min(next + PART - 1))
                 .execute(&self.pool)
                 .await
                 .map_err(err)?;
+            next += PART;
+        }
+        let until: Option<String> = sqlx::query_scalar(
+            "SELECT published_at::text FROM seikika.snapshots
+             ORDER BY published_at DESC OFFSET $1 LIMIT 1",
+        )
+        .bind(keep)
+        .fetch_optional(&self.pool)
+        .await
+        .map_err(err)?;
+        while let Some(until) = &until {
+            let removed = sqlx::query(
+                "DELETE FROM seikika.snapshots WHERE snapshot_id = ANY(ARRAY(
+                     SELECT snapshot_id FROM seikika.snapshots s WHERE published_at <= $1::timestamptz
+                       AND NOT EXISTS (SELECT 1 FROM seikika.publication_head h
+                                       WHERE h.snapshot_id = s.snapshot_id)
+                     LIMIT $2))",
+            )
+            .bind(until)
+            .bind(PART)
+            .execute(&self.pool)
+            .await
+            .map_err(err)?;
+            if removed.rows_affected() < PART as u64 {
+                break;
+            }
         }
         Ok(())
     }

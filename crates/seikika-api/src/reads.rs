@@ -284,8 +284,26 @@ fn field_edges(
         {
             out.push((Relation::AppliedOwner, owner.to_owned()));
         }
+        if kind.name == "Group" && relation.is_none_or(|r| r == "members") {
+            let members = members_of(p, e);
+            out.extend(members.map(|user| (Relation::Field("members".into()), user)));
+        }
     }
     out
+}
+
+/// The people in the catalog whom a group lists. `members` holds logins, so it is no `ref` field.
+fn members_of<'a>(
+    p: &'a Published,
+    group: &'a seikika_derive::Entity,
+) -> impl Iterator<Item = String> + 'a {
+    let logins = group.fields.get("members").and_then(Value::as_array);
+    logins
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(|login| format!("user:{login}"))
+        .filter(|id| p.derived.entities.contains_key(id))
 }
 
 /// Keep declared sources first for the capped entity view. Only the incoming
@@ -709,7 +727,14 @@ fn connector_freshness(s: &AppState, p: &Published, id: &str) -> Vec<Value> {
         .records
         .iter()
         .filter(|(c, k, _)| seen.insert((c.clone(), k.clone())))
-        .map(|(c, k, _)| json!({"connector": c, "kind": k, "last_read": s.hub.last_read(c, k).map(seikika_connect::hub::rfc3339)}))
+        .map(|(c, k, _)| {
+            let last = s.hub.last_read(c, k).map(seikika_connect::hub::rfc3339);
+            // Only the outcome: what went wrong can name what the reader may not see.
+            let problem = s
+                .hub
+                .read(|h| h.failed_read(c, k).map(|f| f.status.as_str()));
+            json!({"connector": c, "kind": k, "last_read": last, "problem": problem})
+        })
         .collect()
 }
 
@@ -758,9 +783,19 @@ pub async fn view_entity(State(s): S, headers: HeaderMap, Path(id): Path<String>
         let allowed = s.allowed(caller, &a.permission, &id).await.unwrap_or(false);
         actions.push(json!({"name": a.name, "description": a.description, "allowed": allowed, "permission": a.permission}));
     }
+    let refreshable = match crate::connectors::may_refresh(&s, caller, &id).await {
+        Ok(allowed) => {
+            allowed && {
+                let e = &p.derived.entities[&id];
+                !crate::connectors::refreshable(&s, p, caller, &id, e, read.visibility()).is_empty()
+            }
+        }
+        Err(r) => return r,
+    };
     Json(
         json!({"snapshot": p.snapshot_id, "entity": entity, "scorecards": scores, "fixes": fixes,
                 "relations": {"out": out_rel, "in": in_rel}, "actions": actions,
+                "refreshable": refreshable,
                 "freshness": connector_freshness(&s, p, &id), "viewer": viewer(caller)}),
     )
     .into_response()
@@ -1287,6 +1322,7 @@ pub async fn view_ops(State(s): S, headers: HeaderMap) -> Response {
                 c.records.iter().map(|k| (k, json!(s.hub.last_read(&c.name, k).map(seikika_connect::hub::rfc3339)))).collect();
             json!({"name": c.name, "runtime": c.runtime, "registered": regs.get(&c.name).map(|r| seikika_connect::hub::rfc3339(r.at)), "last_read": last,
                 "failed_reads": crate::connectors::failed_reads(&s, c),
+                "held_removals": crate::resync::held(&s, c),
                 "not_started": s.not_started.lock().unwrap().get(&c.name).map(|(message, at)| json!({"message": message, "at": seikika_connect::hub::rfc3339(*at)})),
                 "warnings": s.warnings_of(&c.name)})
         })

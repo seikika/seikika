@@ -3,6 +3,12 @@ export type Data = { [key: string]: Json };
 /** A v1 wire value. Use finite numbers and strings for IDs that need full integer precision. */
 export type Json = null | boolean | number | string | Data | Json[];
 
+/**
+ * In place of a record's data: the source says that it deleted this item. The portal removes the
+ * record at once, however many go.
+ */
+export const deleted: unique symbol;
+
 /** A command failure whose code and diagnostic are safe to expose to portal users. */
 export class ConnectorError extends Error {
   /** Machine-readable error code reported to the portal. */
@@ -35,10 +41,16 @@ export interface Source {
 
 /** Reads one complete kind and optionally implements targeted refresh. */
 export interface RecordKind {
-  /** Yield stable, namespaced external IDs and their JSON objects. Throw on an incomplete scan. */
-  scan(): Iterable<readonly [string, Data]> | AsyncIterable<readonly [string, Data]>;
-  /** Return null for a confirmed absence. Throw or reject on upstream failures. */
-  lookup?(id: string): Data | null | Promise<Data | null>;
+  /**
+   * Yield stable, namespaced external IDs and their JSON objects, or {@link deleted} for an item
+   * the source reports as deleted. Throw on an incomplete scan.
+   */
+  scan(): Iterable<readonly [string, Data | typeof deleted]> | AsyncIterable<readonly [string, Data | typeof deleted]>;
+  /**
+   * Return null when the source has no such item, and {@link deleted} when it says that it deleted
+   * the item. Throw or reject on upstream failures.
+   */
+  lookup?(id: string): Data | null | typeof deleted | Promise<Data | null | typeof deleted>;
 }
 
 /**

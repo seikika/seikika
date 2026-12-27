@@ -1,7 +1,7 @@
 //! When a kind is due for another full read: its freshness policy, and what happens after a read
 //! that failed.
 
-use super::{Command, DEFAULT_TIMEOUT_MS, HubCore, Request, Status};
+use super::{Command, DEFAULT_TIMEOUT_MS, HubCore, Request, Snapshot, Status};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -37,6 +37,20 @@ impl FailedRead {
     }
 }
 
+/// Records that a complete read of their kind did not report and that are kept, because they are
+/// nearly all of the kind or the read was damaged ([`crate::reconcile::Plan::Hold`]).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct HeldRemoval {
+    /// Records the read did not report.
+    pub missing: usize,
+    /// Records the kind had.
+    pub existing: usize,
+    /// Why they are kept.
+    pub reason: String,
+    /// When the read ended, in Unix milliseconds.
+    pub at_ms: u64,
+}
+
 /// Whether `c` reads everything `kind` has, or everything new since a cursor.
 fn reads(c: &Command, kind: &str) -> bool {
     match c.command.as_str() {
@@ -51,6 +65,25 @@ impl HubCore {
     pub fn failed_read(&self, connector: &str, kind: &str) -> Option<&FailedRead> {
         self.failed_reads
             .get(&(connector.to_owned(), kind.to_owned()))
+    }
+
+    /// The records of `kind` that its last complete read left out and that are kept.
+    pub fn held_removal(&self, connector: &str, kind: &str) -> Option<&HeldRemoval> {
+        self.held_removals
+            .get(&(connector.to_owned(), kind.to_owned()))
+    }
+
+    /// Keep what the complete read `of` left out, or nothing when the stored records now match it.
+    pub fn note_held_removal(&mut self, connector: &str, of: &Snapshot, held: Option<HeldRemoval>) {
+        let key = (connector.to_owned(), of.kind.clone());
+        let Some(held) = held else {
+            self.held_removals.remove(&key);
+            return;
+        };
+        if let Some(c) = self.commands.get_mut(&of.command) {
+            c.held_removals.insert(of.kind.clone(), held.clone());
+        }
+        self.held_removals.insert(key, held);
     }
 
     /// Keep how command `id`, which just finished, went for the kinds it read.

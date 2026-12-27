@@ -43,6 +43,10 @@ pub fn router(state: Arc<AppState>) -> Router {
             get(crate::connectors::poll_commands),
         )
         .route(
+            "/v1/connectors/{name}/resync",
+            post(crate::resync::resync_connector),
+        )
+        .route(
             "/v1/entities/{id}/refresh",
             post(crate::connectors::refresh_entity),
         )
@@ -74,6 +78,7 @@ pub fn router(state: Arc<AppState>) -> Router {
             state.clone(),
             coherent_read,
         ))
+        .layer(axum::middleware::from_fn(problems_only))
         .layer(axum::middleware::from_fn(crate::scope::layer))
         .layer(axum::middleware::from_fn_with_state(
             state.clone(),
@@ -135,6 +140,8 @@ use crate::state::Revision;
 /// How long a read that races a publication waits for this instance to have it, before a 503. When
 /// another instance published, this one still has to compute the snapshot.
 const COHERENT_WAIT: Duration = Duration::from_secs(5);
+/// How often a read that takes longer than that is made.
+const COHERENT_TRIES: usize = 3;
 
 /// Discard a protected read if publication changed while data and permissions were
 /// being read, and build it again on the new snapshot. MCP data tools go through this same
@@ -153,7 +160,10 @@ async fn coherent_read(
         req.method(),
         &axum::http::Method::GET | &axum::http::Method::HEAD
     ) || !(path.starts_with("/v1/") || path == "/e/{id}")
-        || matches!(path, "/v1/connectors/{name}/commands" | "/v1/actions")
+        || matches!(
+            path,
+            "/v1/connectors/{name}/commands" | "/v1/actions" | "/v1/commands/{id}"
+        )
         // These wait on a cluster or another tool, so only their permission check is repeated.
         || crate::workloads::is_live(path)
         || path == crate::panels::PANEL
@@ -190,6 +200,7 @@ pub(crate) async fn coherent<T, F: Future<Output = T>>(
     }
     let mut published = s.current.subscribe();
     let deadline = tokio::time::Instant::now() + COHERENT_WAIT;
+    let mut tries = 0;
     loop {
         published.mark_unchanged();
         let snap = if let Some(version) = min {
@@ -221,9 +232,14 @@ pub(crate) async fn coherent<T, F: Future<Output = T>>(
         }
         // Another instance may have published: compute that now rather than at the next poll.
         s.changed.notify_one();
-        if tokio::time::timeout_at(deadline, published.changed())
-            .await
-            .is_err()
+        // The next publication may be there already, however long the read took. One that takes
+        // longer than the time between two would go on for ever.
+        tries += 1;
+        let late = tokio::time::Instant::now() >= deadline;
+        if (late && tries >= COHERENT_TRIES)
+            || tokio::time::timeout_at(deadline, published.changed())
+                .await
+                .is_err()
         {
             return Err(not_ready(s));
         }
@@ -238,8 +254,8 @@ pub(crate) fn not_ready(s: &AppState) -> Response {
         return problem(
             StatusCode::SERVICE_UNAVAILABLE,
             "policy-not-approved",
-            "the database serves another manifest or access model; to replace it, restart with \
-             SEIKIKA_REPLACES_POLICY set to the active_policy in this instance's log",
+            "the database serves another manifest or access model, which this one may not replace by \
+             itself; to replace it, restart with the SEIKIKA_REPLACES_POLICY setting that this instance's log names",
         );
     }
     synchronizing()
@@ -270,6 +286,46 @@ pub fn problem(status: StatusCode, code: &str, detail: impl Into<String>) -> Res
             .insert(header::RETRY_AFTER, HeaderValue::from_static("2"));
     }
     r
+}
+
+/// Longest text of a refusal that is passed on.
+const REFUSAL_LIMIT: usize = 4096;
+
+/// What the framework refuses by itself, such as a query that does not parse, as a problem
+/// document like every other refusal of the API.
+async fn problems_only(req: axum::extract::Request, next: axum::middleware::Next) -> Response {
+    let api = req.uri().path().starts_with("/v1/");
+    let answer = next.run(req).await;
+    let status = answer.status();
+    let kind = answer.headers().get(header::CONTENT_TYPE);
+    let bare = kind.is_none_or(|v| v.as_bytes().starts_with(b"text/plain"));
+    if !(api && status.is_client_error() && bare) {
+        return answer;
+    }
+    let (parts, body) = answer.into_parts();
+    let said = axum::body::to_bytes(body, REFUSAL_LIMIT)
+        .await
+        .unwrap_or_default();
+    let said = String::from_utf8_lossy(&said).into_owned();
+    let reason = status.canonical_reason().unwrap_or("refused");
+    let code = match status {
+        StatusCode::NOT_FOUND => "not-found".to_owned(),
+        StatusCode::BAD_REQUEST | StatusCode::UNPROCESSABLE_ENTITY => "invalid-request".to_owned(),
+        _ => reason.to_lowercase().replace(' ', "-"),
+    };
+    let detail = if said.is_empty() {
+        reason.to_owned()
+    } else {
+        said
+    };
+    let mut answer = problem(status, &code, detail);
+    // `Allow` of a 405, for one.
+    for (name, value) in &parts.headers {
+        if name != header::CONTENT_TYPE && name != header::CONTENT_LENGTH {
+            answer.headers_mut().append(name, value.clone());
+        }
+    }
+    answer
 }
 
 pub(crate) fn with_snapshot(p: &Published, body: Value) -> Response {
@@ -841,6 +897,10 @@ pub(crate) struct EntityRead<'a> {
 }
 
 impl EntityRead<'_> {
+    pub(crate) fn visibility(&self) -> Visibility {
+        self.visibility
+    }
+
     pub(crate) fn shaped(&self, fields: Option<&[&str]>) -> Option<Value> {
         self.state.shape_entity(
             &self.snapshot,
@@ -1594,6 +1654,25 @@ mod coherent_read_tests {
         assert_eq!(asked.load(Ordering::SeqCst), 2);
     }
 
+    #[tokio::test]
+    async fn a_permission_the_model_does_not_define_is_nobodys() {
+        let asked = Arc::new(AtomicUsize::new(0));
+        let state = portal(Allow(asked.clone()));
+        state.current.send_replace(Some(published("1.a")));
+        let caller = crate::access::Caller {
+            user: "user:ann".into(),
+            subject: "ann".into(),
+            method: "dev",
+            reader: crate::access::Reader {
+                admin: true,
+                ..Default::default()
+            },
+        };
+        let allowed = state.allowed(&caller, "can_refresh", "service:a").await;
+        assert!(matches!(allowed, Ok(false)));
+        assert_eq!(asked.load(Ordering::SeqCst), 0);
+    }
+
     /// Reads that can cost as much as the catalog is large wait behind their caller's others.
     #[tokio::test(start_paused = true)]
     async fn a_search_takes_a_turn_of_its_caller() {
@@ -1680,6 +1759,26 @@ mod coherent_read_tests {
         assert!(!read.is_finished());
         state.current.send_replace(Some(published("1.first")));
         assert_eq!(read.await.unwrap(), Some("read"));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_read_slower_than_the_publications_ends_and_one_that_met_a_few_is_answered() {
+        for (publications, answered) in [(COHERENT_TRIES - 1, true), (usize::MAX, false)] {
+            let state = portal(Allow::default());
+            state.current.send_replace(Some(published("1.first")));
+            let made = AtomicUsize::new(0);
+            let read = async || {
+                tokio::time::sleep(2 * COHERENT_WAIT).await;
+                let n = made.fetch_add(1, Ordering::SeqCst);
+                if n < publications {
+                    let next = published(&format!("{}.next", n + 2));
+                    state.current.send_replace(Some(next));
+                }
+            };
+            let answer = coherent(&state, None, read).await;
+            assert_eq!(answer.is_ok(), answered);
+            assert_eq!(made.load(Ordering::SeqCst), COHERENT_TRIES);
+        }
     }
 
     #[tokio::test]

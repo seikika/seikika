@@ -4,6 +4,8 @@
 //! groups and users, and nobody is an administrator until the operator names one. Everything else
 //! comes from the files.
 
+mod folders;
+
 use super::{DEFAULT_OWNER, InputType, check_destination, shell_path, write_new};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
@@ -13,8 +15,6 @@ use std::path::Path;
 const MANIFEST: &str = include_str!("catalog-files/portal.yaml");
 const MODEL: &str = include_str!("catalog-files/model.fga");
 const DESCRIPTOR: &str = "catalog-info.yaml";
-/// How deep a repository is searched for groups and users.
-const DEPTH: usize = 6;
 /// Most names an error lists.
 const SHOWN: usize = 10;
 
@@ -25,6 +25,10 @@ pub struct Options {
     /// checkout per repository.
     #[arg(long, value_name = "DIR", conflicts_with_all = ["yes", "ratchet_sarif"])]
     from_catalog: Option<std::path::PathBuf>,
+    /// Also read these files of every repository: a path or a pattern, such as
+    /// `services/**/catalog-info.yaml`. Repeat it for more.
+    #[arg(long, value_name = "PATTERN", requires = "from_catalog")]
+    also_path: Vec<String>,
     /// A repository whose files may define groups and users. Its writers decide who is in a team,
     /// and so who has access. Repeat it for more.
     #[arg(long, value_name = "REPO", requires = "from_catalog")]
@@ -57,6 +61,8 @@ struct Found {
     without: Vec<String>,
     /// Names of the descriptor files at the top of a repository.
     paths: BTreeSet<String>,
+    /// Descriptor files in folders that nothing names, as `repository/path`.
+    unread: Vec<String>,
     /// The groups and users of each repository that defines any.
     org: BTreeMap<String, Vec<Member>>,
 }
@@ -116,40 +122,19 @@ fn member(doc: &Value) -> Option<Member> {
 
 /// The IDs of the groups that a directory's files define.
 pub(super) fn groups(dir: &Path) -> BTreeSet<String> {
-    let mut found = Vec::new();
-    members(dir, DEPTH, &mut found);
-    let ids = found.into_iter().map(|m| m.id);
+    let folders = folders::Folders::read(dir);
+    let ids = folders.documents().filter_map(member).map(|m| m.id);
     ids.filter(|id| id.starts_with("group:")).collect()
-}
-
-/// Collect the groups and users below `dir`, without following links.
-fn members(dir: &Path, depth: usize, found: &mut Vec<Member>) {
-    let Ok(entries) = fs::read_dir(dir) else {
-        return;
-    };
-    for entry in entries.flatten() {
-        let (path, name) = (entry.path(), entry.file_name());
-        let name = name.to_string_lossy();
-        let Ok(kind) = entry.file_type() else {
-            continue;
-        };
-        if name.starts_with('.') || name == "node_modules" {
-            continue;
-        }
-        if kind.is_dir() && depth > 0 {
-            members(&path, depth - 1, found);
-        } else if kind.is_file() && is_yaml(&name) {
-            found.extend(documents(&path).iter().filter_map(member));
-        }
-    }
 }
 
 fn is_yaml(name: &str) -> bool {
     name.ends_with(".yaml") || name.ends_with(".yml")
 }
 
-fn scan(root: &Path) -> Result<Found, String> {
+fn scan(root: &Path, also: &[String]) -> Result<Found, String> {
+    let also = folders::patterns(also)?;
     let mut found = Found::default();
+    let mut matched = false;
     let entries = fs::read_dir(root).map_err(|e| format!("{}: {e}", root.display()))?;
     for repo in entries.flatten().map(|e| e.path()).filter(|p| p.is_dir()) {
         found.repos += 1;
@@ -164,18 +149,31 @@ fn scan(root: &Path) -> Result<Found, String> {
                 read = true;
             }
         }
-        if !read {
-            let name = repo.file_name().unwrap_or_default().to_string_lossy();
-            found.without.push(name.into_owned());
-        }
-        let mut org = Vec::new();
-        members(&repo, DEPTH, &mut org);
+        let name = repo.file_name().unwrap_or_default().to_string_lossy();
+        let folders = folders::Folders::read(&repo);
+        let org: Vec<Member> = folders.documents().filter_map(member).collect();
         if !org.is_empty() {
-            let name = repo.file_name().unwrap_or_default().to_string_lossy();
-            found.org.insert(name.into_owned(), org);
+            found.org.insert(name.clone().into_owned(), org);
         }
+        let (more, unread) = folders.sorted(&also);
+        matched |= more;
+        if !read && !more {
+            found.without.push(name.clone().into_owned());
+        }
+        let unread = unread.into_iter().map(|path| format!("{name}/{path}"));
+        found.unread.extend(unread);
     }
-    if found.paths.is_empty() {
+    found.unread.sort();
+    if found.paths.is_empty() && !matched && !found.unread.is_empty() {
+        return Err(format!(
+            "no repository in {} has a Backstage catalog file at its top. {}: add --also-path with a \
+             path or pattern in the repository, such as --also-path '{}'",
+            root.display(),
+            unread(&found),
+            folders::pattern(&found.unread[0])
+        ));
+    }
+    if found.paths.is_empty() && !matched {
         return Err(format!(
             "no Backstage catalog files in the {} directories of {}; name the directory that \
              holds one checkout per repository",
@@ -184,6 +182,12 @@ fn scan(root: &Path) -> Result<Found, String> {
         ));
     }
     Ok(found)
+}
+
+/// The catalog files in folders that the portal does not read.
+fn unread(found: &Found) -> String {
+    let files = few(found.unread.iter().cloned());
+    format!("Catalog files in folders are not read by themselves: {files}")
 }
 
 pub(super) fn few(names: impl Iterator<Item = String>) -> String {
@@ -215,18 +219,23 @@ fn check_org_from(found: &Found, named: &[String]) -> Result<(), String> {
     if !unknown.is_empty() {
         return Err(unknown.join("\n"));
     }
-    if !named.is_empty() {
+    if !named.is_empty() || found.org.is_empty() {
         return Ok(());
     }
-    if found.org.is_empty() {
-        return Err("no repository defines a group or user, so nobody could own anything".into());
-    }
-    let repos = found.org.iter().map(|(repo, members)| {
-        let groups = members.iter().filter(|m| m.id.starts_with("group:"));
-        let groups = groups.count();
-        let people = members.len() - groups;
-        format!("{repo} ({groups} groups, {people} people)")
-    });
+    // Those with most people first: the list ends early, and without people nobody signs in.
+    let mut repos: Vec<_> = found
+        .org
+        .iter()
+        .map(|(repo, members)| {
+            let groups = members.iter().filter(|m| m.id.starts_with("group:"));
+            let groups = groups.count();
+            (members.len() - groups, groups, repo)
+        })
+        .collect();
+    repos.sort_by_key(|&(people, groups, _)| std::cmp::Reverse((people, groups)));
+    let repos = repos
+        .iter()
+        .map(|(people, groups, repo)| format!("{repo} ({groups} groups, {people} people)"));
     Err(format!(
         "--org-from is needed: which repositories may decide who is in a team, and so who has \
          access? These define groups or users: {}",
@@ -264,6 +273,11 @@ fn access(found: &Found, options: &Options) -> Result<Access, String> {
             owner: named.unwrap_or_else(|| DEFAULT_OWNER.into()),
         });
     };
+    if trusted.is_empty() {
+        return Err(format!(
+            "--admin {admin}: no repository defines a group or user"
+        ));
+    }
     let text = admin.trim().to_lowercase();
     let id = text.strip_prefix("user:").unwrap_or(&text);
     let Some(member) = trusted.iter().find(|m| m.id == id) else {
@@ -302,7 +316,10 @@ pub fn create(path: &Path, options: &Options) -> Result<bool, Box<dyn std::error
     let root = root
         .canonicalize()
         .map_err(|e| format!("{}: {e}", root.display()))?;
-    let found = scan(&root)?;
+    let mut found = scan(&root, &options.also_path)?;
+    // The usual name too, so that a repository added later is read.
+    found.paths.insert(DESCRIPTOR.into());
+    found.paths.extend(options.also_path.iter().cloned());
     let access = access(&found, options)?;
     // A flow entry of the manifest's `static` list, or a comment that shows where it goes.
     let admin = match &access.admin {
@@ -314,17 +331,19 @@ pub fn create(path: &Path, options: &Options) -> Result<bool, Box<dyn std::error
         ".",
         env!("CARGO_PKG_VERSION_MINOR")
     );
-    // The usual name too, so that a repository added later is read.
-    let mut paths = found.paths.clone();
-    paths.insert(DESCRIPTOR.into());
     let manifest = MANIFEST
+        // Quoted where the name alone would be `true` or a number.
+        .replace(
+            "__NAME_VALUE__",
+            serde_norway::to_string(&options.name)?.trim(),
+        )
         .replace("__NAME__", &options.name)
         .replace("__OWNER__", &json!(access.owner).to_string())
         .replace("__SEIKIKA__", &json!(version).to_string())
         // The package of this release has the settings that this release's guides use.
         .replace("__RELEASE__", env!("CARGO_PKG_VERSION"))
         .replace("__ROOT__", &json!(root).to_string())
-        .replace("__PATHS__", &json!(paths).to_string())
+        .replace("__PATHS__", &json!(found.paths).to_string())
         .replace("__ORG_FROM__", &json!(options.org_from).to_string())
         .replace("- {user: __ADMIN__, ", &admin);
     check_destination(path)?;
@@ -339,7 +358,18 @@ pub fn create(path: &Path, options: &Options) -> Result<bool, Box<dyn std::error
 /// Say what was created, who has access and what to run next.
 fn report(path: &Path, found: &Found, org_from: &[String], access: &Access) {
     let arg = shell_path(path);
-    let org = org_from.join(", ");
+    let (org, people) = if org_from.is_empty() {
+        let none = "No repository defines a group or user, so nobody can sign in to this portal yet and only \
+                    programs can read it. Define them in one, and name it under backstage.orgFrom in \
+                    seikika.yaml. Its writers then decide who is in a team";
+        ("the catalog".into(), none.to_owned())
+    } else {
+        let org = org_from.join(", ");
+        let people = format!(
+            "Groups and users come only from {org}, whose writers decide who is in a team (backstage.orgFrom)"
+        );
+        (org, people)
+    };
     let admin = access.admin.as_deref().unwrap_or(
         "none, so nobody sees restricted fields. Name one under authz in seikika.yaml before the first start",
     );
@@ -364,13 +394,13 @@ fn report(path: &Path, found: &Found, org_from: &[String], access: &Access) {
     println!(
         "Created {} and {}.
 It reads {} in {} repositories, and again when a file changes.{without}
-Groups and users come only from {org}, whose writers decide who is in a team (backstage.orgFrom).
+{people}.
 Portal owner: {owner}.
 Administrator: {admin}.
 
 Next, with DATABASE_URL set to a PostgreSQL database, which `serve` creates if it is missing:
   seikika install{arg}
-  SEIKIKA_AUTH_MODE=token seikika serve{arg} --listen 127.0.0.1:8080 --detach
+  SEIKIKA_AUTH_MODE=token seikika serve --listen 127.0.0.1:8080 --detach{arg}
   seikika token create --user catalog-reader --scope read
 To let people sign in with your OpenID Connect provider, start it with these instead. Tokens work too:
   SEIKIKA_AUTH_MODE=oidc SEIKIKA_ISSUER=... SEIKIKA_OIDC_CLIENT_ID=... SEIKIKA_OIDC_CLIENT_SECRET=...
@@ -383,4 +413,11 @@ Guide: https://seikika.com/next/operators/catalog-files/",
         few(found.paths.iter().cloned()),
         found.repos - found.without.len(),
     );
+    if let Some(first) = found.unread.first() {
+        println!(
+            "\n{}. If you want them, add their path or a pattern such as {} to `paths` in seikika.yaml.",
+            unread(found),
+            folders::pattern(first)
+        );
+    }
 }

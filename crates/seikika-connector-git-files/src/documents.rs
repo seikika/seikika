@@ -16,7 +16,7 @@
 use crate::backstage::Known;
 use crate::hosts::Want;
 use crate::watch::Watch;
-use crate::{GitFiles, catalog_kind, yaml_documents};
+use crate::{GitFiles, catalog_kind, yaml_documents, yaml_problem};
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use seikika_connect::sdk::Out;
@@ -76,6 +76,8 @@ pub(crate) struct Under {
     pub(crate) paths: Vec<String>,
     /// Whether the host listed only part of them.
     pub(crate) partial: bool,
+    /// Why a folder of the checkout could not be listed.
+    pub(crate) problem: Option<String>,
 }
 
 /// One repository's files: paths under a directory, and their bytes.
@@ -160,22 +162,28 @@ impl<'a> Files<'a> {
         })
     }
 
-    /// Files under `dir`, in path order, without hidden ones.
+    /// Files under `dir`, in path order, without hidden ones, and why some may be missing.
     pub(crate) async fn under(&self, dir: &str) -> Result<Under, String> {
         if let Some(remote) = &self.source.remote {
             let listing = remote.under(&self.repo, dir).await?;
             return Ok(Under {
                 paths: listing.paths(dir),
                 partial: listing.partial,
+                problem: None,
             });
         }
         let mut paths = Vec::new();
+        let mut problem = None;
         if let Some(root) = &self.source.root {
             let base = root.join(&self.repo);
             self.source.watch.saw_in(&base, &base.join(dir));
-            if inside(&base, &base.join(dir)) {
-                walk(&self.source.watch, &base, dir, &mut paths);
-            }
+            let found = match std::fs::metadata(base.join(dir)) {
+                Ok(_) if !inside(&base, &base.join(dir)) => Ok(()),
+                Ok(_) => walk(&self.source.watch, &base, dir, &mut paths),
+                Err(e) if is_absent(&e) => Ok(()),
+                Err(e) => Err(format!("{dir}: {e}")),
+            };
+            problem = found.err().map(|e| format!("{}/{e}", self.repo));
         } else {
             let prefix = join(dir, "");
             paths.extend(
@@ -190,6 +198,7 @@ impl<'a> Files<'a> {
         Ok(Under {
             paths,
             partial: self.partial,
+            problem,
         })
     }
 
@@ -228,8 +237,10 @@ impl<'a> Files<'a> {
             let base = root.join(&self.repo);
             let file = base.join(path);
             self.source.watch.saw_in(&base, &file);
-            let Ok(meta) = std::fs::metadata(&file) else {
-                return Ok(None);
+            let meta = match std::fs::metadata(&file) {
+                Ok(meta) => meta,
+                Err(e) if is_absent(&e) => return Ok(None),
+                Err(e) => return Err(ReadError::File(format!("{path}: {e}"))),
             };
             if !meta.is_file() || !inside(&base, &file) {
                 return Ok(None);
@@ -295,13 +306,36 @@ pub(crate) fn inside(base: &Path, file: &Path) -> bool {
     })
 }
 
-/// Collect the files under `dir`. Links are not followed, so a loop cannot trap the walk.
-fn walk(watch: &Watch, base: &Path, dir: &str, out: &mut Vec<String>) {
+/// Whether nothing is there that can be read, such as a link that leads to itself. A refused
+/// permission or a failing disk leaves open what is there.
+pub(crate) fn is_absent(e: &std::io::Error) -> bool {
+    use std::io::ErrorKind::{PermissionDenied, StaleNetworkFileHandle, TimedOut};
+    const INPUT_OUTPUT: i32 = 5;
+    !matches!(
+        e.kind(),
+        PermissionDenied | StaleNetworkFileHandle | TimedOut
+    ) && e.raw_os_error() != Some(INPUT_OUTPUT)
+}
+
+/// Collect the files under `dir`, and return the first problem that may have hidden some. Links
+/// are not followed, so a loop cannot trap the walk.
+fn walk(watch: &Watch, base: &Path, dir: &str, out: &mut Vec<String>) -> Result<(), String> {
     watch.saw(&base.join(dir));
-    let Ok(entries) = std::fs::read_dir(base.join(dir)) else {
-        return;
+    let failed = |e: std::io::Error| format!("{dir}: {e}");
+    let entries = match std::fs::read_dir(base.join(dir)) {
+        Ok(entries) => entries,
+        Err(e) if is_absent(&e) => return Ok(()),
+        Err(e) => return Err(failed(e)),
     };
-    for entry in entries.flatten() {
+    let mut whole = Ok(());
+    for entry in entries {
+        let entry = match entry {
+            Ok(entry) => entry,
+            Err(e) => {
+                whole = whole.and(Err(failed(e)));
+                continue;
+            }
+        };
         let Ok(name) = entry.file_name().into_string() else {
             continue;
         };
@@ -310,11 +344,12 @@ fn walk(watch: &Watch, base: &Path, dir: &str, out: &mut Vec<String>) {
         }
         let path = join(dir, &name);
         match entry.file_type() {
-            Ok(kind) if kind.is_dir() => walk(watch, base, &path, out),
+            Ok(kind) if kind.is_dir() => whole = whole.and(walk(watch, base, &path, out)),
             Ok(kind) if kind.is_file() => out.push(path),
             _ => {}
         }
     }
+    whole
 }
 
 /// `name` under `dir`, where an empty `dir` is the repository itself.
@@ -354,6 +389,11 @@ fn extension(path: &str) -> String {
         .map_or(String::new(), |(_, e)| e.to_ascii_lowercase())
 }
 
+/// Whether `repo` is the repository that holds the entity `doc` declares.
+fn holds(known: &Known, repo: &str, doc: &Value) -> bool {
+    EntityRef::of(doc).and_then(|r| known.get(&r.canonical()).map(String::as_str)) == Some(repo)
+}
+
 /// Emit the documents of `repo`: all of them, or only the ids in `wanted`. Returns the ids sent.
 /// With `known`, only for the entities this repository holds, so a second repository that
 /// declares an entity cannot add pages to it.
@@ -367,6 +407,9 @@ pub async fn emit(
     let mut sent = BTreeSet::new();
     let mut files = None;
     for (path, text) in &source.catalog_files(repo, out).await? {
+        if let Some(e) = yaml_problem(text) {
+            source.broken(repo, path, &e, out);
+        }
         let docs = yaml_documents(text);
         let component = |doc: &&Value| catalog_kind(doc).as_deref() == Some("component");
         // Beside a file that declares several components, a README is about none in particular.
@@ -379,10 +422,7 @@ pub async fn emit(
             if !has_documents(&doc) && !readme {
                 continue;
             }
-            if let Some(known) = known
-                && EntityRef::of(&doc).and_then(|r| known.get(&r.canonical()).map(String::as_str))
-                    != Some(repo)
-            {
+            if known.is_some_and(|known| !holds(known, repo, &doc)) {
                 continue;
             }
             // List the repository's files once, and only when an entity has documents.
@@ -587,10 +627,14 @@ async fn decisions(
     Ok(())
 }
 
-/// The files under `dir`, with a warning when a `host` lists only part of them. For GitHub,
-/// [`Files::open`] gives it once for the repository.
+/// The files under `dir`. What cannot be listed is reported, and nothing is removed. A `host` that
+/// lists only part of them gets a warning. For GitHub, [`Files::open`] gives it once for the
+/// repository.
 async fn folder(files: &Files<'_>, dir: &str, out: &mut Out) -> Result<Vec<String>, String> {
     let found = files.under(dir).await?;
+    if let Some(why) = found.problem {
+        files.source.unread(&why, out);
+    }
     if found.partial && files.source.remote.is_some() {
         let repo = &files.repo;
         out.log(
@@ -931,6 +975,8 @@ mod tests {
             backstage: None,
             state: Default::default(),
             told_skipped: false,
+            told_without: BTreeSet::new(),
+            unknown: false.into(),
             root,
             watch: Watch::default(),
             api,
@@ -1348,8 +1394,10 @@ mod tests {
         let found = found.unwrap();
         let read: Vec<_> = found.files.keys().map(String::as_str).collect();
         assert_eq!(read, ["b.yaml", "catalog-info.yaml"]);
-        let said = found.problems.said().join("\n");
+        // What it named before is not known to be gone.
+        let said = &found.unread["a/*.yaml"];
         assert!(said.contains("a/*.yaml is not followed"), "{said}");
+        assert!(found.indexes.contains("a/*.yaml") && found.is_cut);
         assert_eq!(
             found.missing["gone.yaml"],
             "web/gone.yaml: no such file, but catalog-info.yaml names it"

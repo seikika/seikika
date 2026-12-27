@@ -31,6 +31,7 @@ use seikika_connector_backstage::model::PREFIX;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 
 /// Seconds a full read of a `host` may take. Later ones ask only for what changed.
 const FIRST_READ: u64 = 3600;
@@ -48,6 +49,10 @@ struct GitFiles {
     state: backstage::State,
     /// Whether the log already names the kinds `splitKinds` leaves out.
     told_skipped: bool,
+    /// The repositories without a descriptor file that the log already names.
+    told_without: BTreeSet<String>,
+    /// Whether the current command met a file whose records are not known.
+    unknown: AtomicBool,
     root: Option<PathBuf>,
     watch: watch::Watch,
     api: String,
@@ -77,6 +82,20 @@ fn yaml_documents(text: &str) -> Vec<Value> {
         }
     }
     out
+}
+
+/// Why some of a catalog file is not YAML. [`yaml_documents`] leaves it out.
+fn yaml_problem(text: &str) -> Option<String> {
+    let mut parts = text.split("\n---").map(|part| part.trim());
+    parts.find_map(|part| {
+        let doc = part.trim_start_matches("---").trim();
+        if doc.is_empty() {
+            return None;
+        }
+        serde_norway::from_str::<Value>(doc)
+            .err()
+            .map(|e| e.to_string())
+    })
 }
 
 /// The connector record kind for one Backstage entity, when it is one of the five catalog kinds.
@@ -140,6 +159,8 @@ impl GitFiles {
             backstage,
             state: backstage::State::default(),
             told_skipped: false,
+            told_without: BTreeSet::new(),
+            unknown: false.into(),
             root: s("root").map(PathBuf::from),
             watch: watch::Watch::default(),
             api: s("apiUrl")
@@ -241,7 +262,16 @@ impl GitFiles {
             let base = root.join(repo);
             let file = base.join(path);
             self.watch.saw_in(&base, &file);
-            return Ok(std::fs::read_to_string(file).ok());
+            // A link in the checkout must not reach outside it.
+            match std::fs::metadata(&file) {
+                Ok(meta) if meta.is_file() && documents::inside(&base, &file) => {}
+                Err(e) if !documents::is_absent(&e) => {
+                    return Err(format!("{repo}/{path}: {e}"));
+                }
+                _ => return Ok(None),
+            }
+            let text = std::fs::read(&file).map_err(|e| format!("{repo}/{path}: {e}"))?;
+            return Ok(Some(String::from_utf8_lossy(&text).into_owned()));
         }
         if let Some(remote) = &self.remote {
             return match remote.file(repo, path, backstage::MAX_DESCRIPTOR).await {
@@ -279,11 +309,16 @@ impl GitFiles {
                 &self.ext(repo, path),
                 json!({"repo": repo, "path": path, "content": content}),
             ),
-            Err(e) => out.log("warn", &format!("{repo}/{path}: not valid YAML: {e}")),
+            // Several documents are valid, and only `splitKinds` reads them.
+            Err(e) if yaml_problem(&text).is_none() => {
+                out.log("warn", &format!("{repo}/{path}: not valid YAML: {e}"));
+            }
+            Err(e) => self.broken(repo, path, &e.to_string(), out),
         }
         Ok(true)
     }
 
+    /// Emit the documents of one file. Returns whether it exists.
     async fn emit_docs(
         &self,
         repo: &str,
@@ -291,10 +326,13 @@ impl GitFiles {
         kinds: &[String],
         skipped: &mut BTreeSet<String>,
         out: &mut Out,
-    ) -> Result<(), String> {
+    ) -> Result<bool, String> {
         let Some(text) = self.read(repo, path).await? else {
-            return Ok(());
+            return Ok(false);
         };
+        if let Some(e) = yaml_problem(&text) {
+            self.broken(repo, path, &e, out);
+        }
         for doc in yaml_documents(&text) {
             let Some(kind) = catalog_kind(&doc) else {
                 if let Some(kind) = doc["kind"].as_str() {
@@ -311,7 +349,20 @@ impl GitFiles {
                 json!({"repo": repo, "path": path, "content": doc}),
             );
         }
-        Ok(())
+        Ok(true)
+    }
+
+    /// Report a file whose records are not known, so that none of them is taken for deleted.
+    fn broken(&self, repo: &str, path: &str, why: &str, out: &mut Out) {
+        self.unread(&format!("{repo}/{path}: not valid YAML: {why}"), out);
+    }
+
+    /// Report something that was not read, so that nothing is taken for deleted.
+    fn unread(&self, why: &str, out: &mut Out) {
+        self.unknown.store(true, Relaxed);
+        let why = format!("{why}; nothing is removed until it is repaired");
+        out.log("warn", &why);
+        out.error("source", &why, None);
     }
 
     async fn emit_file(&self, repo: &str, path: &str, out: &mut Out) -> Result<bool, String> {
@@ -390,8 +441,8 @@ impl GitFiles {
     ) -> Result<Vec<(String, String)>, String> {
         if self.backstage.is_some() {
             let found = backstage::Descriptors::read(self, repo).await?;
-            for problem in found.problems.said() {
-                out.log("warn", problem);
+            if !found.unread.is_empty() {
+                self.unknown.store(true, Relaxed);
             }
             for problem in found.missing.values().chain(found.unread.values()) {
                 out.log("warn", problem);
@@ -445,7 +496,11 @@ impl GitFiles {
             }
         }
         for (repo, wanted) in by_repo {
+            self.unknown.store(false, Relaxed);
             let sent = documents::emit(self, &repo, Some(&wanted), self.known(), out).await?;
+            if self.unknown.load(Relaxed) {
+                continue;
+            }
             for id in wanted.into_iter().filter(|id| !sent.contains(*id)) {
                 out.not_found(documents::KIND, id);
             }
@@ -453,22 +508,51 @@ impl GitFiles {
         Ok(())
     }
 
-    /// Every record of `kinds` in one repository, in split mode.
+    /// Every record of `kinds` in one repository. Returns whether it has a descriptor file, when
+    /// `kinds` needed one.
+    async fn resync_repo(
+        &self,
+        repo: &str,
+        kinds: &[String],
+        skipped: &mut BTreeSet<String>,
+        out: &mut Out,
+    ) -> Result<bool, String> {
+        if self.split || self.backstage.is_some() {
+            return self.resync_split(repo, kinds, skipped, out).await;
+        }
+        let mut found = false;
+        for path in &self.paths {
+            found |= self.emit(repo, path, out).await?;
+        }
+        Ok(found)
+    }
+
+    /// Log which repositories have no descriptor file, unless the log says so already.
+    fn tell_without(&mut self, without: BTreeSet<String>, all: usize, out: &mut Out) {
+        // Empty also after a command for kinds that need no descriptor file.
+        if !without.is_empty() && without != self.told_without {
+            backstage::tell_without(&without, all, &self.paths, out);
+            self.told_without = without;
+        }
+    }
+
+    /// [`Self::resync_repo`] in split mode, and for what `backstage` leaves to this one.
     async fn resync_split(
         &self,
         repo: &str,
         kinds: &[String],
         skipped: &mut BTreeSet<String>,
         out: &mut Out,
-    ) -> Result<(), String> {
+    ) -> Result<bool, String> {
         let catalog: Vec<String> = kinds
             .iter()
             .filter(|k| !["file", documents::KIND].contains(&k.as_str()))
             .cloned()
             .collect();
-        if !catalog.is_empty() && self.backstage.is_none() {
+        let mut found = catalog.is_empty() || self.backstage.is_some();
+        if !found {
             for path in &self.paths {
-                self.emit_docs(repo, path, &catalog, skipped, out).await?;
+                found |= self.emit_docs(repo, path, &catalog, skipped, out).await?;
             }
         }
         if kinds.iter().any(|k| k == "file") {
@@ -479,7 +563,7 @@ impl GitFiles {
         if self.documents && kinds.iter().any(|k| k == documents::KIND) {
             documents::emit(self, repo, None, self.known(), out).await?;
         }
-        Ok(())
+        Ok(found)
     }
 
     fn file_path(id_path: &str) -> &str {
@@ -529,6 +613,9 @@ impl GitFiles {
                     && id == self.doc_id(repo, path, kind, doc)
             });
             let Some(doc) = found else {
+                if let Some(e) = yaml_problem(&text) {
+                    self.broken(repo, path, &e, out);
+                }
                 return Ok(false);
             };
             out.record(
@@ -569,29 +656,37 @@ impl GitFiles {
         if kinds.iter().any(|k| k == documents::KIND) {
             self.learn(out).await?;
         }
+        self.unknown.store(false, Relaxed);
         let mut skipped = BTreeSet::new();
+        let mut without = BTreeSet::new();
         let repos = self.warm_repos().await?;
         for repo in &repos {
-            if self.split || self.backstage.is_some() {
-                self.resync_split(repo, &kinds, &mut skipped, out).await?;
-                continue;
+            if !self.resync_repo(repo, &kinds, &mut skipped, out).await? {
+                without.insert(repo.clone());
             }
-            for path in &self.paths {
-                self.emit(repo, path, out).await?;
-            }
+        }
+        self.tell_without(without, repos.len(), out);
+        if !self.state.vanished(self, &repos).is_empty() {
+            self.unknown.store(true, Relaxed);
         }
         if !skipped.is_empty() && !self.told_skipped {
             self.told_skipped = true;
             out.log("warn", &told(&skipped));
         }
+        self.complete(&kinds, out);
+        Ok(())
+    }
+
+    /// Say which of `kinds` were read in full.
+    fn complete(&self, kinds: &[String], out: &mut Out) {
+        let all_known = !self.unknown.load(Relaxed);
         if self.split || self.backstage.is_some() {
-            for kind in &kinds {
+            for kind in kinds.iter().filter(|kind| *kind == "file" || all_known) {
                 out.snapshot_complete(kind);
             }
-        } else {
+        } else if all_known {
             out.snapshot_complete("catalog-info");
         }
-        Ok(())
     }
 
     async fn refresh(&mut self, kind: &str, ids: &[String], out: &mut Out) -> Result<(), String> {
@@ -601,7 +696,8 @@ impl GitFiles {
             return self.refresh_documents(&ids, out).await;
         }
         for id in ids {
-            if !self.refresh_one(kind, id, out).await? {
+            self.unknown.store(false, Relaxed);
+            if !self.refresh_one(kind, id, out).await? && !self.unknown.load(Relaxed) {
                 out.not_found(kind, id);
             }
         }
@@ -823,6 +919,8 @@ metadata:
             backstage: None,
             state: backstage::State::default(),
             told_skipped: false,
+            told_without: BTreeSet::new(),
+            unknown: false.into(),
             root: Some(root),
             watch: watch::Watch::default(),
             api: String::new(),
@@ -872,6 +970,30 @@ metadata:
     }
 
     #[tokio::test]
+    async fn split_kinds_says_once_which_repositories_have_no_file() {
+        let mut src = split_checkout("without");
+        let api = src.root.as_ref().unwrap().join("api/service");
+        std::fs::create_dir_all(&api).unwrap();
+        std::fs::write(api.join("catalog-info.yaml"), "kind: API\n").unwrap();
+        // The second command needs no descriptor file, and is no reason to say it again.
+        for (kind, expected) in [("component", 1), ("file", 0), ("component", 0)] {
+            let welcome = json!({"features": ["open"]});
+            let mut opened = seikika_connect::sdk::Opened::resync(&welcome, &[kind]).unwrap();
+            let cmd = json!({"command": "resync", "kinds": [kind]});
+            let result = src.handle(&cmd, opened.out()).await;
+            let lines = opened.finish(result);
+            let logs: Vec<_> = lines.iter().filter(|m| m["type"] == "log").collect();
+            assert_eq!(logs.len(), expected, "{kind}: {logs:?}");
+            if let Some(log) = logs.first() {
+                let said = log["message"].as_str().unwrap();
+                assert!(said.contains("1 of 2 repositories") && said.ends_with(": api"));
+                assert_eq!(log["level"], "info");
+            }
+        }
+        std::fs::remove_dir_all(src.root.unwrap()).unwrap();
+    }
+
+    #[tokio::test]
     async fn scoped_refresh_of_a_split_document_emits_only_that_id() {
         let mut src = split_checkout("one-id");
         let id = "git:acme/web/catalog-info.yaml#component:alpha";
@@ -907,6 +1029,46 @@ metadata:
         assert_eq!(lines[0]["type"], "not_found");
         assert_eq!(lines[0]["externalId"], fragment);
         std::fs::remove_dir_all(src.root.unwrap()).unwrap();
+    }
+
+    #[tokio::test]
+    async fn a_file_that_is_not_yaml_removes_nothing() {
+        for split in [true, false] {
+            let mut src = split_checkout(&format!("typo-{split}"));
+            src.split = split;
+            let file = src.root.as_ref().unwrap().join("web/catalog-info.yaml");
+            std::fs::write(&file, "kind: [\n---\nkind: API\nmetadata: {name: alpha}\n").unwrap();
+            let (kind, id) = match split {
+                true => (
+                    "component",
+                    "git:acme/web/catalog-info.yaml#component:alpha",
+                ),
+                false => ("catalog-info", "git:acme/web/catalog-info.yaml"),
+            };
+            assert!(refresh(&mut src, kind, &[id]).await.is_empty());
+            let mut closed = Vec::new();
+            for _ in 0..2 {
+                let welcome = json!({"features": ["open"]});
+                let kinds = if split {
+                    ["component", "file"]
+                } else {
+                    ["catalog-info"; 2]
+                };
+                let mut opened = seikika_connect::sdk::Opened::resync(&welcome, &kinds).unwrap();
+                let cmd = json!({"command": "resync", "kinds": kinds});
+                let result = src.handle(&cmd, opened.out()).await;
+                let lines = opened.finish(result);
+                let ends = lines.iter().filter(|m| m["type"] == "snapshot_complete");
+                closed.push(ends.map(|m| m["kind"].clone()).collect::<Vec<_>>());
+                let done = lines.iter().find(|m| m["type"] == "complete").unwrap();
+                let whole = done["status"] == "succeeded";
+                assert_eq!(whole, closed.len() == 2, "{lines:?}");
+                std::fs::write(&file, "kind: Component\nmetadata: {name: alpha}\n---\n").unwrap();
+            }
+            assert_eq!(closed[0], if split { vec![json!("file")] } else { vec![] });
+            assert!(closed[1].len() > closed[0].len());
+            std::fs::remove_dir_all(src.root.unwrap()).unwrap();
+        }
     }
 
     #[tokio::test]
@@ -975,6 +1137,30 @@ metadata:
         for dir in [root, outside, unsplit.root.unwrap()] {
             std::fs::remove_dir_all(dir).unwrap();
         }
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_catalog_file_that_links_out_of_its_checkout_is_not_read() {
+        let mut src = split_checkout("link");
+        let web = src.root.clone().unwrap().join("web");
+        let id = "git:acme/web/catalog-info.yaml#component:alpha";
+        let file = web.join("catalog-info.yaml");
+        // Moved inside the checkout, it is still the repository's own.
+        std::fs::rename(&file, web.join("moved.yaml")).unwrap();
+        std::os::unix::fs::symlink("moved.yaml", &file).unwrap();
+        assert_eq!(
+            refresh(&mut src, "component", &[id]).await[0]["type"],
+            "record"
+        );
+        std::fs::rename(web.join("moved.yaml"), web.join("../outside.yaml")).unwrap();
+        std::fs::remove_file(&file).unwrap();
+        std::os::unix::fs::symlink("../outside.yaml", &file).unwrap();
+        assert_eq!(
+            refresh(&mut src, "component", &[id]).await[0]["type"],
+            "not_found"
+        );
+        std::fs::remove_dir_all(src.root.unwrap()).unwrap();
     }
 
     #[test]

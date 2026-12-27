@@ -59,12 +59,12 @@ fn read_tools() -> Vec<Value> {
              "after": {"type":"string","description":"Continue after this member ID"},
              "limit": {"type":"integer","minimum":1,"maximum":1000,"description":"Member IDs per page (default 100)"},
              "snapshot": {"type":"string","description":"Snapshot returned by the first request; restart when it changes"}}), &[])}),
-        json!({"name": "graph", "description": "Neighbours of an entity (relations, references, owner).", "annotations": {"readOnlyHint": true},
+        json!({"name": "graph", "description": "Neighbours of an entity (relations, references, owner). For a person, the teams that list them as a member.", "annotations": {"readOnlyHint": true},
          "inputSchema": input_schema(json!({"id": id,
              "relation": {"type": "string", "description": "Only edges with this relation name (default: all relations)"},
              "direction": {"enum": ["in", "out", "both"], "description": "Follow outgoing edges, incoming edges or both (default both)"},
              "depth": {"type": "integer", "description": "How many hops to follow, 1 to 3 (default 1)"}}), &["id"])}),
-        json!({"name": "owner_of", "description": "Who owns an entity, whether the claim is verified (CODEOWNERS), and how to fix it.",
+        json!({"name": "owner_of", "description": "Who owns an entity. Where CODEOWNERS files are read, also whether the claim is verified and how to fix it.",
          "annotations": {"readOnlyHint": true}, "inputSchema": input_schema(json!({"id": id}), &["id"])}),
         json!({"name": "entity_view", "description": "One entity as a page shows it: what it is, who owns it, where its source lives, its standings and the next step on each scorecard.",
          "annotations": {"readOnlyHint": true}, "inputSchema": input_schema(json!({"id": id}), &["id"])}),
@@ -473,6 +473,17 @@ async fn campaign_report_call(
     .await
 }
 
+/// Whether a connector did not do what the refresh asked for.
+fn refresh_failed(v: &Value) -> bool {
+    let mut commands = v["commands"].as_array().into_iter().flatten();
+    commands.any(|c| {
+        matches!(
+            c["status"].as_str(),
+            Some("failed" | "cancelled" | "timed_out")
+        )
+    })
+}
+
 /// Run one tool; returns (markdown, structured JSON, is_error).
 async fn run_tool(
     state: &Arc<AppState>,
@@ -531,14 +542,14 @@ async fn run_tool(
             call_rest(state, h, Method::GET, uri, None).await
         }
         "owner_of" => {
-            call_rest(
-                state,
-                h,
-                Method::GET,
-                format!("/v1/entities/{id}/explain?field=ownership"),
-                None,
-            )
-            .await
+            let uri = |field| format!("/v1/entities/{id}/explain?field={field}");
+            let verified = call_rest(state, h, Method::GET, uri("ownership"), None).await;
+            if verified.0 == StatusCode::NOT_FOUND {
+                // A kind without evidence from CODEOWNERS says who owns an entity in `owner`.
+                call_rest(state, h, Method::GET, uri("owner"), None).await
+            } else {
+                verified
+            }
         }
         "panels" => panels(state, h, &id, arg(a, "panel")).await,
         "workloads" => {
@@ -766,7 +777,8 @@ async fn run_tool(
         );
         return (msg, v, true);
     }
-    (markdown(name, a, &v), v, false)
+    let failed = name == "refresh_entity" && refresh_failed(&v);
+    (markdown(name, a, &v), v, failed)
 }
 
 fn write_run(s: &mut String, v: &Value) {
@@ -981,6 +993,19 @@ fn markdown(name: &str, a: &Value, v: &Value) -> String {
             if s.is_empty() {
                 s.push_str("No visible neighbours.\n");
             }
+        }
+        "owner_of" if v["field"] == "owner" => {
+            let id = a["id"].as_str().unwrap_or_default();
+            let _ = match &v["value"] {
+                Value::Null => {
+                    writeln!(s, "**{id}**: no owner, because its `owner` field is empty.")
+                }
+                owner => writeln!(
+                    s,
+                    "**{id}**: {} — its `owner` field, which no CODEOWNERS file verifies.",
+                    show(owner)
+                ),
+            };
         }
         "owner_of" => {
             let au = &v["authority"];
@@ -1210,7 +1235,9 @@ fn markdown(name: &str, a: &Value, v: &Value) -> String {
                 s,
                 "`{}`: {} (snapshot {} → {})",
                 v["entity"].as_str().unwrap_or(""),
-                if fields.is_empty() {
+                if fields.is_empty() && refresh_failed(v) {
+                    "not refreshed".to_owned()
+                } else if fields.is_empty() {
                     "no field changed".to_owned()
                 } else {
                     format!("changed {}", fields.join(", "))
@@ -1253,6 +1280,9 @@ fn markdown(name: &str, a: &Value, v: &Value) -> String {
                     c["status"].as_str().unwrap_or(""),
                     c["snapshot"].as_str().unwrap_or("pending")
                 );
+                for e in c["errors"].as_array().into_iter().flatten() {
+                    let _ = writeln!(s, "  - {}", e["message"].as_str().unwrap_or("no message"));
+                }
             }
         }
         "list_actions" => {

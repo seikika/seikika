@@ -627,11 +627,7 @@ impl SignIn {
             _ => None,
         };
         let claims = userinfo.as_ref().unwrap_or(id);
-        if claim == "email"
-            && claims
-                .get("email_verified")
-                .is_some_and(|verified| verified != &Value::Bool(true))
-        {
+        if claim == "email" && crate::authn::unverified(claims) {
             return Err(SignInError::Rejected(
                 "the provider marked the email unverified".into(),
             ));

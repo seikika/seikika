@@ -202,6 +202,7 @@ The bundled seven-fork portal includes the [Seikika demo service](seikika-forks/
 
 When a deployment changes the portal manifest or OpenFGA model, follow the
 [shared policy rollout](../../npm/site/src/content/docs/operators/access.md#roll-out-a-shared-policy-on-postgres).
+The Worker sets `SEIKIKA_POLICY_CHANGES=approved`, so every change needs an approval.
 Set `SEIKIKA_REPLACES_POLICY` on the target Worker or Preview before starting
 its new container. Production container logs include a permission publication
 warning when the installed policy blocks startup. On a Preview, this warning

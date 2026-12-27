@@ -64,7 +64,7 @@ const { chromium } = require("playwright");
   for (const [status, code, expectedReads] of [
     [403, "forbidden", 1],
     [503, "unavailable", 1],
-    [503, "snapshot-not-ready", 3],
+    [503, "snapshot-not-ready", 5],
   ]) {
     let reads = 0;
     const match = "**/v1/commands/test-command?*";

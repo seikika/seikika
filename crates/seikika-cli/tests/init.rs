@@ -653,6 +653,13 @@ fn init_writes_a_valid_shared_portal_from_catalog_files() {
     let example = fs::read_to_string(example_catalog().join("authz/model.fga")).unwrap();
     assert_eq!(model, example, "the example's tests cover this policy");
 
+    let named = Scratch::new();
+    let output = init_catalog(&named, &[&admin[..], &["--name", "true"]].concat());
+    assert!(output.status.success(), "{output:?}");
+    let odd = fs::read_to_string(named.0.join("portal/seikika.yaml")).unwrap();
+    let odd: Value = serde_norway::from_str(&odd).unwrap();
+    assert_eq!(odd["portal"]["name"], "true");
+
     // The published package, from the checkout, so that the test needs no network.
     let pinned = concat!(
         "package: github:seikika/seikika/packages/backstage@v",
@@ -787,6 +794,124 @@ fn init_from_catalog_files_accepts_a_group_and_finds_other_file_names() {
     let tuples = &manifest["authz"]["tuples"][0]["static"];
     assert_eq!(tuples[1]["user"], "group:default/ops/core # 1#member");
     assert_eq!(manifest["portal"]["owner"], "group:default/ops/core # 1");
+}
+
+#[test]
+fn init_from_catalog_files_works_without_groups_and_lists_people_first() {
+    let temp = Scratch::new();
+    let write = |repo: &str, text: &str| {
+        let file = temp.0.join("repos").join(repo).join("catalog-info.yaml");
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(file, format!("apiVersion: backstage.io/v1alpha1\n{text}\n")).unwrap();
+    };
+    write(
+        "web",
+        "kind: Component\nmetadata: {name: web}\nspec: {type: website}",
+    );
+    let args = ["init", "portal", "--from-catalog", "repos"];
+    let output = temp.command(&[&args[..], &["--admin", "ada@acme.example"]].concat(), "");
+    let said = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        said.contains("no repository defines a group or user"),
+        "{said}"
+    );
+    let said = temp.ok(&args, "");
+    assert!(
+        said.contains("nobody can sign in to this portal yet"),
+        "{said}"
+    );
+    let text = fs::read_to_string(temp.0.join("portal/seikika.yaml")).unwrap();
+    let manifest: Value = serde_norway::from_str(&text).unwrap();
+    assert_eq!(
+        manifest["connectors"][0]["config"]["backstage"]["orgFrom"],
+        json!([])
+    );
+
+    // More repositories with a group than the message lists, and one with a person.
+    for n in 0..12 {
+        write(&format!("a{n:02}"), "kind: Group\nmetadata: {name: x}");
+    }
+    write(
+        "people",
+        "kind: User\nmetadata: {name: ada}\nspec: {profile: {email: ada@acme.example}}",
+    );
+    let output = temp.command(&["init", "other", "--from-catalog", "repos"], "");
+    let said = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        said.contains("users: people (0 groups, 1 people), a00"),
+        "{said}"
+    );
+}
+
+#[test]
+fn init_from_catalog_files_tells_which_files_in_folders_are_not_read() {
+    let temp = Scratch::new();
+    let write = |path: &str, text: &str| {
+        let file = temp.0.join("repos").join(path);
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(file, text).unwrap();
+    };
+    let entity = |kind: &str, name: &str, spec: &str| {
+        format!(
+            "apiVersion: backstage.io/v1alpha1\nkind: {kind}\nmetadata: {{name: {name}}}\nspec: {{{spec}}}\n"
+        )
+    };
+    let component = |name: &str| entity("Component", name, "type: service");
+    write("org/teams/catalog-info.yaml", &entity("Group", "x", ""));
+    write("mono/services/a/catalog-info.yaml", &component("a"));
+    write(
+        "mono/template/catalog-info.yaml",
+        &component("'${{ values.name }}'"),
+    );
+    let init = |more: &[&str]| {
+        let _ = fs::remove_dir_all(temp.0.join("portal"));
+        let args = ["init", "portal", "--from-catalog", "repos"];
+        temp.command(&[&args[..], &["--org-from", "org"], more].concat(), "")
+    };
+    let output = init(&[]);
+    let said = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(2), "{said}");
+    assert!(
+        said.contains(
+            "mono/services/a/catalog-info.yaml, org/teams/catalog-info.yaml: add --also-path"
+        ),
+        "{said}"
+    );
+    assert!(
+        said.contains("--also-path 'services/**/catalog-info.yaml'"),
+        "{said}"
+    );
+    assert_eq!(init(&["--also-path", "../x"]).status.code(), Some(2));
+
+    let output = init(&["--also-path", "teams/catalog-info.yaml"]);
+    let said = String::from_utf8_lossy(&output.stdout);
+    assert!(output.status.success(), "{output:?}");
+    assert!(
+        said.contains("not read by themselves: mono/services/a/catalog-info.yaml."),
+        "{said}"
+    );
+    let text = fs::read_to_string(temp.0.join("portal/seikika.yaml")).unwrap();
+    let manifest: Value = serde_norway::from_str(&text).unwrap();
+    assert_eq!(
+        manifest["connectors"][0]["config"]["paths"],
+        json!(["catalog-info.yaml", "teams/catalog-info.yaml"])
+    );
+
+    // A Location adds them, through a second one too.
+    let targets = "targets: ['./services/all.yaml']";
+    write(
+        "mono/catalog-info.yaml",
+        &entity("Location", "mono", targets),
+    );
+    let targets = "target: './*/catalog-info.yaml'";
+    write(
+        "mono/services/all.yaml",
+        &entity("Location", "all", targets),
+    );
+    let output = init(&["--also-path", "teams/*.yaml"]);
+    let said = String::from_utf8_lossy(&output.stdout);
+    assert!(output.status.success(), "{output:?}");
+    assert!(!said.contains("not read by themselves"), "{said}");
 }
 
 /// Three repositories with owners written in the ways GitHub accepts, one that already has a

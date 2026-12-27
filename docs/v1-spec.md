@@ -375,9 +375,10 @@ pub struct Derived { pub snapshot: SnapshotId, pub entities: Entities, pub score
 | `GET /v1/notifications/settings` · `POST /v1/notifications/settings` | The caller's muted connectors, and `email` where the portal sends it. A change names `mute`, `unmute` and `email`; what it leaves out stays |
 | `GET /v1/scorecards` · `/v1/scorecards/{name}?rule=&outcome=&level=` | Scorecards with level counts and per-entity results with failing rules and evidence (D66). Supply `entity=<id>` on the named scorecard to explain that subject's eligibility. `GET /v1/entities?filter=` may read `scores['<card>']`. |
 | `GET /v1/campaigns` · `/v1/campaigns/{name}` · `/v1/views/campaign/{name}` | Campaign progress over visible entities (D01M7Y11G0YZT23W26Z9D3XW68Y) |
-| `GET /v1/views/home` · `/v1/views/entity/{id}` · `/v1/views/scorecard/{name}` · `/v1/views/ops` | Composite, facet-shaped page views for the UI and operator bundles (D56). `kinds` on the home view counts the entities that the caller may see |
+| `GET /v1/views/home` · `/v1/views/entity/{id}` · `/v1/views/scorecard/{name}` · `/v1/views/ops` | Composite, facet-shaped page views for the UI and operator bundles (D56). `kinds` on the home view counts the entities that the caller may see. The entity view says with `refreshable` whether the caller may refresh it and a connector can, and with `problem` of a source that its last read failed or was incomplete |
 | `GET /v1/events` (SSE) | Snapshot published, command completed and run transition events visible to the caller |
 | `POST /v1/ingest` | Connector ingest (connector token) |
+| `POST /v1/connectors/{name}/resync` | Reads one `kind` in full now (administrators). `accept_removals` is the largest number of records it may remove, whatever share of the kind that is. Without it, a read that leaves out nearly all of a kind removes none, and `held_removals` in `GET /v1/connectors` counts them |
 | `GET /v1/connectors/{name}/commands?wait=` | Long-poll command stream (connector token) |
 | `POST /v1/plans` | Remote plan (CI OIDC token) |
 | `GET /v1/snapshot` · `/healthz` · `/readyz` · `/metrics` | Snapshot info, health, Prometheus |
@@ -400,7 +401,7 @@ notification and gets 202 with no body.
 | `query` | `kind`, `filter` (CEL), `fields?` | Matching entities |
 | `catalog_collection` | `name?`, `after?`, `limit?`, `snapshot?` | List the local portal's named collections or read one page of its visible member IDs |
 | `graph` | `id`, `relation?`, `direction?`, `depth?` | Neighbours |
-| `owner_of` | `id` | Owner, ownership status, evidence (claim, CODEOWNERS) |
+| `owner_of` | `id` | Owner, ownership status, evidence (claim, CODEOWNERS). The `owner` field of a kind without that evidence |
 | `entity_view` | `id` | The entity view as a page shows it: owner, location, facts, standings and next steps |
 | `panels` | `id`, `panel` | What the portal's other tools say about an entity, such as builds, incidents and code quality |
 | `workloads` | `id` | What the entity runs in Kubernetes: status, replicas, pods and problems, those that need attention first |
@@ -629,7 +630,10 @@ The base image contains `seikika` and the pinned OpenFGA binary.
 | `SEIKIKA_AUTH_MODE` | `iap-google`, `cloudflare-access`, `oidc`, `github` (browser sign-in with GitHub.com accounts), `token` (personal access tokens only), `dev` (trusts `x-seikika-user`). Unset: `dev` when the server binds loopback, otherwise `token`, so the image (`PORT` binds `0.0.0.0`) never trusts a header unless told to. Explicit `dev` off loopback also needs `SEIKIKA_ALLOW_DEV_AUTH_OFF_LOOPBACK`, or the server refuses to start (D01M885TA0R4HCZTVDSG9F0PHDQ) |
 | `SEIKIKA_ALLOW_DEV_AUTH_OFF_LOOPBACK` | `1`, `true` or `yes` acknowledges `SEIKIKA_AUTH_MODE=dev` on a non-loopback address. Without it, `serve` exits 2. Unset, `dev` still works on loopback (D01M885TA0R4HCZTVDSG9F0PHDQ) |
 | `SEIKIKA_CONNECTOR_CONFINEMENT` | `best-effort` (the default, including unset or empty) or `required`. Where the host has Landlock, in-image connectors start confined either way. Without it, `best-effort` starts them unconfined and says so in `/readyz`, `/v1/connectors`, field explain and `seikika doctor`; `required` refuses to start them. Any other value makes `serve` exit 2 (D01M88668MR8K559A1NYSNQQTX0) |
+| `SEIKIKA_CONNECTOR_FILES` | `protected` keeps the server's state, and changes to the portal, from in-image connectors, where the host has Linux 6.2 or later. `open` leaves them every file. Unset or empty: `open` in `dev` mode, otherwise `protected`. Any other value makes `serve` exit 2 (D01MAVCMZV9QFG9XKZ88JNXP4YN) |
 | `SEIKIKA_AUTHZ_CHECKS` | `snapshot` (the default, including unset or empty) answers a permission check from the snapshot's own tuples when they settle it, and asks OpenFGA otherwise. `verify` serves OpenFGA's answers and logs an error where the tuples would have differed. `openfga` asks OpenFGA every check. Any other value makes `serve` exit 2 (D01MAP3HSZ6WC7N5ZJVVH3G7HJ1) |
+| `SEIKIKA_POLICY_CHANGES` | `new` (the default, including unset or empty) lets a policy that the database never served replace the one it serves. `approved` makes every change wait for `SEIKIKA_REPLACES_POLICY`. Any other value makes `serve` exit 2 (D01MATQ2K6AEKJG40KF302TC2YC) |
+| `SEIKIKA_REPLACES_POLICY` | The digest of the active policy, to approve its replacement by one that the database served before |
 | `SEIKIKA_OIDC_CLIENT_ID` · `SEIKIKA_OIDC_CLIENT_SECRET` | With `SEIKIKA_AUTH_MODE=oidc`, `SEIKIKA_ISSUER` and `SEIKIKA_PUBLIC_URL`, turn on browser sign-in. Leave the secret unset for a public client |
 | `SEIKIKA_GITHUB_CLIENT_ID` · `SEIKIKA_GITHUB_CLIENT_SECRET` | Required with `SEIKIKA_AUTH_MODE=github`, beside `SEIKIKA_PUBLIC_URL`. A person is the `User` whose `externalIds` hold `github-id:<number>` or `github-node-id:<node id>` |
 | `SEIKIKA_OIDC_SCOPES` · `SEIKIKA_SESSION_TTL` | Scopes asked for besides `openid` (default `email profile`) and how long a session lasts (default `12h`, from `5m` to `30d`) |

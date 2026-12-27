@@ -303,7 +303,7 @@ async fn an_api_that_backstage_lacks_is_named_by_its_consumer() {
         {"type": "consumesApi", "targetRef": "api:default/vault"},
         {"type": "dependsOn", "targetRef": "resource:default/gone"},
     ]);
-    let (_, url) = mock::serve(catalog).await;
+    let (state, url) = mock::serve(catalog).await;
     let (mut c, _) = Conn::start(config(&url)).await;
     let missing = json!({"consumesApi": ["api:default/vault"]});
     // The API is there or not whether the read asks for components, for all kinds or for one id.
@@ -316,6 +316,17 @@ async fn an_api_that_backstage_lacks_is_named_by_its_consumer() {
         let of = |id: &str| records.iter().find(|m| m["externalId"] == id).unwrap();
         assert_eq!(of(id)["data"]["extra"]["missing"], missing);
     }
+    // Behind a proxy that lets only reads through, the catalog is read without those names.
+    state.lock().unwrap().only_get = true;
+    let (_, complete) = c.resync().await;
+    assert_eq!(complete["status"], "succeeded");
+    assert!(
+        c.seen
+            .iter()
+            .any(|line| line.contains("by-refs is refused"))
+    );
+    let (messages, _) = c.refresh("backstage-component", &[id]).await;
+    assert_eq!(of_type(&messages, "record").len(), 1);
 }
 
 #[tokio::test]

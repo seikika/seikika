@@ -9,7 +9,7 @@
 //! The external ids a running scan has seen are not stored, because a scan can see every record a
 //! connector has. [`HubCore::scan_bases`] says how a new leader finds them again.
 
-use super::reads::FailedRead;
+use super::reads::{FailedRead, HeldRemoval};
 use super::{Command, HubCore, Lease, Rate, Registration, Status};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -44,6 +44,7 @@ pub struct ConnectorState {
     batches: BTreeMap<String, u64>,
     rate: Option<Rate>,
     failed_reads: BTreeMap<String, FailedRead>,
+    held_removals: BTreeMap<String, HeldRemoval>,
 }
 
 /// What the hub keeps for one command, including the fields its public JSON leaves out.
@@ -60,6 +61,8 @@ pub struct CommandState {
     records: Vec<Value>,
     #[serde(default)]
     keep_records: bool,
+    #[serde(default)]
+    accept_removals: Option<usize>,
     #[serde(default)]
     late_errors: Vec<Value>,
     #[serde(default)]
@@ -173,6 +176,7 @@ impl HubCore {
                 .collect(),
             rate: self.rates.get(connector).cloned(),
             failed_reads: of(&self.failed_reads, connector),
+            held_removals: of(&self.held_removals, connector),
         }
     }
 
@@ -195,6 +199,7 @@ impl HubCore {
             external: c.external.clone(),
             records: c.records.clone(),
             keep_records: c.keep_records,
+            accept_removals: c.accept_removals,
             late_errors: c.late_errors.clone(),
             reconciliation_error: c.reconciliation_error.clone(),
             // Only a scoped refresh compares what it resolved with what it was asked.
@@ -241,6 +246,7 @@ impl HubCore {
         replace(&mut self.tried, connector, s.tried);
         replace(&mut self.cursors, connector, s.cursors);
         replace(&mut self.failed_reads, connector, s.failed_reads);
+        replace(&mut self.held_removals, connector, s.held_removals);
         let batches = s.batches.into_iter().map(|(i, n)| (i, (n, None))).collect();
         replace(&mut self.batches, connector, batches);
     }
@@ -254,6 +260,7 @@ impl HubCore {
         c.external = s.external;
         c.records = s.records;
         c.keep_records = s.keep_records;
+        c.accept_removals = s.accept_removals;
         c.late_errors = s.late_errors;
         c.reconciliation_error = s.reconciliation_error;
         c.resolved = s.resolved;
@@ -352,6 +359,7 @@ impl HubCore {
             }
             self.cursors.retain(|(c, _), _| c != connector);
             self.failed_reads.retain(|(c, _), _| c != connector);
+            self.held_removals.retain(|(c, _), _| c != connector);
         }
     }
 
@@ -507,7 +515,7 @@ impl Command {
 
 #[cfg(test)]
 mod tests {
-    use super::super::Request;
+    use super::super::{Request, Snapshot};
     use super::*;
     use serde_json::json;
 
@@ -707,6 +715,41 @@ mod tests {
         let welcome = hub.welcome("github", "1");
         assert_eq!(welcome["state"], "new");
         assert!(welcome.get("previous_state").is_none());
+    }
+
+    #[test]
+    fn a_kept_removal_and_what_was_accepted_move_with_the_state() {
+        let mut hub = registered("github");
+        hub.define("github", "v1", &[], &[]);
+        let mut request = resync("github");
+        request.accept_removals = Some(3);
+        let command = hub.enqueue(request, T);
+        let snapshot = Snapshot {
+            command: command.clone(),
+            kind: "repository".into(),
+            seen: BTreeSet::new(),
+            tainted: false,
+            accept_removals: Some(3),
+        };
+        let held = HeldRemoval {
+            missing: 4,
+            existing: 4,
+            reason: "nearly all".into(),
+            at_ms: T,
+        };
+        hub.note_held_removal("github", &snapshot, Some(held.clone()));
+        let mut next = successor(&mut hub, "github");
+        assert_eq!(next.held_removal("github", "repository"), Some(&held));
+        let read = next.command(&command).unwrap();
+        assert_eq!(read.held_removals["repository"], held);
+        // Asking for more is another request, not the same one again.
+        assert_ne!(next.enqueue(resync("github"), T), command);
+
+        next.note_held_removal("github", &snapshot, None);
+        assert_eq!(next.held_removal("github", "repository"), None);
+        // What an earlier definition kept says nothing of the new one.
+        hub.define("github", "v2", &[], &[]);
+        assert_eq!(hub.held_removal("github", "repository"), None);
     }
 
     #[test]

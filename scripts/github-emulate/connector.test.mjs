@@ -170,6 +170,40 @@ test('repository refresh reads branch protection, admins and archive status by I
   ], [unknown]);
 });
 
+test('a repository that GitHub refuses does not keep the others out', async () => {
+  let limited = false;
+  const server = await serve(async (method, url, body, headers) => {
+    // Emulate does not list an organization's repositories.
+    if (url.startsWith(`/orgs/${org}/repos`)) {
+      return { status: 200, body: url.endsWith('&page=1') ? [await api(activeRepo), await api(archivedRepo)] : [] };
+    }
+    if (!url.startsWith(archivedRepo)) return forward(github.url)(method, url, body, headers);
+    const status = limited ? 403 : 451;
+    return { status, headers: limited ? { 'x-ratelimit-remaining': '0' } : {}, body: { message: 'Refused' } };
+  });
+  try {
+    const command = { type: 'command', command: 'resync', command_id: 'all', kinds: ['repository', 'codeowners'] };
+    const read = async () => (await exchange(command, { token }, server.url)).messages;
+    const messages = await read();
+    const active = `github:repo/${activeId}`;
+    assert.deepEqual(messages.filter((m) => m.type === 'record').map((m) => m.externalId),
+      [active, `github:codeowners/${activeId}`]);
+    assert.ok(!messages.some((m) => m.type === 'snapshot_complete'), 'the rest is not known to be gone');
+    const complete = messages.at(-1);
+    assert.equal(complete.status, 'partial');
+    assert.deepEqual(complete.errors.map((e) => e.externalId),
+      [`github:repo/${archivedId}`, `github:codeowners/${archivedId}`]);
+    // A refresh does not report it as missing, which would delete it.
+    const some = await refresh('repository', [active, `github:repo/${archivedId}`], { token }, server.url);
+    assert.ok(!some.some((m) => m.type === 'not_found'));
+
+    limited = true;
+    assert.equal((await read()).at(-1).status, 'failed', 'nothing can be read until the limit ends');
+  } finally {
+    await server.close();
+  }
+});
+
 test('catalog inventory reads only the organization listing and publishes complete snapshots', async () => {
   const kind = 'repository-inventory';
   const command = { type: 'command', command: 'resync', command_id: 'inventory', kinds: [kind] };

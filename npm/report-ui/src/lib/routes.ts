@@ -63,10 +63,17 @@ export function parseHash(hash: string, extraViews: readonly string[] = []): Rou
     }
   }
   try {
-    return { ...(extraViews.includes(h) ? { mode: h } : parsePath(h)), query };
+    return { ...(extraViews.includes(h) ? { mode: h } : knownPath(h)), query };
   } catch {
     return { mode: "missing" };
   }
+}
+
+/** The route of a path. The report has plain objects by name, where `constructor` finds a function. */
+function knownPath(h: string): Route {
+  const route = parsePath(h);
+  const names = [route.kind, route.id, route.name, route.scorecard, route.rule];
+  return names.some(name => name !== undefined && name in Object.prototype) ? { mode: "missing" } : route;
 }
 
 export function parsePath(h: string): Route {

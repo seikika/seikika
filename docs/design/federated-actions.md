@@ -166,9 +166,12 @@ connector over clones it keeps under the state directory, the `Portal` kind,
 `federation.portals` and `runners.local.portals`. A served parent reads its children again
 before it lists, previews or runs an action, and brings a child's clone to its origin branch
 before the child previews or runs, so a key a child has just pinned and pushed counts on the next
-request. Without `federation.signingKey`, a parent keeps its own key at
-`<state>/served/<portal>/signing-key`, served or not, and returns it as `approval_key`; `seikika
-run` in its checkout, or with `--url <server>`, prints the line to pin. A child that can't be read is listed as `unreadable` with its
+request. A served parent signs with the key in the variable that `federation.signingKey` names, and
+returns its public half as `approval_key`. Without it, `seikika run` in a checkout and a server in
+`dev` mode keep a key at `<state>/served/<portal>/signing-key`, and any other server passes no
+approvals on
+([D01MAV7T41CK786NQKT4V1HWYZ7](../decisions/D01MAV7T41CK786NQKT4V1HWYZ7.md)).
+`seikika run` in its checkout, or with `--url <server>`, prints the line to pin. A child that can't be read is listed as `unreadable` with its
 error. In a child, an action on `kind: Portal` targets the repository's own portal, with no kind
 to declare.
 
@@ -336,7 +339,8 @@ lists, run by `seikika test`. A case under `runs:` names the action, the request
 inputs, who approves (`approve`, in order) and, optionally, a push the origin refuses
 (`rejectPush: <message>`). It expects a state (a run state, or `invalid`, `blocked`, `refused`),
 the approvals that were refused, text in the error, and each file's content on the base (`null`:
-absent). A file's `defaults` are the fields every case starts from: a case's own fields replace
+absent). A case of a `command` action says `runCommand: true`, because its program runs for real and
+only its checkout is a scratch copy. A file's `defaults` are the fields every case starts from: a case's own fields replace
 them, and its `inputs` merge into theirs key by key (`null` leaves one out), so a case states only
 what it varies. In round 4 of the actions benchmark the test files were the largest part of each
 Seikika run, about 70 lines in each of three repositories, mostly the same action, requester,

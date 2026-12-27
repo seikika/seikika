@@ -133,7 +133,8 @@ async function approvedVersions(base: string, sha: string) {
 }
 
 async function waitForCi(sha: string) {
-  const deadline = Date.now() + 3600000;
+  // A queue of pushes to main has made one CI run take over an hour.
+  const deadline = Date.now() + 100 * 60_000;
   while (Date.now() < deadline) {
     const [run] = JSON.parse(
       command(

@@ -28,9 +28,9 @@ const COSTLY: Duration = Duration::from_secs(10);
 const PATIENCE: Duration = Duration::from_secs(4);
 /// How long a request waits for its first turn. In a large portal a page takes seconds.
 const FIRST: Duration = Duration::from_secs(10);
-/// How many requests of a costly caller may wait. More are refused. Waiting costs little, and a
-/// service that sends 20 searches a second has this many at once after a failover.
-const WAITING: usize = 32;
+/// How many requests of a costly caller may wait. More are refused. Waiting costs little, and
+/// programs that share one token send many short reads at once.
+const WAITING: usize = 256;
 
 /// A costly caller: until when, and the places their reads share.
 struct Lane {

@@ -605,9 +605,57 @@
           "name": "portal",
           "long": "portal",
           "positional": false
+        },
+        {
+          "name": "strict",
+          "long": "strict",
+          "positional": false
         }
       ],
       "usage": "seikika connector records [OPTIONS] --name <NAME>"
+    },
+    {
+      "name": "connector resync",
+      "about": "Read one kind of a portal's connector in full now, as an administrator. The portal keeps the records when a read leaves out nearly all of a kind; --accept-removals lets that read remove them",
+      "mcpTool": null,
+      "args": [
+        {
+          "name": "name",
+          "long": null,
+          "positional": true
+        },
+        {
+          "name": "kind",
+          "long": "kind",
+          "positional": false
+        },
+        {
+          "name": "accept_removals",
+          "long": "accept-removals",
+          "positional": false
+        },
+        {
+          "name": "url",
+          "long": "url",
+          "positional": false
+        },
+        {
+          "name": "token",
+          "long": "token",
+          "positional": false
+        },
+        {
+          "name": "as_user",
+          "long": "as",
+          "positional": false
+        },
+        {
+          "name": "output",
+          "long": "output",
+          "positional": false
+        }
+      ],
+      "usage": "seikika connector resync [OPTIONS] --kind <KIND> <NAME>"
     },
     {
       "name": "connector test",
@@ -1025,6 +1073,11 @@
           "positional": false
         },
         {
+          "name": "also_path",
+          "long": "also-path",
+          "positional": false
+        },
+        {
           "name": "org_from",
           "long": "org-from",
           "positional": false
@@ -1181,7 +1234,7 @@
     },
     {
       "name": "owner",
-      "about": "Who owns an entity and why (CODEOWNERS evidence)",
+      "about": "Who owns an entity, and why where CODEOWNERS files are read",
       "mcpTool": "owner_of",
       "args": [
         {
@@ -2587,7 +2640,7 @@
     },
     {
       "name": "graph",
-      "description": "Neighbours of an entity (relations, references, owner).",
+      "description": "Neighbours of an entity (relations, references, owner). For a person, the teams that list them as a member.",
       "cliCommands": [
         "graph"
       ],
@@ -2687,7 +2740,7 @@
     },
     {
       "name": "owner_of",
-      "description": "Who owns an entity, whether the claim is verified (CODEOWNERS), and how to fix it.",
+      "description": "Who owns an entity. Where CODEOWNERS files are read, also whether the claim is verified and how to fix it.",
       "cliCommands": [
         "owner"
       ],

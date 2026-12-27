@@ -1,0 +1,12 @@
+# The guard for the key that signs approvals. See reserved-kinds.yaml for the format.
+records:
+  - id: shared-server-signs-with-the-given-key
+    name: a_shared_server_signs_only_with_the_key_it_is_given
+    decision: D01MAV7T41CK786NQKT4V1HWYZ7
+    decisionDoc: docs/decisions/D01MAV7T41CK786NQKT4V1HWYZ7.md
+    statement: >-
+      A server outside dev mode signs approvals only with the key in the
+      variable that federation.signingKey names. It makes and reads no other.
+    basis: measured
+    check: crates/seikika-cli/tests/serve.rs
+    scope: [crates/seikika-api/src/actions.rs]

@@ -280,18 +280,10 @@ impl Api {
         token: Option<&str>,
     ) -> Result<Option<Vec<Value>>, Failure> {
         let first = self.url(&kind.get, scope)?;
-        let mut number = 0;
-        let mut url = match &kind.next {
-            Next::Page {
-                query, first: from, ..
-            } => {
-                number = *from;
-                with(&first, query, &number.to_string())
-            }
-            _ => first.clone(),
-        };
+        let (mut number, mut url) = first_page(kind, &first);
         let mut items = Vec::new();
         let mut seen = BTreeSet::new();
+        let mut left_out = Vec::new();
         for page in 0..MAX_PAGES {
             // An API that ignores the page asked for would give the first one for ever.
             if !seen.insert(url.to_string()) {
@@ -310,12 +302,12 @@ impl Api {
                 return Err(format!("{} has nothing at {}", self.tool, first.path()).into());
             };
             let found = self.items(kind, scope, &answer.body)?;
-            let empty = found.is_empty();
+            let empty = found.is_empty() && past_the_end(&answer.body, &mut left_out);
             items.extend(found);
             if let Next::Page { step, .. } = &kind.next {
                 number += step;
             }
-            let next = self.next(kind, &first, number, answer, empty)?;
+            let next = self.next(kind, &first, number, answer, empty, asked)?;
             if asked && items.len() >= kind.limit {
                 items.truncate(kind.limit);
                 return Ok(Some(items));
@@ -328,13 +320,19 @@ impl Api {
                 None => return Ok(Some(items)),
             }
         }
-        Err(format!(
-            "{} has more than {} items at {}; raise the kind's `limit` or read fewer",
-            self.tool,
-            kind.limit,
-            first.path()
+        Err(self.too_much(kind, first.path(), items.len()))
+    }
+
+    /// Why a list of which `read` items were read is not a full one.
+    fn too_much(&self, kind: &Kind, at: &str, read: usize) -> Failure {
+        let (tool, limit) = (&self.tool, kind.limit);
+        if read <= limit {
+            return format!("{tool} did not end its list at {at} in {MAX_PAGES} pages").into();
+        }
+        format!(
+            "{tool} has more than {limit} items at {at}; raise the kind's `limit` or read fewer"
         )
-        .into())
+        .into()
     }
 
     /// The address after a page, or `None` when it was the last. `number` is the next page's.
@@ -345,8 +343,13 @@ impl Api {
         number: usize,
         answer: Answer,
         empty: bool,
+        asked: bool,
     ) -> Result<Option<Url>, Failure> {
         Ok(match &kind.next {
+            Next::None if !asked && answer.next.is_some() => {
+                let (tool, at) = (&self.tool, first.path());
+                return Err(format!("{tool} has more pages at {at}; set the kind's `next`").into());
+            }
             Next::None => None,
             Next::Link => answer.next,
             Next::Page { query, .. } => (!empty).then(|| with(first, query, &number.to_string())),
@@ -426,6 +429,34 @@ fn with(url: &Url, name: &str, value: &str) -> Url {
     let mut url = url.clone();
     url.query_pairs_mut().append_pair(name, value);
     url
+}
+
+/// The number and the address of the first page of `kind`, whose list is at `list`.
+fn first_page(kind: &Kind, list: &Url) -> (usize, Url) {
+    match &kind.next {
+        Next::Page { query, first, .. } => (*first, with(list, query, &first.to_string())),
+        _ => (0, list.clone()),
+    }
+}
+
+/// Whether a page without items is after the last one. `items` may leave out everything a page
+/// holds, and the next one can hold more. Past the end there is nothing, or the same again, such
+/// as the names of filters. `left_out` is what the page before held.
+fn past_the_end(page: &Value, left_out: &mut Vec<Value>) -> bool {
+    let mut lists = Vec::new();
+    filled_lists(page, &mut lists);
+    let end = lists.is_empty() || lists == *left_out;
+    *left_out = lists;
+    end
+}
+
+/// The lists of an answer that have items.
+fn filled_lists(body: &Value, out: &mut Vec<Value>) {
+    match body {
+        Value::Array(items) if !items.is_empty() => out.push(body.clone()),
+        Value::Object(fields) => fields.values().for_each(|v| filled_lists(v, out)),
+        _ => {}
+    }
 }
 
 /// The `rel="next"` address of a `Link` header (RFC 8288).

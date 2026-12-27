@@ -109,8 +109,11 @@ function startOver() {
       ? "" : typeof value === "object" ? JSON.stringify(value) : String(value)];
   })));
 }
-watch([action, () => props.entity], startOver, { immediate: true });
-watch([action, target, inputs], () => {
+// New portal data brings new objects for the same action, which is no reason to empty its form or to
+// stop waiting for the answer to a request.
+const asked = computed(() => JSON.stringify([action.value?.catalogId ?? action.value?.name, action.value?.inputs]));
+watch([asked, () => props.entity], startOver, { immediate: true });
+watch([asked, target, inputs], () => {
   revision++;
   if (preview.value) previewInvalidated.value = true;
   preview.value = undefined;
@@ -120,7 +123,6 @@ watch([action, target, inputs], () => {
   busy.value = false;
   pending.value = null;
 }, { deep: true });
-// New portal data brings new objects for the same action, which is no reason to stop following a request.
 watch([() => action.value?.catalogId ?? action.value?.name, target], () => {
   run.value = undefined;
   uncertainSubmission.value = false;

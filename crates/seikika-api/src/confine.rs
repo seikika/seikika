@@ -2,11 +2,15 @@
 //! server's user, beside OpenFGA, which holds the datastore password and its per-start key and
 //! cannot be made non-dumpable. Same-user `/proc/<pid>/mem` and `environ` are then guarded only by
 //! the host's Yama setting, which an image cannot choose. A Landlock domain closes that: a process
-//! in one cannot ptrace, or read the memory or environment of, any process outside it.
+//! in one cannot ptrace, or read the memory or environment of, any process outside it. Where the
+//! kernel can, it cannot signal one either.
 
 use std::io;
 use std::sync::Once;
 use tokio::process::{Child, Command};
+
+pub mod files;
+use files::Files;
 
 /// Whether an in-image connector may start without Landlock (`SEIKIKA_CONNECTOR_CONFINEMENT`,
 /// D01M88668MR8K559A1NYSNQQTX0). `best-effort`, the default, starts it unconfined and says so,
@@ -110,13 +114,21 @@ fn decide(confined: bool, setting: Confinement) -> Result<Started, Refused> {
 /// starts in it and the server's own threads stay outside. Each spawn gets its own domain, so
 /// connectors cannot read each other either. Without Landlock in the kernel, `best-effort` starts
 /// the child as before and the server warns once; `required` doesn't start it ([`Refused`]).
-pub fn spawn(cmd: &mut Command, setting: Confinement) -> io::Result<(Child, Started)> {
+/// `files` are kept from it where the kernel can, as [`files_available`] says.
+pub(crate) fn spawn(
+    cmd: &mut Command,
+    setting: Confinement,
+    files: Option<&Files>,
+) -> io::Result<(Child, Started)> {
+    if let Some(dir) = files.and_then(Files::temporary) {
+        cmd.env("TMPDIR", dir);
+    }
     let handle = tokio::runtime::Handle::current();
     std::thread::scope(|scope| {
         scope
             .spawn(|| {
                 let _runtime = handle.enter();
-                let started = decide(confine_thread(), setting).map_err(io::Error::other)?;
+                let started = decide(confine_thread(files), setting).map_err(io::Error::other)?;
                 if started == Started::Unconfined {
                     warn_unconfined();
                 }
@@ -127,25 +139,47 @@ pub fn spawn(cmd: &mut Command, setting: Confinement) -> io::Result<(Child, Star
     })
 }
 
+/// Whether this kernel can keep files from a connector (Linux 6.2 and later).
+pub fn files_available() -> bool {
+    #[cfg(target_os = "linux")]
+    return files::available();
+    #[cfg(not(target_os = "linux"))]
+    false
+}
+
 /// Whether this kernel enforces Landlock, checked from a throwaway thread.
 pub fn available() -> bool {
-    std::thread::spawn(confine_thread).join().unwrap_or(false)
+    std::thread::spawn(|| confine_thread(None))
+        .join()
+        .unwrap_or(false)
 }
 
 #[cfg(target_os = "linux")]
-fn confine_thread() -> bool {
-    use landlock::{AccessFs, Ruleset, RulesetAttr, RulesetStatus};
+fn confine_thread(files: Option<&Files>) -> bool {
+    use landlock::{AccessFs, Ruleset, RulesetAttr, RulesetStatus, Scope};
     // Any domain restricts ptrace. Handling MakeBlock with no rule denies only creating block
-    // devices, which the server's user cannot do anyway, so connectors keep every file they had.
+    // devices, which the server's user cannot do anyway. Other files are up to `files`.
+    // The scope keeps signals inside the domain, from Linux 6.12: a connector cannot end the
+    // server or OpenFGA. An older kernel leaves it out and enforces the rest.
+    let files = files.filter(|_| files::available());
     Ruleset::default()
         .handle_access(AccessFs::MakeBlock)
+        .and_then(|r| r.scope(Scope::Signal))
+        .and_then(|r| match files {
+            Some(_) => files::handle(r),
+            None => Ok(r),
+        })
         .and_then(|r| r.create())
+        .and_then(|r| match files {
+            Some(files) => files::give(r, files),
+            None => Ok(r),
+        })
         .and_then(|r| r.restrict_self())
         .is_ok_and(|s| s.ruleset != RulesetStatus::NotEnforced)
 }
 
 #[cfg(not(target_os = "linux"))]
-fn confine_thread() -> bool {
+fn confine_thread(_files: Option<&Files>) -> bool {
     false
 }
 
@@ -209,7 +243,7 @@ mod tests {
             .stdout(Stdio::null())
             .stderr(Stdio::null());
         let mut child = if confined {
-            spawn(&mut cmd, Confinement::Required).unwrap().0
+            spawn(&mut cmd, Confinement::Required, None).unwrap().0
         } else {
             cmd.spawn().unwrap()
         };
@@ -262,5 +296,44 @@ mod tests {
             !confined_mem,
             "a confined connector opened a sibling's memory"
         );
+    }
+
+    /// Whether this kernel can keep signals inside a domain, as Linux 6.12 and later do.
+    fn scopes_signals() -> bool {
+        use landlock::{CompatLevel, Compatible as _, Ruleset, RulesetAttr as _, Scope};
+        Ruleset::default()
+            .set_compatibility(CompatLevel::HardRequirement)
+            .scope(Scope::Signal)
+            .and_then(|r| r.create())
+            .is_ok()
+    }
+
+    #[tokio::test]
+    async fn a_confined_connector_cannot_end_a_sibling() {
+        if !scopes_signals() {
+            eprintln!("skipped: this kernel cannot keep signals inside a domain");
+            return;
+        }
+        let mut sibling = std::process::Command::new("sleep")
+            .arg("30")
+            .spawn()
+            .unwrap();
+        let signal = |confined: bool| {
+            let mut cmd = Command::new("kill");
+            cmd.args(["-0", &sibling.id().to_string()])
+                .stderr(Stdio::null());
+            async move {
+                let mut child = match confined {
+                    true => spawn(&mut cmd, Confinement::Required, None).unwrap().0,
+                    false => cmd.spawn().unwrap(),
+                };
+                child.wait().await.unwrap().success()
+            }
+        };
+        let (unconfined, confined) = (signal(false).await, signal(true).await);
+        sibling.kill().unwrap();
+        sibling.wait().unwrap();
+        assert!(unconfined, "the control could not signal a sibling");
+        assert!(!confined, "a confined connector signalled a sibling");
     }
 }

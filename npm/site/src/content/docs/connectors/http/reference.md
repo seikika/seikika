@@ -13,7 +13,7 @@ Use these settings in the connector’s `config` object in `seikika.yaml`. For t
 | Setting | Default or requirement | How to use it |
 | --- | --- | --- |
 | `tool` | Required | The product’s name in messages, such as `SonarQube`. |
-| `url` | Required | Base address of the API. Every request goes to this origin and path, and a redirect is refused. |
+| `url` | Required | Base address of the API. Every request goes to this origin and path, and a redirect is refused. Use `https`: over `http`, anyone on the network between the portal and the tool can read the credential. |
 | `auth` | Omitted | [How to sign in](#sign-in). |
 | `headers` | Omitted | Headers for every request, such as `Accept`. |
 | `ca` | Omitted | A certificate authority to trust as well as the system’s, as PEM. |
@@ -78,7 +78,7 @@ panels:
 | `get.slash` | `/` | What a `/` in a `{{+ … }}` value becomes, for an API that puts something between folders, such as Jenkins’ `/job/`. |
 | `get.unknown` | `[404]` | Statuses that mean the tool has no such thing. |
 | `items` | The whole answer | CEL over `response` giving the list of items, or one item. |
-| `next` | Omitted | How to get the next page, for a kind without `key`: `link: true` for a `Link` header, `page: {query, first, step}` for a page number, where `first` and `step` default to 1, or `cursor: {query, value}` with CEL over `response`. |
+| `next` | Omitted | How to get the next page, for a kind without `key`: `link: true` for a `Link` header, `page: {query, first, step}` for a page number, where `first` and `step` default to 1, or `cursor: {query, value}` with CEL over `response`. In the Next edition, a page whose items `items` all leaves out is not taken for the last. A full read fails when the answer names a next page and `next` is not set. |
 | `with` | Omitted | More requests for each item, by name. Each has `path` and `query`, which can use `item`. Only the first page of an answer is read, so ask for the largest page. |
 | `id` | Required without `key` | CEL giving the record’s external ID. |
 | `record` | The item | CEL over `item` and `with` giving the record. With `key`, it can also give a list of records. |

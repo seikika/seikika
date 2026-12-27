@@ -226,8 +226,12 @@ try {
     await showSections(page);
     await page.getByRole("tab", { name: isLive ? "Create and request" : /Actions/ }).click();
     const actionPicker = page.getByRole("combobox", { name: /^Action/ });
-    if (isLive) await page.locator(".action-list").getByRole("link", { name: /Child portal · alpha portal/ }).first().click();
-    else await actionPicker.locator("option").filter({ hasText: "Child portal · alpha portal" }).waitFor({ state: "attached" });
+    // The portal's own action: a server runs a child's only when the child names a `federation.runner`.
+    if (isLive) {
+      const listed = page.locator(".action-list");
+      await listed.getByRole("link", { name: "Review workflow · Child portal · alpha portal" }).waitFor();
+      await listed.getByRole("link", { name: "Review workflow · Local · parent portal" }).click();
+    } else await actionPicker.locator("option").filter({ hasText: "Child portal · alpha portal" }).waitFor({ state: "attached" });
     if (!isLive) await actionPicker.selectOption({ label: "review-workflow · Child portal · alpha portal" });
     await page.getByLabel("Reviewer notes", { exact: false }).fill("Do not run this fixture.");
     await page.getByRole("combobox", { name: /Review team/ }).selectOption("security");
@@ -304,7 +308,7 @@ try {
     await handoff.getByRole("link", { name: "review-workflow · portal:alpha" }).click();
     await handoff.getByText("Run metadata", { exact: true }).waitFor();
     await handoff.getByRole("link", { name: "Available actions" }).click();
-    await handoff.getByRole("link", { name: "All actions", exact: true }).waitFor();
+    await handoff.getByRole("link", { name: "Actions for everything", exact: true }).waitFor();
     assert.equal(new URLSearchParams(new URL(handoff.url()).hash.split("?")[1]).get("entity"), scope);
   } finally { await handoff.close(); }
   await checkPortalActionRuns(browser, binary);

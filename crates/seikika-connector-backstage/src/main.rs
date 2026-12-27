@@ -65,6 +65,8 @@ struct Backstage {
 struct Failure {
     message: String,
     not_found: bool,
+    /// The credential, or a proxy in front of Backstage, does not allow this request.
+    refused: bool,
     retry_after: Option<u64>,
 }
 
@@ -73,6 +75,7 @@ impl From<String> for Failure {
         Failure {
             message,
             not_found: false,
+            refused: false,
             retry_after: None,
         }
     }
@@ -222,6 +225,7 @@ impl Backstage {
             },
             // Only Backstage's own NotFoundError: a proxy's 404 is not an answer about an entity.
             not_found: status == StatusCode::NOT_FOUND && name == "NotFoundError",
+            refused: matches!(status.as_u16(), 403 | 404 | 405 | 501),
             retry_after: (status == StatusCode::TOO_MANY_REQUESTS
                 || status == StatusCode::SERVICE_UNAVAILABLE)
                 .then_some(retry_after)
@@ -317,12 +321,26 @@ impl Backstage {
         if items.is_empty() && !self.allow_empty {
             return Err(self.empty_catalog());
         }
-        let absent = self.absent_apis(&items, &items).await.map_err(|f| {
-            if let Some(secs) = f.retry_after {
-                out.retry_after(secs);
+        let absent = match self.absent_apis(&items, &items).await {
+            Ok(absent) => absent,
+            Err(f) if f.refused => {
+                out.log(
+                    "warn",
+                    &format!(
+                        "APIs that Backstage does not have are not named as missing, because POST \
+                         /entities/by-refs is refused: {}",
+                        f.message
+                    ),
+                );
+                BTreeSet::new()
             }
-            f.message
-        })?;
+            Err(f) => {
+                if let Some(secs) = f.retry_after {
+                    out.retry_after(secs);
+                }
+                return Err(f.message);
+            }
+        };
         let logins = model::logins(&items);
         if kinds.contains("user")
             && let Some(shared) = model::shared_logins(&logins)
@@ -480,7 +498,10 @@ impl Backstage {
     /// What a refreshed entity's record says about others: people's logins and absent APIs.
     async fn related(&self, entity: &Value) -> Result<(model::Logins, BTreeSet<String>), Failure> {
         let logins = self.logins_for(entity).await?;
-        let absent = self.absent_apis(std::slice::from_ref(entity), &[]).await?;
+        let absent = match self.absent_apis(std::slice::from_ref(entity), &[]).await {
+            Err(f) if f.refused => BTreeSet::new(),
+            absent => absent?,
+        };
         Ok((logins, absent))
     }
 

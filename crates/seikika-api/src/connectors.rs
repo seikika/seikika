@@ -3,6 +3,7 @@
 //! endpoint for remote connectors, refresh requests, command status, initial and freshness-driven
 //! resyncs, and resync reconciliation with the deletion safety valve.
 
+use crate::confine::files::Files;
 use crate::control::Lead;
 use crate::routes::problem;
 use crate::state::AppState;
@@ -150,8 +151,18 @@ async fn ingest(
             tracing::warn!(connector = %connector, "{warning}");
         }
     }
+    let instance = || s.hub.registration(connector).map(|r| r.instance);
+    let before = instance();
     let version = apply_control(s, lead, connector, &messages, version).await;
     if registered {
+        // Another instance does not know what changed at the source before it started.
+        let mut declared = s.manifest.connectors.iter();
+        if before.is_some()
+            && before != instance()
+            && let Some(c) = declared.find(|c| c.name == connector)
+        {
+            s.hub.update(|h| h.read_again(connector, unscheduled(c)));
+        }
         initial_resync(s, connector);
     }
     s.changed.notify_one();
@@ -285,7 +296,8 @@ async fn reconcile(
     snapshot: &seikika_connect::hub::Snapshot,
     reported_later: impl Fn(&str) -> bool,
 ) -> Result<Option<u64>, seikika_store::StoreError> {
-    use seikika_connect::core::reconcile::{Plan, plan};
+    use seikika_connect::core::hub::reads::HeldRemoval;
+    use seikika_connect::core::reconcile::{Plan, plan_accepting};
     let snap = s.store.snapshot().await?;
     let kind = snapshot.kind.as_str();
     let existing: Vec<&String> = snap
@@ -294,23 +306,39 @@ async fn reconcile(
         .filter(|r| r.connector == connector && r.kind == kind && !reported_later(&r.external_id))
         .map(|r| &r.external_id)
         .collect();
-    match plan(&existing, &snapshot.seen, snapshot.tainted) {
-        Plan::Nothing => {}
+    let plan = plan_accepting(
+        &existing,
+        &snapshot.seen,
+        snapshot.tainted,
+        snapshot.accept_removals,
+    );
+    let keep = |held| {
+        s.hub
+            .update(|h| h.note_held_removal(connector, snapshot, held))
+    };
+    match plan {
+        Plan::Nothing => keep(None),
         Plan::Hold {
             missing,
             existing,
             reason,
         } => {
             tracing::warn!(connector = %connector, kind = %kind, missing, existing, reason = %reason, "held resync deletes");
+            keep(Some(HeldRemoval {
+                missing,
+                existing,
+                reason,
+                at_ms: seikika_connect::hub::now_ms(),
+            }));
         }
         Plan::Delete { ids } => {
             let deletes: Vec<Value> = ids
                 .iter()
                 .map(|id| json!({"type": "delete", "kind": kind, "externalId": id}))
                 .collect();
-            return crate::control::store_batch(s, lead, connector, &deletes)
-                .await
-                .map(Some);
+            let version = crate::control::store_batch(s, lead, connector, &deletes).await?;
+            keep(None);
+            return Ok(Some(version));
         }
     }
     Ok(None)
@@ -332,6 +360,13 @@ fn initial_resync(s: &Arc<AppState>, connector: &str) {
     let Some(c) = s.manifest.connectors.iter().find(|c| c.name == connector) else {
         return;
     };
+    if let Some(said) = s
+        .hub
+        .registration(connector)
+        .and_then(|r| not_offered(c, &r.capabilities))
+    {
+        tracing::warn!(connector = %connector, "{said}");
+    }
     let kinds: Vec<String> = c
         .records
         .iter()
@@ -370,8 +405,29 @@ fn initial_resync(s: &Arc<AppState>, connector: &str) {
             body: None,
             idempotent: false,
             keep_records: false,
+            accept_removals: None,
         });
     }
+}
+
+/// What to say when `records` lists kinds that a connector which can read others does not offer. A
+/// misspelled kind would otherwise bring nothing, without a word.
+fn not_offered(c: &seikika_model::manifest::Connector, capabilities: &Value) -> Option<String> {
+    let reads: Vec<&str> = capabilities["resync"]
+        .as_array()?
+        .iter()
+        .filter_map(Value::as_str)
+        .collect();
+    let offers = |kind: &str| reads.contains(&kind) || !capabilities["refresh"][kind].is_null();
+    let unknown = c.records.iter().filter(|kind| !offers(kind));
+    let unknown: Vec<&str> = unknown.map(String::as_str).collect();
+    (!unknown.is_empty() && !reads.is_empty()).then(|| {
+        format!(
+            "`records` lists {}, which the connector does not offer to read. It reads {}",
+            unknown.join(", "),
+            reads.join(", ")
+        )
+    })
 }
 
 /// What `kind` is read from together with other kinds of `c`, or `None` when it is read alone: the
@@ -585,6 +641,25 @@ pub(crate) fn unreadable(s: &AppState) -> usize {
     s.manifest.connectors.iter().filter(failed).count()
 }
 
+/// Whether nothing has come back yet for `kind`, not even a failure, although the portal has it
+/// read. A remote connector without a `freshness` policy may only push, and so may one that does
+/// not offer to read the kind, so nothing is missing then.
+pub(crate) fn never_read(
+    s: &AppState,
+    connector: &seikika_model::manifest::Connector,
+    kind: &str,
+) -> bool {
+    let run_here = connector.runtime == "in-image" && !disabled();
+    let offered =
+        s.hub.registration(&connector.name).is_none() || s.hub.can_resync(&connector.name, kind);
+    (run_here || freshness(connector, kind).is_some())
+        && offered
+        && s.hub.read(|h| {
+            h.last_read(&connector.name, kind).is_none()
+                && h.failed_read(&connector.name, kind).is_none()
+        })
+}
+
 /// How many of the connectors that this portal runs have a first read of entities or documents that is not in
 /// the catalog of `input_version` yet. A read that failed counts as done, since a source can be
 /// down for long. So does a connector that ended before it registered, and one that confinement
@@ -654,6 +729,8 @@ pub fn spawn_in_image(s: &Arc<AppState>, tasks: &mut tokio::task::JoinSet<()>) {
         tracing::info!(
             setting = s.config.connector_confinement.as_str(),
             landlock = crate::confine::available(),
+            files_protected = s.config.connector_files.protects(&s.config.auth_mode)
+                && crate::confine::files_available(),
             "connector confinement"
         );
     }
@@ -697,6 +774,22 @@ pub fn connector_env() -> Vec<(String, String)> {
         .collect()
 }
 
+/// The files that the connector or surface `name` may not use.
+pub(crate) fn files_of(s: &AppState, name: &str, config: &Value) -> Option<Files> {
+    let (setting, mode) = (s.config.connector_files, &s.config.auth_mode);
+    let root = s.config.report_root.as_deref();
+    Files::of(setting, mode, root, name, config)
+}
+
+/// Keep the directory of the process that just started, and remove its predecessor's.
+pub(crate) fn keep_files(s: &AppState, name: &str, files: Option<Files>) {
+    let mut kept = s.connector_files.lock().unwrap();
+    match files {
+        Some(files) => kept.insert(name.to_owned(), files),
+        None => kept.remove(name),
+    };
+}
+
 /// Spawn one in-image connector and record how it started. `None`: refused, because confinement
 /// is `required` and Landlock is unavailable, which a retry won't change.
 pub(crate) fn start(
@@ -706,6 +799,7 @@ pub(crate) fn start(
     config: &Value,
     stderr: Stdio,
 ) -> Option<std::io::Result<tokio::process::Child>> {
+    let files = files_of(s, name, config);
     let spawned = crate::confine::spawn(
         tokio::process::Command::new(program)
             .env_clear()
@@ -717,7 +811,9 @@ pub(crate) fn start(
             .stderr(stderr)
             .kill_on_drop(true),
         s.config.connector_confinement,
+        files.as_ref(),
     );
+    keep_files(s, name, files);
     let started = match &spawned {
         Ok((_, started)) => *started,
         Err(e) if crate::confine::is_refused(e) => crate::confine::Started::Refused,
@@ -1008,7 +1104,7 @@ pub async fn list_connectors(State(s): State<Arc<AppState>>, headers: HeaderMap)
             let last: serde_json::Map<String, Value> =
                 c.records.iter().map(|k| (k.clone(), json!(s.hub.last_read(&c.name, k).map(seikika_connect::hub::rfc3339)))).collect();
             json!({"name": c.name, "runtime": c.runtime, "registration": regs.get(&c.name), "last_read": last,
-                "failed_reads": failed_reads(&s, c),
+                "failed_reads": failed_reads(&s, c), "held_removals": crate::resync::held(&s, c),
                 "confinement": started.get(&c.name).map(|t| t.as_str())})
         })
         .collect();
@@ -1037,6 +1133,48 @@ pub fn confinement_summary(s: &AppState) -> Value {
 pub fn source_confinement(s: &AppState, source: Option<&String>) -> Option<&'static str> {
     let name = source?.strip_prefix("connector:")?;
     s.confinement.lock().unwrap().get(name).map(|t| t.as_str())
+}
+
+/// The external ids to read again for an entity, by connector and record kind.
+pub(crate) type Refreshable = std::collections::BTreeMap<(String, String), Vec<String>>;
+
+/// What the registered connectors can read again for `e`. What the entity runs and its panels show
+/// is re-read with it, for a caller who may see it.
+pub(crate) fn refreshable(
+    s: &Arc<AppState>,
+    p: &Arc<crate::state::Published>,
+    caller: &crate::access::Caller,
+    id: &str,
+    e: &seikika_derive::Entity,
+    vis: crate::access::Visibility,
+) -> Refreshable {
+    let mut beside = crate::workloads::records(s, p, caller, id, vis);
+    beside.extend(crate::panels::records(s, p, caller, id, vis));
+    let mut groups = Refreshable::new();
+    for (connector, kind, ext) in e.records.iter().chain(&beside) {
+        if s.hub.can_refresh(connector, kind, "external_ids") {
+            let key = (connector.clone(), kind.clone());
+            groups.entry(key).or_default().push(ext.clone());
+        }
+    }
+    groups
+}
+
+/// Whether the caller may refresh `id`. For a kind without a `can_refresh` relation, anyone who can
+/// see the entity may.
+pub(crate) async fn may_refresh(
+    s: &AppState,
+    caller: &crate::access::Caller,
+    id: &str,
+) -> Result<bool, Response> {
+    if s.allowed(caller, "can_refresh", id).await? {
+        return Ok(true);
+    }
+    let ty = id.split(':').next().unwrap_or_default();
+    Ok(!s
+        .authz
+        .as_ref()
+        .is_some_and(|a| seikika_authz::fga_dsl::has_relation(a.model(), ty, "can_refresh")))
 }
 
 /// `POST /v1/entities/{id}/refresh` — ask the connectors behind an entity to re-read it.
@@ -1076,15 +1214,8 @@ pub async fn refresh_entity(
             format!("no entity {id}"),
         );
     };
-    let allowed = match s.allowed(&caller, "can_refresh", &id).await {
-        Ok(true) => true,
-        // Kinds without a can_refresh relation: anyone who can see the entity may refresh it.
-        Ok(false) => {
-            let ty = id.split(':').next().unwrap_or_default();
-            !s.authz
-                .as_ref()
-                .is_some_and(|a| seikika_authz::fga_dsl::has_relation(a.model(), ty, "can_refresh"))
-        }
+    let allowed = match may_refresh(&s, &caller, &id).await {
+        Ok(allowed) => allowed,
         Err(r) => return r,
     };
     if !allowed {
@@ -1094,24 +1225,11 @@ pub async fn refresh_entity(
             format!("{} lacks `can_refresh` on {id}", caller.user),
         );
     }
-    let mut groups: std::collections::BTreeMap<(String, String), Vec<String>> = Default::default();
-    // What the entity runs and its panels show is re-read with it, for a caller who may see it.
-    let beside = match s.visibility(&caller, &[id.as_str()]).await {
-        Ok(v) => {
-            let mut records = crate::workloads::records(&s, &p, &caller, &id, v[0]);
-            records.extend(crate::panels::records(&s, &p, &caller, &id, v[0]));
-            records
-        }
+    let vis = match s.visibility(&caller, &[id.as_str()]).await {
+        Ok(v) => v[0],
         Err(r) => return r,
     };
-    for (connector, kind, ext) in e.records.iter().chain(&beside) {
-        if s.hub.can_refresh(connector, kind, "external_ids") {
-            groups
-                .entry((connector.clone(), kind.clone()))
-                .or_default()
-                .push(ext.clone());
-        }
-    }
+    let groups = refreshable(&s, &p, &caller, &id, e, vis);
     if groups.is_empty() {
         return problem(
             StatusCode::CONFLICT,
@@ -1158,12 +1276,18 @@ pub async fn command_status(
     Path(id): Path<String>,
     Query(q): Query<WaitQuery>,
 ) -> Response {
+    if let Err(r) = s.caller(&headers).await {
+        return r;
+    }
+    let wait = Duration::from_secs(q.wait.unwrap_or(0).min(60));
+    let found = s.hub.wait(&id, wait).await;
+    // Nothing repeats this read when permissions change while it waits, so ask who may see what
+    // only now.
     let caller = match s.caller(&headers).await {
         Ok(c) => c,
         Err(r) => return r,
     };
-    let wait = Duration::from_secs(q.wait.unwrap_or(0).min(60));
-    let Some(c) = s.hub.wait(&id, wait).await else {
+    let Some(c) = found else {
         return problem(
             StatusCode::NOT_FOUND,
             "not-found",
@@ -1198,6 +1322,23 @@ mod tests {
     use seikika_store::{MemStore, SharedMem};
     use std::collections::{BTreeMap, BTreeSet};
     use std::sync::{Arc, Mutex};
+
+    #[test]
+    fn a_kind_that_the_connector_does_not_offer_is_named() {
+        let files = |records: Value| -> seikika_model::manifest::Connector {
+            serde_json::from_value(json!({"name": "files", "package": "builtin:git-files",
+                "runtime": "in-image", "records": records}))
+            .unwrap()
+        };
+        let offered = json!({"resync": ["repository"], "refresh": {"alert": ["external_ids"]}});
+        let said = |records| not_offered(&files(records), &offered);
+        assert_eq!(said(json!(["repository", "alert"])), None);
+        let said = said(json!(["repository", "repositry"])).unwrap();
+        assert!(said.contains("lists repositry, which"), "{said}");
+        assert!(said.ends_with("It reads repository"), "{said}");
+        // One that only pushes offers nothing, so nothing can be told.
+        assert_eq!(not_offered(&files(json!(["any"])), &json!({})), None);
+    }
 
     /// Only the federation connector's GitHub organization mode is handed a GitHub token
     /// (D01M94HAJTXVYWXFT058HMQYGA6): the workspace connector reads a checkout and nothing else.
@@ -1402,6 +1543,7 @@ mod tests {
                 body: None,
                 idempotent: false,
                 keep_records: false,
+                accept_removals: None,
             });
             let dispatched = state.hub.take("github", Duration::ZERO).await;
             assert_eq!(dispatched[0]["command_id"], command);
@@ -1547,6 +1689,63 @@ mod tests {
                 "{name}"
             );
         }
+    }
+
+    /// A remote connector that starts again may have missed a change. One that only registers again,
+    /// as after a lost answer, has not.
+    #[tokio::test]
+    async fn a_remote_connector_that_restarted_reads_again_what_only_it_watched() {
+        let document = json!({
+            "apiVersion": "seikika.com/v1alpha1",
+            "portal": {"name": "remote", "owner": "group:maintainers", "seikika": "0.1"},
+            "connectors": [{"name": "files", "package": "acme/files", "runtime": "remote",
+                "records": ["watched", "planned"], "freshness": {"planned": "1h"}}],
+            "kinds": [{"name": "Thing", "identityFrom": ["connector:files"], "fields": {},
+                "sources": {"default": ["connector:files"]},
+                "map": [{"from": "files/watched", "id": "'thing:a'", "set": "{}"}]}],
+        });
+        let (manifest, errors) = seikika_model::validate_manifest(&document, "seikika.yaml");
+        assert!(errors.is_empty(), "{errors:?}");
+        let state = crate::app_state(
+            manifest.unwrap(),
+            &document,
+            Arc::new(SharedMem(Mutex::new(MemStore::new()))),
+            None,
+            crate::Config::default(),
+        );
+        // The kinds that the portal asks for after `instance` registers, all of them answered.
+        let register = async |instance: &str| {
+            let register = json!({"type": "register", "connector": "files", "version": "1",
+                "instance": instance, "capabilities": {"resync": ["watched", "planned"]}});
+            ingest_messages(&state, "files", vec![register])
+                .await
+                .unwrap();
+            let mut kinds = Vec::new();
+            loop {
+                let commands = state.hub.take("files", Duration::ZERO).await;
+                if commands.is_empty() {
+                    break;
+                }
+                for command in commands {
+                    let id = &command["command_id"];
+                    let mut answer = Vec::new();
+                    for kind in command["kinds"].as_array().unwrap() {
+                        kinds.push(kind.as_str().unwrap().to_owned());
+                        answer.push(
+                            json!({"type": "snapshot_complete", "kind": kind, "command_id": id}),
+                        );
+                    }
+                    answer
+                        .push(json!({"type": "complete", "command_id": id, "status": "succeeded"}));
+                    ingest_messages(&state, "files", answer).await.unwrap();
+                }
+            }
+            kinds.sort();
+            kinds
+        };
+        assert_eq!(register("one").await, ["planned", "watched"]);
+        assert!(register("one").await.is_empty());
+        assert_eq!(register("two").await, ["watched"], "its policy says when");
     }
 
     /// A connector that reads once and then ends. A kind without a freshness policy is read again by

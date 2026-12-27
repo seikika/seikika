@@ -24,6 +24,7 @@ mod portal;
 mod rebellion;
 mod report;
 mod resolve;
+mod resync;
 mod run;
 mod server;
 mod standards_graph;
@@ -129,10 +130,12 @@ enum Command {
     ///
     /// State: without a database, action runs are kept in `SEIKIKA_STATE_DIR` (default
     /// `~/.local/state/seikika`) under `served/<portal>/runs` and survive a restart. A portal with
-    /// `federation.children` keeps their clones under `federation/` there, and, unless
-    /// `federation.signingKey` names a variable, its approval signing key in
-    /// `served/<portal>/signing-key`; the key children pin is printed at start and by `seikika run
-    /// --url <server>`.
+    /// `federation.children` keeps their clones under `federation/` there.
+    ///
+    /// Approvals: a portal that approves its children's actions signs them with the key in the
+    /// variable that `federation.signingKey` names. In `dev` mode it can keep a key in
+    /// `served/<portal>/signing-key` instead. The key children pin is printed at start and by
+    /// `seikika run --url <server>`.
     ///
     /// Stop it with Ctrl-C or SIGTERM. `--detach` runs it in the background instead: it returns once
     /// the server answers and has read its entities, for at most 15 seconds more, printing its URL,
@@ -238,7 +241,7 @@ enum Command {
         #[command(flatten)]
         remote: Remote,
     },
-    /// Who owns an entity and why (CODEOWNERS evidence).
+    /// Who owns an entity, and why where CODEOWNERS files are read.
     Owner {
         /// Entity id.
         id: String,
@@ -579,6 +582,22 @@ enum ConnectorCommand {
         #[arg(required_unless_present = "all", last = true)]
         program: Vec<String>,
     },
+    /// Read one kind of a portal's connector in full now, as an administrator. The portal keeps the
+    /// records when a read leaves out nearly all of a kind; --accept-removals lets that read
+    /// remove them.
+    Resync {
+        /// The connector's name in the manifest.
+        name: String,
+        /// The record kind to read.
+        #[arg(long)]
+        kind: String,
+        /// Remove the records that the source no longer has, up to this many. Take the number
+        /// from what this command says is kept, after you have checked the source.
+        #[arg(long, value_name = "COUNT")]
+        accept_removals: Option<usize>,
+        #[command(flatten)]
+        remote: Remote,
+    },
     /// Run one resync of a portal's connector and print its records (NDJSON): what a tool
     /// reported before any rule reads it. Lint records carry `command`, which reproduces their
     /// findings with the tool alone.
@@ -589,6 +608,10 @@ enum ConnectorCommand {
         /// Portal directory or manifest.
         #[arg(long, default_value = ".")]
         portal: PathBuf,
+        /// Exit with 1 after printing the records when the connector logs an error, such as a file
+        /// that it cannot read. For a check in CI.
+        #[arg(long)]
+        strict: bool,
     },
     /// Drive a connector binary over stdio: one `resync` of the named kinds, print each `record`
     /// as NDJSON (`kind`, `externalId`, `data`). No portal required — for local dumps while
@@ -880,7 +903,12 @@ struct ServeArgs {
     database_url: Option<String>,
     /// A store adapter to keep the inputs in instead: a command speaking store protocol 1 on
     /// stdin and stdout, split on whitespace (for example `python3 sqlite_store.py inputs.db`).
-    #[arg(long, env = "SEIKIKA_STORE_COMMAND", conflicts_with = "database_url")]
+    #[arg(
+        long,
+        env = "SEIKIKA_STORE_COMMAND",
+        hide_env_values = true,
+        conflicts_with = "database_url"
+    )]
     store_command: Option<String>,
     /// In-memory mode only: load the portal's fixtures at start.
     #[arg(long)]
@@ -1013,7 +1041,23 @@ fn connector_command(command: ConnectorCommand) -> ExitCode {
             config.as_deref(),
             &program,
         ),
-        ConnectorCommand::Records { name, portal } => report::connector_records(&portal, &name),
+        ConnectorCommand::Resync {
+            name,
+            kind,
+            accept_removals,
+            remote,
+        } => resync::run(
+            &remote.target(),
+            &name,
+            &kind,
+            accept_removals,
+            &remote.output,
+        ),
+        ConnectorCommand::Records {
+            name,
+            portal,
+            strict,
+        } => report::connector_records(&portal, &name, strict),
         ConnectorCommand::Drive {
             kinds,
             config,
@@ -1107,6 +1151,13 @@ fn test(path: &std::path::Path, format: Format) -> ExitCode {
             );
         }
         println!("{} passed, {failed} failed", results.len() - failed);
+    }
+    if results.is_empty() && authz_tests.is_empty() {
+        if !local.manifest.tests.is_empty() {
+            eprintln!("the files under `tests` in the manifest hold no test");
+            return ExitCode::from(1);
+        }
+        eprintln!("no tests: list test files under `tests` or `authz.tests` in the manifest");
     }
     let authz_failed = authz_failures(&local.root, &authz_tests, format);
     if failed == 0 && authz_failed == 0 {
@@ -1669,7 +1720,8 @@ fn help_hides_the_values_of_secret_variables() {
     fn shown(command: &clap::Command, found: &mut Vec<String>) {
         for arg in command.get_arguments() {
             let name = arg.get_env().and_then(|v| v.to_str()).unwrap_or_default();
-            let secret = name.ends_with("_TOKEN") || name == "DATABASE_URL";
+            let secret = name.ends_with("_TOKEN")
+                || matches!(name, "DATABASE_URL" | "SEIKIKA_STORE_COMMAND");
             if secret && !arg.is_hide_env_values_set() {
                 found.push(format!("{} {name}", command.get_name()));
             }

@@ -55,7 +55,7 @@ pub fn auth_mode(
     };
     if mode == "dev" && !is_loopback(listen) && !allow_dev_off_loopback {
         return Err(format!(
-            "SEIKIKA_AUTH_MODE=dev on {listen} would let every client that can reach this address claim any identity with x-seikika-user; refusing to start. Use a real mode (`token`, `oidc`, `iap-google`, `cloudflare-access`), bind loopback, or set {ALLOW_DEV_OFF_LOOPBACK}=1 to accept it"
+            "SEIKIKA_AUTH_MODE=dev on {listen} would let every client that can reach this address claim any identity with x-seikika-user; refusing to start. Use a real mode (`token`, `oidc`, `github`, `iap-google`, `cloudflare-access`), bind loopback, or set {ALLOW_DEV_OFF_LOOPBACK}=1 to accept it"
         ));
     }
     Ok(mode.into())
@@ -70,10 +70,10 @@ pub fn shutdown_grace(value: Option<&str>) -> Result<std::time::Duration, String
     let Some(value) = value.map(str::trim).filter(|v| !v.is_empty()) else {
         return Ok(std::time::Duration::from_secs(8));
     };
-    value
-        .parse()
-        .map(std::time::Duration::from_secs)
-        .map_err(|_| format!("{SHUTDOWN_GRACE} must be a whole number of seconds"))
+    let seconds = value.parse().ok().filter(|s| *s <= 86_400);
+    let seconds = seconds.map(std::time::Duration::from_secs);
+    seconds
+        .ok_or_else(|| format!("{SHUTDOWN_GRACE} must be a whole number of seconds, 86400 at most"))
 }
 
 fn truthy(v: Option<String>) -> bool {
@@ -424,7 +424,9 @@ fn config_from_env(listen: &str) -> Result<seikika_api::Config, String> {
         auth_mode: mode,
         allow_unrestricted: env::var("SEIKIKA_ALLOW_UNRESTRICTED").as_deref() == Ok("1"),
         replaces_policy: env::var("SEIKIKA_REPLACES_POLICY").ok(),
+        policy_changes: seikika_api::state::PolicyChanges::from_env()?,
         connector_confinement: seikika_api::confine::Confinement::from_env()?,
+        connector_files: seikika_api::confine::files::FileAccess::from_env()?,
         authz_checks: seikika_api::decisions::Checks::from_env()?,
         public_url: env::var("SEIKIKA_PUBLIC_URL")
             .ok()
@@ -1077,6 +1079,7 @@ mod tests {
         assert_eq!(seconds(None), Ok(8));
         assert_eq!(seconds(Some("45")), Ok(45));
         assert!(seconds(Some("45s")).is_err());
+        assert!(seconds(Some("18446744073709551615")).is_err());
     }
 
     #[test]

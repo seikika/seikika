@@ -100,6 +100,10 @@ struct Case {
     /// The scratch origin refuses pushes with this message (a `pre-receive` hook).
     #[serde(default)]
     reject_push: Option<String>,
+    /// Let a `command` action run. Only its checkout is a scratch copy: what else the program
+    /// reaches, it reaches for real.
+    #[serde(default)]
+    run_command: bool,
     expect: Want,
 }
 
@@ -182,6 +186,13 @@ fn one(root: &Path, m: &Manifest, d: &Derived, all: &[Offered], c: &Case) -> Res
         exec.downcast::<CommandExecutor>(),
     ) {
         (Some(c), _) => (c.remote.clone(), c.base.clone()),
+        (None, Some(_)) if !c.run_command => {
+            return Err(format!(
+                "{} runs a command, which can change real systems. If it is safe to run in a \
+                 test, add `runCommand: true` to this case",
+                c.action
+            ));
+        }
         (None, Some(_)) => ("origin".into(), None),
         _ => {
             return Err(format!(
@@ -400,6 +411,8 @@ impl Scratch {
         let at = working_tree(repo, remote, &s.branch, &s.dir.join("index"))?;
         let origin = s.origin.to_string_lossy().into_owned();
         git(&s.dir, &["init", "-q", "--bare", &origin])?;
+        // CI checks out one commit, and a shallow repository can push only where this is set.
+        git(&s.origin, &["config", "receive.shallowUpdate", "true"])?;
         git(
             repo,
             &[
