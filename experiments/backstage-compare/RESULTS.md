@@ -210,6 +210,27 @@ feels to run Seikika over time beside Backstage. These are not scored rules.
     that Backstage lacks a UI — but it is a real difference in time-to-first-page: Seikika served a
     working, identity-aware page immediately; Backstage required auth configuration first.
     Screenshots: `/mnt/project-files/backstage-effort/lifecycle/round2-browser/`.
+- **Daily use, Round 3 — a fair Backstage setup, then the reruns**
+  ([research log](../../docs/research-log/2026-12-27-daily-use-benchmark-round-3.md),
+  `round3_gen.py`): Round 2's browser and per-user-access comparisons were not a fair fight (the bench
+  Backstage had guest sign-in disabled and no per-user policy). Round 3 gives Backstage a competent
+  setup — a real OIDC browser sign-in, an owner-only `catalog.entity.read` permission policy, and a
+  scaffolder — and reruns the tasks on both products against **identical data** (one org model emitted
+  as both a Backstage catalog and a Seikika ingest). **R2-D browser:** both are now equally browsable;
+  a signed-in person sees the correct facts on each, and Seikika additionally surfaces its per-user
+  scorecard-detail gate in the page. **R2-A per-user access:** both now gate per user, so it is a fair
+  A/B — and the finding is that the **models differ**: Backstage (the documented owner-only policy)
+  hides whole non-owned entities (`ada` sees 3 of 9, `edsger` the mirror), while Seikika keeps entities
+  and summaries visible to everyone signed in and gates the scorecard **detail** to owners. Neither is
+  "more correct"; a matched owner-only-read Seikika config exists
+  (`examples/backstage-permissions`) for an identical-policy A/B. **R2-B change action:** driven on
+  both against a shared GitHub stand-in (Emulate); Backstage's `publish:github:pull-request`
+  authenticated and ran but failed at git-tree creation because the stand-in's git-data API is
+  incomplete/strict — an **Emulate fixture gap, not a Backstage defect**, so not scored against
+  Backstage; Seikika's change action is independently proven fully offline (`seikika test` 5/5, full
+  request → approve → execute → postcondition lifecycle). The clean cross-product PR A/B needs real
+  GitHub. The role runs with several agents each on hard tasks are the remaining piece. Reported, not
+  scored.
 
 ## Verdict
 
