@@ -483,6 +483,54 @@
       "usage": "seikika campaign [OPTIONS] [NAME]"
     },
     {
+      "name": "catalog check",
+      "about": "Check a change to a repository's catalog files before it is merged. Exits with 1 when the merge would remove or freeze an entity, or give it to somebody by mistake, and says in which file. In a pull request on GitHub or a merge request on GitLab it needs no options",
+      "mcpTool": null,
+      "args": [
+        {
+          "name": "dir",
+          "long": null,
+          "positional": true
+        },
+        {
+          "name": "base",
+          "long": "base",
+          "positional": false
+        },
+        {
+          "name": "paths",
+          "long": "path",
+          "positional": false
+        },
+        {
+          "name": "org",
+          "long": "org",
+          "positional": false
+        },
+        {
+          "name": "name",
+          "long": "name",
+          "positional": false
+        },
+        {
+          "name": "url",
+          "long": "url",
+          "positional": false
+        },
+        {
+          "name": "token",
+          "long": "token",
+          "positional": false
+        },
+        {
+          "name": "deployment",
+          "long": "deployment",
+          "positional": false
+        }
+      ],
+      "usage": "seikika catalog check [OPTIONS] [DIR]"
+    },
+    {
       "name": "catalog draft",
       "about": "Draft a `catalog-info.yaml` for each repository from its CODEOWNERS, and one file with the groups and users from a list of memberships. A file that exists is never changed",
       "mcpTool": null,
@@ -2225,6 +2273,54 @@
         }
       ],
       "usage": "seikika skills publish [OPTIONS] <SCORECARD>"
+    },
+    {
+      "name": "template import",
+      "about": "Write the actions and the connector's settings that run Backstage templates in a portal. The manifest goes to stdout and the list of what to check goes to stderr. The templates are read, not run or changed. Exit 1 when one of them needs something that Seikika does not support",
+      "mcpTool": null,
+      "args": [
+        {
+          "name": "paths",
+          "long": null,
+          "positional": true
+        },
+        {
+          "name": "portal",
+          "long": "portal",
+          "positional": false
+        },
+        {
+          "name": "repository",
+          "long": "repository",
+          "positional": false
+        },
+        {
+          "name": "reference",
+          "long": "ref",
+          "positional": false
+        },
+        {
+          "name": "org",
+          "long": "org",
+          "positional": false
+        },
+        {
+          "name": "host",
+          "long": "host",
+          "positional": false
+        },
+        {
+          "name": "host_kind",
+          "long": "host-kind",
+          "positional": false
+        },
+        {
+          "name": "format",
+          "long": "format",
+          "positional": false
+        }
+      ],
+      "usage": "seikika template import [OPTIONS] <PATHS>..."
     },
     {
       "name": "test",

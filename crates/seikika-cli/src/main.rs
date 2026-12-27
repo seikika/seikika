@@ -3,6 +3,7 @@
 mod action_tests;
 mod assess;
 mod authoring;
+mod catalog_check;
 mod causes;
 mod client;
 mod connector_snapshot;
@@ -28,6 +29,7 @@ mod resync;
 mod run;
 mod server;
 mod standards_graph;
+mod template;
 mod tools;
 mod voice;
 mod waivers;
@@ -69,7 +71,7 @@ enum Command {
         #[command(flatten)]
         catalog: init::catalog_files::Options,
     },
-    /// Write the Backstage catalog files that repositories lack.
+    /// Write the Backstage catalog files that repositories lack, or check a change to them.
     Catalog {
         #[command(subcommand)]
         command: CatalogCommand,
@@ -417,6 +419,11 @@ enum Command {
         #[command(subcommand)]
         command: contract::Command,
     },
+    /// Bring Backstage software templates to a portal.
+    Template {
+        #[command(subcommand)]
+        command: template::Command,
+    },
     /// Inventory checkouts and review their tools, or install the tools pinned by a portal.
     Tools {
         #[command(subcommand)]
@@ -674,6 +681,10 @@ enum CatalogCommand {
     /// Draft a `catalog-info.yaml` for each repository from its CODEOWNERS, and one file with the
     /// groups and users from a list of memberships. A file that exists is never changed.
     Draft(init::catalog_draft::Options),
+    /// Check a change to a repository's catalog files before it is merged. Exits with 1 when the
+    /// merge would remove or freeze an entity, or give it to somebody by mistake, and says in
+    /// which file. In a pull request on GitHub or a merge request on GitLab it needs no options.
+    Check(catalog_check::Options),
 }
 
 #[derive(Subcommand)]
@@ -977,11 +988,7 @@ fn main() -> ExitCode {
         } => init::run(&path, yes, ratchet_sarif.as_deref(), &catalog)
             .map(|()| ExitCode::SUCCESS)
             .unwrap_or_else(fail),
-        Command::Catalog {
-            command: CatalogCommand::Draft(options),
-        } => init::catalog_draft::run(&options)
-            .map(|()| ExitCode::SUCCESS)
-            .unwrap_or_else(fail),
+        Command::Catalog { command } => catalog(&command),
         Command::Validate { path, format, tree } => validate(&path, format, tree),
         Command::Test { path, format } => test(&path, format),
         Command::Plan {
@@ -989,17 +996,13 @@ fn main() -> ExitCode {
         } => plan(&path, &base, format),
         Command::Derive { path, out } => derive(&path, out.as_deref()),
         Command::Resolve(o) => resolve::run(o).unwrap_or_else(fail),
-        Command::Describe { what: None } => describe(),
-        Command::Describe {
-            what: Some(DescribeWhat::Portal { portals, results }),
-        } => meta::describe(&portals, &results)
-            .map(|()| ExitCode::SUCCESS)
-            .unwrap_or_else(fail),
+        Command::Describe { what } => describe_command(what),
         Command::Assess { what } => assess_command(*what),
         Command::Install { path, frozen } => install::install(&path, frozen),
         Command::Doctor { path, mise } => install::doctor(&path, mise),
         Command::Tools { command } => tools_command(command),
         Command::Contract { command } => contract::run(command),
+        Command::Template { command } => template::command(command).unwrap_or_else(fail),
         Command::Identity { path } => identity(&path),
         Command::Vendor { spec, portal } => install::vendor(&spec, &portal),
         Command::Serve(o) => serve_command(*o),
@@ -1021,6 +1024,15 @@ fn main() -> ExitCode {
         Command::Connector { command } => connector_command(command),
         Command::Token { command } => token_command(command),
         _ => unreachable!("read commands are handled by read_call"),
+    }
+}
+
+fn describe_command(what: Option<DescribeWhat>) -> ExitCode {
+    match what {
+        None => describe(),
+        Some(DescribeWhat::Portal { portals, results }) => meta::describe(&portals, &results)
+            .map(|()| ExitCode::SUCCESS)
+            .unwrap_or_else(fail),
     }
 }
 
@@ -1091,6 +1103,15 @@ fn token_command(command: TokenCommand) -> ExitCode {
             user,
             database_url,
         } => server::revoke_tokens(&ids, user.as_deref(), &database_url),
+    }
+}
+
+fn catalog(command: &CatalogCommand) -> ExitCode {
+    match command {
+        CatalogCommand::Draft(options) => init::catalog_draft::run(options)
+            .map(|()| ExitCode::SUCCESS)
+            .unwrap_or_else(fail),
+        CatalogCommand::Check(options) => catalog_check::run(options),
     }
 }
 

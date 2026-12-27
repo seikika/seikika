@@ -414,14 +414,14 @@ fn count_mistakes(catalog: &Catalog, out: &mut Out) {
 fn report(catalog: &Catalog, unsent: usize, kinds: &BTreeSet<String>, out: &mut Out) {
     let org = catalog.org_problem.iter();
     let org = org.filter(|_| lacks_org(kinds, unsent));
-    for problem in catalog
-        .broken
-        .iter()
-        .chain(&catalog.missing)
-        .take(SHOWN)
-        .chain(org)
-    {
+    let mistakes = || catalog.broken.iter().chain(&catalog.missing);
+    for problem in mistakes().take(SHOWN).chain(org) {
         out.error("source", problem, None);
+    }
+    let more = mistakes().count().saturating_sub(SHOWN);
+    if more > 0 {
+        let what = format!("{more} more mistakes in the files, which the log names");
+        out.error("source", &what, None);
     }
     if unsent > 0 {
         out.log(
@@ -776,7 +776,7 @@ struct Found {
     skipped: BTreeMap<String, usize>,
     /// Files with groups or users in a repository that `orgFrom` does not name.
     org_elsewhere: BTreeSet<String>,
-    /// Documents of a kind that looks like one that is read, and what to say of each.
+    /// Documents without a kind, or of one that looks like one that is read, and what to say of each.
     misspelled: BTreeSet<String>,
     /// The repositories with none of the files in `paths`.
     without: BTreeSet<String>,
@@ -854,7 +854,10 @@ impl Found {
     fn sort(&mut self, repo: &str, path: &str, trusted: bool, doc: Value) -> Result<(), String> {
         let kind = doc["kind"].as_str().unwrap_or("no kind");
         if !DEFAULT_KINDS.contains(&kind) {
-            if let Some(read) = meant(kind) {
+            if doc["kind"].is_null() && doc.is_object() {
+                let why = format!("{repo}/{path}: an entry has no kind, so it is not read");
+                self.misspelled.insert(why);
+            } else if let Some(read) = meant(kind) {
                 let why = format!("{repo}/{path}: kind {kind:?} is not read, but {read} is");
                 self.misspelled.insert(why);
             } else if kind != "Location" {

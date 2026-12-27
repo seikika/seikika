@@ -167,6 +167,9 @@ fn fill(t: &str, ctx: &Context, inputs: bool) -> String {
         .replace("{run}", id)
         .replace("{run_id}", id);
     if inputs {
+        // An input that did not apply to this request leaves nothing behind. This looks at the
+        // template alone, so a value that holds braces stays as it was typed.
+        out = without_missing(&out, &ctx.inputs);
         out = out.replace("{entity}", ctx.entity["id"].as_str().unwrap_or(""));
         for (k, v) in &ctx.inputs {
             let v = v.as_str().map_or_else(|| v.to_string(), str::to_owned);
@@ -174,6 +177,22 @@ fn fill(t: &str, ctx: &Context, inputs: bool) -> String {
         }
     }
     out
+}
+
+/// `t` without its placeholders for inputs that `inputs` does not have.
+fn without_missing(t: &str, inputs: &serde_json::Map<String, Value>) -> String {
+    let mut out = String::new();
+    let mut rest = t;
+    while let Some(open) = rest.find("{inputs.") {
+        let Some(len) = rest[open..].find('}') else {
+            break;
+        };
+        let end = open + len + 1;
+        let given = inputs.contains_key(&rest[open + "{inputs.".len()..end - 1]);
+        out.push_str(&rest[..if given { end } else { open }]);
+        rest = &rest[end..];
+    }
+    out + rest
 }
 
 /// A remote URL as a preview and a run record show it: without the password a URL may carry, and
@@ -714,6 +733,21 @@ mod tests {
             "state": "running", "outputs": out.outputs, "effects": [], "events": [],
             "snapshot": "", "approval": {"required": false, "approvers": []}}))
         .unwrap()
+    }
+
+    #[test]
+    fn a_message_drops_an_input_that_did_not_apply_and_keeps_what_was_typed() {
+        let (_, mut ctx) = landing(Path::new("."));
+        ctx.inputs
+            .insert("channel".into(), json!("{inputs.region} {braces}"));
+        assert_eq!(
+            fill(
+                "For {inputs.channel} in [{inputs.region}] of {entity}",
+                &ctx,
+                true
+            ),
+            "For {inputs.region} {braces} in [] of repository:work"
+        );
     }
 
     #[test]

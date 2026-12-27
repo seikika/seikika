@@ -750,6 +750,80 @@ async fn live_workload_reads_over_tools_call() {
     assert_eq!(v["asked"]["inputs"]["previous"], true);
 }
 
+/// An agent learns from the listing which inputs apply when, and a wrong one is explained.
+#[tokio::test]
+async fn conditional_inputs_reach_an_agent() {
+    let inputs = json!({"type": "object", "required": ["schedule"], "properties": {
+            "schedule": {"type": "string", "enum": ["now", "later"], "enumNames": ["Now", "On a date"]}},
+        "allOf": [{"if": {"properties": {"schedule": {"const": "later"}}},
+            "then": {"properties": {"date": {"type": "string", "x-seikika-placeholder": "2027-01-31"}}, "required": ["date"]}}],
+        "x-seikika-sections": [{"title": "When", "inputs": ["schedule", "date"]}]});
+    let url = start_with(|document| {
+        document["actions"][1]["inputs"] = inputs.clone();
+        document["actions"][1]["executor"] = json!({"type": "command", "run": "true"});
+        document["actions"][1]
+            .as_object_mut()
+            .unwrap()
+            .retain(|k, _| {
+                !["preconditions", "approval", "context", "expect"].contains(&k.as_str())
+            });
+        document["actions"][1]["unverified"] = json!(true);
+    })
+    .await;
+    let id = "repository:checkout-web";
+    let (v, text) = ok(
+        &url,
+        json!({"name": "list_actions", "arguments": {"id": id}}),
+    )
+    .await;
+    let action = &v["actions"][1];
+    assert_eq!(action["inputs"], inputs);
+    assert!(
+        text.contains(
+            "inputs: schedule (now|later, required); date (string, required, when schedule is later)"
+        ),
+        "{text}"
+    );
+    let report: Value = reqwest::Client::new()
+        .get(format!("{url}/v1/views/report"))
+        .header("x-seikika-user", "dave")
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let shown = report["actions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|a| a["name"] == action["name"])
+        .unwrap();
+    assert_eq!(
+        shown["inputs"], inputs,
+        "the page builds its form from this"
+    );
+    let refused: Value = reqwest::Client::new()
+        .post(format!(
+            "{url}/v1/actions/{}/previews",
+            action["name"].as_str().unwrap()
+        ))
+        .header("x-seikika-user", "dave")
+        .json(&json!({"entity": id, "inputs": {"schedule": "now", "date": "2027-01-31"}}))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert!(
+        refused["detail"]
+            .as_str()
+            .is_some_and(|d| d.contains("it applies only when schedule is later")),
+        "{refused}"
+    );
+}
+
 #[tokio::test]
 async fn action_tools_over_tools_call() {
     let url = start().await;

@@ -1,0 +1,26 @@
+expect:
+  - form.subset /actions/0/inputs/properties/size/enumNames
+  - form.subset /actions/0/inputs/properties/count/enumNames
+  - form.subset /actions/0/inputs/properties/free/enumNames
+  - form.subset /actions/0/inputs/properties/sizes/items/enumNames
+why: >-
+  Each label goes with one value, so a missing label would shift every
+  later one. A number is not a label.
+patch:
+  /actions:
+    - name: create-service
+      kind: Service
+      scope: create
+      description: Create a service from a template.
+      unverified: true
+      executor: {type: command, run: 'true'}
+      inputs:
+        type: object
+        properties:
+          provider: {type: string, enum: [aws, gcp]}
+          size: {type: string, enum: [s, m], enumNames: [Small]}
+          count: {type: integer, enum: [1, 2], enumNames: [1, 2]}
+          free: {type: string, enumNames: [Small]}
+          sizes:
+            type: array
+            items: {type: string, enum: [s, m], enumNames: [Small]}

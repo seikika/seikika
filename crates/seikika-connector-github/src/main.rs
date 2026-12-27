@@ -18,19 +18,22 @@
 //! - `generated-repository` `github:generated/<repo id>` (with `templates`): a repository created
 //!   from a template, with the template commit and values it records
 //!
-//! Actions: each name in `templates` creates a repository from that template (`templates`).
+//! Actions: each name in `templates` creates a repository from a template repository (`templates`),
+//! or runs a Backstage software template (`seikika-templates`, `steps`).
 //!
 //! Endpoints are from GitHub's REST description (github/rest-api-description). Listing another
 //! app's installation repositories needs a suitable user token (Q14).
 
 mod runs;
+mod steps;
 mod templates;
 
 use seikika_connect::github_app::Installation;
 use seikika_connect::sdk::{Out, Source, run_stdio};
+use seikika_templates::Places;
+use seikika_templates::{GENERATED, TEMPLATE};
 use serde_json::{Value, json};
-use std::collections::BTreeMap;
-use templates::{GENERATED, TEMPLATE, Template};
+use templates::{SoftwareTemplates, Templates};
 
 struct GitHub {
     http: reqwest::Client,
@@ -44,7 +47,11 @@ struct GitHub {
     /// The enabled inventory kinds.
     inventory: Vec<&'static str>,
     /// `templates`: the action that creates a repository, and the template it creates from.
-    templates: BTreeMap<String, Template>,
+    templates: Templates,
+    /// `templates` with a `template` file: the action that runs a Backstage template.
+    scaffolds: SoftwareTemplates,
+    /// What templates can change besides GitHub.
+    places: Places,
 }
 
 /// The default inventory kinds. The catalog inventory is opt-in.
@@ -78,6 +85,7 @@ impl GitHub {
                 .collect::<Result<Vec<_>, _>>()?,
             _ => INVENTORY.to_vec(),
         };
+        let (templates, scaffolds) = templates::parse(&cfg["templates"])?;
         Ok(GitHub {
             http: reqwest::Client::new(),
             api: s("apiUrl")
@@ -101,7 +109,9 @@ impl GitHub {
                 )
             }),
             inventory,
-            templates: templates::parse(&cfg["templates"])?,
+            templates,
+            scaffolds,
+            places: Places::parse(cfg, "github")?,
             app: match (s("appId"), s("privateKey"), s("installationId")) {
                 (Some(a), Some(k), id) => Installation::with_optional_installation_id(a, k, id),
                 _ => Installation::default(),
@@ -554,7 +564,9 @@ impl Source for GitHub {
         if self.actions.is_some() {
             refresh.insert("workflow-runs".to_owned(), json!(["external_ids"]));
         }
-        if !self.templates.is_empty() {
+        let offered = self.templates.keys().chain(self.scaffolds.keys());
+        let offered: Vec<&String> = offered.collect();
+        if !offered.is_empty() {
             for kind in [TEMPLATE, GENERATED] {
                 refresh.insert(kind.to_owned(), json!(["external_ids"]));
             }
@@ -564,8 +576,8 @@ impl Source for GitHub {
             resync.push(REPOSITORY_INVENTORY.to_owned());
         }
         let mut capabilities = json!({"refresh": refresh, "resync": resync, "max_concurrency": 1});
-        if !self.templates.is_empty() {
-            let actions = self.templates.keys();
+        if !offered.is_empty() {
+            let actions = offered.into_iter();
             capabilities["actions"] = actions
                 .map(|action| (action.clone(), json!({"preview": true, "cancel": false})))
                 .collect();

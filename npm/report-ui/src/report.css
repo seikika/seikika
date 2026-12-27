@@ -442,6 +442,10 @@ details.ent>summary{grid-template-columns:76px minmax(0,1fr)}details.ent>summary
 .action-answers { padding: .75rem 1rem; background: var(--card); border: 1px solid var(--line); border-radius: .5rem; }
 .action-change { margin-inline-start: .75rem; border: 1px solid var(--line-strong); border-radius: .35rem; background: none; color: var(--fg); }
 .report-action-fields { border: 0; margin: 0; padding: 0; min-inline-size: 0; }
+.action-section { border: 0; border-block-start: 1px solid var(--line); margin: 0 0 .5rem; padding: .25rem 0 0; min-inline-size: 0; }
+div.action-section { margin-block-start: 1.25rem; padding-block-start: 1rem; }
+.action-section > legend { padding: 0 .75rem 0 0; font-size: 1.1rem; font-weight: 650; }
+.action-section > p { margin: 0 0 .85rem; max-width: 42rem; }
 .report-field { margin-block-end: .85rem; max-width: 42rem; }
 .report-field :is(input, select, textarea) { width: 100%; min-width: 0; }
 .report-actions .report-field :is(input:not([type="checkbox"]), select, textarea) {

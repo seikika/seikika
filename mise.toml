@@ -1038,6 +1038,16 @@ description = "Create-service acceptance: preview, approval, repository and cata
 run = "node examples/create-service/acceptance.mjs --browser"
 tags = ["seikika:maintainer:verify"]
 
+[tasks."acceptance:backstage-templates"]
+description = "Backstage templates acceptance: import, preview, repository and catalog entry against Emulate, in a browser (after npm ci in scripts/github-emulate)"
+run = "node examples/backstage-templates/acceptance.mjs --browser"
+tags = ["seikika:maintainer:verify"]
+
+[tasks."test:backstage-templates"]
+description = "Test the comparison of Backstage templates with Backstage's own scaffolder (after npm ci in experiments/backstage-templates/engine)"
+run = "npm --prefix experiments/backstage-templates/engine run check"
+tags = ["seikika:maintainer:verify"]
+
 [tasks."acceptance:sign-in"]
 description = "Sign-in and permissions acceptance: a moved Backstage policy's model tests, then browser sign-in in Chromium against a certified provider with two replicas (PostgreSQL 16, OpenFGA, Playwright)"
 run = ["target/debug/seikika test examples/backstage-permissions", "experiments/browser-sign-in/run.sh"]
@@ -1088,6 +1098,16 @@ tags = ["seikika:maintainer:verify"]
 [tasks."acceptance:gitlab"]
 description = "GitLab acceptance: federated actions through merge requests and pipelines on a real GitLab"
 run = "scripts/gitlab-acceptance.sh"
+tags = ["seikika:maintainer:verify"]
+
+[tasks."acceptance:gitlab:templates"]
+description = "Backstage templates that publish to GitLab, against the running GitLab harness"
+run = "node --test scripts/gitlab/templates.test.mjs"
+tags = ["seikika:maintainer:verify"]
+
+[tasks."acceptance:template-places"]
+description = "Backstage templates that change Gitea, Argo CD and Kubernetes, against real ones in containers (needs Docker)"
+run = "scripts/template-places/harness.sh test"
 tags = ["seikika:maintainer:verify"]
 
 [tasks."acceptance:gitlab:example"]
@@ -1231,6 +1251,11 @@ depends = ["build:rust"]
 run = "scripts/self-report.sh"
 tags = ["seikika:operator:monitor"]
 
+[tasks."check:scaffold-engine"]
+description = "The bundled Backstage template engine is what its sources and pinned packages give"
+run = "node npm/scaffold-engine/build.mjs --check"
+tags = ["seikika:maintainer:test"]
+
 [tasks.check]
 description = "The fast checks to run before a push. A failed one does not hide the others"
 run = "mise run --continue-on-error check:all"
@@ -1249,6 +1274,7 @@ depends = [
   "check:coupling",
   "test:report-ui",
   "lint:js",
+  "check:scaffold-engine",
   "check:fmt",
   "check:pins",
   "check:friction",

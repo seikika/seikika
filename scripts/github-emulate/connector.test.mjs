@@ -5,6 +5,7 @@ import { after, afterEach, before, beforeEach, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { createEmulator } from 'emulate';
 import { example, forward, serve } from './contract.mjs';
+import { parseMessages } from './messages.mjs';
 
 const binary = fileURLToPath(new URL('../../target/debug/seikika-connector-github', import.meta.url));
 const org = 'seikika-fixture';
@@ -107,7 +108,7 @@ after(async () => {
 });
 
 async function refresh(kind, externalIds, credentials = { token }, apiUrl = checked.url, selector) {
-  const command = { type: 'command', command: 'refresh', command_id: 'refresh', kind, external_ids: externalIds };
+  const command = { type: 'command', command: 'refresh', command_id: 'cmd_refresh', kind, external_ids: externalIds };
   if (selector) command.selector = selector;
   const { registration, messages } = await exchange(command, credentials, apiUrl);
   assert.ok(registration.capabilities.refresh[kind].includes('external_ids'));
@@ -132,14 +133,14 @@ async function exchange(command, credentials, apiUrl) {
     child.stdin.on('error', reject);
     child.stdin.end(`${JSON.stringify(command)}\n`);
   });
-  const [registration, ...messages] = stdout.trim().split('\n').map((line) => JSON.parse(line));
+  const [registration, ...messages] = parseMessages(stdout);
   assert.equal(registration.type, 'register');
   assert.equal(registration.connector, 'github');
   return { registration, messages };
 }
 
 function assertRefresh(messages, kind, records, missing = []) {
-  const command_id = 'refresh';
+  const command_id = 'cmd_refresh';
   assert.deepEqual(messages, [
     { type: 'ack', command_id },
     ...records.map(([externalId, data]) => ({ type: 'record', command_id, kind, externalId, data })),
@@ -150,9 +151,9 @@ function assertRefresh(messages, kind, records, missing = []) {
 
 function assertFailedRefresh(messages, error) {
   assert.deepEqual(messages, [
-    { type: 'ack', command_id: 'refresh' },
+    { type: 'ack', command_id: 'cmd_refresh' },
     {
-      type: 'complete', command_id: 'refresh', status: 'failed', counts: { records: 0, not_found: 0 },
+      type: 'complete', command_id: 'cmd_refresh', status: 'failed', counts: { records: 0, not_found: 0 },
       errors: [{ code: 'source', message: error }],
     },
   ]);
@@ -182,7 +183,7 @@ test('a repository that GitHub refuses does not keep the others out', async () =
     return { status, headers: limited ? { 'x-ratelimit-remaining': '0' } : {}, body: { message: 'Refused' } };
   });
   try {
-    const command = { type: 'command', command: 'resync', command_id: 'all', kinds: ['repository', 'codeowners'] };
+    const command = { type: 'command', command: 'resync', command_id: 'cmd_all', kinds: ['repository', 'codeowners'] };
     const read = async () => (await exchange(command, { token }, server.url)).messages;
     const messages = await read();
     const active = `github:repo/${activeId}`;
@@ -206,7 +207,7 @@ test('a repository that GitHub refuses does not keep the others out', async () =
 
 test('catalog inventory reads only the organization listing and publishes complete snapshots', async () => {
   const kind = 'repository-inventory';
-  const command = { type: 'command', command: 'resync', command_id: 'inventory', kinds: [kind] };
+  const command = { type: 'command', command: 'resync', command_id: 'cmd_inventory', kinds: [kind] };
   const repositories = Array.from({ length: 100 }, (_, i) => ({
     id: i + 1, full_name: `${org}/repo-${i + 1}`, html_url: `https://github.com/${org}/repo-${i + 1}`,
   }));
@@ -229,7 +230,7 @@ test('catalog inventory reads only the organization listing and publishes comple
     const records = messages.filter(m => m.type === 'record');
     assert.equal(records.length, 100);
     assert.deepEqual(records[0], {
-      type: 'record', command_id: 'inventory', kind, externalId: 'github:repo/1',
+      type: 'record', command_id: 'cmd_inventory', kind, externalId: 'github:repo/1',
       data: { id: 1, path: `${org}/repo-1`, web_url: `https://github.com/${org}/repo-1` },
     });
     assert.ok(messages.some(m => m.type === 'snapshot_complete' && m.kind === kind));
@@ -301,7 +302,7 @@ test('a listing GitHub answers with 404 fails the read', async () => {
   const server = await serve(() => ({ status: 404, body: { message: 'Not Found' } }));
   try {
     for (const [kind, listing] of [['repository', 'repos'], ['codeowners', 'repos'], ['installation', 'installations']]) {
-      const { messages } = await exchange({ type: 'command', command: 'resync', command_id: 'all', kinds: [kind] },
+      const { messages } = await exchange({ type: 'command', command: 'resync', command_id: 'cmd_all', kinds: [kind] },
         { token }, server.url);
       assert.deepEqual(messages.map((m) => m.type), ['ack', 'complete'], kind);
       assert.match(messages.at(-1).errors[0].message, new RegExp(`GET /orgs/${org}/${listing}: HTTP 404`));
@@ -318,7 +319,7 @@ test("GitHub's published answers become records of every kind", async () => {
   const missing = `github:installation/${installation.id + 1}`;
   try {
     const read = async (kind, config = {}) => {
-      const { messages } = await exchange({ type: 'command', command: 'resync', command_id: 'all', kinds: [kind] },
+      const { messages } = await exchange({ type: 'command', command: 'resync', command_id: 'cmd_all', kinds: [kind] },
         { token, ...config }, server.url);
       assert.equal(messages.at(-1).status, 'succeeded', JSON.stringify(messages.at(-1)));
       return messages.filter((m) => m.type === 'record').map((m) => [m.externalId, m.data]);
@@ -382,7 +383,7 @@ const binaryFile = Buffer.from([0xff, 0x00, 0x89, 0x50]);
 /** One action command. `entity` and `identity` are what Seikika sends for any action. */
 async function act(command, inputs, extra = {}, credentials = {}) {
   const { registration, messages } = await exchange({
-    type: 'command', command, command_id: command, action: 'create', action_version: 'v1',
+    type: 'command', command, command_id: `cmd_${command}`, action: 'create', action_version: 'v1',
     entity: { id: 'template:create' }, identity: { mode: 'service', principal: 'user:ann' }, inputs, ...extra,
   }, { token, inventory: false, templates, ...credentials }, checked.url);
   assert.deepEqual(registration.capabilities.actions, { create: { preview: true, cancel: false } });

@@ -74,20 +74,55 @@ admin configuration of any kind (D2).
 
 ## 4. Generated action forms (D58)
 
-Action inputs must use a **form-renderable subset** of JSON Schema, checked by `seikika validate`:
+Action inputs must use a **form-renderable subset** of JSON Schema, checked by `seikika validate`.
+It holds what a form converted from a Backstage software template needs
+([D01MAT7Y5M6MQYNVJY82821M1WH](../decisions/D01MAT7Y5M6MQYNVJY82821M1WH.md)):
 
 | Allowed | Rendered as |
 |---|---|
-| `string` (+ `minLength`, `maxLength`, `pattern`, `format: date | email | uri | entity-ref`) | Text field; `entity-ref` becomes an entity combobox with search |
-| `string` + `enum` or `enumFrom` | Combobox with labels, descriptions and disabled reasons from the options endpoint |
+| `string` (+ `minLength`, `maxLength`, `pattern`, `format`) | Text field. The browser checks lengths and `pattern`; the server also checks `format` |
+| `string` with `x-seikika-widget: textarea` | Text field with several lines. A widget name the form does not know changes nothing |
+| `string` with `x-seikika-entities: [Kind, …]` | Text field that suggests entities of those kinds by name and submits the id. Other text is accepted |
+| `enum` (+ `enumNames`, one label for each value) or `enumFrom` | Select |
 | `integer` / `number` (+ bounds) | Number field |
-| `boolean` | Switch |
-| `array` of an allowed scalar (+ `minItems`, `maxItems`, `uniqueItems`) | Multi-select or tag input |
-| `object` one level deep, with `required`, and `additionalProperties: false` ([D01M86J769VGE6K5FJJQ76EP4AA](../decisions/D01M86J769VGE6K5FJJQ76EP4AA.md)) | Field group; inputs that aren't declared are refused either way |
-| `description`, `title`, `default`, `examples`; `x-seikika-widget` for a registered widget | Help text, defaults, placeholders; field widgets (tier 2) |
+| `boolean` | Checkbox; an optional one without a default is a select with "Not specified" |
+| `array` whose `items` have an `enum` (+ `enumNames`) | Group of checkboxes |
+| `array` of strings | Text area with one entry on each line. With `x-seikika-entities` on `items`, a search field adds entities to it |
+| `array` of another scalar | JSON text |
+| `object` one level deep, with `required`, and `additionalProperties: false` ([D01M86J769VGE6K5FJJQ76EP4AA](../decisions/D01M86J769VGE6K5FJJQ76EP4AA.md)) | Field group. Inputs that aren't declared are refused either way. Without `properties` it stays JSON text |
+| `title`, `description`, `default`, `x-seikika-placeholder` | Label, help text, starting value, placeholder. `examples` is accepted and not shown |
 
-Not allowed in v1: `oneOf`/`anyOf`/`allOf`, `if/then/else`, nested arrays, `$ref`, free-form
+Two keywords apply to the whole form and are allowed only on `inputs` itself:
+
+| Keyword | Meaning |
+|---|---|
+| `allOf: [{if, then, else?}]` | Fields that apply only while a condition holds |
+| `x-seikika-sections: [{title, description?, inputs}]` | Groups and orders the fields. Each input is in at most one section, unlisted inputs come last, and a section with nothing to show is left out |
+
+**Conditions.** `if` compares inputs with constants: `properties: {<input>: {const | enum | not: {const |
+enum}}}` and `required`, combined with `allOf`, `anyOf` and `not`. JSON Schema decides, so a comparison
+passes for a missing input; add `required` when it must be there. `then` and `else` take `properties` and
+`required`, with the field rules above. One input can have another schema in each branch. `enumFrom` stays
+at the top level, because its options are computed for each entity before anyone fills in the form. With
+`allOf`, `additionalProperties: false` on `inputs` is an error: JSON Schema would refuse every input that a
+branch adds.
+
+| Who | Does |
+|---|---|
+| Validator | Refuses a condition or a section that names an input the action does not have, and a kind that the portal does not declare |
+| Server | Fills in the defaults of branches that hold, repeatedly, since one default can make another branch hold. Refuses an input whose branch does not hold and says when it applies. `crates/seikika-model/src/action_inputs.rs` decides, for previews, the CLI and MCP |
+| Form | Shows a conditional field after the input that decides about it. Never sends a hidden field, and restores its value when the condition holds again. `npm/report-ui/src/lib/action-form.ts` decides |
+
+The server does not check that a value of an `x-seikika-entities` field exists. An error would tell the
+requester about entities that they may not see. The suggestions come from the catalog the page already
+holds for its reader. An action that needs a real entity checks it in its executor.
+
+Not allowed: `oneOf`, a condition inside a nested object or a branch, nested arrays, `$ref`, free-form
 objects. Actions that need more use an operator UI bundle (tier 3).
+
+**Outputs.** A run whose `outputs` hold `links: [{title, url, icon?}]` or `text: [{title, content}]` shows
+them on its progress and details pages. Only an `http` or `https` address becomes a link. Text is shown as
+it is, without Markdown or HTML, because an executor's output is not trusted markup.
 
 ## 5. Packaging and security
 

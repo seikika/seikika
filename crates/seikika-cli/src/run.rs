@@ -227,26 +227,52 @@ fn error(o: &Options, code: u8, msg: String) -> ExitCode {
 }
 
 fn parse_inputs(o: &Options, schema: &Value) -> Result<Map<String, Value>, String> {
-    let mut m = match &o.inputs {
+    let given = match &o.inputs {
         Some(s) => match serde_json::from_str::<Value>(s) {
             Ok(Value::Object(m)) => m,
             _ => return Err("--inputs must be a JSON object".into()),
         },
         None => Map::new(),
     };
-    for kv in &o.input {
-        let (k, v) = kv
-            .split_once('=')
-            .ok_or_else(|| format!("--input {kv}: expected name=value"))?;
-        let ty = schema["properties"][k]["type"].as_str().unwrap_or("string");
-        let val = if ty == "string" {
-            Value::String(v.into())
-        } else {
-            serde_json::from_str(v).unwrap_or_else(|_| Value::String(v.into()))
-        };
-        m.insert(k.into(), val);
+    let pairs = o
+        .input
+        .iter()
+        .map(|kv| {
+            kv.split_once('=')
+                .ok_or_else(|| format!("--input {kv}: expected name=value"))
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(typed_inputs(given, &pairs, schema))
+}
+
+/// `name=value` pairs as the types their inputs declare. A value can decide which other inputs
+/// apply and so what type those have, so this reads the pairs again until nothing changes.
+fn typed_inputs(
+    given: Map<String, Value>,
+    pairs: &[(&str, &str)],
+    schema: &Value,
+) -> Map<String, Value> {
+    let inputs = seikika_model::action_inputs::ActionInputs::new(schema);
+    let mut m = given.clone();
+    for _ in 0..=pairs.len() + 1 {
+        let active = inputs.active(&inputs.with_defaults(&m));
+        let mut next = given.clone();
+        for (k, v) in pairs {
+            let specs = active.get(k).map(Vec::as_slice).unwrap_or_default();
+            let ty = specs.iter().find_map(|s| s["type"].as_str());
+            let text = || Value::String((*v).into());
+            let val = match ty {
+                None | Some("string") => text(),
+                Some(_) => serde_json::from_str(v).unwrap_or_else(|_| text()),
+            };
+            next.insert((*k).into(), val);
+        }
+        if next == m {
+            break;
+        }
+        m = next;
     }
-    Ok(m)
+    m
 }
 
 fn effect_line(e: &Value) -> String {
@@ -1453,6 +1479,23 @@ mod remote {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn an_input_takes_the_type_of_the_condition_that_holds() {
+        let schema = serde_json::json!({"type": "object",
+            "properties": {"schedule": {"type": "string", "default": "often"}},
+            "allOf": [{"if": {"properties": {"schedule": {"const": "often"}}},
+                "then": {"properties": {"every": {"type": "integer"}}},
+                "else": {"properties": {"every": {"type": "string"}, "keep": {"type": "boolean"}}}}]});
+        let typed = |pairs: &[(&str, &str)]| {
+            serde_json::Value::Object(super::typed_inputs(serde_json::Map::new(), pairs, &schema))
+        };
+        assert_eq!(typed(&[("every", "5")]), serde_json::json!({"every": 5}));
+        assert_eq!(
+            typed(&[("every", "5"), ("keep", "true"), ("schedule", "once")]),
+            serde_json::json!({"every": "5", "keep": true, "schedule": "once"})
+        );
+    }
+
     #[test]
     fn preview_leads_with_the_authored_effect_and_accepts_older_servers() {
         let effect = "Confirming replaces the deployment configuration.";
