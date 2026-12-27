@@ -141,8 +141,13 @@ impl GitHub {
     async fn get(&self, path: &str) -> Result<Option<Value>, String> {
         let req = self.request(reqwest::Method::GET, path).await?;
         let resp = req.send().await.map_err(|e| format!("GET {path}: {e}"))?;
+        let header = |name| resp.headers().get(name).and_then(|v| v.to_str().ok());
+        // GitHub answers 403 to too many requests too, and then nothing else can be read either.
+        let limited =
+            header("retry-after").is_some() || header("x-ratelimit-remaining") == Some("0");
         match resp.status().as_u16() {
             404 => Ok(None),
+            403 if limited => Err(format!("GET {path}: HTTP 403, too many requests")),
             s if (200..300).contains(&s) => resp
                 .json()
                 .await
@@ -316,14 +321,16 @@ impl GitHub {
         Ok(repos)
     }
 
-    /// Fetch and emit repository or CODEOWNERS records, respecting scoped refreshes.
+    /// Fetch and emit repository or CODEOWNERS records, respecting scoped refreshes. GitHub can
+    /// refuse one repository, such as one it has blocked. The others are read all the same.
     async fn emit_repositories(
         &self,
         kind: &str,
         ids: Option<&[String]>,
         out: &mut Out,
         seen: &mut Vec<String>,
-    ) -> Result<(), String> {
+    ) -> Result<bool, String> {
+        let (mut read, mut refusals) = (0, Vec::new());
         for repo in self.repositories(ids).await? {
             let id = repo["id"].as_u64().unwrap_or_default();
             let ext = if kind == "repository" {
@@ -335,16 +342,36 @@ impl GitHub {
                 continue;
             }
             let data = if kind == "repository" {
-                Some(self.repository(&repo).await?)
+                self.repository(&repo).await.map(Some)
             } else {
-                self.codeowners(&repo).await?
+                self.codeowners(&repo).await
             };
+            let data = match data {
+                Err(e) if e.ends_with("HTTP 403") || e.ends_with("HTTP 451") => {
+                    refusals.push((ext, e));
+                    // A credential that may read none is no fault of one repository.
+                    if read == 0 && refusals.len() == 3 {
+                        break;
+                    }
+                    continue;
+                }
+                data => data?,
+            };
+            read += 1;
             if let Some(data) = data {
                 out.record(kind, &ext, data);
                 seen.push(ext);
             }
         }
-        Ok(())
+        match refusals.pop() {
+            Some((_, e)) if read == 0 => return Err(e),
+            last => refusals.extend(last),
+        }
+        for (ext, e) in &refusals {
+            out.error("repository-refused", e, Some(ext));
+            seen.push(ext.clone());
+        }
+        Ok(refusals.is_empty())
     }
 
     async fn emit_installations(
@@ -403,20 +430,22 @@ impl GitHub {
         Ok(())
     }
 
+    /// Emit the records of a kind. `false` when some could not be read.
     async fn emit_kind(
         &self,
         kind: &str,
         ids: Option<&[String]>,
         selector: Option<&Value>,
         out: &mut Out,
-    ) -> Result<(), String> {
+    ) -> Result<bool, String> {
         let mut seen = Vec::new();
+        let mut whole = true;
         if INVENTORY.contains(&kind) && !self.inventory.contains(&kind) {
             return Err(format!("{kind} is disabled by the inventory configuration"));
         }
         match kind {
             "repository" | "codeowners" => {
-                self.emit_repositories(kind, ids, out, &mut seen).await?
+                whole = self.emit_repositories(kind, ids, out, &mut seen).await?;
             }
             "installation" => {
                 self.emit_installations(ids, selector, out, &mut seen)
@@ -440,7 +469,7 @@ impl GitHub {
                 out.not_found(kind, ext);
             }
         }
-        Ok(())
+        Ok(whole)
     }
 }
 
@@ -557,8 +586,9 @@ impl Source for GitHub {
                         for (id, data) in self.repository_inventory().await? {
                             out.record(kind, &id, data);
                         }
-                    } else {
-                        self.emit_kind(kind, None, None, out).await?;
+                    } else if !self.emit_kind(kind, None, None, out).await? {
+                        // Without the rest, a missing repository could be a removed one.
+                        continue;
                     }
                     out.snapshot_complete(kind);
                 }
@@ -573,6 +603,7 @@ impl Source for GitHub {
                 });
                 self.emit_kind(kind, ids.as_deref(), cmd.get("selector"), out)
                     .await
+                    .map(drop)
             }
             Some("preview") => self.preview_create(cmd, out).await,
             Some("run") => self.run_create(cmd, out).await,

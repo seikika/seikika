@@ -84,6 +84,9 @@ pub const MIGRATIONS: &[(&str, &str)] = &[
     ),
 ];
 
+/// How long a request waits for one of the sessions that hold locks. Actions keep theirs while they run.
+const LEASE_TURN: Duration = Duration::from_secs(5);
+
 #[derive(Clone)]
 /// PostgreSQL inputs, publication state and served action storage.
 pub struct PgStore {
@@ -362,10 +365,12 @@ impl PgStore {
     }
 
     async fn lease_session(&self) -> Result<LeaseSession, StoreError> {
-        let slot =
-            self.lease_slots.clone().try_acquire_owned().map_err(|_| {
-                StoreError::Unavailable("all database lease sessions are busy".into())
-            })?;
+        // Most are held for moments, so many requests at once take turns.
+        let slot = self.lease_slots.clone().acquire_owned();
+        let slot = tokio::time::timeout(LEASE_TURN, slot).await;
+        let slot = slot.ok().and_then(Result::ok).ok_or_else(|| {
+            StoreError::Unavailable("all database lease sessions are busy".into())
+        })?;
         let mut connection = self.pool.connect_options().connect().await.map_err(err)?;
         let_go(&mut connection).await.map_err(err)?;
         Ok(LeaseSession {

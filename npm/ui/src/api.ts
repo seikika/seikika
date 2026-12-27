@@ -22,6 +22,38 @@ export function csrfToken(): string | null {
   return document.cookie.match(/(?:^|;\s*)(?:__Host-)?seikika-csrf=([^;]+)/)?.[1] ?? null;
 }
 
+/** The session this page was loaded with. */
+let loadedWith: string | null | undefined;
+
+/**
+ * Whether the page still belongs to the session it was loaded with. When another tab signs out or
+ * someone else signs in there, what is on screen is the last person's, and a change would be made
+ * as the new one. The page then loads again.
+ */
+export function sameSession(): boolean {
+  if (loadedWith === undefined || loadedWith === csrfToken()) return true;
+  loadedWith = undefined;
+  location.reload();
+  return false;
+}
+
+/** Expect the session as it is now to stay, or expect nothing. */
+export function expectSession(stays: boolean) {
+  loadedWith = stays ? csrfToken() : undefined;
+}
+
+/** Follow the session until the returned function is called. */
+export function followSession(): () => void {
+  expectSession(true);
+  const timer = setInterval(sameSession, 1_000);
+  document.addEventListener("visibilitychange", sameSession);
+  return () => {
+    expectSession(false);
+    clearInterval(timer);
+    document.removeEventListener("visibilitychange", sameSession);
+  };
+}
+
 export interface ApiResult {
   status: number;
   body: Json;
@@ -45,6 +77,8 @@ function pause(ms: number, signal?: AbortSignal | null) {
 export function portalClient(): PortalApi {
   const user = devUser();
   return async (path, init = {}) => {
+    // Nothing is sent from a page that is being left.
+    if (!sameSession()) return new Promise(() => {});
     const headers = new Headers(init.headers);
     if (user) headers.set("x-seikika-user", user);
     const csrf = csrfToken();

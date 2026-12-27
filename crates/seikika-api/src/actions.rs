@@ -124,7 +124,8 @@ async fn recover_interrupted(s: &AppState, run: &Run) -> Result<(), String> {
     if !matches!(
         run.state.as_str(),
         "previewed" | "confirmed" | "approved" | "running" | "dispatched"
-    ) {
+    ) || s.control.runs.lock().unwrap().contains(&run.id)
+    {
         return Ok(());
     }
     if let Some(mut lease) = storage::lease(s, &run.id).await?
@@ -901,6 +902,22 @@ impl Observer for Served {
     }
 }
 
+/// A run that this process is executing, until it is dropped.
+struct OwnRun(Arc<AppState>, String);
+
+impl OwnRun {
+    fn start(s: &Arc<AppState>, id: &str) -> Self {
+        s.control.runs.lock().unwrap().insert(id.to_owned());
+        Self(s.clone(), id.to_owned())
+    }
+}
+
+impl Drop for OwnRun {
+    fn drop(&mut self) {
+        self.0.control.runs.lock().unwrap().remove(&self.1);
+    }
+}
+
 /// Execute a confirmed (and approved) run in the background, storing each outcome. `grant`
 /// carries the run's approvals to a child portal.
 fn start(
@@ -908,12 +925,13 @@ fn start(
     p: Prepared,
     run: Run,
     grant: Option<String>,
-    mut lease: storage::RunLease,
+    lease: storage::RunLease,
 ) {
     let s = s.clone();
     let executing = control::Executing::start(&s);
+    let own = OwnRun::start(&s, &run.id);
     tokio::spawn(async move {
-        let _executing = executing;
+        let (_executing, own) = (executing, own);
         let mut run = run;
         let result = tokio::task::spawn_blocking(move || {
             let line_state = s.clone();
@@ -935,7 +953,7 @@ fn start(
         })
         .await;
         if let Ok(run) = result
-            && let Err(e) = lease.save_outcome(&run).await
+            && let Err(e) = storage::keep_outcome(&own.0, lease, &run).await
         {
             tracing::error!(error=%e, run=run.id, "could not persist executor outcome");
         }

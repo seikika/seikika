@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { portalClient } from "../src/api.ts";
+import { expectSession, portalClient } from "../src/api.ts";
 
 globalThis.location = { search: "" };
 globalThis.document = { cookie: "" };
@@ -41,4 +41,18 @@ test("a page that is left stops waiting", async () => {
   await answer;
   assert.ok(performance.now() - started < 400);
   assert.ok(asked.length <= 2);
+});
+
+test("a page of another session sends nothing and loads again", async () => {
+  const asked = portal([200, "read"]);
+  let loads = 0;
+  globalThis.location = { search: "", reload: () => { loads++; } };
+  globalThis.document = { cookie: "seikika-csrf=bob" };
+  expectSession(true);
+  assert.equal((await portalClient()("/v1/runs", { method: "POST" })).status, 200);
+  globalThis.document = { cookie: "seikika-csrf=cat" };
+  const never = portalClient()("/v1/runs", { method: "POST" });
+  assert.equal(await Promise.race([never, new Promise(ok => setTimeout(ok, 50, "nothing"))]), "nothing");
+  assert.deepEqual([asked.length, loads], [1, 1]);
+  expectSession(false);
 });

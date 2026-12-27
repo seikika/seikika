@@ -70,6 +70,8 @@ pub struct Control {
     leader: Mutex<Option<String>>,
     draining: AtomicBool,
     executing: AtomicUsize,
+    /// The runs this process is executing. It still is when the database lost their leases.
+    pub(crate) runs: Mutex<BTreeSet<String>>,
 }
 
 impl Default for Control {
@@ -87,6 +89,7 @@ impl Default for Control {
             leader: Mutex::new(None),
             draining: AtomicBool::new(false),
             executing: AtomicUsize::new(0),
+            runs: Default::default(),
         }
     }
 }

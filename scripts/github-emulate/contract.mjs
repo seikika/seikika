@@ -95,7 +95,7 @@ export async function serve(answer) {
     seen.add(find(request.method, new URL(request.url, 'http://github').pathname)?.name);
     try {
       const reply = await answer(request.method, request.url, body, request.headers);
-      response.writeHead(reply.status, { 'content-type': 'application/json' });
+      response.writeHead(reply.status, { 'content-type': 'application/json', ...reply.headers });
       response.end(reply.body === undefined ? undefined : JSON.stringify(reply.body));
     } catch (error) {
       wrong.push(`${request.method} ${request.url}: no answer: ${error}`);

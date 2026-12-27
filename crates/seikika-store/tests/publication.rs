@@ -489,6 +489,27 @@ async fn an_observation_time_round_trips_beside_the_data() {
 
 #[tokio::test]
 #[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL"]
+async fn an_instance_starts_while_a_backup_reads_every_table() {
+    let url = database_url();
+    let db = PgStore::connect(&url).await.unwrap();
+    // `pg_dump` holds this lock on each table until it is done.
+    let mut backup = db.pool.begin().await.unwrap();
+    sqlx::raw_sql(
+        "DO $$ DECLARE t regclass; BEGIN
+           FOR t IN SELECT oid FROM pg_class
+                    WHERE relkind = 'r' AND relnamespace = 'seikika'::regnamespace
+           LOOP EXECUTE format('LOCK TABLE %s IN ACCESS SHARE MODE', t); END LOOP;
+         END $$",
+    )
+    .execute(&mut *backup)
+    .await
+    .unwrap();
+    PgStore::connect(&url).await.unwrap();
+    backup.rollback().await.unwrap();
+}
+
+#[tokio::test]
+#[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL"]
 async fn startup_bounds_migration_waits_without_changing_pool_settings() {
     let url = database_url();
     let db = PgStore::connect(&url).await.unwrap();
@@ -823,8 +844,9 @@ async fn a_run_the_database_does_not_confirm_is_answered_in_time() {
             .await;
         let took = begun.elapsed();
         drop(lease);
-        let meanwhile = approver.try_run_lease("another").await.map(|l| l.is_some());
-        Ok::<_, StoreError>((answer, took, meanwhile))
+        let another = approver.try_run_lease("another");
+        let waits = timeout(Duration::from_millis(500), another).await.is_err();
+        Ok::<_, StoreError>((answer, took, waits))
     };
     let outcome = async {
         let mut lease = db.try_run_lease("held-outcome").await?.unwrap();
@@ -863,16 +885,13 @@ async fn a_run_the_database_does_not_confirm_is_answered_in_time() {
     .execute(&db.pool)
     .await
     .unwrap();
-    let (answer, took, meanwhile) = approval.unwrap();
+    let (answer, took, waits) = approval.unwrap();
     assert!(
         matches!(&answer, Err(StoreError::Unavailable(why)) if why.contains("did not confirm")),
         "{answer:?}"
     );
     assert!(took < Duration::from_secs(12), "{took:?}");
-    assert!(
-        matches!(&meanwhile, Err(StoreError::Unavailable(why)) if why.contains("busy")),
-        "{meanwhile:?}"
-    );
+    assert!(waits, "the lease's share of the connections is free again");
     outcome.expect("what a run did is stored, however long that takes");
     assert!(matches!(again, Ok(true)), "{again:?}");
     assert_eq!(states, ["approved", "failed"], "the refused one may be");
