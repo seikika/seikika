@@ -5,6 +5,8 @@ decided: 2026-12-08T14:00:00Z
 
 # Federate shared standards through explicit, versioned report links
 
+## Decision Outcome
+
 A receiving portal declares which sources publish or adopt a shared standard. An issuer keeps its
 own definitions and scores. An adopter may use an issuer's audience-scoped report for a peer
 comparison after checking the version and resolved definitions.
@@ -20,6 +22,8 @@ independently. A report without current, comparable evidence shows why the bench
 
 Keep authority links out of upward publications so the operator can review each audience. Use
 a distinct, immutable package revision for each change under rollout.
+
+## More Information
 
 [Shared standards design](../design/federated-storage.md#shared-standards) ·
 [GitLab acceptance replay](../../examples/gitlab-federal-adoption/acceptance-gitlab.py)

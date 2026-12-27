@@ -5,11 +5,15 @@ decided: 2026-11-23T06:25:00Z
 
 # Composite catalog ids for `connector drive --format catalog`
 
+## Context and Problem Statement
+
 **A package-author SDLC fix (not a benchmark-bar change).** Connector-ab v3
 phase 3 failed truth on Seikika and Backstage when agents used Forge's numeric
 component id as the catalog/`externalId` suffix (`1`) instead of
 `{project}:{name}` (`ALPHA:api`). C3 requires fixing unclear docs and rematching
 before scoring cost.
+
+## Decision Outcome
 
 **Decision:**
 
@@ -20,6 +24,8 @@ before scoring cost.
    `{project}:{name}` as the catalog `id` over a bare stripped `externalId` that
    looks like a lone numeric token — so a mistaken `component:1` still dumps a
    usable catalog line when the payload carries project/name.
+
+## Consequences
 
 **Consequences:** The C1–C3 bar is unchanged. Phase-3 arms that failed this id
 rule are discarded and rematched after the fix.

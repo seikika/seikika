@@ -5,6 +5,8 @@ decided: 2026-11-24T07:47:16Z
 
 # Standards say why, kinds come in groups, and every result says whether a tool or an agent decided it
 
+## Decision Outcome
+
 **Every scorecard and rule may carry a `rationale` (why it exists: the risk or cost it guards
 against) and `links` (the long story elsewhere), and Seikika for Seikika (S4S) requires both
 through `explains-why` on `meta-rule` (bronze) and `meta-scorecard` (silver). Manifests may group

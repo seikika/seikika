@@ -5,6 +5,8 @@ decided: 2026-11-26T18:52:13Z
 
 # Ratchet documentation for the public SDKs
 
+## Decision Outcome
+
 Keep Rust API comments with their declarations and publish the generated rustdoc on docs.rs.
 Keep npm API comments with the types and components consumers import. Ship a package README
 with configuration, examples, component slots, and other guidance that needs more room.

@@ -5,6 +5,8 @@ decided: 2026-12-03T23:05:36Z
 
 # Waivers end, teams can contest standards, and stage rules leave the rubric
 
+## Decision Outcome
+
 **Four findings of the root assessment are closed in one change
 ([root-findings.md](../design/root-findings.md)):**
 
@@ -58,6 +60,8 @@ campaign's goals. `health-campaign/closes-when-met` flags a campaign every entit
 `portal-quality` applies only within `reviewScope`. The root hash covers each waiver's reason and
 exit.
 
+## Decision Drivers
+
 **Why:**
 - Exception systems that work let an exception expire and report the finding again: Azure Policy,
   cargo-deny, Trivy, OSV-Scanner and Snyk.
@@ -66,6 +70,8 @@ exit.
   card read the journal that records it.
 - Counting what a rule can decide cuts the judged cost without losing the stage the finding
   names.
+
+## More Information
 
 **Not done:** `meta-voice` asks for an answered case, and none is recorded. The journal attributes
 each event to the local account (`unix:<uid>`), so a case written from a shared CI or cloud

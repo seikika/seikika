@@ -5,6 +5,8 @@ decided: 2026-11-25T00:30:00Z
 
 # The report UI is TypeScript, bundled by Vite, on the same toolchain as the minimal UI
 
+## Decision Outcome
+
 **`report-ui/src` is TypeScript, checked by `tsc` under `strict` and bundled by Vite in library
 mode (IIFE) into the same embedded `crates/seikika-cli/src/seikika-report.js`. Vite and TypeScript
 are pinned to the versions `ui/` uses.** This replaces the bundler half of point 1 of

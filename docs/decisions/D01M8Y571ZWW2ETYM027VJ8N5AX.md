@@ -5,6 +5,8 @@ decided: 2026-12-03T15:00:00Z
 
 # Standards are graphs: judgement at the root, checks at the leaves
 
+## Decision Outcome
+
 **A portal's standards form a graph: portal → tracks → scorecards → rules, with rubrics on kinds
 and campaigns over scorecards. Agent judgement is spent as near the root as still gives a finding
 one place to act. Deterministic checks sit at the leaves. Four changes follow:**
@@ -51,10 +53,14 @@ one place to act. Deterministic checks sit at the leaves. Four changes follow:**
      text, fixtures, scores or assessments, so judging the root, or anything under it, never makes
      it due again.
 
+## Decision Drivers
+
 **Why.** Judging a parent covers its children in one verdict that still names the child to fix. A
 rule decides its leaf for nothing and always agrees with itself. The measured cost of judging
 rules one by one was the largest rubric in the portal. Its own `rubric-quality` assessment failed
 `right-grain`, and `meta-rubric/within-budget` failed it too.
+
+## More Information
 
 **Status:** ✅ amends D01M7WHQA9G0000000000000000 (D79), which judged rules with `rule-quality`
 through `review-rule`, and builds on D01M8XJEK8YFTC5R51AKQA6P33X

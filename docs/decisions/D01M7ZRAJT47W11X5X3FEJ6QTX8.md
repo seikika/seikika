@@ -5,6 +5,8 @@ decided: 2026-11-21T17:00:00Z
 
 # Seikika is a box for tools, not a wrapper or a factory
 
+## Decision Outcome
+
 **Seikika's main job is to be a box for tools: a home for them, a standard way to carry, pin, run
 and read them together, and the memory of what they found. It is not coupled to any tool. A
 better tool replaces a worse one without changing the box, and any tool can be taken out and used
@@ -26,6 +28,8 @@ directly, with the same command, configuration and findings.**
 5. **Seikika for Seikika is reviewed in this light.** Its home-made extractors are replaced by
    existing tools where those exist, extracted as standalone tools where they would be used
    outside Seikika, and kept in the box only when they describe the box itself.
+
+## More Information
 
 **Status:** ✅ (the vision and the writing rule); the follow-up work is ranked in the design doc
 

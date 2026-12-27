@@ -5,6 +5,8 @@ decided: 2026-12-03T23:30:00Z
 
 # Entity pages are built from one view model computed in the core, and shaped in four tiers
 
+## Context and Problem Statement
+
 This extends [kind display](./D01M8XGKQQY4MWEVQRZFPW3BR0E.md) and follows the precedent of
 [one core definition of model kinds](./D01M8Y7GGW77FDT9PYVJ3GN129S.md).
 
@@ -13,6 +15,8 @@ entity. The report UI decides the next level and its blocking rules in TypeScrip
 rule outcomes without them, and nothing says who owns an entity when it has no `ownership` field
 or where its source lives. An operator who wants a different page has two choices: a few
 `display` keys, or a code extension that rebuilds everything those keys did not cover.
+
+## Decision Outcome
 
 **Decision.**
 
@@ -28,6 +32,8 @@ or where its source lives. An operator who wants a different page has two choice
 
 The design, the order of work and the federation pressure test are in
 [entity-pages.md](../design/entity-pages.md).
+
+## Consequences
 
 **Consequences.** Clients stop re-deriving next steps; reports from before `views` keep their
 TypeScript fallback. A new reader of entity facts (a CLI, an agent plugin) reads the view rather
