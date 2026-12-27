@@ -1,10 +1,11 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-shared-publication
 rubric: testing-contract-quality
-subjectHash: 2150e60f2eba
+subjectHash: f820b1231658
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex 0.20 startup review, model: GPT-6}
+assessor: {kind: agent, name: Codex 0.20 acceptance review, model: GPT-6}
 contributors:
+  - Codex 0.20 startup review
   - Claude Code 0.20.0 release assessor
   - Claude Code effort branch maintainer (citations only)
   - Claude Code production operations author (citations only)
@@ -20,7 +21,7 @@ contributors:
   - Codex 0.18 release assessor
   - Codex 0.18.1 release assessor
   - Claude Code production readiness reviewer
-at: 2026-12-27T16:43:00Z
+at: 2026-12-27T18:28:51Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -55,7 +56,7 @@ verdicts:
       text: >-
         async fn no_instance_shows_a_revoked_entity_while_permissions_change() {
     - path: scripts/m3-acceptance.sh
-      line: 141
+      line: 144
       text: >-
         sql "ALTER TABLE seikika.snapshots ADD CONSTRAINT m3_publication_gate
         CHECK (input_version <= $V) NOT VALID"
@@ -87,11 +88,11 @@ verdicts:
       line: 468
       text: seen > 50 && served - seen > 50,
     - path: scripts/m3-acceptance.sh
-      line: 154
+      line: 157
       text: if [ "$seen" != "$V" ]; then
     - path: scripts/m3-acceptance.sh
-      line: 131
-      text: 'echo " revoked token: 401 on both replicas"'
+      line: 132
+      text: '[ "$CODE" = 401 ] || exit 1'
     - path: crates/seikika-authz/tests/graph.rs
       line: 303
       text: async fn random_portals_are_answered_as_openfga_answers_them() {
@@ -109,8 +110,29 @@ verdicts:
       publication test executable now recreates a sibling database once per
       process. Its sessions still share a database. The harness requires
       CREATEDB on a disposable server and distinct database names for
-      concurrent runs.
+      concurrent runs. I checked that an existing listener on any of the three
+      API ports stops setup. The startup assertion needs the authorization log
+      line. With that line visible, shutdown still failed here because an
+      exited OpenFGA remained as a zombie. M3 passed under a child reaper. It
+      requires a host that collects exited children. The probe cannot prevent
+      a later port conflict.
     quotes:
+    - path: scripts/m3-acceptance.sh
+      line: 25
+      text: require_free_ports "$API" "$REPLICA_API" "$ROLLOUT_API"
+    - path: scripts/fixtures/free-ports.sh
+      line: 8
+      text: if (exec 3<>"/dev/tcp/${address%:*}/${address##*:}") 2>/dev/null; then
+    - path: tests/shell/free-ports.bats
+      line: 18
+      text: '[ "$status" -eq 1 ]'
+    - path: tests/shell/free-ports.bats
+      line: 26
+      text: '[ "$status" -eq 0 ]'
+    - path: scripts/m3-acceptance.sh
+      line: 85
+      text: |-
+        grep -o 'authorization: [A-Za-z]*' "$WORK/server.log"
     - path: crates/seikika-store/tests/publication.rs
       line: 10
       text: >-
@@ -123,12 +145,12 @@ verdicts:
       line: 34
       text: format!("DROP DATABASE IF EXISTS \"{name}\" WITH (FORCE)"),
     - path: scripts/m3-acceptance.sh
-      line: 67
+      line: 70
       text: >-
         "$SEIKIKA" serve "$PORTAL" --listen "$REPLICA_API" >"$WORK/replica.log"
         2>&1 &
     - path: scripts/m3-acceptance.sh
-      line: 233
+      line: 235
       text: >-
         contract revocation seikika-api snapshot_checks
         no_instance_shows_a_revoked_entity_while_permissions_change
