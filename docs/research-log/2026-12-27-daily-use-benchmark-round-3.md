@@ -103,11 +103,27 @@ cross-product PR comparison against the fixture is inconclusive and should be se
 - Backstage build gotcha: after every `yarn build:backend`, re-run
   `tar xzf packages/backend/dist/bundle.tar.gz --exclude=package.json` before `node packages/backend`.
 
+## Harder tasks (deterministic pass): both correct on fact, separated on access model
+
+A deterministic pass over hard tasks on both products (graded against the org model;
+`/mnt/project-files/backstage-effort/lifecycle/round3/hard-tasks.json`):
+
+| Task | Seikika | Backstage |
+|---|---|---|
+| **Incident multi-hop** — owner, system, and co-services of `platform-svc-1` | correct (owner `platform`, system `core`, co-services the 5 other `core` services) | correct (same) |
+| **Estate aggregation** — production components owned by `platform` | correct (1) | correct (1) |
+| **Per-user visibility** — components a signed-in user can see | all 9 to every user (facet model; scorecard detail owner-gated) | only the user's 3 owned (owner-only read) |
+
+So on factual catalog questions both products answer correctly; they **separate on the access
+model**, not on correctness — Backstage's owner-only policy hides whole non-owned entities, while
+Seikika keeps entities and summaries visible and gates the scorecard detail. That difference is the
+Round-3 result a reviewer should take away, now that both are configured fairly.
+
 ## Still open (next)
 
-The role runs with several agents per product on hard tasks that separate the two (per-user access
-reasoning, incident multi-hop, estate aggregation), graded against the org model. Held to ≤2 agents
-at a time per the coordinator's pacing.
+The role runs with several fresh agents per product on these hard tasks (lived-experience layer:
+can an agent get the right answer, and with how much effort, on each surface), held to ≤2 agents at a
+time per the coordinator's pacing. The clean cross-product change-action A/B awaits real GitHub.
 
 ## Reproduce
 
