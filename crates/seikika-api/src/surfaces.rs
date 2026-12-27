@@ -601,6 +601,21 @@ fn relay(answer: reqwest::Response, delegation: seikika_authz::authn::Delegation
 mod tests {
     use super::*;
 
+    /// The rules have their own test in `confine::files`. Here a server starts the surface.
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    async fn a_shared_server_starts_a_surface_that_cannot_read_its_files() {
+        use crate::confine::files::tests::Probe;
+        let probe = Probe::new();
+        for (config, allowed) in Probe::servers() {
+            let state = crate::connectors::tests::reference_state(config);
+            let program = probe.program.to_str().unwrap();
+            let ended = run_once(&state, "costs", program, &serde_json::json!({}), "").await;
+            assert!(ended.unwrap_err().contains("exited before"));
+            assert_eq!(probe.could(), allowed);
+        }
+    }
+
     #[test]
     fn a_ready_line_must_name_a_loopback_address_and_this_protocol() {
         assert_eq!(

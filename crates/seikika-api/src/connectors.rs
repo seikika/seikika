@@ -1315,7 +1315,7 @@ pub async fn command_status(
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use seikika_secrets::backends::EnvBackend;
     use seikika_secrets::{SecretResolver, resolve_config as resolve_with};
@@ -1613,23 +1613,21 @@ mod tests {
         );
     }
 
-    /// The list above is only a promise: this reads what a started connector really has. Cargo
-    /// gives this process its `CARGO_…` variables, which stand for the server's credentials.
-    #[cfg(unix)]
-    #[tokio::test]
-    async fn operations_says_why_a_connector_never_registered() {
-        use std::os::unix::fs::PermissionsExt;
+    /// A server of the reference portal that has read nothing yet.
+    pub(crate) fn reference_state(config: crate::Config) -> Arc<AppState> {
         let portal = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../examples/reference-portal");
         let src = seikika_model::load::load(&portal).unwrap();
         let (manifest, _) = seikika_model::validate_manifest(&src.document, "seikika.yaml");
-        let state = crate::app_state(
-            manifest.unwrap(),
-            &src.document,
-            Arc::new(SharedMem(Mutex::new(MemStore::new()))),
-            None,
-            crate::Config::default(),
-        );
+        let store = Arc::new(SharedMem(Mutex::new(MemStore::new())));
+        crate::app_state(manifest.unwrap(), &src.document, store, None, config)
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn operations_says_why_a_connector_never_registered() {
+        use std::os::unix::fs::PermissionsExt;
+        let state = reference_state(crate::Config::default());
         let program = std::env::temp_dir().join(format!("seikika-stops-{}", std::process::id()));
         let script = "#!/bin/sh\necho first >&2\necho 'auth: is its secret set?' >&2\nexit 1\n";
         std::fs::write(&program, script).unwrap();
@@ -1649,20 +1647,13 @@ mod tests {
         assert_eq!(why.unwrap().0, "auth: is its secret set?");
     }
 
+    /// The list above is only a promise: this reads what a started connector really has. Cargo
+    /// gives this process its `CARGO_…` variables, which stand for the server's credentials.
+    #[cfg(unix)]
     #[tokio::test]
     async fn a_started_connector_has_only_the_listed_variables() {
         assert!(std::env::var_os("CARGO_MANIFEST_DIR").is_some());
-        let portal = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../examples/reference-portal");
-        let src = seikika_model::load::load(&portal).unwrap();
-        let (manifest, _) = seikika_model::validate_manifest(&src.document, "seikika.yaml");
-        let state = crate::app_state(
-            manifest.unwrap(),
-            &src.document,
-            Arc::new(SharedMem(Mutex::new(MemStore::new()))),
-            None,
-            crate::Config::default(),
-        );
+        let state = reference_state(crate::Config::default());
         let started = start(
             &state,
             "github",
@@ -1688,6 +1679,21 @@ mod tests {
                 CONNECTOR_ENV.contains(&name) || own.contains(&name),
                 "{name}"
             );
+        }
+    }
+
+    /// The rules have their own test in `confine::files`. Here a server starts the connector.
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    async fn a_shared_server_starts_a_connector_that_cannot_read_its_files() {
+        use crate::confine::files::tests::Probe;
+        let probe = Probe::new();
+        for (config, allowed) in Probe::servers() {
+            let state = reference_state(config);
+            let program = probe.program.to_str().unwrap();
+            let started = start(&state, "github", program, &json!({}), Stdio::inherit());
+            started.unwrap().unwrap().wait().await.unwrap();
+            assert_eq!(probe.could(), allowed);
         }
     }
 
