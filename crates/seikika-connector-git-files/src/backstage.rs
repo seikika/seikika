@@ -545,14 +545,7 @@ async fn read(
     if org_said.is_empty() {
         org_said.extend(org_problem.clone());
     }
-    // Someone who was taken out of a team keeps their access until this is fixed, so it is said in
-    // the log as well as in the failed read.
-    for problem in &org_said {
-        out.log(
-            "error",
-            &format!("groups and users stay as they were until this is fixed: {problem}"),
-        );
-    }
+    log_org(&org_said, out);
     resolve_definitions(source, &mut entities, out).await?;
     entities.extend(held);
     if org_problem.is_some()
@@ -575,6 +568,17 @@ async fn read(
         indexes: broken.indexes,
         without: found.without,
     })
+}
+
+/// Log what is wrong with the groups and users. Someone who was taken out of a team keeps their
+/// access until it is fixed, so the failed read alone is not enough.
+fn log_org(said: &[String], out: &mut Out) {
+    for problem in said {
+        out.log(
+            "error",
+            &format!("groups and users stay as they were until this is fixed: {problem}"),
+        );
+    }
 }
 
 /// What could not be read.

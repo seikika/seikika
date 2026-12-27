@@ -87,7 +87,8 @@ async function firstRequest(browser, origin, release = "v41") {
     await ann.getByRole("link", { name: "Software guide" }).click();
     const payments = ann.locator(".guide li").filter({hasText:"Payments"});
     await payments.getByRole("link", { name: "Preview actions" }).click();
-    await ann.getByRole("link", { name: /Payments · service:payments/ }).waitFor();
+    await ann.locator(".action-target-bar").getByRole("link", { name: "Payments", exact: true }).waitFor();
+    await ann.locator(".action-list").getByRole("link", { name: readable(action.name), exact: true }).click();
     assert.equal(await ann.getByRole("combobox", { name: "Target", exact: true }).count(), 0);
     const releaseInput = ann.getByLabel("Release (required)", { exact: false });
     assert.equal(await releaseInput.getAttribute("aria-required"), "true");
@@ -167,6 +168,7 @@ async function dataArrivesMeanwhile(browser, origin) {
   const ann = await browser.newPage();
   try {
     await ann.goto(origin + "/report/?as=ann#actions?entity=" + encodeURIComponent("service:payments"));
+    await ann.locator(".action-list").getByRole("link", { name: readable(action.name), exact: true }).click();
     const release = ann.getByLabel("Release (required)", { exact: false });
     await release.selectOption("v39");
     const update = ann.getByRole("button", { name: /Newer data|Updating data/ });

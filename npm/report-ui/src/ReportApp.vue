@@ -917,14 +917,11 @@ onUnmounted(() => {
             :request="requestAction" :run-id="route.query?.run" :entity="route.query?.entity" :execution-entity="route.query?.run_target" :viewer="data.viewer" />
           <ReportActions v-else-if="actionsMode" :id="route.id" :data="data" :entity="route.query?.entity" :request="requestAction" @select="selectAction">
             <template #default="{ id }">
-              <component :is="workspace ? 'details' : 'div'">
-              <summary v-if="workspace">How this action is defined</summary>
               <MetaCatalogDetails :id="id" :data="data" :summary="summary" show-scores>
                 <template v-if="$slots['entity-tools']" #entity-tools="context">
                   <slot :id="context.id" name="entity-tools" :source="context.source" :snapshot="context.snapshot" />
                 </template>
               </MetaCatalogDetails>
-              </component>
             </template>
           </ReportActions>
           <div v-else-if="assessmentMode" class="view">
