@@ -704,6 +704,8 @@ watch(() => props.data, () => { if (props.initialRoute === undefined) syncHash(f
 watch(route, () => {
   if (directoryPage.value || actionsMode.value || extra.value || homeOnly.value) void ready();
 }, { flush: "post" });
+// A host's home comes with the data, after this was mounted. Without this the first link that is followed loses the focus.
+watch(homeOnly, only => { if (only) void ready(); }, { flush: "post" });
 watch(() => [assessmentMode.value, route.value.id, route.value.query?.rubric], ([mode]) => {
   if (mode) void ready();
 }, { flush: "post" });

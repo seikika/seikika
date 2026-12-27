@@ -34,6 +34,7 @@ const focused = (page) => page.evaluate(() => {
   return {
     name: (e.getAttribute("aria-label") || label || e.innerText || e.getAttribute("placeholder") || e.getAttribute("title") || "").replace(/\s+/g, " ").trim().slice(0, 90),
     role: e.getAttribute("role") || e.tagName.toLowerCase(),
+    href: e.closest("a")?.getAttribute("href") ?? "",
     box: box.width && box.height ? { x: box.x, y: box.y, width: box.width, height: box.height } : null,
   };
 });
@@ -67,7 +68,7 @@ async function keyboard(id, route) {
       if (!key.includes("Tab") && !key.startsWith("Arrow")) await settle(page);
       await judge();
       const at = await focused(page);
-      const stop = { key, name: at.name, role: at.role };
+      const stop = { key, name: at.name, role: at.role, href: at.href };
       record.stops.push(stop);
       const inside = at.box && at.box.y + at.box.height > 0 && at.box.y < size.height && at.box.x < size.width && at.box.x + at.box.width > 0;
       if (at.box && !inside) stop.offscreen = true;
@@ -79,12 +80,13 @@ async function keyboard(id, route) {
   };
   const hands = {
     page, press, settle: () => settle(page),
+    at: () => record.stops.at(-1) ?? { name: "" },
     /** Tab until something with this name has the focus. */
-    async tabTo(name, { key = "Tab", limit = 120 } = {}) {
+    async tabTo(name, { key = "Tab", limit = 150, href = "" } = {}) {
       for (let i = 0; i < limit; i++) {
         await press(key);
         const at = record.stops.at(-1);
-        if (name.test(at.name)) { record.steps.push(`${key} x${i + 1} to "${at.name}"`); return; }
+        if (name.test(at.name) && (at.href ?? "").includes(href)) { record.steps.push(`${key} x${i + 1} to "${at.name}"`); return; }
       }
       throw new Error(`no stop named ${name} within ${limit}`);
     },
@@ -142,7 +144,7 @@ async function reader(id, route) {
   let presses = 0, typed = 0, done;
   const said = () => sr.heard().map((one) => one.text).join("\n");
   const hands = {
-    page: sr.page, said, wait: (ms) => sr.wait(ms),
+    page: sr.page, said, last: () => sr.heard().slice(-3).map((one) => one.text).join(" "), wait: (ms) => sr.wait(ms),
     async key(key, times = 1) { for (let i = 0; i < times; i++) { await sr.press(key); presses++; } },
     async type(text) { await sr.type(text); typed += text.length; },
     /** Press a key until Orca says something that matches. */
