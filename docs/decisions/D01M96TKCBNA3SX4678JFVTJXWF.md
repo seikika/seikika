@@ -5,6 +5,8 @@ decided: 2026-12-06T23:30:00Z
 
 # Pull requests run only the CI jobs their changes can affect; main runs every job
 
+## Decision Outcome
+
 **On a pull request, `ci.yml`'s `changes` job runs `scripts/ci-changes.py`, which selects the
 gated jobs whose input files changed. The jobs that score or test the whole repository (`rust`,
 `rust-rehearsals`, `rust-self-portal`, `rust-workspace`) run on every change. Every job runs on
@@ -30,6 +32,8 @@ CodeQL cancels a pull request's superseded analysis, as `ci.yml`, `mise.yml` and
    change to a widely used crate. The Release workflow's one planning job is a further job slot
    per pull request: the mise smoke workflow already runs `dist plan` on every pull request.
 
+## Pros and Cons of the Options
+
 Rejected:
 - **Path filters on whole workflows.** A filtered workflow reports nothing, so it can neither be
   required nor counted by `merge-readiness`. A job-level `if:` reports `skipped`, which the gate reads.
@@ -39,6 +43,8 @@ Rejected:
   request, so CodeQL still runs on every one and only stops early when superseded.
 - **Skipping the whole-repository jobs.** They score the Seikika-for-Seikika portal, which reads
   docs, packages and workflows as well as code, so no path is outside them.
+
+## More Information
 
 Sources: [maintainer-sdlc.md §4](../design/maintainer-sdlc.md#merge-checks) ·
 [research log](../research-log/2026-12-06-path-aware-ci-jobs.md)

@@ -5,6 +5,8 @@ decided: 2026-12-08T05:00:00Z
 
 # Docs pages are scored for a current release, readable commands and filler, and reviewed for plain sentences
 
+## Decision Outcome
+
 **`maintainer-site` gains three rules. `current-release` (bronze) fails a page that pins, installs
 or calls latest a Seikika release older than the one before the root `Cargo.toml` version.
 `short-commands` (silver) fails a shell line wider than 100 characters that could break at a space,
@@ -15,6 +17,8 @@ sentences" section.**
 
 This extends the [site standards](../design/site-standards.md) (D91) and the
 [compiled review checklists](./D01M9616437CTVT76DEVSKSVGVW.md).
+
+## Decision Drivers
 
 1. **Problem.** A review of all 187 pages after v0.7.0 found 47 lines on 41 pages that told readers
    to install 0.2.1, pin `seikika: "0.2"`, use "the 0.2 source CLI" or v0.4.0 packages, or said
@@ -40,6 +44,8 @@ This extends the [site standards](../design/site-standards.md) (D91) and the
    verbs such as "the report names", invented "X, not Y" contrasts, bold run-in labels, fragments,
    internal shorthand) need judgement, so they are criteria in the guide that Open Code Review and
    authors read from the compiled checklist.
+
+## Confirmation
 
 Guarded by `.seikika/guards/site-pages.yaml` (`site-pages-current-release`, `site-pages-commands`,
 `site-pages-filler`, `site-pages-review-rule`).

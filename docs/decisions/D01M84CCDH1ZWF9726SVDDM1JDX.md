@@ -5,6 +5,8 @@ decided: 2026-11-23T14:15:00Z
 
 # A gate lists each new finding once, under its entity, and a lint rule's finding says what to change to
 
+## Decision Outcome
+
 **When `seikika report --baseline` (or `--against`) fails, its summary lists each new finding on
 one line, grouped by the entity it is on. That line names every rule that reports the finding. The
 summary no longer prints one block per rule, with that rule's evidence and the record the entity
@@ -14,6 +16,8 @@ reports it. `pinned-everywhere` names the SHA that the repository already pins a
 amends the summary that [D01M841J2SN4V3AVZZ5D91YAR51](./D01M841J2SN4V3AVZZ5D91YAR51.md) and
 [root-causes](../design/root-causes.md) describe. Keys, the `--verdict` document and the
 annotations don't change.
+
+## Decision Drivers
 
 1. **Why.** In round 3 of [gate-repair-ab](../../experiments/gate-repair-ab/README.md), the
    Seikika gate's first output was 2,867 characters long for 7 regressions. The reviewdog gate

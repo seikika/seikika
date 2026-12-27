@@ -5,6 +5,8 @@ decided: 2026-12-05T06:00:00Z
 
 # Decisions are kept by guards: measured first, judged where no check can decide
 
+## Context and Problem Statement
+
 This adopts §3.7 of the [clean-room assessment design](../clean-room-assessments.md). It builds on
 [judgement is pushed](./D01M7WHQA9G0000000000000000.md) (D79) and
 [cited decisions exist](./D01M7WMSMS30000000000000000.md) (D84). The design is
@@ -14,6 +16,8 @@ This adopts §3.7 of the [clean-room assessment design](../clean-room-assessment
 when code drifted from what a decision said. The reserved-kind decisions forbid a fourteenth kind,
 a field removed or retyped in place and thresholds in the core, yet `kinds.yaml` was scored by
 nothing.
+
+## Decision Outcome
 
 **Decision.**
 

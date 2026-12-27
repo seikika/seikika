@@ -5,6 +5,8 @@ decided: 2026-11-24T00:42:56Z
 
 # Protocol 2's cost rule becomes an exact rank test with five runs per arm, from the next frozen round
 
+## Decision Outcome
+
 **A cost hypothesis holds or fails on an exact two-sided Mann-Whitney test between the two arms'
 runs, at α = 0.05 after a Holm correction over the round's registered cost hypotheses, and the
 direction of the medians says which. Otherwise it is inconclusive. A round that registers a cost
@@ -12,6 +14,8 @@ hypothesis runs at least five times per arm, and its README states the smallest 
 detects. Medians, ranges and *W* are still published. This applies to rounds frozen after this
 decision; every label already published stands as registered.** This amends P2 of
 D01M83RDWQ5EVKY5SFHDWAD5HFH. The other rules, the catalog fields and the scorecard stay as they are.
+
+## Decision Drivers
 
 1. **Why.** The *W* rule (medians differ by more than the wider arm's range) almost never gives a
    false result, and it almost never finds a real one. At five runs per arm it detects a
@@ -39,6 +43,8 @@ D01M83RDWQ5EVKY5SFHDWAD5HFH. The other rules, the catalog fields and the scoreca
    the post-hoc readings are published beside them as post hoc.
 4. **What it does not change.** P1 and P3–P7, pre-registration, publishing losses, and the
    catalog's fields. *W* stays in every write-up, so old and new rounds can be compared.
+
+## More Information
 
 **Status:** ✅
 

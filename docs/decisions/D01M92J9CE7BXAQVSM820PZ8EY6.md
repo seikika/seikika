@@ -5,6 +5,8 @@ decided: 2026-12-05T18:00:00Z
 
 # Skills get a calibrated rubric; rules stay parts of their scorecard's
 
+## Context and Problem Statement
+
 This completes the [assessment-trust design](../design/assessment-trust.md) §6.3. It applies
 [quotes](./D01M92BWVDKYNJ0Z8V319RV4E96.md), [criteria carry revisions](./D01M92BWVFY8EDK7BBMXPY80K1G.md)
 and [calibration](./D01M92BWVM0DGQ2WAM3F7CZGK53.md) to a rubric from its first commit, and keeps
@@ -14,6 +16,8 @@ and [calibration](./D01M92BWVM0DGQ2WAM3F7CZGK53.md) to a rubric from its first c
 `maintainer-skill` checks what a skill's files say, not whether an agent that loads it routes,
 follows and stops where it should. Rules had a rubric until it was folded into `scorecard-quality`,
 so they have no rubric of their own.
+
+## Decision Outcome
 
 **Decision.**
 
@@ -25,6 +29,8 @@ so they have no rubric of their own.
 | How is it scored? | `review-skill`, advisory to the ratchet: `current-review` (bronze) and `no-gaps` (silver), as `review-testing` does for testing contracts |
 | Who assesses? | An assessor that qualified on the cases. Seikika for Seikika's first runs came from fresh agents that saw only the calibration brief; the research log records their measures |
 | Why no rubric for Rule? | Rules are judged as parts of their scorecard (D01M8Y571ZWW2ETYM027VJ8N5AX): `scorecard-quality` names each failing rule in `parts`, and each part is its own finding (D01M92BWVJ8GY2QDM4CWQ0H5RMR). A rubric on Rule would ask the same questions again, one assessment per rule, and fail `meta-portal`'s `judges-each-chain-once` |
+
+## Consequences
 
 **Consequences.** Skills now have a judged review with a measured reviewer. Most skills start
 unreviewed; `review-skill` is advisory so that is visible without failing CI. A change to a

@@ -5,12 +5,16 @@ decided: 2026-12-03T12:00:00Z
 
 # A rubric for rubrics, not for assessments; meta-standards for tracks, campaigns and cost
 
+## Decision Outcome
+
 **The default meta-standards no longer review assessments. `assessment-quality` and
 `review-assessment` are removed from `packages/meta-scoring`. A rubric for rubrics,
 `rubric-quality`, judges every rubric once, itself included, and `review-rubric` reports it.
 Assessments keep their deterministic form check (`meta-assessment`). Review gold (`review-rule`,
 `review-scorecard`, `review-crate`) no longer needs a second agent's review: it needs a current
 assessment, complete on the current rubric, with no failing criterion and every reason cited.**
+
+## Decision Drivers
 
 1. **Why: grain.** Judging each assessment is the same mistake as judging each field of a kind. The
    rubric decides what every assessment under it asks, so judging the rubric covers its assessments
@@ -56,6 +60,8 @@ assessment, complete on the current rubric, with no failing criterion and every 
    `fails-when-it-should` are kept as they were, and `right-grain` and `stable-subject` come from
    this decision. `review-rubric`'s gold needs no independent review. Its campaign,
    `sharpen-rubrics`, is kept.
+
+## More Information
 
 **Status:** ✅ amends D80 and D01M831P5QWJQ4A2FT85N5MXJQF (assessment reviews), D71 (the meta
 standard's scope) and D01M8XH5HSWCWZE1TZ53R3AHZA9 (the criteria and gold of `review-rubric`)

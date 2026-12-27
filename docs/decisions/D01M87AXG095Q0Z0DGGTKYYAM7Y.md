@@ -5,6 +5,8 @@ decided: 2026-11-24T18:30:00Z
 
 # Forges are drivers behind six capabilities; GitHub is a default, not an assumption
 
+## Decision Outcome
+
 **Extends D01M86BY3YQX3SA1W99QXF1QA1H and D01M86J769VGE6K5FJJQ76EP4AA.** Federated actions assumed
 GitHub wherever they needed more than git: pull requests, `workflow_dispatch`, `GITHUB_TOKEN`. An
 organisation on GitLab, on a GitHub Enterprise Server, on both, or on a host not yet built,
@@ -51,12 +53,16 @@ needs the same lifecycle. Tested against a real GitLab CE 19.6.1 and runner
 8. **The `gitlab-pipeline` executor** starts one named project's pipeline from any portal, with
    the run's inputs as typed pipeline inputs, tracked by id; GitLab's refusal is the run's error.
 
+## Pros and Cons of the Options
+
 Rejected: a `forge:` field on the child (it would let a child choose where the parent's token
 goes, T1); putting forge tokens into git's configuration for clones (`GIT_CONFIG_*` reaches
 action commands, T2), so clones use git's own credential helpers; a trait object per forge (the
 lifecycle has five seams, and an enum makes a missing one a compile error); pipeline trigger
 tokens for GitLab dispatch (they can't read the pipeline back, so *track* would need a second
 token; open as FG3); and GitHub artifact collection now (zip archives, so deferred).
+
+## More Information
 
 Owning docs: [forges.md](../design/forges.md), [federated-actions.md](../design/federated-actions.md)
 §5.3, [examples/federated-actions](../../examples/federated-actions/README.md).

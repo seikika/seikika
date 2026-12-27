@@ -5,6 +5,8 @@ decided: 2026-11-30T07:33:00Z
 
 # Use the published Changesets SDK for candidate generation
 
+## Decision Outcome
+
 Use the Changesets reader, release-plan assembler and applicator on staged manifests.
 Delegate npm semver, dependent propagation, package edits and release notes to those
 modules. Project the portable group into the SDK graph, then update Cargo pins and

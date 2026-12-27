@@ -5,6 +5,8 @@ decided: 2026-12-06T19:05:00Z
 
 # Developer-experience friction is a GitHub issue per Friction-Key, looked up before it is filed
 
+## Decision Outcome
+
 **A person or agent who loses time in Seikika's development loop reports it as a GitHub issue
 labelled `friction`, whose body starts with `Friction-Key: AREA/slug` and `Layer: LAYER`.
 `python3 scripts/friction.py report` looks the key up among every friction issue, open or closed,
@@ -24,6 +26,8 @@ standard and its reasons are in [friction-reports.md](../design/friction-reports
 4. **The script, the issue form and the design doc's label tables agree.** `scripts/test_friction.py`
    checks that in `mise run check`. The issues themselves are checked at triage by
    `mise run friction:audit`, not in a pull request's CI.
+
+## Pros and Cons of the Options
 
 Rejected:
 - **Full-text search for duplicates.** Two descriptions of one failure rarely share their words.
