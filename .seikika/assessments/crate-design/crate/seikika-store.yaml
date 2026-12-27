@@ -133,7 +133,7 @@ verdicts:
         SELECT subject FROM seikika.sessions WHERE session_hash = $1 AND
         expires_at > now()
     - path: scripts/m2-acceptance.sh
-      line: 161
+      line: 163
       text: >-
         cargo test --locked -p seikika-store --test control_pg -- --ignored
         --test-threads=1

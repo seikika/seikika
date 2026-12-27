@@ -133,7 +133,7 @@ verdicts:
       line: 1130
       text: async fn a_killed_openfga_is_started_again_with_the_same_answers() {
     - path: scripts/m3-acceptance.sh
-      line: 232
+      line: 234
       text: >-
         contract tuple_view seikika-authz graph
         tuples_openfga_would_not_admit_are_read_as_it_reads_them
