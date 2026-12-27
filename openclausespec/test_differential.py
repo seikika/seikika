@@ -8,6 +8,43 @@ import differential as diff
 
 
 class DifferentialTests(unittest.TestCase):
+    def test_internal_relations_and_unsigned_neighbors(self):
+        for rule in ({"min": 0}, {"max": diff.MAX}, {"min": 3}, {"max": 3}):
+            old = dict(diff.edition({"additional": True, "n": rule}),
+                       evidence="https://example.org/recollect")
+            original = deepcopy(old)
+            cases = list(diff.amendments(old))
+            self.assertEqual(old, original)
+            self.assertEqual({label for label, _ in cases},
+                             {"stronger", "weaker", "equivalent", "incomparable", "different_contract"})
+            op, value = next(iter(rule.items()))
+            neighbors = set()
+            for label, case in cases:
+                self.assertEqual(diff.impact.compare(**case)["relation"], label)
+                for side in diff.SIDES:
+                    diff.load_clause(json.dumps(case[side]).encode())
+                test = case["proposed"]["require"].get("n")
+                if isinstance(test, dict) and test != rule:
+                    neighbors.add(test[op])
+            self.assertEqual(neighbors, {n for n in [value-1, value+1] if 0 <= n <= diff.MAX})
+
+    def test_incomparable_edits_can_overlap_or_have_multiple_conflicts(self):
+        for rules, sizes in [({"x": 0}, [0, 1]), ({"x": True, "y": {"min": 2}}, [0, 1, 1, 2])]:
+            cases = diff.amendments(diff.edition(rules))
+            self.assertEqual(sorted(len(diff.reference_conflicts(case)) for relation, case in cases
+                                    if relation == "incomparable"), sizes)
+
+    def test_two_readers_can_agree_on_a_truncated_list(self):
+        case = diff.pair({"x": 0, "y": False, "z": {"min": 2}},
+                         {"x": False, "y": 0, "z": {"max": 2}})
+        self.assertEqual(diff.reference_conflicts(case), ["x", "y"])
+
+        def truncated(batch):
+            return [dict(r, conflicts=r["conflicts"][:1]) for r in diff.python_reports(batch)]
+
+        with self.assertRaisesRegex(ValueError, "reference evaluator"):
+            diff.check([case], truncated, truncated, costs=False)
+
     def test_shrink_retains_nonempty_replayable_editions(self):
         case = diff.pair({"x": True, "y": 3}, {"x": 4, "y": 3})
 
