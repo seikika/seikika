@@ -396,8 +396,35 @@ impl GitFiles {
         Ok(())
     }
 
-    /// Every record of `kinds` in one repository, in split mode. Returns whether it has a
-    /// descriptor file, when `kinds` needed one.
+    /// Every record of `kinds` in one repository. Returns whether it has a descriptor file, when
+    /// `kinds` needed one.
+    async fn resync_repo(
+        &self,
+        repo: &str,
+        kinds: &[String],
+        skipped: &mut BTreeSet<String>,
+        out: &mut Out,
+    ) -> Result<bool, String> {
+        if self.split || self.backstage.is_some() {
+            return self.resync_split(repo, kinds, skipped, out).await;
+        }
+        let mut found = false;
+        for path in &self.paths {
+            found |= self.emit(repo, path, out).await?;
+        }
+        Ok(found)
+    }
+
+    /// Log which repositories have no descriptor file, unless the log says so already.
+    fn tell_without(&mut self, without: BTreeSet<String>, all: usize, out: &mut Out) {
+        // Empty also after a command for kinds that need no descriptor file.
+        if !without.is_empty() && without != self.told_without {
+            backstage::tell_without(&without, all, &self.paths, out);
+            self.told_without = without;
+        }
+    }
+
+    /// [`Self::resync_repo`] in split mode, and for what `backstage` leaves to this one.
     async fn resync_split(
         &self,
         repo: &str,
@@ -514,23 +541,11 @@ impl GitFiles {
         let mut without = BTreeSet::new();
         let repos = self.repos().await?;
         for repo in &repos {
-            let mut found = false;
-            if self.split || self.backstage.is_some() {
-                found = self.resync_split(repo, &kinds, &mut skipped, out).await?;
-            } else {
-                for path in &self.paths {
-                    found |= self.emit(repo, path, out).await?;
-                }
-            }
-            if !found {
+            if !self.resync_repo(repo, &kinds, &mut skipped, out).await? {
                 without.insert(repo.clone());
             }
         }
-        // Empty also after a command for kinds that need no descriptor file.
-        if !without.is_empty() && without != self.told_without {
-            backstage::tell_without(&without, repos.len(), &self.paths, out);
-            self.told_without = without;
-        }
+        self.tell_without(without, repos.len(), out);
         if !skipped.is_empty() && !self.told_skipped {
             self.told_skipped = true;
             out.log("warn", &told(&skipped));

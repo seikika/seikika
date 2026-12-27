@@ -406,13 +406,9 @@ async fn read(
         .collect();
     let mut found = Found::default();
     let mut broken = Broken::default();
-    let mut without = BTreeSet::new();
     for repo in &repos {
         let trusted = config.org_from.contains(repo);
         let descriptors = Descriptors::read(source, repo).await?;
-        if descriptors.files.is_empty() && descriptors.unread.is_empty() {
-            without.insert(repo.clone());
-        }
         let org_problems =
             found.collect(repo, descriptors, trusted.then_some(last), &mut broken, out);
         org_said.extend_from_slice(org_problems.said());
@@ -425,8 +421,8 @@ async fn read(
             &format!("{why}; what it declared before stays until it is repaired"),
         );
     }
-    if last.is_none_or(|l| l.without != without) {
-        tell_without(&without, repos.len(), &source.paths, out);
+    if last.is_none_or(|l| l.without != found.without) {
+        tell_without(&found.without, repos.len(), &source.paths, out);
     }
     if found.declared.is_empty() && org_problem.is_none() {
         return Err(format!(
@@ -472,7 +468,7 @@ async fn read(
         whole: why.is_empty() || last.is_some_and(|l| l.whole),
         broken: why,
         indexes: broken.indexes,
-        without,
+        without: found.without,
     })
 }
 
@@ -545,6 +541,8 @@ struct Found {
     skipped: BTreeMap<String, usize>,
     /// Files with groups or users in a repository that `orgFrom` does not name.
     org_elsewhere: BTreeSet<String>,
+    /// The repositories with none of the files in `paths`.
+    without: BTreeSet<String>,
 }
 
 impl Found {
@@ -558,6 +556,9 @@ impl Found {
         broken: &mut Broken,
         out: &mut Out,
     ) -> Problems {
+        if descriptors.files.is_empty() && descriptors.unread.is_empty() {
+            self.without.insert(repo.to_owned());
+        }
         for problem in &descriptors.outside {
             out.log("warn", problem);
         }

@@ -997,6 +997,11 @@
           "positional": false
         },
         {
+          "name": "also_path",
+          "long": "also-path",
+          "positional": false
+        },
+        {
           "name": "org_from",
           "long": "org-from",
           "positional": false
