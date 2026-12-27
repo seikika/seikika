@@ -45,7 +45,7 @@ kinds:
 | `rubrics` | Define criteria for human or agent judgments. | [Assess a catalog entity](/operators/assessments/) |
 | `languages` | Say what each file is written in, which projects own it and which tools and standards check it. | [Resolve files to languages and owners](/operators/languages/) |
 
-A served portal reads each connector once when it starts. To pick up later changes, give every record kind that changes a `freshness` value. In the Next edition, the [Git files connector](/connectors/git-files/reference/) needs none for local checkouts, because it notices changed files itself. If a source is down when the portal starts, the latest release needs a restart once the source answers. The Next edition tries again by itself, after 10 seconds at first and at least every 10 minutes.
+A served portal reads each connector once when it starts. To pick up later changes, give every record kind that changes a `freshness` value. In the Next edition, the [Git files connector](/connectors/git-files/reference/) needs none for local checkouts, because it notices changed files itself. If a source is down when the portal starts, release 0.19 and earlier need a restart once the source answers. From release 0.20, the portal tries again by itself, after 10 seconds at first and at most 10 minutes apart.
 
 ```yaml
 connectors:
@@ -56,6 +56,49 @@ connectors:
     records: [service]
     freshness: {service: 15m}
 ```
+
+## Relate entities
+
+Declare the relation on the kind and give its targets in the mapping. The expression returns a list of entity IDs, even for a relation with one target. Return `[]` when there is none.
+
+```yaml
+kinds:
+  - name: Team
+    identityFrom: [connector:directory]
+    fields: {title: {type: string}}
+    relations: {parent: {to: Team}}
+    sources: {default: [connector:directory]}
+    map:
+      - from: directory/team
+        id: "'team:' + record.slug"
+        set: "{'title': record.name}"
+        relations: {parent: "record.parent == null ? [] : ['team:' + record.parent]"}
+```
+
+If a mapping expression fails for a record, the portal leaves that entity out. `seikika validate` and the server's log do not show the failure. Run `seikika report PATH_TO_PORTAL` to see it, as a line that starts with `WARN kinds[Team].map[0]`.
+
+## Fill one kind from two connectors
+
+`identityFrom` lists the connectors whose records create an entity. `sources` lists the connectors that may set its fields, in order of preference. `default` applies to every field, and `fields` to the ones you name. **A value from a connector that is not listed is dropped without a message.**
+
+```yaml
+kinds:
+  - name: Team
+    identityFrom: [connector:directory]
+    fields: {title: {type: string}, oncall: {type: string}}
+    sources:
+      default: [connector:directory]
+      fields: {oncall: [connector:pager]}
+    map:
+      - from: directory/team
+        id: "'team:' + record.slug"
+        set: "{'title': record.name}"
+      - from: pager/rota
+        id: "'team:' + record.team"
+        set: "{'oncall': record.oncall}"
+```
+
+## Look up the rest
 
 Consult the [manifest JSON Schema](https://github.com/seikika/seikika/blob/main/crates/seikika-model/schema/manifest.schema.json) for required fields, allowed values, and nested properties. Run `seikika validate` for schema checks, cross-references, and Common Expression Language (CEL) expressions. Use `seikika describe portal PATH_TO_PORTAL` to inspect the loaded kinds, fields, and rules as records.
 

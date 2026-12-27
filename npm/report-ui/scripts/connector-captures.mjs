@@ -5,7 +5,7 @@ const captures = [
   // Slug, fixture portal, entity, and the region a reader needs to inspect.
   ['github', 'examples/reference-portal', 'repository:checkout-web', '.rc-row', 'Branch protected'],
   ['git-files', 'examples/reference-portal', 'repository:payments-api', '.seikika-entity', 'Payments API'],
-  ['gitlab', 'examples/nested-monorepo/.seikika', 'project:71', '.report-entity-details', 'Related entities'],
+  ['gitlab', 'examples/nested-monorepo/.seikika', 'project:71', '.report-entity-details', 'Fields'],
   ['scim', 'examples/reference-portal', 'group:checkout', '.seikika-entity', 'Checkout'],
   ['runner', 'packages/sarif/tests', 'py-lint:app/messy.py', '.rc-row', 'No findings'],
   ['workspace', 'examples/repo-portal-starter', 'doc:README.md', '.rc-row', 'Links resolve'],

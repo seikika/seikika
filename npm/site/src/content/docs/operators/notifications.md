@@ -18,7 +18,7 @@ Everyone who signs in to a portal has an inbox. The **Notifications** link shows
 
 The home page also lists approvals, runs that did not succeed and unread messages with severity `high` or `critical`, under **Needs your attention**.
 
-People see a message only while they may view the catalog entity it is about. Group membership and ownership are read each time someone opens the inbox.
+People see a message only while they may view the catalog entity it is about. There are two exceptions: the result of a run always reaches the person who requested it, and an announcement reaches everyone. Group membership and ownership are read each time someone opens the inbox.
 
 ## Announce something to everyone
 
@@ -41,7 +41,7 @@ connectors:
     notify: true
 ```
 
-Run `seikika validate .`. Generate a random token and set it on the portal server as `SEIKIKA_CONNECTOR_TOKENS=pager=TOKEN`. Separate several connectors with commas. Keep the value in your [secret store](/operators/secrets/). Then deploy the change.
+Run `seikika validate .`. Generate a random token and set it on the portal server as `SEIKIKA_CONNECTOR_TOKENS=pager=TOKEN`. Separate several connectors with commas. Keep the value in your [secret store](/operators/secrets/). Then deploy the change. A portal on Postgres needs [one more setting after a manifest change](/operators/access/#roll-out-a-shared-policy-on-postgres).
 
 ## Send a message
 
@@ -67,9 +67,9 @@ curl --fail-with-body "$PORTAL_URL/v1/ingest" \
   --data @message.json
 ```
 
-The portal answers `202`. The owners of `service:checkout` see the message in their inbox.
+The portal answers `202`. The owners of `service:checkout` see the message in their inbox. The portal also answers `202` when the catalog has no such entity, group or user, and then nobody sees the message. Use the ID that `GET /v1/entities` returns, such as `component:default/payments`.
 
-- To address other people, set `to` to a list of `user:ID`, `group:ID`, `owner` or `everyone`.
+- To address other people, set `to` to a list of `user:ID`, `group:ID`, `owner` or `everyone`. Every message needs an `entity`, also with `to`.
 - To update a message, send the same `id` with new text. It becomes unread again. Sending an identical message changes nothing, so a retry is safe.
 - To take a message back, send `{"type": "notification", "id": "incident-4413", "withdrawn": true}`.
 
@@ -94,7 +94,9 @@ notifications:
     password: ${secret:mail-password}
 ```
 
-Run `seikika validate .` and deploy. For a server that uses STARTTLS, write `smtp://` instead of `smtps://`.
+Run `seikika validate .` and deploy. A new mail or webhook channel sends only what arrives after it has started, so wait a minute before you send a test message.
+
+For a server that uses STARTTLS, write `smtp://` instead of `smtps://`. For a mail server on the portal's own machine, such as `smtp://127.0.0.1:25`, the portal does not use encryption. If you set `username`, that server must accept a password without it.
 
 The portal signs in to the mail server with the user name and password. It cannot use OAuth. Google Workspace accepts an [app password](https://knowledge.workspace.google.com/admin/gmail/send-email-from-a-printer-scanner-or-app). Microsoft has announced the [end of password sign-in for SMTP](https://techcommunity.microsoft.com/blog/exchange/updated-exchange-online-smtp-auth-basic-authentication-deprecation-timeline/4489835) in Exchange Online, so with Microsoft 365 use a mail relay that accepts a password.
 
@@ -120,6 +122,8 @@ notifications:
       inbox: user:events-bot
 ```
 
+- `inbox` must be the user's exact ID. In a portal built from Backstage catalog files, a user without an email is `user:default/chat-bot`. `seikika validate` does not check that the user exists.
+- Announcements and other messages to `everyone` also go to webhooks. An announcement has `normal` severity, so a webhook with `severity: high` leaves it out.
 - `format: slack` posts text to a Slack incoming webhook. The webhook's address works like a password, so keep it in your secret store.
 - Mattermost accepts the same format at the address of its own incoming webhooks.
 - Without `format`, the portal posts a signed JSON event. Check its signature with a [Standard Webhooks](https://github.com/standard-webhooks/standard-webhooks) library. An event can arrive again after a failure, with the same `webhook-id`.
@@ -130,11 +134,11 @@ Create a signing key and store it for both sides:
 echo "whsec_$(openssl rand -base64 32)"
 ```
 
-The portal posts only to `https` addresses on the public internet and does not follow redirects. To allow a receiver inside your network, set `SEIKIKA_NOTIFY_INTERNAL=hooks.internal:8443` on the server. Separate several receivers with commas.
+The portal posts only to `https` addresses on the public internet and does not follow redirects. To allow a receiver inside your network, set `SEIKIKA_NOTIFY_INTERNAL=hooks.internal:8443` on the server. Separate several receivers with commas. If a receiver or mail server has a certificate from your own authority, set `SSL_CERT_FILE` on the server to a PEM file that holds that authority's certificate and the public ones you still need.
 
 ## Know what leaves the portal
 
-An email or webhook holds the title, severity, entity and sender, and a link to the portal. The message body stays in the portal, because you cannot take back an email when someone loses access. The portal checks access again just before it sends.
+An email or webhook holds the title, severity, entity and sender, and a link to the portal. The message body stays in the portal, because you cannot take back an email when someone loses access. The portal checks access again just before it sends. The result of a run goes to the person who requested it without that check.
 
 Open **Operations** to see what each channel sent in the last day and its latest problem. A message that could not be sent is still in the inbox.
 
