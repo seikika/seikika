@@ -192,6 +192,8 @@ test('a template creates a project with its settings, as the preview said', asyn
 
   const again = await act('preview', { repoUrl: 'ledger' });
   assert.match(again.blockers.join(), /ledger already exists/);
+  const profile = await act('preview', { repoUrl: 'gitlab-profile' });
+  assert.match(profile.blockers.join(), /for the profile of all of/);
 
   const refreshed = await connector({ command: 'refresh', kind: 'generated-repository', external_ids: [run.outputs.generatedId] });
   const record = refreshed.find((m) => m.type === 'record');
