@@ -112,6 +112,20 @@ pub fn openfga_installed() -> PathBuf {
         .join(format!("openfga{}", std::env::consts::EXE_SUFFIX))
 }
 
+/// The program that runs, to start it again. An upgrade puts a new file at its path, which is then
+/// the one to start: Linux names the old one with a mark behind its path, where there is no file.
+pub fn own_program() -> std::io::Result<PathBuf> {
+    std::env::current_exe().map(present)
+}
+
+fn present(program: PathBuf) -> PathBuf {
+    let marked = program.to_str().and_then(|p| p.strip_suffix(" (deleted)"));
+    match marked {
+        Some(path) if !program.exists() => PathBuf::from(path),
+        _ => program,
+    }
+}
+
 /// The absolute path of `file` beside the running program or on `PATH`.
 pub fn on_this_machine(file: &str) -> Option<PathBuf> {
     let beside = std::env::current_exe()
@@ -207,6 +221,20 @@ mod tests {
         }
         assert_eq!(openfga_archive("https://github.com", "unsupported"), None);
         assert!(openfga_installed().starts_with(cache_dir().join("tools/openfga")));
+    }
+
+    #[test]
+    fn a_replaced_program_is_started_from_its_path() {
+        let dir = tempfile::tempdir().unwrap();
+        let [program, marked] = ["seikika", "seikika (deleted)"].map(|name| dir.path().join(name));
+        assert_eq!(present(program.clone()), program);
+        assert_eq!(present(marked.clone()), program);
+        // A file may have that name.
+        std::fs::write(&marked, "").unwrap();
+        assert_eq!(present(marked.clone()), marked);
+        // Another build may replace this program while it runs.
+        let own = std::env::current_exe().unwrap();
+        assert_eq!(own_program().unwrap(), present(own));
     }
 
     #[test]

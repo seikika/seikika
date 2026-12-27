@@ -168,7 +168,8 @@ pub fn run(portal: &Path, root: &Path, tests: &[String]) -> Result<Vec<TestResul
 }
 
 fn one(root: &Path, m: &Manifest, d: &Derived, all: &[Offered], c: &Case) -> Result<(), String> {
-    let program = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("seikika"));
+    let program =
+        seikika_model::artifacts::own_program().unwrap_or_else(|_| PathBuf::from("seikika"));
     let (off, _) = federation::resolve(all, d, &c.action, c.entity.as_deref(), &|_| true)?;
     if off.child.is_some() {
         return Err(format!(
