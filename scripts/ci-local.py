@@ -32,6 +32,7 @@ docs/design/maintainer-sdlc.md §4 says what a local round does and does not sho
 
 import argparse
 import hashlib
+import itertools
 import json
 import os
 from pathlib import Path
@@ -61,7 +62,7 @@ NODE = "24.24.0"
 NODE_SHA256 = "dde10a3a9dc4b3a942ecd0aef322dd9ed3ad869eebe7988cfba8101efd6ea937"
 STEP_MINUTES = 45
 # A round that runs out of disk fails with "linking with cc failed" or a Python traceback.
-FREE_GB = 25
+FREE_GB = 32
 # What a round adds to the build that an earlier one left.
 FREE_GB_AGAIN = 10
 STOP_GB = 2
@@ -628,8 +629,37 @@ class Round:
             as_ordinary_user(self)
         if "pages" in jobs:
             # Last and alone: it rewrites the tracked release list, which other jobs read.
-            Job("pages", jobs["pages"], self).run()
+            job = Job("pages", jobs["pages"], self)
+            if cli := released_cli():
+                job.env["SEIKIKA_STABLE_BIN"] = str(cli)
+            job.run()
             git("checkout", "-q", "--", ".", cwd=TREE)
+
+
+def released_cli():
+    """The CLI of the newest release, which the docs site's Stable edition is built with. CI installs
+    it with mise, from hosts that cloud sessions block. None leaves it to mise here too."""
+    name = "seikika-cli-x86_64-unknown-linux-gnu"
+    if (sys.platform, os.uname().machine) != ("linux", "x86_64"):
+        return None
+    try:
+        tag = subprocess.run(
+            ["gh", "api", f"repos/{SLUG}/releases/latest", "--jq", ".tag_name"],
+            capture_output=True, text=True, check=True,
+        ).stdout.strip()
+        folder = HOME / "released" / tag
+        if not (folder / name / "seikika").exists():
+            folder.mkdir(parents=True, exist_ok=True)
+            url = f"https://github.com/{SLUG}/releases/download/{tag}/{name}.tar.xz"
+            for end in ("", ".sha256"):
+                fetch = ["curl", "-fsSL", "--retry", "3", "--max-time", "90", "-o", f"{name}.tar.xz{end}"]
+                subprocess.run([*fetch, url + end], cwd=folder, check=True)
+            subprocess.run(["sha256sum", "--check", "--quiet", f"{name}.tar.xz.sha256"], cwd=folder, check=True)
+            subprocess.run(["tar", "-xJf", f"{name}.tar.xz", f"{name}/seikika"], cwd=folder, check=True)
+    except (OSError, subprocess.CalledProcessError) as error:
+        print(f"ci-local: no released CLI: {error}", file=sys.stderr)
+        return None
+    return folder / name / "seikika"
 
 
 def environment():
@@ -648,7 +678,9 @@ def environment():
     }
     env.pop("CARGO_TARGET_DIR", None)
     if CHROMIUM.exists():
-        env.setdefault("PLAYWRIGHT_CHROMIUM_EXECUTABLE", str(CHROMIUM))
+        # The service catalog's acceptance script reads the second name.
+        for name in ("PLAYWRIGHT_CHROMIUM_EXECUTABLE", "SEIKIKA_CHROMIUM"):
+            env.setdefault(name, str(CHROMIUM))
     return env
 
 
@@ -826,9 +858,12 @@ def start(args):
     if args.failed:
         if not last:
             raise SystemExit("ci-local: no earlier round, so there is nothing to run again")
-        if any(r["job"] == "ci-local" for r in last["results"]):
-            raise SystemExit("ci-local: the disk filled before the round ended; use `start` without --failed")
-        steps = [[r["job"], outer(r["step"])] for r in last["results"] if r["verdict"] == "failed"]
+        filled = any(r["job"] == "ci-local" for r in last["results"])
+        steps = [[r["job"], outer(r["step"])] for r in last["results"]
+                 if r["verdict"] == "failed" and r["job"] != "ci-local"]
+        if filled:
+            old = jobs_of(lambda path: git("show", f"{last['merge']}:{path}"))
+            steps += [step for step in never_ran(last, old) if step not in steps]
         if not steps:
             raise SystemExit("ci-local: no step failed in the last round")
         args.job = sorted({job for job, _ in steps if job != "prepare"})
@@ -846,7 +881,7 @@ def start(args):
     jobs = jobs_of(lambda path: git("show", f"{merge}:{path}"))
     # A round that was stopped may not have built its own commit.
     built = (TREE / "target/debug/seikika").exists()
-    build = not args.failed or merge != last["merge"] or bool(last.get("stopped")) or not built
+    build = not args.failed or merge != last["merge"] or bool(last.get("stopped")) or filled or not built
     if args.failed and build:
         steps += [step for step in builds(jobs, steps) if step not in steps]
     run, left = selected(jobs, args.job, args.all, base)
@@ -870,11 +905,30 @@ def start(args):
             cwd=HOME, stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True,
         )
     STATE.write_text(json.dumps(plan | {"pid": child.pid, "results": [], "running": {}, "done": False}))
+    if args.failed and filled:
+        print(f"The disk filled in the last round, so this one also runs what never ran: {len(steps)} steps")
     print(f"Testing {head[:8]} merged into {base[:8]}: {', '.join(run)}")
     for name, why in left.items():
         print(f"  not run: {name} ({why})")
     print("Next: python3 scripts/ci-local.py wait")
     return 0
+
+
+def never_ran(last, jobs):
+    """The steps a round had not reached when the disk filled."""
+    chosen, ran = last["steps"], {(r["job"], outer(r["step"])) for r in last["results"]}
+
+    def wanted(name, title):
+        if last["failed"]:
+            return [name, title] in chosen
+        return not chosen or any(text.lower() in title.lower() for text in chosen)
+
+    left = [[name, title] for name in last["jobs"] if name in jobs
+            for title in map(step_title, jobs[name].get("steps") or [], itertools.count())
+            if (name, title) not in ran and wanted(name, title)]
+    if last.get("ordinary") and ("rust", ORDINARY_STEP) not in ran and wanted("rust", ORDINARY_STEP):
+        left.append(["rust", ORDINARY_STEP])
+    return left
 
 
 def builds(jobs, steps):

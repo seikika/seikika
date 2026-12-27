@@ -139,6 +139,15 @@ class Jobs(unittest.TestCase):
         self.assertEqual(got, {"free disk": "failed"})
         self.assertIn("1.0 GB left", round_.results[0]["note"])
 
+    def test_a_repeat_after_a_full_disk_includes_what_never_ran(self):
+        jobs = {"a": {"steps": [{"name": "one", "run": "x"}, {"name": "two", "run": "x"}]},
+                "b": {"steps": [{"name": "three", "run": "x"}]}, "c": {"steps": [{"name": "four", "run": "x"}]}}
+        last = {"jobs": ["a", "b"], "steps": [], "failed": False, "ordinary": False,
+                "results": [{"job": "a", "step": "one / inner", "verdict": "passed"}]}
+        self.assertEqual(ci.never_ran(last, jobs), [["a", "two"], ["b", "three"]])
+        self.assertEqual(ci.never_ran(last | {"steps": ["THREE"]}, jobs), [["b", "three"]])
+        self.assertEqual(ci.never_ran(last | {"steps": [["a", "two"]], "failed": True}, jobs), [["a", "two"]])
+
     def test_wait_shows_each_result_once(self):
         _, round_ = self.run_job([{"name": "x", "run": "true"}])
         round_.plan |= {"began": 0, "left": {}, "failed": False}
