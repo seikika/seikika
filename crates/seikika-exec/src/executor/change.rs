@@ -81,15 +81,18 @@ impl Executor for Change {
                 wt.base
             ));
         } else if self.push {
+            let to = wt.repository(&self.remote);
             effects.push(
                 json!({"resource": format!("branch:{}", base_branch(&wt.base, &self.remote)),
-                "operation": "push", "base": wt.base,
-                "description": "one commit, pushed once approved (never forced)"}),
+                "operation": "push", "base": wt.base, "repository": to,
+                "description": format!("one commit to {to}, pushed once approved (never forced)")}),
             );
         } else {
+            let to = wt.repository(&self.remote);
             effects.push(
                 json!({"resource": format!("branch:{}", self.branch_name(ctx)),
-                "operation": "propose", "base": wt.base}),
+                "operation": "propose", "base": wt.base, "repository": to,
+                "description": format!("one commit in {to}")}),
             );
         }
         Ok(Preview {
@@ -173,13 +176,15 @@ fn fill(t: &str, ctx: &Context, inputs: bool) -> String {
     out
 }
 
-/// A remote URL as a run record keeps it: without the password a URL may carry.
-fn without_password(url: &str) -> String {
+/// A remote URL as a preview and a run record show it: without the password a URL may carry, and
+/// over HTTP without the user name either, which can be a token.
+fn without_credentials(url: &str) -> String {
     let Some((scheme, rest)) = url.split_once("://") else {
         return url.to_owned();
     };
     let (auth, tail) = rest.split_once('/').unwrap_or((rest, ""));
     match auth.rsplit_once('@') {
+        Some((_, host)) if scheme.starts_with("http") => format!("{scheme}://{host}/{tail}"),
         Some((user, host)) => {
             let user = user.split(':').next().unwrap_or("");
             format!("{scheme}://{user}@{host}/{tail}")
@@ -243,6 +248,15 @@ impl Worktree {
             base,
         };
         Ok(wt)
+    }
+
+    /// The repository that gets the commit: the URL of `remote`, or the checkout without one.
+    fn repository(&self, remote: &str) -> String {
+        // From the main checkout: a relative remote URL resolves against it, not the worktree.
+        match git(&self.repo, &["remote", "get-url", "--", remote]) {
+            Ok(url) => without_credentials(&url),
+            Err(_) => self.repo.display().to_string(),
+        }
     }
 
     fn root(&self) -> PathBuf {
@@ -378,7 +392,7 @@ fn change_run(
     let (commit, msg, trailers) = commit_change(&wt, ctx, message)?;
     // From the main checkout: a relative remote URL resolves against it, not the worktree.
     let url = git(&wt.repo, &["remote", "get-url", "--", remote]).ok();
-    let has_remote = url.as_deref().map(without_password);
+    let has_remote = url.as_deref().map(without_credentials);
     let files: Vec<Value> = files
         .iter()
         .map(|(op, p)| json!({"operation": op, "path": p}))
@@ -717,6 +731,8 @@ mod tests {
         );
         assert_eq!(p.effects[1]["operation"], "push");
         assert_eq!(p.effects[1]["resource"], "branch:main");
+        let origin = git(&work, &["remote", "get-url", "origin"]).unwrap();
+        assert_eq!(p.effects[1]["repository"], origin.as_str());
         let out = exec.run(&ctx, &p.effects);
         assert_eq!(out.status, "succeeded", "{:?}", out.error);
         assert_eq!(out.outputs["landed"], true);
@@ -737,6 +753,21 @@ mod tests {
         let shown = git(&root.join("origin.git"), &["show", "main:SUPPORT.md"]).unwrap();
         assert_eq!(shown, "Support: #help-work");
         let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn a_remote_is_shown_without_what_signs_in_to_it() {
+        for (url, shown) in [
+            (
+                "https://token@git.example/a/b.git",
+                "https://git.example/a/b.git",
+            ),
+            ("https://me:pass@git.example/a", "https://git.example/a"),
+            ("ssh://git:pass@git.example/a", "ssh://git@git.example/a"),
+            ("git@git.example:a/b.git", "git@git.example:a/b.git"),
+        ] {
+            assert_eq!(without_credentials(url), shown);
+        }
     }
 
     #[test]

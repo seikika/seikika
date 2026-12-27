@@ -76,6 +76,17 @@ function checkGitDelivery(s, checkpoint, preview) {
   }
 }
 
+// The simulation has no remote, so the address that the native preview names is checked here.
+function withoutRepository(effects) {
+  if (!Array.isArray(effects)) return;
+  for (const effect of effects.filter(e => e.operation === 'propose')) {
+    assert.ok(effect.repository, 'the preview names the repository');
+    assert.equal(effect.description, `one commit in ${effect.repository}`);
+    delete effect.repository;
+    delete effect.description;
+  }
+}
+
 function compare(caseData, states) {
   const ids = new Map();
   const dispatchIds = [];
@@ -241,6 +252,11 @@ function checkSharedAttributionDefect(c, baseline) {
 let data = '';
 for await (const chunk of stdin) data += chunk;
 const cases = JSON.parse(data);
+for (const { checkpoints } of cases) {
+  for (const { previewEffects, run } of checkpoints) {
+    [previewEffects, run?.effects].forEach(withoutRepository);
+  }
+}
 const browser = await launchChromium();
 try {
   const page = await browser.newPage();
