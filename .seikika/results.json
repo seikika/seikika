@@ -1025,14 +1025,6 @@
         ]
       }
     },
-    "meta-assessment": {
-      "assessment:crate-design/crate:seikika-connector-tokei": {
-        "cites-everything": [
-          "1ee55f38",
-          "4834f2fd"
-        ]
-      }
-    },
     "meta-connector": {
       "connector:acme/git-files": {
         "refreshable": [
@@ -8589,10 +8581,7 @@
         "level": "gold"
       },
       "assessment:crate-design/crate:seikika-connector-tokei": {
-        "failing": {
-          "cites-everything": 2
-        },
-        "level": "silver"
+        "level": "gold"
       },
       "assessment:crate-design/crate:seikika-derive": {
         "level": "gold"
