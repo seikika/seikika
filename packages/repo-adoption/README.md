@@ -142,3 +142,35 @@ The bronze set omits the assessment and reports Go instead of the expected Rust 
 The silver set records uncertainty about
 shared policy. Each has its own language records. The test suite selects its
 directory with `fixtureSet: silver` or `fixtureSet: bronze`.
+
+## Assurance for Gold
+
+The assurance rule checks each declared inventory against Git and lists
+rules missing adjacent fixture assertions. For a file scorecard, keep
+the reviewed subjects and add a tracked scope in the same JSON file.
+
+```json
+{
+  "subjects": ["file-size:src/main.rs"],
+  "tracked": {
+    "prefix": "file-size:",
+    "include": ["src/**/*.rs"],
+    "exclude": ["src/generated/**"]
+  }
+}
+```
+
+Choose the scope independently of the connector. Patterns use Git glob
+syntax relative to the portal directory (its parent for a directory
+named `.seikika`). Git must be available with a nonempty matching index.
+The report automatically enrolls newly tracked paths. It retains old
+IDs until you review the change. Inspect `added` and `removed` under
+`coverage` in local JSON. Review renames and retirements before updating
+`subjects`. A scored addition still needs reconciliation before Gold.
+A fixed list can establish execution coverage but cannot demonstrate
+refresh. The current discovery option supports path-based subjects only.
+
+For each listed numeric rule, inspect `boundary-fixtures` on the meta-rule
+scorecard. Pin both adjacent decisions in passing tests. For example,
+a limit of 500 lines needs a pass at 500 and a failure at 501. Re-run
+`seikika test` and the local report with matching CLI and packages.

@@ -262,5 +262,14 @@
     "maintainer-python:verification/trial/replay.py",
     "maintainer-python:verification/trial/reuse.py",
     "maintainer-python:verification/trial/transfer.py"
-  ]
+  ],
+  "tracked": {
+    "prefix": "maintainer-python:",
+    "include": [
+      "**/*.py"
+    ],
+    "exclude": [
+      "experiments/**"
+    ]
+  }
 }

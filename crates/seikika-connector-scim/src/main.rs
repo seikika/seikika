@@ -110,6 +110,14 @@ fn group_record(users: &HashMap<String, Value>, g: &Value) -> Value {
     json!({"type": "record", "kind": "group", "externalId": format!("idp:group/{slug}"), "data": data})
 }
 
+fn record(users: &HashMap<String, Value>, is_user: bool, v: &Value) -> Value {
+    if is_user {
+        user_record(v)
+    } else {
+        group_record(users, v)
+    }
+}
+
 /// The messages that make the portal match `body` as the resource `id`. A record's ID holds the
 /// login or slug, so a rename also deletes the record under the old name. Otherwise a group would
 /// keep its old members there. A renamed login is sent again in every group that lists the user.
@@ -125,14 +133,7 @@ fn changes(
     body: &Value,
 ) -> Vec<Value> {
     let is_user = resource == "Users";
-    let record = |users: &HashMap<String, Value>, v: &Value| {
-        if is_user {
-            user_record(v)
-        } else {
-            group_record(users, v)
-        }
-    };
-    let external = |v: &Value| record(users, v)["externalId"].clone();
+    let external = |v: &Value| record(users, is_user, v)["externalId"].clone();
     let store = if is_user { &*users } else { groups };
     let left = is_user && inactive(body);
     let was_left = is_user && store.get(id).is_some_and(inactive);
@@ -147,7 +148,7 @@ fn changes(
     let vacated = old.clone().filter(|old| !taken(old));
     let leaves = left && !taken(&new);
     let before = is_user.then(|| users.insert(id.to_owned(), body.clone()));
-    let current = record(users, body);
+    let current = record(users, is_user, body);
     let delete =
         |name: Value| json!({"type": "delete", "kind": current["kind"], "externalId": name});
     let mut messages: Vec<Value> = leaves.then(|| delete(new)).into_iter().collect();
@@ -158,12 +159,18 @@ fn changes(
     if is_user && (old.is_some() || left || was_left) {
         messages.extend(groups_of(users, groups, id));
     }
-    match before {
-        Some(Some(user)) => drop(users.insert(id.to_owned(), user)),
-        Some(None) => drop(users.remove(id)),
-        None => {}
+    if let Some(before) = before {
+        put_back(users, id, before);
     }
     messages
+}
+
+/// Make `users` hold what it held for `id` before a change.
+fn put_back(users: &mut HashMap<String, Value>, id: &str, before: Option<Value>) {
+    match before {
+        Some(user) => users.insert(id.to_owned(), user),
+        None => users.remove(id),
+    };
 }
 
 async fn send(app: &App, msgs: Vec<Value>) -> Result<(), Response> {

@@ -810,3 +810,11 @@ assert:
       score('meta-rubric', 'rubric:seikika/judged-doubt').rules['exercised']
       == 'fail' && score('meta-rubric',
       'rubric:seikika/judged-flagged').rules['exercised'] == 'fail'
+  - name: Boundary gaps stay visible even when distant examples are present
+    expect: >-
+      score('meta-rule','rule:seikika/maintainer-ci-security/no-medium-findings').rules['boundary-fixtures']
+      == 'pass' &&
+      score('meta-rule','rule:file-size-package/module-size/within-limit').rules['boundary-fixtures']
+      == 'fail' &&
+      score('meta-rule','rule:file-size-package/module-size/within-limit').evidence['boundary-fixtures']
+      == ['pin fail at lines = 801']

@@ -16,4 +16,4 @@ include:
       exempt: {app/models/util.py: the routed helpers themselves}
       pattern: \b(Person|Group)\.objects\b
       fix: Use the routed helpers in app/models/util.py.
-tests: [standards.test.yaml]
+tests: [standards.test.yaml, edge.test.yaml]

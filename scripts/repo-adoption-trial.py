@@ -147,7 +147,8 @@ languages:
         "file-size:services/payments/runtime/src/lib.rs",
         "file-size:web/src/app.ts",
     ]
-    roster.write_text(json.dumps({"subjects": subjects}))
+    tracked = {"prefix": "file-size:", "include": ["services/**/*.rs", "web/**/*.ts"]}
+    roster.write_text(json.dumps({"subjects": subjects, "tracked": tracked}))
     first = report(root, "missing web", "acme")
     assert first["evidence"]["assigned-files"] == ["TypeScript at web/src/app.ts"], (
         first
@@ -156,7 +157,12 @@ languages:
     assert first["rules"]["tested-standard"] == "fail"
     # The root uses the runtime's five-line boundary. Reuse both controls.
     runtime = root / "services/payments/runtime/.seikika"
-    shutil.copy(runtime / "fixtures/file-size.ndjson", root / ".seikika/fixtures")
+    inputs = runtime / "fixtures/file-size.ndjson"
+    rows = [json.loads(line) for line in inputs.read_text().splitlines()]
+    rows[0]["data"]["lines"] = 5
+    (root / ".seikika/fixtures/file-size.ndjson").write_text(
+        "".join(json.dumps(row) + "\n" for row in rows)
+    )
     shutil.copy(runtime / "standards.test.yaml", root / ".seikika")
     with manifest.open("a") as stream:
         stream.write("    TypeScript: {standards: {viaLanguage: [file-size]}}\n")
@@ -176,6 +182,12 @@ languages:
     path = review(root, False)
     healthy = report(root, "reviewed", "acme")
     assert healthy["level"] == "gold", healthy
+    assert healthy["rules"]["assurance"] == "pass"
+    roster.write_text(json.dumps({"subjects": subjects}))
+    fixed = report(root, "fixed inventory", "acme")
+    assert fixed["rules"]["execution-coverage"] == "pass"
+    assert fixed["rules"]["assurance"] == "fail" and fixed["level"] == "silver"
+    roster.write_text(json.dumps({"subjects": subjects, "tracked": tracked}))
     # A real review cannot mask a narrowed selector. Both paths remain assigned.
     original = manifest.read_text()
     manifest.write_text(original.replace(', "web/**/*.ts"', ""))
