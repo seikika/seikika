@@ -1,10 +1,11 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-connector-isolation
 rubric: testing-contract-quality
-subjectHash: 946f29bd5b8c
+subjectHash: bb848b51bd8f
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex 0.20 startup review, model: GPT-6}
+assessor: {kind: agent, name: Codex 0.20 upgrade review, model: GPT-6}
 contributors:
+  - Codex 0.20 startup review
   - Codex 0.20 evidence reconciliation
   - Claude Code 0.20.0 release assessor
   - Codex release 0.5 assessor
@@ -22,7 +23,7 @@ contributors:
   - Claude Code effort branch maintainer (citations only)
   - Claude Code production operations author (citations only)
   - Claude Code production readiness reviewer
-at: 2026-12-27T16:43:00Z
+at: 2026-12-27T20:23:47Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -123,8 +124,19 @@ verdicts:
       OpenFGA's settings runs on Linux only. Elsewhere they are in a private
       file, which has its own test. The interruption test checks that the
       child and private directory disappear on TERM during startup. It uses a
-      stand-in and cannot establish cleanup after an uncatchable kill.
+      stand-in and cannot establish cleanup after an uncatchable kill. The
+      change in #994 selects the executable for child portal actions. It
+      leaves the connector sandbox untouched. The reported replacement trial
+      provides no additional evidence about connector isolation.
     quotes:
+    - path: crates/seikika-api/src/actions.rs
+      line: 174
+      text: >-
+        seikika_model::artifacts::own_program().unwrap_or_else(|_|
+        "seikika".into())
+    - path: crates/seikika-api/src/actions.rs
+      line: 1585
+      text: let Ok(exec) = off.executor(&program()) else {
     - path: crates/seikika-cli/tests/serve.rs
       line: 136
       text: fn a_signal_while_openfga_starts_leaves_neither_it_nor_its_directory() {

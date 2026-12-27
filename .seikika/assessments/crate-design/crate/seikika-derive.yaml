@@ -63,7 +63,7 @@ verdicts:
       line: 418
       text: let text = seikika_derive::pyjson::pretty(&lock);
     - path: crates/seikika-cli/src/assess/run.rs
-      line: 117
+      line: 118
       text: >-
         std::fs::write(path, format!("{}\n",
         seikika_derive::pyjson::pretty(doc)))
