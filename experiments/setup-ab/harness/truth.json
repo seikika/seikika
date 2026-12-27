@@ -1,0 +1,89 @@
+{
+ "api:hello-world": {},
+ "api:hello-world-trpc": {},
+ "api:starwars-graphql": {},
+ "api:streetlights": {},
+ "component:artist-lookup": {
+  "lifecycle": "experimental",
+  "owner": "team-a"
+ },
+ "component:petstore": {
+  "lifecycle": "experimental",
+  "owner": "team-c"
+ },
+ "component:playback-order": {
+  "lifecycle": "production",
+  "owner": "guest"
+ },
+ "component:playback-sdk": {
+  "lifecycle": "experimental",
+  "owner": "team-c"
+ },
+ "component:podcast-api": {
+  "lifecycle": "experimental",
+  "owner": "team-b"
+ },
+ "component:queue-proxy": {
+  "lifecycle": "production",
+  "owner": "team-b"
+ },
+ "component:searcher": {
+  "lifecycle": "production",
+  "owner": "guest"
+ },
+ "component:shuffle-api": {
+  "lifecycle": "production",
+  "owner": "guest"
+ },
+ "component:wayback-archive": {
+  "lifecycle": "production",
+  "owner": "team-a"
+ },
+ "component:wayback-archive-ingestion": {
+  "lifecycle": "production",
+  "owner": "team-d"
+ },
+ "component:wayback-archive-storage": {
+  "lifecycle": "production",
+  "owner": "team-a"
+ },
+ "component:wayback-search": {
+  "lifecycle": "production",
+  "owner": "team-a"
+ },
+ "component:www-artist": {
+  "lifecycle": "production",
+  "owner": "team-a"
+ },
+ "domain:artists": {},
+ "domain:audio": {},
+ "domain:playback": {},
+ "group:acme-corp": {},
+ "group:backstage": {},
+ "group:boxoffice": {},
+ "group:infrastructure": {},
+ "group:team-a": {},
+ "group:team-b": {},
+ "group:team-c": {},
+ "group:team-d": {},
+ "resource:artists-db": {},
+ "system:artist-engagement-portal": {},
+ "system:audio-playback": {},
+ "system:podcast": {},
+ "user:amelia.park": {},
+ "user:breanna.davison": {},
+ "user:calum.leavy": {},
+ "user:colette.brock": {},
+ "user:eva.macdowell": {},
+ "user:frank.tiernan": {},
+ "user:guest": {},
+ "user:janelle.dawe": {},
+ "user:jenny.doe": {},
+ "user:jonathon.page": {},
+ "user:justine.barrow": {},
+ "user:lucy.sheehan": {},
+ "user:nigel.manning": {},
+ "user:peadar.macmahon": {},
+ "user:sarah.gilroy": {},
+ "user:tara.macgovern": {}
+}

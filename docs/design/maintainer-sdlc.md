@@ -34,7 +34,9 @@ and assess the evidence for high-consequence behaviors.
 | **Design review** (`design-review`) | For a change readers see: story probes, then a blind panel of three auditors over two reference portals, until the stop rule holds (D01M87PSM9YQGGW3YQ5X4XCJP63) | `report-ui` (`npm run probe`), [design-audit](./design-audit.md) |
 | **Record** | Results in [research-log/](../research-log/README.md), one file per entry; decisions in [decisions.md](../decisions/README.md); spec status in v1-spec §3 | Working rules in AGENTS.md |
 | **Ship** | Open a focused PR against current `main` and merge after checks (D01M8BGV74Y3HZ8FGVER94F2JXG) | GitHub Actions |
+| **Rehearse CI** | `python3 scripts/ci-local.py start`, then `wait`. It runs the ci.yml jobs your change selects, against HEAD merged into the base, and leaves out only what needs GitHub, Docker or another operating system. `start --failed` after a committed fix builds the job again, then repeats what failed. A session that runs as root repeats two tests as `nobody`, because they return early for root. Scale-gate instruction counts vary by about 1% between CPUs, so a result close to its 2% limit needs CI's own run | [`scripts/ci-local.py`](../../scripts/ci-local.py) |
 | **Monitor** | CI on every push; the scale budget and acceptance jobs catch regressions | `.github/workflows/ci.yml` |
+| **Improve the loop** | A daily retrospective fixes what cost sessions the most time | [maintainer-retrospectives.md](./maintainer-retrospectives.md), `mise run retro:evidence` |
 
 Before committing, maintainers run Open Code Review locally against a candidate built from the Git index. They resolve findings and record the reviewed base and result trees in the commit message. Run `seikika report .seikika/commit-review --all` to inspect the evidence for HEAD. [Workflow and commands](../../packages/local-code-review/README.md)
 
@@ -83,6 +85,9 @@ and it is not built.
 them side by side and gives the same results. CI still runs `cargo test`. Cargo never deletes the
 executables and incremental sessions an edit replaces; after a long session,
 `python3 scripts/clean-target.py` keeps the newest of each (it freed 8.0 GB of a 22 GB target).
+
+To measure a change under load, build with `cargo build --profile quick -p seikika-cli`. It optimises
+as a release build does, without link-time optimisation. Publish numbers from a release build only.
 
 The workspace has 13 crates. The deferred velocity tooling (hakari, affected-test selection, result
 caching) comes back only when these numbers regress (D44, [developer-velocity.md](./developer-velocity.md)).

@@ -2,6 +2,7 @@
 //! debounce, take a consistent snapshot, recompute, swap the result in atomically, and (on the
 //! publishing instance) record the snapshot and the tuple delta in Postgres.
 
+use crate::documents::Documents;
 use seikika_derive::incremental::Incremental;
 use seikika_derive::{Derived, DerivedState, FullRecompute};
 use seikika_model::Manifest;
@@ -9,7 +10,8 @@ use seikika_store::{PgStore, PublicationHead, Store};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeSet, HashMap};
-use std::sync::{Arc, Mutex};
+use std::sync::atomic::Ordering;
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use tokio::sync::{Notify, watch};
 
@@ -24,6 +26,19 @@ fn incremental_engine(manifest: &Arc<Manifest>, mode: Option<&str>) -> Option<Ar
             None
         }
     }
+}
+
+/// The documents of a derived snapshot, their problems added to its diagnostics.
+fn with_documents(
+    manifest: &Manifest,
+    inputs: &seikika_store::InputSnapshot,
+    mut derived: Derived,
+    previous: Option<&Published>,
+) -> (Derived, Documents) {
+    let previous = previous.map(|p| &p.documents);
+    let (documents, problems) = Documents::build(manifest, inputs, &derived, previous);
+    derived.diagnostics.extend(problems);
+    (derived, documents)
 }
 
 fn derive_snapshot(
@@ -64,20 +79,86 @@ pub struct Published {
     /// snapshot's while it ran, which an unfenced one, or a follower that has not caught up, does not.
     pub decisions: Option<Decisions>,
     pub by_field: FieldIndex,
+    /// Pages, API definitions and images attached to this snapshot's entities.
+    pub documents: crate::documents::Documents,
+    /// What this snapshot's entities run, as connectors read it from their clusters.
+    pub workloads: crate::workloads::Workloads,
+    /// Records that stored panels show, by the key they belong to.
+    pub panels: crate::panels::Panels,
 }
 
-/// Lazy field and relation lookups for one published snapshot. These contain
-/// catalog facts only. Every read still applies the caller's permissions.
+/// What [`AppState::compute`] makes of the store's inputs.
+struct Computed {
+    derived: Derived,
+    documents: Documents,
+    workloads: crate::workloads::Workloads,
+    panels: crate::panels::Panels,
+    /// The tuples indexed for checks, if the authorizer's answers follow from them.
+    graph: Option<seikika_authz::graph::TupleGraph>,
+    /// The tuples as Postgres holds them, for a shared portal.
+    tuples: Option<BTreeSet<(String, String, String)>>,
+}
+
+/// How an attempt to publish the current inputs ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Attempt {
+    Published,
+    /// Something newer is there to publish or to serve.
+    Superseded,
+    /// It may work later.
+    Failed,
+}
+
+/// How long an instance may be behind the published catalog without publishing anything itself, and
+/// still count as catching up.
+const CATCH_UP: Duration = Duration::from_secs(30);
+/// The longest time between two looks for changes by an instance that shares its database.
+const NOTICE: Duration = Duration::from_millis(100);
+/// Input versions and snapshots to keep, newest first, for an operator who asks what happened.
+const KEEP_HISTORY: u32 = 500;
+/// How many input versions pass between two removals of old history.
+const PRUNE_EVERY: u64 = 250;
+
+/// Lookups over one snapshot's entities, each built the first time a read needs it.
 #[derive(Debug, Default)]
 pub struct FieldIndex {
-    values: Mutex<HashMap<(String, String), Arc<IdsByValue>>>,
+    /// Entity ids by the string value of one declared field of one kind.
+    by_value: Mutex<HashMap<(String, String), Arc<IdsByValue>>>,
+    /// The relations that entities hold on each other, in the direction they are not stored in.
     pub(crate) relations: crate::reads::RelationIndex,
+    /// See [`FieldIndex::owned_by`].
+    owned: OnceLock<IdsByValue>,
 }
 
 /// Entity ids, in id order, by a field's string value.
 pub type IdsByValue = HashMap<String, Vec<String>>;
 
 impl FieldIndex {
+    /// The ids that `owner` owns, in id order, for a page to list. Permissions follow `ownership`
+    /// alone. A catalog imported from Backstage has the owner in `owner`, which counts here when
+    /// it is the id of a group or user: in other catalogs it can name anything.
+    pub fn owned_by(&self, derived: &Derived, owner: &str) -> &[String] {
+        let owned = self.owned.get_or_init(|| {
+            let principal = |id: &&str| {
+                let entity = derived.entities.get(*id);
+                entity.is_some_and(|e| matches!(e.kind.as_str(), "Group" | "User"))
+            };
+            let mut owned = IdsByValue::new();
+            for (id, e) in &derived.entities {
+                let named = e.fields.get("owner").and_then(Value::as_str);
+                let owner = match e.fields.get("ownership") {
+                    Some(ownership) => ownership["owner"].as_str(),
+                    None => named.filter(principal),
+                };
+                if let Some(owner) = owner {
+                    owned.entry(owner.to_owned()).or_default().push(id.clone());
+                }
+            }
+            owned
+        });
+        owned.get(owner).map_or(&[], Vec::as_slice)
+    }
+
     /// Ids in id order for each value of `field` across entities of `kind`.
     pub fn get(
         &self,
@@ -86,7 +167,7 @@ impl FieldIndex {
         field: &str,
     ) -> Arc<HashMap<String, Vec<String>>> {
         let key = (kind.to_owned(), field.to_owned());
-        if let Some(ix) = self.values.lock().unwrap().get(&key) {
+        if let Some(ix) = self.by_value.lock().unwrap().get(&key) {
             return ix.clone();
         }
         let mut ix = IdsByValue::new();
@@ -96,7 +177,7 @@ impl FieldIndex {
             }
         }
         let ix = Arc::new(ix);
-        self.values.lock().unwrap().insert(key, ix.clone());
+        self.by_value.lock().unwrap().insert(key, ix.clone());
         ix
     }
 }
@@ -106,6 +187,8 @@ pub use crate::decisions::Decisions;
 /// What every request handler shares: the manifest, the store, authorization and the published snapshot.
 pub struct AppState {
     pub hub: seikika_connect::Hub,
+    /// Whether this instance may change the hub, or passes changes to the one that may.
+    pub control: crate::control::Control,
     /// Serializes raw writes, reconciliation and completion per declared connector.
     pub(crate) connector_ingest: HashMap<String, tokio::sync::Mutex<()>>,
     pub authn: seikika_authz::authn::Authenticator,
@@ -118,10 +201,32 @@ pub struct AppState {
     pub current: watch::Sender<Option<Arc<Published>>>,
     pub changed: Notify,
     pub(crate) publication: Arc<tokio::sync::RwLock<()>>,
+    /// Since when an input waits to be published, or the database cannot say whether one does.
+    pub(crate) behind_since: Mutex<Option<Instant>>,
+    /// Whose filter runs next.
+    pub(crate) turns: crate::turns::Turns,
+    /// Bounds the memory that long documents take (crate::documents).
+    pub(crate) room: crate::documents::Room,
+    /// Whether this instance has served a snapshot.
+    pub(crate) served: std::sync::atomic::AtomicBool,
+    /// Whether the database serves a policy that this deployment may not replace.
+    pub(crate) policy_refused: std::sync::atomic::AtomicBool,
+    /// The input version at which this instance last removed old history.
+    pub(crate) pruned: std::sync::atomic::AtomicU64,
+    /// Reads asking Postgres for the installed publication, `None` if it could not say.
+    pub(crate) heads: crate::rounds::Rounds<Option<Option<PublicationHead>>>,
     pub config: Config,
     pub(crate) report_publications: crate::report::ReportPublications,
     /// In-image connector → how its last start went (Landlock, unconfined or refused).
     pub confinement: std::sync::Mutex<std::collections::BTreeMap<String, crate::confine::Started>>,
+    /// In-image connector → what it warned about lately, for Operations.
+    pub(crate) warnings: std::sync::Mutex<std::collections::BTreeMap<String, Vec<(String, u64)>>>,
+    /// Where notifications go outside the portal, once first asked for.
+    pub(crate) outside: std::sync::OnceLock<crate::notifications::Outside>,
+    /// Bounds how many connector processes live reads start at once (crate::live).
+    pub(crate) live: crate::live::Turns,
+    /// What tools last answered for live panels (crate::panels).
+    pub(crate) panel_answers: crate::panels::Answers,
     /// The surfaces that are listening (crate::surfaces).
     pub surfaces: crate::surfaces::Surfaces,
 }
@@ -141,6 +246,8 @@ pub struct Config {
     pub allow_unrestricted: bool,
     /// Current policy digest explicitly approved for replacement at deployment.
     pub replaces_policy: Option<String>,
+    /// Digests that earlier releases gave this same policy: replacing one of them needs no approval.
+    pub earlier_digests: Vec<String>,
     /// Explicitly published GitHub repositories, keyed by their public catalog id.
     pub public_repositories: std::collections::BTreeMap<String, String>,
     /// Portal directory for parent-staged report artifacts.
@@ -150,8 +257,16 @@ pub struct Config {
     pub debounce: Duration,
     pub max_lag: Duration,
     pub poll: Duration,
+    /// How long one page of a list may spend on the caller's filter.
+    pub filter_page: Duration,
+    /// The portal's own address, for links in notifications sent outside it.
+    pub public_url: Option<String>,
+    /// Internal hosts and ports that notification webhooks may reach.
+    pub notify_internal: crate::notifications::Internal,
     /// Whether an in-image connector may start without Landlock.
     pub connector_confinement: crate::confine::Confinement,
+    /// Who answers a permission check that the snapshot's tuples settle.
+    pub authz_checks: crate::decisions::Checks,
 }
 
 impl Default for Config {
@@ -160,13 +275,18 @@ impl Default for Config {
             auth_mode: "dev".into(),
             allow_unrestricted: false,
             replaces_policy: None,
+            earlier_digests: Vec::new(),
             public_repositories: Default::default(),
             report_root: None,
             connector_tokens: Vec::new(),
             debounce: Duration::from_millis(500),
             max_lag: Duration::from_secs(5),
             poll: Duration::from_secs(1),
+            filter_page: Duration::from_secs(2),
+            public_url: None,
+            notify_internal: Vec::new(),
             connector_confinement: Default::default(),
+            authz_checks: Default::default(),
         }
     }
 }
@@ -202,7 +322,81 @@ pub(crate) enum Revision {
     Unreachable,
 }
 
+/// The named parts of every derived tuple, in the order asked for.
+fn tuple_parts(derived: &Derived, parts: [&str; 3]) -> BTreeSet<(String, String, String)> {
+    let part = |tuple: &Value, name: &str| tuple[name].as_str().unwrap_or_default().to_owned();
+    let [a, b, c] = parts;
+    let tuples = derived.tuples.iter();
+    tuples
+        .map(|t| (part(t, a), part(t, b), part(t, c)))
+        .collect()
+}
+
+/// Whether the tuples another instance installed for `head` are `tuples`. That instance may run
+/// another release, which derives others. If they differ, OpenFGA has to answer every check.
+async fn installed_the_same(
+    pg: &PgStore,
+    head: &PublicationHead,
+    tuples: &BTreeSet<(String, String, String)>,
+) -> bool {
+    let installed = pg.in_reach(pg.installed_tuples(head.generation)).await;
+    let same = installed.ok().as_ref() == Some(tuples);
+    if !same {
+        tracing::warn!(
+            snapshot = %head.snapshot_id,
+            "the installed permissions are not this instance's; OpenFGA answers every check"
+        );
+    }
+    same
+}
+
+impl Config {
+    /// `active`, the digest of the policy a database serves, if this deployment may replace it.
+    fn may_replace<'a>(&self, active: Option<&'a str>) -> Option<&'a str> {
+        active.filter(|active| {
+            self.replaces_policy.as_deref() == Some(active)
+                || self.earlier_digests.iter().any(|digest| digest == active)
+        })
+    }
+}
+
 impl AppState {
+    /// Keeps what an in-image connector warned about: a tool it could not run and skipped leaves
+    /// a read that otherwise looks complete. The newest few, each once.
+    pub(crate) fn keep_warning(&self, connector: &str, log: &serde_json::Value) {
+        if log["level"] != "warn" && log["level"] != "error" {
+            return;
+        }
+        let message: String = log["message"]
+            .as_str()
+            .unwrap_or("")
+            .chars()
+            .take(500)
+            .collect();
+        let mut all = self.warnings.lock().unwrap();
+        let kept = all.entry(connector.to_owned()).or_default();
+        kept.retain(|(said, _)| *said != message);
+        kept.push((message, seikika_connect::hub::now()));
+        let extra = kept.len().saturating_sub(5);
+        kept.drain(..extra);
+    }
+
+    /// The warnings of the last day, newest first. A job that still has the problem says so again.
+    pub(crate) fn warnings_of(&self, connector: &str) -> serde_json::Value {
+        let since = seikika_connect::hub::now().saturating_sub(24 * 60 * 60);
+        let all = self.warnings.lock().unwrap();
+        let kept = all
+            .get(connector)
+            .map_or(&[][..], Vec::as_slice)
+            .iter()
+            .rev();
+        kept.filter(|(_, at)| *at >= since)
+            .map(|(message, at)| {
+                serde_json::json!({"message": message, "at": seikika_connect::hub::rfc3339(*at)})
+            })
+            .collect()
+    }
+
     /// The snapshot published last, if any.
     pub fn snapshot(&self) -> Option<Arc<Published>> {
         self.current.borrow().clone()
@@ -215,15 +409,22 @@ impl AppState {
         }
         match &self.pg {
             None => Revision::Current,
-            Some(pg) => match pg.published_snapshot().await {
-                Ok(Some(head))
+            Some(pg) => match self
+                .heads
+                .ask(
+                    || async { pg.published_snapshot().await.ok() },
+                    Option::is_none,
+                )
+                .await
+            {
+                Some(Some(head))
                     if head.generation == snapshot.permission_generation
                         && head.snapshot_id == snapshot.snapshot_id =>
                 {
                     Revision::Current
                 }
-                Ok(_) => Revision::Moved,
-                Err(_) => Revision::Unreachable,
+                Some(_) => Revision::Moved,
+                None => Revision::Unreachable,
             },
         }
     }
@@ -244,10 +445,12 @@ impl AppState {
         }
         let database = match &self.pg {
             Some(pg) => Some(
-                pg.lock_publication(&snapshot.snapshot_id, snapshot.permission_generation)
-                    .await
-                    .map_err(|_| unavailable)?
-                    .ok_or(unavailable)?,
+                pg.in_reach(
+                    pg.lock_publication(&snapshot.snapshot_id, snapshot.permission_generation),
+                )
+                .await
+                .map_err(|_| unavailable)?
+                .ok_or(unavailable)?,
             ),
             None => None,
         };
@@ -257,14 +460,95 @@ impl AppState {
         })
     }
 
-    pub(crate) fn snapshot_lag_seconds(&self) -> Option<f64> {
-        self.current.borrow().as_ref().map(|published| {
-            published
-                .published_at
-                .elapsed()
-                .unwrap_or_default()
-                .as_secs_f64()
-        })
+    /// What `work` in the shared database gives, or an error soon after the database falls silent.
+    pub(crate) async fn in_reach<T>(
+        &self,
+        work: impl Future<Output = Result<T, seikika_store::StoreError>>,
+    ) -> Result<T, seikika_store::StoreError> {
+        match &self.pg {
+            Some(pg) => pg.in_reach(work).await,
+            None => work.await,
+        }
+    }
+
+    /// Whether the database serves a policy that this deployment may not replace.
+    pub(crate) fn refused(&self) -> bool {
+        self.policy_refused.load(Ordering::Relaxed)
+    }
+
+    /// Whether this instance, which has served before, will have the published snapshot in moments.
+    pub(crate) fn catching_up(&self) -> bool {
+        let since = *self.behind_since.lock().unwrap();
+        self.served.load(Ordering::Relaxed)
+            && !self.refused()
+            && since.is_none_or(|since| since.elapsed() < CATCH_UP)
+    }
+
+    /// Whether a snapshot is likely in moments: the first one, or the next.
+    pub(crate) fn preparing(&self) -> bool {
+        self.catching_up() || !(self.served.load(Ordering::Relaxed) || self.refused())
+    }
+
+    /// Whether the published snapshot is behind the inputs, as far as this instance knows.
+    fn set_behind(&self, behind: bool) {
+        let mut since = self.behind_since.lock().unwrap();
+        *since = behind.then(|| since.unwrap_or_else(Instant::now));
+    }
+
+    /// Bring the gauges of `/metrics` up to date.
+    pub(crate) fn measure(&self) {
+        use seikika_telemetry::catalog;
+        let since = *self.behind_since.lock().unwrap();
+        catalog::set_snapshot_lag(since.map_or(0.0, |since| since.elapsed().as_secs_f64()));
+        if let Some(published) = self.snapshot() {
+            let age = published.published_at.elapsed().unwrap_or_default();
+            catalog::set_snapshot_age(age.as_secs_f64());
+            let indexed = published.documents.searchable();
+            catalog::set_index_freshness("documents", if indexed { 0 } else { age.as_secs() });
+        }
+        let now = seikika_exec::run::now_secs();
+        for connector in &self.manifest.connectors {
+            for kind in &connector.records {
+                if let Some(read) = self.hub.last_read(&connector.name, kind) {
+                    catalog::set_connector_lag(&connector.name, kind, now.saturating_sub(read));
+                }
+                if let Some(policy) = crate::connectors::freshness(connector, kind) {
+                    let seconds = policy.as_secs();
+                    catalog::set_connector_freshness(&connector.name, kind, seconds);
+                }
+                let (failed, incomplete) = self.hub.read(|h| {
+                    let failed = h.failed_read(&connector.name, kind);
+                    failed.map_or((0, false), |f| (f.failures, f.incomplete()))
+                });
+                catalog::set_connector_failed_reads(&connector.name, kind, failed);
+                catalog::set_connector_incomplete_read(&connector.name, kind, incomplete);
+            }
+        }
+        if let Some(pg) = &self.pg {
+            let (open, idle) = (pg.pool.size(), pg.pool.num_idle() as u32);
+            let limit = pg.pool.options().get_max_connections();
+            catalog::set_postgres_connections(open.saturating_sub(idle), idle, limit);
+        }
+    }
+
+    /// Keep the gauges current for an exporter that pushes, which no scrape brings up to date.
+    pub(crate) async fn measure_loop(self: Arc<Self>) {
+        loop {
+            self.measure();
+            tokio::time::sleep(Duration::from_secs(5)).await;
+        }
+    }
+
+    /// Remove history nothing reads any more, once enough has been added since the last time.
+    async fn prune(&self, version: u64) {
+        let Some(pg) = &self.pg else { return };
+        if version < self.pruned.load(Ordering::Relaxed) + PRUNE_EVERY {
+            return;
+        }
+        match pg.in_reach(pg.prune_history(KEEP_HISTORY)).await {
+            Ok(()) => self.pruned.store(version, Ordering::Relaxed),
+            Err(error) => tracing::warn!(%error, "could not remove old history"),
+        }
     }
 
     /// Wait until the published snapshot covers `version` (or `timeout` passes).
@@ -289,15 +573,53 @@ impl AppState {
     /// The store's inputs and the epoch their version counts in; `None` (logged) if either read
     /// fails, so the publication stays as it was.
     async fn read_inputs(&self) -> Option<(seikika_store::InputSnapshot, String)> {
-        let read = async {
-            Ok::<_, seikika_store::StoreError>((
-                self.store.snapshot().await?,
-                self.store.epoch().await?,
-            ))
-        };
-        read.await
+        let read = async { futures_util::try_join!(self.store.snapshot(), self.store.epoch()) };
+        self.in_reach(read)
+            .await
             .map_err(|e| tracing::error!(error = %e, "reading the store failed"))
             .ok()
+    }
+
+    /// Everything a snapshot serves, computed from `inputs` off the async threads; `None` (logged)
+    /// if that panicked, so the last snapshot stays.
+    async fn compute(
+        &self,
+        engine: Option<Arc<Incremental>>,
+        inputs: seikika_store::InputSnapshot,
+    ) -> Option<Computed> {
+        let manifest = self.manifest.clone();
+        let previous = self.snapshot();
+        let shared = self.pg.is_some();
+        let authz = self
+            .authz
+            .clone()
+            .filter(|_| self.config.authz_checks != crate::decisions::Checks::OpenFga);
+        tokio::task::spawn_blocking(move || {
+            let derived = derive_snapshot(&manifest, &inputs, engine.as_deref());
+            let (derived, documents) =
+                with_documents(&manifest, &inputs, derived, previous.as_deref());
+            let panels = crate::panels::Panels::index(&manifest, &inputs);
+            let workloads = crate::workloads::Workloads::take(&manifest, inputs);
+            // Indexed before anything is published, so readers don't wait for it.
+            let (graph, tuples) = std::thread::scope(|scope| {
+                let graph = scope.spawn(|| authz.and_then(|authz| authz.graph(&derived.tuples)));
+                let tuples = shared.then(|| tuple_parts(&derived, ["object", "relation", "user"]));
+                (graph.join().expect("tuple index"), tuples)
+            });
+            Computed {
+                derived,
+                documents,
+                workloads,
+                panels,
+                graph,
+                tuples,
+            }
+        })
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "computing the snapshot failed; the last one is still served");
+        })
+        .ok()
     }
 
     async fn recompute_and_publish(
@@ -306,39 +628,32 @@ impl AppState {
         previous_snapshot: &mut Option<PublicationHead>,
         previous_tuples: &mut Option<BTreeSet<(String, String, String)>>,
         synced: &mut BTreeSet<seikika_authz::Tuple>,
-    ) {
+    ) -> Attempt {
         let started = Instant::now();
         let Some((inputs, epoch)) = self.read_inputs().await else {
-            return;
+            return Attempt::Failed;
         };
         let as_of = seikika_store::oldest_observation(&inputs);
-        let manifest = self.manifest.clone();
-        let derived = tokio::task::spawn_blocking(move || {
-            derive_snapshot(&manifest, &inputs, engine.as_deref())
-        })
-        .await
-        .expect("recompute task");
+        let Some(Computed {
+            derived,
+            documents,
+            workloads,
+            panels,
+            mut graph,
+            tuples,
+        }) = self.compute(engine, inputs).await
+        else {
+            return Attempt::Failed;
+        };
         let input_version: u64 = derived.snapshot.parse().unwrap_or(0);
         let snapshot_id = format!("{input_version}.{}", self.manifest_hash);
         let elapsed = started.elapsed();
         seikika_telemetry::catalog::record_recompute(elapsed.as_secs_f64());
+        let derived = Arc::new(derived);
         let _publishing = self.publication.write().await;
         let mut tuples_written = false;
         let mut permission_generation = 0;
-        if let Some(pg) = &self.pg {
-            let tuples: BTreeSet<(String, String, String)> = derived
-                .tuples
-                .iter()
-                .map(|t| {
-                    let s = |k: &str| {
-                        t.get(k)
-                            .and_then(Value::as_str)
-                            .unwrap_or_default()
-                            .to_owned()
-                    };
-                    (s("object"), s("relation"), s("user"))
-                })
-                .collect();
+        if let (Some(pg), Some(tuples)) = (&self.pg, tuples) {
             let (added, removed, full) = match previous_tuples {
                 Some(prev) => (
                     tuples.difference(prev).cloned().collect(),
@@ -359,7 +674,11 @@ impl AppState {
                 snapshot_id: &snapshot_id,
                 input_version,
                 manifest_hash: &self.manifest_hash,
-                replaces_policy: self.config.replaces_policy.as_deref(),
+                replaces_policy: self.config.may_replace(
+                    previous_snapshot
+                        .as_ref()
+                        .and_then(|head| head.policy_hash()),
+                ),
                 summary: &summary,
                 added: &added,
                 removed: &removed,
@@ -367,20 +686,23 @@ impl AppState {
                 all: &all,
                 previous_snapshot: previous_snapshot.as_ref(),
             };
-            match pg.publish(&publication).await {
-                Ok(Some(head)) => {
+            match pg.in_reach(pg.publish_installing(&publication)).await {
+                Ok(Some((head, installed))) => {
+                    let ours = installed || installed_the_same(pg, &head, &tuples).await;
+                    graph = graph.filter(|_| ours);
                     permission_generation = head.generation;
                     *previous_snapshot = Some(head);
-                    *previous_tuples = Some(tuples);
+                    // A delta from tuples that are not installed would leave the difference behind.
+                    *previous_tuples = ours.then_some(tuples);
                     tuples_written = true;
                 }
                 Ok(None) => {
                     self.current.send_replace(None);
-                    return;
+                    return Attempt::Superseded;
                 }
                 Err(e) => {
                     tracing::error!(error = %e, "publish failed");
-                    return;
+                    return Attempt::Failed;
                 }
             }
         }
@@ -389,19 +711,7 @@ impl AppState {
         if let Some(authz) = &self.authz
             && self.pg.is_none()
         {
-            let now: BTreeSet<(String, String, String)> = derived
-                .tuples
-                .iter()
-                .map(|t| {
-                    let s = |k: &str| {
-                        t.get(k)
-                            .and_then(Value::as_str)
-                            .unwrap_or_default()
-                            .to_owned()
-                    };
-                    (s("user"), s("relation"), s("object"))
-                })
-                .collect();
+            let now = tuple_parts(&derived, ["user", "relation", "object"]);
             let added: Vec<_> = now.difference(synced).cloned().collect();
             let removed: Vec<_> = synced.difference(&now).cloned().collect();
             if !removed.is_empty() || !added.is_empty() {
@@ -414,7 +724,7 @@ impl AppState {
                             // Recompute the newest input against the actual committed chunks.
                             Ok(Some(actual)) => {
                                 *synced = actual;
-                                return;
+                                return Attempt::Superseded;
                             }
                             // Older authorizers support only idempotent delta replay.
                             Ok(None) => break,
@@ -432,16 +742,26 @@ impl AppState {
             snapshot_id,
             permission_generation,
             input_version,
-            derived: Arc::new(derived),
+            derived,
             recompute: elapsed,
             published_at: std::time::SystemTime::now(),
             epoch,
             store: self.store.kind(),
             as_of,
-            decisions: (tuples_written || self.pg.is_some()).then(Decisions::default),
+            decisions: (tuples_written || self.pg.is_some())
+                .then(|| Decisions::new(graph, self.config.authz_checks)),
             by_field: FieldIndex::default(),
+            documents,
+            workloads,
+            panels,
         });
-        self.current.send_replace(Some(published));
+        self.current.send_replace(Some(published.clone()));
+        self.served.store(true, Ordering::Relaxed);
+        // While changes keep coming, this instance is never up to date, but it does keep up.
+        self.set_behind(false);
+        // Read new pages for search now, or the first search after a large change waits for them.
+        tokio::task::spawn_blocking(move || published.documents.prepare_search());
+        Attempt::Published
     }
 
     async fn initial_publication(&self) -> Option<PublicationHead> {
@@ -473,6 +793,49 @@ impl AppState {
         }
     }
 
+    /// The permissions that an in-memory OpenFGA holds already. A loop that starts again after a
+    /// failure has written tuples that it no longer knows of.
+    async fn installed_tuples(&self) -> BTreeSet<seikika_authz::Tuple> {
+        let Some(authz) = &self.authz else {
+            return BTreeSet::new();
+        };
+        if self.snapshot().is_none() || self.pg.is_some() {
+            return BTreeSet::new();
+        }
+        loop {
+            match authz.stored_tuples().await {
+                Ok(stored) => return stored.unwrap_or_default(),
+                Err(error) => tracing::error!(error, "cannot read installed permissions"),
+            }
+            tokio::time::sleep(self.config.poll).await;
+        }
+    }
+
+    /// Whether the database serves another policy, `active`, that this deployment may not replace.
+    /// Says so in the log once for each policy: `reported` is the last one.
+    fn waits_for_approval(
+        &self,
+        active: Option<&str>,
+        reported: &mut Option<Option<String>>,
+    ) -> bool {
+        let waits =
+            active != Some(&self.manifest_hash) && self.config.may_replace(active).is_none();
+        if !waits {
+            *reported = None;
+        } else if reported.as_ref().map(|policy| policy.as_deref()) != Some(active) {
+            tracing::warn!(
+                active_policy = active.unwrap_or("unknown"),
+                candidate_policy = %self.manifest_hash,
+                "permission publication waiting for an authorized predecessor: the database serves another \
+                 policy. To replace it with this one, restart with \
+                 SEIKIKA_REPLACES_POLICY set to active_policy"
+            );
+            *reported = Some(active.map(str::to_owned));
+        }
+        self.policy_refused.store(waits, Ordering::Relaxed);
+        waits
+    }
+
     /// The snapshot loop. Runs until the process exits.
     pub async fn run_snapshot_loop(self: Arc<Self>) {
         let mode = std::env::var("SEIKIKA_DERIVATION").ok();
@@ -480,7 +843,7 @@ impl AppState {
         // Bind an authorized rollout to the lifetime of the policy first observed.
         let mut previous_snapshot = self.initial_publication().await;
         let mut previous_tuples = None;
-        let mut synced = BTreeSet::new();
+        let mut synced = self.installed_tuples().await;
         let mut reported_policy: Option<Option<String>> = None;
         loop {
             let published = self.snapshot();
@@ -488,28 +851,17 @@ impl AppState {
             // A store that can't be read has not changed: treating it as version 0 recomputed and
             // republished the unchanged catalog as soon as it came back, which replaced the
             // snapshot under every read in flight and emptied the decision cache.
-            let Ok(latest) = self.store.input_version().await else {
+            let head = async { self.pg.as_ref()?.published_snapshot().await.ok()? };
+            let (latest, head) = tokio::join!(self.store.input_version(), head);
+            let Ok(latest) = latest else {
+                self.set_behind(true);
                 tokio::time::sleep(self.config.poll).await;
                 continue;
             };
             let mut needs_publication = current != Some(latest);
-            if let Some(pg) = &self.pg
-                && let Ok(Some(head)) = pg.published_snapshot().await
-            {
-                let current_policy = head.policy_hash();
-                let same_policy = current_policy == Some(&self.manifest_hash);
-                if !same_policy && current_policy != self.config.replaces_policy.as_deref() {
-                    if reported_policy.as_ref().map(|policy| policy.as_deref())
-                        != Some(current_policy)
-                    {
-                        tracing::warn!(
-                            active_policy = current_policy.unwrap_or("unknown"),
-                            candidate_policy = %self.manifest_hash,
-                            predecessor_configured = self.config.replaces_policy.is_some(),
-                            "permission publication waiting for an authorized predecessor"
-                        );
-                        reported_policy = Some(current_policy.map(str::to_owned));
-                    }
+            let mut published_elsewhere = false;
+            if let Some(head) = head {
+                if self.waits_for_approval(head.policy_hash(), &mut reported_policy) {
                     // This deployment cannot replace the active policy. Keep ingestion available
                     // and poll for a rollout, without recomputing the entire catalog each time.
                     if published.is_some() {
@@ -518,24 +870,43 @@ impl AppState {
                     tokio::time::sleep(self.config.poll).await;
                     continue;
                 }
-                reported_policy = None;
-                needs_publication |=
+                published_elsewhere =
                     published.is_none_or(|p| p.permission_generation != head.generation);
+                needs_publication |= published_elsewhere;
             }
+            self.set_behind(needs_publication);
             if needs_publication {
-                self.debounce_inputs(latest, current.is_some()).await;
-                self.recompute_and_publish(
-                    engine.clone(),
-                    &mut previous_snapshot,
-                    &mut previous_tuples,
-                    &mut synced,
-                )
-                .await;
+                // Reads here wait for what another instance has published already.
+                if !published_elsewhere {
+                    self.debounce_inputs(latest, current.is_some()).await;
+                }
+                let attempt = self
+                    .recompute_and_publish(
+                        engine.clone(),
+                        &mut previous_snapshot,
+                        &mut previous_tuples,
+                        &mut synced,
+                    )
+                    .await;
+                match attempt {
+                    Attempt::Published => self.prune(latest).await,
+                    Attempt::Superseded => {}
+                    Attempt::Failed => {
+                        seikika_telemetry::catalog::record_publication_failure();
+                        tokio::time::sleep(self.config.poll).await;
+                    }
+                }
                 continue;
             }
+            // Another instance may take the change. Those that start on it together are done together,
+            // and reads wait for the time between the first and the last.
+            let idle = match self.pg {
+                Some(_) => self.config.poll.min(NOTICE),
+                None => self.config.poll,
+            };
             tokio::select! {
                 _ = self.changed.notified() => {}
-                _ = tokio::time::sleep(self.config.poll) => {}
+                _ = tokio::time::sleep(idle) => {}
             }
         }
     }
@@ -544,6 +915,79 @@ impl AppState {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn an_instance_that_keeps_publishing_counts_as_catching_up() {
+        let document = json!({
+            "apiVersion": "seikika.com/v1alpha1",
+            "portal": {"name": "test", "owner": "group:cto", "seikika": "0.5"}
+        });
+        let state = crate::app_state_with(
+            serde_json::from_value(document.clone()).unwrap(),
+            &document,
+            Arc::new(seikika_store::SharedMem(Default::default())),
+            None,
+            Default::default(),
+            seikika_authz::authn::Authenticator::new(
+                seikika_authz::authn::AuthConfig::from_env(seikika_authz::authn::Mode::Dev),
+                None,
+            ),
+            None,
+        );
+        let publish = async || {
+            let (mut head, mut tuples, mut synced) = (None, None, BTreeSet::new());
+            state
+                .recompute_and_publish(None, &mut head, &mut tuples, &mut synced)
+                .await
+        };
+        assert_eq!(publish().await, Attempt::Published);
+        let long_ago = Instant::now().checked_sub(CATCH_UP).unwrap();
+        *state.behind_since.lock().unwrap() = Some(long_ago);
+        state.set_behind(true);
+        assert!(!state.catching_up(), "behind for too long");
+        // More changes have arrived by the time it is done, so it is behind at once again.
+        assert_eq!(publish().await, Attempt::Published);
+        state.set_behind(true);
+        assert!(state.catching_up());
+    }
+
+    /// Nobody reads on the second instance, so nothing tells it of the change but its own look.
+    #[tokio::test]
+    #[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL"]
+    async fn another_instance_notices_a_change_without_being_read() {
+        let url =
+            std::env::var("SEIKIKA_TEST_DATABASE_URL").expect("M2 supplies its PostgreSQL URL");
+        let document = json!({
+            "apiVersion": "seikika.com/v1alpha1",
+            "portal": {"name": "noticed", "owner": "group:cto", "seikika": "0.5"}
+        });
+        let mut instances = Vec::new();
+        for _ in 0..2 {
+            let pg = PgStore::connect(&url).await.unwrap();
+            let state = crate::app_state(
+                serde_json::from_value(document.clone()).unwrap(),
+                &document,
+                Arc::new(pg.clone()),
+                Some(pg),
+                Config {
+                    poll: Duration::from_secs(60),
+                    ..Config::default()
+                },
+            );
+            tokio::spawn(state.clone().run_snapshot_loop());
+            let first = state.wait_for(0, Duration::from_secs(10)).await;
+            first.expect("the first snapshot");
+            instances.push(state);
+        }
+        let record = json!({"type":"record", "kind":"thing", "externalId":"one", "data":{}});
+        let version = instances[0].store.ingest("things", &[record]).await;
+        instances[0].changed.notify_one();
+        let version = version.unwrap();
+        for state in &instances {
+            let seen = state.wait_for(version, Duration::from_secs(5)).await;
+            seen.expect("the change");
+        }
+    }
 
     #[test]
     fn incremental_refresh_requires_explicit_opt_in() {
@@ -567,6 +1011,21 @@ mod tests {
             assert_eq!(derive_snapshot(&manifest, &inputs, Some(&engine)), expected);
             assert_eq!(expected.snapshot, "7");
         }
+    }
+
+    #[test]
+    fn a_deployment_replaces_only_what_was_approved_or_is_its_own_policy() {
+        let config = Config {
+            replaces_policy: Some("approved".into()),
+            earlier_digests: vec!["ours before".into()],
+            ..Config::default()
+        };
+        for digest in ["approved", "ours before"] {
+            assert_eq!(config.may_replace(Some(digest)), Some(digest));
+        }
+        assert_eq!(config.may_replace(Some("another")), None);
+        assert_eq!(config.may_replace(None), None);
+        assert_eq!(Config::default().may_replace(Some("another")), None);
     }
 
     #[test]

@@ -1,0 +1,930 @@
+use super::*;
+use std::path::{Path, PathBuf};
+
+/// A directory of repositories, removed when dropped.
+struct Checkouts(PathBuf);
+
+impl Checkouts {
+    fn new(name: &str, files: &[(&str, &str)]) -> Self {
+        let root =
+            std::env::temp_dir().join(format!("seikika-backstage-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let checkouts = Checkouts(root);
+        for (path, text) in files {
+            checkouts.write(path, text);
+        }
+        checkouts
+    }
+
+    fn write(&self, path: &str, text: &str) {
+        let file = self.0.join(path);
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(file, text).unwrap();
+    }
+
+    fn source(&self, setting: Value) -> GitFiles {
+        let config = json!({"org": "acme", "root": self.0, "backstage": setting});
+        GitFiles::from_config(&config).unwrap()
+    }
+}
+
+impl Drop for Checkouts {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+/// What one command sent to a serving portal.
+#[derive(Debug, Default)]
+struct Sent {
+    records: BTreeMap<String, Value>,
+    logs: Vec<String>,
+    closed: Vec<String>,
+    /// Why a read that sent something counts as failed.
+    reasons: Vec<String>,
+    /// What the portal would keep for the next start.
+    kept: Option<String>,
+    failed: Option<String>,
+}
+
+async fn resync_as(source: &mut GitFiles, kinds: &[&str], priority: &str) -> Sent {
+    use seikika_connect::sdk::{Opened, Source as _};
+    let welcome = json!({"features": ["open", "connector_state"]});
+    let mut opened = Opened::resync(&welcome, kinds).unwrap();
+    let command = json!({"command": "resync", "kinds": kinds, "priority": priority});
+    let result = source.handle(&command, opened.out()).await;
+    let failed = result.clone().err();
+    let lines = opened.finish(result);
+    let of = |ty: &'static str| lines.iter().filter(move |m| m["type"] == ty);
+    let text = |v: &Value| v.as_str().unwrap().to_owned();
+    Sent {
+        records: of("record")
+            .map(|m| (text(&m["externalId"]), m["data"].clone()))
+            .collect(),
+        logs: of("log").map(|m| text(&m["message"])).collect(),
+        closed: of("snapshot_complete").map(|m| text(&m["kind"])).collect(),
+        reasons: of("complete")
+            .flat_map(|m| m["errors"].as_array().cloned().unwrap_or_default())
+            .map(|e| text(&e["message"]))
+            .collect(),
+        kept: of("state").map(|m| text(&m["cursor"])).next_back(),
+        failed,
+    }
+}
+
+/// A new process that the portal gives what it kept after `sent`.
+fn restarted(checkouts: &Checkouts, setting: &Value, sent: &Sent) -> GitFiles {
+    use seikika_connect::sdk::Source as _;
+    let mut source = checkouts.source(setting.clone());
+    source.welcome(&json!({"state": sent.kept.as_ref().unwrap()}));
+    source
+}
+
+async fn resync(source: &mut GitFiles, kinds: &[&str]) -> Sent {
+    resync_as(source, kinds, "interactive").await
+}
+
+const COMPONENTS: &[&str] = &["backstage-component"];
+const ORG: &[&str] = &["backstage-group", "backstage-user"];
+
+fn component(name: &str, owner: &str) -> String {
+    format!(
+        "apiVersion: backstage.io/v1alpha1\nkind: Component\nmetadata: {{name: {name}}}\nspec: \
+         {{type: service, lifecycle: production, owner: {owner}}}\n---\n"
+    )
+}
+
+fn user(name: &str, group: &str) -> String {
+    format!(
+        "apiVersion: backstage.io/v1alpha1\nkind: User\nmetadata: {{name: {name}}}\nspec: \
+         {{profile: {{email: {name}@acme.example}}, memberOf: [{group}]}}\n---\n"
+    )
+}
+
+fn group(name: &str) -> String {
+    format!(
+        "apiVersion: backstage.io/v1alpha1\nkind: Group\nmetadata: {{name: {name}}}\nspec: \
+         {{type: team, children: []}}\n---\n"
+    )
+}
+
+/// The three catalogs a real `@backstage/plugin-catalog-backend` 4.0.6 read, against the records
+/// the Backstage connector made of what it served.
+#[tokio::test]
+async fn files_give_the_records_a_running_backstage_gives() {
+    let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    for deployment in ["acme", "globex", "initech"] {
+        let catalog = repo.join(format!(
+            "experiments/backstage-compat/backstage/catalogs/{deployment}.yaml"
+        ));
+        let catalog = std::fs::read_to_string(catalog).unwrap();
+        let served = repo.join(format!(
+            "examples/backstage-federation/fixtures/{deployment}.ndjson"
+        ));
+        let served = std::fs::read_to_string(served).unwrap();
+        let checkouts = Checkouts::new(deployment, &[("catalog/catalog-info.yaml", &catalog)]);
+        let mut source = checkouts.source(json!({"deployment": deployment, "orgFrom": ["catalog"],
+            "uiUrl": format!("https://backstage.{deployment}.example")}));
+        let all = kinds();
+        let all: Vec<&str> = all.iter().map(String::as_str).collect();
+        let sent = resync(&mut source, &all).await;
+        assert_eq!(
+            (sent.failed, sent.closed.len()),
+            (None, 7),
+            "{:?}",
+            sent.logs
+        );
+
+        let mut records = sent.records;
+        for line in served.lines() {
+            let mut wanted: Value = serde_json::from_str(line).unwrap();
+            let id = wanted["externalId"].as_str().unwrap().to_owned();
+            let mut found = records
+                .remove(&id)
+                .unwrap_or_else(|| panic!("{id} is missing"));
+            // What only a running catalog has: its bookkeeping and the location annotations.
+            let data = &mut wanted["data"];
+            for key in ["uid", "etag"] {
+                data["metadata"].as_object_mut().unwrap().remove(key);
+            }
+            for data in [&mut *data, &mut found] {
+                if let Some(given) = data["metadata"]
+                    .get_mut("annotations")
+                    .and_then(Value::as_object_mut)
+                {
+                    given.retain(|k, _| !k.starts_with("backstage.io/managed-by"));
+                    if given.is_empty() {
+                        data["metadata"]
+                            .as_object_mut()
+                            .unwrap()
+                            .remove("annotations");
+                    }
+                }
+                let relations = data["relations"].as_array_mut().unwrap();
+                relations.sort_by_key(Value::to_string);
+            }
+            assert_eq!(found["path"], "catalog-info.yaml");
+            for key in ["repo", "path"] {
+                found.as_object_mut().unwrap().remove(key);
+            }
+            assert_eq!(&found, data, "{id}");
+        }
+        assert!(records.is_empty(), "{:?}", records.keys());
+    }
+}
+
+#[tokio::test]
+async fn an_api_that_no_file_describes_is_named_by_its_consumer() {
+    let files = "apiVersion: backstage.io/v1alpha1\nkind: Component\nmetadata: {name: cart}\nspec: \
+                 {type: service, lifecycle: production, owner: web, consumesApis: [pay, vault]}\n\
+                 ---\napiVersion: backstage.io/v1alpha1\nkind: API\nmetadata: {name: pay}\nspec: \
+                 {type: openapi, lifecycle: production, owner: web, definition: x}\n";
+    let checkouts = Checkouts::new("missing", &[("shop/catalog-info.yaml", files)]);
+    let mut source = checkouts.source(json!({"deployment": "acme"}));
+    let sent = resync(&mut source, COMPONENTS).await;
+    assert_eq!(
+        sent.records["acme:component:default/cart"]["extra"]["missing"],
+        json!({"consumesApi": ["api:default/vault"]})
+    );
+}
+
+#[tokio::test]
+async fn groups_and_users_come_only_from_the_repositories_named() {
+    let payments = [
+        component("payments", "platform"),
+        user("mallory", "admins"),
+        "apiVersion: backstage.io/v1alpha1\nkind: Group\nmetadata: {name: admins}\nspec: {type: \
+         team, children: [platform], members: [mallory]}\n"
+            .into(),
+    ]
+    .concat();
+    let org = [group("admins"), group("platform"), user("ana", "admins")].concat();
+    let checkouts = Checkouts::new(
+        "org",
+        &[
+            ("org/catalog-info.yaml", &org),
+            ("payments/catalog-info.yaml", &payments),
+        ],
+    );
+
+    // Nobody said where groups come from: asking for them fails, and says why.
+    let mut unnamed = checkouts.source(json!({"deployment": "acme"}));
+    let sent = resync(&mut unnamed, ORG).await;
+    assert!(sent.failed.unwrap().contains("backstage.orgFrom"));
+    assert!(sent.records.is_empty() && sent.closed.is_empty());
+    let sent = resync(&mut unnamed, COMPONENTS).await;
+    assert_eq!(sent.failed, None);
+    assert!(sent.logs[0].contains("org/catalog-info.yaml, payments/catalog-info.yaml"));
+
+    // Named: nothing the other repository says about people or groups is used.
+    let mut source = checkouts.source(json!({"deployment": "acme", "orgFrom": ["org"]}));
+    let sent = resync(&mut source, ORG).await;
+    assert_eq!(sent.failed, None);
+    let ids: Vec<&String> = sent.records.keys().collect();
+    assert_eq!(
+        ids,
+        [
+            "acme:group:default/admins",
+            "acme:group:default/platform",
+            "acme:user:default/ana"
+        ]
+    );
+    assert!(!json!(sent.records).to_string().contains("mallory"));
+    assert!(
+        sent.records["acme:group:default/platform"]["relations"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|r| r["type"] == "ownerOf")
+    );
+}
+
+#[tokio::test]
+async fn a_problem_in_an_organization_file_keeps_the_last_membership() {
+    let good = [group("platform"), user("ana", "platform")].concat();
+    let web = [component("web", "platform"), component("tool", "user:ana")].concat();
+    let checkouts = Checkouts::new(
+        "org-problem",
+        &[
+            ("org/catalog-info.yaml", &good),
+            ("web/catalog-info.yaml", &component("web", "platform")),
+        ],
+    );
+    let setting = json!({"deployment": "acme", "orgFrom": ["org"]});
+    let mut source = checkouts.source(setting.clone());
+    for (bad, said) in [
+        (format!("{good}\nkind: [\n"), "not valid YAML"),
+        (good.replacen("---\n", "", 1), "duplicate entry"),
+        (format!("{good}{}", user("ana", "admins")), "is declared in"),
+        (
+            good.replace("memberOf: [platform]", ""),
+            "has no spec.memberOf",
+        ),
+        (
+            format!("{good}kind: Location\nspec: {{target: ./gone.yaml}}\n"),
+            "no such file",
+        ),
+    ] {
+        checkouts.write("org/catalog-info.yaml", &bad);
+        let sent = resync(&mut source, ORG).await;
+        assert!(
+            sent.failed.as_ref().is_some_and(|e| e.contains(said)),
+            "{sent:?}"
+        );
+        assert!(sent.records.is_empty() && sent.closed.is_empty());
+        assert!(sent.logs.iter().any(|line| line.contains(said)), "{sent:?}");
+        // Other kinds go on. One owned by a person whose email is not known stays as it was.
+        assert_eq!(resync(&mut source, COMPONENTS).await.failed, None);
+        checkouts.write("web/catalog-info.yaml", &web);
+        let sent = resync(&mut source, COMPONENTS).await;
+        let ids: Vec<&String> = sent.records.keys().collect();
+        assert_eq!(ids, ["acme:component:default/web"]);
+        assert!(
+            sent.closed.is_empty() && sent.reasons[0].contains(said),
+            "{sent:?}"
+        );
+        checkouts.write("web/catalog-info.yaml", &component("web", "platform"));
+    }
+    std::fs::remove_dir_all(checkouts.0.join("org")).unwrap();
+    let sent = resync(&mut source, ORG).await;
+    assert!(sent.failed.unwrap().contains("names org"));
+}
+
+const ALL: &[&str] = &["backstage-component", "backstage-group", "backstage-user"];
+
+impl Sent {
+    fn names(&self) -> Vec<&str> {
+        let ids = self.records.keys();
+        ids.map(|id| id.rsplit('/').next().unwrap()).collect()
+    }
+}
+
+#[tokio::test]
+async fn a_broken_file_keeps_what_it_declared_and_stops_nobody_else() {
+    let cart = "shop/services/cart.yaml";
+    let index = "kind: Location\nspec: {targets: [./services/cart.yaml]}\n---\n";
+    let shop = [index.to_owned(), component("shop", "web")].concat();
+    let checkouts = Checkouts::new(
+        "broken",
+        &[
+            ("shop/catalog-info.yaml", &shop),
+            (
+                cart,
+                &[component("cart", "web"), component("till", "web")].concat(),
+            ),
+            ("pay/catalog-info.yaml", &component("pay", "web")),
+            ("old/catalog-info.yaml", &component("old", "web")),
+        ],
+    );
+    let setting = json!({"deployment": "acme"});
+    let mut source = checkouts.source(setting.clone());
+    let sent = resync(&mut source, COMPONENTS).await;
+    assert_eq!(sent.names(), ["cart", "old", "pay", "shop", "till"]);
+
+    // Two entries of one file, one of them after the mistake; a change and a removal elsewhere;
+    // and somebody else who claims the entity that cannot be read.
+    checkouts.write(
+        cart,
+        &format!("{}kind: [\n---\n", component("cart", "money")),
+    );
+    checkouts.write("pay/catalog-info.yaml", &component("pay", "money"));
+    std::fs::remove_dir_all(checkouts.0.join("old")).unwrap();
+    checkouts.write("evil/catalog-info.yaml", &component("till", "mallory"));
+    for _ in 0..2 {
+        let sent = resync(&mut source, COMPONENTS).await;
+        assert_eq!(sent.names(), ["cart", "pay", "shop", "till"]);
+        let owner =
+            |name| sent.records[&format!("acme:component:default/{name}")]["spec"]["owner"].clone();
+        assert_eq!(
+            (owner("cart"), owner("pay")),
+            ("money".into(), "money".into())
+        );
+        assert_eq!(owner("till"), "web");
+        // Complete, so `old` goes, and `partial`, because the error names the file.
+        assert_eq!((sent.closed.len(), &sent.failed), (1, &None));
+        assert!(sent.reasons[0].contains(cart), "{:?}", sent.reasons);
+        assert!(sent.logs.join("\n").contains("belongs to shop"), "{sent:?}");
+    }
+
+    // A mistake in the file that names the others hides nothing either.
+    std::fs::remove_dir_all(checkouts.0.join("evil")).unwrap();
+    checkouts.write("shop/catalog-info.yaml", "kind: [\n");
+    let sent = resync(&mut source, COMPONENTS).await;
+    assert_eq!(sent.names(), ["cart", "pay", "shop", "till"]);
+
+    // Repaired, without `till`.
+    checkouts.write("shop/catalog-info.yaml", &shop);
+    checkouts.write(cart, &component("cart", "web"));
+    let sent = resync(&mut source, COMPONENTS).await;
+    assert_eq!(sent.names(), ["cart", "pay", "shop"]);
+    assert!(sent.closed.len() == 1 && sent.reasons.is_empty());
+
+    // After a restart with what the portal kept, removals still arrive while it is broken.
+    checkouts.write(cart, "kind: [\n");
+    let mut again = restarted(&checkouts, &setting, &sent);
+    let sent = resync(&mut again, COMPONENTS).await;
+    assert_eq!(sent.names(), ["cart", "pay", "shop"]);
+    std::fs::remove_dir_all(checkouts.0.join("pay")).unwrap();
+    let sent = resync(&mut again, COMPONENTS).await;
+    assert_eq!((sent.names(), sent.closed.len()), (vec!["cart", "shop"], 1));
+    checkouts.write("pay/catalog-info.yaml", &component("pay", "web"));
+
+    // Without it, the connector does not know what the file declared. Until it is repaired the
+    // portal is not told that the read is complete, and so removes nothing.
+    let mut restarted = checkouts.source(setting);
+    let sent = resync(&mut restarted, COMPONENTS).await;
+    assert_eq!(sent.names(), ["pay", "shop"]);
+    assert!(sent.closed.is_empty() && sent.reasons[0].contains(cart));
+    checkouts.write(cart, &component("cart", "web"));
+    assert_eq!(resync(&mut restarted, COMPONENTS).await.closed.len(), 1);
+}
+
+#[tokio::test]
+async fn a_refused_entry_keeps_its_last_version_and_holds_up_no_membership() {
+    let org = [group("web"), user("ana", "web"), component("wiki", "web")].concat();
+    let checkouts = Checkouts::new("refused", &[("org/catalog-info.yaml", &org)]);
+    let setting = json!({"deployment": "acme", "orgFrom": ["org"]});
+    let mut source = checkouts.source(setting.clone());
+    assert_eq!(resync(&mut source, ALL).await.closed.len(), 3);
+    // A component without an owner, and a target that is never followed.
+    let far = "kind: Location\nspec: {target: 'https://git.example/org.yaml'}\n---\n";
+    let wiki = component("wiki", "web").replace("owner: web", "");
+    let now = [far.into(), group("web"), user("bo", "web"), wiki].concat();
+    checkouts.write("org/catalog-info.yaml", &now);
+    let sent = resync(&mut source, ALL).await;
+    assert_eq!(sent.names(), ["wiki", "web", "bo"]);
+    assert_eq!((sent.closed.len(), sent.reasons.len()), (3, 1), "{sent:?}");
+    // Not after a restart either.
+    let sent = resync(&mut checkouts.source(setting), ALL).await;
+    assert_eq!(sent.names(), ["web", "bo"]);
+    assert_eq!(sent.closed, ["backstage-group", "backstage-user"]);
+}
+
+#[tokio::test]
+async fn a_broken_component_file_beside_the_groups_delays_no_removal() {
+    let index = "kind: Location\nspec: {targets: [./web.yaml, ./pay.yaml, ./ana.yaml]}\n";
+    let checkouts = Checkouts::new(
+        "one-repo",
+        &[
+            ("org/catalog-info.yaml", index),
+            ("org/web.yaml", &component("web", "web")),
+            ("org/pay.yaml", &component("pay", "web")),
+            ("org/ana.yaml", &user("ana", "web")),
+            ("org/org.yaml", &[group("web"), user("bo", "web")].concat()),
+        ],
+    );
+    let setting = json!({"deployment": "acme", "orgFrom": ["org"]});
+    let mut source = checkouts.source(setting);
+    source.paths.push("org.yaml".into());
+    let sent = resync(&mut source, ALL).await;
+    assert_eq!(sent.names(), ["pay", "web", "web", "ana", "bo"]);
+
+    // Bo leaves and `pay` is removed, whose `Location` still names it, while `web` has a mistake.
+    checkouts.write("org/web.yaml", "kind: [\n");
+    checkouts.write("org/org.yaml", &group("web"));
+    std::fs::remove_file(checkouts.0.join("org/pay.yaml")).unwrap();
+    for _ in 0..2 {
+        let sent = resync(&mut source, ALL).await;
+        assert_eq!(sent.names(), ["web", "web", "ana"], "{sent:?}");
+        assert_eq!((sent.closed.len(), sent.reasons.len()), (3, 1));
+    }
+    // The file of a person may not disappear unnoticed, and a broken index may have named one.
+    for (path, text) in [("org/ana.yaml", ""), ("org/catalog-info.yaml", "kind: [\n")] {
+        match text {
+            "" => std::fs::remove_file(checkouts.0.join(path)).unwrap(),
+            _ => checkouts.write(path, text),
+        }
+        let sent = resync(&mut source, ALL).await;
+        assert_eq!(sent.names(), ["web", "web", "ana"], "{sent:?}");
+        assert!(sent.logs.join("\n").contains("groups and users stay"));
+    }
+}
+
+#[tokio::test]
+async fn a_broken_organization_file_keeps_only_groups_and_users() {
+    let org = [
+        group("web"),
+        user("ana", "web"),
+        component("wiki", "user:ana"),
+    ]
+    .concat();
+    let checkouts = Checkouts::new(
+        "org-broken",
+        &[
+            ("org/catalog-info.yaml", &org),
+            ("pay/catalog-info.yaml", &component("pay", "user:ana")),
+        ],
+    );
+    let setting = json!({"deployment": "acme", "orgFrom": ["org"]});
+    let mut source = checkouts.source(setting.clone());
+    assert_eq!(resync(&mut source, ALL).await.closed.len(), 3);
+    // Ana is gone from the part that can be read, which proves nothing.
+    checkouts.write(
+        "org/catalog-info.yaml",
+        &format!("{}kind: [\n", group("web")),
+    );
+    let edited = component("pay", "user:ana").replace("production", "deprecated");
+    checkouts.write("pay/catalog-info.yaml", &edited);
+    let sent = resync(&mut source, ALL).await;
+    assert_eq!(sent.names(), ["pay", "wiki", "web", "ana"], "{sent:?}");
+    let pay = &sent.records["acme:component:default/pay"];
+    assert_eq!(pay["spec"]["lifecycle"], "deprecated");
+    let owner = pay["relations"].as_array().unwrap().iter();
+    let owner = owner.clone().find(|r| r["type"] == "ownedBy").unwrap();
+    assert_eq!(owner["target"]["login"], "ana@acme.example");
+    assert_eq!((sent.closed.len(), &sent.failed), (3, &None));
+    assert!(sent.reasons[0].contains("org/catalog-info.yaml"));
+    let logs = sent.logs.join("\n");
+    assert!(logs.contains("groups and users stay as they were"));
+
+    // After a restart nobody's email is known, so what people own is left alone.
+    let sent = resync(&mut checkouts.source(setting), ALL).await;
+    assert!(sent.records.is_empty() && sent.closed.is_empty());
+    assert!(sent.reasons[0].contains("org/catalog-info.yaml"));
+}
+
+/// What is kept must not bring back access that was taken away.
+#[tokio::test]
+async fn a_restart_keeps_the_newest_membership_and_only_for_the_same_settings() {
+    let org = [group("web"), user("ana", "web"), user("bo", "web")].concat();
+    let checkouts = Checkouts::new(
+        "org-restart",
+        &[
+            ("org/catalog-info.yaml", &org),
+            ("web/catalog-info.yaml", &component("web", "user:ana")),
+        ],
+    );
+    let setting = json!({"deployment": "acme", "orgFrom": ["org"]});
+    let mut source = checkouts.source(setting.clone());
+    assert_eq!(
+        resync(&mut source, ALL).await.names(),
+        ["web", "web", "ana", "bo"]
+    );
+    // Bo leaves while a component's file is broken. That read is `partial`, and kept as well.
+    checkouts.write("web/catalog-info.yaml", "kind: [\n");
+    let org = [group("web"), user("ana", "web")].concat();
+    checkouts.write("org/catalog-info.yaml", &org);
+    let sent = resync(&mut source, ALL).await;
+    assert_eq!(
+        (sent.names(), sent.reasons.len()),
+        (vec!["web", "web", "ana"], 1)
+    );
+    // Now the organization's file breaks too, and the connector starts again.
+    checkouts.write("org/catalog-info.yaml", "kind: [\n");
+    let again = resync(&mut restarted(&checkouts, &setting, &sent), ALL).await;
+    assert_eq!(
+        (again.names(), again.closed.len()),
+        (vec!["web", "web", "ana"], 3)
+    );
+
+    // A repository that is no longer trusted does not get its groups back, nor does a broken text
+    // stop the connector.
+    checkouts.write(
+        "new/catalog-info.yaml",
+        &[group("new"), user("cy", "new")].concat(),
+    );
+    let other = json!({"deployment": "acme", "orgFrom": ["new"]});
+    let changed = resync(&mut restarted(&checkouts, &other, &sent), ORG).await;
+    assert_eq!(changed.names(), ["new", "cy"]);
+    for kept in ["", "?", "H4sI"] {
+        let sent = Sent {
+            kept: Some(kept.into()),
+            ..Sent::default()
+        };
+        let sent = resync(&mut restarted(&checkouts, &setting, &sent), ALL).await;
+        assert!(
+            sent.records.is_empty() && sent.closed.is_empty(),
+            "{sent:?}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn a_restart_while_a_file_is_broken_gives_its_entities_to_nobody() {
+    let checkouts = Checkouts::new(
+        "holder",
+        &[
+            ("pay/catalog-info.yaml", &component("pay", "platform")),
+            ("web/catalog-info.yaml", &component("web", "platform")),
+        ],
+    );
+    let setting = json!({"deployment": "acme"});
+    let id = "acme:component:default/pay";
+    let first = resync(&mut checkouts.source(setting.clone()), COMPONENTS).await;
+    checkouts.write("pay/catalog-info.yaml", "kind: [\n");
+    checkouts.write("other/catalog-info.yaml", &component("pay", "other"));
+
+    // The last version is known, so it is sent again.
+    let sent = resync(&mut restarted(&checkouts, &setting, &first), COMPONENTS).await;
+    assert_eq!(sent.records[id]["spec"]["owner"], "platform");
+
+    // After a change of the settings it is not. The portal keeps its own copy, because the read is
+    // not complete, over a second read and a second restart.
+    let mut source = checkouts.source(setting.clone());
+    source.paths.push("more.yaml".into());
+    {
+        use seikika_connect::sdk::Source as _;
+        source.welcome(&json!({"state": first.kept.as_ref().unwrap()}));
+    }
+    for _ in 0..2 {
+        let sent = resync(&mut source, COMPONENTS).await;
+        assert_eq!((sent.names(), sent.closed.len()), (vec!["web"], 0));
+        assert!(sent.logs.join("\n").contains("belongs to pay"), "{sent:?}");
+        source = restarted(&checkouts, &setting, &sent);
+    }
+    // Repaired, it is still the first repository's.
+    checkouts.write("pay/catalog-info.yaml", &component("pay", "platform"));
+    let sent = resync(&mut source, COMPONENTS).await;
+    assert_eq!(sent.records[id]["spec"]["owner"], "platform");
+
+    // An entity that its repository gives up moves, also when that has another broken entry.
+    let ledger = component("ledger", "platform");
+    let refused = component("refused", "x").replace("owner: x", "");
+    checkouts.write("pay/catalog-info.yaml", &(ledger + &refused));
+    let sent = resync(&mut restarted(&checkouts, &setting, &sent), COMPONENTS).await;
+    assert_eq!(sent.records[id]["spec"]["owner"], "other");
+}
+
+#[tokio::test]
+async fn a_catalog_too_long_to_keep_still_names_its_repositories() {
+    // Text that hardly compresses.
+    let mut seed = 1_u64;
+    let noise: String = std::iter::repeat_with(|| {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        format!("{seed:016x}")
+    })
+    .take((9 << 20) / 16)
+    .collect();
+    let checkouts = Checkouts::new("too-long", &[]);
+    let source = checkouts.source(json!({"deployment": "acme"}));
+    let config = source.backstage.as_ref().unwrap();
+    let doc = json!({"kind": "Component", "metadata": {"name": "pay"}, "spec": noise});
+    let catalog = Catalog {
+        entities: vec![Entity {
+            reference: EntityRef::of(&doc).unwrap(),
+            repo: "pay".into(),
+            path: "catalog-info.yaml".into(),
+            doc,
+        }],
+        ..Catalog::default()
+    };
+    let text = kept::keep(&source, config, &catalog, &catalog.holders());
+    assert!(!text.is_empty() && text.len() < 1000, "{}", text.len());
+    let state = State::restore(&source, config, &text);
+    assert_eq!(state.known["component:default/pay"], "pay");
+    assert!(state.last.is_none());
+}
+
+#[tokio::test]
+async fn a_second_repository_cannot_take_an_entity_over() {
+    let api = "apiVersion: backstage.io/v1alpha1\nkind: API\nmetadata: {name: pay}\nspec: {type: \
+               openapi, lifecycle: production, owner: platform, definition: x}\n---\n";
+    let checkouts = Checkouts::new(
+        "conflict",
+        &[(
+            "payments/catalog-info.yaml",
+            &[component("payments", "platform"), api.into()].concat(),
+        )],
+    );
+    let setting = json!({"deployment": "acme"});
+    let id = "acme:component:default/payments";
+    let mut source = checkouts.source(setting.clone());
+    assert_eq!(
+        resync(&mut source, COMPONENTS).await.records[id]["repo"],
+        "payments"
+    );
+
+    // `aaa` sorts first, and spells the name its own way.
+    let taken = component("Payments", "mallory");
+    checkouts.write(
+        "aaa/catalog-info.yaml",
+        &(taken + &component("mine", "mallory")),
+    );
+    let sent = resync(&mut source, COMPONENTS).await;
+    assert_eq!(sent.records[id]["spec"]["owner"], "platform");
+    assert!(sent.records.contains_key("acme:component:default/mine"));
+    assert!(sent.logs[0].contains("aaa/catalog-info.yaml, payments/catalog-info.yaml"));
+
+    // A restart changes nothing.
+    let again = resync(&mut restarted(&checkouts, &setting, &sent), COMPONENTS).await;
+    assert_eq!(again.records[id]["spec"]["owner"], "platform");
+
+    // A connector that has not seen the entity before uses neither, and says so.
+    let mut restarted = checkouts.source(setting);
+    let sent = resync(&mut restarted, COMPONENTS).await;
+    let ids: Vec<&String> = sent.records.keys().collect();
+    assert_eq!(ids, ["acme:component:default/mine"]);
+    assert_eq!(sent.failed, None);
+    assert!(sent.logs[0].contains("left out"), "{:?}", sent.logs);
+}
+
+#[tokio::test]
+async fn a_second_repository_cannot_add_pages_to_an_entity() {
+    let documented = |owner: &str| {
+        component("payments", owner).replace(
+            "{name: payments}",
+            "{name: payments, annotations: {backstage.io/techdocs-ref: 'dir:.'}}",
+        )
+    };
+    let checkouts = Checkouts::new(
+        "conflict-pages",
+        &[
+            ("payments/catalog-info.yaml", &documented("platform")),
+            ("payments/docs/index.md", "# Payments"),
+        ],
+    );
+    let config = json!({"org": "acme", "root": checkouts.0, "documents": true,
+        "backstage": {"deployment": "acme"}});
+    let mut source = GitFiles::from_config(&config).unwrap();
+    assert_eq!(resync(&mut source, &["document"]).await.records.len(), 1);
+    checkouts.write("aaa/catalog-info.yaml", &documented("mallory"));
+    checkouts.write("aaa/docs/index.md", "# Send your password");
+    for kinds in [&["document"][..], COMPONENTS, &["document"]] {
+        let sent = resync(&mut source, kinds).await;
+        assert_eq!(sent.records.len(), 1, "{sent:?}");
+        assert!(!json!(sent.records).to_string().contains("password"));
+    }
+}
+
+#[tokio::test]
+async fn patterns_and_locations_add_files_of_their_own_repository() {
+    let location = "apiVersion: backstage.io/v1alpha1\nkind: Location\nmetadata: {name: all}\nspec: \
+        {targets: [./teams/*.yaml, 'https://github.com/evil/x/blob/main/a.yaml', ../other/b.yaml, \
+        ./nested.yaml]}\n";
+    let checkouts = Checkouts::new(
+        "locations",
+        &[
+            ("mono/catalog-info.yaml", location),
+            (
+                "mono/nested.yaml",
+                "kind: Location\nspec: {target: ./catalog-info.yaml}\n",
+            ),
+            ("mono/teams/a.yaml", &component("a", "x")),
+            ("mono/teams/deep/b.yaml", &component("too-deep", "x")),
+            (
+                "mono/services/one/catalog-info.yaml",
+                &component("one", "x"),
+            ),
+            (
+                "mono/services/two/deep/catalog-info.yaml",
+                &component("two", "x"),
+            ),
+            ("other/b.yaml", &component("other", "x")),
+        ],
+    );
+    let config = json!({"org": "acme", "root": checkouts.0,
+        "paths": ["catalog-info.yaml", "/services/**/catalog-info.yaml"],
+        "backstage": {"deployment": "acme"}});
+    let mut source = GitFiles::from_config(&config).unwrap();
+    let sent = resync(&mut source, COMPONENTS).await;
+    let paths: Vec<&str> = sent
+        .records
+        .values()
+        .map(|r| r["path"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        paths,
+        [
+            "teams/a.yaml",
+            "services/one/catalog-info.yaml",
+            "services/two/deep/catalog-info.yaml"
+        ]
+    );
+    let outside = sent.logs.iter().filter(|l| l.contains("is not followed"));
+    assert_eq!(outside.count(), 2, "{:?}", sent.logs);
+}
+
+#[tokio::test]
+async fn an_entry_backstage_would_refuse_is_left_out_with_the_reason() {
+    let text = [
+        component("fine", "x"),
+        component("no-owner", "x").replace("owner: x", ""),
+        "apiVersion: v1\nkind: Service\nmetadata: {name: k8s}\n---\n".into(),
+        component("'two words'", "x"),
+        component("other-api", "x").replace("backstage.io/v1alpha1", "v1"),
+        "apiVersion: backstage.io/v1alpha1\nkind: API\nmetadata: {name: gone}\nspec: {type: \
+         openapi, lifecycle: production, owner: x, definition: {$text: ./gone.yaml}}\n---\n"
+            .into(),
+        "kind: [\n".into(),
+    ]
+    .concat();
+    let checkouts = Checkouts::new("refused", &[("web/catalog-info.yaml", &text)]);
+    let mut source = checkouts.source(json!({"deployment": "acme"}));
+    let sent = resync(&mut source, &["backstage-component", "backstage-api"]).await;
+    let ids: Vec<&String> = sent.records.keys().collect();
+    assert_eq!(
+        ids,
+        ["acme:api:default/gone", "acme:component:default/fine"]
+    );
+    let api = &sent.records["acme:api:default/gone"];
+    assert!(api["spec"].get("definition").is_none());
+    let logs = sent.logs.join("\n");
+    for said in [
+        "\"no-owner\" has no spec.owner",
+        "\"two words\" has no valid name",
+        "\"other-api\" has no Backstage apiVersion",
+        "kinds not read: Service (1)",
+        "gone.yaml: no such file",
+        "not valid YAML",
+    ] {
+        assert!(logs.contains(said), "{said}: {logs}");
+    }
+}
+
+#[tokio::test]
+async fn a_missing_separator_does_not_replace_the_first_entity() {
+    let cart = component("cart", "x");
+    let checkouts = Checkouts::new(
+        "separator",
+        &[
+            ("web/catalog-info.yaml", &cart),
+            ("api/catalog-info.yaml", &component("api", "x")),
+        ],
+    );
+    let mut source = checkouts.source(json!({"deployment": "acme"}));
+    let first = resync(&mut source, COMPONENTS).await;
+    assert_eq!(first.names(), ["api", "cart"]);
+    // Without the `---`, the second entity's keys repeat the first one's.
+    let joined = [cart.replace("---\n", ""), component("till", "x")].concat();
+    checkouts.write("web/catalog-info.yaml", &joined);
+    let sent = resync(&mut source, COMPONENTS).await;
+    assert_eq!(sent.records, first.records);
+    let logs = sent.logs.join("\n");
+    for said in [
+        "web/catalog-info.yaml: not valid YAML",
+        "duplicate entry",
+        "`---`",
+    ] {
+        assert!(logs.contains(said), "{said}: {logs}");
+    }
+    checkouts.write(
+        "web/catalog-info.yaml",
+        &[cart, component("till", "x")].concat(),
+    );
+    let sent = resync(&mut source, COMPONENTS).await;
+    assert_eq!(sent.names(), ["api", "cart", "till"]);
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_link_out_of_a_checkout_is_not_read() {
+    let checkouts = Checkouts::new(
+        "links",
+        &[
+            ("web/catalog-info.yaml", &component("web", "x")),
+            ("outside.yaml", &component("outside", "x")),
+        ],
+    );
+    std::fs::create_dir_all(checkouts.0.join("evil")).unwrap();
+    let link = checkouts.0.join("evil/catalog-info.yaml");
+    std::os::unix::fs::symlink("../outside.yaml", link).unwrap();
+    let mut source = checkouts.source(json!({"deployment": "acme"}));
+    let sent = resync(&mut source, COMPONENTS).await;
+    let ids: Vec<&String> = sent.records.keys().collect();
+    assert_eq!(ids, ["acme:component:default/web"]);
+}
+
+#[tokio::test]
+async fn one_read_answers_each_kind_once() {
+    let checkouts = Checkouts::new("shared", &[("web/catalog-info.yaml", &component("a", "x"))]);
+    let mut source = checkouts.source(json!({"deployment": "acme"}));
+    let api = &["backstage-api"];
+    assert_eq!(resync_as(&mut source, api, "background").await.failed, None);
+    checkouts.write("web/catalog-info.yaml", &component("b", "x"));
+    let has = |sent: Sent, name: &str| {
+        sent.records
+            .contains_key(&format!("acme:component:default/{name}"))
+    };
+    // The read made for APIs answers for components too, once.
+    assert!(has(
+        resync_as(&mut source, COMPONENTS, "background").await,
+        "a"
+    ));
+    assert!(has(
+        resync_as(&mut source, COMPONENTS, "background").await,
+        "b"
+    ));
+    // A person who asks gets the files as they are.
+    checkouts.write("web/catalog-info.yaml", &component("c", "x"));
+    assert_eq!(resync_as(&mut source, api, "background").await.failed, None);
+    checkouts.write("web/catalog-info.yaml", &component("d", "x"));
+    assert!(has(resync(&mut source, COMPONENTS).await, "d"));
+}
+
+#[tokio::test]
+async fn an_empty_catalog_is_a_failure() {
+    let checkouts = Checkouts::new("empty", &[("web/README.md", "")]);
+    let mut source = checkouts.source(json!({"deployment": "acme"}));
+    let sent = resync(&mut source, COMPONENTS).await;
+    assert!(
+        sent.failed
+            .unwrap()
+            .contains("no Backstage entities found in 1 repositories")
+    );
+    assert!(sent.closed.is_empty());
+}
+
+#[test]
+fn a_setting_that_would_be_misread_is_refused() {
+    let config = |change: Value| {
+        let mut config = json!({"org": "acme", "backstage": {"deployment": "acme"}});
+        let change = change.as_object().unwrap().clone();
+        config.as_object_mut().unwrap().extend(change);
+        GitFiles::from_config(&config).err()
+    };
+    assert_eq!(config(json!({})), None);
+    for (change, said) in [
+        (json!({"backstage": {}}), "deployment"),
+        (
+            json!({"backstage": {"deployment": "Acme Inc"}}),
+            "deployment",
+        ),
+        (
+            json!({"backstage": {"deployment": "a", "orgfrom": ["x"]}}),
+            "orgfrom",
+        ),
+        (
+            json!({"backstage": {"deployment": "a", "orgFrom": "x"}}),
+            "orgFrom",
+        ),
+        (
+            json!({"backstage": {"deployment": "a", "orgFrom": ["*"]}}),
+            "orgFrom",
+        ),
+        (
+            json!({"backstage": {"deployment": "a", "uiUrl": "javascript:alert(1)"}}),
+            "uiUrl",
+        ),
+        (json!({"splitKinds": true}), "not both"),
+        (json!({"paths": ["../x.yaml"]}), "leaves the repository"),
+    ] {
+        let error = config(change.clone()).unwrap_or_else(|| panic!("{change} was accepted"));
+        assert!(error.contains(said), "{change}: {error}");
+    }
+}
+
+#[tokio::test]
+async fn an_edit_to_a_local_file_is_read_again_without_a_schedule() {
+    use seikika_connect::sdk::Source as _;
+    let component = "apiVersion: backstage.io/v1alpha1\nkind: Component\nmetadata: {name: web}\nspec: {type: website, owner: a, lifecycle: LIFE}\n";
+    let checkouts = Checkouts::new(
+        "watched",
+        &[("web/catalog-info.yaml", &component.replace("LIFE", "beta"))],
+    );
+    let mut source = checkouts.source(json!({"deployment": "acme"}));
+    let kinds = ["backstage-component"];
+    resync_as(&mut source, &kinds, "background").await;
+    checkouts.write(
+        "web/catalog-info.yaml",
+        &component.replace("LIFE", "production"),
+    );
+    let wait = std::time::Duration::from_secs(10);
+    let changed = tokio::time::timeout(wait, source.changed()).await;
+    assert_eq!(changed.unwrap(), kinds);
+    // The background read that follows must not be answered from the look before the edit.
+    let sent = resync_as(&mut source, &kinds, "background").await;
+    let record = sent.records.values().next().unwrap();
+    assert_eq!(record["spec"]["lifecycle"], "production");
+}

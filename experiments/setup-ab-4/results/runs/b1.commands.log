@@ -1,0 +1,8 @@
+1798236066 exec_create: bash -lc cat /source/AGENTS.md; cat /source/docs/getting-started/catalog-files.md; ls /work /catalog | head -50; ls /catalog | wc -l
+1798236066 exec_create: bash -lc cd /catalog; find . -iname "catalog-info*" | head -80; find . -iname "catalog-info*" | wc -l; ls -la . org platform; head -60 org/org.yaml platform/catalog-info.yaml; f=$(ls -d */ | head -3); for d in $f; do cat $d/catalog-info.yaml;done; grep -rhE "^kind:" --include=*.y*ml . | sort | uniq -c; free -g; nproc; node -v; yarn -v; ps aux | head -30
+1798236070 exec_create: bash -lc cd /work && time (echo portal | npx --yes @backstage/create-app@0.9.5 --path portal) > create.log 2>&1; tail -15 create.log; cat portal/backstage.json; ls portal; cat portal/app-config.yaml
+1798236123 exec_create: bash -l
+1798236177 exec_create: bash -l
+1798236231 exec_create: bash -lc sleep 5; ps -eo pid,ppid,sid,etime,args | grep "[p]ackages/backend"; cat /work/portal/app.pid; ls /catalog; curl -s -o /dev/null -w "%{http_code}\n" -H "Authorization: Bearer $(cat /work/token)" http://127.0.0.1:8080/api/catalog/entities; cat /work/portal/backstage.json; ps aux | wc -l
+1798236239 exec_create: bash -lc cd /work/portal && node -e "
+const {Client}=require(\"pg\");(async()=>{for(const [d,q] of [[\"postgres\",\"select datname from pg_database\"],[\"backstage_plugin_catalog\",\"select count(*) from final_entities where final_entity is not null\"]]){const c=new Client(\"postgres://postgres:portal@127.0.0.1:5432/\"+d);await c.connect();console.log(JSON.stringify((await c.query(q)).rows));await c.end()}})()"; rm /work/compare.js; ls -la /work; curl -s http://127.0.0.1:8080/.backstage/health/v1/readiness

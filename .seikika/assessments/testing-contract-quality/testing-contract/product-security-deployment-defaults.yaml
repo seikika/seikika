@@ -1,9 +1,12 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-deployment-defaults
 rubric: testing-contract-quality
-subjectHash: 8425ac26accc
+subjectHash: 757fd75fed70
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex 0.18.1 release assessor, model: GPT-6}
+assessor:
+  kind: agent
+  name: Claude Code production readiness reviewer
+  model: claude-opus-5-6
 contributors:
   - Codex release contract reviewer
   - claude-code
@@ -17,86 +20,102 @@ contributors:
   - Codex execution evidence review
   - Codex 0.16 graph release assessor
   - Codex 0.18.1 release assessor
-at: 2026-12-26T00:43:14Z
+at: 2026-12-26T22:50:55Z
 verdicts:
   - criterion: risk-coverage
+    revision: 1
     verdict: pass
     reason: >-
-      crates/seikika-cli/src/server.rs tests default loopback, PORT-based
-      binding, and acknowledgement for off-loopback development.
-      crates/seikika-authz/tests/authn.rs checks explicit issuer and audience,
-      while crates/seikika-api/tests/authz.rs covers ambiguous versus unique
-      external identity mappings.
-    revision: 1
+      The unit tests in crates/seikika-cli/src/server.rs cover the loopback
+      default, PORT and the acknowledgement for development mode.
+      crates/seikika-api/tests/anonymous.rs reads every route from the source
+      and requires a refusal, apart from a named list of open ones. An email
+      from a provider now matches the catalog in any ASCII case, which could
+      join two people. crates/seikika-api/tests/authz.rs covers two users
+      whose emails differ only in case, a third spelling that fits both, a
+      duplicate, and a Unicode letter that lowercases to an ASCII one.
+      crates/seikika-api/tests/signin.rs covers forged provider answers and a
+      planted session, and crates/seikika-authz/tests/authn.rs covers issuer
+      and audience.
     quotes:
     - path: crates/seikika-cli/src/server.rs
-      line: 788
-      text: fn header_auth_is_the_default_only_on_loopback() {
-    - path: crates/seikika-cli/src/server.rs
-      line: 821
+      line: 1098
       text: fn explicit_dev_auth_off_loopback_needs_the_acknowledgement() {
+    - path: crates/seikika-api/tests/anonymous.rs
+      line: 124
+      text: async fn every_route_refuses_a_caller_without_credentials() {
+    - path: crates/seikika-api/tests/signin.rs
+      line: 601
+      text: async fn an_answer_this_browser_did_not_ask_for_signs_nobody_in() {
+    - path: crates/seikika-api/tests/signin.rs
+      line: 520
+      text: async fn an_id_token_that_fails_a_check_signs_nobody_in() {
     - path: crates/seikika-authz/tests/authn.rs
       line: 242
       text: for field in ["issuer", "audience", "iss", "aud"] {
     - path: crates/seikika-api/tests/authz.rs
-      line: 1063
+      line: 1291
       text: async fn email_identity_requires_one_exact_catalog_mapping() {
+    - path: crates/seikika-api/tests/authz.rs
+      line: 1323
+      text: assert_eq!(get(&me, "ALICE@acme.example").await.0, 403);
+    - path: crates/seikika-api/tests/authz.rs
+      line: 1389
+      text: '"\u{212a}im@acme.example",'
   - criterion: meaningful-oracles
+    revision: 2
     verdict: pass
     reason: >-
-      The anonymous and authenticated requests in scripts/security-smoke.py
-      observe the listener from outside the process. Startup success alone
-      could conceal an open endpoint. scripts/security-smoke.py requires
-      anonymous REST and MCP denial, an authorized request returning the
-      expected identity, and explicit unrestricted opt-in before model-free
-      shared startup. These complementary controls detect both permissive and
-      deny-everything regressions.
-    revision: 2
+      The expected answer is the status a client sees and the user it is told
+      it is, and neither comes from the code that decides it.
+      scripts/security-smoke.py also sends a valid token, so a server that
+      refuses everybody fails too. The route test takes its list from the
+      source, stops with an error at a path it cannot read, and requires that
+      each route refused at least one method. A surface's own route is outside
+      it and is covered in crates/seikika-surface. The email cases name the
+      expected user and the one spelling of the subject that policies compare.
     quotes:
     - path: scripts/security-smoke.py
-      line: 95
+      line: 97
       text: >-
         assert request(port, "/v1/me")[0] == 401, "anonymous REST request must
         be refused"
     - path: scripts/security-smoke.py
-      line: 97
-      text: >-
-        assert request(port, "/mcp", body=body)[0] == 401, "anonymous MCP
-        request must be refused"
-    - path: scripts/security-smoke.py
-      line: 99
+      line: 101
       text: >-
         assert status == 200 and json.loads(identity)["user"] == "user:smoke",
         "valid token must authenticate"
+    - path: crates/seikika-api/tests/anonymous.rs
+      line: 151
+      text: 'wrong.push(format!("{route}: no method was refused"));'
+    - path: crates/seikika-api/tests/authz.rs
+      line: 1306
+      text: assert_eq!(caller["subject"], "alice@acme.example");
   - criterion: reliable-execution
+    revision: 2
     verdict: pass
     reason: >-
-      scripts/security-smoke.py starts the built binary with deployment
-      environment variables and makes real requests. Testing a parsed
-      configuration alone would omit the interaction between bind address and
-      the chosen authentication mode. The smoke test checks the advertised
-      address and token mode and makes loopback requests. External
-      reachability still depends on the deployment network. The operator field
-      test supplies its own identity and cannot prove the default
-      authentication mode. The 0.18.1 graph fixture sets its own user header,
-      so it supplies no evidence of anonymous denial. The separate listener
-      smoke test passed on the rebuilt CLI, including the unrestricted access
-      check.
-    revision: 2
+      scripts/security-smoke.py starts the built program with deployment
+      variables and makes real requests, which a parsed configuration would
+      not show. The email cases run with a real OpenFGA and signed tokens. The
+      sign-in tests use a provider on this machine that can lie. They show how
+      the portal treats an answer, not that a hosted provider sends one like
+      it. Reachability from outside still depends on the deployment's network.
+      The smoke test, the sign-in tests, the email cases and the route test
+      passed with this version.
     quotes:
-    - path: crates/seikika-api/tests/api.rs
-      line: 771
-      text: .header("x-seikika-user", "dave")
     - path: scripts/security-smoke.py
-      line: 102
+      line: 104
       text: assert f"0.0.0.0:{port}" in startup, "PORT must bind all interfaces"
     - path: scripts/security-smoke.py
-      line: 103
+      line: 105
       text: >-
         assert '"Token" auth' in startup, "PORT must default to token
         authentication"
-    - path: scripts/security-smoke.py
-      line: 157
-      text: >-
-        assert refused.returncode == 2 and "SEIKIKA_ALLOW_DEV_AUTH_OFF_LOOPBACK"
-        in refused.stderr, refused.stderr
+    - path: crates/seikika-api/tests/signin.rs
+      line: 220
+      text: 'fn lie(&self, edit: impl FnOnce(&mut Idp)) {'
+summary: >-
+  Every declared route has to refuse an anonymous caller. Matching an
+  email in any case cannot make one person of two in these tests. Sign-in
+  is judged against a local provider, not a hosted one.

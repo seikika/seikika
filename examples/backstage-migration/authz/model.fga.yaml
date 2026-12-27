@@ -1,0 +1,43 @@
+# The policy a Backstage portal expressed in TypeScript, as tests over the tuples this portal
+# derives from its fixtures. `seikika test` runs them.
+name: backstage-migration
+model_file: ./model.fga
+tuple_file: ./tuples.expected.json
+tests:
+  - name: every signed-in person reads components, and owners read the details
+    check:
+    - user: user:lucy-sheehan@example.com # team-d
+      object: component:default/www-artist
+      assertions:
+        can_view: true
+        can_view_details: false
+        can_refresh: false
+    - user: user:breanna-davison@example.com # team-a
+      object: component:default/www-artist
+      assertions: {can_view: true, can_view_details: true, can_refresh: true}
+  - name: only the owning team and the platform group's members read a resource
+    check:
+    - user: user:breanna-davison@example.com
+      object: resource:default/artists-db
+      assertions: {can_view: true}
+    - user: user:lucy-sheehan@example.com
+      object: resource:default/artists-db
+      assertions: {can_view: false}
+  - name: a person who owns an entity directly counts as its owner
+    check:
+    - user: user:guest@example.com
+      object: component:default/playback-order
+      assertions: {can_view_details: true}
+  - name: >-
+      membership rolls up, so a member of a child group is a member of its
+      parents
+    check:
+    - user: user:lucy-sheehan@example.com # team-d, under boxoffice, under infrastructure
+      object: group:default/infrastructure
+      assertions: {member: true}
+    - user: user:lucy-sheehan@example.com
+      object: portal:acme
+      assertions: {admin: false}
+    - user: user:tara-macgovern@example.com # team-c, this example's platform team
+      object: portal:acme
+      assertions: {admin: true}

@@ -5,7 +5,7 @@ setup() {
   cd "$BATS_TEST_TMPDIR" || return
   mkdir -p scripts npm/ui/src npm/ui-kit/src crates/seikika-api/ui-dist crates/seikika-cli/report-dist
   cp "$scripts/check-embedded-assets.sh" "$scripts/embedded-sources.mjs" scripts/
-  for file in api/ui-dist/assets.rs api/ui-dist/index.html cli/report-dist/report.html cli/report-dist/seikika-report.js; do
+  for file in api/ui-dist/assets.rs api/ui-dist/index.html api/ui-dist/diagram.html cli/report-dist/report.html cli/report-dist/seikika-report.js; do
     echo built >"crates/seikika-$file"
   done
   echo page >npm/ui/src/page.vue

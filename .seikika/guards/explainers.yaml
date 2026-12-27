@@ -1,0 +1,26 @@
+# Guards for the pictures that explain Seikika. See reserved-kinds.yaml for the format.
+records:
+  - id: core-links-no-connector
+    name: a connector or surface linked into the core fails
+    decision: D01MARC6N546GGPQ37NTQ4F9GHB
+    decisionDoc: docs/decisions/D01MARC6N546GGPQ37NTQ4F9GHB.md
+    statement: >-
+      The crates that the seikika command links include no connector and no
+      surface, and each has a place in the published picture of the core.
+    basis: measured
+    check: npm/site/scripts/explainers.test.mjs
+    scope:
+    - npm/site/scripts/architecture-data.mjs
+    - npm/site/src/data/architecture.json
+  - id: move-picture-follows-the-guide
+    name: a guide step without a stage fails, and so does a stage without a step
+    decision: D01MARC6N546GGPQ37NTQ4F9GHB
+    decisionDoc: docs/decisions/D01MARC6N546GGPQ37NTQ4F9GHB.md
+    statement: >-
+      The operator checklist shows the migration guide's own answers, and the
+      stages of the move cover each numbered step of the guide.
+    basis: measured
+    check: npm/site/scripts/explainers.test.mjs
+    scope:
+    - npm/site/scripts/backstage-move-data.mjs
+    - npm/site/src/data/backstage-move.json

@@ -16,7 +16,7 @@ them under *Compare*.
 
 | | Seikika | Backstage |
 |---|---|---|
-| Version | this repository at the frozen commit (release build); install facts from release v0.1.1 | `@backstage/create-app` 0.9.4 (`backstage.json` 1.57.0: `backend-defaults` 0.19.0, `plugin-catalog-backend` 4.0.5) on Node 24.22.3 |
+| Version | round 3: this repository at the frozen commit (release build); install facts from release v0.1.1. **Round 4: the shipped `seikika-local:0.17.0` image** (built by [prepare.sh](./prepare.sh) from the release's own Dockerfile and archives, OpenFGA v1.22.1), with install, package and vulnerability facts measured on the image | round 3: `@backstage/create-app` 0.9.4 (`backstage.json` 1.57.0) on Node 24.22.3. **Round 4: `@backstage/create-app` 0.9.5, v1.58.0, Node 24.24.0** |
 | Run as | `seikika serve portal/ --database-url …` with token auth, a PAT for the client and the OpenFGA model in [portal/](./portal) authorizing every read (each decision checked once per snapshot, then cached); `RUST_LOG=warn` | `NODE_ENV=production LOG_LEVEL=warn node packages/backend` with `app-config.yaml`, `app-config.production.yaml` and [app-config.bench.yaml](./backstage/app-config.bench.yaml): Postgres, the catalog file, a static `externalAccess` token restricted to catalog reads for the client, and an unrestricted one for MCP, because Backstage does not delegate a permission-restricted token to the plugins MCP calls (a plugin-scoped one works, and can delete) |
 | Authorization | OpenFGA 1.22.1, Postgres datastore reading the derived tuples | the template's `allow-all` permission policy |
 | Catalog | the same [gen.py](./gen.py) corpus, posted to `/v1/ingest` | the same corpus as a `file` location |
@@ -51,6 +51,17 @@ one.
 | Org fit | `repoScopedWithoutServer`, `federates` (facts.yaml) | pass | true |
 | Agent surface | `mcpByDefault` (facts.yaml), `mcpToolsListBytes`, `mcpGetEntityBytes` (surface.py) | pass, lower, lower | true, ≤ 32 KB, ≤ 4 KB |
 | Capabilities | twelve scenarios and extension cost (facts.yaml), `contributors` | pass, higher | true |
+
+**Reported in round 4, not yet gated by a rule:**
+
+| Factor | Fact (script) | Better | Note |
+|---|---|---|---|
+| Performance (cold) | `getUncachedRps`/`P95Ms`, `listUncachedRps`/`P95Ms`: each URL fetched once with the per-snapshot decision cache emptied between turns (measure.py `once_each`/`uncached`) | higher, lower | Seikika loses: full OpenFGA authorization on first touch after a catalog change |
+| Availability | `multiInstanceServes`, `secondReadableLagS`, `survivorChangeS`: two instances on one database, survivor after `kill -9` (instances.py) | pass, lower, lower | parity on serving; Seikika faster on survivor freshness |
+| Security | `extensionCredentialIsolated` rerun on the image with hostile connectors (sandbox.py) | pass | round 4 passes on a Landlock host; see RESULTS.md for the caveat |
+
+These carry no new scorecard rule (that would need fixtures, a decision id and meta-scoring); they
+are published in the records and RESULTS.md so a future round can decide whether to gate them.
 
 Before any timing, measure.py pages through every owner's components on both arms and stops unless
 the owner and component pairs equal the corpus's (`ownersDigest`), so both arms are known to answer
@@ -92,14 +103,49 @@ narrowing applies only when `kind` names exactly one kind, and never on `id` (`5
 
 ## Run
 
+From round 4, the run is two commands. [prepare.sh](./prepare.sh) fetches a Seikika release's
+Linux archives (verified against `sha256.sum`), the image (pulled, or built locally from the tag's
+Dockerfile over the archives when the registry is unreachable), OpenFGA, oha, osv-scanner and Node,
+builds the Backstage create-app production install, starts a private Postgres, and writes
+`$WORK/env.sh` and `$WORK/versions.json`. [run.sh](./run.sh) then runs perf, instances, surface,
+footprint, sandbox and upgrade and snapshots the records.
+
 ```bash
+WORK=/tmp/bc ./prepare.sh                 # SEIKIKA_RELEASE=v0.18.0 (defaults to latest published)
+. /tmp/bc/env.sh
 python3 gen.py 1000 /tmp/bc/n1000 && python3 gen.py 10000 /tmp/bc/n10000
-OHA=/path/to/oha SEIKIKA_OPENFGA_BIN=/path/to/openfga ./run.sh   # raw results in /tmp/bc/r
-python3 snapshot.py /tmp/bc/r                                    # writes .seikika/comparisons/*.yaml
+./run.sh                                  # raw results in /tmp/bc/results
+python3 snapshot.py /tmp/bc/results       # writes .seikika/comparisons/*.yaml
 ```
 
-`BENCH_PG`, `BS_APP`, `BS_SRC`, `NODE_BIN`, `TOOLS` and `BS_REPO` (a `backstage/backstage` clone,
-for the template diff) point the scripts at their inputs.
+When Seikika 0.18 publishes, `SEIKIKA_RELEASE=v0.18.0 WORK=/tmp/bc ./prepare.sh` and `./run.sh`
+reproduce the scored round against it unchanged. `prepare.sh` auto-detects the previous published
+release for the upgrade window (it uses published releases, not tags: v0.16.0 was tagged but never
+published). `REPS`, `SIZES`, `BENCH_PG`, `BS_APP`, `BS_SRC`, `NODE_BIN`, `TOOLS` and `BS_REPO`
+(a `backstage/backstage` clone, for the template diff) point the scripts at their inputs.
+
+### Scored run on 0.18 (checklist)
+
+The scored round is the first run against a published 0.18. Besides the two commands above, the
+scripted facts recompute on their own; the hand-set facts in [facts.yaml](./facts.yaml) do not, so
+re-verify each against what 0.18 actually ships before committing the records. Several are being
+built in parallel and will flip as they land:
+
+- `capKubernetes` — a Kubernetes connector or view (does 0.18 expose one?).
+- `capDocs`, `capApiDocs`, `capDocsSearch` — per-component docs, OpenAPI/AsyncAPI rendering, and
+  catalog/docs search.
+- `capTemplates` — a scaffolder-style software template that generates a new component (self-service
+  actions alone do not satisfy this; confirm a template exists, not just `run`).
+- The security and sign-in facts (`ownerOnlyFields`, loopback, `extensionProcessIsolated`,
+  `extensionCredentialIsolated`, and the probed `anonymous*`/`clientCannotDelete`) — re-run
+  `surface.py` and the `sandbox.py` canary on the 0.18 image; do not carry a round-4 pass forward.
+- `multiInstanceServes` / `secondReadableLagS` — re-run `instances.py`.
+
+For any capability that flips to true, update its `facts.yaml` entry with evidence (the shipping
+code path or MCP tool), not just the boolean. The scored run is the first round allowed to move
+`.seikika/comparisons/*.yaml` and the benchmark catalog; moving the catalog's `outcome` requires
+registering a claim decision (`experiments/benchmark-authoring/claims.py`, checked by
+`mise run check:claims`), so pair the record update with that registration.
 
 ## Threats to validity
 
@@ -121,7 +167,14 @@ for the template diff) point the scripts at their inputs.
   a closed loop at 16 connections; the brief asked for 300 s open-loop. Throughput is a ceiling
   under contention, not a capacity.
 - The equivalence gate compares owner and component pairs, not relations or whole entities.
-- The security probes run on the release binary listening on every interface, not on the image.
+- The security probes run on the release binary listening on every interface. Round 4 also reruns
+  the connector sandbox on the image; its credential-isolation pass holds only on a Landlock-capable
+  host (`best-effort` default), as RESULTS.md records.
+- Round 4's cold-read loss is measured with the same curl client on both arms, each URL fetched
+  once; it reflects Seikika's first-touch authorization cost, which a warm cache then hides.
+- Round 4's image is built locally from the release Dockerfile (the registry is unreachable from the
+  session) on `buildpack-deps:bookworm-scm` instead of `debian:bookworm-slim` plus `apt`; the
+  binaries and OpenFGA version are the release's.
 - Upgrade cost is unlike: Seikika's is required config lines between its releases, Backstage's is
   the template diff its upgrade helper shows.
 - `facts.yaml` decides 24 of the 48 rules; each fact carries its evidence for review.

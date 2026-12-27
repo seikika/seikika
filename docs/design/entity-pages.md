@@ -113,7 +113,7 @@ rules in the way, or `none`) and each rule's outcome, basis, fix and evidence.
 
 | Fact | Rule |
 |---|---|
-| `owner` | The `ownership` field, else the kind's `owner`, else the portal's owner, with `source` naming which. A free-form `owner` field is not used: an action's `owner` is its publisher |
+| `owner` | The `ownership` field, else an `owner` field that holds a `group:` or `user:` id, else the kind's `owner`, else the portal's owner, with `source` naming which. Any other `owner` text is not used: an action's `owner` is its publisher ([D01MAR9PRQCEN49DJ3R5G8EBKBF](../decisions/D01MAR9PRQCEN49DJ3R5G8EBKBF.md)) |
 | `location` | `sourceUrl`, else `repositoryUrl` (and `path`, `branch`), else `path` inside the portal's `repository` policy (`{url, branch}`). Only `http` and `https` addresses |
 | `next` | The report UI's rule, moved to Rust: unrun checks at or below the held level come first; then the failing rules at or below the next level. `waived` passes; `skipped` and `unknown` never block |
 

@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { reportRoutes } from "../src/report-paths.mjs";
 import { inspect } from "./page-discovery.mjs";
 import { examples, destination } from "./page-stories.mjs";
-import { inventory, reconcile } from "./page-inventory.mjs";
+import { inventory, reconcile, sourceHash } from "./page-inventory.mjs";
 
 test("a new standard view needs its own intent for each subject", () => {
   const routes = new Map();
@@ -63,6 +63,24 @@ test("duplicate, obsolete, missing and self-referencing intent stays visible", (
   assert.equal(row(doc.replace("@task find","")).task,"");
   const stale = scanDocs(doc.replace("@pageId overview","@pageId old")).find(p=>p.id==="old");
   assert.deepEqual(stale.problems,["No matching destination"]);
+});
+
+test("a page says whether readers start there, and only its own and nearby sources change its hash", () => {
+  const rows = d => scan('<script setup lang="ts">'+d+'\nconst a = 1</script>').find(x=>x.id==="overview");
+  assert.equal(rows(doc).entry,false);
+  assert.equal(rows(doc.replace("@task find","@task find\n * @entry")).entry,true);
+  const files = {
+    "ui/Page.vue":'import Row from "./Row.vue"; import { a } from "../lib/words"; import x from "outside";',
+    "ui/Row.vue":'import Deep from "./Deep.vue"', "ui/Deep.vue":"deep", "lib/words.ts":"words",
+  };
+  const hash = changed => {
+    const all = {...files,...changed};
+    return sourceHash("ui/Page.vue",path=>all[path],path=>path in all);
+  };
+  assert.equal(hash({}),hash({}));
+  assert.notEqual(hash({}),hash({"ui/Row.vue":"changed"}));
+  assert.notEqual(hash({}),hash({"lib/words.ts":"changed"}));
+  assert.equal(hash({}),hash({"ui/Deep.vue":"changed"}));
 });
 
 test("invalid route and source syntax fail the scan instead of reporting a clean empty inventory", () => {

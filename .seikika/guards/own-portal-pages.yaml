@@ -1,0 +1,16 @@
+# Guards for Seikika's own portal as a reader meets it. See reserved-kinds.yaml for the format.
+records:
+  - id: entry-pages-work-on-real-records
+    name: an entry page that opens late, overflows a phone or leads nowhere fails
+    decision: D01MASCTRJA9Z03WBTBWYJTVQFD
+    decisionDoc: docs/decisions/D01MASCTRJA9Z03WBTBWYJTVQFD.md
+    statement: >-
+      Every page marked @entry opens in time on this repository's real
+      records, fits a phone, names an owner whose page counts what Home
+      counts, finds a whole name first, and returns to the same place on Back.
+    basis: measured
+    check: scripts/ui-self-portal.cjs
+    scope:
+    - scripts/self-portal-pages.sh
+    - .seikika/teams/maintainers.yaml
+    - .seikika/standards/teams.yaml

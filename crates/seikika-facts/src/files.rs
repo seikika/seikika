@@ -1,4 +1,4 @@
-//! Repository metadata, Markdown links and text matches without a portal.
+//! Repository metadata, Markdown links, text matches and readable pages without a portal.
 use crate::measure;
 mod text;
 use regex::Regex;
@@ -32,13 +32,17 @@ pub(crate) fn run() -> Result<(), String> {
         measure::record("repo", &format!("repo:{name}"), &data);
     }
     let base = source.root.canonicalize().ok();
-    for (kind, key) in [("doc", "docs"), ("file", "files")] {
+    for (kind, key) in [
+        ("doc", "docs"),
+        ("file", "files"),
+        ("document", "documents"),
+    ] {
         let patterns = config::globs(&cfg, key, base.as_deref())?;
         for rel in paths.iter().filter(|p| config::matches(&patterns, p)) {
-            let item = if kind == "doc" {
-                source.doc_record(rel)
-            } else {
-                source.file_record(rel)
+            let item = match kind {
+                "doc" => source.doc_record(rel),
+                "file" => source.file_record(rel),
+                _ => source.document_record(rel),
             };
             if let Some(data) = item {
                 measure::record(kind, &format!("{kind}:{rel}"), &data);

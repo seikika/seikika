@@ -69,8 +69,15 @@ def case(name, layer):
 
 
 def free(port):
+    """Whether a server can bind it. A closed connection holds its port for a minute, and answers
+    nobody, so binding is the only test."""
     with socket.socket() as s:
-        return s.connect_ex(("127.0.0.1", port)) != 0
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            s.bind(("127.0.0.1", port))
+        except OSError:
+            return False
+        return True
 
 
 def http(method, url, token=None, body=None, headers=None, timeout=10):
@@ -137,7 +144,8 @@ class World:
         if RUNAS:
             shutil.chown(pgdir, "postgres")
             os.chmod(self.work, 0o755)
-        self.pg_port = next(p for p in range(55440, 55500) if free(p))
+        # Below the ports Linux gives to outgoing connections.
+        self.pg_port = next(p for p in range(25440, 25500) if free(p))
         subprocess.run([*RUNAS, PGBIN / "initdb", "-A", "trust", "-U", "postgres", "-D", pgdir / "data"],
                        check=True, stdout=subprocess.DEVNULL)
         self.pg("start")

@@ -305,7 +305,7 @@ Applies when `has(entity.tool)`.
 | Rule | Level | Basis | Passes when | Why | Fix |
 |---|---|---|---|---|---|
 | `reported` | bronze | measured | `entity.tool == 'llvm-cov' && entity.linePercent >= 0 && entity.linePercent <= 100` | A coverage score with no report is a guess. The bronze check is only that llvm-cov produced a line percent for this crate. [Thresholds and levels](https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md) | Run scripts/rust_coverage.py. It calls llvm-cov from the llvm-tools component listed in rust-toolchain.toml and records the total on the crate. |
-| `lines-covered` | silver | measured | `entity.uncoveredLineCount == 0` | Silver is every counted line in the crate, not a lower target. On 2026-12-02 decode("T===") returned Ok. After the fix the crate still had counted lines with no hit, including b64.rs lines 12, 26, 31, 36, 43 and 57. A lower floor would have hidden the padding bug and those lines. [Thresholds and levels](https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md) | Add a failing test for a path in the evidence, under that crate, run it, then make that test pass. python3 scripts/rust_coverage.py CRATE reruns the crate's job with the cargo test arguments in its CRATES entry. |
+| `lines-covered` | silver | measured | `entity.uncoveredLineCount == 0` | Silver is every counted line in the crate, not a lower target. On 2026-12-02 decode("T===") returned Ok. After the fix the crate still had counted lines with no hit, including b64.rs lines 12, 26, 31, 36, 43 and 57. A lower floor would have hidden the padding bug and those lines. [Thresholds and levels](https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md) | Add a failing test for a path in the evidence, under that crate, run it, then make that test pass. python3 scripts/rust_coverage.py CRATE reruns the crate's job with the cargo test arguments in its CRATES entry. With --new origin/main before CRATE it lists only the uncovered lines the branch added. |
 
 ## Python package line coverage
 
@@ -584,6 +584,24 @@ Scorecard `maintainer-page-intent` over `UiPage` entities, owned by group:mainta
 | `alternative-explained` | declared | measured | `entity.alternativeExists && entity.reason != ''` | Naming a concrete alternative makes duplication open to challenge. | Identify a nearby page and explain why extending it would leave the task unmet. |
 | `direct-example` | illustrated | measured | `entity.stories.size() > 0` | A reader should be able to open the relevant destination for review. | Provide a direct Storybook example using the shared report or portal helper. |
 | `review-journey` | mapped | measured | `entity.mapped.exists(s, s in entity.stories)` | Unlinked examples can escape a journey review. | Connect an example to a meaningful task and state in the review map. |
+
+## Page use, judged by reviewers
+
+An agent that did not build the page uses it in Seikika's own portal and judges it against page-experience: no open finding is bronze, a current review is silver, and a clean, cited review with no doubts is gold. It advises rather than gates.
+
+**Why:** Pages that passed every automated check with invented data took over a minute to load, named an owner without a page and listed 5 of a team's 106 things in Seikika's own portal. Someone has to use the real thing.
+
+See [Review a page in our own portal](https://github.com/seikika/seikika/blob/main/docs/design/page-inventory.md#review-a-page-in-our-own-portal), [The comparison these lessons come from](https://github.com/seikika/seikika/blob/main/docs/audits/portal-and-backstage-2026-12-26.md).
+
+Scorecard `review-page` over `UiPage` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+Applies when `entity.entry`.
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `no-open-findings` | bronze | judged | `entity.reviewFailing.size() == 0` | A reader meets a known fault each time they open the page. | Read the suggestion for each listed criterion in .seikika/assessments/page-experience/, change the page, then have someone who did not make the change assess it again. |
+| `assessed` | silver | judged | `entity.reviewState == 'fresh'` | A review speaks for the page it saw, not for a later one. | Start `scripts/self-portal.sh serve --quick`, then have an agent that did not build the page follow `seikika assess brief page:<name> --portal .seikika` and run `seikika assess check .seikika`. |
+| `passes-review` | gold | judged | `entity.reviewState == 'fresh' && entity.reviewFailing.size() == 0 && entity.reviewUncited.size() == 0 && entity.reviewUnsure.size() == 0` | A page is good when someone who used it can say so for every criterion and show what they saw. | Settle each listed criterion: fix the page, find the evidence an unsure verdict needs, or quote the source at its path and line. Then assess again. |
 
 ## Agent plugin packages
 
@@ -1560,6 +1578,7 @@ Change a standard by changing these parameters in the portal's `seikika.yaml`.
 - `../packages/package-contract`
   - `guides`: `"npm/site/src/content/docs/packages"`
   - `name`: `"maintainer-package-contract"`
+  - `packages`: `["packages/*","packages/tools/*"]`
   - `track`: `"maintainer"`
 - `../packages/sarif`
   - `campaignEnd`: `"2026-12-18"`

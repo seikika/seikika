@@ -358,3 +358,17 @@ async fn a_migration_waits_for_guarded_transactions() {
     let done = migrating.await.unwrap().unwrap();
     assert_eq!(done.applied, vec![2]);
 }
+
+#[tokio::test]
+#[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL (SEIKIKA_TEST_DATABASE_URL)"]
+async fn a_missing_database_is_named_with_what_to_run() {
+    let url = database_url();
+    let (server, _) = url.rsplit_once('/').unwrap();
+    let missing = format!("{server}/seikika_no_such_database");
+    let said = match seikika_store::PgStore::connect(&missing).await {
+        Ok(_) => panic!("connected to a database that does not exist"),
+        Err(e) => e.to_string(),
+    };
+    assert!(said.contains("seikika_no_such_database"), "{said}");
+    assert!(said.contains("CREATE DATABASE"), "{said}");
+}

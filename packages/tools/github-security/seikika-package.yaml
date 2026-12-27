@@ -1,0 +1,37 @@
+apiVersion: seikika.com/package/v0
+name: tool-github-security
+version: 0.19.0
+description: >-
+  Shows a repository's open Dependabot and code scanning alerts. It reads
+  the annotation Backstage's plugin reads.
+parameters:
+  kinds:
+    type: array
+    default: [Component]
+    description: The kinds of entity that show it.
+  url:
+    type: string
+    default: https://api.github.com
+    description: The REST API, or https://HOST/api/v3 on GitHub Enterprise Server.
+  auth:
+    type: object
+    default: {bearer: '${secret:github-security-token}'}
+    description: >-
+      How the portal signs in: a token, or a GitHub App as {githubApp: {appId,
+      privateKey, installationId}}. It needs to read Dependabot alerts and
+      code scanning alerts.
+  select:
+    type: string
+    default: >-
+      has(entity.annotations) && 'github.com/project-slug' in
+      entity.annotations ? entity.annotations['github.com/project-slug'] :
+      null
+    description: CEL over the entity giving its repository, as owner/name.
+  facet:
+    type: string
+    default: owner
+    description: >-
+      Who sees it: owner for the entity's owners and portal admins, public for
+      anyone who may view the entity, operator for portal admins only. Without
+      an authorization model everyone counts as an owner.
+fragments: [fragments/*.yaml]

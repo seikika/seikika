@@ -8,6 +8,7 @@ No server import, issuer authentication or deletion is implied.
 import argparse
 import json
 import os
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -90,6 +91,10 @@ class SQLite:
                 db.backup(copy)
 
 
+# PostgreSQL refuses to run as root, which a container or a cloud session often is.
+AS_POSTGRES = {"user": "postgres"} if os.geteuid() == 0 else {}
+
+
 class Postgres:
     def __init__(self, root):
         self.copy = root / "backup.dump"
@@ -138,6 +143,8 @@ def database(root, postgres):
         yield SQLite(root)
         return
     db = Postgres(root)
+    if AS_POSTGRES:
+        shutil.chown(root, "postgres")
     data = root / "pg"
     version = subprocess.check_output(
         [PG / "initdb", "--version"], env=db.env, text=True
@@ -149,13 +156,14 @@ def database(root, postgres):
         env=db.env,
         check=True,
         stdout=subprocess.DEVNULL,
+        **AS_POSTGRES,
     )
     # A private socket in the owner's temporary directory. No TCP listener.
     with (data / "postgresql.conf").open("a") as conf:
         conf.write(f"\nlisten_addresses = ''\nunix_socket_directories = '{root}'\n")
     ctl = [PG / "pg_ctl", "-D", data, "-w"]
     try:
-        subprocess.run([*ctl, "start", "-l", root / "pg.log"], env=db.env, check=True)
+        subprocess.run([*ctl, "start", "-l", root / "pg.log"], env=db.env, check=True, **AS_POSTGRES)
     except subprocess.CalledProcessError:
         if (root / "pg.log").is_file():
             print((root / "pg.log").read_text()[-1500:], file=sys.stderr)
@@ -163,7 +171,7 @@ def database(root, postgres):
     try:
         yield db
     finally:
-        subprocess.run([*ctl, "-m", "fast", "stop"], env=db.env, check=True)
+        subprocess.run([*ctl, "-m", "fast", "stop"], env=db.env, check=True, **AS_POSTGRES)
 
 
 def encode(value):

@@ -62,6 +62,27 @@ pub struct Source {
     pub packages: Vec<PathBuf>,
 }
 
+impl Source {
+    /// The document without what the core adds, except its permission tuples, and without the
+    /// directory a parent keeps its children's clones in. The same files give the same value
+    /// however their path is spelled, whichever machine reads them, and whichever release.
+    pub fn declared(&self) -> Value {
+        let mut doc = self.document.clone();
+        crate::reserved::remove_kinds(&mut doc);
+        crate::reserved::remove_connectors(&self.root, &self.manifest_file, &mut doc);
+        crate::federation::remove_clones_dir(&self.root, &mut doc);
+        doc
+    }
+
+    /// The document as 0.19 and earlier loaded it from the same path. Their policy digest covered
+    /// all of it, so this is how a database they wrote names this portal's policy.
+    pub fn as_loaded_by_0_19(&self) -> Value {
+        let mut doc = self.document.clone();
+        crate::reserved::as_in_0_19(&mut doc);
+        doc
+    }
+}
+
 /// One value merged from an included file: its pointer in the merged document, the file, and its
 /// pointer in that file.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -824,6 +845,77 @@ mod tests {
         let conflict = load(&root).unwrap_err().to_string();
         assert!(conflict.contains("pkg:fragments/tools.yaml") && conflict.contains("/connectors"));
         std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_portal_declares_the_same_however_its_path_is_spelled() {
+        let dir = tempfile::tempdir().unwrap();
+        for copy in ["one", "two"] {
+            let root = dir.path().join(copy);
+            std::fs::create_dir(&root).unwrap();
+            std::fs::write(
+                root.join("seikika.json"),
+                json!({
+                    "apiVersion": "seikika.com/v1alpha1",
+                    "portal": {"name": "demo", "owner": "group:maintainers", "seikika": "0.1"},
+                    "federation": {"children": [{"git": "https://example.com/child.git"}]},
+                    "connectors": [{"name": "files", "package": "builtin:git-files",
+                        "runtime": "in-image", "config": {"root": "/srv"}, "records": ["thing"]}],
+                })
+                .to_string(),
+            )
+            .unwrap();
+        }
+        let at = |path: &str| load(&dir.path().join(path)).unwrap();
+        let one = at("one");
+        assert_ne!(one.document, at("one/../two").document);
+        assert_eq!(one.declared(), at("one/../two").declared());
+
+        // What the portal declares still counts, under a name of the core's too.
+        for (field, value) in [
+            ("/connectors/0/config/root", json!("/elsewhere")),
+            ("/connectors/0/reserved", json!(true)),
+        ] {
+            let mut changed = at("one");
+            match changed.document.pointer_mut(field) {
+                Some(found) => *found = value,
+                None => changed.document["connectors"][0]["reserved"] = value,
+            }
+            assert_ne!(one.declared(), changed.declared(), "{field}");
+        }
+        let core = one.document["connectors"].as_array().unwrap();
+        let ours = core.iter().position(|c| c["reserved"] == true).unwrap();
+        let mut changed = at("one");
+        changed.document["connectors"][ours]["config"]["root"] = json!("/etc");
+        assert_ne!(one.declared(), changed.declared());
+    }
+
+    #[test]
+    fn a_portal_declares_none_of_the_kinds_a_release_brings() {
+        let dir = tempfile::tempdir().unwrap();
+        let portal = |kinds: Value| {
+            let doc = json!({
+                "apiVersion": "seikika.com/v1alpha1",
+                "portal": {"name": "demo", "owner": "group:maintainers", "seikika": "0.1"},
+                "connectors": [{"name": "idp", "package": "builtin:scim", "runtime": "remote",
+                    "records": ["group"]}],
+                "kinds": kinds,
+            });
+            std::fs::write(dir.path().join("seikika.json"), doc.to_string()).unwrap();
+            load(dir.path()).unwrap()
+        };
+        let own = json!({"name": "Service", "fields": {"title": {"type": "string"}}});
+        let group = json!({"name": "Group", "identityFrom": ["connector:idp"],
+            "sources": {"default": ["connector:idp"]}});
+        let loaded = portal(json!([group, own]));
+        assert!(loaded.document["kinds"].as_array().unwrap().len() > 2);
+        assert_eq!(loaded.declared()["kinds"], json!([group, own]));
+
+        // What the portal says about a kind it binds still counts.
+        let mut titled = group.clone();
+        titled["title"] = json!("Squads");
+        let declared = portal(json!([titled, own])).declared();
+        assert_eq!(declared["kinds"], json!([titled, own]));
     }
 
     #[test]

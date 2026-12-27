@@ -6,7 +6,7 @@ sidebar:
   order: 3
 ---
 
-A maintainer owns a scorecard that an agent reviewed against the scorecard-quality rubric. The meta-standard page shows that one review fails. Which criterion failed, why, and which findings are still open?
+A maintainer owns a scorecard that an agent reviewed against the scorecard-quality rubric. The report shows that one review fails. Which criterion failed, why, and which findings are still open?
 
 ## What the operator connects
 
@@ -14,13 +14,13 @@ The operator connects nothing. Seikika declares the Assessments connector in eve
 
 ## Read the result
 
-From a Seikika source checkout, replay the meta-scoring package’s test portal. Its fixture holds six reviews in different states: fresh, written against an older rubric, incomplete, and one that fails. Open the generated HTML file in your browser. [Install Seikika](/start/install/)
+From a Seikika source checkout, replay the meta-scoring package’s test portal. Its fixture holds reviews in different states: fresh, written against an older rubric, incomplete, and failing. Open the generated HTML file in your browser. [Install Seikika](/start/install/)
 
 ```sh
 seikika report packages/meta-scoring/tests --fixtures -o html --out assessments-report.html
 ```
 
-Open **Meta-standard** and follow **Meta-standard assessments**, which reports that one run fails. Open `meta-package-test/open-finding`. Under **Verdict**, the review fails with 3 of 4 criteria passed, and **One concern** fails with the reviewer’s reason.
+Open **Assessments**, search for `meta-package-test/open-finding` and open it. Under **Verdict**, the review fails with 3 of 4 criteria passed, and **One concern** fails with the reviewer’s reason.
 
 ![The verdict of the open-finding review: Fail, 3 of 4 criteria passed, with One concern failing and Levels are a ladder, No obvious gap and Actionable passing.](/connectors/screens/assessments.png)
 

@@ -59,6 +59,24 @@ The checks do not establish usability with readers, screen reader output, other 
 stability. A component that becomes reusable moves to `@seikika/ui`, where it gets stories and the
 Storybook probe.
 
+### Explainers
+
+Two pages explain Seikika with pictures that readers work: [What belongs in the core](../../npm/site/src/content/docs/maintainers/architecture.mdx)
+for maintainers and [How Seikika works and how you switch](../../npm/site/src/content/docs/operators/how-it-works.mdx)
+for operators ([D01MARC6N546GGPQ37NTQ4F9GHB](../decisions/D01MARC6N546GGPQ37NTQ4F9GHB.md)).
+
+| Layer | Holds | Kept true by |
+|---|---|---|
+| `FlowMap`, `StepPlayer`, `LayerMap` in `@seikika/ui` | How a flow, a sequence and a stack of parts are drawn. They know nothing about Seikika | Unit tests, stories and the Storybook probe |
+| `npm/site/src/components/explainers/` | Which picture a page shows, and its controls | `docs-simulators.mjs` against the built site |
+| `architecture.json` | Words, and which code belongs to which part and capability | `architecture-data.mjs` reads the crates from Cargo and counts lines. It fails on a connector inside the core, unplaced code and a missing path |
+| `backstage-move.json` | The stages of a move | `backstage-move-data.mjs` fails when a numbered step of the migration guide has no stage |
+| The carry-over checklist | Nothing of its own | It is the migration guide's table, read at build time |
+
+Generated numbers are written to `npm/site/.generated` and not committed, so a change to Rust code never makes a
+committed file stale. No check reads the sentences: a reviewer compares `portal-flow.json` and the capability summaries with the
+code when either changes.
+
 The sections below record the earlier self-service design. Framework recommendations there were
 superseded by [the Astro and Vue decision](../decisions/D01M8A5518E6GYEY9EG8Z7FPXK2.md).
 

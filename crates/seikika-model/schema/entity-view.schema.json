@@ -115,7 +115,7 @@
   "$defs": {
     "owner": {
       "type": "object",
-      "description": "Who owns the entity and where the answer came from: its ownership field, the kind's owner, or the portal's owner.",
+      "description": "Who owns the entity and where the answer came from: its ownership field, an owner field that holds a group or user id, the kind's owner, or the portal's owner.",
       "required": [
         "source"
       ],
@@ -133,11 +133,12 @@
         "source": {
           "enum": [
             "ownership",
+            "owner",
             "kind",
             "portal",
             "steward"
           ],
-          "description": "Where the owner came from: the ownership field, the kind's owner, the portal's owner, or (in a federated view) the term's steward."
+          "description": "Where the owner came from: the ownership field, the owner field, the kind's owner, the portal's owner, or (in a federated view) the term's steward."
         },
         "hidden": {
           "type": "object",

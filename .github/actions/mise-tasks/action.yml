@@ -21,6 +21,14 @@ runs:
         env: false
         export_path: false
         add_shims_to_path: false
+    # Every run in the repository shares one hourly API quota (#505). A reading per job shows which
+    # jobs spend it. GitHub doesn't count this request, and a refusal never fails the job.
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        gh api rate_limit --jq '.resources.core | "GitHub API quota: \(.used) of \(.limit) used, resets \(.reset | todate)"' ||
+          echo "GitHub API quota: unknown"
     - if: inputs.export-env == 'true'
       shell: bash
       run: |

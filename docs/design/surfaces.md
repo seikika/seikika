@@ -102,7 +102,9 @@ surface's root.
 
 The `read` scope allows `GET` and `HEAD` on `/v1/*`, except connector commands, and `POST
 /v1/entities/{id}/refresh`. Everything else is 403 `insufficient-scope`, so a surface cannot ingest,
-run an action, mint tokens or read `/x/*`. Core accepts the credential in every sign-in mode, dev
+run an action, mint tokens or read `/x/*`. A personal access token with the `read` scope may also call
+`/x/*` with any method: the surface acts for it with a credential of the same scope, so it still
+changes nothing in the portal, and a program that reads needs no wider token. Core accepts the credential in every sign-in mode, dev
 included, and resolves it to the caller's `user:` id directly.
 
 ### 3.3 What crosses the boundary, by test
@@ -114,6 +116,7 @@ included, and resolves it to the caller's `user:` id directly.
 | An unauthenticated or forged caller never reaches the surface | `a_caller_core_does_not_know_never_reaches_the_surface` |
 | An answer cannot set cookies, grant CORS, clear site data or run script on the portal's origin | `an_answer_cannot_run_script_or_set_cookies_on_the_portal` |
 | The credential reaches no surface, the one it was minted for included | `a_surface_gets_the_request_and_a_credential_that_reads_as_the_caller` |
+| A token with the `read` scope may use a surface, and one with `report:read` may not | `a_token_that_only_reads_may_use_a_surface` |
 | Unknown and stopped surfaces say so | `an_unknown_or_stopped_surface_says_so` |
 | A body over 1 MiB is refused | `a_body_is_forwarded_up_to_its_limit` |
 | A credential cannot be guessed or reused by another server | `a_surface_credential_cannot_be_guessed_or_reused_across_authenticators` |

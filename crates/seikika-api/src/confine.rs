@@ -67,6 +67,13 @@ impl Started {
             Self::Refused => "refused",
         }
     }
+
+    /// The outcome [`Self::as_str`] spells `s`.
+    pub fn parse(s: &str) -> Option<Self> {
+        [Self::Confined, Self::Unconfined, Self::Refused]
+            .into_iter()
+            .find(|started| started.as_str() == s)
+    }
 }
 
 /// The error [`spawn`] returns when `required` confinement can't be had.

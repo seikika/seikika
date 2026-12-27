@@ -1,0 +1,33 @@
+# Guards for answering permission checks from a snapshot's tuples. See reserved-kinds.yaml for the
+# format.
+records:
+  - id: snapshot-checks-agree-with-openfga
+    name: the snapshot's tuples answer as OpenFGA does or not at all
+    decision: D01MAP3HSZ6WC7N5ZJVVH3G7HJ1
+    decisionDoc: docs/decisions/D01MAP3HSZ6WC7N5ZJVVH3G7HJ1.md
+    statement: >-
+      A check answered from the snapshot's tuples has OpenFGA's answer, and
+      OpenFGA answers every check they do not settle.
+    basis: measured
+    check: crates/seikika-authz/tests/graph.rs
+    scope: [crates/seikika-authz/src/graph.rs]
+  - id: revoked-entities-stay-hidden
+    name: no instance shows a revoked entity
+    decision: D01MAP3HSZ6WC7N5ZJVVH3G7HJ1
+    decisionDoc: docs/decisions/D01MAP3HSZ6WC7N5ZJVVH3G7HJ1.md
+    statement: >-
+      A read is served only if its snapshot is still the installed one once
+      the read has finished.
+    basis: measured
+    check: crates/seikika-api/tests/snapshot_checks.rs
+    scope: [crates/seikika-api/src/routes.rs, crates/seikika-api/src/state.rs]
+  - id: loops-are-left-to-openfga
+    name: OpenFGA answers a rule with a loop below it
+    decision: D01MAP66R46NGTG323CG1DYY687
+    decisionDoc: docs/decisions/D01MAP66R46NGTG323CG1DYY687.md
+    statement: >-
+      An `and` or `but not` is answered from the snapshot's tuples only when
+      no operand is undecided or meets a loop.
+    basis: measured
+    check: crates/seikika-authz/tests/graph.rs
+    scope: [crates/seikika-authz/src/graph.rs]

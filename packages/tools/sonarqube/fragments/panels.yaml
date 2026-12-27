@@ -1,0 +1,48 @@
+connectors:
+  - name: sonarqube-panels
+    package: builtin:http
+    runtime: in-image
+    config:
+      tool: SonarQube
+      url: ${param:url}
+      auth: ${param:auth}
+      kinds:
+        sonarqube-quality:
+          key: '[A-Za-z0-9_.:-]+'
+          get:
+            path: /api/measures/component
+            query:
+              component: '{{ key }}'
+              metricKeys: alert_status,bugs,vulnerabilities,code_smells,security_hotspots,coverage,duplicated_lines_density,ncloc
+          items: response.component
+          with:
+            analyses:
+              path: /api/project_analyses/search
+              query: {project: '{{ key }}', ps: '1'}
+          record: >-
+            {'name': item.name, 'measures': item.measures.map(m, {'metric':
+            m.metric, 'value': m.value}), 'at': with.analyses == null ||
+            size(with.analyses.analyses) == 0 ? null :
+            with.analyses.analyses[0].date}
+    records: [sonarqube-quality]
+
+panels:
+  - name: sonarqube
+    title: Code quality
+    kinds: ${param:kinds}
+    from: sonarqube-panels/sonarqube-quality
+    select: ${param:select}
+    show: >-
+      [record.measures.filter(m, m.metric == 'alert_status').map(m, m.value) +
+      ['NONE']].map(g, {'title': record.name, 'status': g[0] == 'OK' ? 'gate
+      passed' : g[0] == 'ERROR' ? 'gate failed' : 'no gate', 'tone': g[0] ==
+      'OK' ? 'success' : g[0] == 'ERROR' ? 'danger' : 'neutral', 'at':
+      record.at, 'facts': [['Coverage', 'coverage', '%'], ['Bugs', 'bugs',
+      ''], ['Vulnerabilities', 'vulnerabilities', ''], ['Hotspots',
+      'security_hotspots', ''], ['Code smells', 'code_smells', ''],
+      ['Duplication', 'duplicated_lines_density', '%'], ['Lines', 'ncloc',
+      '']].map(f, [f[0], (record.measures.filter(m, m.metric == f[1]).map(m,
+      m.value + f[2]) + [null])[0]])})[0]
+    link: "'${param:url}/dashboard?id=' + key"
+    empty: SonarQube has not analysed this project
+    facet: ${param:facet}

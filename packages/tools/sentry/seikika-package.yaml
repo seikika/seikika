@@ -1,0 +1,33 @@
+apiVersion: seikika.com/package/v0
+name: tool-sentry
+version: 0.19.0
+description: >-
+  Shows a project's unresolved Sentry issues of the last 14 days. It reads
+  the annotations Backstage's plugin reads.
+parameters:
+  kinds:
+    type: array
+    default: [Component]
+    description: The kinds of entity that show it.
+  url:
+    type: string
+    default: https://sentry.io
+    description: The Sentry server.
+  organization: {type: string, description: "The organization's slug."}
+  auth:
+    type: object
+    default: {bearer: '${secret:sentry-token}'}
+    description: 'How the portal signs in: an auth token with the event:read scope.'
+  select:
+    type: string
+    default: >-
+      has(entity.annotations) && 'sentry.io/project-slug' in
+      entity.annotations ? entity.annotations['sentry.io/project-slug'] : null
+    description: CEL over the entity giving its project's slug.
+  facet:
+    type: string
+    default: public
+    description: >-
+      Who sees it: public for anyone who may view the entity, owner for the
+      entity's owners and portal admins, operator for portal admins only.
+fragments: [fragments/*.yaml]

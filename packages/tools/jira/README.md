@@ -1,0 +1,29 @@
+# Jira on a component’s page
+
+Shows a project’s open issues, the most recently changed first. It holds settings and no code or standards. Portal operators can use it without writing a connector.
+[Set up tool panels](https://seikika.com/next/operators/tool-panels/)
+
+1. Store `jira-user`, an account’s email address, and `jira-token`, an API token of that account, in your [secret store](https://seikika.com/operators/secrets/).
+2. Include the package. Replace `REVISION` with the full ID of the commit you reviewed.
+
+```yaml
+include:
+  - package: github:seikika/seikika/packages/tools/jira@REVISION
+    with:
+      url: https://example.atlassian.net
+```
+
+3. Annotate a component with `jira/project-key`: the project’s key.
+
+```yaml
+metadata:
+  annotations:
+    jira/project-key: PAY
+```
+
+4. Run `seikika install` and `seikika validate`, restart the portal and open the component.
+   The panel lists its open issues. Jira Data Center also needs `search: /rest/api/2/search` and `auth: {bearer: "${secret:jira-token}"}`.
+
+The manifest describes [every setting](seikika-package.yaml). [`tests/`](tests/seikika.yaml) is the smallest
+portal that can include the package: check it with `seikika test packages/tools/jira/tests`.
+[`examples/tool-panels`](../../../examples/tool-panels/README.md) runs it against a stand-in of the tool.

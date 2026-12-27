@@ -1,0 +1,22 @@
+why: >-
+  Email and webhooks name their secrets, and a webhook receives one
+  catalog user's inbox.
+patch:
+  /notifications:
+    email:
+      from: Portal <portal@acme.example>
+      server: smtps://mail.acme.example
+      username: portal
+      password: ${secret:mail-password}
+      severity: normal
+    webhooks:
+      - name: pager
+        url: ${secret:pager-url}
+        secret: ${secret:pager-key}
+        inbox: user:pager
+      - name: chat
+        url: ${secret:chat-url}
+        format: slack
+        inbox: user:chat
+        severity: high
+warn: []

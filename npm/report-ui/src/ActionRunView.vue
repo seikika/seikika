@@ -14,27 +14,22 @@
  * @alternative actions.runs - The history lists requests across operations.
  */
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
-import { safeWebHref } from "@seikika/ui/entity";
 import { actionRunHref, type ActionRequest } from "./action-request";
 import { hrefTo } from "./lib/nav";
+import { words } from "@seikika/ui/entity";
+import { activeStates, externalLinks, timeTaken, type Execution, type RunEvent } from "./lib/run-progress";
 import ActionValues from "./ActionValues.vue";
 
-interface Entry { at: string; state: string; by?: string; note?: string }
 interface Verification {
   held?: boolean; held_before?: boolean | null; postcondition?: string; snapshot?: string;
   child?: Verification | null;
   [key: string]: unknown;
 }
-interface Execution {
-  id?: unknown;
-  outputs?: Record<string, unknown> & { review?: { url?: unknown } | null };
-  child?: Execution | null;
-}
 interface Run extends Execution {
   id: string; action: string; entity: string; state: string; started?: string;
   can_review?: boolean; can_cancel?: boolean;
   requested_by?: string; pending_approvers?: string[]; error?: string;
-  events?: Entry[]; inputs?: Record<string, unknown>; effects?: unknown[];
+  events?: RunEvent[]; inputs?: Record<string, unknown>; effects?: unknown[];
   verification?: Verification;
   executor?: string; via?: string; portal?: string; snapshot?: string; action_version?: string;
 }
@@ -51,7 +46,6 @@ const liveUpdateError = ref("");
 const linkStatus = ref("");
 const shareUrl = ref("");
 const shareField = ref<HTMLInputElement>();
-const activeStates = new Set(["confirmed", "awaiting_approval", "approved", "dispatched", "running", "proposed", "verifying"]);
 const needsAttention = new Set(["failed", "unverified", "timed_out"]);
 const filteredRuns = computed(() => {
   const query = search.value.trim().toLowerCase();
@@ -82,6 +76,7 @@ const historyTarget = computed(() => props.executionEntity || props.entity);
 const historyHref = computed(() => actionRunHref(undefined, props.entity, props.entity ? run.value?.entity || historyTarget.value : undefined));
 const actionsHref = computed(() => hrefTo("actions" + (props.entity ? "?entity=" + encodeURIComponent(props.entity) : "")));
 const stateNotes: Record<string, string> = {
+  timed_out: "The portal stopped waiting. The work may still finish.",
   awaiting_approval: "The request is waiting for an approval decision.",
   approved: "Approval is complete. Waiting for the executor or the verification result.",
   dispatched: "The executor accepted the dispatch. Check its status and return here for verification.",
@@ -91,25 +86,7 @@ const stateNotes: Record<string, string> = {
 };
 const waitingForFirstDispatch = computed(() => run.value?.state === "awaiting_approval"
   && !run.value.child && !run.value.events?.some(event => event.state === "dispatched" || event.state === "running"));
-const externalLinks = computed(() => {
-  const seen = new Set<string>();
-  const links: { label: string; href: string }[] = [];
-  for (let execution: Execution | null | undefined = run.value; execution; execution = execution.child) {
-    const outputs = execution.outputs;
-    for (const [label, value] of [
-      ["Open change proposal", outputs?.review?.url],
-      ["Open workflow run", outputs?.workflow_run],
-      ["Open pipeline", outputs?.pipeline],
-    ] as const) {
-      const href = safeWebHref(value);
-      if (href && !seen.has(href)) {
-        links.push({ label, href });
-        seen.add(href);
-      }
-    }
-  }
-  return links;
-});
+const links = computed(() => externalLinks(run.value));
 const verification = computed(() => {
   let evidence = run.value?.verification;
   while (evidence?.child) evidence = evidence.child;
@@ -123,6 +100,16 @@ const verificationResult = computed(() => {
   if (evidence?.held === false) return "Target condition still unmet at the last observation";
   return undefined;
 });
+/** A finished request ends with what is true now, and how long the reader waited for it. */
+const outcome = computed(() => {
+  if (!run.value) return;
+  if (run.value.state !== "succeeded") return stateNotes[run.value.state];
+  const took = timeTaken(run.value);
+  const { held, held_before: before } = verification.value ?? {};
+  return [held === true && before === false ? "The portal checked the result itself, and what was asked for is there now." : "",
+    took ? "It took " + took + " from request to result." : ""].filter(Boolean).join(" ");
+});
+const actionTitle = computed(() => run.value ? words(run.value.action).replace(/^./, letter => letter.toUpperCase()) : "Action run");
 const timestampFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "medium" });
 function timeLabel(at: string) {
   const time = new Date(at);
@@ -277,7 +264,7 @@ onUnmounted(() => { clearInterval(heartbeat); revision++; });
   <section class="report-actions action-run-view" aria-labelledby="action-run-heading">
     <nav aria-label="Action navigation"><a :href="actionsHref">Available actions</a>
       <a v-if="runId" :href="historyHref">Run history</a></nav>
-    <header class="action-heading"><h2 id="action-run-heading">{{ runId ? run?.action || 'Action run' : 'Run history' }}</h2>
+    <header class="action-heading"><h2 id="action-run-heading">{{ runId ? actionTitle : 'Run history' }}</h2>
       <button type="button" :disabled="loading || deciding" @click="load()">Refresh {{ runId ? 'run' : 'history' }}</button>
     </header>
     <p v-if="problem" role="alert">{{ problem }}</p>
@@ -286,14 +273,14 @@ onUnmounted(() => { clearInterval(heartbeat); revision++; });
     <template v-if="runId && run">
       <div class="action-outcome">
         <p ref="statusLabel" :data-state="run.state" class="action-state action-state-pill" tabindex="-1" role="status">{{ readable(run.state) }}</p>
-        <p v-if="stateNotes[run.state]">{{ stateNotes[run.state] }}</p>
+        <p v-if="outcome">{{ outcome }}</p>
       </div>
       <p v-if="run.error" role="status">{{ run.error }}</p>
-      <ul v-if="externalLinks.length" class="report-filters action-external-links" aria-label="External run evidence">
-        <li v-for="link in externalLinks" :key="link.href"><a :href="link.href" rel="noreferrer">{{ link.label }}</a></li>
+      <ul v-if="links.length" class="report-filters action-external-links" aria-label="External run evidence">
+        <li v-for="link in links" :key="link.href"><a :href="link.href" rel="noreferrer">{{ link.label }}</a></li>
       </ul>
       <dl class="action-facts">
-        <dt>Target</dt><dd>{{ run.entity }}</dd>
+        <dt>Target</dt><dd><a :href="hrefTo('entity/' + encodeURIComponent(run.entity))">{{ run.entity }}</a></dd>
         <template v-if="run.requested_by"><dt>Requested by</dt><dd>{{ run.requested_by }}</dd></template>
         <template v-if="run.state === 'awaiting_approval' && run.pending_approvers?.length"><dt>Awaiting approval from</dt><dd>{{ run.pending_approvers.join(', ') }}</dd></template>
       </dl>
@@ -337,7 +324,7 @@ onUnmounted(() => { clearInterval(heartbeat); revision++; });
           </div>
         </form>
       </section>
-      <details v-if="run.outputs && Object.keys(run.outputs).length"><summary>Executor output</summary><ActionValues :value="run.outputs" /></details>
+      <details v-if="run.outputs && Object.keys(run.outputs).length" :open="run.state === 'succeeded'"><summary>{{ run.state === 'succeeded' ? 'What it made' : 'Executor output' }}</summary><ActionValues :value="run.outputs" /></details>
       <details>
         <summary>Run metadata</summary>
         <dl class="action-facts">

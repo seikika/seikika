@@ -212,6 +212,10 @@ def measure(item, entry, dist, release, revision):
             ref = revision
         target = target.replace("/tree/main/", f"/tree/{ref}/")
     url = SITE + route
+    # A connector's registry page appears with its first release, and so does its Stable guide. Its
+    # README names the Stable guide from the start; until that release, check the Next guide.
+    if item.channel == "cargo" and route.startswith("/connectors/") and item.name not in release["binaries"]:
+        route = "/next" + route
     metadata = metadata_gaps(item, url)
     if item.url != entry["url"]:
         metadata.append(f"expected distribution URL {item.url}")
@@ -227,7 +231,7 @@ def measure(item, entry, dist, release, revision):
         outbound.append(f"link {source.relative_to(ROOT)} to {url}")
     page = dist / route[1:] / "index.html"
     guide = Guide(page.read_text()) if page.is_file() else Guide("")
-    if guide.canonical != [url]:
+    if guide.canonical != [SITE + route]:
         outbound.append(f"missing guide or wrong canonical at {route}")
     adoption = []
     task = entry["task"]

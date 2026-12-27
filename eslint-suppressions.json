@@ -496,10 +496,5 @@
     "vue/attributes-order": {
       "count": 4
     }
-  },
-  "npm/ui/src/components/PortalTeams.vue": {
-    "vue/attributes-order": {
-      "count": 4
-    }
   }
 }

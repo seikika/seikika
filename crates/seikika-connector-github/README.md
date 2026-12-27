@@ -19,6 +19,9 @@ connector config and declare `records: [repository-inventory]` in the portal. Th
 the organization repository listing with metadata read access. Refresh it with a full resync.
 [Repository catalog package](../../packages/repository-catalog/README.md)
 
+In the Next edition, set `templates` to create repositories from a versioned template as a previewed and approved action.
+[Create a service from a template](https://seikika.com/next/operators/create-service/)
+
 - [Install Seikika and connectors](https://seikika.com/start/install/)
 - [Inspect sample GitHub records](https://github.com/seikika/seikika/blob/25a208a3bc1a97f184588c512afcb12d636ce7be/examples/reference-portal/fixtures/github.ndjson)
 - [Connector source and tests](https://github.com/seikika/seikika/blob/25a208a3bc1a97f184588c512afcb12d636ce7be/crates/seikika-connector-github/src)

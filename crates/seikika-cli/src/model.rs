@@ -286,6 +286,17 @@ fn connector_record(
                 .filter(|(conn, _)| *conn == c.name)
                 .map(|(_, kind)| kind)
         })
+        // Documents carry a record's text to an entity without making it a field.
+        .chain(
+            local
+                .manifest
+                .kinds
+                .iter()
+                .flat_map(|k| &k.documents)
+                .map(|rule| rule.from_parts())
+                .filter(|(connector, _)| *connector == "*" || *connector == c.name)
+                .map(|(_, kind)| kind),
+        )
         .collect();
     let freshness: BTreeSet<&str> = c.freshness.keys().map(String::as_str).collect();
     // Package evidence is credited only for an identical interface with every kind retained.

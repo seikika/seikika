@@ -63,8 +63,8 @@ impl Executor for Federated {
             warnings: strings("warnings"),
             blockers: strings("blockers"),
             executed: true,
-            plan: None,
             child: Some(v),
+            ..Preview::default()
         })
     }
 
@@ -283,6 +283,8 @@ fn sync_clone(portal: &Path, branch: Option<&str>) -> Result<(), String> {
     let step = |args: &[&str]| {
         git(&dir, args).map_err(|e| format!("cannot bring the child's clone to origin/{b}: {e}"))
     };
+    let _moving = seikika_model::federation::lock_clone(&dir)
+        .map_err(|e| format!("cannot lock the child's clone {}: {e}", dir.display()))?;
     step(&["fetch", "-q", "origin", "--", b])?;
     step(&["checkout", "-q", "-B", b, "FETCH_HEAD"])?;
     step(&["reset", "-q", "--hard", "FETCH_HEAD"])?;

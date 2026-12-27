@@ -1,0 +1,35 @@
+connectors:
+  - name: datadog-panels
+    package: builtin:http
+    runtime: in-image
+    config:
+      tool: Datadog
+      url: ${param:url}
+      auth: ${param:auth}
+      kinds:
+        datadog-monitor:
+          key: '[A-Za-z][A-Za-z0-9_./-]*:[A-Za-z0-9_:./-]+'
+          get:
+            path: /api/v1/monitor
+            query: {monitor_tags: '{{ key }}', page: '0', page_size: '100'}
+          limit: 100
+          record: >-
+            {'id': item.id, 'name': item.name, 'state': item.overall_state,
+            'priority': has(item.priority) ? item.priority : null}
+    records: [datadog-monitor]
+
+panels:
+  - name: datadog-monitors
+    title: Alerting monitors
+    kinds: ${param:kinds}
+    from: datadog-panels/datadog-monitor
+    select: ${param:select}
+    show: >-
+      record.state == 'OK' ? null : {'title': record.name, 'url':
+      '${param:web}/monitors/' + string(record.id), 'status': record.state,
+      'tone': record.state == 'Alert' ? 'danger' : record.state == 'Warn' ?
+      'warning' : 'neutral', 'facts': [['Priority', record.priority == null ?
+      null : 'P' + string(record.priority)]]}
+    empty: Every monitor is OK
+    team: true
+    facet: ${param:facet}

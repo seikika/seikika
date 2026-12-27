@@ -17,7 +17,7 @@ being measured, adjusting the script path to the installed package.
 
 | Command | Records | Configuration |
 | --- | --- | --- |
-| `seikika-facts files` | repo, doc, file | repo, docs, files, counts, captures, capturePrefixes |
+| `seikika-facts files` | repo, doc, file, document | repo, docs, files, documents, counts, captures, capturePrefixes |
 | `seikika-facts data` | configured kinds | data |
 | `seikika-facts cargo` | crate, dependency | crates, dependencies |
 | `seikika-facts npm` | package-json | packages |
@@ -85,6 +85,7 @@ checkout and its root resolves outside that checkout, it prints both paths in a 
 | `lastChange` | `true` | Each file's last commit date, from one `git log` over the history. `false` skips it (records have `lastChange: null`); large checkouts are much faster without it |
 | `files` | `[]` | Globs: one `file` record per match |
 | `docs` | `[]` | Globs: one `doc` record per Markdown match |
+| `documents` | `[]` | Globs: one `document` record per Markdown match, with the page's text, for a kind's [`documents` rule](../design/documents.md). Read by `seikika-facts files` only |
 | `counts` | `{}` | `{name: regex}`: on `file` and `doc` records, matches per regex (`counts.<name>`); on `file` records, the line of each match (`matchLines.<name>`) |
 | `captures` | `{}` | `{name: regex}`: each regex's first group, unique and sorted (`captures.<name>`) |
 | `capturePrefixes` | `[]` | Names in `captures` that emit every word prefix of the first group, including overlapping matches |
@@ -128,6 +129,7 @@ The external id is `<kind>:<path>` for per-file records.
 |---|---|
 | `file` | `path`, `extension`, `lines`, `counts`, `matchLines`, `captures`, `lastChange` |
 | `doc` | `path`, `title`, `words`, `links`, `brokenLinks`, `codeSpans`, `counts`, `captures`, `lastChange` |
+| `document` | `path`, `directory`, `folder` (the directory's own name), `format`, `content` |
 | `repo` | README, LICENSE, CODEOWNERS and `.github` facts ([repo-portals.md](../design/repo-portals.md)) |
 | `workflow`, `action-ref` | Triggers, permissions, timeouts, `uses:` and how each is pinned ([github-actions-standards.md](../design/github-actions-standards.md)) |
 | Others | Described in the design docs that use them (`seikika describe portal .seikika` lists a portal's kinds and fields) |

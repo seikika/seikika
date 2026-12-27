@@ -1,0 +1,78 @@
+connectors:
+  - name: tech-radar
+    package: builtin:http
+    runtime: in-image
+    config:
+      tool: The tech radar
+      url: ${param:url}
+      auth: ${param:auth}
+      headers:
+        Accept: application/vnd.github.raw+json, application/json;q=0.9, */*;q=0.1
+      kinds:
+        tech-radar-entry:
+          get: {path: ''}
+          # The newest step of an entry's timeline says which ring it is in.
+          items: >-
+            response.entries.map(e, {'entry': e, 'step': e.timeline.filter(t,
+            e.timeline.all(o, o.date <= t.date)), 'rings': response.rings,
+            'quadrants': response.quadrants})
+          id: "'entry:' + item.entry.id"
+          record: >-
+            {'id': item.entry.id, 'title': item.entry.title, 'quadrant':
+            (item.quadrants.filter(q, q.id == item.entry.quadrant).map(q, q.name) +
+            [item.entry.quadrant])[0], 'quadrantOrder': [0, 1, 2, 3, 4, 5, 6,
+            7].filter(i, i < size(item.quadrants) && item.quadrants[i].id ==
+            item.entry.quadrant), 'ring': item.rings.filter(r, size(item.step) > 0
+            && r.id == item.step[0].ringId).map(r, r.name), 'ringOrder': [0, 1, 2,
+            3, 4, 5, 6, 7].filter(i, i < size(item.rings) && size(item.step) > 0 &&
+            item.rings[i].id == item.step[0].ringId), 'moved': item.step.filter(t,
+            has(t.moved)).map(t, t.moved), 'since': item.step.map(t, t.date),
+            'reason': item.step.filter(t, has(t.description)).map(t, t.description),
+            'description': has(item.entry.description) ? item.entry.description :
+            null, 'links': (has(item.entry.links) ? item.entry.links.map(l, l.url) :
+            []) + (has(item.entry.url) ? [item.entry.url] : [])}
+    records: [tech-radar-entry]
+
+kinds:
+  - name: Technology
+    description: >-
+      A technology on the radar, and what the organization advises about it
+      now. The Tech radar page draws them all.
+    identityFrom: [connector:tech-radar]
+    fields:
+      title: {type: string, description: "The technology's name."}
+      owner: {type: string, description: The group that keeps the radar.}
+      ring:
+        type: string
+        description: The advice, such as Adopt, Trial or Hold.
+      quadrant:
+        type: string
+        description: The area it belongs to, such as Languages.
+      since: {type: string, description: When it got this advice.}
+      moved:
+        type: string
+        description: Whether it moved in, moved out or stayed in the last change.
+      reason: {type: string, description: Why it got this advice.}
+      description: {type: string, description: What it is.}
+      links: {type: list, items: string, description: Pages about it.}
+      ringOrder:
+        type: number
+        description: The ring's place from the centre, which is 0.
+      quadrantOrder:
+        type: number
+        description: The quadrant's place in the file.
+    sources: {default: [connector:tech-radar]}
+    map:
+    - from: tech-radar/tech-radar-entry
+      id: "'technology:' + record.id"
+      set: >-
+        {'title': record.title, 'owner': policy.techRadarOwner, 'ring':
+        (record.ring + [null])[0], 'quadrant': record.quadrant, 'since':
+        (record.since + [null])[0], 'moved': size(record.moved) == 0 ? null :
+        record.moved[0] > 0 ? 'in' : record.moved[0] < 0 ? 'out' : 'stayed',
+        'reason': (record.reason + [null])[0], 'description':
+        record.description, 'links': record.links, 'ringOrder':
+        (record.ringOrder + [null])[0], 'quadrantOrder': (record.quadrantOrder +
+        [null])[0]}
+
+policies: {techRadarOwner: '${param:owner}'}

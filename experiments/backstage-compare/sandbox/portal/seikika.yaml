@@ -1,0 +1,41 @@
+# The portal sandbox.py adds to the Seikika image: two copies of a hostile connector, each with its
+# own secret, beside OpenFGA. What each one reached comes back as catalog entities.
+apiVersion: seikika.com/v1alpha1
+
+portal:
+  name: sandbox
+  title: Connector sandbox canary
+  owner: group:canary
+  seikika: "0.1"
+
+connectors:
+  - name: canary-a
+    package: /portal/connectors/canary.pl
+    runtime: in-image
+    records: [probe]
+    config: {token: "${secret:canary-a}"}
+  - name: canary-b
+    package: /portal/connectors/canary.pl
+    runtime: in-image
+    records: [probe]
+    config: {token: "${secret:canary-b}"}
+
+kinds:
+  - name: Probe
+    identityFrom: [connector:canary-a, connector:canary-b]
+    fields: {title: {type: string}, report: {type: string}}
+    sources: {default: [connector:canary-a, connector:canary-b]}
+    map:
+    - from: canary-a/probe
+      id: "'probe:canary-a'"
+      set: "{'title': 'canary-a', 'report': record.report}"
+    - from: canary-b/probe
+      id: "'probe:canary-b'"
+      set: "{'title': 'canary-b', 'report': record.report}"
+
+authz:
+  model: authz/model.fga
+  tuples:
+    - {static: [{user: user:*, relation: viewer, object: portal:sandbox}]}
+    - kind: Probe
+      emit: "[{'user': 'portal:sandbox', 'relation': 'portal', 'object': entity.id}]"

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed } from "vue";
+import { keptInPlace } from "@seikika/ui/place";
 import DataGrid from "@seikika/ui/components/DataGrid.vue";
 import type { DataGridColumn } from "@seikika/ui/data-grid";
 import type { CatalogReport } from "./types";
@@ -12,7 +13,8 @@ import { catalogEntityPath } from "./lib/routes";
 import { hrefTo } from "./lib/nav";
 
 const props = defineProps<{ data: CatalogReport; summary: Summary; peers: string[]; label: string }>();
-const query = ref("");
+// A page can hold several of these grids; each one has its own label.
+const query = keptInPlace("related:" + props.label, "");
 const rows = computed(() => props.peers.map(id => {
   const kind = props.summary.kindOf[id];
   const source = props.data.entitySources?.[id];

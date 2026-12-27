@@ -1,0 +1,1 @@
+{"pass": true, "checks": {"answers": true, "refuses": true, "complete": true, "fields": true, "follows": true, "postgres": true}, "detail": {"refusalCodes": [401, 401], "missing": [], "wrong": [], "followedAfterSeconds": {"added": 6, "edited": 48}, "databasesWithIt": ["backstage_plugin_catalog"]}}

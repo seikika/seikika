@@ -530,6 +530,26 @@ description = "Unit-test that clean-target.py removes only replaced build output
 run = "python3 scripts/test_clean_target.py"
 tags = ["seikika:maintainer:test"]
 
+[tasks."ci:local"]
+description = "Run ci.yml's jobs on this machine against HEAD merged into the base: start, wait, stop or list (--help)"
+run = "python3 scripts/ci-local.py"
+tags = ["seikika:maintainer:test"]
+
+[tasks."test:ci-local"]
+description = "Unit-test that ci-local.py reads ci.yml's steps, conditions and results as GitHub does"
+run = "python3 scripts/test_ci_local.py"
+tags = ["seikika:maintainer:test"]
+
+[tasks."retro:evidence"]
+description = "Count what GitHub Actions cost the maintainer loop: failures by step and cause, reruns, open friction (-- --days N)"
+run = "python3 scripts/retro.py"
+tags = ["seikika:maintainer:monitor"]
+
+[tasks."test:retro"]
+description = "Unit-test the causes and counts of retro.py"
+run = "python3 scripts/test_retro.py"
+tags = ["seikika:maintainer:test"]
+
 [tasks."check:ci-changes"]
 description = "List the gated ci.yml jobs this branch's changes would run, and why (default base: origin/main)"
 usage = 'arg "[base]" default="origin/main" help="The revision to compare with, through its merge base"'
@@ -688,7 +708,7 @@ tags = ["seikika:maintainer:test"]
 [tasks."check:writing"]
 description = "Lint a prose draft or all writing profiles with Vale (errors fail, warnings ratchet in the portal)"
 usage = 'arg "[path]" default="." help="Checkout-relative file or directory"'
-run = "vale --no-global --config=.vale.ini {{usage.path | quote}}"
+run = "python3 scripts/check-writing.py {{usage.path | quote}}"
 tags = ["seikika:maintainer:test"]
 
 [tasks."test:writing"]
@@ -803,6 +823,14 @@ run = [
   "opa test packages/infrastructure/examples/destructive-change",
 ]
 tags = ["seikika:package-author:test"]
+
+[tasks."check:alerts"]
+description = "Check the alert rules in ops/alerts and that each fires for its fault (needs promtool)"
+run = [
+  "promtool check rules ops/alerts/portal.yaml ops/alerts/snapshot-lag.yaml ops/alerts/index-freshness.yaml",
+  "promtool test rules ops/alerts/tests/portal.test.yaml",
+]
+tags = ["seikika:operator:monitor"]
 
 [tasks."check:security"]
 description = "Exercise product security through the built CLI"
@@ -970,7 +998,7 @@ run = "python3 scripts/check-crates-release.py sdk target/package"
 tags = ["seikika:maintainer:release"]
 
 [tasks."test:otel"]
-description = "Score the OTel testbed against a local Collector (needs Docker)"
+description = "Score the OTel testbed against a local Collector, which it downloads"
 run = "experiments/otel-testbed/scripts/score.sh"
 tags = ["seikika:maintainer:verify"]
 
@@ -990,9 +1018,44 @@ description = "Argo CD acceptance: the argocd connector and a verified sync agai
 run = "scripts/argocd-acceptance.sh"
 tags = ["seikika:maintainer:verify"]
 
+[tasks."acceptance:kubernetes"]
+description = "Kubernetes acceptance: the kubernetes connector and each component's workloads, from annotations and a Backstage catalog (no network)"
+run = "scripts/kubernetes-acceptance.sh"
+tags = ["seikika:maintainer:verify"]
+
+[tasks."acceptance:tool-panels"]
+description = "Tool panels acceptance: the http connector, and what each tool package shows on a component's page, against stand-ins (no network)"
+run = "scripts/tool-panels-acceptance.sh"
+tags = ["seikika:maintainer:verify"]
+
+[tasks."test:jira-answers"]
+description = "Read the tool panels stand-in's Jira answers with jira.js (after npm ci in experiments/tool-panels)"
+run = "npm --prefix experiments/tool-panels test"
+tags = ["seikika:maintainer:verify"]
+
+[tasks."acceptance:create-service"]
+description = "Create-service acceptance: preview, approval, repository and catalog entry against Emulate, in a browser (after npm ci in scripts/github-emulate)"
+run = "node examples/create-service/acceptance.mjs --browser"
+tags = ["seikika:maintainer:verify"]
+
+[tasks."acceptance:sign-in"]
+description = "Sign-in and permissions acceptance: a moved Backstage policy's model tests, then browser sign-in in Chromium against a certified provider with two replicas (PostgreSQL 16, OpenFGA, Playwright)"
+run = ["target/debug/seikika test examples/backstage-permissions", "experiments/browser-sign-in/run.sh"]
+tags = ["seikika:maintainer:verify"]
+
 [tasks."acceptance:backstage"]
 description = "Backstage acceptance: the backstage connector and package over three stand-in Backstage deployments (no network)"
 run = "scripts/backstage-acceptance.sh"
+tags = ["seikika:maintainer:verify"]
+
+[tasks."acceptance:self-pages"]
+description = "Seikika's own portal in a browser: the pages readers start from load, fit a phone and lead somewhere (no network)"
+run = "scripts/self-portal-pages.sh"
+tags = ["seikika:maintainer:verify"]
+
+[tasks."acceptance:docs"]
+description = "Documentation acceptance: a TechDocs folder, OpenAPI files, search, permissions and a hostile page in a browser (no network)"
+run = "scripts/docs-acceptance.sh"
 tags = ["seikika:maintainer:verify"]
 
 [tasks."acceptance:port"]
@@ -1050,10 +1113,10 @@ run = "python3 scripts/scale-gate.py"
 tags = ["seikika:maintainer:verify"]
 
 [tasks."test:report-ui"]
-description = "Unit-test the report UI's scripts: every npm/report-ui/scripts/*.test.mjs"
+description = "Unit-test the UI packages' scripts: every *.test.mjs in npm/ui/scripts and npm/report-ui/scripts"
 # Node expands the quoted glob, so a new test file runs without editing this line (#493).
 # Double quotes, not single: cmd.exe passes them through, so the line stays portable.
-run = 'node --test "npm/report-ui/scripts/*.test.mjs"'
+run = 'node --test "npm/ui/scripts/*.test.mjs" "npm/report-ui/scripts/*.test.mjs"'
 tags = ["seikika:maintainer:design-review"]
 
 [tasks."test:check-scripts"]
@@ -1178,6 +1241,7 @@ depends = [
   "test:writing",
   "check:writing",
   "check:coupling",
+  "test:report-ui",
   "lint:js",
   "check:fmt",
   "check:pins",

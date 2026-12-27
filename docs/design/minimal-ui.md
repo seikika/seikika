@@ -33,9 +33,13 @@ Planning it exposed four API needs that v1-spec lacked:
 | Route | Page | For | Data (one request) | Interactions |
 |---|---|---|---|---|
 | `/` | **Home** | Everyone | `GET /v1/views/home`: my teams, their entities with failing rules, my runs, approvals waiting for me | Search box; jump to items |
-| `/search?q=` | **Search** | Everyone | `GET /v1/entities?q=` (Postgres full-text) | Filter by kind; keyboard navigation |
+| `/search?q=` | **Search** | Everyone | `GET /v1/entities?q=` (Postgres full-text) and `GET /v1/search` for pages and API operations | Filter by kind; keyboard navigation |
+| `#docs`, `#docs?entity=&page=&focus=` | **Documentation** | Everyone signed in | `GET /v1/docs`, `GET /v1/entities/{id}/docs` and one page ([documents.md](./documents.md)) | Page list; next and previous; one API operation at a time |
 | `/c/:kind` | **Catalog list** | Everyone | `GET /v1/entities?kind=&filter=&fields=` | Column choice from the kind's fields; CEL filter box with examples; URL holds state |
 | `/e/:id` | **Entity page** | Everyone | `GET /v1/views/entity/{id}`: fields with provenance, ownership evidence, relations (both directions, capped), scorecard summaries and details (facet-shaped), available actions, snapshot and per-connector freshness | **Refresh** (command → progress → new snapshot); edit **native** fields inline (revision, reason); open an action |
+| `/e/:id` (section) | **Workloads** | Whoever may view the entity | `GET /v1/entities/{id}/workloads` ([kubernetes-workloads.md](./kubernetes-workloads.md)) | Open a workload's pods, services and addresses; **Refresh** reads them again. Its events, CPU, memory and, where allowed, logs are read from the cluster when opened |
+| `/e/:id` (section) | **Tools** | Whoever may view the entity and holds the panel's facet | `GET /v1/entities/{id}/panels`, then one request for each panel ([tool-panels.md](./tool-panels.md)) | Open a line in its tool; **Read again** asks the tool |
+| `#tech-radar` | **Tech radar** | Everyone, if a kind has `ringOrder` and `quadrantOrder` | `GET /v1/entities?kind=Technology` | Open an entry from the drawing or the list beneath it |
 | `/e/:id/scorecards/:name` | **Rule details** | Owners (details facet) | Included in the entity view | Fix text, observed values, `explain` link |
 | `/s/:name` | **Scorecard** | Everyone (summaries) | `GET /v1/views/scorecard/{name}`: level distribution, entities by level, worst rules | Filter by team |
 | `/cgn/:name` | **Campaign** | Everyone | `GET /v1/views/campaign/{name}`: progress vs target, entities not meeting includes | Open included scorecards |
@@ -43,16 +47,19 @@ Planning it exposed four API needs that v1-spec lacked:
 | `/runs/:id` | **Run** | Requester, approvers, owners | `GET /v1/runs/{id}` + SSE events | Timeline including "checking the result"; cancel; final state with snapshot |
 | `/runs` | **My runs** | Everyone | `GET /v1/runs?mine=true` | — |
 | `/approvals` | **Approvals** | Approvers | `GET /v1/approvals?mine=true` | Approve or reject with a comment (D57) |
-| `/ops` | **Operations** | Portal admins (`operator` facet) | `GET /v1/views/ops`: snapshot lag and recompute time, connectors (registration, heartbeat, last sync, errors), pending commands, diagnostics (map errors, unverified claims, orphans, held deletes) | Trigger resync; open diagnostics |
+| `/ops` | **Operations** | Portal admins (`operator` facet) | `GET /v1/views/ops`: snapshot lag and recompute time, connectors (registration, heartbeat, last sync, errors), pending commands, diagnostics (map errors, unverified claims, held deletes), and by kind what one source reports and the listing source leaves out (`unlisted`) | Trigger resync; open diagnostics |
 
 The catalog includes a [schema map and direct entity connections](catalog-maps/opportunities.md) (D01M9G59GF9TW9PFK0HERD6EFZ1). Both read the current snapshot.
 
-**Deferred in the minimal UI (v1):** general graph querying, docs reader, dashboards (users build them over MCP,
+**Deferred in the minimal UI (v1):** general graph querying, dashboards (users build them over MCP,
 D19), editing git- or connector-sourced fields (an explanation and a link to the source instead), and
 admin configuration of any kind (D2).
 
 ## 3. Behaviour that must hold on every page
 
+- **Reading honesty:** `/v1/snapshot` counts the sources whose first read is not in the catalog yet
+  (`reading`). Until it is zero every page says so, takes each newer snapshot without asking, and says
+  "Not read yet" instead of "Not found". Operations and, for administrators, Home name the sources that failed.
 - **Snapshot honesty:** every page shows its snapshot "as of" time. When the event stream reports a
   newer snapshot, a non-intrusive "Newer data — update" appears; after a refresh or run, the page
   moves to the snapshot the command or run returned (read-your-writes, P8).
@@ -96,7 +103,7 @@ objects. Actions that need more use an operator UI bundle (tier 3).
 
 | Method and path | Purpose |
 |---|---|
-| `GET /v1/views/home` | Home composite for the caller |
+| `GET /v1/views/home` | Home composite for the caller; `read_at` is the oldest last full read behind what their teams own, or null when one source was never read in full |
 | `GET /v1/views/entity/{id}` | Entity page composite (facet-shaped; relations capped with cursors) |
 | `GET /v1/views/scorecard/{name}` | Scorecard composite |
 | `GET /v1/views/campaign/{name}` | Campaign composite |

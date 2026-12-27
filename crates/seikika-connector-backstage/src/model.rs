@@ -12,7 +12,7 @@
 //! when the user has none, so the same person in two deployments has one login.
 
 use serde_json::{Map, Value, json};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Each Backstage kind is a record kind of its own, `backstage-<kind>` lowercased, so a map rule
 /// reads one kind and an entry's `records` choose what it reads.
@@ -149,6 +149,28 @@ pub fn logins(entities: &[Value]) -> Logins {
         .collect()
 }
 
+/// People who share an email and so become one user, by their references: a placeholder address,
+/// or one person's two accounts. `None` when every email is one person's. The email itself stays
+/// out, because this goes to a log.
+pub fn shared_logins(logins: &Logins) -> Option<String> {
+    let mut by_email: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    for (r, email) in logins {
+        by_email.entry(email).or_default().push(r);
+    }
+    let shared: Vec<String> = by_email
+        .into_values()
+        .filter(|refs| refs.len() > 1)
+        .map(|refs| refs.join(", "))
+        .collect();
+    (!shared.is_empty()).then(|| {
+        format!(
+            "people with the same email become one user, who is in all of their groups: {}. Give \
+             each person their own email if they are different people",
+            shared.join("; ")
+        )
+    })
+}
+
 fn login(r: &EntityRef, deployment: &str, logins: &Logins) -> String {
     logins
         .get(&r.canonical())
@@ -156,11 +178,144 @@ fn login(r: &EntityRef, deployment: &str, logins: &Logins) -> String {
         .unwrap_or_else(|| r.slug(deployment))
 }
 
+/// `spec` keys that name other entities, as the relations do, and what a record holds elsewhere: an
+/// API's `definition`.
+const SPEC_ELSEWHERE: [&str; 15] = [
+    "children",
+    "consumesApis",
+    "definition",
+    "dependencyOf",
+    "dependsOn",
+    "domain",
+    "memberOf",
+    "members",
+    "owner",
+    "parent",
+    "providesApis",
+    "subcomponentOf",
+    "subdomainOf",
+    "system",
+    "targets",
+];
+
+/// `metadata` keys that a record holds elsewhere, or that say nothing outside their own Backstage.
+const METADATA_ELSEWHERE: [&str; 6] = [
+    "annotations",
+    "description",
+    "etag",
+    "namespace",
+    "tags",
+    "uid",
+];
+
+/// How the descriptor writes the references under each `spec` key, as the parts they have:
+/// `name`, `kind:name`, `namespace/name` or `kind:namespace/name`, and the last for a list that
+/// mixes them. It names no entity, because the portal decides who sees that one exists.
+fn references(entity: &Value) -> Map<String, Value> {
+    let form = |v: &Value| {
+        let text = v.as_str().unwrap_or_default();
+        match (text.contains(':'), text.contains('/')) {
+            (false, false) => "name",
+            (true, false) => "kind:name",
+            (false, true) => "namespace/name",
+            (true, true) => "kind:namespace/name",
+        }
+    };
+    SPEC_ELSEWHERE
+        .iter()
+        .filter(|key| !matches!(**key, "definition" | "targets"))
+        .filter_map(|key| {
+            let form = match entity["spec"].get(*key)? {
+                Value::Null => return None,
+                Value::Array(list) => {
+                    let mut forms = list.iter().map(form);
+                    let first = forms.next().unwrap_or("name");
+                    if forms.all(|f| f == first) {
+                        first
+                    } else {
+                        "kind:namespace/name"
+                    }
+                }
+                v => form(v),
+            };
+            Some(((*key).to_owned(), Value::from(form)))
+        })
+        .collect()
+}
+
+/// What a person's entry holds beside the name, email and groups. Annotations and labels stay out,
+/// because they often hold directory ids.
+fn person(entity: &Value) -> Value {
+    let pick = |v: &Value, keys: &[&str]| -> Map<String, Value> {
+        keys.iter()
+            .filter_map(|k| Some(((*k).to_owned(), v.get(*k)?.clone())))
+            .collect()
+    };
+    let profile = pick(&entity["spec"]["profile"], &["displayName", "picture"]);
+    json!({
+        "metadata": pick(&entity["metadata"], &["name", "title", "description", "links"]),
+        "spec": {"profile": profile},
+        "references": references(entity),
+    })
+}
+
+/// What an entity holds that no mapped field does: `metadata` such as labels, links with their
+/// icons and an organization's own keys, `spec` without references, and how it writes those.
+fn extra(entity: &Value, group: bool) -> Value {
+    let without = |v: &Value, keys: &[&str]| -> Map<String, Value> {
+        v.as_object()
+            .into_iter()
+            .flatten()
+            .filter(|(k, _)| !keys.contains(&k.as_str()))
+            .map(|(k, v)| (k.clone(), v.clone()))
+            .collect()
+    };
+    let mut metadata = without(&entity["metadata"], &METADATA_ELSEWHERE);
+    if group && let Some(tags) = entity["metadata"].get("tags") {
+        // The reserved Group kind has no field for tags.
+        metadata.insert("tags".into(), tags.clone());
+    }
+    json!({
+        "metadata": metadata,
+        "spec": without(&entity["spec"], &SPEC_ELSEWHERE),
+        "references": references(entity),
+    })
+}
+
+/// The relations that only a relation holds, not a field with the target's id.
+const API_RELATIONS: [&str; 2] = ["consumesApi", "providesApi"];
+
+/// The APIs that `entity` provides or consumes, by canonical reference.
+pub fn apis_of(entity: &Value) -> impl Iterator<Item = (&str, String)> {
+    let relations = entity["relations"].as_array().into_iter().flatten();
+    relations.filter_map(|rel| {
+        let relation = rel["type"].as_str()?;
+        let target = EntityRef::parse(rel["targetRef"].as_str()?, None, "default")?;
+        (API_RELATIONS.contains(&relation) && target.kind.eq_ignore_ascii_case("api"))
+            .then(|| (relation, target.canonical()))
+    })
+}
+
+/// Name in `extra.missing` the APIs of a record that Backstage itself does not have (`absent`), by
+/// relation. The portal has no entity to relate to or to hide, and without the name nobody could
+/// see that the component uses such an API.
+pub fn name_missing_apis(record: &mut Value, absent: &BTreeSet<String>) {
+    let mut missing: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for (relation, api) in apis_of(record) {
+        if absent.contains(&api) {
+            missing.entry(relation.to_owned()).or_default().insert(api);
+        }
+    }
+    if !missing.is_empty() {
+        record["extra"]["missing"] = json!(missing);
+    }
+}
+
 /// The record for one entity: the entity as Backstage serves it, plus `deployment`, `ref`, its
 /// parts, `slug`, each relation's parsed `target` (Backstage 1.x served one; catalog-backend
 /// 4.0.0 removed it), a `login` for a user and each relation to one, from `logins`, and `link`,
-/// the entity's page in Backstage's UI when `ui` is set. `None` for an entity without a valid
-/// kind and name.
+/// the entity's page in Backstage's UI when `ui` is set, and `extra`. A user also has `refs`, the
+/// references of everyone with the same email. `None` for an entity without a valid kind and name.
 pub fn record(
     deployment: &str,
     entity: &Value,
@@ -197,7 +352,21 @@ pub fn record(
     data.insert("slug".into(), Value::from(r.slug(deployment)));
     if r.kind.eq_ignore_ascii_case("user") {
         let own = email(entity).unwrap_or_else(|| r.slug(deployment));
+        // Everyone with this email is one person, who answers to each of the references.
+        let me = r.canonical();
+        let mut refs = vec![me.clone()];
+        refs.extend(
+            logins
+                .iter()
+                .filter(|(other, login)| **login == own && **other != me)
+                .map(|(other, _)| other.clone()),
+        );
+        data.insert("refs".into(), Value::from(refs));
         data.insert("login".into(), Value::from(own));
+        data.insert("extra".into(), person(entity));
+    } else {
+        let group = r.kind.eq_ignore_ascii_case("group");
+        data.insert("extra".into(), extra(entity, group));
     }
     data.entry("spec").or_insert_with(|| json!({}));
     if let Some(ui) = ui {
@@ -289,6 +458,53 @@ mod tests {
     }
 
     #[test]
+    fn extra_keeps_what_no_field_holds_and_names_no_other_entity() {
+        let entity = json!({
+            "kind": "API",
+            "metadata": {"name": "Pay", "uid": "u", "etag": "e", "namespace": "shop",
+                "description": "d", "tags": ["t"], "annotations": {"a/b": "c"},
+                "labels": {"tier": "1"}, "links": [{"url": "https://x.example", "icon": "docs"}],
+                "acme.example/map": {"icon": "box"}},
+            "spec": {"type": "openapi", "owner": "secret", "system": "secret", "definition": "long",
+                "dependsOn": ["resource:secret"], "environments": ["eu"]},
+        });
+        let none = Logins::new();
+        let (_, data) = record("acme", &entity, None, &none).unwrap();
+        assert_eq!(
+            data["extra"],
+            json!({
+                "metadata": {"name": "Pay", "labels": {"tier": "1"},
+                    "links": [{"url": "https://x.example", "icon": "docs"}],
+                    "acme.example/map": {"icon": "box"}},
+                "spec": {"type": "openapi", "environments": ["eu"]},
+                "references": {"owner": "name", "system": "name", "dependsOn": "kind:name"},
+            })
+        );
+        let group = json!({"kind": "Group", "metadata": {"name": "g", "tags": ["t"]}});
+        let (_, data) = record("acme", &group, None, &none).unwrap();
+        assert_eq!(data["extra"]["metadata"]["tags"], json!(["t"]));
+        let user = json!({"kind": "User",
+            "metadata": {"name": "Uma", "labels": {"x": "y"}, "annotations": {"ldap/dn": "z"}},
+            "spec": {"profile": {"picture": "https://x.example/u", "email": "U@acme.example"},
+                "memberOf": ["g", "group:shop/h"]}});
+        let (_, data) = record("acme", &user, None, &none).unwrap();
+        assert_eq!(
+            data["extra"],
+            json!({"metadata": {"name": "Uma"},
+                "spec": {"profile": {"picture": "https://x.example/u"}},
+                "references": {"memberOf": "kind:namespace/name"}})
+        );
+        assert_eq!(data["refs"], json!(["user:default/uma"]));
+        let two = Logins::from([
+            ("user:default/uma".to_owned(), "u@acme.example".to_owned()),
+            ("user:shop/uma".to_owned(), "u@acme.example".to_owned()),
+            ("user:default/bo".to_owned(), "bo@acme.example".to_owned()),
+        ]);
+        let (_, data) = record("acme", &user, None, &two).unwrap();
+        assert_eq!(data["refs"], json!(["user:default/uma", "user:shop/uma"]));
+    }
+
+    #[test]
     fn an_entity_without_a_name_is_not_a_record() {
         let none = Logins::new();
         assert!(
@@ -345,6 +561,19 @@ mod tests {
         assert_eq!(g["relations"][0]["target"]["login"], "jun@acme.example");
         assert_eq!(g["relations"][1]["target"]["login"], "acme/ghost");
         assert!(g["relations"][2]["target"].get("login").is_none());
+    }
+
+    #[test]
+    fn people_who_share_an_email_are_named_without_it() {
+        let mut logins = Logins::from([
+            ("user:default/a".into(), "team@acme.example".into()),
+            ("user:default/c".into(), "c@acme.example".into()),
+        ]);
+        assert_eq!(shared_logins(&logins), None);
+        logins.insert("user:default/b".into(), "team@acme.example".into());
+        let said = shared_logins(&logins).unwrap();
+        assert!(said.contains("user:default/a, user:default/b."), "{said}");
+        assert!(!said.contains('@') && !said.contains("default/c"), "{said}");
     }
 
     #[test]

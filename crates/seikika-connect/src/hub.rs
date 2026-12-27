@@ -3,8 +3,9 @@
 //! The rules live in [`seikika_connect_core::hub::HubCore`], which does no I/O and reads no
 //! clock. [`Hub`] shares one behind a lock, supplies the system clock, and lets Tokio tasks wait
 //! for work and for completion. The hub keeps registrations, queues and command history in
-//! memory; restarting the portal clears that state. Connector binaries implement
-//! [`crate::sdk::Source`].
+//! memory. A portal that shares a database stores what [`seikika_connect_core::hub::shared`]
+//! describes, so another instance can continue it; otherwise a restart clears that state.
+//! Connector binaries implement [`crate::sdk::Source`].
 
 use seikika_connect_core::check::Quarantined;
 use seikika_connect_core::hub::{Event, HubCore};
@@ -47,6 +48,34 @@ impl Hub {
     /// Creates a hub with no registered connectors or queued commands.
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Runs `f` on the state, then wakes every task that waits for work or completion. For a host
+    /// that stores the state or replaces it with a stored one
+    /// ([`seikika_connect_core::hub::shared`]).
+    ///
+    /// # Panics
+    ///
+    /// Panics on a poisoned hub lock.
+    pub fn update<T>(&self, f: impl FnOnce(&mut HubCore) -> T) -> T {
+        let result = self.with(f);
+        self.notify.notify_waiters();
+        result
+    }
+
+    /// Completes when something changes the hub after this call. Create it before you look at the
+    /// state, so that no change is missed.
+    pub fn changed(&self) -> tokio::sync::futures::Notified<'_> {
+        self.notify.notified()
+    }
+
+    /// Reads the state without waking anyone.
+    ///
+    /// # Panics
+    ///
+    /// Panics on a poisoned hub lock.
+    pub fn read<T>(&self, f: impl FnOnce(&HubCore) -> T) -> T {
+        self.with(|h| f(h))
     }
 
     fn with<T>(&self, f: impl FnOnce(&mut HubCore) -> T) -> T {
@@ -292,6 +321,16 @@ impl Hub {
         policy: &str,
     ) -> Option<Request> {
         self.with(|h| h.freshness_request(connector, kind, max_secs, policy, now_ms()))
+    }
+
+    /// The request that reads `kind` again after its first read failed. See
+    /// [`HubCore::retry_request`].
+    ///
+    /// # Panics
+    ///
+    /// Panics on a poisoned hub lock.
+    pub fn retry_request(&self, connector: &str, kind: &str) -> Option<Request> {
+        self.with(|h| h.retry_request(connector, kind, now_ms()))
     }
 
     /// Hub events since the last call (redeliveries, timeouts, joins).

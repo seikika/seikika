@@ -65,6 +65,8 @@ enum Command {
         /// Create a ratchet and pinned GitHub workflow for a command that prints SARIF (JSON argv).
         #[arg(long, conflicts_with = "yes")]
         ratchet_sarif: Option<String>,
+        #[command(flatten)]
+        catalog: init::catalog_files::Options,
     },
     /// Validate a portal: manifest schema, cross-references, action input forms, CEL, files and
     /// fixtures. Exit code 0 when valid, 1 when there are errors, 2 when it can't be loaded.
@@ -114,7 +116,7 @@ enum Command {
     ///
     /// Sign-in: on a loopback address callers say who they are (`--as user:<id>` on `seikika run
     /// --url` and the reads); elsewhere they need a token. `SEIKIKA_AUTH_MODE` overrides (`dev`,
-    /// `token`, `iap-google`, `cloudflare-access`, `oidc`).
+    /// `token`, `iap-google`, `cloudflare-access`, `oidc`, `github`).
     ///
     /// Connectors: each in-image connector starts in its own Landlock domain. On a host without
     /// Landlock, `SEIKIKA_CONNECTOR_CONFINEMENT=best-effort` (the default) starts it unconfined
@@ -128,7 +130,8 @@ enum Command {
     /// --url <server>`.
     ///
     /// Stop it with Ctrl-C or SIGTERM. `--detach` runs it in the background instead: it returns once
-    /// the server answers, printing its URL, pid, log and approval key, and `--stop` stops it.
+    /// the server answers and has read its entities, for at most 15 seconds more, printing its URL,
+    /// pid, log and approval key. `--stop` stops it.
     Serve(Box<ServeArgs>),
     /// Score a repository locally: run the portal's in-image connectors once (or use its fixtures),
     /// recompute, and print every scorecard with the evidence for failing rules. With --baseline,
@@ -308,6 +311,18 @@ enum Command {
         #[command(flatten)]
         remote: Remote,
     },
+    /// Your inbox in the portal: approvals waiting on you, how your runs ended, and what
+    /// connectors sent you.
+    Notifications {
+        /// Include what you have already read.
+        #[arg(long)]
+        all: bool,
+        /// Maximum number of results.
+        #[arg(long)]
+        limit: Option<u8>,
+        #[command(flatten)]
+        remote: Remote,
+    },
     /// A stdio MCP server bridging to the portal's /mcp endpoint.
     Mcp {
         #[command(flatten)]
@@ -355,7 +370,9 @@ enum Command {
     /// Fetch the portal's packages (`github:` from git, `oci://` from a registry with your Docker
     /// credentials, or `github:` from SEIKIKA_PACKAGE_MIRROR) and its released executable
     /// connectors for this platform, verify them against seikika.lock (pinning them the first
-    /// time), and unpack them into the cache.
+    /// time), and unpack them into the cache. It also fetches the first-party connectors this
+    /// machine lacks from the release of this CLI, and the OpenFGA server when the portal has
+    /// permissions.
     Install {
         /// A portal directory (containing seikika.yaml) or a manifest file.
         #[arg(default_value = ".")]
@@ -414,27 +431,7 @@ enum Command {
 enum AssessWhat {
     /// What to judge an entity on: the rubric's criteria, the entity's facts, its subject hash, and
     /// a template and file path for the assessment.
-    Brief {
-        #[command(flatten)]
-        replay: report::portable::Replay,
-        /// Entity id, e.g. rule:portal/user-mcp/contract-tested.
-        entity: String,
-        /// Rubric name (default: the only rubric for the entity's kind).
-        #[arg(long)]
-        rubric: Option<String>,
-        /// A portal directory (containing seikika.yaml) or a manifest file.
-        #[arg(long, default_value = ".")]
-        portal: PathBuf,
-        /// Use the portal's fixtures instead of running its connectors.
-        #[arg(long)]
-        fixtures: bool,
-        /// Connectors not to run (comma-separated), e.g. a slow runner.
-        #[arg(long, value_delimiter = ',')]
-        skip: Vec<String>,
-        /// Output: md (instructions for an agent, default) or json.
-        #[arg(short = 'o', long, default_value = "md")]
-        output: String,
-    },
+    Brief(assess::Brief),
     /// Validate the portal's assessments/ files and list, per rubric, which entities are assessed
     /// (fresh), assessed against an older version (stale), or not assessed (missing).
     Check(assess::Check),
@@ -489,7 +486,7 @@ enum AssessWhat {
         #[arg(long, default_value = "seikika-assessments")]
         connector: String,
         /// That connector's token.
-        #[arg(long, env = "SEIKIKA_CONNECTOR_TOKEN")]
+        #[arg(long, env = "SEIKIKA_CONNECTOR_TOKEN", hide_env_values = true)]
         token: Option<String>,
     },
 }
@@ -524,6 +521,7 @@ const CLI_MCP_TOOLS: &[(&str, &str)] = &[
     ("campaign", "campaign_report"),
     ("refresh", "refresh_entity"),
     ("actions", "list_actions"),
+    ("notifications", "list_notifications"),
 ];
 
 #[derive(clap::Args, Clone)]
@@ -532,7 +530,7 @@ struct Remote {
     #[arg(long, env = "SEIKIKA_URL", default_value = "http://127.0.0.1:8080")]
     url: String,
     /// Personal access token.
-    #[arg(long, env = "SEIKIKA_TOKEN")]
+    #[arg(long, env = "SEIKIKA_TOKEN", hide_env_values = true)]
     token: Option<String>,
     /// Dev servers only: act as this user.
     #[arg(long = "as", env = "SEIKIKA_AS")]
@@ -654,15 +652,37 @@ enum TokenCommand {
         #[arg(long)]
         label: Option<String>,
         /// Narrow the token to one scope: `report:read` lets it read the report and nothing
-        /// else (a parent portal's reader token); `read` lets it read `/v1` and ask for
-        /// refreshes, and write nothing.
+        /// else (a parent portal's reader token); `read` lets it read `/v1`, ask for
+        /// refreshes and use surfaces, such as the Backstage-compatible API, and write nothing.
         #[arg(long)]
         scope: Option<String>,
         /// Refuse the token after this long: a whole number and s, m, h or d (`90d`).
         #[arg(long)]
         expires_in: Option<String>,
         /// The portal's Postgres, where token hashes are stored.
-        #[arg(long, env = "DATABASE_URL")]
+        #[arg(long, env = "DATABASE_URL", hide_env_values = true)]
+        database_url: String,
+    },
+    /// List the tokens in the database: whose they are, and whether they still work.
+    List {
+        /// Only this subject's tokens.
+        #[arg(long)]
+        user: Option<String>,
+        /// The portal's Postgres, where token hashes are stored.
+        #[arg(long, env = "DATABASE_URL", hide_env_values = true)]
+        database_url: String,
+    },
+    /// Revoke tokens, from the next request on: some by id, or all of one user's.
+    Revoke {
+        /// Ids that `seikika token list` prints.
+        #[arg(required_unless_present = "user", conflicts_with = "user")]
+        ids: Vec<String>,
+        /// Revoke every token of this subject. A person can hold one under a login and another
+        /// under an email.
+        #[arg(long)]
+        user: Option<String>,
+        /// The portal's Postgres, where token hashes are stored.
+        #[arg(long, env = "DATABASE_URL", hide_env_values = true)]
         database_url: String,
     },
 }
@@ -767,6 +787,11 @@ fn read_call(c: &Command) -> Option<(&Remote, &'static str, serde_json::Value)> 
         } => (remote, "campaign_report", json!({"campaign": name})),
         Command::Refresh { id, remote } => (remote, "refresh_entity", json!({"id": id})),
         Command::Actions { id, remote } => (remote, "list_actions", json!({"id": id})),
+        Command::Notifications { all, limit, remote } => (
+            remote,
+            "list_notifications",
+            json!({"all": all, "limit": limit}),
+        ),
         _ => return None,
     })
 }
@@ -837,7 +862,7 @@ struct ServeArgs {
     #[arg(long, env = "SEIKIKA_LISTEN")]
     listen: Option<String>,
     /// Postgres URL; without it the store is in memory and lost on exit.
-    #[arg(long, env = "DATABASE_URL")]
+    #[arg(long, env = "DATABASE_URL", hide_env_values = true)]
     database_url: Option<String>,
     /// A store adapter to keep the inputs in instead: a command speaking store protocol 1 on
     /// stdin and stdout, split on whitespace (for example `python3 sqlite_store.py inputs.db`).
@@ -901,7 +926,8 @@ fn main() -> ExitCode {
             path,
             yes,
             ratchet_sarif,
-        } => init::run(&path, yes, ratchet_sarif.as_deref())
+            catalog,
+        } => init::run(&path, yes, ratchet_sarif.as_deref(), &catalog)
             .map(|()| ExitCode::SUCCESS)
             .unwrap_or_else(fail),
         Command::Validate { path, format, tree } => validate(&path, format, tree),
@@ -989,6 +1015,14 @@ fn token_command(command: TokenCommand) -> ExitCode {
             expires_in.as_deref(),
             &database_url,
         ),
+        TokenCommand::List { user, database_url } => {
+            server::list_tokens(user.as_deref(), &database_url)
+        }
+        TokenCommand::Revoke {
+            ids,
+            user,
+            database_url,
+        } => server::revoke_tokens(&ids, user.as_deref(), &database_url),
     }
 }
 
@@ -1475,23 +1509,7 @@ fn connector_test_all(portal: &std::path::Path) -> ExitCode {
 /// Dispatch `seikika assess …`.
 fn assess_command(what: AssessWhat) -> ExitCode {
     match what {
-        AssessWhat::Brief {
-            replay,
-            entity,
-            rubric,
-            portal,
-            fixtures,
-            skip,
-            output,
-        } => assess::brief(
-            &replay,
-            &portal,
-            &entity,
-            rubric.as_deref(),
-            fixtures,
-            &skip,
-            &output,
-        ),
+        AssessWhat::Brief(options) => assess::brief(&options),
         AssessWhat::Check(options) => assess::check(options),
         AssessWhat::Impact(options) => assess::impact(&options),
         AssessWhat::Findings(options) => assess::findings(&options),
@@ -1618,6 +1636,27 @@ fn mcp_input_descriptions_must_contain_text() {
         undescribed_mcp_inputs(props.as_object().unwrap()),
         ["blank", "missing", "number"]
     );
+}
+
+/// Help text is pasted into issues and logs, so it must not show what a secret variable holds.
+#[cfg(test)]
+#[test]
+fn help_hides_the_values_of_secret_variables() {
+    fn shown(command: &clap::Command, found: &mut Vec<String>) {
+        for arg in command.get_arguments() {
+            let name = arg.get_env().and_then(|v| v.to_str()).unwrap_or_default();
+            let secret = name.ends_with("_TOKEN") || name == "DATABASE_URL";
+            if secret && !arg.is_hide_env_values_set() {
+                found.push(format!("{} {name}", command.get_name()));
+            }
+        }
+        for sub in command.get_subcommands() {
+            shown(sub, found);
+        }
+    }
+    let mut found = Vec::new();
+    shown(&<Cli as clap::CommandFactory>::command(), &mut found);
+    assert!(found.is_empty(), "{found:?}");
 }
 
 #[cfg(test)]

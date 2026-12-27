@@ -1,0 +1,51 @@
+# Guards for tool panels and the http connector. See reserved-kinds.yaml for the format.
+records:
+  - id: panels-share-entity-permissions
+    name: a tool's data is shown only to those who may view the entity
+    decision: D01MAR2918JH5W2SB8DNP1JS1DK
+    decisionDoc: docs/decisions/D01MAR2918JH5W2SB8DNP1JS1DK.md
+    statement: >-
+      What a tool knows about an entity is readable only by those who may view
+      it and hold the panel's facet. A live answer reaches no store.
+    basis: measured
+    check: crates/seikika-api/tests/authz.rs
+    scope:
+    - crates/seikika-api/src/panels/mod.rs
+    - crates/seikika-api/src/panels/answers.rs
+  - id: keys-stay-in-their-request
+    name: a catalog file cannot lead a tool's credential elsewhere
+    decision: D01MAR2918JH5W2SB8DNP1JS1DK
+    decisionDoc: docs/decisions/D01MAR2918JH5W2SB8DNP1JS1DK.md
+    statement: >-
+      The connector sends only GET, to the configured origin and base path. A
+      key must match its pattern and stays inside its part of the address, and
+      no error holds a credential or the tool's answer.
+    basis: measured
+    check: crates/seikika-connector-http/tests/connector.rs
+    scope:
+    - crates/seikika-connector-http/src/client.rs
+    - crates/seikika-connector-http/src/template.rs
+  - id: diagrams-run-without-an-origin
+    name: a diagram in a repository runs nothing in the portal's page
+    decision: D01MAR2919BYY8VPKJKET18229F
+    decisionDoc: docs/decisions/D01MAR2919BYY8VPKJKET18229F.md
+    statement: >-
+      Mermaid draws in a frame without an origin or a network, and the page
+      shows its drawing as an image. A hostile diagram starts no script and no
+      request in the reader's page.
+    basis: measured
+    check: scripts/ui-docs.cjs
+    scope:
+    - npm/ui/src/diagrams.ts
+    - npm/ui/src/diagram-frame.js
+    - crates/seikika-api/src/ui.rs
+  - id: only-administrators-announce
+    name: only a portal administrator puts a banner on every page
+    decision: D01MAR58W2J9DMQ1Y4KE8GQ3B1B
+    decisionDoc: docs/decisions/D01MAR58W2J9DMQ1Y4KE8GQ3B1B.md
+    statement: >-
+      Only a portal administrator can announce to everyone or take an
+      announcement back, and that route reaches no other notification.
+    basis: measured
+    check: crates/seikika-api/tests/authz.rs
+    scope: [crates/seikika-api/src/notifications/announce.rs]

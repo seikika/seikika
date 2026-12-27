@@ -1,0 +1,92 @@
+{
+  "quadrants": [
+    {"id": "languages", "name": "Languages"},
+    {"id": "data", "name": "Data stores"},
+    {"id": "delivery", "name": "Delivery"},
+    {"id": "practices", "name": "Practices"}
+  ],
+  "rings": [
+    {"id": "adopt", "name": "Adopt", "color": "#5ba300"},
+    {"id": "trial", "name": "Trial", "color": "#009eb0"},
+    {"id": "assess", "name": "Assess", "color": "#c7ba00"},
+    {"id": "hold", "name": "Hold", "color": "#e09b96"}
+  ],
+  "entries": [
+    {
+      "id": "kotlin",
+      "key": "kotlin",
+      "title": "Kotlin",
+      "quadrant": "languages",
+      "description": "The default for new services.",
+      "links": [{"title": "Language site", "url": "https://kotlinlang.org/"}],
+      "timeline": [{"date": "2026-03-02", "ringId": "adopt", "moved": 0}]
+    },
+    {
+      "id": "rust",
+      "key": "rust",
+      "title": "Rust",
+      "quadrant": "languages",
+      "description": "For services where latency is the requirement.",
+      "links": [{"title": "Language site", "url": "https://www.rust-lang.org/"}],
+      "timeline": [
+        {"date": "2026-03-02", "ringId": "assess", "moved": 0},
+        {
+          "date": "2026-10-05",
+          "ringId": "trial",
+          "moved": 1,
+          "description": "Two teams run it in production. A third needs a reviewer from one of them."
+        }
+      ]
+    },
+    {
+      "id": "postgresql",
+      "key": "postgresql",
+      "title": "PostgreSQL",
+      "quadrant": "data",
+      "description": "The default for relational data.",
+      "links": [{"title": "Documentation", "url": "https://www.postgresql.org/docs/"}],
+      "timeline": [{"date": "2026-03-02", "ringId": "adopt", "moved": 0}]
+    },
+    {
+      "id": "mongodb",
+      "key": "mongodb",
+      "title": "MongoDB",
+      "quadrant": "data",
+      "description": "Runs two older services.",
+      "links": [{"title": "Documentation", "url": "https://www.mongodb.com/docs/"}],
+      "timeline": [
+        {"date": "2026-03-02", "ringId": "trial", "moved": 0},
+        {
+          "date": "2026-10-05",
+          "ringId": "hold",
+          "moved": -1,
+          "description": "Nobody is on call for it since the storage team closed. Use PostgreSQL for new data."
+        }
+      ]
+    },
+    {
+      "id": "argo-cd",
+      "key": "argo-cd",
+      "title": "Argo CD",
+      "quadrant": "delivery",
+      "links": [{"title": "Documentation", "url": "https://argo-cd.readthedocs.io/"}],
+      "timeline": [{"date": "2026-03-02", "ringId": "adopt", "moved": 0}]
+    },
+    {
+      "id": "decision-records",
+      "key": "decision-records",
+      "title": "Decision records",
+      "quadrant": "practices",
+      "description": "One file for each decision, beside the code.",
+      "links": [{"title": "Architecture decision records", "url": "https://adr.github.io/"}],
+      "timeline": [{"date": "2026-10-05", "ringId": "adopt", "moved": 1}]
+    },
+    {
+      "id": "force-push",
+      "key": "force-push",
+      "title": "Force pushes to a shared branch",
+      "quadrant": "practices",
+      "timeline": [{"date": "2026-03-02", "ringId": "hold", "moved": 0}]
+    }
+  ]
+}

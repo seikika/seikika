@@ -1,0 +1,42 @@
+# What Acme's Backstage permission policy allowed, as an OpenFGA model. The README lists the
+# Backstage rule behind each line. A kind with no type here is visible to every signed-in user, so
+# every kind of the portal that is not public needs one.
+model
+  schema 1.1
+
+type user
+
+type group
+  relations
+    define member: [user, group#member]
+
+type portal
+  relations
+    define admin: [user, group#member]
+    define viewer: [user:*]
+    define template_user: [user, group#member]
+
+type component
+  relations
+    define portal: [portal]
+    # Set only for a component without the `restricted` tag.
+    define open_to: [portal]
+    define owner: [user, group#member]
+    define can_view: viewer from open_to or owner or admin from portal
+    define can_view_details: owner or admin from portal
+    define can_refresh: owner or admin from portal
+    define can_retire: owner or admin from portal
+
+type resource
+  relations
+    define portal: [portal]
+    define owner: [user, group#member]
+    define can_view: owner or admin from portal
+    define can_view_details: owner or admin from portal
+    define can_refresh: owner or admin from portal
+
+type system
+  relations
+    define portal: [portal]
+    define can_view: viewer from portal
+    define can_create_component: template_user from portal or admin from portal

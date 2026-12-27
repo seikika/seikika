@@ -357,6 +357,29 @@ async fn ingest_then_read_with_filters() {
         .unwrap();
     assert_eq!(r.status(), 400);
     assert_eq!(r.headers()["content-type"], "application/problem+json");
+    // A filter that would take minutes is refused, and so is a pattern that would take much memory.
+    let ten = "[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]";
+    let nested = (0..7).fold("true".to_owned(), |inner, i| {
+        format!("{ten}.all(a{i}, {inner})")
+    });
+    for (filter, status, code) in [
+        (nested.as_str(), 422, "filter-too-expensive"),
+        (
+            "entity.title.matches('(a?){1000}(a?){1000}a{1000}')",
+            400,
+            "bad-filter",
+        ),
+    ] {
+        let r = c
+            .get(format!("{url}/v1/entities"))
+            .query(&[("filter", filter)])
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(r.status(), status, "{filter}");
+        let body: Value = r.json().await.unwrap();
+        assert!(body.to_string().contains(code), "{body}");
+    }
     let r = c
         .put(format!("{url}/v1/entities/repository:ledger/native/title"))
         .json(&serde_json::json!({"value": "x"}))
@@ -379,6 +402,19 @@ async fn ingest_then_read_with_filters() {
         .await
         .unwrap();
     assert_eq!(r.status(), 401);
+    // One record can be as large as a frame of a connector in the image.
+    for (size, status) in [(7 << 20, 202), (8 << 20, 413)] {
+        let r = c
+            .post(format!("{url}/v1/ingest"))
+            .header("x-seikika-connector", "github")
+            .json(
+                &serde_json::json!([{"type": "log", "level": "info", "message": "x".repeat(size)}]),
+            )
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(r.status(), status, "{size}");
+    }
 }
 
 const EDGES: &str = r#"

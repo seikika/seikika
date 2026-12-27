@@ -1,0 +1,54 @@
+connectors:
+  - name: grafana-panels
+    package: builtin:http
+    runtime: in-image
+    config:
+      tool: Grafana
+      url: ${param:url}
+      auth: ${param:auth}
+      kinds:
+        grafana-dashboard:
+          key: '[^@|&()]+'
+          get:
+            path: /api/search
+            query: {type: dash-db, tag: '{{ key }}', limit: '50'}
+          limit: 50
+          record: >-
+            {'title': item.title, 'path': item.url, 'folder': has(item.folderTitle)
+            ? item.folderTitle : null}
+        grafana-alert:
+          key: '[A-Za-z_][A-Za-z0-9_]*=[^=,"{}]+'
+          get:
+            path: /api/alertmanager/grafana/api/v2/alerts
+            query: {filter: '{{ key }}', active: 'true', silenced: 'false', inhibited: 'false'}
+          limit: 50
+          record: >-
+            {'name': item.labels.alertname, 'summary': 'summary' in item.annotations
+            ? item.annotations['summary'] : null, 'severity': 'severity' in
+            item.labels ? item.labels['severity'] : null, 'at': item.startsAt}
+    records: [grafana-dashboard, grafana-alert]
+
+panels:
+  - name: grafana-dashboards
+    title: Dashboards
+    kinds: ${param:kinds}
+    from: grafana-panels/grafana-dashboard
+    select: ${param:select}
+    show: >-
+      {'title': record.title, 'url': '${param:url}' + record.path, 'facts':
+      [['Folder', record.folder]]}
+    empty: No dashboard has this tag
+    facet: ${param:facet}
+  - name: grafana-alerts
+    title: Firing alerts
+    kinds: ${param:kinds}
+    from: grafana-panels/grafana-alert
+    select: ${param:alerts}
+    show: >-
+      {'title': record.name, 'status': 'firing', 'tone': 'danger', 'at':
+      record.at, 'detail': record.summary, 'facts': [['Severity',
+      record.severity]]}
+    link: "'${param:url}/alerting/list'"
+    empty: No alert is firing
+    team: true
+    facet: ${param:facet}

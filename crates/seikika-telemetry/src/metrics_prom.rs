@@ -41,9 +41,15 @@ pub struct Catalog {
     pub authz_checks_total: IntCounterVec,
     pub mcp_tool_calls_total: IntCounterVec,
     pub connector_lag_seconds: IntGaugeVec,
+    pub connector_freshness_seconds: IntGaugeVec,
+    pub connector_failed_reads: IntGaugeVec,
+    pub connector_incomplete_read: IntGaugeVec,
     pub scoring_backlog: IntGauge,
     pub action_runs_total: IntCounterVec,
     pub index_freshness_seconds: IntGaugeVec,
+    pub http_request_seconds: HistogramVec,
+    pub postgres_connections: IntGaugeVec,
+    pub publication_failures: IntCounter,
 }
 
 /// Labelled instrument families, created together before registration.
@@ -53,8 +59,37 @@ struct Labelled {
     authz_checks_total: IntCounterVec,
     mcp_tool_calls_total: IntCounterVec,
     connector_lag_seconds: IntGaugeVec,
+    connector_freshness_seconds: IntGaugeVec,
+    connector_failed_reads: IntGaugeVec,
+    connector_incomplete_read: IntGaugeVec,
     action_runs_total: IntCounterVec,
     index_freshness_seconds: IntGaugeVec,
+    http_request_seconds: HistogramVec,
+    postgres_connections: IntGaugeVec,
+}
+
+/// What each connector's reads look like, by connector and record kind: lag, freshness, failed reads
+/// and whether the last one was incomplete.
+fn connector_gauges() -> Result<[IntGaugeVec; 4], prometheus::Error> {
+    let connector = |name, help| IntGaugeVec::new(Opts::new(name, help), &["connector", "kind"]);
+    Ok([
+        connector(
+            names::CONNECTOR_LAG_SECONDS,
+            "Connector freshness lag in seconds",
+        )?,
+        connector(
+            names::CONNECTOR_FRESHNESS_SECONDS,
+            "How old records may get before they are read again, in seconds",
+        )?,
+        connector(
+            names::CONNECTOR_FAILED_READS,
+            "Reads that failed since the last successful one",
+        )?,
+        connector(
+            names::CONNECTOR_INCOMPLETE_READ,
+            "1 while the last read left something out, such as a file with an error",
+        )?,
+    ])
 }
 
 impl Labelled {
@@ -67,10 +102,7 @@ impl Labelled {
             &["status"],
         )?;
         let run_transitions_total = IntCounterVec::new(
-            Opts::new(
-                names::RUN_TRANSITIONS_TOTAL,
-                "Action-run state transitions (stub until M5)",
-            ),
+            Opts::new(names::RUN_TRANSITIONS_TOTAL, "Action-run state transitions"),
             &["state"],
         )?;
         let authz_checks_total = IntCounterVec::new(
@@ -81,18 +113,14 @@ impl Labelled {
             Opts::new(names::MCP_TOOL_CALLS_TOTAL, "MCP tool invocations"),
             &["tool", "outcome"],
         )?;
-        let connector_lag_seconds = IntGaugeVec::new(
-            Opts::new(
-                names::CONNECTOR_LAG_SECONDS,
-                "Connector freshness lag in seconds",
-            ),
-            &["connector", "kind"],
-        )?;
+        let [
+            connector_lag_seconds,
+            connector_freshness_seconds,
+            connector_failed_reads,
+            connector_incomplete_read,
+        ] = connector_gauges()?;
         let action_runs_total = IntCounterVec::new(
-            Opts::new(
-                names::ACTION_RUNS_TOTAL,
-                "Action runs by action and state (stub until M5)",
-            ),
+            Opts::new(names::ACTION_RUNS_TOTAL, "Action runs by action and state"),
             &["action", "state"],
         )?;
         let index_freshness_seconds = IntGaugeVec::new(
@@ -102,6 +130,23 @@ impl Labelled {
             ),
             &["index"],
         )?;
+        let http_request_seconds = HistogramVec::new(
+            HistogramOpts::new(
+                names::HTTP_REQUEST_SECONDS,
+                "Answered HTTP requests and how long each took",
+            )
+            .buckets(vec![
+                0.001, 0.005, 0.025, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0,
+            ]),
+            &["method", "route", "status"],
+        )?;
+        let postgres_connections = IntGaugeVec::new(
+            Opts::new(
+                names::POSTGRES_CONNECTIONS,
+                "Database pool connections that are busy or idle, and the limit",
+            ),
+            &["state"],
+        )?;
 
         Ok(Self {
             command_duration_seconds,
@@ -109,8 +154,13 @@ impl Labelled {
             authz_checks_total,
             mcp_tool_calls_total,
             connector_lag_seconds,
+            connector_freshness_seconds,
+            connector_failed_reads,
+            connector_incomplete_read,
             action_runs_total,
             index_freshness_seconds,
+            http_request_seconds,
+            postgres_connections,
         })
     }
 }
@@ -139,12 +189,12 @@ impl Catalog {
         ))?;
         let snapshot_lag_seconds = Gauge::with_opts(Opts::new(
             names::SNAPSHOT_LAG_SECONDS,
-            "Age of the published snapshot in seconds",
+            "How long the newest input has waited to be published, in seconds",
         ))?;
         let snapshot_age_seconds = if prom_aliases_enabled() {
             Some(Gauge::with_opts(Opts::new(
                 names::SNAPSHOT_AGE_SECONDS,
-                "Deprecated alias for seikika_snapshot_lag_seconds",
+                "Time since the last publication in seconds",
             ))?)
         } else {
             None
@@ -159,9 +209,18 @@ impl Catalog {
             authz_checks_total,
             mcp_tool_calls_total,
             connector_lag_seconds,
+            connector_freshness_seconds,
+            connector_failed_reads,
+            connector_incomplete_read,
             action_runs_total,
             index_freshness_seconds,
+            http_request_seconds,
+            postgres_connections,
         } = Labelled::new()?;
+        let publication_failures = IntCounter::with_opts(Opts::new(
+            names::PUBLICATION_FAILURES_TOTAL,
+            "Snapshots that could not be computed or stored",
+        ))?;
 
         let catalog = Self {
             registry,
@@ -176,9 +235,15 @@ impl Catalog {
             authz_checks_total,
             mcp_tool_calls_total,
             connector_lag_seconds,
+            connector_freshness_seconds,
+            connector_failed_reads,
+            connector_incomplete_read,
             scoring_backlog,
             action_runs_total,
             index_freshness_seconds,
+            http_request_seconds,
+            postgres_connections,
+            publication_failures,
         };
         catalog.register()?;
         Ok(catalog)
@@ -208,11 +273,23 @@ impl Catalog {
         self.registry
             .register(Box::new(self.connector_lag_seconds.clone()))?;
         self.registry
+            .register(Box::new(self.connector_freshness_seconds.clone()))?;
+        self.registry
+            .register(Box::new(self.connector_failed_reads.clone()))?;
+        self.registry
+            .register(Box::new(self.connector_incomplete_read.clone()))?;
+        self.registry
             .register(Box::new(self.scoring_backlog.clone()))?;
         self.registry
             .register(Box::new(self.action_runs_total.clone()))?;
         self.registry
             .register(Box::new(self.index_freshness_seconds.clone()))?;
+        self.registry
+            .register(Box::new(self.http_request_seconds.clone()))?;
+        self.registry
+            .register(Box::new(self.postgres_connections.clone()))?;
+        self.registry
+            .register(Box::new(self.publication_failures.clone()))?;
 
         // Touch labelled stubs so scrape lists the metric families even at zero.
         let _ = self.run_transitions_total.with_label_values(&["pending"]);
@@ -220,8 +297,21 @@ impl Catalog {
         let _ = self.mcp_tool_calls_total.with_label_values(&["get", "ok"]);
         let _ = self.command_duration_seconds.with_label_values(&["ok"]);
         let _ = self.connector_lag_seconds.with_label_values(&["_", "_"]);
+        let _ = self
+            .connector_freshness_seconds
+            .with_label_values(&["_", "_"]);
+        let _ = self.connector_failed_reads.with_label_values(&["_", "_"]);
+        let _ = self
+            .connector_incomplete_read
+            .with_label_values(&["_", "_"]);
         let _ = self.action_runs_total.with_label_values(&["_", "pending"]);
-        let _ = self.index_freshness_seconds.with_label_values(&["default"]);
+        let _ = self
+            .index_freshness_seconds
+            .with_label_values(&["documents"]);
+        let _ = self
+            .http_request_seconds
+            .with_label_values(&["GET", "/healthz", "200"]);
+        let _ = self.postgres_connections.with_label_values(&["limit"]);
 
         Ok(())
     }

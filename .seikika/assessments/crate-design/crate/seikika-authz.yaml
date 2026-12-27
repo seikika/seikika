@@ -11,6 +11,7 @@ contributors:
   - Codex v0.7.0 release assessor
   - Codex v0.10.0 release assessor
   - Codex 0.18 release assessor
+  - Claude Code production operations author (citations only)
 at: 2026-12-25T05:38:21Z
 verdicts:
   - criterion: one-responsibility
@@ -70,10 +71,10 @@ verdicts:
       line: 218
       text: let fga = seikika_authz::OpenFga::start_bound(
     - path: crates/seikika-cli/src/server.rs
-      line: 226
+      line: 384
       text: >-
         seikika_authz::openfga::install_tuple_view_on(&mut tx,
-        &fga.store).await?;
+        &store).await?;
   - criterion: tests-match-risk
     verdict: pass
     reason: >-

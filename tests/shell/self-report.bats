@@ -74,7 +74,7 @@ MOCK
   # The network: go.dev refuses, and the digest check passes for what the others return.
   cat >"$BATS_TEST_TMPDIR/stubs/curl" <<'SH'
 #!/bin/sh
-case "$*" in *go.dev*) exit 22 ;; esac
+case "$*" in *proxy.golang.org*) exit 22 ;; esac
 while [ "$1" != -o ]; do shift; done
 printf '#!/bin/sh\n' >"$2"
 SH
@@ -82,7 +82,7 @@ SH
   chmod +x "$BATS_TEST_TMPDIR/stubs/"*
   run env PATH="$BATS_TEST_TMPDIR/stubs:$PATH" "$repo/scripts/ci-tools.sh" "$BATS_TEST_TMPDIR/bin" gofmt opa
   [ "$status" -eq 1 ]
-  [[ "$output" == *'cannot install gofmt from https://go.dev/'*'not installed: gofmt' ]]
+  [[ "$output" == *'cannot install gofmt from https://proxy.golang.org/'*'not installed: gofmt' ]]
   [ -x "$BATS_TEST_TMPDIR/bin/opa" ]
   [ -f "$BATS_TEST_TMPDIR/bin/.ci-tools/opa" ]
   [ ! -e "$BATS_TEST_TMPDIR/bin/.ci-tools/gofmt" ]

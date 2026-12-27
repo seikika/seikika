@@ -78,6 +78,8 @@ fn matching<'a, T: std::borrow::Borrow<Link> + 'a>(
         .cloned()
 }
 
+/// Outgoing references of each entity: declared relations (inverse of inbound), then its `ref`
+/// fields and applied owner. Unauthorized: a caller sees them through [`visible_outgoing`] only.
 fn outgoing_many(
     s: &AppState,
     p: &Published,
@@ -148,6 +150,24 @@ fn readable_edge(
         .and_then(|f| f.facet.as_deref());
     vis.get(source)
         .is_some_and(|v| v.allows_facet(caller.admin, facet))
+}
+
+/// Whether the caller may see who owns `id`, and so find it among what a team owns.
+pub(crate) fn owner_is_visible(
+    s: &AppState,
+    p: &Published,
+    caller: &Caller,
+    id: &str,
+    vis: Visibility,
+) -> bool {
+    let kind = p.derived.entities.get(id).map(|e| &e.kind);
+    let Some(kind) = s.manifest.kinds.iter().find(|k| Some(&k.name) == kind) else {
+        return false;
+    };
+    ["owner", "ownership"].iter().all(|field| {
+        let facet = kind.fields.get(*field).and_then(|f| f.facet.as_deref());
+        vis.allows_facet(caller.admin, facet)
+    })
 }
 
 /// Catalog reads and portable views show declared inbound relations. The
@@ -773,6 +793,13 @@ pub async fn view_home(
     view_authenticated_home(s, headers).await
 }
 
+/// The oldest last full read among several sources: how current a page over them is. Nothing when
+/// one was never read in full, because no time would then be true for all of them.
+fn oldest_read(reads: Vec<Option<String>>) -> Option<String> {
+    let reads: Option<Vec<String>> = reads.into_iter().collect();
+    reads?.into_iter().min()
+}
+
 async fn view_authenticated_home(s: Arc<AppState>, headers: HeaderMap) -> Response {
     let caller = match s.caller(&headers).await {
         Ok(c) => c,
@@ -798,26 +825,25 @@ async fn view_authenticated_home(s: Arc<AppState>, headers: HeaderMap) -> Respon
         })
         .map(|(id, _)| id.clone())
         .collect();
-    let owned: Vec<&String> = p
-        .derived
-        .entities
+    let owned: BTreeSet<&str> = teams
         .iter()
-        .filter(|(_, e)| {
-            e.fields
-                .get("ownership")
-                .and_then(|o| o.get("owner"))
-                .and_then(Value::as_str)
-                .is_some_and(|o| teams.iter().any(|t| t == o))
-        })
-        .map(|(id, _)| id)
+        .flat_map(|team| p.by_field.owned_by(&p.derived, team))
+        .map(String::as_str)
         .collect();
-    let ids: Vec<&str> = owned.iter().map(|s| s.as_str()).collect();
+    let ids: Vec<&str> = owned.into_iter().collect();
     let vis = match s.visibility(&caller, &ids).await {
         Ok(v) => v,
         Err(r) => return r,
     };
     let mut items = Vec::new();
-    for (id, v) in ids.iter().zip(vis) {
+    let mut reads = Vec::new();
+    let owned = ids.iter().zip(vis);
+    for (id, v) in owned.filter(|(id, v)| owner_is_visible(&s, &p, &caller, id, *v)) {
+        reads.extend(
+            connector_freshness(&s, &p, id)
+                .iter()
+                .map(|f| f["last_read"].as_str().map(String::from)),
+        );
         let scores = s.shape_scores(&p, &caller, id, v);
         let failing: Vec<String> = scores
             .iter()
@@ -834,15 +860,36 @@ async fn view_authenticated_home(s: Arc<AppState>, headers: HeaderMap) -> Respon
             scores.iter().map(|(k, v)| (k, &v["level"])).collect();
         items.push(json!({"id": id, "kind": p.derived.entities[*id].kind, "levels": levels, "failing": failing}));
     }
-    let mut kinds: BTreeMap<&str, usize> = BTreeMap::new();
-    for e in p.derived.entities.values() {
-        *kinds.entry(&e.kind).or_default() += 1;
-    }
+    let kinds = match visible_kinds(&s, &p, &caller).await {
+        Ok(kinds) => kinds,
+        Err(r) => return r,
+    };
     Json(json!({"snapshot": p.snapshot_id, "viewer": viewer(&caller), "portal": s.manifest.portal,
-                "teams": teams, "owned": items, "kinds": kinds,
+                "teams": teams, "owned": items, "read_at": oldest_read(reads), "kinds": kinds,
                 "scorecards": s.manifest.scorecards.iter().map(|sc| crate::report::with_scorecard_target(&s.manifest, sc, json!({"name": sc.name, "kind": sc.kind}))).collect::<Vec<_>>(),
                 "campaigns": home_campaigns(&s, &p)}))
     .into_response()
+}
+
+/// How many entities of each kind `caller` may see.
+async fn visible_kinds<'a>(
+    s: &AppState,
+    p: &'a Published,
+    caller: &Caller,
+) -> Result<BTreeMap<&'a str, usize>, Response> {
+    let ids: Vec<&str> = p.derived.entities.keys().map(String::as_str).collect();
+    let seen = s.visibility(caller, &ids).await?;
+    let mut kinds = BTreeMap::new();
+    for (e, _) in p
+        .derived
+        .entities
+        .values()
+        .zip(seen)
+        .filter(|(_, v)| v.view)
+    {
+        *kinds.entry(e.kind.as_str()).or_default() += 1;
+    }
+    Ok(kinds)
 }
 
 fn home_campaigns(s: &AppState, p: &Published) -> Vec<Value> {
@@ -1231,11 +1278,63 @@ pub async fn view_ops(State(s): S, headers: HeaderMap) -> Response {
         .map(|c| {
             let last: BTreeMap<&String, Value> =
                 c.records.iter().map(|k| (k, json!(s.hub.last_read(&c.name, k).map(seikika_connect::hub::rfc3339)))).collect();
-            json!({"name": c.name, "runtime": c.runtime, "registered": regs.get(&c.name).map(|r| seikika_connect::hub::rfc3339(r.at)), "last_read": last})
+            json!({"name": c.name, "runtime": c.runtime, "registered": regs.get(&c.name).map(|r| seikika_connect::hub::rfc3339(r.at)), "last_read": last,
+                "failed_reads": crate::connectors::failed_reads(&s, c),
+                "warnings": s.warnings_of(&c.name)})
         })
         .collect();
     Json(json!({"snapshot": p.snapshot_id, "input_version": p.input_version, "recompute_ms": p.recompute.as_millis() as u64,
                 "connectors": connectors, "pending_commands": s.hub.pending(),
-                "diagnostics": p.derived.diagnostics, "unverified_ownership": unverified, "orphans": p.derived.orphans}))
+                "notifications": crate::notifications::delivery_status(&s).await,
+                "diagnostics": p.derived.diagnostics, "unverified_ownership": unverified, "orphans": p.derived.orphans,
+                "unlisted": unlisted(&s.manifest, &p.derived)}))
     .into_response()
+}
+
+/// The orphans by kind, with the connectors that may list a kind's items (`identityFrom`) and those
+/// that only add facts to them. A kind is known by the id prefix that its listed items share.
+fn unlisted(manifest: &seikika_model::Manifest, derived: &seikika_derive::Derived) -> Vec<Value> {
+    let prefix = |id: &str| id.split_once(':').map_or(id, |(kind, _)| kind).to_owned();
+    let mut kinds: BTreeMap<String, &str> = BTreeMap::new();
+    for (id, entity) in &derived.entities {
+        kinds.entry(prefix(id)).or_insert(&entity.kind);
+    }
+    let mut ids: BTreeMap<String, Vec<&String>> = BTreeMap::new();
+    for id in &derived.orphans {
+        ids.entry(prefix(id)).or_default().push(id);
+    }
+    let connector = |label: &str| label.strip_prefix("connector:").map(str::to_owned);
+    ids.into_iter()
+        .map(|(prefix, ids)| {
+            let kind = kinds
+                .get(&prefix)
+                .and_then(|name| manifest.kinds.iter().find(|kind| kind.name == **name));
+            let listed_by: BTreeSet<String> = kind
+                .iter()
+                .flat_map(|kind| &kind.identity_from)
+                .filter_map(|label| connector(label))
+                .collect();
+            let facts_from: BTreeSet<String> = kind
+                .iter()
+                .flat_map(|kind| &kind.map)
+                .filter_map(|rule| connector(&rule.source_label()))
+                .filter(|name| !listed_by.contains(name))
+                .collect();
+            json!({"prefix": prefix, "kind": kind.map(|kind| &kind.name), "listed_by": listed_by, "facts_from": facts_from, "ids": ids})
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::oldest_read;
+
+    #[test]
+    fn a_page_is_as_current_as_its_oldest_source() {
+        let at = |time: &str| Some(time.to_owned());
+        let (early, late) = (at("2026-12-26T09:00:00Z"), at("2026-12-26T12:00:00Z"));
+        assert_eq!(oldest_read(vec![late.clone(), early.clone()]), early);
+        assert_eq!(oldest_read(vec![late, None]), None, "one was never read");
+        assert_eq!(oldest_read(vec![]), None);
+    }
 }

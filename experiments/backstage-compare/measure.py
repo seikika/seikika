@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 import random
+import statistics
 import subprocess
 import sys
 import tempfile
@@ -29,6 +30,7 @@ TOKEN = "bench-static-token-0123456789abcdef"
 MCP_TOKEN = "bench-mcp-token-0123456789abcdef"
 DURATION = os.environ.get("BENCH_DURATION", "10s")
 CONCURRENCY = os.environ.get("BENCH_CONCURRENCY", "16")
+LIST_TURNS = 4  # passes over the 50 owners' lists, for 200 uncached lists per run
 SPREAD = 1000  # distinct components read per run, so neither arm answers from one cached entry
 
 
@@ -38,9 +40,10 @@ def get(url, headers, timeout=5):
         return r.status, r.read()
 
 
-def wait(pred, limit=600.0):
+def wait(pred, limit=600.0, proc=None):
+    """Whether `pred` came true within the limit; at once False when `proc` has exited."""
     start = time.monotonic()
-    while time.monotonic() - start < limit:
+    while time.monotonic() - start < limit and (proc is None or proc.poll() is None):
         try:
             if pred():
                 return True
@@ -132,6 +135,51 @@ def oha(reads, headers):
                "codes": codes, "errors": out.get("errorDistribution", {})}
 
 
+def once_each(urls, headers):
+    """Read every URL exactly once over CONCURRENCY connections. oha draws URLs at random, which
+    repeats some and skips others, so this is curl. One curl process has a ceiling of its own: the
+    second pass over the same URLs (`uncached`) shows how far below it the first one is."""
+    config = Path(tempfile.mkstemp(suffix=".curl")[1])
+    config.write_text("".join(f'url = "{u}"\noutput = "/dev/null"\n' for u in urls))
+    cmd = ["curl", "-sS", "--no-progress-meter", "--parallel", "--parallel-max", CONCURRENCY,
+           "-w", "%{http_code} %{time_total}\n", "-K", str(config)]
+    for k, v in headers.items():
+        cmd += ["-H", f"{k}: {v}"]
+    t0 = time.monotonic()
+    out = subprocess.run(cmd, check=True, capture_output=True, text=True).stdout
+    wall = time.monotonic() - t0
+    config.unlink()
+    rows = [line.split() for line in out.splitlines()]
+    if len(rows) != len(urls) or any(code != "200" for code, _ in rows):
+        raise SystemExit(f"once_each: {len(rows)} answers to {len(urls)} reads, not all 200")
+    return [float(t) * 1000 for _, t in rows], wall
+
+
+def summary(times, wall):
+    q = statistics.quantiles(times, n=100, method="inclusive")
+    return {"reads": len(times), "rps": round(len(times) / wall, 1), "p50ms": round(q[49], 2),
+            "p95ms": round(q[94], 2), "p99ms": round(q[98], 2)}
+
+
+def uncached(arm, n):
+    """Reads no earlier read has answered: each component once, and each owner's list once per
+    turn, after `forget`. The `repeat` passes read the same URLs again, with decisions kept."""
+    owners = spread(n)[1]
+    urls = {"get": [arm.reads_url(i) for i in range(n)],
+            "list": [arm.list_url(g) for g in owners]}
+    out, turn = {}, 0
+    for label, turns in (("get", 1), ("list", LIST_TURNS)):
+        passes = {"first": ([], 0.0), "repeat": ([], 0.0)}
+        for _ in range(turns):
+            turn += 1
+            arm.forget(turn)
+            for name in passes:
+                times, wall = once_each(urls[label], arm.headers)
+                passes[name] = (passes[name][0] + times, passes[name][1] + wall)
+        out[label] = {name: summary(*p) for name, p in passes.items()}
+    return out
+
+
 class Seikika:
     """As deployed: token auth (a PAT), and every read authorized by the OpenFGA co-process."""
     name = "seikika"
@@ -147,20 +195,37 @@ class Seikika:
                    SEIKIKA_CONNECTOR_TOKENS=f"catalog=conn_{TOKEN}",
                    SEIKIKA_OPENFGA_BIN=os.environ.get("SEIKIKA_OPENFGA_BIN",
                                                       "/tmp/tools/openfga"))
+        env["DATABASE_URL"] = PG + "/bench_seikika"  # as the image takes it, not on argv
         return subprocess.Popen(
-            [SEIKIKA, "serve", str(HERE / "portal"), "--listen", f"127.0.0.1:{self.port}",
-             "--database-url", PG + "/bench_seikika"],
+            [SEIKIKA, "serve", str(HERE / "portal"), "--listen", f"127.0.0.1:{self.port}"],
             env=env, stdout=self.log, stderr=subprocess.STDOUT)
 
     def ready(self):
         return get(f"{self.base}/readyz", {})[0] == 200
 
-    def load(self, catalog):
+    def ingest(self, records):
         req = urllib.request.Request(
-            f"{self.base}/v1/ingest", data=(catalog / "catalog.ndjson").read_bytes(),
+            f"{self.base}/v1/ingest", data=records,
             headers={"authorization": f"Bearer conn_{TOKEN}"}, method="POST")
         with urllib.request.urlopen(req, timeout=600) as r:
             assert r.status in (200, 202), r.status
+
+    def load(self, catalog):
+        self.ingest((catalog / "catalog.ndjson").read_bytes())
+
+    def snapshot(self):
+        return json.loads(get(f"{self.base}/v1/snapshot", self.headers)[1])
+
+    def forget(self, turn):
+        """Empty the authorization decisions, as any catalog change does: they are kept for one
+        snapshot, so retitle one system and wait for the snapshot that has it."""
+        title = f"System 0, turn {turn}"
+        self.ingest((json.dumps({"type": "record", "kind": "system", "externalId": "catalog:system/s0",
+                                 "data": {"name": "s0", "title": title, "owner": "g0"}})
+                     + "\n").encode())
+        if not wait(lambda: title in get(f"{self.base}/v1/entities/system:s0",
+                                         self.headers)[1].decode(), 120):
+            raise SystemExit("seikika: the retitled system never became readable")
 
     def loaded(self, n):
         return get(f"{self.base}/v1/entities/component:c{n - 1}", self.headers)[0] == 200
@@ -169,9 +234,12 @@ class Seikika:
         q = urllib.parse.quote(f"entity.owner=='group:{owner}'")
         return f"{self.base}/v1/entities?kind=Component&limit=100&filter={q}"
 
+    def reads_url(self, i):
+        return f"{self.base}/v1/entities/component:c{i}"
+
     def reads(self, n):
         ids, owners = spread(n)
-        return [("get", [f"{self.base}/v1/entities/component:c{i}" for i in ids]),
+        return [("get", [self.reads_url(i) for i in ids]),
                 ("list", [self.list_url(g) for g in owners])]
 
     def owned(self, owner):
@@ -206,7 +274,8 @@ class Backstage:
         env = dict(os.environ, PATH=NODE_BIN + ":" + os.environ["PATH"],
                    NODE_ENV="production", LOG_LEVEL="warn",
                    BENCH_CATALOG=str(catalog / "catalog.yaml"), BENCH_TOKEN=TOKEN,
-                   BENCH_MCP_TOKEN=MCP_TOKEN)
+                   BENCH_MCP_TOKEN=MCP_TOKEN, APP_CONFIG_backend_baseUrl=json.dumps(self.base),
+                   APP_CONFIG_backend_listen=json.dumps(f":{self.port}"))
         return subprocess.Popen(
             ["node", "packages/backend", "--config", "app-config.yaml",
              "--config", "app-config.production.yaml", "--config", str(cfg)],
@@ -218,6 +287,9 @@ class Backstage:
     def load(self, catalog):
         pass  # the catalog location is in the config; the processing loop reads it
 
+    def forget(self, turn):
+        pass  # a catalog read is a database query each time: there is no decision to empty
+
     def loaded(self, n):
         _, body = get(f"{self.base}/api/catalog/entities/by-query?filter=kind=component&limit=1",
                       self.headers)
@@ -228,10 +300,12 @@ class Backstage:
         return (f"{self.base}/api/catalog/entities/by-query?limit=100"
                 f"&filter=kind=component,spec.owner=group:{owner}")
 
+    def reads_url(self, i):
+        return f"{self.base}/api/catalog/entities/by-name/component/default/c{i}"
+
     def reads(self, n):
         ids, owners = spread(n)
-        return [("get", [f"{self.base}/api/catalog/entities/by-name/component/default/c{i}"
-                         for i in ids]),
+        return [("get", [self.reads_url(i) for i in ids]),
                 ("list", [self.list_url(g) for g in owners])]
 
     def owned(self, owner):
@@ -257,7 +331,7 @@ def main():
     t0 = time.monotonic()
     proc = arm.start(catalog)
     try:
-        if not wait(arm.ready, 300):
+        if not wait(arm.ready, 300, proc):
             raise SystemExit(f"{arm.name}: not ready")
         ready_s = time.monotonic() - t0
         rss_idle = tree_rss_mb(proc.pid)
@@ -274,12 +348,13 @@ def main():
             raise SystemExit(f"{arm.name}: lists do not serve the catalog's owners")
         reads = list(oha(arm.reads(n), arm.headers))
         rss_peak = tree_rss_mb(proc.pid)
+        fresh = uncached(arm, n)
         # Time readiness and the terminal catalog read, then verify restored ownership.
         kill_tree(proc.pid)
         proc.wait()
         t1 = time.monotonic()
         proc = arm.start(catalog, fresh=False)
-        if not wait(arm.ready, 300) or not wait(lambda: arm.loaded(n), 900):
+        if not wait(arm.ready, 300, proc) or not wait(lambda: arm.loaded(n), 900):
             raise SystemExit(f"{arm.name}: did not recover after kill -9")
         recovered_s = time.monotonic() - t1
         restored = digest(f"{g}/{c}" for g in owners for c in arm.owned(g))
@@ -289,7 +364,7 @@ def main():
                   "catalogReadableS": round(loaded_s, 2), "rssIdleMb": rss_idle,
                   "rssLoadedMb": rss_loaded, "rssAfterLoadMb": rss_peak,
                   "recoveredS": round(recovered_s, 2), "ownersDigest": served,
-                  "reads": reads}
+                  "reads": reads, "uncached": fresh}
     finally:
         kill_tree(proc.pid)
         proc.wait()

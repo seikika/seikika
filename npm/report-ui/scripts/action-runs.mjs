@@ -29,6 +29,8 @@ const action = { name: "restore-release", description: "Restore the requested pa
   executor: { type: "command", preview: true,
     run: `if [ "$SEIKIKA_PHASE" = preview ]; then printf '[{"resource":"payments","target":"%s"}]\\n' "$SEIKIKA_INPUT_RELEASE"; else printf 'accepted'; fi` },
 };
+/** The page names the run as a reader would say it. */
+const readable = (name) => name.replaceAll("-", " ").replace(/^./, (letter) => letter.toUpperCase());
 const manifest = { apiVersion: "seikika.com/v1alpha1",
   portal: { name: "payments", owner: "group:platform", seikika: "0.2" },
   connectors: [{ name: "records", package: "fixture", runtime: "remote", records: ["service"] }],
@@ -68,7 +70,7 @@ async function discoverAction(browser, origin) {
     await requester.goto(origin + "/report/?as=ann#actions");
     await requester.getByRole("searchbox", { name: "Find actions" }).fill("rollout plan");
     const picker = requester.getByRole("combobox", { name: "Action", exact: true });
-    await picker.selectOption({ label: "review-release" });
+    await picker.selectOption({ label: "Review release" });
     await requester.getByText("Inspect the current rollout plan.", { exact: true }).waitFor();
     await requester.getByText("Action configuration", { exact: true }).click();
     await requester.getByText("can_run_actions", { exact: true }).waitFor();
@@ -90,20 +92,23 @@ async function firstRequest(browser, origin, release = "v41") {
     assert.equal(await releaseInput.getAttribute("aria-required"), "true");
     const previewButton = ann.getByRole("button", { name: "Preview action" });
     await previewButton.press("Enter");
-    const alert = ann.getByRole("alert").filter({ hasText: "Release is required." });
-    await alert.waitFor();
-    assert.ok(await alert.evaluate(element => document.activeElement === element));
+    const problem = ann.getByText("Choose a value for Release.", { exact: true });
+    await problem.waitFor();
+    assert.ok(await releaseInput.evaluate(element => document.activeElement === element));
+    assert.equal(await releaseInput.getAttribute("aria-invalid"), "true");
+    assert.ok((await releaseInput.getAttribute("aria-describedby")).split(" ").includes(await problem.getAttribute("id")));
     await releaseInput.selectOption(release);
-    await alert.waitFor({ state: "hidden" });
+    await problem.waitFor({ state: "hidden" });
     const submit = ann.getByRole("button", { name: "Submit for approval" });
     assert.equal(await submit.count(), 0);
     await ann.getByRole("button", { name: "Preview action" }).click();
     const preview = ann.getByRole("heading", { name: "Review request" });
-    await ann.getByText("Approvers: user:bob", { exact: true }).waitFor();
+    await ann.getByText("Approvers: bob", { exact: true }).waitFor();
     assert.ok(await preview.evaluate(element => document.activeElement === element));
     const entered = ann.locator(".action-preview details").filter({hasText:"Values for this request"});
     assert.equal(await entered.locator("dd").innerText(), release);
     await ann.getByRole("heading", { name: "What the portal will verify" }).waitFor();
+    await ann.getByText("The exact check", { exact: true }).click();
     await ann.getByText("entity.release == inputs.release && entity.healthy == inputs.release", { exact: true }).waitFor();
     await ann.getByLabel("Release (required)", { exact: false }).selectOption(release === "v41" ? "v40" : "v41");
     await ann.getByText("Selection updated. Preview again to review the new request.").waitFor();
@@ -112,12 +117,16 @@ async function firstRequest(browser, origin, release = "v41") {
     await ann.getByLabel("Release (required)", { exact: false }).selectOption(release);
     await ann.getByRole("button", { name: "Preview action" }).click();
     await submit.press("Enter");
-    const receipt = ann.getByRole("heading", { name: "Action submitted." });
+    const progress = ann.locator(".run-progress");
+    const receipt = progress.getByText("Waiting for approval", { exact: true });
     await receipt.waitFor();
     assert.ok(await receipt.evaluate(element => document.activeElement === element));
+    await progress.getByText("Waiting for bob. Nothing has changed yet.").waitFor();
+    assert.equal(await ann.getByRole("button", { name: "Preview action" }).count(), 0, "the sent form is out of reach");
+    assert.equal(await progress.locator("dd").innerText(), release);
     await ann.getByRole("link", { name: "Open run details" }).press("Enter");
     await ann.getByRole("heading", { name: "Run timeline" }).waitFor();
-    const view = ann.getByRole("region", { name: action.name });
+    const view = ann.getByRole("region", { name: readable(action.name) });
     await view.getByText("Awaiting approval", { exact: true }).first().waitFor();
     await view.locator("section").filter({ has: ann.getByRole("heading", { name: "Requested changes", exact: true }) })
       .getByText(release, { exact: true }).waitFor();

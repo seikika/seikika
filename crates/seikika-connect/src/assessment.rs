@@ -479,7 +479,7 @@ fn quote_problem(quote: &Value, root: &std::path::Path) -> Option<String> {
 ///
 /// A verdict quotes the text it rests on (D01M92BWVDKYNJ0Z8V319RV4E96), so a reader, or
 /// `seikika assess check`, can find each quote where it says it is. Matching is verbatim except
-/// for whitespace; a quote that is missing, too short or on another line than it says doesn't hold.
+/// for whitespace; a quote that is missing or too short doesn't hold.
 pub fn quote_problems(doc: &Value, root: &std::path::Path) -> Vec<String> {
     let mut out = Vec::new();
     for v in doc["verdicts"].as_array().into_iter().flatten() {

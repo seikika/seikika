@@ -5,7 +5,9 @@
 //! deltas are written through its API instead.
 
 use serde_json::{Value, json};
+use std::collections::BTreeSet;
 use std::process::Stdio;
+use std::sync::{Arc, Mutex, RwLock};
 use std::time::Duration;
 use tokio::process::{Child, Command};
 
@@ -20,22 +22,290 @@ pub enum Datastore {
     Postgres(String),
 }
 
-/// A running OpenFGA with one store and one model.
+/// How long one request to OpenFGA may take. OpenFGA itself gives up on a check after 3 s.
+const REQUEST: Duration = Duration::from_secs(10);
+/// How long OpenFGA may take to become healthy.
+const HEALTHY: Duration = Duration::from_secs(20);
+/// How long to wait before starting OpenFGA again: doubled after each failure, up to the second.
+const RESTART: (Duration, Duration) = (Duration::from_millis(100), Duration::from_secs(5));
+
+/// An OpenFGA with one store and one model, started again when its process ends.
 pub struct OpenFga {
     http: reqwest::Client,
+    /// Where it answers, `None` while it is being started again. Each process gets a port of its
+    /// own: whoever takes a dead one's port must not be asked who may read what.
+    place: Arc<RwLock<Option<Place>>>,
+    pub model: Value,
+    pub datastore: Datastore,
+    /// With the memory datastore, the tuples written so far, for a process that starts empty.
+    written: Arc<Mutex<BTreeSet<Tuple>>>,
+    _supervisor: Supervisor,
+}
+
+/// One OpenFGA process, and what this portal uses in it.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Place {
     pub base: String,
     pub store: String,
     pub model_id: String,
-    pub model: Value,
-    pub datastore: Datastore,
-    _child: Option<Child>,
+    /// The process id, for tests and logs.
+    pub pid: Option<u32>,
 }
 
-fn free_port() -> u16 {
-    std::net::TcpListener::bind("127.0.0.1:0")
-        .and_then(|l| l.local_addr())
-        .map(|a| a.port())
-        .unwrap_or(18081)
+/// The task that waits for the process. Dropping it kills the process.
+struct Supervisor(tokio::task::JoinHandle<()>);
+
+impl Drop for Supervisor {
+    fn drop(&mut self) {
+        self.0.abort();
+    }
+}
+
+/// An HTTP client that authenticates with `key`.
+fn client(key: &str) -> Result<reqwest::Client, String> {
+    let mut auth = reqwest::header::HeaderValue::try_from(format!("Bearer {key}"))
+        .map_err(|e| e.to_string())?;
+    auth.set_sensitive(true);
+    let headers = [(reqwest::header::AUTHORIZATION, auth)];
+    reqwest::Client::builder()
+        .default_headers(headers.into_iter().collect())
+        .timeout(REQUEST)
+        .build()
+        .map_err(|e| e.to_string())
+}
+
+/// How often to try other ports when OpenFGA stops while it starts.
+const START_ATTEMPTS: usize = 5;
+
+/// Two ports nothing listens on, for HTTP and gRPC. Both are held until both are known, so they
+/// differ. Another program can still take one before OpenFGA does.
+fn free_ports() -> std::io::Result<(u16, u16)> {
+    let free = || std::net::TcpListener::bind("127.0.0.1:0");
+    let (http, grpc) = (free()?, free()?);
+    Ok((http.local_addr()?.port(), grpc.local_addr()?.port()))
+}
+
+/// Why OpenFGA did not start.
+enum StartError {
+    /// The process stopped, as it does when another program has one of its ports.
+    Stopped(std::process::ExitStatus),
+    Failed(String),
+}
+
+/// Run `openfga run` and wait until it answers, on other ports when it stops while it starts.
+/// Returns its address and its process.
+async fn run_server(
+    http: &reqwest::Client,
+    config: &ConfigDir,
+    bin: &str,
+    args: &[String],
+    mut ports: impl FnMut() -> std::io::Result<(u16, u16)>,
+) -> Result<(String, Child), String> {
+    let mut stopped = None;
+    for _ in 0..START_ATTEMPTS {
+        let (http_port, grpc_port) =
+            ports().map_err(|e| format!("no free port for OpenFGA: {e}"))?;
+        let mut child = config
+            .command(bin)
+            .arg("run")
+            .args(args)
+            .args(["--http-addr", &format!("127.0.0.1:{http_port}")])
+            .args(["--grpc-addr", &format!("127.0.0.1:{grpc_port}")])
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .kill_on_drop(true)
+            .spawn()
+            .map_err(|e| format!("cannot start {bin}: {e}"))?;
+        let base = format!("http://127.0.0.1:{http_port}");
+        match wait_healthy(http, &base, &mut child, HEALTHY).await {
+            Ok(()) => return Ok((base, child)),
+            Err(StartError::Stopped(status)) => stopped = Some(status),
+            Err(StartError::Failed(e)) => return Err(e),
+        }
+    }
+    let status = stopped.map(|s| format!(" ({s})")).unwrap_or_default();
+    Err(format!(
+        "OpenFGA stopped while it started, {START_ATTEMPTS} times{status}"
+    ))
+}
+
+/// Wait until `child` answers at `base`. An answer counts only while the process runs, because
+/// another program may be the one listening there.
+async fn wait_healthy(
+    http: &reqwest::Client,
+    base: &str,
+    child: &mut Child,
+    timeout: Duration,
+) -> Result<(), StartError> {
+    let deadline = tokio::time::Instant::now() + timeout;
+    // A program that took the port may accept the connection and never answer.
+    let ask = || {
+        http.get(format!("{base}/healthz"))
+            .timeout(Duration::from_secs(1))
+            .send()
+    };
+    loop {
+        let healthy = matches!(
+            ask().await,
+            Ok(r) if r.status().is_success()
+        );
+        match child.try_wait() {
+            Ok(None) if healthy => return Ok(()),
+            Ok(None) => {}
+            Ok(Some(status)) => return Err(StartError::Stopped(status)),
+            Err(e) => return Err(StartError::Failed(format!("cannot watch OpenFGA: {e}"))),
+        }
+        if tokio::time::Instant::now() > deadline {
+            return Err(StartError::Failed("OpenFGA did not become healthy".into()));
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+}
+
+/// Start a process and wait until it answers. The place it returns has no store yet. `ports` chooses
+/// the HTTP and gRPC ports of each attempt.
+async fn launch(
+    http: &reqwest::Client,
+    datastore: &Datastore,
+    key: &str,
+    ports: impl FnMut() -> std::io::Result<(u16, u16)>,
+) -> Result<(Child, Place), String> {
+    let bin = binary();
+    let config = ConfigDir::new(datastore, key)?;
+    let engine = match datastore {
+        Datastore::Postgres(_) => "postgres",
+        Datastore::Memory => "memory",
+    };
+    let args = [
+        "--datastore-engine",
+        engine,
+        "--playground-enabled=false",
+        "--metrics-enabled=false",
+        "--log-level",
+        "warn",
+    ]
+    .map(str::to_owned);
+    let (base, child) = run_server(http, &config, &bin, &args, ports).await?;
+    drop(config);
+    let pid = child.id();
+    let place = Place {
+        base,
+        pid,
+        ..Place::default()
+    };
+    Ok((child, place))
+}
+
+/// Wait for each process to end and start the next one, for as long as the task runs.
+async fn supervise(
+    http: reqwest::Client,
+    datastore: Datastore,
+    key: String,
+    model: Value,
+    written: Arc<Mutex<BTreeSet<Tuple>>>,
+    place: Arc<RwLock<Option<Place>>>,
+    mut child: Child,
+) {
+    loop {
+        let status = child.wait().await;
+        let before = place.write().unwrap().take().unwrap_or_default();
+        tracing::error!(?status, "OpenFGA ended; starting it again");
+        let mut pause = RESTART.0;
+        child = loop {
+            tokio::time::sleep(pause).await;
+            pause = (pause * 2).min(RESTART.1);
+            let started = async {
+                let (child, mut next) = launch(&http, &datastore, &key, free_ports).await?;
+                match &datastore {
+                    // The store, its model and the tuples are in Postgres.
+                    Datastore::Postgres(_) => {
+                        next.store.clone_from(&before.store);
+                        next.model_id.clone_from(&before.model_id);
+                    }
+                    Datastore::Memory => {
+                        let tuples: Vec<Tuple> = written.lock().unwrap().iter().cloned().collect();
+                        let api = Api(&http, &next.base);
+                        next.store = api.create_store("restarted").await?;
+                        next.model_id = api.write_model(&next.store, &model).await?;
+                        api.write(&next, &tuples, &[]).await?;
+                    }
+                }
+                Ok::<_, String>((child, next))
+            };
+            match started.await {
+                Ok((child, next)) => {
+                    *place.write().unwrap() = Some(next);
+                    tracing::warn!("OpenFGA answers again");
+                    break child;
+                }
+                Err(error) => tracing::error!(error, "OpenFGA could not be started"),
+            }
+        };
+    }
+}
+
+/// Requests to the OpenFGA at an address.
+struct Api<'a>(&'a reqwest::Client, &'a str);
+
+impl Api<'_> {
+    async fn call(
+        &self,
+        method: reqwest::Method,
+        path: &str,
+        body: Option<Value>,
+    ) -> Result<Value, String> {
+        let Api(http, base) = self;
+        let mut req = http.request(method, format!("{base}{path}"));
+        if let Some(b) = body {
+            req = req.json(&b);
+        }
+        let resp = req
+            .send()
+            .await
+            .map_err(|e| format!("OpenFGA {path}: {e}"))?;
+        let status = resp.status();
+        let v: Value = resp.json().await.unwrap_or(Value::Null);
+        if !status.is_success() {
+            return Err(format!("OpenFGA {path}: {status} {v}"));
+        }
+        Ok(v)
+    }
+
+    async fn create_store(&self, name: &str) -> Result<String, String> {
+        let body = json!({"name": name});
+        let created = self
+            .call(reqwest::Method::POST, "/stores", Some(body))
+            .await?;
+        let id = created["id"].as_str().map(str::to_owned);
+        id.ok_or_else(|| "OpenFGA: store id missing".into())
+    }
+
+    async fn write_model(&self, store: &str, model: &Value) -> Result<String, String> {
+        let path = format!("/stores/{store}/authorization-models");
+        let body = Some(model.clone());
+        let written = self.call(reqwest::Method::POST, &path, body).await?;
+        let id = written["authorization_model_id"].as_str();
+        id.map(str::to_owned)
+            .ok_or_else(|| "OpenFGA: model id missing".into())
+    }
+
+    /// Remove and add tuples, 100 per request.
+    async fn write(&self, place: &Place, added: &[Tuple], removed: &[Tuple]) -> Result<(), String> {
+        let path = format!("/stores/{}/write", place.store);
+        let key = |(u, r, o): &Tuple| json!({"user": u, "relation": r, "object": o});
+        let keys = |chunk: &[Tuple]| chunk.iter().map(key).collect::<Vec<_>>();
+        let deletes = removed
+            .chunks(100)
+            .map(|chunk| json!({"deletes": {"on_missing": "ignore", "tuple_keys": keys(chunk)}}));
+        let writes = added
+            .chunks(100)
+            .map(|chunk| json!({"writes": {"on_duplicate": "ignore", "tuple_keys": keys(chunk)}}));
+        for mut body in deletes.chain(writes) {
+            body["authorization_model_id"] = json!(place.model_id);
+            self.call(reqwest::Method::POST, &path, Some(body)).await?;
+        }
+        Ok(())
+    }
 }
 
 /// A store name OpenFGA accepts (3–64 of letters, digits and `-`).
@@ -51,9 +321,30 @@ pub fn store_name(name: &str) -> String {
     s
 }
 
-/// The OpenFGA binary: `SEIKIKA_OPENFGA_BIN`, else `openfga` on PATH.
+/// The OpenFGA binary: `SEIKIKA_OPENFGA_BIN`, else `openfga` beside Seikika or on PATH, else the
+/// one `seikika install` fetched.
 pub fn binary() -> String {
-    std::env::var("SEIKIKA_OPENFGA_BIN").unwrap_or_else(|_| "openfga".into())
+    use seikika_model::artifacts::{on_this_machine, openfga_installed};
+    if let Ok(configured) = std::env::var("SEIKIKA_OPENFGA_BIN") {
+        return configured;
+    }
+    let name = format!("openfga{}", std::env::consts::EXE_SUFFIX);
+    on_this_machine(&name)
+        .or_else(|| Some(openfga_installed()).filter(|p| p.is_file()))
+        .map_or(name, |p| p.display().to_string())
+}
+
+/// How many connections an OpenFGA on Postgres opens at most. Its own default is 30, which for
+/// three instances is nearly all that a default Postgres accepts.
+const MAX_CONNECTIONS: u32 = 10;
+
+/// The connections that each instance's OpenFGA may open: `OPENFGA_DATASTORE_MAX_OPEN_CONNS` if the
+/// operator sets it, which OpenFGA prefers over its configuration file.
+pub fn max_connections() -> u32 {
+    std::env::var("OPENFGA_DATASTORE_MAX_OPEN_CONNS")
+        .ok()
+        .and_then(|n| n.parse().ok())
+        .unwrap_or(MAX_CONNECTIONS)
 }
 
 /// The server's environment variables OpenFGA inherits: its own `OPENFGA_*` settings, Postgres TLS
@@ -88,7 +379,10 @@ impl ConfigDir {
         let quote = |s: &str| serde_json::to_string(s).expect("a string serialises");
         let mut config = match datastore {
             Datastore::Postgres(uri) => {
-                format!("datastore:\n  engine: postgres\n  uri: {}\n", quote(uri))
+                format!(
+                    "datastore:\n  engine: postgres\n  maxOpenConns: {MAX_CONNECTIONS}\n  uri: {}\n",
+                    quote(uri)
+                )
             }
             Datastore::Memory => "datastore:\n  engine: memory\n".to_owned(),
         };
@@ -118,7 +412,7 @@ impl ConfigDir {
 }
 
 /// The answers of one batch-check response, in request order. A per-check error (e.g. a datastore
-/// timeout) is not a denial: it fails the batch, so the API answers 502 instead of pretending the
+/// timeout) is not a denial: it fails the batch, so the API answers 503 instead of pretending the
 /// entity doesn't exist. An absent `allowed` with no error is `false` (proto3 omits default values).
 fn batch_results(r: &Value, chunk: &[Tuple]) -> Result<Vec<bool>, String> {
     (0..chunk.len())
@@ -150,13 +444,22 @@ impl OpenFga {
         model: Value,
         bound: Option<&str>,
     ) -> Result<OpenFga, String> {
-        let bin = binary();
+        Self::start_on(datastore, store_name, model, bound, free_ports).await
+    }
+
+    /// [`OpenFga::start_bound`] with `ports` choosing the HTTP and gRPC ports of each attempt.
+    async fn start_on(
+        datastore: Datastore,
+        store_name: &str,
+        model: Value,
+        bound: Option<&str>,
+        ports: impl FnMut() -> std::io::Result<(u16, u16)>,
+    ) -> Result<OpenFga, String> {
         // Any local process can reach the loopback port; only the server holds the key.
         let key = crate::authn::new_pat().map_err(|e| format!("no random source: {e}"))?;
-        let config = ConfigDir::new(&datastore, &key)?;
-        let mut args: Vec<String> = Vec::new();
         if let Datastore::Postgres(_) = &datastore {
-            let out = config
+            let bin = binary();
+            let out = ConfigDir::new(&datastore, &key)?
                 .command(&bin)
                 .args(["migrate", "--datastore-engine", "postgres"])
                 .output()
@@ -168,67 +471,59 @@ impl OpenFga {
                     String::from_utf8_lossy(&out.stderr)
                 ));
             }
-            args.extend(["--datastore-engine".into(), "postgres".into()]);
-        } else {
-            args.extend(["--datastore-engine".into(), "memory".into()]);
         }
-        let (http_port, grpc_port) = (free_port(), free_port());
-        args.extend([
-            "--http-addr".into(),
-            format!("127.0.0.1:{http_port}"),
-            "--grpc-addr".into(),
-            format!("127.0.0.1:{grpc_port}"),
-            "--playground-enabled=false".into(),
-            "--metrics-enabled=false".into(),
-            "--log-level".into(),
-            "warn".into(),
-        ]);
-        let child = config
-            .command(&bin)
-            .arg("run")
-            .args(&args)
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .kill_on_drop(true)
-            .spawn()
-            .map_err(|e| format!("cannot start {bin}: {e}"))?;
-        let base = format!("http://127.0.0.1:{http_port}");
-        let mut auth = reqwest::header::HeaderValue::try_from(format!("Bearer {key}"))
-            .map_err(|e| e.to_string())?;
-        auth.set_sensitive(true);
-        let http = reqwest::Client::builder()
-            .default_headers(
-                [(reqwest::header::AUTHORIZATION, auth)]
-                    .into_iter()
-                    .collect(),
-            )
-            .build()
-            .map_err(|e| e.to_string())?;
-        let mut fga = OpenFga {
+        let http = client(&key)?;
+        let (child, mut first) = launch(&http, &datastore, &key, ports).await?;
+        let api = Api(&http, &first.base);
+        first.store = Self::resolve_store(&api, store_name, bound).await?;
+        first.model_id = api.write_model(&first.store, &model).await?;
+        let place = Arc::new(RwLock::new(Some(first)));
+        let written = Arc::<Mutex<BTreeSet<Tuple>>>::default();
+        let supervisor = tokio::spawn(supervise(
+            http.clone(),
+            datastore.clone(),
+            key,
+            model.clone(),
+            written.clone(),
+            place.clone(),
+            child,
+        ));
+        Ok(OpenFga {
             http,
-            base,
-            store: String::new(),
-            model_id: String::new(),
-            model: model.clone(),
+            place,
+            model,
             datastore,
-            _child: Some(child),
-        };
-        fga.wait_healthy(Duration::from_secs(20)).await?;
-        drop(config);
-        fga.store = fga.resolve_store(store_name, bound).await?;
-        fga.model_id = fga.write_model(&model).await?;
-        Ok(fga)
+            written,
+            _supervisor: Supervisor(supervisor),
+        })
     }
 
-    async fn resolve_store(&self, store_name: &str, bound: Option<&str>) -> Result<String, String> {
+    /// Where OpenFGA answers now. An error while it is being started again.
+    pub fn place(&self) -> Result<Place, String> {
+        let place = self.place.read().unwrap().clone();
+        place.ok_or_else(|| "OpenFGA is being started again".into())
+    }
+
+    /// Ask at another place from now on, as tests do.
+    pub fn move_to(&self, change: impl FnOnce(&mut Place)) {
+        if let Some(place) = self.place.write().unwrap().as_mut() {
+            change(place);
+        }
+    }
+
+    async fn resolve_store(
+        api: &Api<'_>,
+        store_name: &str,
+        bound: Option<&str>,
+    ) -> Result<String, String> {
         let name = self::store_name(store_name);
         let Some(id) = bound else {
-            return self.find_or_create_store(&name).await;
+            return Self::find_or_create_store(api, &name).await;
         };
         if id.is_empty() || !id.bytes().all(|c| c.is_ascii_alphanumeric()) {
             return Err("invalid bound OpenFGA store id".into());
         }
-        let store = self
+        let store = api
             .call(reqwest::Method::GET, &format!("/stores/{id}"), None)
             .await?;
         if store["id"] != id || store["name"] != name {
@@ -237,45 +532,18 @@ impl OpenFga {
         Ok(id.to_owned())
     }
 
-    async fn wait_healthy(&self, timeout: Duration) -> Result<(), String> {
-        let deadline = tokio::time::Instant::now() + timeout;
-        loop {
-            if let Ok(r) = self.http.get(format!("{}/healthz", self.base)).send().await
-                && r.status().is_success()
-            {
-                return Ok(());
-            }
-            if tokio::time::Instant::now() > deadline {
-                return Err("OpenFGA did not become healthy".into());
-            }
-            tokio::time::sleep(Duration::from_millis(100)).await;
-        }
-    }
-
-    async fn call(
-        &self,
-        method: reqwest::Method,
-        path: &str,
-        body: Option<Value>,
-    ) -> Result<Value, String> {
-        let mut req = self.http.request(method, format!("{}{path}", self.base));
-        if let Some(b) = body {
-            req = req.json(&b);
-        }
-        let resp = req
-            .send()
+    /// Send a request about the portal's store, whose path starts with `/stores/<id>`. `body` gets
+    /// the place it goes to.
+    async fn ask(&self, path: &str, body: impl FnOnce(&Place) -> Value) -> Result<Value, String> {
+        let place = self.place()?;
+        let path = format!("/stores/{}{path}", place.store);
+        Api(&self.http, &place.base)
+            .call(reqwest::Method::POST, &path, Some(body(&place)))
             .await
-            .map_err(|e| format!("OpenFGA {path}: {e}"))?;
-        let status = resp.status();
-        let v: Value = resp.json().await.unwrap_or(Value::Null);
-        if !status.is_success() {
-            return Err(format!("OpenFGA {path}: {status} {v}"));
-        }
-        Ok(v)
     }
 
-    async fn find_or_create_store(&self, name: &str) -> Result<String, String> {
-        let list = self
+    async fn find_or_create_store(api: &Api<'_>, name: &str) -> Result<String, String> {
+        let list = api
             .call(
                 reqwest::Method::GET,
                 &format!("/stores?page_size=100&name={name}"),
@@ -291,53 +559,30 @@ impl OpenFga {
         {
             return Ok(id.to_owned());
         }
-        let created = self
-            .call(
-                reqwest::Method::POST,
-                "/stores",
-                Some(json!({"name": name})),
-            )
-            .await?;
-        created["id"]
-            .as_str()
-            .map(str::to_owned)
-            .ok_or_else(|| "OpenFGA: store id missing".into())
+        api.create_store(name).await
     }
 
     /// Switch to a new, empty store (with the same model), e.g. one per test.
     pub async fn fresh_store(&mut self, name: &str) -> Result<(), String> {
-        let created = self
-            .call(
-                reqwest::Method::POST,
-                "/stores",
-                Some(json!({"name": store_name(name)})),
-            )
-            .await?;
-        self.store = created["id"]
-            .as_str()
-            .map(str::to_owned)
-            .ok_or("OpenFGA: store id missing")?;
-        self.model_id = self.write_model(&self.model.clone()).await?;
+        let mut place = self.place()?;
+        let api = Api(&self.http, &place.base);
+        place.store = api.create_store(&store_name(name)).await?;
+        place.model_id = api.write_model(&place.store, &self.model).await?;
+        self.written.lock().unwrap().clear();
+        self.move_to(|now| *now = place);
         Ok(())
     }
 
     /// Write a model to the current store and return its authorization model ID.
     pub async fn write_model(&self, model: &Value) -> Result<String, String> {
-        let r = self
-            .call(
-                reqwest::Method::POST,
-                &format!("/stores/{}/authorization-models", self.store),
-                Some(model.clone()),
-            )
-            .await?;
-        r["authorization_model_id"]
-            .as_str()
-            .map(str::to_owned)
-            .ok_or_else(|| "OpenFGA: model id missing".into())
+        let place = self.place()?;
+        Api(&self.http, &place.base)
+            .write_model(&place.store, model)
+            .await
     }
 
     /// Read all pages, including any chunks that committed before a write failed.
-    pub(crate) async fn read_tuples(&self) -> Result<std::collections::BTreeSet<Tuple>, String> {
+    pub(crate) async fn read_tuples(&self) -> Result<BTreeSet<Tuple>, String> {
         #[derive(serde::Deserialize)]
         struct Page {
             tuples: Vec<Entry>,
@@ -355,63 +600,46 @@ impl OpenFga {
             object: String,
         }
 
-        let mut tuples = std::collections::BTreeSet::new();
+        let mut tuples = BTreeSet::new();
         let mut token = String::new();
         loop {
             let body = json!({"page_size":100, "continuation_token":token, "consistency":"HIGHER_CONSISTENCY"});
-            let result = self
-                .call(
-                    reqwest::Method::POST,
-                    &format!("/stores/{}/read", self.store),
-                    Some(body),
-                )
-                .await?;
+            let result = self.ask("/read", |_| body).await?;
             let page: Page = serde_json::from_value(result)
                 .map_err(|e| format!("reading OpenFGA tuples: {e}"))?;
             for entry in page.tuples {
                 tuples.insert((entry.key.user, entry.key.relation, entry.key.object));
             }
             if page.continuation_token.is_empty() {
+                // Asked after a write that may have stopped halfway.
+                if let Datastore::Memory = self.datastore {
+                    self.written.lock().unwrap().clone_from(&tuples);
+                }
                 return Ok(tuples);
             }
             token = page.continuation_token;
         }
     }
 
-    /// Memory datastore only: apply a tuple delta through the write API (100 per request).
+    /// Memory datastore only: apply a tuple delta through the write API.
     pub async fn write_tuples(&self, added: &[Tuple], removed: &[Tuple]) -> Result<(), String> {
-        let key = |(u, r, o): &Tuple| json!({"user": u, "relation": r, "object": o});
-        for chunk in removed.chunks(100) {
-            let body = json!({"deletes": {"on_missing":"ignore", "tuple_keys": chunk.iter().map(key).collect::<Vec<_>>()}, "authorization_model_id": self.model_id});
-            self.call(
-                reqwest::Method::POST,
-                &format!("/stores/{}/write", self.store),
-                Some(body),
-            )
-            .await?;
+        let place = self.place()?;
+        let api = Api(&self.http, &place.base);
+        api.write(&place, added, removed).await?;
+        let mut written = self.written.lock().unwrap();
+        for tuple in removed {
+            written.remove(tuple);
         }
-        for chunk in added.chunks(100) {
-            let body = json!({"writes": {"on_duplicate":"ignore", "tuple_keys": chunk.iter().map(key).collect::<Vec<_>>()}, "authorization_model_id": self.model_id});
-            self.call(
-                reqwest::Method::POST,
-                &format!("/stores/{}/write", self.store),
-                Some(body),
-            )
-            .await?;
-        }
+        written.extend(added.iter().cloned());
         Ok(())
     }
 
     /// Check a relation using the current model; a missing `allowed` value denies access.
     pub async fn check(&self, user: &str, relation: &str, object: &str) -> Result<bool, String> {
-        let body = json!({"tuple_key": {"user": user, "relation": relation, "object": object}, "authorization_model_id": self.model_id});
-        let r = self
-            .call(
-                reqwest::Method::POST,
-                &format!("/stores/{}/check", self.store),
-                Some(body),
-            )
-            .await?;
+        let key = json!({"user": user, "relation": relation, "object": object});
+        let body =
+            |place: &Place| json!({"tuple_key": key, "authorization_model_id": place.model_id});
+        let r = self.ask("/check", body).await?;
         Ok(r["allowed"].as_bool().unwrap_or(false))
     }
 
@@ -424,14 +652,9 @@ impl OpenFga {
                 .enumerate()
                 .map(|(i, (u, r, o))| json!({"tuple_key": {"user": u, "relation": r, "object": o}, "correlation_id": format!("c{i}")}))
                 .collect();
-            let body = json!({"checks": items, "authorization_model_id": self.model_id});
-            let r = self
-                .call(
-                    reqwest::Method::POST,
-                    &format!("/stores/{}/batch-check", self.store),
-                    Some(body),
-                )
-                .await?;
+            let body =
+                |place: &Place| json!({"checks": items, "authorization_model_id": place.model_id});
+            let r = self.ask("/batch-check", body).await?;
             out.extend(batch_results(&r, chunk)?);
         }
         Ok(out)
@@ -444,14 +667,8 @@ impl OpenFga {
         relation: &str,
         object_type: &str,
     ) -> Result<Vec<String>, String> {
-        let body = json!({"type": object_type, "relation": relation, "user": user, "authorization_model_id": self.model_id});
-        let r = self
-            .call(
-                reqwest::Method::POST,
-                &format!("/stores/{}/list-objects", self.store),
-                Some(body),
-            )
-            .await?;
+        let body = |place: &Place| json!({"type": object_type, "relation": relation, "user": user, "authorization_model_id": place.model_id});
+        let r = self.ask("/list-objects", body).await?;
         let mut objs: Vec<String> = r["objects"]
             .as_array()
             .into_iter()
@@ -642,9 +859,8 @@ mod tests {
         drop(dirs);
     }
 
-    #[cfg(target_os = "linux")]
-    #[tokio::test]
-    async fn openfga_gets_no_server_credentials() {
+    /// A small model, or nothing where there is no OpenFGA to run it.
+    fn model_to_run() -> Option<Value> {
         if std::process::Command::new(binary())
             .arg("version")
             .output()
@@ -655,18 +871,96 @@ mod tests {
                 "openfga binary not found and SEIKIKA_REQUIRE_OPENFGA is set"
             );
             eprintln!("skipping: openfga binary not found (set SEIKIKA_OPENFGA_BIN)");
-            return;
+            return None;
         }
-        let model = crate::fga_dsl::to_json(
-            "model\n  schema 1.1\ntype user\ntype doc\n  relations\n    define viewer: [user]\n",
-        )
-        .unwrap();
-        let fga = OpenFga::start(Datastore::Memory, "env-test", model)
+        let dsl =
+            "model\n  schema 1.1\ntype user\ntype doc\n  relations\n    define viewer: [user]\n";
+        Some(crate::fga_dsl::to_json(dsl).unwrap())
+    }
+
+    #[tokio::test]
+    async fn a_port_taken_meanwhile_costs_one_more_attempt() {
+        let Some(model) = model_to_run() else { return };
+        for http_is_taken in [true, false] {
+            let other = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            let taken = other.local_addr().unwrap().port();
+            let mut attempts = 0;
+            let ports = || {
+                attempts += 1;
+                let (http, grpc) = free_ports()?;
+                Ok(match (attempts, http_is_taken) {
+                    (1, true) => (taken, grpc),
+                    (1, false) => (http, taken),
+                    _ => (http, grpc),
+                })
+            };
+            let started =
+                OpenFga::start_on(Datastore::Memory, "ports", model.clone(), None, ports).await;
+            assert!(started.is_ok(), "{:?}", started.err());
+            assert_eq!(attempts, 2, "HTTP port taken: {http_is_taken}");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_server_that_keeps_stopping_is_reported() {
+        let Some(model) = model_to_run() else { return };
+        let other = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let taken = other.local_addr().unwrap().port();
+        let ports = || Ok((free_ports()?.0, taken));
+        let started = OpenFga::start_on(Datastore::Memory, "ports", model, None, ports).await;
+        let error = started.err().unwrap();
+        assert!(error.contains("stopped while it started"), "{error}");
+    }
+
+    /// An OpenFGA in memory with that model.
+    #[cfg(target_os = "linux")]
+    async fn docs(name: &str) -> Option<OpenFga> {
+        let fga = OpenFga::start(Datastore::Memory, name, model_to_run()?).await;
+        Some(fga.unwrap())
+    }
+
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    async fn a_killed_openfga_is_started_again_with_the_same_answers() {
+        let Some(fga) = docs("killed").await else {
+            return;
+        };
+        let doc = |user: &str| (user.to_owned(), "viewer".to_owned(), "doc:1".to_owned());
+        fga.write_tuples(&[doc("user:ann"), doc("user:bob")], &[])
             .await
             .unwrap();
-        let pid = fga._child.as_ref().and_then(Child::id).unwrap();
+        fga.write_tuples(&[], &[doc("user:bob")]).await.unwrap();
+        let before = fga.place().unwrap();
+        let pid = before.pid.unwrap().to_string();
+        let killed = std::process::Command::new("kill")
+            .args(["-9", &pid])
+            .status();
+        assert!(killed.unwrap().success());
+        let after = tokio::time::timeout(HEALTHY, async {
+            loop {
+                match fga.place() {
+                    Ok(place) if place != before => return place,
+                    _ => tokio::time::sleep(Duration::from_millis(20)).await,
+                }
+            }
+        })
+        .await
+        .expect("OpenFGA is started again");
+        assert_ne!(after.pid, before.pid);
+        let checks = [doc("user:ann"), doc("user:bob")];
+        assert_eq!(fga.batch_check(&checks).await.unwrap(), [true, false]);
+    }
+
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    async fn openfga_gets_no_server_credentials() {
+        let Some(fga) = docs("env-test").await else {
+            return;
+        };
+        let place = fga.place().unwrap();
+        let pid = place.pid.unwrap();
         let environ = std::fs::read(format!("/proc/{pid}/environ")).unwrap();
-        let allowed: std::collections::BTreeSet<String> = openfga_env().map(|(k, _)| k).collect();
+        let allowed: BTreeSet<String> = openfga_env().map(|(k, _)| k).collect();
         for var in environ.split(|b| *b == 0).filter(|v| !v.is_empty()) {
             let key = String::from_utf8_lossy(var.split(|b| *b == b'=').next().unwrap());
             assert!(allowed.contains(key.as_ref()), "OpenFGA inherited {key}");
@@ -676,7 +970,7 @@ mod tests {
                 .into_owned();
         assert!(!cmdline.contains("datastore-uri"), "{cmdline}");
         let anonymous = reqwest::Client::new()
-            .get(format!("{}/stores", fga.base))
+            .get(format!("{}/stores", place.base))
             .send()
             .await
             .unwrap();

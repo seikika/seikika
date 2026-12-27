@@ -3,7 +3,7 @@ title: Scorecards
 description: Understand how rules become levels and how a baseline catches regressions.
 ---
 
-A scorecard groups rules for one kind of catalog entity, such as a repository or a document. If a repository passes every bronze rule and fails one silver rule, its level is bronze. A level requires every rule at that level and below to pass.
+A scorecard groups rules for one kind of catalog entity, such as a repository or a document. If a repository passes every bronze rule and fails one silver rule, its level is bronze. A failing rule holds back its level and those above it. A rule with an unknown result does not, unless every rule of its level is unknown. A level can therefore stand while a check has no data, so read it with the unknown results the report lists.
 
 Some scorecards rate the work. Others rate those scorecards. The report marks them differently, so a gold medal on a rule is not read as a pass for the page that rule checks. [Standards and meta-standards](/concepts/standards-and-meta-standards/)
 

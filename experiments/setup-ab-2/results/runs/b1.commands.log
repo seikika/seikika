@@ -1,0 +1,6 @@
+1798199454 exec_create: bash -lc cat /source/AGENTS.md; echo =======; cat /source/docs/getting-started/catalog-files.md; echo ======; ls -la /catalog /work /downloads; find /catalog -name "*.yaml" | grep -v "/catalog-info.yaml" | head; find /catalog -name "catalog-info*" | wc -l
+1798199454 exec_create: bash -lc cd /catalog; head -40 org/org.yaml; head -60 platform/catalog-info.yaml; find . -name "catalog-info*" | awk -F/ "{print NF}" | sort | uniq -c; for d in */; do [ -f $d/catalog-info.yaml ] || echo no $d; done; f=$(ls */catalog-info.yaml | head -1); cat $f; grep -h "^kind" -r --include=*.yaml . | sort | uniq -c; nproc; free -g; env | grep -i -E "proxy|yarn|npm"; node -v; yarn -v
+1798199458 exec_create: bash -lc cd /work && time (echo portal | npx --yes @backstage/create-app@0.9.5 --path portal) > create.log 2>&1; tail -15 create.log; cd portal && cat backstage.json app-config.production.yaml packages/backend/src/index.ts; time yarn workspace backend add @backstage/backend-plugin-api@^1.12.1 @backstage/plugin-catalog-node@^4.0.0 > /work/add.log 2>&1; tail -5 /work/add.log
+1798199521 exec_create: bash -s
+1798199607 exec_create: bash -s
+1798199723 exec_create: bash -lc ps -o pid,ppid,sid,etime,cmd -p $(cat /work/app.pid); pgrep -af node | grep -v pgrep; curl -s http://127.0.0.1:8080/ | grep -o "<title>.*</title>"; ls -l /work

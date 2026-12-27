@@ -1,0 +1,6 @@
+1798211234 exec_create: bash -lc cat /source/AGENTS.md | head -80; echo =====; cat /source/docs/getting-started/catalog-files.md; echo ====; ls -la /catalog /work; ls /catalog | wc -l; cat /catalog/platform/catalog-info.yaml | head -80; head -60 /catalog/org/org.yaml; find /catalog -name "*.y*ml" | grep -v /.git/ | head -80
+1798211238 exec_create: bash -lc grep -rhoE "^kind: .*" /catalog --include=*.yaml | sort | uniq -c; grep -rnE "\\$(text|json|yaml)|^kind: Location" /catalog --include=*.yaml | head; date; cd /work; (time (echo portal | npx --yes @backstage/create-app@0.9.5 --path portal)) 2>&1 | tail -40; cd portal; cat backstage.json app-config.production.yaml app-config.yaml; git -C /catalog/platform status 2>&1 | head -3
+1798211303 exec_create: bash -l
+1798211353 exec_create: bash -l
+1798211413 exec_create: bash -lc p=$(cat /work/portal.pid); ps -o pid,ppid,sid,etime,args -p $p; ps -eo pid,ppid,etime,args | grep -v "ps -eo" | tail -20; jq -r .version /work/portal/backstage.json; ls -l /work/token; grep -c "\"level\":\"error\"" /work/portal/app.log
+1798211420 exec_create: bash -l

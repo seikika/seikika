@@ -1,8 +1,9 @@
 //! PostgreSQL isolation contracts. M2 runs these with its own disposable database.
-use seikika_store::{NativeValue, PgStore, Store};
+use seikika_store::{NativeValue, PgStore, Store, StoreError};
 use serde_json::json;
 use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
 use std::time::Duration;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::time::{sleep, timeout};
 
 fn database_url() -> String {
@@ -177,6 +178,10 @@ async fn publication_head_and_permissions_advance_atomically() {
         .unwrap()
         .unwrap();
     let mut action = db.try_run_lease("run_synthetic").await.unwrap().unwrap();
+    let inbox = seikika_store::pg::Inbox {
+        portal: "fixture",
+        changes: &[],
+    };
     let pending = r#"{"portal":"fixture","state":"awaiting_approval"}"#;
     let approved = r#"{"portal":"fixture","state":"approved"}"#;
     assert!(
@@ -186,8 +191,8 @@ async fn publication_head_and_permissions_advance_atomically() {
                 0,
                 "run_synthetic",
                 pending,
-                &main.snapshot_id,
-                main.generation
+                (&main.snapshot_id, main.generation),
+                inbox
             )
             .await
             .unwrap()
@@ -287,8 +292,8 @@ async fn publication_head_and_permissions_advance_atomically() {
             .save_authorized(
                 "run_synthetic",
                 approved,
-                &main.snapshot_id,
-                main.generation
+                (&main.snapshot_id, main.generation),
+                inbox
             )
             .await
             .is_err()
@@ -307,8 +312,8 @@ async fn publication_head_and_permissions_advance_atomically() {
         .save_authorized(
             "run_synthetic",
             approved,
-            &restored.snapshot_id,
-            restored.generation,
+            (&restored.snapshot_id, restored.generation),
+            inbox,
         )
         .await
         .unwrap();
@@ -324,8 +329,8 @@ async fn publication_head_and_permissions_advance_atomically() {
     let updated_again = db.publish(&restore_updated).await.unwrap().unwrap();
     assert!(updated_again.generation > restored.generation);
 
-    // Inject a storage failure *after* the full replacement has deleted the
-    // prior tuples. The entire transaction, including that deletion, must roll back.
+    // Inject a storage failure *after* the prior tuples have been deleted. The entire
+    // transaction, including that deletion, must roll back.
     sqlx::query("ALTER TABLE seikika.derived_tuples ADD CONSTRAINT fault_gate CHECK (subject <> 'user:hold')")
         .execute(&db.pool).await.unwrap();
     let held = [tuple("user:hold")];
@@ -398,7 +403,35 @@ async fn publication_head_and_permissions_advance_atomically() {
         .fetch_one(&db.pool)
         .await
         .unwrap();
-    assert_eq!(deletes, 3, "one replacement and two delta batches");
+    assert_eq!(
+        deletes, 2,
+        "two delta batches: nothing had to go for the full one"
+    );
+
+    // Another instance published first, so this one's delta has a stale base. What is
+    // installed already stays as it is: only the transaction that wrote it is on the row.
+    let written = async || -> String {
+        sqlx::query_scalar(
+            "SELECT xmin::text FROM seikika.derived_tuples WHERE subject = 'user:hold'",
+        )
+        .fetch_one(&db.pool)
+        .await
+        .unwrap()
+    };
+    let before = written().await;
+    let both = [tuple("user:hold"), tuple("user:late")];
+    let late = Publication {
+        snapshot_id: "16.updated",
+        input_version: 16,
+        previous_snapshot: Some(&recovered),
+        added: &[],
+        removed: &[],
+        all: &both,
+        ..delta
+    };
+    db.publish(&late).await.unwrap().unwrap();
+    assert_eq!(subjects(&db).await, ["user:hold", "user:late"]);
+    assert_eq!(written().await, before);
 }
 
 #[tokio::test]
@@ -495,4 +528,351 @@ async fn startup_bounds_migration_waits_without_changing_pool_settings() {
         .await
         .unwrap();
     assert_eq!(before, after);
+}
+
+#[tokio::test]
+#[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL"]
+async fn trimming_history_keeps_the_latest_rows_the_published_snapshot_and_every_record() {
+    let db = PgStore::connect(&database_url()).await.unwrap();
+    let count = async |table: &str| -> i64 {
+        let sql = sqlx::AssertSqlSafe(format!("SELECT count(*) FROM seikika.{table}"));
+        sqlx::query_scalar(sql).fetch_one(&db.pool).await.unwrap()
+    };
+    for n in 0..8 {
+        let id = format!("history-{n}");
+        let record = json!({"type":"record", "kind":"document", "externalId":id, "data":{}});
+        db.ingest("history", &[record]).await.unwrap();
+        sqlx::query(
+            "INSERT INTO seikika.snapshots (snapshot_id, input_version, manifest_hash, published_at, summary)
+             VALUES ($1, 1, 'history', now() + make_interval(secs => $2), '{}')",
+        )
+        .bind(&id)
+        .bind(f64::from(n))
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    }
+    // The published snapshot can be older than those kept: another instance recorded newer ones.
+    let head: Option<String> =
+        sqlx::query_scalar("SELECT snapshot_id FROM seikika.publication_head")
+            .fetch_optional(&db.pool)
+            .await
+            .unwrap();
+    let records = count("raw_records").await;
+    db.prune_history(3).await.unwrap();
+    assert_eq!(count("input_versions").await, 3);
+    let kept: Vec<String> =
+        sqlx::query_scalar("SELECT snapshot_id FROM seikika.snapshots ORDER BY published_at DESC")
+            .fetch_all(&db.pool)
+            .await
+            .unwrap();
+    assert_eq!(kept[..3], ["history-7", "history-6", "history-5"]);
+    assert!(
+        kept[3..].iter().all(|id| head.as_ref() == Some(id)),
+        "{kept:?}"
+    );
+    assert_eq!(count("raw_records").await, records);
+    // The next version still follows the last, and a record of a trimmed version can change.
+    let again =
+        json!({"type":"record", "kind":"document", "externalId":"history-0","data":{"a":1}});
+    db.ingest("history", &[again]).await.unwrap();
+    assert_eq!(count("input_versions").await, 4);
+    assert_eq!(count("raw_records").await, records);
+}
+
+#[tokio::test]
+#[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL"]
+async fn only_a_database_that_may_answer_later_is_unavailable() {
+    let db = writer("unavailable").await;
+    let ingest = async || {
+        let record = json!({"type":"record", "kind":"document", "externalId":"u", "data":{}});
+        db.ingest("unavailable", &[record]).await
+    };
+    sqlx::query("SET default_transaction_read_only = on")
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    let read_only = ingest().await.unwrap_err();
+    assert!(
+        matches!(read_only, StoreError::Unavailable(_)),
+        "{read_only:?}"
+    );
+    sqlx::query("SET default_transaction_read_only = off")
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    ingest().await.unwrap();
+    // A fault in what was asked does not pass by itself.
+    let nul = json!({"type":"record", "kind":"document", "externalId":"u", "data":{"a":"\u{0}"}});
+    let wrong = db.ingest("unavailable", &[nul]).await.unwrap_err();
+    assert!(!matches!(wrong, StoreError::Unavailable(_)), "{wrong:?}");
+    db.pool.close().await;
+    let closed = ingest().await.unwrap_err();
+    assert!(matches!(closed, StoreError::Unavailable(_)), "{closed:?}");
+}
+
+/// A way to the database that can lose what is sent over it, as when a host is gone.
+struct Line {
+    url: String,
+    /// Raised to lose what is sent over the connections that are open.
+    cut: tokio::sync::watch::Sender<u32>,
+}
+
+impl Line {
+    async fn new() -> Self {
+        let database = database_url().parse::<PgConnectOptions>().unwrap();
+        let to = (database.get_host().to_owned(), database.get_port());
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let cut = tokio::sync::watch::Sender::new(0);
+        let (cuts, database) = (cut.clone(), to.clone());
+        tokio::spawn(async move {
+            while let Ok((mut near, _)) = listener.accept().await {
+                let (mut cut, to) = (cuts.subscribe(), database.clone());
+                tokio::spawn(async move {
+                    let mut far = tokio::net::TcpStream::connect(to).await.unwrap();
+                    tokio::select! {
+                        _ = tokio::io::copy_bidirectional(&mut near, &mut far) => return,
+                        _ = cut.changed() => {}
+                    }
+                    // Nothing says that the other side is gone.
+                    let mut lost = [0; 1024];
+                    while near.read(&mut lost).await.is_ok_and(|n| n > 0) {}
+                    let _ = far.shutdown().await;
+                });
+            }
+        });
+        let url = database_url().replace(
+            &format!("{}:{}/", to.0, to.1),
+            &format!("127.0.0.1:{port}/"),
+        );
+        assert_ne!(url, database_url());
+        Self { url, cut }
+    }
+
+    fn cut(&self) {
+        self.cut.send_modify(|n| *n += 1);
+    }
+}
+
+#[tokio::test]
+#[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL"]
+async fn work_in_a_database_that_falls_silent_ends_soon_and_new_work_goes_on() {
+    let line = Line::new().await;
+    let db = PgStore::connect(&line.url).await.unwrap();
+    // Connections that were used just now, which a question may use without a test.
+    let ask = || db.input_version();
+    tokio::try_join!(ask(), ask(), ask(), ask()).unwrap();
+    let begun = std::time::Instant::now();
+    let work = db.in_reach(async {
+        sqlx::query("SELECT pg_sleep(60)")
+            .execute(&db.pool)
+            .await
+            .map_err(|e| StoreError::Io(e.to_string()))
+    });
+    let lost = async {
+        sleep(Duration::from_millis(300)).await;
+        line.cut();
+        let asked = std::time::Instant::now();
+        let unanswered = db.input_version().await;
+        assert!(matches!(unanswered, Err(StoreError::Unavailable(_))));
+        assert!(asked.elapsed() < Duration::from_secs(3), "it waits once");
+        db.input_version().await.expect("a new connection");
+        assert!(asked.elapsed() < Duration::from_secs(3));
+    };
+    let (ended, ()) = tokio::join!(work, lost);
+    assert!(
+        matches!(ended, Err(StoreError::Unavailable(_))),
+        "{ended:?}"
+    );
+    assert!(begun.elapsed() < Duration::from_secs(15));
+}
+
+#[tokio::test]
+#[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL"]
+async fn work_goes_on_when_the_database_only_stalls() {
+    let db = PgStore::connect(&database_url()).await.unwrap();
+    let mut lock = db.pool.begin().await.unwrap();
+    sqlx::query("LOCK TABLE seikika.input_versions IN ACCESS EXCLUSIVE MODE")
+        .execute(&mut *lock)
+        .await
+        .unwrap();
+    let work = db.in_reach(async {
+        sqlx::query("SELECT pg_sleep(9)")
+            .execute(&db.pool)
+            .await
+            .map_err(|e| StoreError::Io(e.to_string()))
+    });
+    let stall = async {
+        let unanswered = db.input_version().await;
+        assert!(matches!(unanswered, Err(StoreError::Unavailable(_))));
+        sleep(Duration::from_secs(1)).await;
+        lock.rollback().await.unwrap();
+        db.input_version().await.expect("the stall is over");
+    };
+    let (ended, ()) = tokio::join!(work, stall);
+    ended.expect("nothing was lost");
+}
+
+#[tokio::test]
+#[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL"]
+async fn questions_are_answered_while_writes_hold_every_connection() {
+    let db = PgStore::connect(&database_url()).await.unwrap();
+    let mut held = Vec::new();
+    for _ in 0..db.pool.options().get_max_connections() {
+        held.push(db.pool.acquire().await.unwrap());
+    }
+    let begun = std::time::Instant::now();
+    for _ in 0..3 {
+        db.input_version().await.expect("a spare connection");
+    }
+    assert!(begun.elapsed() < Duration::from_secs(1));
+    // Anything else waits for one of them, so writes cannot take the spare ones.
+    let refused = db.connections_accepted().await;
+    assert!(matches!(refused, Err(StoreError::Unavailable(_))));
+}
+
+/// Postgres holds a commit like this while its synchronous standby is away.
+#[tokio::test]
+#[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL"]
+async fn a_change_the_database_does_not_confirm_is_refused_in_time() {
+    let db = PgStore::connect(&database_url()).await.unwrap();
+    sqlx::raw_sql(
+        "CREATE FUNCTION hold_commit() RETURNS trigger LANGUAGE plpgsql AS
+             $$ BEGIN PERFORM pg_sleep(12); RETURN NULL; END $$;
+         CREATE CONSTRAINT TRIGGER hold_commit AFTER INSERT ON seikika.raw_records
+             DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (NEW.connector = 'held-commit')
+             EXECUTE FUNCTION hold_commit();",
+    )
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    let record = json!({"type":"record", "kind":"document", "externalId":"held","data":{}});
+    let begun = std::time::Instant::now();
+    let answer = db.ingest("held-commit", &[record]).await;
+    let took = begun.elapsed();
+    // The next writer waits for the one before, which goes on in the database.
+    let next = json!({"type":"record", "kind":"document", "externalId":"next","data":{}});
+    let after = db.ingest("after-held-commit", &[next]).await;
+    let stored: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM seikika.raw_records WHERE connector = 'held-commit'",
+    )
+    .fetch_one(&db.pool)
+    .await
+    .unwrap();
+    sqlx::raw_sql(
+        "DROP TRIGGER hold_commit ON seikika.raw_records; DROP FUNCTION hold_commit;
+         DELETE FROM seikika.raw_records WHERE connector LIKE '%held-commit'",
+    )
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    assert!(
+        matches!(&answer, Err(StoreError::Unavailable(why)) if why.contains("did not confirm")),
+        "{answer:?}"
+    );
+    assert!(took < Duration::from_secs(12), "{took:?}");
+    after.expect("the next change is stored");
+    assert_eq!(stored, 1, "the refused change may be stored even so");
+}
+
+/// An approval whose sender must hear in time, and an outcome that nobody can find out again. The
+/// share of the connections that the approval's lease had stays taken until the database is done
+/// with it.
+#[tokio::test]
+#[ignore = "requires the disposable database created by scripts/m2-acceptance.sh"]
+async fn a_run_the_database_does_not_confirm_is_answered_in_time() {
+    let one = std::num::NonZeroU32::new(1).unwrap();
+    let db = PgStore::connect(&database_url()).await.unwrap();
+    let approver = PgStore::connect_with_max_connections(&database_url(), one)
+        .await
+        .unwrap();
+    sqlx::raw_sql(
+        r#"INSERT INTO seikika.runs(id, doc) VALUES
+             ('held-approval', '{"portal":"held","state":"awaiting_approval"}'),
+             ('held-outcome', '{"portal":"held","state":"running"}');
+         INSERT INTO seikika.snapshots(snapshot_id, input_version, manifest_hash, summary)
+             VALUES ('held', 0, 'held', '{}');
+         INSERT INTO seikika.publication_head(singleton, snapshot_id, generation)
+             VALUES (true, 'held', 1) ON CONFLICT DO NOTHING;
+         CREATE FUNCTION hold_run() RETURNS trigger LANGUAGE plpgsql AS
+             $$ BEGIN PERFORM pg_sleep(12); RETURN NULL; END $$;
+         CREATE CONSTRAINT TRIGGER hold_run AFTER UPDATE ON seikika.runs
+             DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (NEW.id LIKE 'held-%')
+             EXECUTE FUNCTION hold_run();"#,
+    )
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    let inbox = seikika_store::pg::Inbox {
+        portal: "held",
+        changes: &[],
+    };
+    let head = db.published_snapshot().await.unwrap().unwrap();
+    let approval = async {
+        let mut lease = approver.try_run_lease("held-approval").await?.unwrap();
+        let begun = std::time::Instant::now();
+        let answer = lease
+            .save_authorized(
+                "held-approval",
+                r#"{"portal":"held","state":"approved"}"#,
+                (&head.snapshot_id, head.generation),
+                inbox,
+            )
+            .await;
+        let took = begun.elapsed();
+        drop(lease);
+        let meanwhile = approver.try_run_lease("another").await.map(|l| l.is_some());
+        Ok::<_, StoreError>((answer, took, meanwhile))
+    };
+    let outcome = async {
+        let mut lease = db.try_run_lease("held-outcome").await?.unwrap();
+        lease
+            .save_outcome(
+                "held-outcome",
+                r#"{"portal":"held","state":"failed"}"#,
+                inbox,
+            )
+            .await
+    };
+    let (approval, outcome) = tokio::join!(approval, outcome);
+    let mut again = Err(StoreError::Unavailable("not tried".into()));
+    for _ in 0..50 {
+        again = approver
+            .try_run_lease("held-approval")
+            .await
+            .map(|l| l.is_some());
+        if matches!(again, Ok(true)) {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    let states: Vec<String> = sqlx::query_scalar(
+        "SELECT doc->>'state' FROM seikika.runs WHERE id LIKE 'held-%' ORDER BY id",
+    )
+    .fetch_all(&db.pool)
+    .await
+    .unwrap();
+    sqlx::raw_sql(
+        "DROP TRIGGER hold_run ON seikika.runs; DROP FUNCTION hold_run;
+         DELETE FROM seikika.runs WHERE id LIKE 'held-%';
+         DELETE FROM seikika.publication_head WHERE snapshot_id = 'held';
+         DELETE FROM seikika.snapshots WHERE snapshot_id = 'held'",
+    )
+    .execute(&db.pool)
+    .await
+    .unwrap();
+    let (answer, took, meanwhile) = approval.unwrap();
+    assert!(
+        matches!(&answer, Err(StoreError::Unavailable(why)) if why.contains("did not confirm")),
+        "{answer:?}"
+    );
+    assert!(took < Duration::from_secs(12), "{took:?}");
+    assert!(
+        matches!(&meanwhile, Err(StoreError::Unavailable(why)) if why.contains("busy")),
+        "{meanwhile:?}"
+    );
+    outcome.expect("what a run did is stored, however long that takes");
+    assert!(matches!(again, Ok(true)), "{again:?}");
+    assert_eq!(states, ["approved", "failed"], "the refused one may be");
 }

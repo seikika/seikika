@@ -1,0 +1,8 @@
+# Its SonarQube project does not exist, and it names no other tool.
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: web
+  title: Web shop
+  annotations: {sonarqube.org/project-key: acme_web}
+spec: {type: website, lifecycle: production, owner: payments}

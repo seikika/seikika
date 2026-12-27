@@ -105,6 +105,7 @@ companies, acquisitions. One reporting line plus typed lines outside it covers a
 
 | Field or relation | Holds | Covers |
 |---|---|---|
+| `description`, `email`, `links` | what the group is for, its shared address and its pages, such as a chat channel | whom to ask, and how |
 | `type` | `leadership`, `division`, `function`, `stream-aligned`, `platform`, `enabling`, `complicated-subsystem`, `community`, `acquired`, or another word | what kind of group it is |
 | `parent` → Group | the reporting line | hierarchies, tribes, circles |
 | `members` | user logins | direct membership |

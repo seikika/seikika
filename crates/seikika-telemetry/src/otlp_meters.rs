@@ -30,7 +30,7 @@ pub(crate) fn install() {
         .build();
     let snapshot_lag = m
         .f64_gauge(names::SNAPSHOT_LAG_SECONDS)
-        .with_description("Age of the published snapshot in seconds")
+        .with_description("How long the newest input has waited to be published, in seconds")
         .build();
     let _ = METERS.set(Some(Arc::new(Meters {
         ingest_records,

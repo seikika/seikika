@@ -182,3 +182,15 @@ records:
     - crates/seikika-model/src/manifest.rs
     - crates/seikika-derive/src/model_kinds.rs
     - packages/meta-scoring/fragments/languages.yaml
+  - id: a-group-says-how-to-reach-it
+    name: a team says what it is for and how to reach it
+    decision: D01MAREVH5MTEBPXNMQQKYZGRV9
+    decisionDoc: docs/decisions/D01MAREVH5MTEBPXNMQQKYZGRV9.md
+    statement: >-
+      The reserved Group kind has a description, a shared email and links, and
+      the Backstage package fills them.
+    basis: measured
+    check: packages/backstage/tests/catalog.test.yaml
+    scope:
+    - crates/seikika-model/reserved/kinds.yaml
+    - packages/backstage/fragments/catalog.yaml

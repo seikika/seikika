@@ -121,6 +121,14 @@ json '(d["user"], d["method"])' <"$f"
 rm -f "$f"
 CODE=$(curl -s -o /dev/null -w '%{http_code}' -H "authorization: Bearer tbx_not_a_token" "$URL/v1/me")
 [ "$CODE" = 401 ] && echo "  unknown token: 401"
+ID=$("$SEIKIKA" token list --user alice | awk -F '\t' '$3 == "m3" && $7 == "active" { print $1 }')
+"$SEIKIKA" token revoke "$ID"
+"$SEIKIKA" token list --user alice | grep -q "^$ID.*revoked$"
+for endpoint in "$URL" "$REPLICA_URL"; do
+  CODE=$(curl -s -o /dev/null -w '%{http_code}' -H "authorization: Bearer $TOKEN" "$endpoint/v1/me")
+  [ "$CODE" = 401 ] || exit 1
+done
+echo "  revoked token: 401 on both replicas"
 
 echo "7. both replicas retain a coherent snapshot through a failed permission publication"
 SCORES=/v1/entities/repository:payments-api/scorecards
@@ -215,7 +223,16 @@ for endpoint in "$URL" "$REPLICA_URL"; do
   [ "$(as bob -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' --data "$BODY" "$endpoint/v1/actions/install-approved-app/previews")" = 503 ]
 done
 [ "$(sql 'SELECT max(version) FROM seikika.input_versions')" = "$NEW" ]
-echo "11. SIGTERM stops the server and its OpenFGA co-process"
+echo "11. checks answered from a snapshot's tuples match OpenFGA, and no replica shows a revoked entity"
+contract() { # a database of its own for each test, since each binds its own OpenFGA store
+  sql "CREATE DATABASE $1"
+  SEIKIKA_TEST_DATABASE_URL="postgres://postgres@127.0.0.1:$PORT/$1" \
+    cargo test --locked -q -p "$2" --test "$3" -- --ignored --exact "$4"
+}
+contract tuple_view seikika-authz graph tuples_openfga_would_not_admit_are_read_as_it_reads_them
+contract revocation seikika-api snapshot_checks no_instance_shows_a_revoked_entity_while_permissions_change
+contract other_release seikika-api snapshot_checks tuples_another_release_installed_are_left_to_openfga
+echo "12. SIGTERM stops the server and its OpenFGA co-process"
 FGA_PID=$(pgrep -P "$SERVER_PID" -f "openfga run" | head -1 || true)
 [ -n "$FGA_PID" ]
 kill -TERM "$SERVER_PID"
@@ -233,4 +250,7 @@ if kill -0 "$SERVER_PID" 2>/dev/null || kill -0 "$FGA_PID" 2>/dev/null; then
 fi
 echo "  server and OpenFGA $FGA_PID exited"
 SERVER_PID=""
+echo "13. notifications by email and webhook from two instances, to stand-ins on this machine"
+"$PGBIN/createdb" -h 127.0.0.1 -p "$PORT" -U postgres delivery_contract
+python3 scripts/notification-delivery-acceptance.py "$SEIKIKA" "postgres://postgres@127.0.0.1:$PORT/delivery_contract"
 echo "M3 acceptance: PASS"

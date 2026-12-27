@@ -1,0 +1,69 @@
+1798210760 exec_create: bash -lc wc /source/AGENTS.md; head -c 5000 /source/AGENTS.md; ls -la /downloads /work /catalog | head -60; ls /catalog | wc -l
+1798210760 exec_create: bash -lc cat /source/npm/site/src/content/docs/operators/catalog-files.md; ls /source/npm/site/src/content/docs/operators
+1798210764 exec_create: bash -lc cd /catalog; cat org/org.yaml; for f in $(ls */*.yaml | grep -v ^org/); do echo "=== $f"; cat $f; done; find . -type f | head -80; which psql createdb; nproc; ps aux | head -20
+1798210765 exec_create: bash -lc mkdir -p /work/dl /work/bin; for n in cli connector-git-files connector-runner connector-assessments; do tar -xJf /downloads/seikika-$n-*.tar.xz -C /work/dl; done; find /work/dl -type f; find /work/dl -type f -name "seikika*" -perm -u+x -exec cp {} /work/bin/ \; ; cp /downloads/openfga /work/bin/; ls /work/bin; export PATH=/work/bin:$PATH; seikika --version; seikika serve --help; seikika token create --help; seikika init portal --help
+1798210770 exec_create: bash -lc find / -name "psql*" -o -name createdb 2>/dev/null | grep -v proc | head; find /catalog -type f; grep -hE "^kind:" -r /catalog | sort | uniq -c; ps aux | head -20; cd /work; export PATH=/work/bin:$PATH; seikika init portal --name acme --from-catalog /catalog
+1798210777 exec_create: bash -lc cd /work; export PATH=/work/bin:$PATH; find /catalog -type f | sort | xargs sha256sum > /work/before.sha
+seikika init portal --name acme --from-catalog /catalog --org-from org --admin janelle-dawe@example.com; find portal -type f; cat portal/seikika.yaml; seikika install portal; seikika validate portal; seikika connector records --portal portal --name catalog > records.ndjson; wc -l records.ndjson; cat /proc/sys/fs/inotify/max_user_watches; uname -r
+1798210784 exec_create: bash -lc cd /work; cat > env.sh <<E
+export PATH=/work/bin:\$PATH
+export DATABASE_URL=postgres://postgres:portal@127.0.0.1:5432/postgres
+export SEIKIKA_OPENFGA_BIN=/work/bin/openfga
+export SEIKIKA_AUTH_MODE=token
+E
+. ./env.sh
+time seikika serve portal --listen 127.0.0.1:8080 --detach
+umask 077; seikika token create --user janelle-dawe@example.com --scope read --label "Catalog reader" > tok.out 2>tok.err; sed -E "s/[A-Za-z0-9_-]{20,}/<redacted>/g" tok.out; echo ---; sed -E "s/[A-Za-z0-9_-]{20,}/<redacted>/g" tok.err; curl -s localhost:8080/readyz; ps aux | grep -E "seikika|openfga" | grep -v grep
+1798210796 exec_create: bash -lc cd /work; . ./env.sh; (umask 077; tr -d "\n" < tok.out > token; rm tok.out); python3 -c "import yaml" || echo noyaml
+cat > check.py <<E
+import json,urllib.request,yaml,glob
+t=open("/work/token").read()
+def get(p,tok=t):
+    r=urllib.request.Request("http://127.0.0.1:8080"+p,headers={"Authorization":"Bearer "+tok} if tok else {})
+    try: return 200,json.load(urllib.request.urlopen(r))
+    except urllib.error.HTTPError as e: return e.code,e.read()[:200]
+docs=[d for f in glob.glob("/catalog/*/*.yaml") for d in yaml.safe_load_all(open(f)) if d]
+print(get("/v1/me"))
+for k in "API Component Domain Group Resource System User".split():
+    s,b=get("/v1/entities?kind="+k)
+    print(k,"files",sum(d["kind"]==k for d in docs),"api",len(b["items"]),"next",b.get("next") or b.get("nextCursor"),"noauth",get("/v1/entities?kind="+k,None)[0],"bad",get("/v1/entities?kind="+k,"x")[0],"redacted",json.dumps(b).count("redacted"))
+    want={d["metadata"]["name"].lower() for d in docs if d["kind"]==k}
+    if k!="User": print("  diff",want^{i["id"].split("/")[-1] for i in b["items"]})
+    else:
+        want={d["spec"]["profile"]["email"] for d in docs if d["kind"]==k}
+        print("  diff",want^{i["id"].split(":",1)[1] for i in b["items"]})
+    if k=="Component":
+        print(json.dumps(b["items"][0])[:900])
+        w={d["metadata"]["name"]:(d["spec"]["owner"],d["spec"]["lifecycle"]) for d in docs if d["kind"]==k}
+        for i in b["items"]:
+            n=i["id"].split("/")[-1]; p=i.get("properties",i); print("  ",n,w.get(n),p.get("owner"),p.get("lifecycle"))
+E
+python3 check.py; tail -20 /root/.local/state/seikika/served/acme/serve.log
+1798210796 exec_create: bash -lc cd /work; . ./env.sh; T=$(cat token); q(){ curl -s -H "Authorization: Bearer $T" "http://127.0.0.1:8080/v1/entities?kind=Component" | jq -c ".items[]|select(.id|test(\"bench-probe\"))"; }
+w(){ s=$(date +%s); for i in $(seq 150); do r=$(q); if [ "$1" = gone ]; then [ -z "$r" ] && break; else echo "$r" | grep -q "$1" && break; fi; sleep 2; done; echo "$1 after $(( $(date +%s)-s ))s: $r"; }
+mkdir /catalog/bench-probe; f=/catalog/bench-probe/catalog-info.yaml
+printf "apiVersion: backstage.io/v1alpha1\nkind: Component\nmetadata:\n  name: bench-probe\nspec:\n  type: service\n  lifecycle: experimental\n  owner: team-a\n" > $f; w experimental
+sed -i s/experimental/production/ $f; w production
+rm -r /catalog/bench-probe; w gone
+sha256sum -c before.sha --quiet && echo catalog unchanged; ls /catalog | wc -l
+1798210813 exec_create: bash -lc mkdir -p /work/chk; cd /work/chk; npm init -y >/dev/null; npm i yaml pg 2>&1 | tail -2; rm /work/check.py
+cat > check.mjs <<"E"
+import {parseAllDocuments} from "yaml"; import fs from "fs"; import pg from "pg";
+const t=fs.readFileSync("/work/token","utf8").trim(), B="http://127.0.0.1:8080";
+const get=(p,k=t)=>fetch(B+p,{headers:k?{Authorization:"Bearer "+k}:{}});
+const docs=[];for(const d of fs.readdirSync("/catalog"))for(const f of fs.readdirSync("/catalog/"+d))if(/yaml$/.test(f))for(const x of parseAllDocuments(fs.readFileSync(`/catalog/${d}/${f}`,"utf8")))if(x.toJS())docs.push(x.toJS());
+console.log("me",await (await get("/v1/me")).text());
+for(const k of "API Component Domain Group Resource System User".split(" ")){
+ const w=docs.filter(d=>d.kind===k),r=await get("/v1/entities?kind="+k),b=await r.json();
+ const id=k==="User"?d=>d.spec.profile.email:d=>d.metadata.name, W=w.map(id).sort(),G=b.items.map(i=>k==="User"?i.id.split(":")[1]:i.id.split("/").pop()).sort();
+ console.log(k,r.status,"files",W.length,"api",G.length,"same",JSON.stringify(W)===JSON.stringify(G),"keys",Object.keys(b).join(),"noauth",(await get("/v1/entities?kind="+k,null)).status,"bad",(await get("/v1/entities?kind="+k,"x")).status,"redacted",(JSON.stringify(b).match(/redacted/g)||[]).length);
+ if(k==="Component")for(const d of w){const f=b.items.find(i=>i.id.endsWith("/"+d.metadata.name)).fields;const o=f.owner.split(/[:/]/).pop()===String(d.spec.owner).split(/[:/]/).pop()&&f.lifecycle===d.spec.lifecycle;console.log("  ",o?"ok":"DIFF",d.metadata.name,d.spec.owner,f.owner,d.spec.lifecycle,f.lifecycle)}
+}
+const c=new pg.Client("postgres://postgres:portal@127.0.0.1:5432/postgres");await c.connect();
+for(const {n} of (await c.query("select schemaname||.||quote_ident(tablename) n from pg_tables where schemaname not in (pg_catalog,information_schema)")).rows){const x=(await c.query("select count(*) c from "+n)).rows[0].c;if(x>0)console.log(n,x)}
+await c.end();
+E
+node check.mjs
+echo RESTART; cd /work; . ./env.sh; seikika serve portal --stop; seikika serve portal --listen 127.0.0.1:8080 --detach; node chk/check.mjs | grep -E "files|DIFF"; grep -E "WARN|ERROR " /root/.local/state/seikika/served/acme/serve.log | grep -v readyz | tail; ls -l token
+1798210861 exec_create: bash -lc ps -eo pid,ppid,sid,etime,args | grep -E "seikika|openfga|node" | grep -v grep; curl -s localhost:8080/readyz; curl -s -o /dev/null -w "\n%{http_code}\n" -H "Authorization: Bearer $(cat /work/token)" "localhost:8080/v1/entities?kind=User"; cd /work; rm -rf chk dl records.ndjson; sha256sum -c before.sha --quiet && echo same; rm before.sha; ls -A /work /catalog
+1798210868 exec_create: bash -l

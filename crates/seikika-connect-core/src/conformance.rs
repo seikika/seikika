@@ -93,12 +93,14 @@ pub struct Kit {
     welcomed: bool,
 }
 
-/// Diagnostics and cursor messages can be unsolicited. The result of a command must carry that
-/// command's ID even when there is only one request in flight.
+/// Diagnostics, cursor messages and notifications can be unsolicited. The result of a command must
+/// carry that command's ID even when there is only one request in flight.
 pub fn correlated(m: &Value, id: &str) -> bool {
     match m["type"].as_str() {
         Some("state") => m.get("command_id").is_none() || m["command_id"] == id,
         Some("log") if m.get("command_id").is_none() => true,
+        // About an entity, not an answer: the message has no `command_id`.
+        Some("notification") => true,
         _ => m["command_id"] == id,
     }
 }
