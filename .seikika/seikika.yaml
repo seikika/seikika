@@ -1102,3 +1102,4 @@ tests:
   - tests/release.test.yaml
   - tests/outcomes.test.yaml
   - tests/mixed.test.yaml
+  - tests/mutations.test.yaml

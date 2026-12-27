@@ -18,6 +18,7 @@ mod judged;
 mod lifecycle;
 mod meta;
 mod model;
+mod mutations;
 mod oci;
 mod package_evidence;
 mod portal;
@@ -90,6 +91,9 @@ enum Command {
         /// A portal directory (containing seikika.yaml) or a manifest file.
         #[arg(default_value = ".")]
         path: PathBuf,
+        /// Replay direct score assertions against deterministic rule edits (advisory).
+        #[arg(long)]
+        mutations: bool,
         /// Output format.
         #[arg(long, value_enum, default_value_t = Format::Text)]
         format: Format,
@@ -905,7 +909,11 @@ fn main() -> ExitCode {
             .map(|()| ExitCode::SUCCESS)
             .unwrap_or_else(fail),
         Command::Validate { path, format, tree } => validate(&path, format, tree),
-        Command::Test { path, format } => test(&path, format),
+        Command::Test {
+            path,
+            format,
+            mutations,
+        } => test(&path, format, mutations),
         Command::Plan {
             path, base, format, ..
         } => plan(&path, &base, format),
@@ -997,7 +1005,7 @@ fn fail(msg: impl std::fmt::Display) -> ExitCode {
     ExitCode::from(2)
 }
 
-fn test(path: &std::path::Path, format: Format) -> ExitCode {
+fn test(path: &std::path::Path, format: Format, mutations: bool) -> ExitCode {
     let local = match portal::load(path) {
         Ok(l) => l,
         Err(e) => return fail(e),
@@ -1017,9 +1025,21 @@ fn test(path: &std::path::Path, format: Format) -> ExitCode {
         .map(|a| a.tests.clone())
         .unwrap_or_default();
     let failed = results.iter().filter(|r| !r.passed).count();
+    let authz_failed = authz_failures(&local.root, &authz_tests, format);
+    let trials = if mutations && failed == 0 && authz_failed == 0 {
+        match mutations::run(&local) {
+            Ok(rows) => Some(rows),
+            Err(e) => return fail(e),
+        }
+    } else {
+        None
+    };
     if format == Format::Json {
-        let v = serde_json::json!({"results": results, "failed": failed, "diagnostics": diagnostics,
+        let mut v = serde_json::json!({"results": results, "failed": failed, "diagnostics": diagnostics,
                                    "authz_tests": authz_tests});
+        if mutations {
+            v["mutations"] = serde_json::json!(trials);
+        }
         println!("{}", serde_json::to_string_pretty(&v).unwrap());
     } else {
         let source = seikika_model::load::load(path).ok();
@@ -1049,8 +1069,10 @@ fn test(path: &std::path::Path, format: Format) -> ExitCode {
             );
         }
         println!("{} passed, {failed} failed", results.len() - failed);
+        if let Some(rows) = trials {
+            mutations::print(&rows);
+        }
     }
-    let authz_failed = authz_failures(&local.root, &authz_tests, format);
     if failed == 0 && authz_failed == 0 {
         ExitCode::SUCCESS
     } else {

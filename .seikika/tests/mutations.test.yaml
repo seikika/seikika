@@ -1,0 +1,111 @@
+name: Scorecard mutation witnesses
+fixtureSet: mutations
+assert:
+  - name: no-route
+    expect: >-
+      score('maintainer-page-intent',
+      'page:no-route').rules['alternative-explained'] == 'fail'
+  - name: no-reason
+    expect: >-
+      score('maintainer-page-intent',
+      'page:no-reason').rules['alternative-explained'] == 'fail'
+  - name: no minimum
+    expect: >-
+      score('maintainer-task-runner',
+      'task-runner:just:justfile').rules['runner-pinned'] == 'fail'
+  - name: no CI pin
+    expect: >-
+      score('maintainer-task-runner',
+      'task-runner:task:Taskfile.yml').rules['runner-pinned'] == 'fail'
+  - name: maintainer-skill description-says-when
+    expect: >-
+      score('maintainer-skill',
+      'skill:plugins/demo/focused').rules['description-says-when'] == 'pass'
+  - name: meta-campaign bounded
+    expect: >-
+      score('meta-campaign', 'campaign:demo/sprint').rules['bounded'] ==
+      'pass'
+  - name: health-campaign closed-on-time
+    expect: >-
+      score('health-campaign', 'campaign:demo/sprint').rules['closed-on-time']
+      == 'pass'
+  - name: meta-waiver bounded
+    expect: >-
+      score('meta-waiver',
+      'waiver:demo/ready/tested/service:held').rules['bounded'] == 'pass'
+  - name: zero records leave kinds uncovered
+    expect: >-
+      score('meta-connector', 'connector:demo/feed').rules['has-fixtures'] ==
+      'fail'
+  - name: fixtures cover every record kind
+    expect: >-
+      score('meta-connector',
+      'connector:seikika/workspace').rules['has-fixtures'] == 'pass'
+  - name: meta-rule both-outcomes-on-fixtures
+    expect: >-
+      score('meta-rule',
+      'rule:seikika/maintainer-ci-security/no-medium-findings').rules['both-outcomes-on-fixtures']
+      == 'fail'
+  - name: meta-field computed-readable
+    expect: >-
+      score('meta-field', 'field:demo/Tiny.size').rules['computed-readable']
+      == 'pass'
+  - name: meta-scorecard every-level-has-rules
+    expect: >-
+      score('meta-scorecard',
+      'scorecard:demo/compact').rules['every-level-has-rules'] == 'fail'
+  - name: maintainer-ci-reliability fail-rate-under-10
+    expect: >-
+      score('maintainer-ci-reliability',
+      'workflow:.github/workflows/demo/slow.yml').rules['fail-rate-under-10']
+      == 'pass'
+  - name: maintainer-dependency from-a-registry
+    expect: >-
+      score('maintainer-dependency',
+      'dependency:cargo:focused').rules['from-a-registry'] == 'fail'
+  - name: maintainer-js-coverage reported
+    expect: >-
+      score('maintainer-js-coverage',
+      'package-json:packages/demo/partial/package.json').rules['reported'] ==
+      'pass'
+  - name: maintainer-py-coverage reported
+    expect: >-
+      score('maintainer-py-coverage',
+      'standard-package:packages/demo-unlisted/seikika-package.yaml').rules['reported']
+      == 'pass'
+  - name: maintainer-rust-coverage reported
+    expect: >-
+      score('maintainer-rust-coverage',
+      'crate:seikika-derive').rules['reported'] == 'pass'
+  - name: maintainer-package ci-installs-from-the-lockfile
+    expect: >-
+      score('maintainer-package',
+      'package-json:packages/demo/partial/package.json').rules['ci-installs-from-the-lockfile']
+      == 'fail'
+  - name: maintainer-product-security checks-in-ci
+    expect: >-
+      score('maintainer-product-security',
+      'testing-contract:product-security-deployment-defaults').rules['checks-in-ci']
+      == 'fail'
+  - name: release-security executable-evidence
+    expect: >-
+      score('release-security',
+      'testing-contract:product-security-deployment-defaults').rules['executable-evidence']
+      == 'fail'
+  - name: maintainer-storybook-review evidence-resolves
+    expect: >-
+      score('maintainer-storybook-review',
+      'storybook-review:good').rules['evidence-resolves'] == 'fail'
+  - name: maintainer-review-rules readable
+    expect: >-
+      score('maintainer-review-rules', 'review-rule:rs').rules['readable'] ==
+      'pass'
+  - name: maintainer-site titled
+    expect: >-
+      score('maintainer-site',
+      'site-page:npm/site/src/content/docs/index.md').rules['titled'] ==
+      'pass'
+  - name: operator-cli has-help
+    expect: score('operator-cli', 'command:validate').rules['has-help'] == 'pass'
+  - name: user-mcp described
+    expect: score('user-mcp', 'mcp-tool:search').rules['described'] == 'pass'

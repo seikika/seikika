@@ -1,0 +1,1 @@
+{"data":{"bytes":524288,"compiled":true,"defersToTools":true,"exists":true,"glob":"**/*.rs","hash":"a1b2c3d4e5f6","index":0,"key":"rs","matched":2,"merge":true,"owned":true,"replaces":[],"ruleFile":".opencodereview/rules/rust.md","wins":2},"externalId":"rule:rs","kind":"rule","type":"record"}
