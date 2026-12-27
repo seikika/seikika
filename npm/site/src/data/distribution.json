@@ -139,6 +139,11 @@
     "task": "Define the kinds and fields in a portal manifest",
     "url": "https://crates.io/crates/seikika-model"
   },
+  "seikika-scaffold": {
+    "guide": "/connectors/github/",
+    "task": "Connect GitHub to a portal",
+    "url": "https://crates.io/crates/seikika-scaffold"
+  },
   "seikika-secrets": {
     "guide": "/operators/secrets/",
     "task": "Configure connector secrets",
