@@ -1243,6 +1243,11 @@ mod tests {
     async fn every_sender_hears_in_time_while_the_lease_is_held() {
         let (s, pg, _) = leading("held").await;
         let mut held = pg.pool.begin().await.unwrap();
+        // As if this transaction were busy: the database ends one that does nothing.
+        sqlx::query("SET LOCAL idle_in_transaction_session_timeout = 0")
+            .execute(&mut *held)
+            .await
+            .unwrap();
         sqlx::query(
             "SELECT 1 FROM seikika.connector_control WHERE portal = 'held' FOR NO KEY UPDATE",
         )

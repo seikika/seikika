@@ -102,7 +102,7 @@ pub(super) fn entries(document: &Document) -> Vec<Entry> {
         Format::Image => Vec::new(),
         Format::Text => vec![Entry::new(title, "", "", document.text().to_owned())],
         Format::Markdown => {
-            let sections = markdown::page(document.text(), &|_| None).sections;
+            let sections = markdown::sections(document.text());
             if sections.is_empty() {
                 return vec![Entry::new(title, "", "", String::new())];
             }

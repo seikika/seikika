@@ -1155,12 +1155,18 @@ pub async fn command_status(
     Path(id): Path<String>,
     Query(q): Query<WaitQuery>,
 ) -> Response {
+    if let Err(r) = s.caller(&headers).await {
+        return r;
+    }
+    let wait = Duration::from_secs(q.wait.unwrap_or(0).min(60));
+    let found = s.hub.wait(&id, wait).await;
+    // Nothing repeats this read when permissions change while it waits, so ask who may see what
+    // only now.
     let caller = match s.caller(&headers).await {
         Ok(c) => c,
         Err(r) => return r,
     };
-    let wait = Duration::from_secs(q.wait.unwrap_or(0).min(60));
-    let Some(c) = s.hub.wait(&id, wait).await else {
+    let Some(c) = found else {
         return problem(
             StatusCode::NOT_FOUND,
             "not-found",

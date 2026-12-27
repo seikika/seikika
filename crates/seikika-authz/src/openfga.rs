@@ -254,6 +254,16 @@ impl Api<'_> {
         path: &str,
         body: Option<Value>,
     ) -> Result<Value, String> {
+        self.answer(method, path, body).await.map_err(|(_, e)| e)
+    }
+
+    /// [`Api::call`], with the status of a refusal.
+    async fn answer(
+        &self,
+        method: reqwest::Method,
+        path: &str,
+        body: Option<Value>,
+    ) -> Result<Value, (Option<reqwest::StatusCode>, String)> {
         let Api(http, base) = self;
         let mut req = http.request(method, format!("{base}{path}"));
         if let Some(b) = body {
@@ -262,11 +272,11 @@ impl Api<'_> {
         let resp = req
             .send()
             .await
-            .map_err(|e| format!("OpenFGA {path}: {e}"))?;
+            .map_err(|e| (None, format!("OpenFGA {path}: {e}")))?;
         let status = resp.status();
         let v: Value = resp.json().await.unwrap_or(Value::Null);
         if !status.is_success() {
-            return Err(format!("OpenFGA {path}: {status} {v}"));
+            return Err((Some(status), format!("OpenFGA {path}: {status} {v}")));
         }
         Ok(v)
     }
@@ -305,6 +315,51 @@ impl Api<'_> {
             self.call(reqwest::Method::POST, &path, Some(body)).await?;
         }
         Ok(())
+    }
+
+    /// [`Api::write`] without the tuples that OpenFGA refuses by themselves, which it returns with
+    /// the reason. It refuses a request as a whole for one name with a space, say.
+    async fn write_accepted(
+        &self,
+        place: &Place,
+        added: &[Tuple],
+        removed: &[Tuple],
+    ) -> Result<Vec<(Tuple, String)>, String> {
+        let path = format!("/stores/{}/write", place.store);
+        let key = |(u, r, o): &Tuple| json!({"user": u, "relation": r, "object": o});
+        let mut refused = Vec::new();
+        // The last is written first, and halves of what is refused come back.
+        let mut left: Vec<(bool, &[Tuple])> = added.chunks(100).map(|c| (true, c)).collect();
+        left.extend(removed.chunks(100).map(|c| (false, c)));
+        while let Some((add, chunk)) = left.pop() {
+            let keys: Vec<Value> = chunk.iter().map(key).collect();
+            let mut body = match add {
+                true => json!({"writes": {"on_duplicate": "ignore", "tuple_keys": keys}}),
+                false => json!({"deletes": {"on_missing": "ignore", "tuple_keys": keys}}),
+            };
+            body["authorization_model_id"] = json!(place.model_id);
+            match self.answer(reqwest::Method::POST, &path, Some(body)).await {
+                Ok(_) => {}
+                Err((Some(reqwest::StatusCode::BAD_REQUEST), _)) if chunk.len() > 1 => {
+                    let (one, other) = chunk.split_at(chunk.len() / 2);
+                    left.extend([(add, one), (add, other)]);
+                }
+                Err((Some(reqwest::StatusCode::BAD_REQUEST), e)) => {
+                    refused.push((chunk[0].clone(), e));
+                }
+                Err((_, e)) => return Err(e),
+            }
+        }
+        Ok(refused)
+    }
+}
+
+/// Whether a relation of `model` is "this but not that", so that a missing tuple can grant.
+fn excludes(model: &Value) -> bool {
+    match model {
+        Value::Object(fields) => fields.contains_key("difference") || fields.values().any(excludes),
+        Value::Array(items) => items.iter().any(excludes),
+        _ => false,
     }
 }
 
@@ -631,6 +686,36 @@ impl OpenFga {
             written.remove(tuple);
         }
         written.extend(added.iter().cloned());
+        Ok(())
+    }
+
+    /// [`OpenFga::write_tuples`], but a tuple that OpenFGA refuses is left out and logged, so that a
+    /// mistake in one name does not take every other permission away. Without it nobody is granted
+    /// more, unless the model excludes someone by a tuple. Then the write fails.
+    pub(crate) async fn publish_tuples(
+        &self,
+        added: &[Tuple],
+        removed: &[Tuple],
+    ) -> Result<(), String> {
+        let place = self.place()?;
+        let api = Api(&self.http, &place.base);
+        let refused = api.write_accepted(&place, added, removed).await?;
+        if let Some((_, reason)) = refused.first()
+            && excludes(&self.model)
+        {
+            return Err(reason.clone());
+        }
+        for ((user, relation, object), reason) in &refused {
+            tracing::warn!(%user, %relation, %object, %reason, "left out a permission that OpenFGA cannot hold; correct the name in its source");
+        }
+        let mut written = self.written.lock().unwrap();
+        for tuple in removed {
+            written.remove(tuple);
+        }
+        written.extend(added.iter().cloned());
+        for (tuple, _) in &refused {
+            written.remove(tuple);
+        }
         Ok(())
     }
 

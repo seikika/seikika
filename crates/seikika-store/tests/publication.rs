@@ -877,3 +877,37 @@ async fn a_run_the_database_does_not_confirm_is_answered_in_time() {
     assert!(matches!(again, Ok(true)), "{again:?}");
     assert_eq!(states, ["approved", "failed"], "the refused one may be");
 }
+
+/// An instance can stop going on in the middle of a transaction, when its host is suspended or
+/// overloaded. Its locks must not keep the one that takes over waiting.
+#[tokio::test]
+#[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL"]
+async fn the_database_ends_a_transaction_that_does_not_go_on() {
+    let limit = "SELECT current_setting('idle_in_transaction_session_timeout')";
+    let db = PgStore::connect(&database_url()).await.unwrap();
+    let applied: String = sqlx::query_scalar(limit).fetch_one(&db.pool).await.unwrap();
+    assert_eq!(applied, "10s");
+
+    // The operator's shorter limit stays.
+    let name = "idle_in_transaction_session_timeout";
+    let url = format!("{}?options[{name}]=300ms", database_url());
+    let frozen = PgStore::connect(&url).await.unwrap();
+    let mut held = frozen.pool.begin().await.unwrap();
+    let applied: String = sqlx::query_scalar(limit)
+        .fetch_one(&mut *held)
+        .await
+        .unwrap();
+    assert_eq!(applied, "300ms");
+    sqlx::query("LOCK TABLE seikika.raw_records IN EXCLUSIVE MODE")
+        .execute(&mut *held)
+        .await
+        .unwrap();
+    let record = json!({"type":"record", "kind":"document", "externalId":"frozen","data":{}});
+    timeout(Duration::from_secs(5), db.ingest("frozen", &[record]))
+        .await
+        .expect("the lock is free again")
+        .unwrap();
+    assert!(held.commit().await.is_err());
+    // The next transaction has a new connection.
+    frozen.pool.begin().await.unwrap().commit().await.unwrap();
+}

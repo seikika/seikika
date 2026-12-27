@@ -166,6 +166,7 @@ impl Losses {
         let (before, after) = (self.clone(), self.clone());
         options
             .test_before_acquire(false)
+            .after_connect(|connection, _| Box::pin(let_go(connection)))
             .before_acquire(move |connection, meta| {
                 let bounded = BOUNDED.try_with(|()| ()).is_ok();
                 let test = !bounded || meta.idle_for >= Self::FRESH || before.suspect();
@@ -198,6 +199,25 @@ impl Losses {
                 })
             })
     }
+}
+
+/// Have the database end a transaction whose instance has stopped going on with it, and the session
+/// of a host that is gone. Either keeps its locks until then, and another instance that takes over
+/// waits for them. A shorter limit that the operator set stays.
+async fn let_go(connection: &mut sqlx::PgConnection) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "SELECT set_config(s.name, b.cap::text, false)
+         FROM pg_catalog.pg_settings s
+         JOIN (VALUES ('idle_in_transaction_session_timeout', 10000),
+                      ('tcp_keepalives_idle', 10),
+                      ('tcp_keepalives_interval', 5),
+                      ('tcp_keepalives_count', 3)) b(name, cap) ON s.name = b.name
+         WHERE CASE WHEN s.setting ~ '^[0-9]+$'
+                    THEN s.setting = '0' OR s.setting::bigint > b.cap END",
+    )
+    .execute(connection)
+    .await
+    .map(drop)
 }
 
 /// No answer came in time.
@@ -342,7 +362,8 @@ impl PgStore {
             self.lease_slots.clone().try_acquire_owned().map_err(|_| {
                 StoreError::Unavailable("all database lease sessions are busy".into())
             })?;
-        let connection = self.pool.connect_options().connect().await.map_err(err)?;
+        let mut connection = self.pool.connect_options().connect().await.map_err(err)?;
+        let_go(&mut connection).await.map_err(err)?;
         Ok(LeaseSession {
             open: Some((connection, slot)),
             unanswered: false,

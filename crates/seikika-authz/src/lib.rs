@@ -74,7 +74,7 @@ impl Authorizer for OpenFga {
     }
     async fn sync_tuples(&self, added: &[Tuple], removed: &[Tuple]) -> Result<(), String> {
         match self.datastore {
-            Datastore::Memory => self.write_tuples(added, removed).await,
+            Datastore::Memory => self.publish_tuples(added, removed).await,
             Datastore::Postgres(_) => Ok(()),
         }
     }

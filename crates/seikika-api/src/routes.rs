@@ -140,6 +140,8 @@ use crate::state::Revision;
 /// How long a read that races a publication waits for this instance to have it, before a 503. When
 /// another instance published, this one still has to compute the snapshot.
 const COHERENT_WAIT: Duration = Duration::from_secs(5);
+/// How often a read that takes longer than that is made.
+const COHERENT_TRIES: usize = 3;
 
 /// Discard a protected read if publication changed while data and permissions were
 /// being read, and build it again on the new snapshot. MCP data tools go through this same
@@ -158,7 +160,10 @@ async fn coherent_read(
         req.method(),
         &axum::http::Method::GET | &axum::http::Method::HEAD
     ) || !(path.starts_with("/v1/") || path == "/e/{id}")
-        || matches!(path, "/v1/connectors/{name}/commands" | "/v1/actions")
+        || matches!(
+            path,
+            "/v1/connectors/{name}/commands" | "/v1/actions" | "/v1/commands/{id}"
+        )
         // These wait on a cluster or another tool, so only their permission check is repeated.
         || crate::workloads::is_live(path)
         || path == crate::panels::PANEL
@@ -195,6 +200,7 @@ pub(crate) async fn coherent<T, F: Future<Output = T>>(
     }
     let mut published = s.current.subscribe();
     let deadline = tokio::time::Instant::now() + COHERENT_WAIT;
+    let mut tries = 0;
     loop {
         published.mark_unchanged();
         let snap = if let Some(version) = min {
@@ -226,9 +232,14 @@ pub(crate) async fn coherent<T, F: Future<Output = T>>(
         }
         // Another instance may have published: compute that now rather than at the next poll.
         s.changed.notify_one();
-        if tokio::time::timeout_at(deadline, published.changed())
-            .await
-            .is_err()
+        // The next publication may be there already, however long the read took. One that takes
+        // longer than the time between two would go on for ever.
+        tries += 1;
+        let late = tokio::time::Instant::now() >= deadline;
+        if (late && tries >= COHERENT_TRIES)
+            || tokio::time::timeout_at(deadline, published.changed())
+                .await
+                .is_err()
         {
             return Err(not_ready(s));
         }
@@ -1727,6 +1738,26 @@ mod coherent_read_tests {
         assert!(!read.is_finished());
         state.current.send_replace(Some(published("1.first")));
         assert_eq!(read.await.unwrap(), Some("read"));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_read_slower_than_the_publications_ends_and_one_that_met_a_few_is_answered() {
+        for (publications, answered) in [(COHERENT_TRIES - 1, true), (usize::MAX, false)] {
+            let state = portal(Allow::default());
+            state.current.send_replace(Some(published("1.first")));
+            let made = AtomicUsize::new(0);
+            let read = async || {
+                tokio::time::sleep(2 * COHERENT_WAIT).await;
+                let n = made.fetch_add(1, Ordering::SeqCst);
+                if n < publications {
+                    let next = published(&format!("{}.next", n + 2));
+                    state.current.send_replace(Some(next));
+                }
+            };
+            let answer = coherent(&state, None, read).await;
+            assert_eq!(answer.is_ok(), answered);
+            assert_eq!(made.load(Ordering::SeqCst), COHERENT_TRIES);
+        }
     }
 
     #[tokio::test]

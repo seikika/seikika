@@ -160,6 +160,33 @@ async function firstRequest(browser, origin, release = "v41") {
   } finally { await ann.close(); }
 }
 
+/** New portal data keeps the form a reader fills in, and the answer to a request they already sent. */
+async function dataArrivesMeanwhile(browser, origin) {
+  const ann = await browser.newPage();
+  try {
+    await ann.goto(origin + "/report/?as=ann#actions?entity=" + encodeURIComponent("service:payments"));
+    const release = ann.getByLabel("Release (required)", { exact: false });
+    await release.selectOption("v39");
+    const update = ann.getByRole("button", { name: /Newer data|Updating data/ });
+    await publish(origin, "v42", "v40");
+    await update.click({ timeout: 20_000 });
+    await update.waitFor({ state: "detached" });
+    assert.equal(await release.inputValue(), "v39");
+
+    await publish(origin, "v42", "v42");
+    await update.waitFor({ timeout: 20_000 });
+    let answerNow;
+    const held = new Promise(ok => { answerNow = ok; });
+    await ann.route("**/previews", async (route) => { await held; await route.continue(); });
+    await ann.getByRole("button", { name: "Preview action" }).click();
+    await update.click();
+    await update.waitFor({ state: "detached" });
+    answerNow();
+    await ann.getByRole("heading", { name: "Review request" }).waitFor();
+    assert.equal(await release.inputValue(), "v39");
+  } finally { await ann.close(); }
+}
+
 async function reviewRun(browser, origin, href, choice) {
   const reviewer = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   try {
@@ -232,6 +259,7 @@ export async function checkPortalActionRuns(browser, binary) {
     }
     await publish(origin, "v42", "v42");
     await discoverAction(browser, origin);
+    await dataArrivesMeanwhile(browser, origin);
     await reviewRun(browser, origin, await firstRequest(browser, origin), "Approve");
     await reviewRun(browser, origin, await firstRequest(browser, origin, "v40"), "Reject");
     await withdrawRun(browser, origin, await firstRequest(browser, origin, "v39"));
