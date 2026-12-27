@@ -114,6 +114,10 @@ let lastHash: string | undefined;
 let stopRoutes: (() => void) | undefined;
 
 const federation = computed(() => aggregateReport(props.data));
+/** The host's search box stands after the whole menu, which is a long way with the Tab key. */
+function toSearch() {
+  root.value?.querySelector<HTMLElement>("[role=search] input")?.focus();
+}
 const directoryAvailable = computed(() => !props.embedded && !props.pending && !props.extensions &&
   !props.requestAction && !props.filterCatalog && !props.extraViews?.length && directoryFirst(federation.value));
 const scope = ref("");
@@ -732,6 +736,7 @@ onUnmounted(() => {
     :data-brand-accent="brandingColors?.['--report-brand-marker'] ? '' : undefined" :style="brandingColors"
     @mouseover="showTip" @mouseout="deferHide" @focusin="showTip" @focusout="deferHide">
     <button type="button" class="skip" @click="content?.focus()">Skip to content</button>
+    <button v-if="workspace" type="button" class="skip" @click="toSearch">Skip to search</button>
     <div v-if="directoryPage" class="fd-shell">
       <header>
         <div class="fd-mast">

@@ -11,3 +11,5 @@ Names where codes stood
 - A request that waits for an approval says who asked and what it is about, in Notifications too.
 - Catalog cards write the level of each member beside it. It was only a color.
 - `useGridView` returns `changed`, and "Reset columns" shows only then.
+- "Skip to search" is the second stop of the Tab key.
+- A form for several templates starts with the one that has its name, and calls them by name.

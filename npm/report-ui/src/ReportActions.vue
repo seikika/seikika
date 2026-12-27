@@ -124,6 +124,11 @@ watch([() => action.value?.catalogId ?? action.value?.name, target], () => {
   run.value = undefined;
   uncertainSubmission.value = false;
 });
+/** A template often has the name of its only action, so that one is chosen before any other. */
+watch([() => action.value?.catalogId ?? action.value?.name, () => props.entity], () => {
+  const same = action.value?.entities.find(id => words(entityLabel(props.data, id)) === words(action.value!.name));
+  if (!props.entity && same) target.value = same;
+}, { immediate: true });
 const submitLabel = computed(() => {
   if (approval.value?.by_review) return "Open review proposal";
   if (approval.value?.required) return "Submit for approval";
@@ -158,6 +163,8 @@ function selectAction(event: Event) {
 function label(id: string) {
   const name = entityLabel(props.data, id);
   const original = props.data.entitySources?.[id]?.original ?? id;
+  // Readers of a portal know things by name. The id helps only where two have the same one.
+  if (workspace() && action.value?.entities.every(other => other === id || entityLabel(props.data, other) !== name)) return name;
   return name === original ? original : name + " · " + original;
 }
 
@@ -396,7 +403,7 @@ async function checkRun() {
         </RunProgress>
         <form v-else ref="form" novalidate @submit.prevent="submit(false)">
           <fieldset :disabled="busy" class="report-action-fields">
-          <label v-if="!entity && action.entities.length && (action.entities.length > 1 || !workspace())" class="report-field">Target
+          <label v-if="!entity && action.entities.length && (action.entities.length > 1 || !workspace())" class="report-field">{{ workspace() ? kindTitle(data, action.kind) : "Target" }}
             <select v-model="target">
               <option v-for="id in action.entities" :key="id" :value="id">{{ label(id) }}</option>
             </select>
