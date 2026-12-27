@@ -1,19 +1,17 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-store
 rubric: crate-design
-subjectHash: 5881279927af
+subjectHash: 74e8b3d69eb6
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor:
-  kind: agent
-  name: Claude Code 0.20.0 release assessor
-  model: claude-opus-5-6
+assessor: {kind: agent, name: Codex 0.20 startup review, model: GPT-6}
 contributors:
+  - Claude Code 0.20.0 release assessor
   - cursor-assessor-20
   - Codex release crate and stage assessor
   - Codex v0.7.0 release assessor
   - Codex v0.8.0 release assessor
   - claude-code
-at: 2026-12-27T08:07:48Z
+at: 2026-12-27T16:42:59Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
@@ -98,24 +96,31 @@ verdicts:
     revision: 1
     verdict: fail
     reason: >-
-      The hard paths are tested against a real Postgres: concurrent writers,
-      atomic permissions, a former leader, a database that falls silent,
-      deliveries sent once. On 2026-12-27 all of them passed; one timed test
-      failed once beside six other suites and passed alone. I then broke the
-      code to see what notices. Dropping the term check and trusting a stale
-      tuple base were caught. Two changes were not. Without the lock that
-      holds off a new leader while the old one stores records or
-      notifications, the store tests and the control tests of the API still
-      passed; the test for that wait covers shared state only. Accepting a
-      browser session after its end also passed, because no test here opens a
-      session. The browser rehearsal in CI checks signing out, not the end of
-      a session.
+      The publication suite now creates a sibling database once per process.
+      This isolates repeated runs with disposable database names. The same
+      concurrency assertions run inside it. The #979 reviewer verified stale
+      writers and tuple bases, but mutations that skipped the leader lock
+      during ingestion or notification delivery still passed. A shared-state
+      wait test cannot detect either. Session expiry also remained untested.
+      Signing out exercises another path. Changing database setup adds no
+      assertion for these cases.
     suggestion: >-
       Repeat the test for a claim that waits with ingest_as_leader and
       notify_as_leader. Add a Postgres test for a session that is live, ended
       by time and deleted.
     since: 2026-12-27
     quotes:
+    - path: crates/seikika-store/tests/publication.rs
+      line: 10
+      text: >-
+        /// A database of this run, beside the one that
+        `SEIKIKA_TEST_DATABASE_URL` names. It is made new,
+    - path: crates/seikika-store/tests/publication.rs
+      line: 14
+      text: "static URL: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| {"
+    - path: crates/seikika-store/tests/publication.rs
+      line: 34
+      text: format!("DROP DATABASE IF EXISTS \"{name}\" WITH (FORCE)"),
     - path: crates/seikika-store/tests/control_pg.rs
       line: 164
       text: async fn a_claim_waits_for_a_write_the_former_leader_began() {
@@ -134,6 +139,6 @@ verdicts:
         --test-threads=1
 summary: >-
   The storage role holds and the new leases and queues are fenced by the
-  database. The Postgres pool still leaks, most durable state has no
+  database. PgStore exposes its SQLx pool, most durable state has no
   replaceable contract, and two protections have no test that notices
   their loss.

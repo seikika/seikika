@@ -1,13 +1,11 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-action-admission
 rubric: testing-contract-quality
-subjectHash: 8a07b358124c
+subjectHash: 3c47dcad2a78
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor:
-  kind: agent
-  name: Claude Code 0.20.0 release assessor
-  model: claude-opus-5-6
+assessor: {kind: agent, name: Codex 0.20 startup review, model: GPT-6}
 contributors:
+  - Claude Code 0.20.0 release assessor
   - Codex release contract reviewer
   - claude-code
   - Codex release 0.5 assessor
@@ -20,7 +18,7 @@ contributors:
   - Codex 0.16 graph release assessor
   - Codex 0.18.1 release assessor
   - Claude Code production readiness reviewer
-at: 2026-12-27T09:37:55Z
+at: 2026-12-27T16:43:00Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -108,17 +106,27 @@ verdicts:
     revision: 2
     verdict: pass
     reason: >-
-      m2-acceptance.sh gives the replicas one PostgreSQL database, so they
-      contend for the same token row and lease. The instances are separate
-      processes that are killed or stopped by signals. The lost confirmation
-      uses the wait for a synchronous standby, in which PostgreSQL really has
-      stored the change. publication.rs holds the commit of an approval and
-      requires an answer in time. Loss of the database host is outside these
-      tests. The durability script, the M5 suite and the store tests passed on
-      this version. I did not run the connector failover script again. The key
-      that signs approvals for child portals now comes from a variable on a
-      shared server, which does not change how a run is stored or claimed.
+      M2 still starts replicas on a shared database. Its durability and M5
+      results in #979 predate the setup change. The separate publication test
+      executable recreates one sibling database for the suite. The sessions
+      within it still contend for the same rows. The durability script waits
+      for an absent synchronous standby after PostgreSQL stores the
+      confirmation. The publication test delays an approval with a deferred
+      trigger and requires a timely answer. The role needs CREATEDB and
+      parallel suites need distinct disposable database names. Host loss and a
+      fresh connector failover run remain outside this review.
     quotes:
+    - path: crates/seikika-store/tests/publication.rs
+      line: 10
+      text: >-
+        /// A database of this run, beside the one that
+        `SEIKIKA_TEST_DATABASE_URL` names. It is made new,
+    - path: crates/seikika-store/tests/publication.rs
+      line: 14
+      text: "static URL: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| {"
+    - path: scripts/m2-acceptance.sh
+      line: 168
+      text: '"$PGBIN/createdb" -h 127.0.0.1 -p "$PORT" -U postgres action_contract'
     - path: scripts/m2-acceptance.sh
       line: 169
       text: python3 scripts/action-durability-acceptance.py "$SEIKIKA"
@@ -129,7 +137,7 @@ verdicts:
       line: 256
       text: sql("ALTER SYSTEM SET synchronous_standby_names = 'absent'")
     - path: crates/seikika-store/tests/publication.rs
-      line: 784
+      line: 816
       text: async fn a_run_the_database_does_not_confirm_is_answered_in_time() {
 summary: >-
   A confirmation whose answer is lost is stored once, never runs by itself
