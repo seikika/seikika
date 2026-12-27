@@ -1,5 +1,5 @@
 // Probes every story of a built Storybook at desktop (1280×800) and mobile (390×844), light and
-// dark: no script errors, no serious or critical axe-core violation (WCAG 2.0–2.2 A and AA, which
+// dark: no script errors, no failed `play` function, no serious or critical axe-core violation (WCAG 2.0–2.2 A and AA, which
 // includes target-size), and no sideways scroll at 390 px. Exit 1 on any failure.
 //
 //   node scripts/probe.mjs storybook-static [--filter openfga] [--out probe.json] [--failures DIR]
@@ -1234,6 +1234,12 @@ async function check(page, story, view) {
     const report = root.querySelector("#report-body");
     return !report || !!report.querySelector(".view, .report-actions, .portal-decisions, .fd")?.firstElementChild;
   }, null, { timeout: 15000 });
+  // Storybook shows a story whose own interaction (`play`) failed, so ask it how the story ended.
+  await page.waitForFunction(() => window.__STORYBOOK_ADDONS_CHANNEL__?.last("storyFinished"), null, { timeout: 15000 });
+  const interaction = await page.evaluate(() => {
+    const thrown = window.__STORYBOOK_ADDONS_CHANNEL__.last("playFunctionThrewException")?.[0];
+    return thrown && (thrown.message ?? String(thrown)).split("\n")[0];
+  });
   await page.waitForTimeout(100);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   // Text squeezed into a column a few letters wide ("r u n" in a flex callout) overflows nothing,
@@ -1267,7 +1273,9 @@ async function check(page, story, view) {
       .map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.length, first: v.nodes[0] && v.nodes[0].target.join(" > ") }));
   }, TAGS);
   const failures = [
-    ...errors.map((e) => "script error: " + e),
+    // Storybook also logs a failed interaction, followed by the whole page.
+    ...errors.filter((e) => !interaction || !e.includes(interaction)).map((e) => "script error: " + e),
+    ...(interaction ? ["the story's play function failed: " + interaction] : []),
     ...axe.map((v) => `axe ${v.id} (${v.impact}) on ${v.nodes} node(s), first ${v.first}`),
     ...(view.viewport.width < 600 && overflow > 0 ? ["scrolls sideways by " + overflow + " px"] : []),
     ...cut.map(name => "a table is cut off on a phone: " + name),

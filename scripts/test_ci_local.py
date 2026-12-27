@@ -139,6 +139,15 @@ class Jobs(unittest.TestCase):
         self.assertEqual(got, {"free disk": "failed"})
         self.assertIn("1.0 GB left", round_.results[0]["note"])
 
+    def test_a_repeat_after_a_full_disk_includes_what_never_ran(self):
+        jobs = {"a": {"steps": [{"name": "one", "run": "x"}, {"name": "two", "run": "x"}]},
+                "b": {"steps": [{"name": "three", "run": "x"}]}, "c": {"steps": [{"name": "four", "run": "x"}]}}
+        last = {"jobs": ["a", "b"], "steps": [], "failed": False, "ordinary": False,
+                "results": [{"job": "a", "step": "one / inner", "verdict": "passed"}]}
+        self.assertEqual(ci.never_ran(last, jobs), [["a", "two"], ["b", "three"]])
+        self.assertEqual(ci.never_ran(last | {"steps": ["THREE"]}, jobs), [["b", "three"]])
+        self.assertEqual(ci.never_ran(last | {"steps": [["a", "two"]], "failed": True}, jobs), [["a", "two"]])
+
     def test_wait_shows_each_result_once(self):
         _, round_ = self.run_job([{"name": "x", "run": "true"}])
         round_.plan |= {"began": 0, "left": {}, "failed": False}
@@ -243,7 +252,7 @@ class ThisRepository(unittest.TestCase):
     """ci.yml may gain a construct that ci-local.py cannot read; this fails with that change."""
 
     def setUp(self):
-        self.jobs = yaml.safe_load((ROOT / ci.WORKFLOW).read_text())["jobs"]
+        self.jobs = ci.jobs_of(lambda path: (ROOT / path).read_text())
 
     def test_every_action_is_prepared_or_local(self):
         for name, job in self.jobs.items():
@@ -257,7 +266,7 @@ class ThisRepository(unittest.TestCase):
                 )
 
     def test_every_expression_can_be_evaluated(self):
-        contexts = {k: {} for k in ("github", "runner", "steps", "needs", "env", "matrix", "inputs")}
+        contexts = {k: {} for k in ("github", "runner", "steps", "needs", "env", "matrix", "inputs", "secrets")}
         for name, job in self.jobs.items():
             for step in job["steps"] if name not in ci.ELSEWHERE else []:
                 ci.holds(step.get("if"), contexts, False)
@@ -273,8 +282,72 @@ class ThisRepository(unittest.TestCase):
                     skipping.add(re.match(r"fn (\w+)", part)[1])
         self.assertEqual(skipping, named)
 
+    def test_steps_left_to_github_still_exist(self):
+        titles = {step_title for job in self.jobs.values() for step_title in
+                  (ci.step_title(step, index) for index, step in enumerate(job.get("steps") or []))}
+        self.assertLessEqual(ci.REMOTE_STEPS.keys(), titles)
+
     def test_jobs_that_cannot_run_here_still_exist(self):
         self.assertLessEqual(ci.ELSEWHERE.keys(), self.jobs.keys())
+
+
+class Base(unittest.TestCase):
+    """A round against a base that then gets another commit."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        home = Path(self.tmp.name)
+        self.there, here = home / "there", home / "here"
+        self.git(home, "init", "-q", "-b", "main", str(self.there))
+        self.commit("one")
+        self.git(home, "clone", "-q", str(self.there), str(here))
+        (here / "scripts").mkdir()
+        (here / "scripts/ci-changes.py").write_text("print('ui=true')\nprint('scale-gate=false')\n")
+        self.git(here, "add", "-A")
+        self.git(here, "commit", "-qm", "here")
+        for name, path in {"ROOT": here, "HOME": home, "STATE": home / "round.json"}.items():
+            patch = mock.patch.object(ci, name, path)
+            patch.start()
+            self.addCleanup(patch.stop)
+        self.state = {
+            "base_ref": "origin/main", "base": self.git(here, "rev-parse", "origin/main"),
+            "head": self.git(here, "rev-parse", "HEAD"), "done": True, "failed": False,
+            "results": [{"verdict": "passed"}],
+        }
+
+    def git(self, where, *args):
+        user = ["-c", "user.name=t", "-c", "user.email=t@example.com"]
+        return subprocess.run(["git", "-C", str(where), *user, *args], check=True, capture_output=True,
+                              text=True).stdout.strip()
+
+    def commit(self, name):
+        (self.there / name).write_text(name)
+        self.git(self.there, "add", "-A")
+        self.git(self.there, "commit", "-qm", name)
+
+    def ready(self):
+        ci.STATE.write_text(ci.json.dumps(self.state))
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            status = ci.ready(None)
+        return status, said.getvalue()
+
+    def test_a_round_is_ready_until_the_base_moves(self):
+        self.assertEqual(self.ready()[0], 0)
+        self.commit("two")
+        status, said = self.ready()
+        self.assertEqual(status, 1)
+        self.assertIn("1 new commit(s)", said)
+        self.assertIn("and by ui", said)
+        self.assertNotIn("scale-gate", said)
+
+    def test_a_round_of_another_commit_or_with_a_failure_is_not_ready(self):
+        self.state |= {"head": self.state["base"], "results": [{"verdict": "failed"}]}
+        status, said = self.ready()
+        self.assertEqual(status, 1)
+        self.assertIn("1 step(s) failed", said)
+        self.assertIn("not HEAD", said)
 
 
 class Merge(unittest.TestCase):

@@ -76,7 +76,13 @@ export OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY="$tools"
 export MISE_OFFLINE=1 MISE_TASK_RUN_AUTO_INSTALL=false MISE_TRUSTED_CONFIG_PATHS="$repo_dir"
 export MISE_CEILING_PATHS="${repo_dir%/*}"
 
-step "the portal's own tools" seikika tools install .seikika --via pip
+# pip skips a package that the base Python has, and leaves no executable here. PATH can then find
+# another version first, such as a ruff in ~/.local/bin.
+pip_options=()
+for tool in ruff zizmor coverage; do
+  [[ -x "$tools/python/bin/$tool" ]] || pip_options=(PIP_IGNORE_INSTALLED=1)
+done
+step "the portal's own tools" env "${pip_options[@]}" seikika tools install .seikika --via pip
 step "seikika doctor" seikika doctor .seikika
 if [[ "${1:-}" == --setup-only ]]; then
   if [[ -n "${GITHUB_PATH:-}" && ${#incomplete[@]} -eq 0 ]]; then

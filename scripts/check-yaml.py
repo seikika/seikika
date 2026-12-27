@@ -115,6 +115,16 @@ def write_until_stable(executable, files, run, passes=PASSES):
     return status
 
 
+def unformatted(files, passes):
+    """The files that `passes(files)` refuses. Yamark says how many there are, but not which."""
+    if not files or passes(files):
+        return []
+    if len(files) == 1:
+        return files
+    half = len(files) // 2
+    return unformatted(files[:half], passes) + unformatted(files[half:], passes)
+
+
 def core_loader():
     """A PyYAML loader that resolves plain scalars as YAML 1.2 does, or None without PyYAML.
 
@@ -258,7 +268,16 @@ def main():
             )
             return 2
         return write_safely(executable, files, run_yamark, loader)
-    return run_yamark([executable, "format", "--check", *files])
+    status = run_yamark([executable, "format", "--check", *files])
+    if status:
+
+        def passes(some):
+            quiet = subprocess.run([executable, "format", "--check", *some], cwd=ROOT, capture_output=True)
+            return quiet.returncode == 0
+
+        print("check-yaml: format these with python3 scripts/check-yaml.py --write:", file=sys.stderr)
+        print(*(f"  {file}" for file in unformatted(files, passes)), sep="\n", file=sys.stderr)
+    return status
 
 
 if __name__ == "__main__":
