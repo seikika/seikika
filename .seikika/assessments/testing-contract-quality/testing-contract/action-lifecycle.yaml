@@ -1,10 +1,11 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:action-lifecycle
 rubric: testing-contract-quality
-subjectHash: eabc26b67575
+subjectHash: 4e9571c3778d
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex 0.20 acceptance review, model: GPT-6}
+assessor: {kind: agent, name: Codex 0.20 upgrade review, model: GPT-6}
 contributors:
+  - Codex 0.20 acceptance review
   - Claude Code 0.20.0 release assessor
   - Codex release 0.5 assessor
   - Codex release contract reviewer
@@ -17,7 +18,7 @@ contributors:
   - Codex v0.12.0 release assessor
   - Codex execution evidence review
   - Codex 0.18.1 release assessor
-at: 2026-12-27T18:28:51Z
+at: 2026-12-27T20:23:47Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -85,7 +86,29 @@ verdicts:
       port before setup. The first run suppressed the approval log line with
       an error-only filter. M5 passed with the default logging on the 0.20
       candidate after #987. The probe cannot prevent a later port conflict.
+      The author of #994 reported replacing the executable every second during
+      M5. The previous build failed and the revised build passed. This was a
+      manual trial. In a separate run on the 0.20 candidate after #994, M5
+      passed after an atomic replacement of the live server executable with
+      identical bytes at a different inode. This checks path lookup within one
+      version. A gap before the new file appears can still interrupt a child
+      action.
     quotes:
+    - path: crates/seikika-cli/src/run.rs
+      line: 476
+      text: >-
+        seikika_model::artifacts::own_program().unwrap_or_else(|_|
+        PathBuf::from("seikika"));
+    - path: crates/seikika-cli/src/run.rs
+      line: 719
+      text: >-
+        seikika_model::artifacts::own_program().unwrap_or_else(|_|
+        PathBuf::from("seikika"));
+    - path: crates/seikika-cli/src/run.rs
+      line: 1190
+      text: >-
+        seikika_model::artifacts::own_program().unwrap_or_else(|_|
+        PathBuf::from("seikika"));
     - path: scripts/m5-acceptance.sh
       line: 15
       text: require_free_ports "$API" "$API2"

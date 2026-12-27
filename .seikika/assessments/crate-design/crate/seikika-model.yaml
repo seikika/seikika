@@ -1,13 +1,11 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-model
 rubric: crate-design
-subjectHash: ce6b8b2bce71
+subjectHash: ce1f00d9cb9f
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor:
-  kind: agent
-  name: Claude Code 0.20.0 release assessor
-  model: claude-opus-5-6
+assessor: {kind: agent, name: Codex 0.20 upgrade review, model: GPT-6}
 contributors:
+  - Claude Code 0.20.0 release assessor
   - cursor-assessor-24
   - Codex
   - claude-code
@@ -24,17 +22,17 @@ contributors:
   - Codex 0.16 graph release assessor
   - Codex 0.17 release assessor
   - Codex 0.18 release assessor
-at: 2026-12-27T07:36:30Z
+at: 2026-12-27T20:23:47Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
     verdict: fail
     reason: >-
       The crate docs promise manifest types, loading and validation. The crate
-      also resolves forge URLs and writes a persistent dispute journal. Since
-      the last review it took on more operational work: locking a clone
-      directory, finding a tool on this machine's PATH, and pinning OpenFGA
-      archives. The docs and docs/v1-spec.md §4 name none of these.
+      also resolves forge URLs and writes a persistent dispute journal. It
+      also handles more operational work, including locking a clone directory,
+      finding a tool on this machine's PATH, and pinning OpenFGA archives. The
+      docs and docs/v1-spec.md §4 name none of these.
     suggestion: >-
       Document the shared domain contracts in the crate overview and place
       operational behavior outside the model where appropriate.
@@ -59,7 +57,7 @@ verdicts:
       text: >-
         pub fn lock_clone(dir: &Path) -> std::io::Result<std::fs::File> {
     - path: crates/seikika-model/src/artifacts.rs
-      line: 116
+      line: 130
       text: 'pub fn on_this_machine(file: &str) -> Option<PathBuf> {'
   - criterion: small-contract
     revision: 1
@@ -109,15 +107,27 @@ verdicts:
     reason: >-
       Riskiest first: accepting a manifest that is wrong.
       tests/failing_manifests.rs pins the exact error for each bad manifest,
-      and the panel, workload and notification sections added since the last
-      review have cases there. Privacy: computed and authority observations
-      inherit the privacy of their sources. Identity: a portal declares the
-      same thing however its path is spelled, and kinds keep the meaning 0.19
-      gave them. Input files: fixture directories reject symlinks, though I
-      found no test for that refusal. Exchange: a manifest packet holds no
-      private path. Concurrency: only one holder may move a clone. The crate's
-      tests passed here, with one ignored.
+      and the panel, workload and notification sections reviewed in #979 have
+      cases there. Privacy: computed and authority observations inherit the
+      privacy of their sources. Identity: a portal declares the same thing
+      however its path is spelled, and kinds keep the meaning 0.19 gave them.
+      Input files: fixture directories reject symlinks, though the #979
+      reviewer found no test for that refusal. Exchange: a manifest packet
+      holds no private path. Concurrency: only one holder may move a clone.
+      The #979 reviewer reported a pass with one ignored test. The path test
+      in #994 distinguishes a missing marked path from a real file whose name
+      ends in the Linux deletion marker. It checks path selection. The manual
+      M5 trial reported in #994 replaced an executable during a run.
     quotes:
+    - path: crates/seikika-model/src/artifacts.rs
+      line: 117
+      text: pub fn own_program() -> std::io::Result<PathBuf> {
+    - path: crates/seikika-model/src/artifacts.rs
+      line: 231
+      text: assert_eq!(present(marked.clone()), program);
+    - path: crates/seikika-model/src/artifacts.rs
+      line: 234
+      text: assert_eq!(present(marked.clone()), marked);
     - path: crates/seikika-model/tests/failing_manifests.rs
       line: 141
       text: fn every_misconfiguration_fails_exactly_as_pinned() {

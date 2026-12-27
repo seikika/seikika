@@ -1,10 +1,11 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-cli
 rubric: crate-design
-subjectHash: 5c108a59a59b
+subjectHash: b975ad36b6ea
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex 0.20 startup review, model: GPT-6}
+assessor: {kind: agent, name: Codex 0.20 upgrade review, model: GPT-6}
 contributors:
+  - Codex 0.20 startup review
   - Claude Code 0.20.0 release assessor
   - Codex release 0.5 assessor
   - Codex release crate and stage assessor
@@ -26,7 +27,7 @@ contributors:
   - Codex 0.17 release assessor
   - Codex 0.18 release assessor
   - Codex 0.18.1 release assessor
-at: 2026-12-27T16:42:59Z
+at: 2026-12-27T20:23:47Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
@@ -105,13 +106,37 @@ verdicts:
       one-time release probe checks refusal, but the suite would still miss
       loss of that guard. The earlier review also found gaps for
       SEIKIKA_SEED_ADMIN and SEIKIKA_PUBLIC_REPOSITORIES with another sign-in
-      provider.
+      provider. After #994 action execution and detached startup look for the
+      replacement executable. Assessment provenance still asks which program
+      actually ran. The reported M5 trial exercised replacement during
+      actions. M5 also checks ordinary detached startup. The local trial did
+      not isolate replacement during detached startup or run two versions
+      together.
     suggestion: >-
       Start a portal that has a model in token mode with SEIKIKA_OPENFGA_BIN
       naming no program, and require exit code 2. Add both settings to the
       unit tests of server.rs.
     since: 2026-12-27
+
     quotes:
+    - path: scripts/m5-acceptance.sh
+      line: 335
+      text: >-
+        OUT=$("$BIN/seikika" serve "$WORK/gitorg" --listen "$API2" --detach) ||
+        fail "serve --detach: $OUT"
+    - path: crates/seikika-cli/src/run.rs
+      line: 476
+      text: >-
+        seikika_model::artifacts::own_program().unwrap_or_else(|_|
+        PathBuf::from("seikika"));
+    - path: crates/seikika-cli/src/detach.rs
+      line: 140
+      text: >-
+        let exe = seikika_model::artifacts::own_program().unwrap_or_else(|_|
+        "seikika".into());
+    - path: crates/seikika-cli/src/assess/run.rs
+      line: 60
+      text: let path = std::env::current_exe().ok()?;
     - path: crates/seikika-cli/tests/serve.rs
       line: 136
       text: fn a_signal_while_openfga_starts_leaves_neither_it_nor_its_directory() {

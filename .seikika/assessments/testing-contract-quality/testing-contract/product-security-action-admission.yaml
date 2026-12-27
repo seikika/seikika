@@ -1,10 +1,11 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-action-admission
 rubric: testing-contract-quality
-subjectHash: 9a38ff1b6b90
+subjectHash: 91c200667bc4
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex 0.20 acceptance review, model: GPT-6}
+assessor: {kind: agent, name: Codex 0.20 upgrade review, model: GPT-6}
 contributors:
+  - Codex 0.20 acceptance review
   - Codex 0.20 startup review
   - Claude Code 0.20.0 release assessor
   - Codex release contract reviewer
@@ -19,7 +20,7 @@ contributors:
   - Codex 0.16 graph release assessor
   - Codex 0.18.1 release assessor
   - Claude Code production readiness reviewer
-at: 2026-12-27T18:28:51Z
+at: 2026-12-27T20:23:48Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -117,8 +118,19 @@ verdicts:
       confirmation. The publication test delays an approval with a deferred
       trigger and requires a timely answer. The role needs CREATEDB and
       parallel suites need distinct disposable database names. Host loss and a
-      fresh connector failover run remain outside this review.
+      fresh connector failover run remain outside this review. The program
+      used for child actions can now change after an upgrade. The M5 trial
+      reported in #994 exercised that path. It did not test approval across
+      different versions or change the admission decision.
     quotes:
+    - path: crates/seikika-api/src/actions.rs
+      line: 174
+      text: >-
+        seikika_model::artifacts::own_program().unwrap_or_else(|_|
+        "seikika".into())
+    - path: crates/seikika-api/src/actions.rs
+      line: 1607
+      text: .executor(&program())
     - path: scripts/m2-acceptance.sh
       line: 25
       text: require_free_ports "$API"
