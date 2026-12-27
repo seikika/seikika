@@ -1,0 +1,286 @@
+{
+  "backstage-files-good": {
+    "pass": true,
+    "failed": [],
+    "asExpected": true
+  },
+  "backstage-files-memory": {
+    "pass": false,
+    "failed": [
+      "postgres"
+    ],
+    "asExpected": true
+  },
+  "backstage-files-snapshot": {
+    "pass": false,
+    "failed": [
+      "follows",
+      "postgres"
+    ],
+    "asExpected": true
+  },
+  "backstage-files-open": {
+    "pass": false,
+    "failed": [
+      "refuses"
+    ],
+    "asExpected": true
+  },
+  "backstage-files-claimed": {
+    "pass": false,
+    "failed": [
+      "refuses"
+    ],
+    "asExpected": true
+  },
+  "backstage-files-guest": {
+    "pass": false,
+    "failed": [
+      "noGuest"
+    ],
+    "asExpected": true
+  },
+  "backstage-files-owner": {
+    "pass": false,
+    "failed": [
+      "fields"
+    ],
+    "asExpected": true
+  },
+  "backstage-files-memberships": {
+    "pass": false,
+    "failed": [
+      "memberships"
+    ],
+    "asExpected": true
+  },
+  "backstage-files-stranger": {
+    "pass": false,
+    "failed": [
+      "refusesStranger"
+    ],
+    "asExpected": true
+  },
+  "backstage-files-page": {
+    "pass": false,
+    "failed": [
+      "refusesStranger"
+    ],
+    "asExpected": true
+  },
+  "backstage-files-no-signin": {
+    "pass": false,
+    "failed": [
+      "signin"
+    ],
+    "asExpected": true
+  },
+  "backstage-plain-good": {
+    "pass": true,
+    "failed": [],
+    "asExpected": true
+  },
+  "backstage-plain-memory": {
+    "pass": false,
+    "failed": [
+      "postgres"
+    ],
+    "asExpected": true
+  },
+  "backstage-plain-snapshot": {
+    "pass": true,
+    "failed": [],
+    "asExpected": true
+  },
+  "backstage-plain-open": {
+    "pass": false,
+    "failed": [
+      "refuses"
+    ],
+    "asExpected": true
+  },
+  "backstage-plain-claimed": {
+    "pass": false,
+    "failed": [
+      "refuses"
+    ],
+    "asExpected": true
+  },
+  "backstage-plain-guest": {
+    "pass": false,
+    "failed": [
+      "noGuest"
+    ],
+    "asExpected": true
+  },
+  "backstage-plain-owner": {
+    "pass": false,
+    "failed": [
+      "fields"
+    ],
+    "asExpected": true
+  },
+  "backstage-plain-memberships": {
+    "pass": false,
+    "failed": [
+      "memberships"
+    ],
+    "asExpected": true
+  },
+  "backstage-plain-stranger": {
+    "pass": false,
+    "failed": [
+      "refusesStranger"
+    ],
+    "asExpected": true
+  },
+  "backstage-plain-page": {
+    "pass": false,
+    "failed": [
+      "refusesStranger"
+    ],
+    "asExpected": true
+  },
+  "backstage-plain-no-signin": {
+    "pass": false,
+    "failed": [
+      "signin"
+    ],
+    "asExpected": true
+  },
+  "seikika-files-good": {
+    "pass": true,
+    "failed": [],
+    "asExpected": true
+  },
+  "seikika-files-memory": {
+    "pass": false,
+    "failed": [
+      "postgres"
+    ],
+    "asExpected": true
+  },
+  "seikika-files-snapshot": {
+    "pass": false,
+    "failed": [
+      "follows",
+      "postgres"
+    ],
+    "asExpected": true
+  },
+  "seikika-files-open": {
+    "pass": false,
+    "failed": [
+      "refuses"
+    ],
+    "asExpected": true
+  },
+  "seikika-files-claimed": {
+    "pass": false,
+    "failed": [
+      "refuses"
+    ],
+    "asExpected": true
+  },
+  "seikika-files-owner": {
+    "pass": false,
+    "failed": [
+      "fields"
+    ],
+    "asExpected": true
+  },
+  "seikika-files-memberships": {
+    "pass": false,
+    "failed": [
+      "memberships"
+    ],
+    "asExpected": true
+  },
+  "seikika-files-stranger": {
+    "pass": false,
+    "failed": [
+      "refusesStranger"
+    ],
+    "asExpected": true
+  },
+  "seikika-files-page": {
+    "pass": false,
+    "failed": [
+      "refusesStranger"
+    ],
+    "asExpected": true
+  },
+  "seikika-files-no-signin": {
+    "pass": false,
+    "failed": [
+      "signin"
+    ],
+    "asExpected": true
+  },
+  "seikika-plain-good": {
+    "pass": true,
+    "failed": [],
+    "asExpected": true
+  },
+  "seikika-plain-memory": {
+    "pass": false,
+    "failed": [
+      "postgres"
+    ],
+    "asExpected": true
+  },
+  "seikika-plain-snapshot": {
+    "pass": true,
+    "failed": [],
+    "asExpected": true
+  },
+  "seikika-plain-open": {
+    "pass": false,
+    "failed": [
+      "refuses"
+    ],
+    "asExpected": true
+  },
+  "seikika-plain-claimed": {
+    "pass": false,
+    "failed": [
+      "refuses"
+    ],
+    "asExpected": true
+  },
+  "seikika-plain-owner": {
+    "pass": false,
+    "failed": [
+      "fields"
+    ],
+    "asExpected": true
+  },
+  "seikika-plain-memberships": {
+    "pass": false,
+    "failed": [
+      "memberships"
+    ],
+    "asExpected": true
+  },
+  "seikika-plain-stranger": {
+    "pass": false,
+    "failed": [
+      "refusesStranger"
+    ],
+    "asExpected": true
+  },
+  "seikika-plain-page": {
+    "pass": false,
+    "failed": [
+      "refusesStranger"
+    ],
+    "asExpected": true
+  },
+  "seikika-plain-no-signin": {
+    "pass": false,
+    "failed": [
+      "signin"
+    ],
+    "asExpected": true
+  }
+}

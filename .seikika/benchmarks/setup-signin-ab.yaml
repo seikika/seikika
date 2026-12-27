@@ -1,0 +1,58 @@
+# DX Benchmark catalog entry (docs/design/dx-benchmarks.md §6), scored by maintainer-benchmark.
+records:
+  - id: setup-signin-ab
+    title: Set up a portal with sign-in, from catalog files and without them
+    question: >-
+      How long does a fresh agent need to set up a portal with browser
+      sign-in, an API token and PostgreSQL, when each product's documentation
+      holds a guide for the task?
+    layers: [operator]
+    stages: [operator/deploy, operator/verify]
+    hypotheses: [setup-time, setup-tokens, setup-calls]
+    rival: >-
+      Backstage 1.58.0 from its own create-app 0.9.5, with its package caches
+      already filled, its documentation at the release tag and a guide for
+      this task added
+    repos: [backstage/backstage@ea7e5d28e1f4b3cdfeb7c3837a5538b5071f8351]
+    status: complete
+    ran: 2026-12-27
+    outcome: >-
+      In the four earlier rounds, on another task, Seikika lost seven of
+      twelve tests, won one, and four were inconclusive. Here, from catalog
+      files Seikika won on time (medians 153.5 and 719.5 seconds, Holm p
+      0.013) with an unreleased build and a local stand-in for its connectors.
+      Tokens and tool calls from that start, and all three measures without
+      catalog files, are inconclusive. All 24 scored portals passed. Much of
+      the difference in time came from a weakness that our Backstage guide
+      names without a remedy, and that the grader does not check
+    changed:
+    - >-
+      Before the round, after a pilot: `seikika serve --detach` starts a
+      crashed server again, `serve` creates its database, `init` takes the
+      owner, and one guide covers catalog files and sign-in
+    servedValue: ''
+    blockedOn: ''
+    readme: experiments/setup-signin-ab/README.md
+    results: experiments/setup-signin-ab/RESULTS.md
+    protocol: 2
+    prompts: experiments/setup-signin-ab/prompts
+    runsPerArm: 6
+    measure: >-
+      wall time, tokens and tool calls reported by the runtime
+      (experiments/setup-signin-ab/results/runs.tsv)
+    frozenAt: b612f38fe757d22cd0d5383d0a1ae175af65186b
+    designer: >-
+      the agent that wrote the design, the harness, both guides and the change
+      under test
+    adjudicator: >-
+      an agent that designed nothing in it, 2026-12-27 (ADJUDICATION.md)
+    spread: >-
+      six runs per arm and start; time 116 to 280 s against 395 to 866 s from
+      catalog files, and 94 to 284 s against 192 to 872 s without them
+    fitAudit: >-
+      The change under test serves any portal, but a pilot on this same task
+      chose it. The designer wrote both guides, and the one for Backstage
+      warns of a weakness without a remedy. Without that work the win on time
+      survives the adjudicator's best estimate and not the harshest cut.
+      Seikika's connectors came from a stand-in on the machine
+      (ADJUDICATION.md)

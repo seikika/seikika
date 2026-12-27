@@ -68,6 +68,11 @@ enum Command {
         #[command(flatten)]
         catalog: init::catalog_files::Options,
     },
+    /// Write the Backstage catalog files that repositories lack.
+    Catalog {
+        #[command(subcommand)]
+        command: CatalogCommand,
+    },
     /// Validate a portal: manifest schema, cross-references, action input forms, CEL, files and
     /// fixtures. Exit code 0 when valid, 1 when there are errors, 2 when it can't be loaded.
     Validate {
@@ -131,7 +136,7 @@ enum Command {
     ///
     /// Stop it with Ctrl-C or SIGTERM. `--detach` runs it in the background instead: it returns once
     /// the server answers and has read its entities, for at most 15 seconds more, printing its URL,
-    /// pid, log and approval key. `--stop` stops it.
+    /// pid, log and approval key, and starts it again after a crash. `--stop` stops it.
     Serve(Box<ServeArgs>),
     /// Score a repository locally: run the portal's in-image connectors once (or use its fixtures),
     /// recompute, and print every scorecard with the evidence for failing rules. With --baseline,
@@ -642,6 +647,13 @@ enum ToolsCommand {
 }
 
 #[derive(Subcommand)]
+enum CatalogCommand {
+    /// Draft a `catalog-info.yaml` for each repository from its CODEOWNERS, and one file with the
+    /// groups and users from a list of memberships. A file that exists is never changed.
+    Draft(init::catalog_draft::Options),
+}
+
+#[derive(Subcommand)]
 enum TokenCommand {
     /// Create a token for a user (the subject: a login or an email) and print it once.
     Create {
@@ -837,6 +849,8 @@ fn serve_command(o: ServeArgs) -> ExitCode {
             o.store_command,
             o.fixtures,
         );
+    } else if o.keep {
+        return detach::keep(&o.path, &listen, o.fixtures);
     }
     #[cfg(not(unix))]
     if o.stop || o.detach {
@@ -873,8 +887,13 @@ struct ServeArgs {
     fixtures: bool,
     /// Start in the background and return once it answers. The pid and log are kept in
     /// `served/<portal>/` under the state directory, so it survives the shell that started it.
+    /// A server that crashes is started again. After a reboot, start it yourself or let the
+    /// system's service manager run `seikika serve` without this option.
     #[arg(long, conflicts_with = "stop")]
     detach: bool,
+    /// What `--detach` runs: keep a server running.
+    #[arg(long, hide = true, conflicts_with_all = ["stop", "detach"])]
+    keep: bool,
     /// Stop the server `--detach` started for this portal, and wait for it to exit.
     #[arg(long)]
     stop: bool,
@@ -928,6 +947,11 @@ fn main() -> ExitCode {
             ratchet_sarif,
             catalog,
         } => init::run(&path, yes, ratchet_sarif.as_deref(), &catalog)
+            .map(|()| ExitCode::SUCCESS)
+            .unwrap_or_else(fail),
+        Command::Catalog {
+            command: CatalogCommand::Draft(options),
+        } => init::catalog_draft::run(&options)
             .map(|()| ExitCode::SUCCESS)
             .unwrap_or_else(fail),
         Command::Validate { path, format, tree } => validate(&path, format, tree),

@@ -1,6 +1,9 @@
 //! `seikika serve --detach` and `--stop`: a server in the background, kept track of by a pid file
 //! next to the portal's other server state, so a script or agent starts, restarts and stops it
 //! with one command each and needs no terminal multiplexer or process manager.
+//!
+//! Between the command and the server sits a keeper ([`keep`]), which starts the server again when
+//! it ends without being asked to. It has a pid file of its own, because `--stop` must end it first.
 
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -11,6 +14,9 @@ const READY_WITHIN: Duration = Duration::from_secs(60);
 /// How long to wait for the connectors' first read once the server is ready. A large source can
 /// take longer, so running out is not an error.
 const READ_WITHIN: Duration = Duration::from_secs(15);
+/// The pauses before a server that ended is started again: the first, and the longest that doubling
+/// reaches. One that ran for the longest pause starts over at the first.
+const RESTART: (Duration, Duration) = (Duration::from_secs(1), Duration::from_secs(60));
 
 fn manifest(path: &Path) -> Result<seikika_model::Manifest, ExitCode> {
     let report = seikika_model::validate_portal(path).map_err(|e| {
@@ -27,9 +33,34 @@ fn manifest(path: &Path) -> Result<seikika_model::Manifest, ExitCode> {
     Ok(crate::portal::manifest_from(&src).expect("validated above"))
 }
 
-fn files(m: &seikika_model::Manifest) -> (PathBuf, PathBuf, PathBuf) {
-    let dir = seikika_api::actions::served_dir(&m.portal.name);
-    (dir.join("serve.pid"), dir.join("serve.log"), dir)
+/// Where the state of a server in the background is kept.
+struct Files {
+    server: PathBuf,
+    keeper: PathBuf,
+    log: PathBuf,
+    dir: PathBuf,
+}
+
+impl Files {
+    fn of(m: &seikika_model::Manifest) -> Self {
+        let dir = seikika_api::actions::served_dir(&m.portal.name);
+        Files {
+            server: dir.join("serve.pid"),
+            keeper: dir.join("keep.pid"),
+            log: dir.join("serve.log"),
+            dir,
+        }
+    }
+
+    /// The process to stop: the keeper, which stops its server, else a server without one.
+    fn running(&self) -> Option<i32> {
+        running(&self.keeper).or_else(|| running(&self.server))
+    }
+
+    fn forget(&self) {
+        let _ = std::fs::remove_file(&self.keeper);
+        let _ = std::fs::remove_file(&self.server);
+    }
 }
 
 /// The pid in `file`, while that process is alive and is a seikika server.
@@ -118,8 +149,8 @@ fn tail(log: &Path, since: u64) -> String {
     lines[lines.len().saturating_sub(20)..].join("\n")
 }
 
-/// Start `seikika serve` on `path` in its own process group, writing to `log_file`; returns the
-/// child and the log's length before it started.
+/// Start the keeper of a server on `path` in its own process group, writing to `log_file`; returns
+/// the child and the log's length before it started.
 fn spawn(
     path: &Path,
     listen: &str,
@@ -140,6 +171,7 @@ fn spawn(
     let exe = std::env::current_exe().unwrap_or_else(|_| "seikika".into());
     let mut cmd = std::process::Command::new(exe);
     cmd.arg("serve").arg(path).arg("--listen").arg(listen);
+    cmd.arg("--keep");
     if fixtures {
         cmd.arg("--fixtures");
     }
@@ -160,14 +192,123 @@ fn spawn(
     Ok((child, since))
 }
 
+/// `seikika serve --keep`, which `--detach` runs: start the server, and start it again whenever it
+/// ends without being asked to. Returns when the server cannot start the first time, when somebody
+/// stops it, or on SIGTERM, which it passes on. Its pid file appears once the server has answered,
+/// and from then on a crash is followed by a new start. The environment holds the store, as
+/// [`spawn`] left it.
+pub fn keep(path: &Path, listen: &str, fixtures: bool) -> ExitCode {
+    // Its environment holds the server's secrets, and connectors run as the same user.
+    crate::server::harden_process();
+    let m = match manifest(path) {
+        Ok(m) => m,
+        Err(code) => return code,
+    };
+    let files = Files::of(&m);
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .expect("tokio runtime");
+    let code = runtime.block_on(kept(path, listen, fixtures, &files));
+    files.forget();
+    code
+}
+
+/// SIGTERM the process group of a server. OpenFGA and whatever else a server started outlive it
+/// when it is killed, and would keep their database connections.
+fn end_group(pid: Option<u32>) {
+    if let Some(group) = pid.and_then(|p| rustix::process::Pid::from_raw(p as i32)) {
+        let _ = rustix::process::kill_process_group(group, rustix::process::Signal::TERM);
+    }
+}
+
+async fn kept(path: &Path, listen: &str, fixtures: bool, files: &Files) -> ExitCode {
+    use tokio::signal::unix::{SignalKind, signal};
+    let record = |file: &Path, pid: u32| {
+        if let Err(e) = std::fs::write(file, format!("{pid}\n")) {
+            eprintln!("error: {}: {e}", file.display());
+        }
+    };
+    let mut stop = signal(SignalKind::terminate()).expect("a SIGTERM handler");
+    let exe = std::env::current_exe().unwrap_or_else(|_| "seikika".into());
+    let (mut answered, mut pause) = (false, RESTART.0);
+    loop {
+        let mut cmd = tokio::process::Command::new(&exe);
+        cmd.arg("serve").arg(path).arg("--listen").arg(listen);
+        if fixtures {
+            cmd.arg("--fixtures");
+        }
+        cmd.stdin(std::process::Stdio::null()).process_group(0);
+        let mut server = match cmd.spawn() {
+            Ok(server) => server,
+            Err(e) => {
+                eprintln!("error: cannot start the server: {e}");
+                return ExitCode::from(1);
+            }
+        };
+        let (pid, since) = (server.id(), Instant::now());
+        record(&files.server, pid.unwrap_or_default());
+        let status = loop {
+            let addr = reach(listen);
+            tokio::select! {
+                status = server.wait() => break status,
+                _ = stop.recv() => {
+                    // Only the server: it lets its actions finish before it ends the rest.
+                    if let Some(p) = pid.and_then(|p| rustix::process::Pid::from_raw(p as i32)) {
+                        let _ = rustix::process::kill_process(p, rustix::process::Signal::TERM);
+                    }
+                    let _ = server.wait().await;
+                    end_group(pid);
+                    return ExitCode::SUCCESS;
+                }
+                ready = async {
+                    tokio::time::sleep(Duration::from_millis(100)).await;
+                    tokio::task::spawn_blocking(move || answers(&addr, "/readyz")).await
+                }, if !answered => {
+                    answered = ready.unwrap_or(false);
+                    if answered {
+                        record(&files.keeper, std::process::id());
+                    }
+                }
+            }
+        };
+        end_group(pid);
+        let code = status
+            .as_ref()
+            .ok()
+            .and_then(std::process::ExitStatus::code);
+        if code == Some(0) {
+            return ExitCode::SUCCESS;
+        }
+        if !answered {
+            return ExitCode::from(code.and_then(|c| u8::try_from(c).ok()).unwrap_or(1));
+        }
+        if since.elapsed() > RESTART.1 {
+            pause = RESTART.0;
+        }
+        let how = status.map_or_else(|e| e.to_string(), |s| s.to_string());
+        eprintln!(
+            "seikika: the server (pid {}) ended ({how}); starting it again in {}s",
+            pid.unwrap_or_default(),
+            pause.as_secs()
+        );
+        tokio::select! {
+            () = tokio::time::sleep(pause) => {}
+            _ = stop.recv() => return ExitCode::SUCCESS,
+        }
+        pause = (pause * 2).min(RESTART.1);
+    }
+}
+
 /// Wait until the server answers `/readyz` (its first snapshot is in, so its actions can be
-/// listed straight away), or say why it never will.
+/// listed straight away) and its keeper knows, or say why it never will.
 fn ready(
     child: &mut std::process::Child,
     addr: &str,
-    log_file: &Path,
+    files: &Files,
     since: u64,
 ) -> Result<(), String> {
+    let log_file = &files.log;
     let deadline = Instant::now() + READY_WITHIN;
     loop {
         if let Ok(Some(status)) = child.try_wait() {
@@ -178,7 +319,7 @@ fn ready(
                 new.trim_end()
             ));
         }
-        if answers(addr, "/readyz") {
+        if running(&files.keeper).is_some() && answers(addr, "/readyz") {
             return Ok(());
         }
         if Instant::now() > deadline {
@@ -226,8 +367,9 @@ pub fn start(
         Ok(m) => m,
         Err(code) => return code,
     };
-    let (pid_file, log_file, dir) = files(&m);
-    if let Some(pid) = running(&pid_file) {
+    let files = Files::of(&m);
+    let (log_file, dir) = (&files.log, &files.dir);
+    if let Some(pid) = files.running() {
         eprintln!(
             "error: {} is already served by pid {pid} (log {}); `seikika serve {} --stop` stops it",
             m.portal.name,
@@ -241,7 +383,7 @@ pub fn start(
         eprintln!("error: another server already answers on {addr}; pick another --listen");
         return ExitCode::from(2);
     }
-    if let Err(e) = std::fs::create_dir_all(&dir) {
+    if let Err(e) = std::fs::create_dir_all(dir) {
         eprintln!("error: {}: {e}", dir.display());
         return ExitCode::from(2);
     }
@@ -252,7 +394,7 @@ pub fn start(
         database_url,
         store_command,
         fixtures,
-        &log_file,
+        log_file,
     ) {
         Ok(c) => c,
         Err(e) => {
@@ -260,14 +402,8 @@ pub fn start(
             return ExitCode::from(1);
         }
     };
-    if let Err(e) = std::fs::write(&pid_file, format!("{}\n", child.id())) {
-        eprintln!("error: {}: {e}", pid_file.display());
-    }
-    if let Err(e) = ready(&mut child, &addr, &log_file, since) {
-        // One that still runs keeps its pid file, so that `--stop` finds it.
-        if running(&pid_file).is_none() {
-            let _ = std::fs::remove_file(&pid_file);
-        }
+    // A server that still runs keeps its pid files, so that `--stop` finds it.
+    if let Err(e) = ready(&mut child, &addr, &files, since) {
         eprintln!("error: {e}");
         return ExitCode::from(1);
     }
@@ -276,14 +412,18 @@ pub fn start(
     println!(
         "seikika: serving {} on http://{addr} (pid {}, log {})",
         m.portal.name,
-        child.id(),
+        running(&files.server).unwrap_or_default(),
         log_file.display()
     );
     notes(&m, &addr, reading);
     if in_memory {
         println!("run records: {}/<run id>.json", dir.join("runs").display());
     }
-    println!("stop it with: seikika serve {} --stop", path.display());
+    println!(
+        "it starts again by itself after a crash, but not after a reboot; stop it with: seikika \
+         serve {} --stop",
+        path.display()
+    );
     ExitCode::SUCCESS
 }
 
@@ -294,9 +434,9 @@ pub fn stop(path: &Path) -> ExitCode {
         Ok(m) => m,
         Err(code) => return code,
     };
-    let (pid_file, _, _) = files(&m);
-    let Some(pid) = running(&pid_file) else {
-        let _ = std::fs::remove_file(&pid_file);
+    let files = Files::of(&m);
+    let Some(pid) = files.running() else {
+        files.forget();
         println!(
             "seikika: {} is not being served from this host",
             m.portal.name
@@ -309,14 +449,14 @@ pub fn stop(path: &Path) -> ExitCode {
         return ExitCode::from(1);
     }
     let deadline = Instant::now() + Duration::from_secs(20);
-    while rustix::process::test_kill_process(p).is_ok() && running(&pid_file).is_some() {
+    while files.running().is_some() {
         if Instant::now() > deadline {
             eprintln!("error: pid {pid} is still running 20s after SIGTERM");
             return ExitCode::from(1);
         }
         std::thread::sleep(Duration::from_millis(100));
     }
-    let _ = std::fs::remove_file(&pid_file);
+    files.forget();
     println!("seikika: stopped {} (pid {pid})", m.portal.name);
     ExitCode::SUCCESS
 }
