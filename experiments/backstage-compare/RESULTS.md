@@ -240,24 +240,25 @@ feels to run Seikika over time beside Backstage. These are not scored rules.
   ([research log](../../docs/research-log/2026-12-27-daily-use-benchmark-round-4.md),
   `DAILYUSE-ROUND4.md` pre-registered before the run): everyday reading ties, so this round takes the
   two operator tasks no thread had measured as a lived A/B, and hunts for **Backstage wins**. **Task 2
-  (why is an entry missing or stale?) — Backstage wins.** On an invalid record (a dropped required
-  `owner`), Backstage puts a clear `level: error` on the entity ("Instance does not have required
-  property owner") within 10s and keeps the entity visible; Seikika's ingest returns `accepted` but
-  **silently drops** the entity to a reasonless 404, with the connector diagnostics admin-gated and
-  unreachable in this portal. On a stale source (the record stops being sent), Backstage marks the
-  entity `orphan: true` then removes it within 30s; the SCIM-fed Seikika leaves it stale with an
-  unchanged snapshot. **Fair re-run** (per the coordinator: Seikika reading catalog **files** via
-  `git-files`, operator signed in as an **admin**): on the **0.19.0** build the entity is still silently
-  dropped with no operator diagnostic — a real 0.19.0 gap. But two sibling threads' code reading (and my
-  own re-check) showed the fix is in **0.20.0** (`0e88c242`, PR 833): the files connector keeps the
-  last-good entity and reports the file + reason to operators via the log and `connectors[].failed_reads`
-  (I had looked in the wrong field and on the older build). Fair 0.20.0 wording: Backstage shows the
-  error on the entity to everyone, Seikika shows it to operators. Not a 0.20.0 fault. Scenario 2
-  **resolves in Seikika's favour** on the files setup: git-files
-  reconciles and removes a dropped entity within 5s, so the earlier staleness was the `builtin:scim`
-  connector's incremental model, not Seikika's catalog model. Inverse also noted: Seikika's `lifecycle`
-  enum catches an invalid value Backstage's free-form field does not. **Task 1 (change who-can-see)**
-  pending (needs a Backstage backend rebuild). Reported, not scored.
+  (why is an entry missing or stale?) — no Backstage win on 0.20.0** (an earlier "Backstage wins"
+  reading is **withdrawn** as a test artifact; see below). Confirmed firsthand on PR 833 head
+  (commit **`d8ca5f3a`**, the 0.20.0 code), Seikika reading catalog **files** via `git-files` with the
+  operator signed in as **admin**: when a previously-good catalog file breaks — whether invalid YAML
+  (parse-broken) **or** readable-but-invalid (required `spec.owner` removed) — Seikika **keeps the
+  last-good entity serving (200)** and reports the file + component + reason to operators via a server
+  `WARN` ("…what it declared before stays until it is repaired") and `connectors[].failed_reads`
+  (`status: partial`). Fair framing vs Backstage: Backstage puts `level: error` on the entity for
+  *everyone* to see; Seikika keeps the entity serving and surfaces the fault to *operators* — different
+  philosophies, not a Seikika deficiency. The keep-last-good is **new in 0.20.0** (PR 833, `0e88c242`);
+  published 0.19.0 lacks it. The earlier "silently drops, no diagnostic" finding was two stacked test
+  errors — a 0.19.0 binary and a file-truncating edit script that wrote an *empty* file (an empty file
+  declares nothing and is correctly dropped on any version) — now withdrawn. Scenario 2 (stale source)
+  **resolves in Seikika's favour** on the files setup: git-files reconciles and removes a dropped entity
+  within ~5s (faster than Backstage's orphan-then-remove), restoring it when the file returns; the
+  earlier SCIM staleness was the `builtin:scim` connector's incremental model, not Seikika's catalog
+  model. Inverse also noted: Seikika's `lifecycle` enum catches an invalid value Backstage's free-form
+  field does not. **Task 1 (change who-can-see)** pending (needs a Backstage backend rebuild).
+  Reported, not scored.
 
 ## Verdict
 
