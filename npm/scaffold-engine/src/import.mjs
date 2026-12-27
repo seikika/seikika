@@ -33,7 +33,7 @@ class Form {
     this.required = new Set();
     this.rules = [];
     this.sections = [];
-    this.hidden = new Set();
+    this.hidden = new Map();
   }
 
   /** One field, or undefined when the form leaves it out. */
@@ -43,12 +43,12 @@ class Form {
     const widget = source["ui:widget"] ?? options.widget;
     if (widget === "hidden" || picker === "hidden") {
       if (source.default === undefined && source.const === undefined) this.note("note", name, "is hidden in Backstage and has no default, so the template gets no value for it");
-      this.hidden.add(name);
+      this.hidden.set(name, source.default ?? source.const);
       return undefined;
     }
     if (picker === "Secret" || widget === "password") {
       this.note("edit", name, "asks for a secret, which a Seikika form never does. Store the secret for the connector, and set it under the template's `secrets`");
-      this.hidden.add(name);
+      this.hidden.set(name);
       return undefined;
     }
     let type = Array.isArray(source.type) ? source.type.find((t) => t !== "null") : source.type;
@@ -88,9 +88,10 @@ class Form {
       return out;
     }
     if (type === "array") {
-      const items = isObject(source.items) ? source.items : { type: "string" };
+      const items = isObject(source.items) ? source.items : { type: isObject(source.default?.[0]) ? "object" : "string" };
+      if (items.properties || ["object", "array"].includes(items.type)) return this.asYaml(name, out, "a list of objects");
       const item = this.field(`${name}[]`, { ...items, ...(picker && { "ui:field": picker, "ui:options": options }) }, depth);
-      if (!item || !SCALARS.has(item.type)) return this.asYaml(name, out, "a list of objects");
+      if (!item) return this.asYaml(name, out, "a list of objects");
       delete item.title;
       delete item.description;
       delete item["x-seikika-widget"];
@@ -117,7 +118,9 @@ class Form {
 
   picker(name, out, picker, options) {
     if (REPOSITORY.has(picker)) {
-      out.pattern ??= NAME;
+      // The template's own pattern is for the address that Backstage's field makes.
+      for (const key of ["minLength", "maxLength", "examples", "x-seikika-placeholder"]) delete out[key];
+      out.pattern = NAME;
       delete out.format;
       const owners = list(options.allowedOwners).filter((owner) => typeof owner === "string");
       const owner = owners.length === 1 ? owners[0] : this.org;
@@ -171,7 +174,7 @@ class Form {
     for (const [name, field] of Object.entries(schema.properties ?? {})) {
       if (!isObject(field)) continue;
       const compared = Object.keys(field).length <= 2 && ("const" in field || "enum" in field) && !field.type && !field.title;
-      if (compared && (name in this.properties || when)) {
+      if (compared && (name in this.properties || when || this.hidden.has(name))) {
         tests.push(name);
         continue;
       }
@@ -208,6 +211,13 @@ class Form {
       if (isObject(rule.else)) this.part(rule.else, under({ not: test }), names);
     }
     for (const [name, needs] of Object.entries(schema.dependencies ?? {})) {
+      if (this.hidden.get(name) !== undefined && isObject(needs)) {
+        // The value never changes, so the branch is known.
+        const value = this.hidden.get(name);
+        const holds = ({ const: one, enum: some }) => (one === undefined && !some) || one === value || some?.includes(value);
+        for (const part of [needs, ...list(needs.oneOf ?? needs.anyOf).filter((b) => isObject(b) && holds(b.properties?.[name] ?? {}))]) this.part({ ...part, oneOf: undefined, anyOf: undefined }, when, names);
+        continue;
+      }
       if (this.hidden.has(name)) {
         for (const part of [needs, ...list(needs?.oneOf)]) if (isObject(part) && part.properties) always(part, `they depend on ${name}, which is hidden`);
         continue;
@@ -330,12 +340,12 @@ export function importOne(entity, options) {
   const template = settings(entity, { ...options, note });
   const name = slug(entity.metadata.name);
   const creates = entity.spec.steps.some((step) => ["publish:github", "github:repo:push"].includes(step.action));
-  const description = [entity.metadata.title, entity.metadata.description].filter((s) => typeof s === "string" && s.trim()).map((s) => s.trim().replace(/\s+/g, " ").replace(/\.$/, "")).join(". ");
+  const written = [entity.metadata.title, entity.metadata.description].filter((s) => typeof s === "string" && s.trim()).map((s) => s.trim().replace(/\s+/g, " ").replace(/\.$/, "")).join(". ");
   const action = {
     name,
     kind: options.templateKind,
     scope: "create",
-    description: `${description || entity.metadata.name}.`,
+    description: written.length < 20 ? `Run the Backstage template ${written || entity.metadata.name}.` : `${written}.`,
     inputs: form.inputs(),
     executor: { type: "connector", connector: options.connector, identity: "service" },
     ...(creates

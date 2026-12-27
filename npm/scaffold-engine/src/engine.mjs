@@ -275,11 +275,11 @@ function answered(field, value, where) {
     return `${where.host}?owner=${encodeURIComponent(owner)}&repo=${encodeURIComponent(value)}`;
   }
   // An imported form takes a list of objects as YAML text.
-  if (["array", "object"].includes(field.type)) {
+  if (["array", "object"].includes(field.type ?? (field.items ? "array" : field.properties ? "object" : undefined))) {
     try {
       return yaml.parse(value);
-    } catch {
-      return value;
+    } catch (error) {
+      throw new Error(`${field.title ?? "an answer"} is not valid YAML: ${error.message.split("\n")[0]}`);
     }
   }
   if (ENTITY_FIELDS.has(field["ui:field"])) return value.replace(/^([^:/]+):([^:/]+)$/, "$1:default/$2");

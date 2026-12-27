@@ -27,6 +27,7 @@ mod resolve;
 mod run;
 mod server;
 mod standards_graph;
+mod template;
 mod tools;
 mod voice;
 mod waivers;
@@ -408,6 +409,11 @@ enum Command {
     Contract {
         #[command(subcommand)]
         command: contract::Command,
+    },
+    /// Bring Backstage software templates to a portal.
+    Template {
+        #[command(subcommand)]
+        command: template::Command,
     },
     /// Inventory checkouts and review their tools, or install the tools pinned by a portal.
     Tools {
@@ -926,6 +932,7 @@ fn main() -> ExitCode {
         Command::Doctor { path, mise } => install::doctor(&path, mise),
         Command::Tools { command } => tools_command(command),
         Command::Contract { command } => contract::run(command),
+        Command::Template { command } => template::command(command).unwrap_or_else(fail),
         Command::Identity { path } => identity(&path),
         Command::Vendor { spec, portal } => install::vendor(&spec, &portal),
         Command::Serve(o) => serve_command(*o),

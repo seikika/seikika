@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
 /// The actions that [`Run`] carries out itself.
-pub const LOCAL: [&str; 30] = [
+pub const LOCAL: [&str; 29] = [
     "fetch:template",
     "fetch:template:file",
     "fetch:plain",
@@ -23,7 +23,6 @@ pub const LOCAL: [&str; 30] = [
     "catalog:write",
     "catalog:register",
     "catalog:register-multiple",
-    "catalog:fetch",
     "fs:delete",
     "fs:rename",
     "fs:readdir",
@@ -141,7 +140,10 @@ pub fn import(templates: &[(String, String)], options: &Import) -> Result<Import
         .iter()
         .map(|(path, text)| json!({"path": path, "text": text}))
         .collect();
-    engine()?.call("import", &json!({"templates": templates, "options": options}))
+    engine()?.call(
+        "import",
+        &json!({"templates": templates, "options": options}),
+    )
 }
 
 /// The answers to a template's form, as Backstage's own page would send them.
