@@ -48,6 +48,7 @@ These settings are optional:
 | `SEIKIKA_SESSION_TTL` | `12h` | How long a person stays signed in, from `5m` to `30d` |
 | `SEIKIKA_OIDC_SCOPES` | `email profile` | Scopes to request besides `openid` |
 | `SEIKIKA_SUBJECT_CLAIM` | `email` | The claim that identifies the person. Any other claim must contain the exact login of a catalog `User` |
+| `SEIKIKA_SUBJECT_EXTERNAL_ID` | Unset | From release 0.21. A prefix such as `idp`. The person is then the one `User` whose `externalIds` contain the prefix, a colon and the claim's value. Use it with a claim that never changes, such as `oid` for Entra ID or `sub` for Okta. [Set it up](https://seikika.com/next/operators/provisioning/#4-match-people-when-they-sign-in) |
 | `SEIKIKA_AUDIENCE` and `SEIKIKA_JWKS_URL` | Unset | Set both to accept bearer tokens from the same issuer as well |
 
 Leave `SEIKIKA_OIDC_CLIENT_SECRET` unset if the provider registered the portal as a public client.
@@ -99,7 +100,7 @@ The portal requests no scopes and reads only the account's profile. Register an 
 | The server exits at startup and prints a variable name | That variable is missing or invalid. The public URL must use `https`, except on a loopback address |
 | "Unavailable" when you select **Sign in** | The portal cannot reach the issuer, or the discovery document contains a different issuer |
 | An error page from the provider about the redirect URI | The registered URI must match `SEIKIKA_PUBLIC_URL` followed by `/auth/callback` |
-| The provider accepts you and the portal refuses | Exactly one catalog `User` must have that email, and the provider must not mark the email unverified. With GitHub, exactly one must have your `github-id:` or `github-node-id:` entry |
+| The provider accepts you and the portal refuses | Exactly one catalog `User` must have that email, and the provider must not mark the email unverified. With `SEIKIKA_SUBJECT_EXTERNAL_ID`, exactly one must have that external ID. With GitHub, exactly one must have your `github-id:` or `github-node-id:` entry |
 | "Could not be verified" with GitHub | Read the server's log, which contains GitHub's error. `incorrect_client_credentials` means the client ID or secret is wrong |
 
 ## End sessions
@@ -114,7 +115,7 @@ To sign out one person now, delete their sessions in the portal's database. The 
 DELETE FROM seikika.sessions WHERE subject = 'alice@example.com';
 ```
 
-To sign out everyone, delete all rows. Changing the issuer, client ID, or subject claim also ends every earlier session.
+To sign out everyone, delete all rows. Changing the issuer, client ID, subject claim, or external ID prefix also ends every earlier session.
 
 A portal without Postgres keeps sessions in memory. A restart signs everyone out, and replicas do not share sessions.
 

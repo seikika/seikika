@@ -160,39 +160,20 @@ impl AppState {
         }
         let github = self.authn.config.mode == seikika_authz::authn::Mode::GitHub;
         if id.method == "session" && github {
-            let user = self.only_user(|fields| {
-                let ids = fields.get("externalIds").and_then(Value::as_array);
-                ids.into_iter()
-                    .flatten()
-                    .filter_map(Value::as_str)
-                    .any(|held| {
-                        // The subject is the account's ids, never empty ones.
-                        subject.split(' ').any(|id| id == held)
-                    })
-            })?;
-            return Some((user, subject.to_owned()));
+            // The subject is the account's ids, never empty ones.
+            return self.user_holding(subject, |held| subject.split(' ').any(|id| id == held));
         }
         let external = matches!(id.method, "iap" | "oidc" | "session");
+        if external && self.authn.config.subject_external_id.is_some() {
+            return self.user_holding(subject, |held| held == subject);
+        }
         let email = if external {
             self.authn.config.subject_claim == "email"
         } else {
             subject.contains('@')
         };
         if email {
-            let snapshot = self.snapshot()?;
-            let entities = snapshot.derived.entities.iter();
-            let held: Vec<(&String, &str)> = entities
-                .filter(|(_, entity)| entity.kind == "User")
-                .filter_map(|(user, entity)| Some((user, entity.fields.get("email")?.as_str()?)))
-                .filter(|(_, email)| email.eq_ignore_ascii_case(subject))
-                .collect();
-            let exact: Vec<_> = held.iter().filter(|(_, e)| *e == subject).collect();
-            let (user, email) = match (exact.as_slice(), held.as_slice()) {
-                ([one], _) => **one,
-                ([], [one]) => *one,
-                _ => return None,
-            };
-            return Some((user.clone(), email.to_owned()));
+            return self.user_with_email(subject);
         }
         let login = if external {
             subject
@@ -206,6 +187,38 @@ impl AppState {
         if external && self.snapshot()?.derived.entities.get(&user)?.kind != "User" {
             return None;
         }
+        Some((user, subject.to_owned()))
+    }
+
+    /// The one catalog `User` with this email, and the catalog's spelling of it.
+    fn user_with_email(&self, subject: &str) -> Option<(String, String)> {
+        let snapshot = self.snapshot()?;
+        let entities = snapshot.derived.entities.iter();
+        let held: Vec<(&String, &str)> = entities
+            .filter(|(_, entity)| entity.kind == "User")
+            .filter_map(|(user, entity)| Some((user, entity.fields.get("email")?.as_str()?)))
+            .filter(|(_, email)| email.eq_ignore_ascii_case(subject))
+            .collect();
+        let exact: Vec<_> = held.iter().filter(|(_, e)| *e == subject).collect();
+        let (user, email) = match (exact.as_slice(), held.as_slice()) {
+            ([one], _) => **one,
+            ([], [one]) => *one,
+            _ => return None,
+        };
+        Some((user.clone(), email.to_owned()))
+    }
+
+    /// The one catalog `User` with an external id that `wanted` accepts, and their subject.
+    fn user_holding(
+        &self,
+        subject: &str,
+        wanted: impl Fn(&str) -> bool,
+    ) -> Option<(String, String)> {
+        let user = self.only_user(|fields| {
+            let ids = fields.get("externalIds").and_then(Value::as_array);
+            let mut ids = ids.into_iter().flatten().filter_map(Value::as_str);
+            ids.any(&wanted)
+        })?;
         Some((user, subject.to_owned()))
     }
 

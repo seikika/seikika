@@ -67,6 +67,10 @@ pub struct AuthConfig {
     pub audience: Option<String>,
     /// The claim that names the user (default `email`).
     pub subject_claim: String,
+    /// The start of the external id that the claim's value ends, such as `idp` for `idp:0a21f0f2`.
+    /// Then the person is the catalog `User` that lists it in `externalIds`, whatever their login
+    /// or email is now.
+    pub subject_external_id: Option<String>,
     /// Personal access tokens known without a database (`SEIKIKA_PATS=alice=tbx_…`), as
     /// sha256(token) hex → subject.
     pub static_pats: HashMap<String, String>,
@@ -130,7 +134,11 @@ impl Scope {
             Scope::Read if route.starts_with("/x/") => true,
             Scope::Read => match method {
                 "GET" | "HEAD" => {
-                    route.starts_with("/v1/") && route != "/v1/connectors/{name}/commands"
+                    route.starts_with("/v1/")
+                        && !matches!(
+                            route,
+                            "/v1/connectors/{name}/commands" | "/v1/connectors/{name}/records"
+                        )
                 }
                 "POST" => route == "/v1/entities/{id}/refresh",
                 _ => false,
@@ -257,6 +265,13 @@ impl AuthConfig {
         if let Some(e) = self.pat_errors.first() {
             return Err(e.clone());
         }
+        if self.subject_external_id.is_some() && self.subject_claim == "email" {
+            return Err(
+                "SEIKIKA_SUBJECT_EXTERNAL_ID needs SEIKIKA_SUBJECT_CLAIM to name the claim with \
+                 the person's permanent id, such as `oid` for Entra ID or `sub` for Okta"
+                    .into(),
+            );
+        }
         if browser_sign_in && self.audience.is_none() && self.jwks.is_none() {
             return Ok(());
         }
@@ -286,7 +301,7 @@ impl AuthConfig {
     }
 
     /// Defaults per mode, overridable with SEIKIKA_JWKS_URL, SEIKIKA_ISSUER, SEIKIKA_AUDIENCE,
-    /// SEIKIKA_SUBJECT_CLAIM and SEIKIKA_PATS.
+    /// SEIKIKA_SUBJECT_CLAIM, SEIKIKA_SUBJECT_EXTERNAL_ID and SEIKIKA_PATS.
     pub fn from_env(mode: Mode) -> AuthConfig {
         let env = |k: &str| std::env::var(k).ok().filter(|v| !v.is_empty());
         let (jwks, issuer) = match mode {
@@ -311,6 +326,7 @@ impl AuthConfig {
             issuer: env("SEIKIKA_ISSUER").or(issuer),
             audience: env("SEIKIKA_AUDIENCE"),
             subject_claim: env("SEIKIKA_SUBJECT_CLAIM").unwrap_or_else(|| "email".into()),
+            subject_external_id: env("SEIKIKA_SUBJECT_EXTERNAL_ID"),
             static_pats,
             pat_limits,
             pat_errors,
@@ -318,10 +334,15 @@ impl AuthConfig {
     }
 }
 
+/// The subject a claim names: its value, or the external id it is part of.
+pub(crate) fn external_id(prefix: Option<&str>, claim: &str) -> String {
+    prefix.map_or_else(|| claim.to_owned(), |prefix| format!("{prefix}:{claim}"))
+}
+
 /// Who is calling, before catalog mapping.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Identity {
-    /// An email or a login.
+    /// An email, a login or an external id.
     pub subject: String,
     /// `iap`, `oidc`, `session`, `pat`, `surface` or `dev`.
     pub method: &'static str,
@@ -650,7 +671,7 @@ impl Authenticator {
             .get(&self.config.subject_claim)
             .and_then(Value::as_str)
             .filter(|v| !v.is_empty() && v.trim() == *v)
-            .map(str::to_owned)
+            .map(|v| external_id(self.config.subject_external_id.as_deref(), v))
             .ok_or_else(|| format!("JWT has no `{}` claim", self.config.subject_claim))
     }
 

@@ -156,6 +156,7 @@ fn sign_in_config(
             "SEIKIKA_OIDC_CLIENT_SECRET",
             "SEIKIKA_OIDC_SCOPES",
             "SEIKIKA_SUBJECT_CLAIM",
+            "SEIKIKA_SUBJECT_EXTERNAL_ID",
             "SEIKIKA_ISSUER",
             "SEIKIKA_AUDIENCE",
             "SEIKIKA_JWKS_URL",
@@ -200,6 +201,7 @@ fn sign_in_config(
             .map(str::to_owned)
             .collect(),
         subject_claim: auth.subject_claim.clone(),
+        subject_external_id: auth.subject_external_id.clone(),
         session_ttl: session_ttl(get("SEIKIKA_SESSION_TTL"))?,
     }))
 }
@@ -1088,6 +1090,7 @@ mod tests {
             (Mode::Token, vec![("SEIKIKA_GITHUB_CLIENT_SECRET", "s")]),
             (Mode::GitHub, vec![client]),
             (Mode::GitHub, vec![("SEIKIKA_SUBJECT_CLAIM", "login")]),
+            (Mode::GitHub, vec![("SEIKIKA_SUBJECT_EXTERNAL_ID", "idp")]),
             (Mode::GitHub, vec![("SEIKIKA_AUDIENCE", "api")]),
             (Mode::GitHub, vec![("SEIKIKA_SESSION_TTL", "1m")]),
         ] {

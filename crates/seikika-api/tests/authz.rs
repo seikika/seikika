@@ -1448,6 +1448,7 @@ async fn signed_login_claim_and_email_use_distinct_namespaces() {
                 issuer: Some("https://issuer.example".into()),
                 audience: Some("portal".into()),
                 subject_claim: claim.into(),
+                subject_external_id: None,
                 static_pats: [(
                     seikika_authz::authn::pat_hash("tbx_fixture"),
                     "user:alice".into(),

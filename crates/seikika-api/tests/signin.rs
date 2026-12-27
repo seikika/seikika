@@ -189,6 +189,10 @@ impl Portal {
     }
 
     async fn start_with(secret: Option<&str>, claim: &str) -> Portal {
+        Portal::start_matching(secret, claim, None).await
+    }
+
+    async fn start_matching(secret: Option<&str>, claim: &str, external: Option<&str>) -> Portal {
         let idp = Shared::default();
         let keys: Value =
             serde_json::from_slice(&std::fs::read(fixture("test-jwks.json")).unwrap()).unwrap();
@@ -210,10 +214,11 @@ impl Portal {
             public_url: PORTAL.into(),
             scopes: vec!["email".into()],
             subject_claim: claim.into(),
+            subject_external_id: external.map(str::to_owned),
             session_ttl: Duration::from_secs(3600),
         };
         let sign_in = SignIn::new(config, Box::<MemorySessions>::default()).unwrap();
-        let state = portal(Some(sign_in), claim).await;
+        let state = portal(Some(sign_in), claim, external).await;
         Portal { idp, state }
     }
 
@@ -280,12 +285,23 @@ impl Portal {
     }
 }
 
-async fn portal(sign_in: Option<SignIn>, claim: &str) -> Arc<seikika_api::AppState> {
+async fn portal(
+    sign_in: Option<SignIn>,
+    claim: &str,
+    external: Option<&str>,
+) -> Arc<seikika_api::AppState> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/reference-portal");
-    let src = seikika_model::load::load(&root).unwrap();
+    let mut src = seikika_model::load::load(&root).unwrap();
+    let kinds = src.document["kinds"].as_array_mut().unwrap();
+    let user = kinds.iter_mut().find(|k| k["name"] == "User").unwrap();
+    user["map"][0]["set"] = json!(
+        "{'name': record.name, 'email': record.email, 'externalIds': has(record.externalId) ? \
+         ['idp:' + record.externalId] : []}"
+    );
     let (manifest, _) = seikika_model::validate_manifest(&src.document, "seikika.yaml");
     let mut auth = AuthConfig::from_env(Mode::Oidc);
     auth.subject_claim = claim.into();
+    auth.subject_external_id = external.map(str::to_owned);
     auth.static_pats = [(pat_hash("tbx_bob"), "bob".to_owned())].into();
     let config = seikika_api::Config {
         auth_mode: "oidc".into(),
@@ -842,7 +858,7 @@ async fn a_link_from_another_site_opens_the_page_and_shows_nothing_until_it_sign
 
 #[tokio::test]
 async fn a_portal_without_browser_sign_in_has_no_sign_in_routes_and_reads_no_session_cookie() {
-    let state = portal(None, "email").await;
+    let state = portal(None, "email", None).await;
     for uri in [
         "/auth/login",
         "/auth/callback",
@@ -856,4 +872,46 @@ async fn a_portal_without_browser_sign_in_has_no_sign_in_routes_and_reads_no_ses
     let r = send(&state, Method::GET, "/v1/me", &[("cookie", &cookie)], "").await;
     assert_eq!(r.status, 401);
     assert!(r.json().get("sign_in").is_none());
+}
+
+#[tokio::test]
+async fn a_permanent_id_finds_the_provisioned_person_whatever_they_are_called() {
+    let p = Portal::start_matching(Some("s3cret"), "oid", Some("idp")).await;
+    let provision = async |login: &str, id: &str, there: bool| {
+        let kind = if there { "record" } else { "delete" };
+        let mut message =
+            json!({"type": kind, "kind": "user", "externalId": format!("idp:user/{login}")});
+        if there {
+            message["data"] = json!({"login": login, "name": login, "email": "", "externalId": id});
+        }
+        let version = p.state.store.ingest("idp", &[message]).await.unwrap();
+        p.state.changed.notify_one();
+        p.state
+            .wait_for(version, Duration::from_secs(10))
+            .await
+            .unwrap();
+    };
+    provision("ada", "0a21", true).await;
+    // The email claim names somebody else, as a changeable claim can.
+    p.lie(|idp| idp.claims = json!({"oid": "0a21", "email": "bob@acme.example"}));
+    let browser = p.browser().await;
+    let me = async || p.get("/v1/me", &browser.cookies()).await;
+    assert_eq!(me().await.json()["user"], "user:ada");
+
+    // Renamed, and then gone: the same session follows.
+    provision("ada", "0a21", false).await;
+    assert_eq!(me().await.status, 403);
+    provision("ada.l", "0a21", true).await;
+    assert_eq!(me().await.json()["user"], "user:ada.l");
+    // Somebody new who got the old login has another id.
+    provision("ada", "ffff", true).await;
+    assert_eq!(me().await.json()["user"], "user:ada.l");
+    // Two with the same id are nobody.
+    provision("ada", "0a21", true).await;
+    assert_eq!(me().await.status, 403);
+
+    for id in ["alice", "user:alice", "0A21", "idp:ffff", "a1"] {
+        p.lie(|idp| idp.claims = json!({"oid": id}));
+        assert_eq!(p.sign_in().await.status, 403, "{id}");
+    }
 }

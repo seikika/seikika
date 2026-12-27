@@ -25,6 +25,7 @@ fn config(mode: Mode) -> AuthConfig {
         issuer: Some("https://cloud.google.com/iap".into()),
         audience: Some("/projects/1/global/backendServices/2".into()),
         subject_claim: "email".into(),
+        subject_external_id: None,
         static_pats: HashMap::from([
             (pat_hash("tbx_alice"), "alice".to_owned()),
             (pat_hash("tbx_reader"), "reader".to_owned()),
@@ -345,6 +346,21 @@ fn static_tokens_take_a_scope_and_an_expiry_and_a_bad_entry_is_named_not_shown()
 }
 
 #[test]
+fn an_external_id_is_never_built_from_an_email() {
+    let with = |claim: &str| {
+        AuthConfig {
+            subject_claim: claim.into(),
+            subject_external_id: Some("idp".into()),
+            ..config(Mode::Oidc)
+        }
+        .validate_beside(true)
+    };
+    assert!(with("email").unwrap_err().contains("SEIKIKA_SUBJECT_CLAIM"));
+    let plain = config(Mode::Oidc).validate_beside(true);
+    assert_eq!(with("oid"), plain);
+}
+
+#[test]
 fn utc_instants_convert_to_unix_seconds() {
     assert_eq!(unix_seconds("1970-01-01T00:00:00Z"), Some(0));
     assert_eq!(unix_seconds("2000-02-29T12:00:00Z"), Some(951_825_600));
@@ -407,6 +423,7 @@ fn the_read_scope_reads_v1_asks_for_refreshes_and_uses_surfaces() {
         ("GET", "/v1/views/report", true),
         ("POST", "/v1/entities/{id}/refresh", true),
         ("GET", "/v1/connectors/{name}/commands", false),
+        ("GET", "/v1/connectors/{name}/records", false),
         ("POST", "/v1/ingest", false),
         ("PUT", "/v1/entities/{id}/native/{field}", false),
         ("POST", "/v1/actions/{name}/runs", false),

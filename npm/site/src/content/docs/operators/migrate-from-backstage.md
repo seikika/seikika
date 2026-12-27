@@ -475,7 +475,7 @@ After step 7, people no longer need Backstage's frontend. Seikika still reads th
 
 4. Correct what the log of the new portal names. Two repositories that declare one entity are the most common case: Backstage picks one and Seikika uses neither.
 
-**Get groups and users from your identity provider.** The [SCIM connector](/connectors/scim/reference/) receives them. It accepts full updates with PUT and refuses PATCH, which many providers send by default. Check yours first.
+**Get groups and users from your identity provider.** The [SCIM connector](/connectors/scim/reference/) receives them. Through release 0.20, it accepts full updates with PUT and refuses PATCH, which many providers send by default. From release 0.21, it accepts what [Entra ID and Okta](https://seikika.com/next/operators/provisioning/) send.
 
 Run the new portal beside the first one, on another port, and repeat the comparison in step 3 between the two, as an administrator. Run your clients against both as well. Turn the backend off when both match, and change the clients' base URL and token.
 

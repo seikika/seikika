@@ -437,6 +437,7 @@ per-connector token scoped to its record kinds.
 **v1 connectors:** `github` (repositories with admin collaborators, CODEOWNERS, apps, installations;
 webhooks for repository and push events; installation visibility per Q14), `git-files`
 (catalog-info.yaml), `scim` (users, groups, memberships; the revocation fast path).
+The `scim` connector keeps its state in the portal ([connector-control.md](./design/connector-control.md) §11).
 
 ### 7.5 Executor protocol
 

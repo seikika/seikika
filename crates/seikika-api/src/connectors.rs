@@ -29,10 +29,14 @@ pub const SEIKIKA_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub(crate) fn welcome(s: &AppState, connector: &str) -> Value {
     let mut welcome = s.hub.welcome(connector, SEIKIKA_VERSION);
     let declared = s.manifest.connectors.iter().find(|c| c.name == connector);
-    if declared.is_some_and(|c| c.notify)
-        && let Some(features) = welcome["features"].as_array_mut()
-    {
-        features.push(json!("notifications"));
+    if let Some(features) = welcome["features"].as_array_mut() {
+        if declared.is_some_and(|c| c.notify) {
+            features.push(json!("notifications"));
+        }
+        // Read over HTTP, so only for a connector that runs elsewhere.
+        if s.store.keeps_memory() && declared.is_some_and(|c| c.runtime == "remote") {
+            features.push(json!("memory"));
+        }
     }
     welcome
 }
@@ -173,6 +177,15 @@ fn validate_batch(
             StatusCode::UNPROCESSABLE_ENTITY,
             "invalid-messages",
             batch_problems(&parts),
+        )));
+    }
+    let uses_memory =
+        |m: &Value| m["if_version"].is_u64() || m["kind"] == seikika_store::MEMORY_KIND;
+    if !s.store.keeps_memory() && parts.accepted.iter().any(uses_memory) {
+        return Err(Box::new(problem(
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "no-memory",
+            "this portal's store does not list `memory` in its `welcome`",
         )));
     }
     if let Err(e) = check_opens(s, connector, &parts.accepted) {
@@ -929,6 +942,50 @@ pub async fn poll_commands(
         if !commands.is_empty() || left <= Duration::from_secs(1) || s.control.draining() {
             return Json(json!({"commands": commands})).into_response();
         }
+    }
+}
+
+/// Query of a connector's own records.
+#[derive(Deserialize)]
+pub struct OwnQuery {
+    kind: String,
+    #[serde(default)]
+    since: u64,
+    #[serde(default)]
+    after: String,
+}
+
+/// `GET /v1/connectors/{name}/records?kind=&since=&after=`: what this connector stored, for that
+/// connector only.
+pub async fn own_records(
+    State(s): State<Arc<AppState>>,
+    headers: HeaderMap,
+    Path(name): Path<String>,
+    Query(q): Query<OwnQuery>,
+) -> Response {
+    if crate::routes::connector_of(&s, &headers).is_none_or(|c| c != name) {
+        return problem(
+            StatusCode::UNAUTHORIZED,
+            "unauthenticated",
+            format!("needs connector {name}'s token"),
+        );
+    }
+    let query = seikika_store::OwnRecords {
+        connector: &name,
+        kind: &q.kind,
+        since: q.since,
+        after: &q.after,
+    };
+    let read = async {
+        let epoch = s.store.epoch().await?;
+        // Read before the page, so that the page has everything up to this version.
+        let version = s.store.input_version().await?;
+        let records = s.store.own_records(query).await?;
+        Ok(json!({"epoch": epoch, "version": version, "records": records}))
+    };
+    match read.await {
+        Ok(page) => Json(page).into_response(),
+        Err(e) => crate::routes::store_problem(&e),
     }
 }
 

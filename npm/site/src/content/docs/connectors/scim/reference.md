@@ -15,6 +15,7 @@ Configure the remote provisioning service and the portal separately. [Connector 
 | `--seikika` | Required URL | Portal base URL reachable from the provisioning process. |
 | `--listen` | `127.0.0.1:9100` | Listener address and port. Give the provider an HTTPS proxy URL ending in `/scim/v2`. |
 | `--connector` | `idp` | Must match the manifest connector name and the name in the portal’s token map. |
+| `--remove-unprovisioned` | Off | From release 0.21. Start once with it after an upgrade, when the provider has sent everyone again. It removes users and groups that the provider did not send. |
 | `SEIKIKA_SCIM_TOKEN` | Required for a shared listener | The connector checks this bearer token on each provisioning read and write. |
 | `--allow-unauthenticated-loopback` | Off | A local demo can use this flag with a loopback listener and no provisioning token. |
 | `SEIKIKA_CONNECTOR_TOKEN` | Unset | Connector-to-portal ingest token. Set to the secret registered under the connector name. |
@@ -57,17 +58,37 @@ Expose the connector to your identity provider through an HTTPS proxy that enfor
 
 | Record kind | Data it contains |
 |---|---|
-| `user` | Login, display name, and email |
-| `group` | Slug, display name, member logins, and optional parent and GitHub team. The provider sends `slug`, `parent` and `githubTeam` in the extension `urn:ietf:params:scim:schemas:extension:seikika:2.0:Group`. Without `slug`, it is the lowercase display name with hyphens for spaces |
+| `user` | Login, display name, and email. From release 0.21, also `externalId`, `title` and `department` when the provider sends them |
+| `group` | Slug, display name, member logins, and optional parent and GitHub team. The provider sends `slug`, `parent` and `githubTeam` in the extension `urn:ietf:params:scim:schemas:extension:seikika:2.0:Group`. Without `slug`, it is the lowercase display name with hyphens for spaces. From release 0.21, also `externalId`, and `memberGroups` with the slugs of groups that belong to the group |
 
-A User record carries the login, name and first email address. A provider sending only `active: false` does not remove group membership. Test the group update or resource delete your provider actually sends.
+A User record carries the login, name and first email address. From release 0.20, a user sent with `active: false`, or deleted, leaves the portal and every group that lists them.
 
-SCIM is push-only. The provider sends changes and deletes, so resync and refresh commands are unavailable. The connector updates a user or group only from a complete object sent with PUT. It answers PATCH (SCIM PatchOp) with 501 Not Implemented, so configure your provider to send full replacements. It has no list, filter or discovery endpoints: `GET /scim/v2/Users?filter=…` and `GET /scim/v2/ServiceProviderConfig` return 405. Check that your provider can create users and groups without looking them up first. The connector keeps resource IDs in memory. After restarting it, replay users before groups to restore that lookup state. Until then, a delete returns 404 and the user or group stays in the portal. A rename in that time leaves the old record too. Before release 0.20, a rename always leaves the old group with its members, so delete the group and create it again instead. [Provisioning script](https://github.com/seikika/seikika/blob/main/examples/reference-portal/tools/scim_feed.py) · [Connector acceptance test](https://github.com/seikika/seikika/blob/main/scripts/m4-acceptance.sh)
+SCIM is push-only. The provider sends changes and deletes, so resync and refresh commands are unavailable.
+
+### From release 0.21
+
+The connector accepts what [Entra ID and Okta send](https://seikika.com/next/operators/provisioning/). It keeps its state in the portal, so a restart loses nothing.
+
+| Request | Support |
+|---|---|
+| `POST`, `PUT`, `PATCH` and `DELETE` on `/Users` and `/Groups` | A successful answer means the portal has stored the change. If it cannot, the answer is 503 and the provider should send the request again |
+| `GET` with `filter` | Comparisons with `eq`, joined with `and`, such as `userName eq "ada@example.com"` |
+| `GET` with `startIndex`, `count`, `attributes` and `excludedAttributes` | Pages of 100 resources, or up to 1,000 with `count` |
+| `/ServiceProviderConfig`, `/ResourceTypes` and `/Schemas` | Supported |
+| `/Bulk`, `/Me`, sorting, ETags, and `/.search` without a resource type | Not supported |
+
+Attributes that the portal does not keep are ignored. `Remove` on `members` with a list of values removes only those members, as Entra ID means it. The standard would remove everyone.
+
+### Through release 0.20
+
+The connector updates a user or group only from a complete object sent with PUT. It answers PATCH (SCIM PatchOp) with 501 Not Implemented, so configure your provider to send full replacements. It has no list, filter or discovery endpoints: `GET /scim/v2/Users?filter=…` and `GET /scim/v2/ServiceProviderConfig` return 405. Check that your provider can create users and groups without looking them up first. The connector keeps resource IDs in memory. After restarting it, replay users before groups to restore that lookup state. Until then, a delete returns 404 and the user or group stays in the portal. A rename in that time leaves the old record too. Before release 0.20, a rename always leaves the old group with its members, so delete the group and create it again instead.
+
+[Provisioning script](https://github.com/seikika/seikika/blob/main/examples/reference-portal/tools/scim_feed.py) · [Connector acceptance test](https://github.com/seikika/seikika/blob/main/scripts/m4-acceptance.sh)
 
 ## Troubleshoot provisioning
 
 - If the provider gets `401`, check the bearer token it sends against `SEIKIKA_SCIM_TOKEN`.
-- If the provider gets `502`, check the connector's reachability to the portal, its connector name, and the ingest token on both processes.
-- If a group arrives without members, check that its member IDs refer to users the current connector process has received.
+- If the provider gets `502`, or `503` from release 0.21, check the connector's reachability to the portal, its connector name, and the ingest token on both processes.
+- If a group arrives without members, check that its member IDs refer to users the connector has received. Through release 0.20, they must have arrived since its last start.
 
 [Connector implementation](https://github.com/seikika/seikika/tree/main/crates/seikika-connector-scim/src) · [Portal manifest](/operators/manifest/)

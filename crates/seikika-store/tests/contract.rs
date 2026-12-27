@@ -255,3 +255,116 @@ async fn a_snapshot_answer_without_its_inputs_is_refused() {
         .unwrap_or_default();
     assert!(refused.contains("has no records"), "{refused}");
 }
+
+/// Backends that keep a connector's memory give it back the same way, and store a batch only while
+/// the records it names are as the connector last saw them.
+async fn remembers(store: &dyn Store) {
+    assert!(store.keeps_memory());
+    let record = |kind: &str, id: &str, data: Value| json!({"type": "record", "kind": kind, "externalId": id, "data": data});
+    let memory = |id: &str, data: Value| record(seikika_store::MEMORY_KIND, id, data);
+    let read = async |connector: &str, kind: &str, since: u64| {
+        let mut all = Vec::new();
+        loop {
+            let after = all
+                .last()
+                .map_or(String::new(), |r: &seikika_store::OwnRecord| {
+                    r.external_id.clone()
+                });
+            let query = seikika_store::OwnRecords {
+                connector,
+                kind,
+                since,
+                after: &after,
+            };
+            let page = store.own_records(query).await.unwrap();
+            if page.is_empty() {
+                return all;
+            }
+            all.extend(page);
+        }
+    };
+    let ids = |all: &[seikika_store::OwnRecord]| {
+        all.iter()
+            .map(|r| r.external_id.clone())
+            .collect::<Vec<_>>()
+    };
+    let kind = seikika_store::MEMORY_KIND;
+    let first = [
+        memory("m:a", json!({"n": 1})),
+        memory("m:B", json!({"n": 2})),
+        record("user", "m:u", json!({"login": "u"})),
+    ];
+    let first = store.ingest("idp", &first).await.unwrap();
+    let second = store
+        .ingest("idp", &[memory("m:a", json!({"n": 3}))])
+        .await
+        .unwrap();
+    store
+        .ingest("other", &[memory("m:c", json!({}))])
+        .await
+        .unwrap();
+
+    let all = read("idp", kind, 0).await;
+    assert_eq!(all.len(), 2, "{all:?}");
+    let a = all.iter().find(|r| r.external_id == "m:a").unwrap();
+    assert_eq!((a.version, &a.data), (second, &json!({"n": 3})));
+    assert_eq!(ids(&read("idp", kind, first).await), ["m:a"]);
+    assert!(read("idp", kind, second).await.is_empty());
+    assert_eq!(ids(&read("idp", "user", 0).await), ["m:u"]);
+
+    // The catalog never sees it.
+    let inputs = store.snapshot().await.unwrap();
+    assert!(inputs.records.iter().all(|r| r.kind != kind));
+
+    // Another version than the one named: nothing of the batch is stored, and no version is used.
+    let before = store.input_version().await.unwrap();
+    for (id, expected) in [("m:a", first), ("m:a", 0), ("m:new", second)] {
+        let mut named = memory(id, json!({"n": 9}));
+        named["if_version"] = json!(expected);
+        let batch = [record("user", "m:v", json!({})), named];
+        let refused = store.ingest("idp", &batch).await;
+        assert!(
+            matches!(refused, Err(StoreError::Changed(_))),
+            "{refused:?}"
+        );
+    }
+    assert_eq!(ids(&read("idp", "user", 0).await), ["m:u"]);
+    assert_eq!(read("idp", kind, 0).await, all);
+    for (id, expected) in [("m:a", second), ("m:new", 0)] {
+        let mut named = memory(id, json!({"n": 4}));
+        named["if_version"] = json!(expected);
+        store.ingest("idp", &[named]).await.unwrap();
+    }
+    assert!(store.input_version().await.unwrap() > before);
+
+    // More than one page by count, and by size.
+    let many: Vec<Value> = (0..2500)
+        .map(|n| memory(&format!("p:{n:04}"), json!({})))
+        .collect();
+    store.ingest("pages", &many).await.unwrap();
+    assert_eq!(read("pages", kind, 0).await.len(), 2500);
+    let big = "x".repeat(3 << 20);
+    let big: Vec<Value> = (0..5)
+        .map(|n| memory(&format!("b:{n}"), json!({"x": big})))
+        .collect();
+    store.ingest("big", &big).await.unwrap();
+    let page = seikika_store::OwnRecords {
+        connector: "big",
+        kind,
+        since: 0,
+        after: "",
+    };
+    assert!(store.own_records(page).await.unwrap().len() < 5);
+    assert_eq!(read("big", kind, 0).await.len(), 5);
+}
+
+#[tokio::test]
+async fn a_connector_reads_its_own_records_back_and_changes_them_only_as_it_saw_them() {
+    remembers(&SharedMem::default()).await;
+    let dir = tempfile::tempdir().unwrap();
+    assert!(!sqlite(&dir.path().join("m.sqlite")).await.keeps_memory());
+    if let Ok(url) = std::env::var("SEIKIKA_TEST_DATABASE_URL") {
+        let pg = PgStore::connect(&url).await.unwrap();
+        remembers(&pg).await;
+    }
+}

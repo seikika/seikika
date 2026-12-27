@@ -928,3 +928,58 @@ async fn relation_views_keep_their_inbound_scope_and_limits() {
     assert_eq!(refs.len(), 50);
     assert!(refs.iter().all(|e| e["relation"] == "peer"));
 }
+
+#[tokio::test]
+async fn a_remote_connector_keeps_a_memory_that_only_it_can_read() {
+    let url = start().await;
+    let c = reqwest::Client::new();
+    let push = |connector: &'static str, batch: Value| {
+        c.post(format!("{url}/v1/ingest"))
+            .header("x-seikika-connector", connector)
+            .json(&batch)
+            .send()
+    };
+    let register = |connector: &str| serde_json::json!([{"type": "register", "connector": connector, "version": "0.1.0", "instance": "i-1", "capabilities": {}}]);
+    for (connector, listed) in [("idp", true), ("github", false)] {
+        let r = push(connector, register(connector)).await.unwrap();
+        let r: Value = r.json().await.unwrap();
+        let features = r["welcome"]["features"]
+            .as_array()
+            .unwrap_or_else(|| panic!("{r}"));
+        assert_eq!(features.iter().any(|f| f == "memory"), listed, "{r}");
+    }
+
+    let memory = |n: u64, version: u64| {
+        serde_json::json!([
+            {"type": "record", "kind": "connector-memory", "externalId": "idp:x",
+             "data": {"n": n}, "if_version": version},
+        ])
+    };
+    let r = push("idp", memory(1, 0)).await.unwrap();
+    assert!(r.status().is_success(), "{}", r.status());
+    let version = r.json::<Value>().await.unwrap()["input_version"].clone();
+    let r = push("idp", memory(2, 0)).await.unwrap();
+    assert_eq!(r.status(), 409);
+    let r: Value = r.json().await.unwrap();
+    assert!(r.to_string().contains("record-changed"), "{r}");
+
+    let read = |header: &'static str, value: &'static str| {
+        c.get(format!(
+            "{url}/v1/connectors/idp/records?kind=connector-memory"
+        ))
+        .header(header, value)
+        .send()
+    };
+    let r = read("x-seikika-connector", "idp").await.unwrap();
+    let r: Value = r.json().await.unwrap();
+    let expected =
+        serde_json::json!([{"externalId": "idp:x", "version": version, "data": {"n": 1}}]);
+    assert_eq!(r["records"], expected, "{r}");
+    assert!(r["epoch"].is_string() && r["version"].as_u64() >= version.as_u64());
+    for (header, value) in [
+        ("x-seikika-connector", "github"),
+        ("x-seikika-user", "dave"),
+    ] {
+        assert_eq!(read(header, value).await.unwrap().status(), 401, "{value}");
+    }
+}

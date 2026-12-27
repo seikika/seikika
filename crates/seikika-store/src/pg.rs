@@ -1,7 +1,10 @@
 //! `PgStore`: inputs in Postgres (docs/v1-spec.md §8). Every committed batch gets an input version
 //! from a sequence; snapshots are `REPEATABLE READ` reads of all inputs at one version.
 
-use crate::{InputSnapshot, NativeValue, Record, Store, StoreError};
+use crate::{
+    InputSnapshot, MEMORY_KIND, NativeValue, OWN_PAGE, OWN_PAGE_BYTES, OwnRecord, OwnRecords,
+    Record, Store, StoreError,
+};
 use serde_json::Value;
 use sqlx::pool::PoolConnection;
 use sqlx::postgres::{PgPool, PgPoolOptions};
@@ -493,6 +496,25 @@ impl PgStore {
         batch: &[Value],
     ) -> Result<u64, StoreError> {
         let version = Self::new_version(&mut tx, Some(connector), "ingest").await?;
+        // `new_version` holds the lock every writer takes, so what this finds stays so.
+        for msg in batch {
+            let field = |k: &str| msg[k].as_str().unwrap_or_default();
+            let Some(expected) = msg["if_version"].as_u64() else {
+                continue;
+            };
+            let found: Option<i64> = sqlx::query_scalar(
+                "SELECT version FROM seikika.raw_records
+                 WHERE connector = $1 AND kind = $2 AND external_id = $3",
+            )
+            .bind(connector)
+            .bind(field("kind"))
+            .bind(field("externalId"))
+            .fetch_optional(&mut *tx)
+            .await
+            .map_err(err)?;
+            let found = found.unwrap_or(0).cast_unsigned();
+            crate::unchanged(field("externalId"), expected, found)?;
+        }
         let (mut records, mut deletes) = (0i32, 0i32);
         let mut command: Option<String> = None;
         for msg in batch {
@@ -582,8 +604,9 @@ impl Store for PgStore {
         let rows = sqlx::query(
             "SELECT connector, kind, external_id, data,
                     to_char(observed_at AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"')
-             FROM seikika.raw_records ORDER BY connector, kind, external_id",
+             FROM seikika.raw_records WHERE kind <> $1 ORDER BY connector, kind, external_id",
         )
+        .bind(MEMORY_KIND)
         .fetch_all(&mut *tx)
         .await
         .map_err(err)?;
@@ -623,6 +646,44 @@ impl Store for PgStore {
             records,
             native,
         })
+    }
+
+    async fn own_records(&self, query: OwnRecords<'_>) -> Result<Vec<OwnRecord>, StoreError> {
+        // The first record of a page is given whatever its size, so each page gets further.
+        let rows = self
+            .ask(|connection| {
+                Box::pin(
+                    sqlx::query(
+                        "SELECT external_id, version, data FROM (
+                             SELECT external_id, version, data,
+                                    sum(octet_length(data::text)) OVER (ORDER BY external_id)
+                                        - octet_length(data::text) AS before
+                             FROM (SELECT external_id, version, data FROM seikika.raw_records
+                                   WHERE connector = $1 AND kind = $2 AND version > $3
+                                     AND external_id > $4
+                                   ORDER BY external_id LIMIT $5) page
+                         ) sized WHERE before < $6 ORDER BY external_id",
+                    )
+                    .bind(query.connector.to_owned())
+                    .bind(query.kind.to_owned())
+                    .bind(i64::try_from(query.since).unwrap_or(i64::MAX))
+                    .bind(query.after.to_owned())
+                    .bind(OWN_PAGE as i64)
+                    .bind(OWN_PAGE_BYTES as i64)
+                    .fetch_all(connection),
+                )
+            })
+            .await?;
+        let record = |r: sqlx::postgres::PgRow| OwnRecord {
+            external_id: r.get(0),
+            version: r.get::<i64, _>(1).cast_unsigned(),
+            data: r.get(2),
+        };
+        Ok(rows.into_iter().map(record).collect())
+    }
+
+    fn keeps_memory(&self) -> bool {
+        true
     }
 
     /// The schema's identity, drawn at random when it was created (`0005_store_epoch`). A restore
