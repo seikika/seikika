@@ -603,6 +603,10 @@ enum ConnectorCommand {
         /// Portal directory or manifest.
         #[arg(long, default_value = ".")]
         portal: PathBuf,
+        /// Exit with 1 after printing the records when the connector logs an error, such as a file
+        /// that it cannot read. For a check in CI.
+        #[arg(long)]
+        strict: bool,
     },
     /// Drive a connector binary over stdio: one `resync` of the named kinds, print each `record`
     /// as NDJSON (`kind`, `externalId`, `data`). No portal required — for local dumps while
@@ -1025,7 +1029,11 @@ fn connector_command(command: ConnectorCommand) -> ExitCode {
             accept_removals,
             &remote.output,
         ),
-        ConnectorCommand::Records { name, portal } => report::connector_records(&portal, &name),
+        ConnectorCommand::Records {
+            name,
+            portal,
+            strict,
+        } => report::connector_records(&portal, &name, strict),
         ConnectorCommand::Drive {
             kinds,
             config,

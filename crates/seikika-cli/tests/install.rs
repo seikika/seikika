@@ -150,6 +150,31 @@ connectors:
         let record: serde_json::Value = serde_json::from_slice(&records.stdout).unwrap();
         assert_eq!(record["externalId"], "thing:one");
     }
+    let strict = || {
+        let read = ["connector", "records", "--name", "declared", "--strict"];
+        from_parent(&[&read[..], &["--portal", "portal"]].concat())
+    };
+    assert_eq!(strict().status.code(), Some(0));
+    let program = portal.join("declared");
+    let logs = r#"printf '%s\n' '{"type":"log","level":"error","message":"a.yaml is broken"}'"#;
+    let said = fs::read_to_string(&program).unwrap();
+    fs::write(
+        &program,
+        said.replace("read -r command", &format!("read -r command\n{logs}")),
+    )
+    .unwrap();
+    let refused = strict();
+    assert_eq!(refused.status.code(), Some(1), "{}", text(&refused));
+    assert!(!refused.stdout.is_empty(), "the records are printed too");
+    let lax = from_parent(&[
+        "connector",
+        "records",
+        "--name",
+        "declared",
+        "--portal",
+        "portal",
+    ]);
+    assert_eq!(lax.status.code(), Some(0));
 
     let path = included.join("included");
     fs::remove_file(&path).unwrap();

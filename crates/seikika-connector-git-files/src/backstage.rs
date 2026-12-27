@@ -313,8 +313,13 @@ fn emit(
             out.snapshot_complete(&model::record_kind(kind));
         }
     }
+    let left_out = catalog.broken.len() + catalog.missing.len();
     if serving {
         report(catalog, unsent, kinds, out);
+    } else if left_out > 0 {
+        // A read without a portal has no failed read to show it on.
+        let what = format!("mistakes in the files: {left_out}, each in a line above");
+        out.log("error", &what);
     }
     Ok(())
 }

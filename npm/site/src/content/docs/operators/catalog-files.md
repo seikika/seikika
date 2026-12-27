@@ -167,7 +167,7 @@ Without Postgres, every restart reads everything as if for the first time. Anoth
 
 **To find the file of an entity,** read its annotation `backstage.io/managed-by-location` in `/v1/entities`. It holds the repository and path, or the address on GitHub. The [Backstage-compatible API](/operators/migrate-from-backstage/) names the portal there instead.
 
-**Check files before they are merged.** Run the command from [step 2](#2-install-and-check-what-it-reads) on the changed checkouts in CI. Fail the job when it exits with an error or prints a line with `connector warn:` or `connector error:` that you do not expect. The command exits without an error for most mistakes, such as two repositories that declare one entity.
+**Check files before they are merged.** Run the command from [step 2](#2-install-and-check-what-it-reads) on the changed checkouts in CI. Fail the job when it exits with an error or prints a line with `connector warn:` or `connector error:` that you do not expect. The command exits without an error for most mistakes, such as two repositories that declare one entity. In the Next edition, add `--strict`: it then exits with 1 for a mistake that leaves something out, and does not fail for a kind that Seikika never reads.
 
 ## When something does not arrive
 

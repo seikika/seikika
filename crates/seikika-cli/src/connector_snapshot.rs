@@ -38,6 +38,8 @@ fn rejected(frame: &Value) -> String {
 pub(crate) struct Snapshot<'a> {
     kinds: &'a [String],
     remaining: BTreeSet<&'a str>,
+    /// How many errors the connector logged. They do not fail the read.
+    pub(crate) errors: usize,
 }
 
 impl<'a> Snapshot<'a> {
@@ -45,6 +47,7 @@ impl<'a> Snapshot<'a> {
         Self {
             kinds,
             remaining: kinds.iter().map(String::as_str).collect(),
+            errors: 0,
         }
     }
 
@@ -79,10 +82,9 @@ impl<'a> Snapshot<'a> {
             Some("complete") => return Ok(true),
             Some("log") if matches!(frame["level"].as_str(), Some("warn" | "error")) => {
                 let message = frame["message"].as_str().unwrap_or_default();
-                eprintln!(
-                    "connector {}: {message}",
-                    frame["level"].as_str().unwrap_or("warn")
-                );
+                let level = frame["level"].as_str().unwrap_or("warn");
+                self.errors += usize::from(level == "error");
+                eprintln!("connector {level}: {message}");
             }
             Some("register" | "command") => return Err("unexpected frame during resync".into()),
             _ => {}

@@ -577,6 +577,11 @@
           "name": "portal",
           "long": "portal",
           "positional": false
+        },
+        {
+          "name": "strict",
+          "long": "strict",
+          "positional": false
         }
       ],
       "usage": "seikika connector records [OPTIONS] --name <NAME>"

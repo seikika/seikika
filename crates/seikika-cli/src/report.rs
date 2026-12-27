@@ -186,7 +186,8 @@ fn resync_one(
         timing(&format!("connector {}", c.name), started, " (cached)");
         return Ok(batch);
     }
-    let result = resync(&c.name, &program, &config, &c.records, cwd).map_err(|e| {
+    let read = resync(&c.name, &program, &config, &c.records, cwd);
+    let result = read.map(|read| read.rows).map_err(|e| {
         crate::install::missing_connector(root, c, &program)
             .map_or(e, |why| format!("cannot start {why}"))
     });
@@ -939,9 +940,9 @@ pub(crate) fn write_web_parts(dir: &std::path::Path, data_json: &str) -> Result<
 
 /// `seikika connector records`: one resync of a portal's connector, its records printed as NDJSON.
 /// What a tool reported, before any rule reads it; lint records carry the `command` that
-/// reproduces them with the tool alone.
-pub fn connector_records(portal: &std::path::Path, name: &str) -> ExitCode {
-    let run = || -> Result<Vec<Value>, String> {
+/// reproduces them with the tool alone. `strict` fails when the connector logs an error.
+pub fn connector_records(portal: &std::path::Path, name: &str, strict: bool) -> ExitCode {
+    let run = || -> Result<connector::Read, String> {
         let src = seikika_model::load::load(portal).map_err(|e| e.to_string())?;
         let m = crate::portal::manifest_from(&src)?;
         let c = m
@@ -957,9 +958,13 @@ pub fn connector_records(portal: &std::path::Path, name: &str) -> ExitCode {
         resync(&c.name, &program, &config, &c.records, None)
     };
     match run() {
-        Ok(records) => {
-            for r in records {
+        Ok(read) => {
+            for r in read.rows {
                 println!("{r}");
+            }
+            if strict && read.errors > 0 {
+                eprintln!("error: the connector {name} logged an error, see above");
+                return ExitCode::FAILURE;
             }
             ExitCode::SUCCESS
         }
