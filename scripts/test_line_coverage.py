@@ -23,14 +23,6 @@ from line_coverage import added_lines, coverage_records, new_uncovered, python_s
 ROOT = "/repo"
 
 
-def setUpModule():
-    """A full run of rust_coverage.main keeps its records in target/ except in CI, and the next report
-    would read the made-up ones of these tests. A test of that sets its own directory."""
-    patch = mock.patch.dict(os.environ, CI="true")
-    patch.start()
-    unittest.addModuleCleanup(patch.stop)
-
-
 class NewLinesTest(unittest.TestCase):
     def test_only_uncovered_lines_the_branch_added_are_listed(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -177,6 +169,7 @@ class LineCoverageTest(unittest.TestCase):
                          "scripts/rust_coverage.py", "scripts/line_coverage.py", "scripts/other.py"):
                 (root / path).parent.mkdir(parents=True, exist_ok=True)
                 (root / path).write_text("one\n")
+            (root / ".gitignore").write_text("target/\n")
             for args in (["init", "-q"], ["add", "-A"]):
                 subprocess.run(["git", *args], cwd=root, check=True)
             target = Path(directory) / "target"
@@ -200,7 +193,7 @@ class LineCoverageTest(unittest.TestCase):
                 ):
                     (target / "coverage").mkdir(exist_ok=True)
                     try:
-                        self.assertEqual(coverage.main(list(args)), 0)
+                        self.assertEqual(coverage.main(list(args), keep=True), 0)
                     finally:
                         os.chdir(here)
                 self.assertEqual([json.loads(line)["externalId"] for line in output.getvalue().splitlines()],
@@ -226,7 +219,25 @@ class LineCoverageTest(unittest.TestCase):
             self.assertTrue(runs())
             self.assertTrue(runs("--fresh"))
             self.assertTrue(runs(CI="true"))
-            self.assertTrue(runs(RUSTFLAGS="-C debuginfo=0"))
+            for setting in ("RUSTFLAGS", "PROPTEST_CASES", "SEIKIKA_TIMINGS", "CARGO_PROFILE_DEV_OPT_LEVEL"):
+                self.assertTrue(runs(**{setting: "1"}), setting)
+            self.assertTrue(runs())
+            marker = root / "target/rust-coverage-reused"
+            marker.unlink()
+            self.assertFalse(runs(SEIKIKA_CONNECTOR_CONFIG="{}"))
+            self.assertTrue(marker.exists())
+            marker.unlink()
+            subprocess.run(["git", "update-index", "--split-index"], cwd=root, check=True)
+            before = sorted(path.name for path in (root / ".git").iterdir())
+            self.assertTrue(runs("--fresh"))
+            self.assertFalse(marker.exists(), "a measurement said it was reused")
+            self.assertEqual(sorted(path.name for path in (root / ".git").iterdir()), before)
+            subprocess.run(["git", "update-index", "--assume-unchanged", "docs/design/a.md"], cwd=root, check=True)
+            self.assertTrue(runs())
+            self.assertTrue(runs(), "Git cannot see changes of a file with this mark")
+            subprocess.run(["git", "update-index", "--no-assume-unchanged", "docs/design/a.md"], cwd=root, check=True)
+            with mock.patch.object(Path, "replace", side_effect=OSError("disk full")):
+                self.assertTrue(runs("--fresh"))
             (target / "coverage/records.json").write_text("{")
             self.assertTrue(runs())
             self.assertFalse(runs())
@@ -251,8 +262,12 @@ class LineCoverageTest(unittest.TestCase):
                     mock.patch.dict(os.environ, env, clear=True),
                     contextlib.redirect_stdout(io.StringIO()),
                 ):
-                    self.assertEqual(coverage.main([]), measured or 0)
+                    self.assertEqual(coverage.main([], keep=True), measured or 0)
                 self.assertFalse(kept.exists())
+            with (mock.patch.object(coverage, "measure", lambda name, *_: [{"name": name, "linePercent": 1}]),
+                  mock.patch.dict(os.environ, env, clear=True), contextlib.redirect_stdout(io.StringIO())):
+                self.assertEqual(coverage.main([]), 0)
+            self.assertFalse(kept.exists(), "only the command keeps records")
 
     def test_publish_once_stages_a_revision_bound_complete_roster(self):
         import self_evidence as publisher

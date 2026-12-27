@@ -233,6 +233,8 @@ elif $write && cp .seikika/results.json "$tmp/before" && "$seikika" "${baseline[
       "$seikika" "${baseline[@]}" --ci >"$tmp/ratchet" 2>&1
   }; then
     echo "wrote   .seikika/results.json"
+    # A deleted file goes on purpose. A whole scorecard also goes when its tool reported nothing.
+    grep -E '^· changed .*: (removed$|now skipped)' "$tmp/update" | sed 's/^· changed/        no longer scored:/' || true
   else
     stale+=("ratchet")
     echo "FAIL    ratchet: $(grep '^baseline' "$tmp/ratchet" || tail -1 "$tmp/ratchet") (after updating .seikika/results.json)"
@@ -262,9 +264,8 @@ else
   fi
 fi
 
-# The report hides what a job says. scripts/rust_coverage.py writes this file only when it measures.
-records=${CARGO_TARGET_DIR:-target}/coverage/records.json
-if [[ -z ${CI:-} && -f "$records" && "$records" -ot "$tmp/ratchet-started" ]]; then
+# scripts/rust_coverage.py touches this file when it does not measure.
+if [[ target/rust-coverage-reused -nt "$tmp/ratchet-started" ]]; then
   echo "note    Rust line coverage is that of the last run: nothing its tests read has changed since"
 fi
 
