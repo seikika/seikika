@@ -5,6 +5,8 @@ decided: 2026-12-07T16:44:04Z
 
 # Forge tokens are verified when a claim is made and never stored; evidence is optional
 
+## Decision Outcome
+
 **A built-in provider that can get a forge OIDC token verifies it when it makes the claim (RS256,
 the issuer's keys from OpenID discovery, the exact issuer and audience) and then drops it. No
 token is written into a report or a store. A claim without evidence gives safety, not security:
@@ -29,6 +31,8 @@ require it (`publisher.evidence: required`).**
 5. **Rejected: make signatures mandatory now.** Artifact attestations for private repositories
    need GitHub Enterprise Cloud, and public Sigstore logs publish repository names. A team should
    be able to adopt identity before it adopts signing.
+
+## More Information
 
 **Status:** ✅ Built for the claim and the evidence slot. No first-party signing provider yet; a
 Sigstore or `gh attestation verify` command provider is the intended first.

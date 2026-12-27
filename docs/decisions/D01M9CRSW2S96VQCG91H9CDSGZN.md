@@ -5,6 +5,8 @@ decided: 2026-12-09T18:00:00Z
 
 # The core resolves every file to a Language and its Units, and `languages:` holds the profiles
 
+## Decision Outcome
+
 **Seikika owns one answer to "what is this file, what owns it and what checks it".** Before this,
 ten add-ons answered parts of it with five classifiers of their own. The core now classifies a
 path with Linguist's rules, finds the projects that own it from their ecosystem manifests, and
@@ -29,6 +31,8 @@ research log entries for
 | Where does preflight use it? | A `resolution` block first: language, dialects, flags, units, tools and standards, each labelled *via language*, *via dialect* or *via unit*. The unit's subjects and the language then go through the same lookup as collected subjects. The entity lookup stays, because file-specific standards still come from entity rows |
 | What do tools become? | tokei's counts become `tokei.*` fields on `Language` through the `languages` package's kind extension; its `CodeUnit` stays as the package's directory breakdown. A language tokei counts that resolution did not find is dropped, as an extension cannot create entities |
 
+## Decision Drivers
+
 **Reasons.**
 
 - Concept 3 of the five explored was the only one that answers all five questions with stable ids
@@ -42,12 +46,16 @@ research log entries for
   fork that we propose upstream one by one. `seikika-linguist` is published from the fork until
   upstream takes them; the fork's `UPSTREAM.md` says how agents keep it in step.
 
+## Consequences
+
 **Not replaced yet.** The concepts listed what profiles would replace. This decision builds the
 anchor and moves tokei onto it. These stay as they are and are follow-ups: Open Code Review's
 `ReviewLanguage` (becomes `ocr.*` on `Language`), `.seikika/coverage.json` `fileTypeReviews` (a
 language with no profile becomes the new-type gate), `capabilities.json`, the tool catalog's
 applicability defaults as default profiles, the workspace connector's Cargo and npm discovery,
 the `.seikika/edit-*` recipes and `consumerChecks`.
+
+## Pros and Cons of the Options
 
 **Rejected.**
 
@@ -59,6 +67,8 @@ the `.seikika/edit-*` recipes and `consumerChecks`.
 | Every file an entity | 5,985 entities here, millions in a fleet, and a noisy ratchet |
 | Our own port of Linguist | It duplicates a maintained crate. The fork is cheaper and goes away when upstream takes the topics |
 | Excluding by Linguist's `vendored` flag | It covers `.github/` and `.vscode/` too (E6) |
+
+## More Information
 
 Extends [D01M92F2SKX621PH8DS7DBGBWTM](D01M92F2SKX621PH8DS7DBGBWTM.md) (tokei) and
 [D01M966B03WA8JCCJAVN84VF4HD](D01M966B03WA8JCCJAVN84VF4HD.md) (Open Code Review), and adds two

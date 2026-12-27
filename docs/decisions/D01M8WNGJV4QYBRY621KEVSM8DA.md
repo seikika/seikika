@@ -5,6 +5,8 @@ decided: 2026-12-03T10:05:00Z
 
 # The report is a desktop-first shell: rail, scope tree, explorer in a side sheet
 
+## Decision Outcome
+
 The portal and the published report share one shell (`AppShell` in `@seikika/ui`). An ink brand bar
 carries the mark, the portal title and the explore buttons. A rail beside the page, from 1100px,
 holds the report's views in three groups (Report, Standards, Evidence) and then the scope.
@@ -26,6 +28,8 @@ Below 1100px the rail becomes a scrolling row and the scope opens in a sheet.
 - **Groups are compared.** The overview's "How groups compare" ranks owners, sources or kinds by
   their entities' weakest levels, weakest first by default.
 - **Prose has a measure.** Running text stops at 68 characters; tables and charts take the width.
+
+## More Information
 
 See [report UX](../design/report-ux.md), [the personas](../design/report-personas.md) and
 [the design system](../design/design-system.md).

@@ -5,6 +5,8 @@ decided: 2026-12-09T13:41:09Z
 
 # Ratchet individual findings with explicit keys
 
+## Decision Outcome
+
 A rule can set `findingIdentity: true` to compare stable evidence keys and their
 occurrence counts. Its failing evidence is a list of stable strings or objects
 with a string key and display text. A rule author can keep source locations in

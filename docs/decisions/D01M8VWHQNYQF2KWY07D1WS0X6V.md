@@ -5,6 +5,8 @@ decided: 2026-12-02T17:26:00Z
 
 # Batch stale assessments; pin reviews to the judgment
 
+## Decision Outcome
+
 A feature change edits an assessment only when it falsifies a verdict: it removes or renames a
 file a reason cites, or changes the behavior a reason describes. Other assessments it makes
 stale stay stale until release preflight (`assess check --require-fresh`), which re-assesses or

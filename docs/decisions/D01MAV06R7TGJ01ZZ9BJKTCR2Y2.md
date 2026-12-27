@@ -5,6 +5,8 @@ decided: 2026-12-27T05:40:00Z
 
 # The portal keeps what the catalog files last declared
 
+## Context and Problem Statement
+
 This is operator work, top-down, about a tool: the Git files connector's `backstage` setting. It replaces point 5 of
 [D01MATFDTW95SBHM7JP4XRVDN74](D01MATFDTW95SBHM7JP4XRVDN74.md), whose reopen condition was met. It was decided in a
 coding session and awaits the owner's review in the pull request.
@@ -13,6 +15,8 @@ coding session and awaits the owner's review in the pull request.
 After a restart while a file was broken, removals in every other file waited for its repair. In a repository that
 holds groups beside components, that included the removal of a person. Each of ten agents that ran a public catalog
 with Backstage off met some form of this. The connector also could not tell whose the entities of the broken file were.
+
+## Decision Outcome
 
 **Decision.**
 
@@ -28,14 +32,20 @@ with Backstage off met some form of this. The connector also could not tell whos
 6. With no cursor nothing changes: a broken file holds up removals, and two repositories that declare one entity are
    both left out.
 
+## Consequences
+
 **Limits.** The portal discards a connector's cursor when that connector's settings or Seikika's version change. So
 repair broken files before an upgrade or a change of settings. An entity that its repository no longer declares can be
 taken by another one, as before.
+
+## Considered Options
 
 **Alternatives.** Accepting no new holder in a first read that has a broken file would hold back everybody while one
 file is broken. Asking the portal for its records needs a new message. A file beside the connector is lost with its
 container, and a second instance would not have it. Keeping only the repositories fixes ownership and leaves removals
 waiting.
+
+## Confirmation
 
 **Evidence.** Connector tests cover a restart with a broken component, broken groups, changed settings, an unreadable
 and an overlong cursor, an entity that moves, and a start with nothing kept. On a served portal with Postgres and a

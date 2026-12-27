@@ -5,6 +5,8 @@ decided: 2026-11-23T23:30:00Z
 
 # Comparative scorecards: one scorecard scores a subject and its peers, and says where the subject stands
 
+## Decision Outcome
+
 **A scorecard may name a subject and its peers: `compare: {subject: <entity>, peers: [<entity>,
 …]}`. Each of its rules may give a numeric `value` (CEL), whether `better` is `lower` or
 `higher`, a `unit`, and a relative `tolerance`. The derive step then records, per rule and per
@@ -13,6 +15,8 @@ overall standing per peer: `behind` if any rule is behind, then `unknown` if any
 `ahead` if any rule is, else `parity`. `seikika report` renders this as a table in markdown and
 as a Compare view in the web report. The peers are not this portal's debt: they are left out of
 the ratchet baseline and the health views.**
+
+## Decision Drivers
 
 1. **Why.** The Backstage comparison
    ([backstage-comparison.md](../design/backstage-comparison.md)) needs a durable, re-runnable

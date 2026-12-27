@@ -5,6 +5,8 @@ decided: 2026-12-09T23:05:55Z
 
 # Every maintained programming language needs explicit standards
 
+## Decision Outcome
+
 The repository's detected programming languages are the inventory for
 `meta-language/has-standards`. Each file eligible for a profile must have a named
 scorecard in the profile or in a dialect that applies to the file. The core's

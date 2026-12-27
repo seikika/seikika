@@ -5,6 +5,8 @@ decided: 2026-12-06T02:05:18Z
 
 # The workspace connector is split by audience
 
+## Decision Outcome
+
 **`builtin:workspace` reads a local checkout and nothing else. How a parent portal finds its
 children is `builtin:federation`, every portal's assessment files are `builtin:assessments`, and
 facts only Seikika's own repository reads are `builtin:maintainer`, which is never released.**
@@ -35,9 +37,13 @@ had nowhere to go but the workspace connector
   reports the same shape.
 - **Regrowth is a test.** The workspace crate asserts its exact list of record kinds.
 
+## Consequences
+
 Moving the remaining extractors to existing tools, and graduating `skill`, `agent-doc` and
 `plugin` to standalone tools once an outside repository needs them, are steps 4 and 5 of the
 design and are not decided here.
+
+## More Information
 
 **Status:** ✅
 

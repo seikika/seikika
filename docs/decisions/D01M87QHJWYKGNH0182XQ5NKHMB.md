@@ -5,11 +5,15 @@ decided: 2026-11-24T21:31:44Z
 
 # Protocol 2's rank-test cost rule takes effect when it reached main, so actions-ab's rounds stand under *W*
 
+## Decision Outcome
+
 **D01M85G2YXV2VRTZWQJ33MHXCKN's cost rule (an exact rank test, five runs per arm) applies to
 rounds frozen after it reached `main` in #83, on 2026-11-24T21:27:39Z. It does not apply from its
 `decided` time.** Rounds frozen before then are decided by the *W* rule, as registered, including
 every actions-ab round up to round 8. This only sets the effective time; the rule itself is
 unchanged.
+
+## Decision Drivers
 
 1. **Why.** The decision was written on a branch at 00:42Z. actions-ab was built in parallel on
    another branch and frozen later the same day under the *W* rule, with three runs per arm,
@@ -25,6 +29,8 @@ unchanged.
    graphify-red-team-response.md §4 did for the earlier benchmarks.
 3. **For later decisions.** A protocol rule takes effect when it reaches `main`, not when its
    file says it was decided.
+
+## More Information
 
 **Status:** ✅
 

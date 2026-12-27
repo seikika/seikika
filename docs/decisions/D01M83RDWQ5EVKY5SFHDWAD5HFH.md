@@ -5,6 +5,8 @@ decided: 2026-11-23T08:40:00Z
 
 # DX Benchmark protocol 2: committed prompts, repeated runs, frozen and symmetric rounds, independent adjudication
 
+## Decision Outcome
+
 **A DX Benchmark that runs agents runs under protocol 2. Every prompt is committed before the first
 arm starts. Each arm runs at least three times per phase, and the result reports the spread.
 Nothing any arm can read changes during a round, and friction is fixed in every arm with the same
@@ -13,6 +15,8 @@ measure the runtime has been seen to report. Someone who did not design the expe
 the product applies the bar, using four labels: holds, fails, inconclusive, void. Protocol-1 results stay on the record as
 single samples: evidence of friction, not of a claim.** This amends the method of
 D01M82X2K0DYWTCA23MQJ4CKR0Z. The standard and the catalog stay as they are.
+
+## Decision Drivers
 
 1. **Why.** Two protocol-1 benchmarks reached conclusions their data cannot carry
    (D01M83RDWR52WVNER0MV5T84NSX):
@@ -54,6 +58,8 @@ D01M82X2K0DYWTCA23MQJ4CKR0Z. The standard and the catalog stay as they are.
 4. **What it does not change.** Pre-registration, open-source pins, the strongest rival, and
    publishing losses (D01M82X2K0DYWTCA23MQJ4CKR0Z) stay. Agent efficiency remains a goal the
    benchmarks measure. This decision is about measuring it so that the number can be trusted.
+
+## More Information
 
 **Status:** ✅
 

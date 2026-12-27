@@ -5,12 +5,16 @@ decided: 2026-12-08T03:00:00Z
 
 # An included package's own tests credit the definitions it ships
 
+## Decision Outcome
+
 **When a portal is described, each package it includes that has a test portal
 (`<package>/tests/seikika.yaml`) is loaded and its tests are run. Their pins and fixture outcomes
 count for every rule, scorecard, kind and field of the including portal whose content matches what
 that test portal tested: a kind or field by its hash, a scorecard by its scope (kind and
 `appliesTo`), levels and rules' hashes, and a rule by its hash on a card of the same scope. `seikika vendor` keeps `tests/`. The meta-scoring package's tests move into the
 package.**
+
+## Decision Drivers
 
 1. **Problem.** An operator who included `meta-scoring` saw every one of its 17 cards, and every
    rule, at `none` on its own meta-standards: `tested`, `decided-on-fixtures` and the fixture ladder
@@ -35,5 +39,7 @@ package.**
    the core.
 5. **Cost.** One extra portal load and test run per included package each time a portal is
    described; the meta-scoring test portal loads and runs in well under a second.
+
+## Confirmation
 
 Guarded by `.seikika/guards/package-evidence.yaml`.

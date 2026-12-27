@@ -5,6 +5,8 @@ decided: 2026-12-03T10:10:00Z
 
 # Property filters compare, not only match
 
+## Decision Outcome
+
 A catalog property filter is now a path of property, operator, then value. The operators offered
 depend on the field's type, inferred from the values in view:
 
