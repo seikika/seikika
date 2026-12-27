@@ -232,6 +232,9 @@ mod tests {
         // A file may have that name.
         std::fs::write(&marked, "").unwrap();
         assert_eq!(present(marked.clone()), marked);
+        // Another build may replace this program while it runs.
+        let own = std::env::current_exe().unwrap();
+        assert_eq!(own_program().unwrap(), present(own));
     }
 
     #[test]
