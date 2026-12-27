@@ -269,7 +269,16 @@ feels to run Seikika over time beside Backstage. These are not scored rules.
   extract + restart. H2 (shorter Seikika loop) holds with that caveat; **H3 (Backstage edge on
   granularity) confirmed**. Counterpoint: Seikika gates individual fields, finer than Backstage's
   whole-entity gate — granular on different axes. Seikika arm run + verified firsthand; Backstage arm
-  edit + build verified, full OIDC sign-in verification not executed. Reported, not scored.
+  edit + build verified, full OIDC sign-in verification not executed. **Rerun on PR 973 (commit
+  `2675b1a6`) — gap CLOSED.** PR 973 adds `authz.readers` (named groups read a restricted field/scorecard
+  part without admin). Verified firsthand: the on-call group now reads exactly `apiSuppliers` with 403 on
+  ops/connectors/refresh and no other field leaked — the admin over-grant is gone. Backstage re-verified
+  with **full OIDC sign-in** (edsger reads all 9, ada only her 3, mallory denied); "exactly read" on
+  Backstage requires scoping the grant to `catalog.entity.read` by name (the naive
+  `isResourcePermission('catalog-entity')` over-grants refresh/delete — caught and fixed). Both now grant
+  exactly read; Seikika's `authz.readers` is declaratively read-scoped (safe by construction,
+  validate-checked), so Seikika no longer falls short and is arguably safer on this axis. Reported, not
+  scored.
 - **Daily use Round 5 — operator integrations & recovery (operator SDLC)**
   ([research log](../../docs/research-log/2026-12-27-daily-use-benchmark-round-5.md),
   `DAILYUSE-ROUND5.md` pre-registered; commit `d8ca5f3a`). **T1 (add an integration the portal lacks) —
