@@ -210,7 +210,10 @@ impl Descriptors {
         }
         match glob(target) {
             Ok(glob) => {
-                let mut paths = files.under(parent(&target[..first]));
+                let (mut paths, problem) = files.under(parent(&target[..first]));
+                if let Some(why) = problem {
+                    self.cut(target, why);
+                }
                 paths.retain(|p| glob.is_match(p));
                 paths
             }

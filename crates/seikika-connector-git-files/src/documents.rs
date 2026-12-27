@@ -137,15 +137,29 @@ impl<'a> Files<'a> {
         })
     }
 
-    /// Files under `dir`, in path order, without hidden ones.
-    pub(crate) fn under(&self, dir: &str) -> Vec<String> {
+    /// [`Files::under`] for documents: what cannot be listed is reported, and nothing is removed.
+    fn listed(&self, dir: &str, out: &mut Out) -> Vec<String> {
+        let (paths, problem) = self.under(dir);
+        if let Some(why) = problem {
+            self.source.unread(&why, out);
+        }
+        paths
+    }
+
+    /// Files under `dir`, in path order, without hidden ones, and why some may be missing.
+    pub(crate) fn under(&self, dir: &str) -> (Vec<String>, Option<String>) {
         let mut paths = Vec::new();
+        let mut problem = None;
         if let Some(root) = &self.source.root {
             let base = root.join(&self.repo);
             self.source.watch.saw_in(&base, &base.join(dir));
-            if inside(&base, &base.join(dir)) {
-                walk(&self.source.watch, &base, dir, &mut paths);
-            }
+            let found = match std::fs::metadata(base.join(dir)) {
+                Ok(_) if !inside(&base, &base.join(dir)) => Ok(()),
+                Ok(_) => walk(&self.source.watch, &base, dir, &mut paths),
+                Err(e) if is_absent(&e) => Ok(()),
+                Err(e) => Err(format!("{dir}: {e}")),
+            };
+            problem = found.err().map(|e| format!("{}/{e}", self.repo));
         } else {
             let prefix = join(dir, "");
             paths.extend(
@@ -157,7 +171,7 @@ impl<'a> Files<'a> {
             );
         }
         paths.sort();
-        paths
+        (paths, problem)
     }
 
     /// Whether the repository has `path`, a file.
@@ -179,8 +193,10 @@ impl<'a> Files<'a> {
             let base = root.join(&self.repo);
             let file = base.join(path);
             self.source.watch.saw_in(&base, &file);
-            let Ok(meta) = std::fs::metadata(&file) else {
-                return Ok(None);
+            let meta = match std::fs::metadata(&file) {
+                Ok(meta) => meta,
+                Err(e) if is_absent(&e) => return Ok(None),
+                Err(e) => return Err(ReadError::File(format!("{path}: {e}"))),
             };
             if !meta.is_file() || !inside(&base, &file) {
                 return Ok(None);
@@ -251,13 +267,36 @@ pub(crate) fn inside(base: &Path, file: &Path) -> bool {
     })
 }
 
-/// Collect the files under `dir`. Links are not followed, so a loop cannot trap the walk.
-fn walk(watch: &Watch, base: &Path, dir: &str, out: &mut Vec<String>) {
+/// Whether nothing is there that can be read, such as a link that leads to itself. A refused
+/// permission or a failing disk leaves open what is there.
+pub(crate) fn is_absent(e: &std::io::Error) -> bool {
+    use std::io::ErrorKind::{PermissionDenied, StaleNetworkFileHandle, TimedOut};
+    const INPUT_OUTPUT: i32 = 5;
+    !matches!(
+        e.kind(),
+        PermissionDenied | StaleNetworkFileHandle | TimedOut
+    ) && e.raw_os_error() != Some(INPUT_OUTPUT)
+}
+
+/// Collect the files under `dir`, and return the first problem that may have hidden some. Links
+/// are not followed, so a loop cannot trap the walk.
+fn walk(watch: &Watch, base: &Path, dir: &str, out: &mut Vec<String>) -> Result<(), String> {
     watch.saw(&base.join(dir));
-    let Ok(entries) = std::fs::read_dir(base.join(dir)) else {
-        return;
+    let failed = |e: std::io::Error| format!("{dir}: {e}");
+    let entries = match std::fs::read_dir(base.join(dir)) {
+        Ok(entries) => entries,
+        Err(e) if is_absent(&e) => return Ok(()),
+        Err(e) => return Err(failed(e)),
     };
-    for entry in entries.flatten() {
+    let mut whole = Ok(());
+    for entry in entries {
+        let entry = match entry {
+            Ok(entry) => entry,
+            Err(e) => {
+                whole = whole.and(Err(failed(e)));
+                continue;
+            }
+        };
         let Ok(name) = entry.file_name().into_string() else {
             continue;
         };
@@ -266,11 +305,12 @@ fn walk(watch: &Watch, base: &Path, dir: &str, out: &mut Vec<String>) {
         }
         let path = join(dir, &name);
         match entry.file_type() {
-            Ok(kind) if kind.is_dir() => walk(watch, base, &path, out),
+            Ok(kind) if kind.is_dir() => whole = whole.and(walk(watch, base, &path, out)),
             Ok(kind) if kind.is_file() => out.push(path),
             _ => {}
         }
     }
+    whole
 }
 
 /// `name` under `dir`, where an empty `dir` is the repository itself.
@@ -453,7 +493,7 @@ async fn find(
     }
     if let Some(location) = adr_location(doc) {
         match adr_folder(files, catalog, location) {
-            Some(dir) => decisions(files, &dir, owner, &base, &mut found),
+            Some(dir) => decisions(files, &dir, owner, &base, &mut found, out),
             None => out.log(
                 "warn",
                 &format!(
@@ -486,7 +526,14 @@ fn adr_folder(files: &Files<'_>, catalog: &str, location: &str) -> Option<String
 }
 
 /// Add the decision records in `dir` that are not among the pages already found.
-fn decisions(files: &Files<'_>, dir: &str, owner: &str, base: &Value, found: &mut Vec<Found>) {
+fn decisions(
+    files: &Files<'_>,
+    dir: &str,
+    owner: &str,
+    base: &Value,
+    found: &mut Vec<Found>,
+    out: &mut Out,
+) {
     let prefix = join(dir, "");
     let known: BTreeSet<String> = found
         .iter()
@@ -495,7 +542,10 @@ fn decisions(files: &Files<'_>, dir: &str, owner: &str, base: &Value, found: &mu
             Content::Inline(_) => None,
         })
         .collect();
-    let paths = files.under(dir).into_iter().filter(|p| !known.contains(p));
+    let paths = files
+        .listed(dir, out)
+        .into_iter()
+        .filter(|p| !known.contains(p));
     for (at, file) in paths.take(MAX_FILES).enumerate() {
         let Some(format) = format_of(&file) else {
             continue;
@@ -635,7 +685,7 @@ async fn techdocs(
         return Ok(Vec::new());
     };
     let prefix = join(&docs, "");
-    let mut paths = files.under(&docs);
+    let mut paths = files.listed(&docs, out);
     if paths.len() > MAX_FILES {
         out.log(
             "warn",

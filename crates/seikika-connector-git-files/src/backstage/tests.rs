@@ -500,6 +500,48 @@ async fn a_broken_file_keeps_the_documents_of_its_entities() {
     );
 }
 
+/// A directory that may not be listed says nothing about what is in it.
+#[cfg(unix)]
+#[tokio::test]
+async fn a_directory_that_cannot_be_listed_removes_nothing() {
+    use std::os::unix::fs::PermissionsExt;
+    let site = component("site", "web").replace(
+        "metadata: {",
+        "metadata: {annotations: {backstage.io/techdocs-ref: 'dir:.'}, ",
+    );
+    let checkouts = Checkouts::new(
+        "unlisted",
+        &[
+            ("web/apps/site/catalog-info.yaml", site.as_str()),
+            ("web/apps/site/docs/index.md", "# Site"),
+        ],
+    );
+    let config = json!({"org": "acme", "root": checkouts.0, "documents": true,
+                        "paths": ["apps/*/catalog-info.yaml"],
+                        "backstage": {"deployment": "acme"}});
+    let mut source = GitFiles::from_config(&config).unwrap();
+    let kinds = ["backstage-component", "document"];
+    let sent = resync(&mut source, &kinds).await;
+    assert_eq!((sent.records.len(), sent.closed.len()), (2, 2), "{sent:?}");
+    for dir in ["web/apps/site/docs", "web/apps/site", "web/apps"] {
+        let dir = checkouts.0.join(dir);
+        let mode = |mode| std::fs::set_permissions(&dir, PermissionsExt::from_mode(mode)).unwrap();
+        mode(0o000);
+        // The administrator may list every directory.
+        let refused = std::fs::read_dir(&dir).is_err();
+        let sent = resync(&mut source, &kinds).await;
+        mode(0o755);
+        if refused {
+            let sends = |what: &str| sent.records.keys().any(|id| id.contains(what));
+            let ends = |kind: &str| sent.closed.iter().any(|closed| closed == kind);
+            assert!(sends("site") || !ends(kinds[0]), "{sent:?}");
+            assert!(sends("index.md") || !ends(kinds[1]), "{sent:?}");
+            assert!(!sent.reasons.is_empty(), "{sent:?}");
+        }
+    }
+    assert_eq!(resync(&mut source, &kinds).await.closed.len(), 2);
+}
+
 #[tokio::test]
 async fn a_broken_component_file_beside_the_groups_delays_no_removal() {
     let index = "kind: Location\nspec: {targets: [./web.yaml, ./pay.yaml, ./ana.yaml]}\n";

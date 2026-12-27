@@ -248,8 +248,12 @@ impl GitFiles {
             let file = base.join(path);
             self.watch.saw_in(&base, &file);
             // A link in the checkout must not reach outside it.
-            if !file.is_file() || !documents::inside(&base, &file) {
-                return Ok(None);
+            match std::fs::metadata(&file) {
+                Ok(meta) if meta.is_file() && documents::inside(&base, &file) => {}
+                Err(e) if !documents::is_absent(&e) => {
+                    return Err(format!("{repo}/{path}: {e}"));
+                }
+                _ => return Ok(None),
             }
             let text = std::fs::read(&file).map_err(|e| format!("{repo}/{path}: {e}"))?;
             return Ok(Some(String::from_utf8_lossy(&text).into_owned()));
@@ -329,10 +333,13 @@ impl GitFiles {
 
     /// Report a file whose records are not known, so that none of them is taken for deleted.
     fn broken(&self, repo: &str, path: &str, why: &str, out: &mut Out) {
+        self.unread(&format!("{repo}/{path}: not valid YAML: {why}"), out);
+    }
+
+    /// Report something that was not read, so that nothing is taken for deleted.
+    fn unread(&self, why: &str, out: &mut Out) {
         self.unknown.store(true, Relaxed);
-        let why = format!(
-            "{repo}/{path}: not valid YAML: {why}; nothing is removed until it is repaired"
-        );
+        let why = format!("{why}; nothing is removed until it is repaired");
         out.log("warn", &why);
         out.error("source", &why, None);
     }
