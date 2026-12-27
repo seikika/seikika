@@ -90,6 +90,9 @@ fn group_record(users: &HashMap<String, Value>, g: &Value) -> Value {
 /// The messages that make the portal match `body` as the resource `id`. A record's ID holds the
 /// login or slug, so a rename also deletes the record under the old name. Otherwise a group would
 /// keep its old members there. A renamed login is sent again in every group that lists the user.
+///
+/// `users` is as before when this returns: `body` is in it only while the groups are read, which
+/// saves a copy of every user for each write.
 fn changes(
     users: &mut HashMap<String, Value>,
     groups: &HashMap<String, Value>,
@@ -115,9 +118,7 @@ fn changes(
             .iter()
             .any(|(other, v)| other != id && external(v) == *old)
     });
-    if is_user {
-        users.insert(id.to_owned(), body.clone());
-    }
+    let before = is_user.then(|| users.insert(id.to_owned(), body.clone()));
     let mut messages = vec![record(users, body)];
     if let Some(old) = vacated {
         let kind = &messages[0]["kind"];
@@ -133,6 +134,11 @@ fn changes(
                 })
                 .map(|g| group_record(users, g)),
         );
+    }
+    match before {
+        Some(Some(user)) => drop(users.insert(id.to_owned(), user)),
+        Some(None) => drop(users.remove(id)),
+        None => {}
     }
     messages
 }
@@ -161,10 +167,10 @@ async fn upsert(
     };
     let _write = app.writes.lock().await;
     let messages = {
-        let (Ok(users), Ok(groups)) = (app.users.lock(), app.groups.lock()) else {
+        let (Ok(mut users), Ok(groups)) = (app.users.lock(), app.groups.lock()) else {
             return StatusCode::INTERNAL_SERVER_ERROR.into_response();
         };
-        changes(&mut users.clone(), &groups, &resource, &id, &body)
+        changes(&mut users, &groups, &resource, &id, &body)
     };
     if let Err(r) = send(&app, messages).await {
         return r;
@@ -752,6 +758,20 @@ mod tests {
                 message("record", "idp:group/base", json!(["ada.l"])),
             ]
         );
+    }
+
+    #[test]
+    fn a_change_is_not_stored_before_the_portal_has_it() {
+        let ada = json!({"userName": "ada"});
+        let mut users = HashMap::from([("u1".to_owned(), ada.clone())]);
+        let core = json!({"displayName": "Core", "members": [{"value": "u1"}]});
+        let groups = HashMap::from([("g1".to_owned(), core)]);
+        for id in ["u1", "u2"] {
+            let body = json!({"userName": "ada.l"});
+            let messages = changes(&mut users, &groups, "Users", id, &body);
+            assert_eq!(messages[0]["externalId"], "idp:user/ada.l");
+            assert_eq!(users, HashMap::from([("u1".to_owned(), ada.clone())]));
+        }
     }
 
     #[test]
