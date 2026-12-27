@@ -1,15 +1,14 @@
 import { withStudy } from "./src/lib/reader-study.mjs";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 import starlight from '@astrojs/starlight';
 import vue from '@astrojs/vue';
 import { createProcessor } from './src/lib/markdown.mjs';
 import routes from './src/data/site-routes.json' with { type: 'json' };
-import { docsChannel, readInventory, releaseProvides, stableRelease } from './src/lib/doc-availability.mjs';
+import { docsChannel, inventoryFile, readInventory, releaseProvides, stableRelease } from './src/lib/doc-availability.mjs';
 
-process.env.SEIKIKA_DOCS_RELEASES ??= fileURLToPath(new URL('./src/data/published-releases.json', import.meta.url));
+process.env.SEIKIKA_DOCS_RELEASES ??= inventoryFile();
 const channel = docsChannel();
 const showData = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['distributed-inputs']);
 const showObservations = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['portable-observations']);
