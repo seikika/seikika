@@ -313,13 +313,10 @@ fn emit(
             out.snapshot_complete(&model::record_kind(kind));
         }
     }
-    let left_out = catalog.broken.len() + catalog.missing.len();
     if serving {
         report(catalog, unsent, kinds, out);
-    } else if left_out > 0 {
-        // A read without a portal has no failed read to show it on.
-        let what = format!("mistakes in the files: {left_out}, each in a line above");
-        out.log("error", &what);
+    } else {
+        count_mistakes(catalog, out);
     }
     Ok(())
 }
@@ -384,6 +381,15 @@ fn records(
 /// Whether an answer for `kinds` misses something when the groups and users are not known.
 fn lacks_org(kinds: &BTreeSet<String>, unsent: usize) -> bool {
     unsent > 0 || kinds.iter().any(|k| is_org(k))
+}
+
+/// A read without a portal has no failed read to show its mistakes on, so it ends with an error.
+fn count_mistakes(catalog: &Catalog, out: &mut Out) {
+    let mistakes = catalog.broken.len() + catalog.missing.len();
+    if mistakes > 0 {
+        let what = format!("mistakes in the files: {mistakes}, each in a line above");
+        out.log("error", &what);
+    }
 }
 
 /// Tell a portal why what it got is not all, or not new.
@@ -579,6 +585,37 @@ impl Broken {
         self.why.entry(repo.to_owned()).or_default().push(why);
     }
 
+    /// Add what one repository's files leave unknown, and to `org_problems` what may be said there
+    /// of groups and users: only a `trusted` repository has any, in an `org_file`.
+    fn add(
+        &mut self,
+        repo: &str,
+        descriptors: &mut Descriptors,
+        org_file: impl Fn(&str) -> bool,
+        trusted: bool,
+        org_problems: &mut Problems,
+    ) {
+        if descriptors.lost {
+            self.lost.insert(repo.to_owned());
+        }
+        for (path, why) in std::mem::take(&mut descriptors.missing) {
+            if org_file(&path) {
+                org_problems.push(why.clone());
+            }
+            self.absent.insert((repo.to_owned(), path), why);
+        }
+        let named = std::mem::take(&mut descriptors.indexes).into_iter();
+        self.indexes
+            .extend(named.map(|path| (repo.to_owned(), path)));
+        let cut = trusted && descriptors.is_cut;
+        for (path, why) in std::mem::take(&mut descriptors.unread) {
+            if cut || org_file(&path) {
+                org_problems.push(why.clone());
+            }
+            self.file(repo, &path, why);
+        }
+    }
+
     /// Without a last look, a file that is not there may have declared what is only `known` by name.
     fn recall(&mut self, known: &Known, dead: &Dead, declared: &[Entity]) {
         let declared: BTreeSet<(&str, String)> = by_repo(declared).collect();
@@ -717,7 +754,7 @@ impl Found {
     fn collect(
         &mut self,
         repo: &str,
-        descriptors: Descriptors,
+        mut descriptors: Descriptors,
         trusted: bool,
         last: Option<&Catalog>,
         broken: &mut Broken,
@@ -730,26 +767,7 @@ impl Found {
         // it leaves groups and users as they were. An entry of another kind says nothing of them.
         let org_file = |path: &str| trusted && last.is_none_or(|l| l.org_file(repo, path));
         let mut org_problems = Problems::default();
-        if descriptors.lost {
-            broken.lost.insert(repo.to_owned());
-        }
-        for (path, why) in descriptors.missing {
-            if org_file(&path) {
-                org_problems.push(why.clone());
-            }
-            broken.absent.insert((repo.to_owned(), path), why);
-        }
-        let named = descriptors.indexes.into_iter();
-        broken
-            .indexes
-            .extend(named.map(|path| (repo.to_owned(), path)));
-        let cut = trusted && descriptors.is_cut;
-        for (path, why) in descriptors.unread {
-            if cut || org_file(&path) {
-                org_problems.push(why.clone());
-            }
-            broken.file(repo, &path, why);
-        }
+        broken.add(repo, &mut descriptors, org_file, trusted, &mut org_problems);
         for (path, text) in &descriptors.files {
             broken.read.insert((repo.to_owned(), path.clone()));
             for doc in documents(text) {
