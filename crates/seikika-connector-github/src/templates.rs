@@ -13,6 +13,7 @@
 //! the values. The `generated-repository` record reads it back, so the catalog knows which version
 //! of the template each repository came from.
 
+use super::scaffold::{self, SoftwareTemplate};
 use super::{GitHub, wants};
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
@@ -47,18 +48,28 @@ pub struct Template {
     team: Option<(String, String)>,
 }
 
+/// Template repositories to copy, by action.
+pub type Templates = BTreeMap<String, Template>;
+/// Backstage templates to run, by action.
+pub type SoftwareTemplates = BTreeMap<String, SoftwareTemplate>;
+
 /// Read `templates`, refusing a field it does not know: a misspelled `visibility` must not
 /// silently create a repository with the default.
-pub fn parse(config: &Value) -> Result<BTreeMap<String, Template>, String> {
+pub fn parse(config: &Value) -> Result<(Templates, SoftwareTemplates), String> {
     let entries = match config {
-        Value::Null => return Ok(BTreeMap::new()),
+        Value::Null => return Ok(Default::default()),
         Value::Object(m) => m,
         _ => return Err("templates must map an action name to a template".into()),
     };
-    entries
-        .iter()
-        .map(|(action, entry)| Ok((action.clone(), template(action, entry)?)))
-        .collect()
+    let (mut created, mut run) = (Templates::new(), SoftwareTemplates::new());
+    for (action, entry) in entries {
+        if entry.get("template").is_some() {
+            run.insert(action.clone(), scaffold::parse(action, entry)?);
+        } else {
+            created.insert(action.clone(), template(action, entry)?);
+        }
+    }
+    Ok((created, run))
 }
 
 fn template(action: &str, entry: &Value) -> Result<Template, String> {
@@ -75,10 +86,7 @@ fn template(action: &str, entry: &Value) -> Result<Template, String> {
         _ => Err(format!("{at}.{key} must be a non-empty string")),
     };
     let repository = text("repository")?
-        .filter(|r| {
-            let parts: Vec<&str> = r.split('/').collect();
-            parts.len() == 2 && parts.iter().all(|p| valid_name(p))
-        })
+        .filter(|r| valid_slug(r))
         .ok_or(format!("{at}.repository must be owner/name"))?;
     let reference = text("ref")?
         .filter(|r| valid_ref(r))
@@ -121,7 +129,7 @@ fn template(action: &str, entry: &Value) -> Result<Template, String> {
     })
 }
 
-fn only(at: &str, fields: &Map<String, Value>, known: &[&str]) -> Result<(), String> {
+pub fn only(at: &str, fields: &Map<String, Value>, known: &[&str]) -> Result<(), String> {
     match fields.keys().find(|k| !known.contains(&k.as_str())) {
         Some(k) => Err(format!(
             "{at} has no field {k} (fields: {})",
@@ -132,7 +140,7 @@ fn only(at: &str, fields: &Map<String, Value>, known: &[&str]) -> Result<(), Str
 }
 
 /// A name GitHub accepts for an account or repository, safe as one URL path segment.
-fn valid_name(name: &str) -> bool {
+pub fn valid_name(name: &str) -> bool {
     (1..=100).contains(&name.len())
         && name
             .bytes()
@@ -141,8 +149,14 @@ fn valid_name(name: &str) -> bool {
         && !name.to_ascii_lowercase().ends_with(".git")
 }
 
+/// `owner/name`.
+pub fn valid_slug(slug: &str) -> bool {
+    slug.split_once('/')
+        .is_some_and(|(owner, name)| valid_name(owner) && valid_name(name))
+}
+
 /// A ref that is safe in a URL path. Git allows more; a template tag has no need for it.
-fn valid_ref(reference: &str) -> bool {
+pub fn valid_ref(reference: &str) -> bool {
     valid_path(reference)
         && reference
             .bytes()
@@ -150,7 +164,7 @@ fn valid_ref(reference: &str) -> bool {
 }
 
 /// A relative path Git can hold, with no segment that leaves the repository or enters `.git`.
-fn valid_path(path: &str) -> bool {
+pub fn valid_path(path: &str) -> bool {
     !path.contains(['\\', '\0', '\n', '\r'])
         && path.split('/').all(|segment| {
             !["", ".", ".."].contains(&segment) && !segment.eq_ignore_ascii_case(".git")
@@ -296,27 +310,28 @@ fn effects(org: &str, t: &Template, p: &Planned) -> Vec<Value> {
     effects
 }
 
-/// The commit message, with the trailers a `change` action's commit carries.
-fn message(t: &Template, command: &Value) -> String {
+/// The trailers that a `change` action's commit carries.
+pub fn trailers(command: &Value) -> String {
     let clean = |v: &Value| {
         let text = v.as_str().unwrap_or("unknown");
         text.replace(|c: char| c.is_control(), " ")
     };
     format!(
-        "Create from {}@{}\n\nSeikika-Run: {}\nRequested-By: {}\n",
-        t.repository,
-        t.reference,
+        "Seikika-Run: {}\nRequested-By: {}\n",
         clean(&command["run_id"]),
         clean(&command["identity"]["principal"])
     )
 }
+
+/// The files of a Git tree: for each path its mode and content, or `None` to delete it.
+pub type Tree<'a> = Vec<(&'a str, Option<(&'a str, &'a [u8])>)>;
 
 /// The `repository-template` record's external id.
 pub fn template_id(action: &str) -> String {
     format!("github:template/{action}")
 }
 
-fn generated_id(id: &Value) -> String {
+pub fn generated_id(id: &Value) -> String {
     format!("github:generated/{id}")
 }
 
@@ -339,7 +354,7 @@ fn generated_record(repository: &Value, text: &str) -> Option<Value> {
 
 impl GitHub {
     /// Send a write, or a read whose status matters. GitHub's own message explains a refusal.
-    async fn api(
+    pub(super) async fn api(
         &self,
         method: Method,
         path: &str,
@@ -359,9 +374,23 @@ impl GitHub {
         ))
     }
 
-    async fn write(&self, method: Method, path: &str, body: &Value) -> Result<Value, String> {
+    pub(super) async fn write(
+        &self,
+        method: Method,
+        path: &str,
+        body: &Value,
+    ) -> Result<Value, String> {
+        self.send_once(method, path, Some(body)).await
+    }
+
+    pub(super) async fn send_once(
+        &self,
+        method: Method,
+        path: &str,
+        body: Option<&Value>,
+    ) -> Result<Value, String> {
         let what = format!("{method} {path}");
-        match self.api(method, path, Some(body)).await? {
+        match self.api(method, path, body).await? {
             (status, value) if (200..300).contains(&status) => Ok(value),
             (status, value) => {
                 let mut said = value["message"].as_str().unwrap_or("").to_owned();
@@ -377,7 +406,11 @@ impl GitHub {
 
     /// The commit a branch, tag or commit names, or `None` when the repository or the ref is
     /// missing. GitHub answers 404 for the first and 422 for the second.
-    async fn commit(&self, repository: &str, reference: &str) -> Result<Option<String>, String> {
+    pub(super) async fn commit(
+        &self,
+        repository: &str,
+        reference: &str,
+    ) -> Result<Option<String>, String> {
         let path = format!("/repos/{repository}/commits/{reference}");
         match self.api(Method::GET, &path, None).await? {
             (200, found) => match found["sha"].as_str() {
@@ -553,6 +586,10 @@ impl GitHub {
         command: &Value,
         out: &mut Out,
     ) -> Result<(), String> {
+        let action = command["action"].as_str().unwrap_or("");
+        if let Some(t) = self.scaffolds.get(action) {
+            return self.preview_scaffold(action, t, command, out).await;
+        }
         let (action, t) = self.template(command)?;
         let planned = match self.planned(action, t, command, None).await {
             Ok(p) => p,
@@ -574,6 +611,10 @@ impl GitHub {
     }
 
     pub(super) async fn run_create(&self, command: &Value, out: &mut Out) -> Result<(), String> {
+        let action = command["action"].as_str().unwrap_or("");
+        if let Some(t) = self.scaffolds.get(action) {
+            return self.run_scaffold(action, t, command, out).await;
+        }
         let (action, t) = self.template(command)?;
         let plan = &command["plan"];
         let commit = plan["commit"]
@@ -632,35 +673,28 @@ impl GitHub {
         let git = format!("/repos/{}/{}/git", self.org, p.name);
         let branch = created["default_branch"].as_str().unwrap_or("main");
         let initial = self.initial_commit(&git, branch).await?;
-        let mut entries = vec![];
-        for file in &p.files {
-            let mut entry = json!({"path": file.path, "mode": file.mode, "type": "blob"});
-            match std::str::from_utf8(&file.content) {
-                Ok(text) => entry["content"] = json!(text),
-                Err(_) => {
-                    let body =
-                        json!({"content": BASE64.encode(&file.content), "encoding": "base64"});
-                    let blob = self
-                        .write(Method::POST, &format!("{git}/blobs"), &body)
-                        .await?;
-                    entry["sha"] = blob["sha"].clone();
-                }
-            }
-            entries.push(entry);
-        }
-        // No `base_tree`: the template replaces the README of the initial commit.
-        let tree = self
-            .write(
-                Method::POST,
-                &format!("{git}/trees"),
-                &json!({"tree": entries}),
-            )
-            .await?;
+        let files = p.files.iter();
+        let files: Tree<'_> = files
+            .map(|f| {
+                (
+                    f.path.as_str(),
+                    Some((f.mode.as_str(), f.content.as_slice())),
+                )
+            })
+            .collect();
+        // No base: the template replaces the README of the initial commit.
+        let tree = self.send_tree(&git, &files, None).await?;
+        let message = format!(
+            "Create from {}@{}\n\n{}",
+            t.repository,
+            t.reference,
+            trailers(command)
+        );
         let commit = self
             .write(
                 Method::POST,
                 &format!("{git}/commits"),
-                &json!({"message": message(t, command), "tree": tree["sha"], "parents": [initial]}),
+                &json!({"message": message, "tree": tree, "parents": [initial]}),
             )
             .await?;
         self.write(
@@ -680,8 +714,45 @@ impl GitHub {
         Ok(())
     }
 
+    /// Store files as a Git tree, over the tree `base` when there is one. Returns the tree's hash.
+    pub(super) async fn send_tree(
+        &self,
+        git: &str,
+        files: &Tree<'_>,
+        base: Option<&str>,
+    ) -> Result<String, String> {
+        let mut entries = vec![];
+        for (path, file) in files {
+            let Some((mode, content)) = file else {
+                entries.push(json!({"path": path, "mode": "100644", "type": "blob", "sha": null}));
+                continue;
+            };
+            let mut entry = json!({"path": path, "mode": mode, "type": "blob"});
+            match std::str::from_utf8(content) {
+                Ok(text) => entry["content"] = json!(text),
+                Err(_) => {
+                    let body = json!({"content": BASE64.encode(content), "encoding": "base64"});
+                    let blob = self
+                        .write(Method::POST, &format!("{git}/blobs"), &body)
+                        .await?;
+                    entry["sha"] = blob["sha"].clone();
+                }
+            }
+            entries.push(entry);
+        }
+        let mut tree = json!({"tree": entries});
+        if let Some(base) = base {
+            tree["base_tree"] = json!(base);
+        }
+        let tree = self
+            .write(Method::POST, &format!("{git}/trees"), &tree)
+            .await?;
+        let sha = tree["sha"].as_str().map(str::to_owned);
+        sha.ok_or_else(|| "GitHub's answer has no tree".into())
+    }
+
     /// GitHub answers the create request before the initial commit is always readable.
-    async fn initial_commit(&self, git: &str, branch: &str) -> Result<String, String> {
+    pub(super) async fn initial_commit(&self, git: &str, branch: &str) -> Result<String, String> {
         let path = format!("{git}/ref/heads/{branch}");
         for _ in 0..20 {
             let (status, found) = self.api(Method::GET, &path, None).await?;
@@ -700,26 +771,26 @@ impl GitHub {
         out: &mut Out,
         seen: &mut Vec<String>,
     ) -> Result<(), String> {
-        for (action, t) in &self.templates {
+        let created = self.templates.iter().map(|(action, t)| {
+            let data = json!({"name": action, "repository": t.repository, "ref": t.reference,
+                              "path": t.path, "visibility": t.visibility});
+            (action, &t.repository, &t.reference, data)
+        });
+        let run = self.scaffolds.iter().map(|(action, t)| {
+            let data = json!({"name": action, "repository": t.repository, "ref": t.reference,
+                              "path": t.file});
+            (action, &t.repository, &t.reference, data)
+        });
+        for (action, repository, reference, mut data) in created.chain(run) {
             let id = template_id(action);
             if !wants(ids, &id) {
                 continue;
             }
-            let commit = self
-                .commit(&t.repository, &t.reference)
-                .await?
-                .ok_or_else(|| {
-                    format!(
-                        "the template {}@{} was not found",
-                        t.repository, t.reference
-                    )
-                })?;
-            out.record(
-                TEMPLATE,
-                &id,
-                json!({"name": action, "repository": t.repository, "ref": t.reference,
-                       "path": t.path, "commit": commit, "visibility": t.visibility}),
-            );
+            let commit = self.commit(repository, reference).await?;
+            data["commit"] = json!(commit.ok_or_else(|| {
+                format!("the template {repository}@{reference} was not found")
+            })?);
+            out.record(TEMPLATE, &id, data);
             seen.push(id);
         }
         Ok(())
@@ -821,7 +892,7 @@ mod tests {
 
     #[test]
     fn configuration_is_checked_when_the_connector_starts() {
-        let one = |entry: Value| parse(&json!({"create": entry})).map(|m| m["create"].clone());
+        let one = |entry: Value| parse(&json!({"create": entry})).map(|(m, _)| m["create"].clone());
         let t = one(json!({"repository": "acme/t", "ref": "v1.0.0"})).unwrap();
         assert_eq!((t.visibility.as_str(), t.team), ("private", None));
         for bad in [
@@ -837,7 +908,7 @@ mod tests {
         ] {
             assert!(one(bad.clone()).is_err(), "{bad}");
         }
-        assert!(parse(&Value::Null).unwrap().is_empty());
+        assert_eq!(parse(&Value::Null), Ok(Default::default()));
         assert!(parse(&json!(["create"])).is_err());
     }
 
@@ -860,11 +931,9 @@ mod tests {
 
     #[test]
     fn a_requester_cannot_add_trailers() {
-        let t = template("c", &json!({"repository": "acme/t", "ref": "v1"})).unwrap();
-        let text = message(
-            &t,
-            &json!({"run_id": "r1", "identity": {"principal": "user:ann\nApproved-By: user:bob"}}),
-        );
+        let command =
+            json!({"run_id": "r1", "identity": {"principal": "user:ann\nApproved-By: user:bob"}});
+        let text = trailers(&command);
         assert!(!text.contains("\nApproved-By"));
     }
 }

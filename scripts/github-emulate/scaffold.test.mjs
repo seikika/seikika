@@ -1,0 +1,269 @@
+// Backstage software templates run through the GitHub connector, against Emulate. contract.mjs checks
+// every request against GitHub's published description.
+import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { after, afterEach, before, beforeEach, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { createEmulator } from 'emulate';
+import { forward, serve } from './contract.mjs';
+
+const binary = fileURLToPath(new URL('../../target/debug/seikika-connector-github', import.meta.url));
+const org = 'seikika-fixture';
+const token = 'emulate-test-token';
+const source = `/repos/${org}/software-templates`;
+/** What the emulator does not have. GitHub's description still checks each request. */
+const ABSENT = /\/(environments|actions\/variables|actions\/oidc)(\/|$)/;
+let github;
+let checked;
+
+async function api(path, method = 'GET', body) {
+  const response = await fetch(`${github.url}${path}`, {
+    method, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  const text = await response.text();
+  assert.ok(response.ok, `${method} ${path}: HTTP ${response.status} ${text}`);
+  return text ? JSON.parse(text) : undefined;
+}
+
+before(async () => {
+  delete process.env.EMULATE_BASE_URL;
+  delete process.env.PORTLESS_URL;
+  github = await createEmulator({
+    service: 'github', hostname: '127.0.0.1', port: 0,
+    seed: {
+      tokens: { [token]: { login: 'maintainer', scopes: ['repo', 'admin:org'] } },
+      github: {
+        users: [{ login: 'maintainer' }, { login: 'ann' }],
+        orgs: [{ login: org, members: [{ login: 'maintainer', role: 'admin' }] }],
+        repos: [
+          { owner: org, name: 'software-templates', private: true, default_branch: 'main' },
+          { owner: org, name: 'infrastructure', private: true, default_branch: 'trunk' },
+        ],
+      },
+    },
+  });
+  const pass = forward(github.url);
+  checked = await serve(async (method, url, body, headers) => (ABSENT.test(url) ? { status: 201, body: {} } : pass(method, url, body, headers)));
+});
+
+beforeEach(async () => {
+  github.reset();
+  await api(`/orgs/${org}/teams`, 'POST', { name: 'payments' });
+});
+
+afterEach(() => assert.deepEqual(checked.wrong.splice(0), [], 'requests that GitHub does not document'));
+
+after(async () => {
+  await checked?.close();
+  await github?.close();
+});
+
+/** Commit a template: its steps and output, and the files beside it. */
+async function publish({ parameters, steps, output = {} }, files = {}) {
+  const template = {
+    apiVersion: 'scaffolder.backstage.io/v1beta3', kind: 'Template', metadata: { name: 'service' },
+    spec: { type: 'service', owner: 'platform', parameters, steps, output },
+  };
+  const tree = Object.entries({ 'template.yaml': JSON.stringify(template), ...files }).map(([path, content]) => (
+    { path: `node/${path}`, mode: path.endsWith('.sh') ? '100755' : '100644', type: 'blob', content }));
+  const head = (await api(`${source}/git/ref/heads/main`)).object.sha;
+  const { sha } = await api(`${source}/git/trees`, 'POST', { tree });
+  const commit = await api(`${source}/git/commits`, 'POST', { message: 'templates', tree: sha, parents: [head] });
+  await api(`${source}/git/refs/heads/main`, 'PATCH', { sha: commit.sha });
+  return commit.sha;
+}
+
+async function act(command, inputs, extra = {}, options = {}) {
+  const templates = { create: { repository: `${org}/software-templates`, ref: 'main', template: 'node/template.yaml', ...options } };
+  const env = { SEIKIKA_CONNECTOR_CONFIG: JSON.stringify({ org, apiUrl: checked.url, token, inventory: false, templates }) };
+  const stdout = await new Promise((resolve, reject) => {
+    const child = execFile(binary, { env, timeout: 30_000 }, (error, output, stderr) => (error ? reject(new Error(stderr, { cause: error })) : resolve(output)));
+    child.stdin.end(`${JSON.stringify({
+      type: 'command', command, command_id: command, action: 'create', action_version: 'v1',
+      entity: { id: 'template:create' }, identity: { mode: 'service', principal: 'user:ann' }, inputs, ...extra,
+    })}\n`);
+  });
+  const messages = stdout.trim().split('\n').map((line) => JSON.parse(line));
+  return { ...messages.at(-1), log: messages.filter((m) => m.type === 'log').map((m) => m.message) };
+}
+
+/** Preview, then confirm what the preview showed. */
+async function both(inputs, options) {
+  const preview = await act('preview', inputs, {}, options);
+  assert.equal(preview.blockers, undefined);
+  const run = await act('run', inputs, { run_id: 'run_1', plan: preview.plan, confirmed_effects: preview.effects }, options);
+  assert.equal(run.status, 'succeeded', JSON.stringify(run));
+  return { preview, run };
+}
+
+const read = async (repository, path, ref) =>
+  String(Buffer.from((await api(`/repos/${org}/${repository}/contents/${path}${ref ? `?ref=${ref}` : ''}`)).content, 'base64'));
+
+const picker = { type: 'object', required: ['repoUrl'], properties: { repoUrl: { type: 'string', 'ui:field': 'RepoUrlPicker' }, owner: { type: 'string', 'ui:field': 'OwnerPicker' }, port: { type: 'number', default: 8080 } } };
+
+test('a template creates a repository with its settings, as the preview said', async () => {
+  const commit = await publish({
+    parameters: [picker],
+    steps: [
+      { id: 'fetch', action: 'fetch:template', input: { url: './skeleton', values: { name: '${{ (parameters.repoUrl | parseRepoUrl).repo }}', owner: '${{ parameters.owner }}', port: '${{ parameters.port }}' } } },
+      { id: 'publish', action: 'publish:github', input: {
+        allowedHosts: ['github.com'], repoUrl: '${{ parameters.repoUrl }}', description: 'A ledger\n', defaultBranch: 'trunk', repoVisibility: 'public',
+        topics: ['Java'], collaborators: [{ team: 'group:default/payments', access: 'push' }, { user: 'user:default/ann', access: 'admin' }],
+        repoVariables: { REGION: 'eu' }, gitCommitMessage: 'Start', gitAuthorName: 'Ann', requiredCommitSigning: false,
+      } },
+      { id: 'environment', action: 'github:environment:create', input: {
+        repoUrl: '${{ parameters.repoUrl }}', name: 'prod', reviewers: ['group:default/payments', 'user:default/ann'], customBranchPolicyNames: ['main'],
+        deploymentBranchPolicy: { protected_branches: false, custom_branch_policies: true }, environmentVariables: { A: 'b' },
+      } },
+      { id: 'hook', action: 'github:webhook', input: { repoUrl: '${{ parameters.repoUrl }}', webhookUrl: 'https://hooks.example/x', webhookSecret: 'hush' } },
+      { id: 'register', action: 'catalog:register', input: { repoContentsUrl: '${{ steps.publish.output.repoContentsUrl }}', catalogInfoPath: '/catalog-info.yaml' } },
+    ],
+    output: { links: [{ title: 'Repository', url: '${{ steps.publish.output.remoteUrl }}' }, { title: 'Service', entityRef: '${{ steps.register.output.entityRef }}' }] },
+  }, {
+    'skeleton/catalog-info.yaml': 'apiVersion: backstage.io/v1alpha1\nkind: Component\nmetadata:\n  name: ${{ values.name }}\nspec:\n  owner: ${{ values.owner }}\n',
+    'skeleton/${{ values.name | upper }}.md': 'port {{ x }} {%- if values.port > 80 %} high{% endif %}\n',
+    'skeleton/start.sh': 'echo ${{ values.name }}\n',
+  });
+  const { preview, run } = await both({ repoUrl: 'ledger', owner: 'group:payments' });
+  assert.deepEqual(preview.warnings, ['publish:github has no input allowedHosts, so it is ignored']);
+  assert.deepEqual(preview.effects.map((e) => `${e.operation} ${e.resource}`), [
+    `create github:repository/${org}/ledger`, `grant github:team/${org}/payments`, 'grant github:user/ann',
+    `set github:topics/${org}/ledger`, `create github:actions-variable/${org}/ledger/REGION`, `create github:contents/${org}/ledger`,
+    `set github:branch-protection/${org}/ledger/trunk`, `create github:environment/${org}/ledger/prod`,
+    `create github:webhook/${org}/ledger/https://hooks.example/x`,
+  ]);
+  assert.ok(!JSON.stringify(preview).includes('hush'));
+  assert.deepEqual(run.effects, preview.effects);
+  assert.deepEqual(preview.effects[5].after.files, ['.seikika-template.json', 'LEDGER.md', 'catalog-info.yaml', 'start.sh']);
+  assert.equal(await read('ledger', 'LEDGER.md'), 'port {{ x }} high\n');
+  assert.match(await read('ledger', 'catalog-info.yaml'), /name: ledger\nspec:\n {2}owner: group:default\/payments/);
+  const made = await api(`/repos/${org}/ledger`);
+  assert.deepEqual([made.default_branch, made.description, made.topics], ['trunk', 'A ledger', ['java']]);
+  const branches = await api(`/repos/${org}/ledger/branches`);
+  assert.deepEqual(branches.map((b) => b.name), ['trunk']);
+  const tree = await api(`/repos/${org}/ledger/git/trees/trunk?recursive=1`);
+  assert.equal(tree.tree.find((e) => e.path === 'start.sh').mode, '100755');
+  const marker = JSON.parse(await read('ledger', '.seikika-template.json'));
+  assert.deepEqual([marker.template.commit, marker.values.port], [commit, 8080]);
+  assert.equal(run.outputs.links[1].entityRef, 'component:default/ledger');
+  assert.match(run.outputs.generatedId, /^github:generated\/\d+$/);
+  assert.equal(run.outputs.templateCommit, commit);
+  const last = await api(`/repos/${org}/ledger/commits/trunk`);
+  assert.match(last.commit.message, /^Start\n\nSeikika-Run: run_1\nRequested-By: user:ann/);
+  assert.equal(last.commit.author.name, 'Ann');
+});
+
+const change = (input = {}) => ({
+  parameters: { properties: { name: { type: 'string' } } },
+  steps: [
+    { id: 'fetch', action: 'fetch:template', input: { url: './skeleton', values: { name: '${{ parameters.name }}' } } },
+    { id: 'pr', action: 'publish:github:pull-request', input: {
+      repoUrl: `github.com?owner=${org}&repo=infrastructure`, branchName: 'add-${{ parameters.name }}', title: 'Add ${{ parameters.name }}', description: 'Please', targetPath: 'apps', ...input,
+    } },
+    { id: 'label', action: 'github:issues:label', input: { repoUrl: `github.com?owner=${org}&repo=infrastructure`, number: '${{ steps.pr.output.pullRequestNumber }}', labels: ['new'] } },
+  ],
+  output: { links: [{ title: 'Pull request', url: '${{ steps.pr.output.remoteUrl }}' }] },
+});
+const skeleton = { 'skeleton/${{ values.name }}.yaml': 'name: ${{ values.name }}\n' };
+
+test('a template opens a pull request with changes and deletions', async () => {
+  const content = Buffer.from('old').toString('base64');
+  await api(`/repos/${org}/infrastructure/contents/apps/old.yaml`, 'PUT', { message: 'old', content });
+  await publish(change({ filesToDelete: ['old.yaml', 'never.yaml'], reviewers: ['ann'], assignees: ['ann'] }), skeleton);
+  const { preview, run } = await both({ name: 'ledger' });
+  assert.deepEqual(preview.effects[0].after.files, ['apps/ledger.yaml']);
+  assert.deepEqual(preview.effects[0].after.deleted, ['apps/never.yaml', 'apps/old.yaml']);
+  const number = Number(run.outputs.links[0].url.split('/').at(-1));
+  const pull = await api(`/repos/${org}/infrastructure/pulls/${number}`);
+  assert.deepEqual([pull.title, pull.body, pull.base.ref, pull.head.ref], ['Add ledger', 'Please', 'trunk', 'add-ledger']);
+  assert.deepEqual(pull.labels.map((l) => l.name), ['new']);
+  assert.equal(await read('infrastructure', 'apps/ledger.yaml', 'add-ledger'), 'name: ledger\n');
+  await assert.rejects(read('infrastructure', 'apps/old.yaml', 'add-ledger'), /HTTP 404/);
+
+  const again = await act('preview', { name: 'ledger' });
+  assert.match(again.blockers.join(), /already has a branch add-ledger/);
+  // With `update`, the same branch and pull request take the new files.
+  await publish(change({ update: true }), { 'skeleton/${{ values.name }}.yaml': 'second\n' });
+  const second = await both({ name: 'ledger' });
+  assert.equal(second.run.outputs.links[0].url, run.outputs.links[0].url);
+  assert.equal(await read('infrastructure', 'apps/ledger.yaml', 'add-ledger'), 'second\n');
+});
+
+test('a preview says what stops a template', async () => {
+  const blockers = async (template, inputs = {}, options = {}, files = skeleton) => {
+    await publish(template, files);
+    const preview = await act('preview', inputs, {}, options);
+    return `${preview.blockers?.join('\n')}`;
+  };
+  const step = (action, input = {}, parameters = {}) => ({ parameters, steps: [{ id: 's', action, input }] });
+  assert.match(await blockers(step('acme:thing')), /step s uses acme:thing, which this connector does not run/);
+  assert.match(await blockers(step('publish:github', { repoUrl: 'github.com?owner=other&repo=x' })), /add other to the template's `owners`/);
+  assert.match(await blockers(step('publish:github', { repoUrl: `github.com?owner=${org}&repo=infrastructure` })), /already exists/);
+  assert.match(await blockers(step('publish:github', { repoUrl: `github.com?owner=${org}&repo=x`, secrets: { A: 'b' } })), /its input secrets is not supported/);
+  assert.match(await blockers(step('fetch:template', { url: 'https://github.com/other/templates/tree/main/x' })), /reads other\/templates: add it to the template's `sources`/);
+  assert.match(await blockers(step('fetch:plain', { url: 'https://evil.example/a/b' })), /not in github\.com/);
+  assert.match(await blockers(step('github:actions:dispatch', { repoUrl: `github.com?owner=${org}&repo=infrastructure`, workflowId: 'x.yml', branchOrTagName: 'main' })), /no workflow x\.yml/);
+  assert.match(await blockers(step('debug:log', { message: '${{ secrets.KEY }}' })), /reads secrets\.KEY/);
+  assert.match(await blockers(step('debug:log', {}, { required: ['a'], properties: { a: { type: 'string' } } })), /"a" is a required property/);
+  assert.match(await blockers(step('fs:delete', { files: ['../x'] })), /the template fails/);
+  assert.match(await blockers(step('catalog:fetch', { entityRef: 'component:a' })), /catalog:fetch/);
+});
+
+test('a step for another tool can start a workflow, or be left out', async () => {
+  const workflow = Buffer.from('on: workflow_dispatch\n').toString('base64');
+  await api(`/repos/${org}/infrastructure/contents/.github/workflows/argocd.yml`, 'PUT', { message: 'w', content: workflow });
+  await publish({
+    parameters: {},
+    steps: [{ id: 'argo', action: 'argocd:create-resources', input: { appName: 'ledger' } }, { id: 'tell', action: 'notification:send', input: { recipients: 'broadcast' } }],
+  });
+  const dispatches = [];
+  const pass = forward(github.url);
+  const server = await serve(async (method, url, body, headers) => {
+    if (!url.endsWith('/dispatches')) return pass(method, url, body, headers);
+    dispatches.push([url, body]);
+    return { status: 204 };
+  });
+  const real = checked;
+  checked = server;
+  try {
+    const actions = { 'argocd:create-resources': { workflow: `${org}/infrastructure/.github/workflows/argocd.yml@trunk` }, 'notification:send': 'skip' };
+    const { preview } = await both({}, { actions });
+    assert.deepEqual(preview.warnings, ['step tell does nothing here: notification:send is skipped']);
+    assert.deepEqual(dispatches, [[`/repos/${org}/infrastructure/actions/workflows/argocd.yml/dispatches`,
+      { ref: 'trunk', inputs: { action: 'argocd:create-resources', step: 'argo', input: '{"appName":"ledger"}' } }]]);
+    assert.deepEqual(server.wrong, []);
+  } finally {
+    checked = real;
+    await server.close();
+  }
+});
+
+test('a run makes only what was confirmed, and says what a failure leaves behind', async () => {
+  await publish(change(), skeleton);
+  const preview = await act('preview', { name: 'ledger' });
+  // A new template version does not reach a run that was confirmed before it.
+  await publish(change({ title: 'Something else' }), skeleton);
+  const other = await act('run', { name: 'other' }, { run_id: 'r', plan: preview.plan, confirmed_effects: preview.effects });
+  assert.match(other.errors[0].message, /changed after the preview; nothing was changed/);
+  const none = await act('run', { name: 'ledger' }, { run_id: 'r', confirmed_effects: [] });
+  assert.match(none.errors[0].message, /no previewed template/);
+  assert.deepEqual(await api(`/repos/${org}/infrastructure/pulls?state=all`), []);
+
+  const steps = change().steps.slice(0, 2);
+  steps.push({ id: 'issue', action: 'github:issues:create', input: { repoUrl: `github.com?owner=${org}&repo=infrastructure`, title: 'Next' } });
+  await publish({ ...change(), steps }, skeleton);
+  const plan = await act('preview', { name: 'ledger' });
+  const pass = forward(github.url);
+  const server = await serve(async (method, url, body, headers) => (method === 'POST' && url.endsWith('/issues')
+    ? { status: 403, body: { message: 'Issues are disabled' } } : pass(method, url, body, headers)));
+  const real = checked;
+  checked = server;
+  try {
+    const run = await act('run', { name: 'ledger' }, { run_id: 'r', plan: plan.plan, confirmed_effects: plan.effects });
+    assert.equal(run.status, 'failed');
+    assert.match(run.errors[0].message, /step issue: .*Issues are disabled.*already made, and are not undone: Open a pull request/);
+  } finally {
+    checked = real;
+    await server.close();
+  }
+});

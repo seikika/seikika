@@ -255,6 +255,55 @@ function included(value, load) {
   return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, included(item, load)]));
 }
 
+const REPOSITORY_FIELDS = new Set(["RepoUrlPicker", "RepoBranchPicker"]);
+const ENTITY_FIELDS = new Set(["OwnerPicker", "EntityPicker", "OwnedEntityPicker", "MyGroupsPicker", "MultiEntityPicker"]);
+
+/** The parts of a schema that apply only for some answers. */
+const branches = (schema) => [
+  ...[schema.allOf, schema.anyOf, schema.oneOf].flat(), schema.then, schema.else, ...Object.values(schema.dependencies ?? {}),
+].filter((part) => isObject(part));
+
+/** An answer in the form that the field in Backstage's page would give it. */
+function answered(field, value, where) {
+  const options = field["ui:options"] ?? {};
+  if (Array.isArray(value)) return value.map((item) => answered({ ...field.items, "ui:field": field["ui:field"] }, item, where));
+  if (isObject(value) && isObject(field.properties)) return completed([field], value, where);
+  if (typeof value !== "string" || !value) return value;
+  if (REPOSITORY_FIELDS.has(field["ui:field"]) && !value.includes("?")) {
+    const owner = options.allowedOwners?.length === 1 ? options.allowedOwners[0] : where.owner;
+    return `${where.host}?owner=${encodeURIComponent(owner)}&repo=${encodeURIComponent(value)}`;
+  }
+  if (ENTITY_FIELDS.has(field["ui:field"])) return value.replace(/^([^:/]+):([^:/]+)$/, "$1:default/$2");
+  return value;
+}
+
+/** The answers in the order of the form, with the defaults that Backstage's page fills in. */
+function completed(sections, values, where) {
+  const out = {};
+  const visit = (schema, always) => {
+    for (const [name, field] of Object.entries(schema.properties ?? {})) {
+      if (!isObject(field)) continue;
+      const value = values[name] ?? (always ? field.default : undefined);
+      if (value !== undefined && !(name in out)) out[name] = answered(field, value, where);
+    }
+    for (const part of branches(schema)) visit(part, false);
+  };
+  for (const section of sections) visit(section, true);
+  return { ...out, ...Object.fromEntries(Object.entries(values).filter(([name]) => !(name in out))) };
+}
+
+/** The names that a template's steps read from `secrets`. A `token` input is not used here. */
+function secretNames(value, found = new Set()) {
+  if (Array.isArray(value)) for (const item of value) secretNames(item, found);
+  else if (isObject(value)) {
+    for (const [key, item] of Object.entries(value)) if (key !== "token") secretNames(item, found);
+  } else if (typeof value === "string") {
+    for (const [expression] of value.matchAll(/\$\{\{.*?\}\}/gs))
+      for (const [, dotted, quoted] of expression.matchAll(/\bsecrets(?:\.(\w+)|\[["']([^"']+)["']\])/g)) found.add(dotted ?? quoted);
+  }
+  return found;
+}
+
 const input = () => run.input;
 
 const calls = {
@@ -270,6 +319,12 @@ const calls = {
     return [...found];
   },
   include: ({ text, doc, files }) => JSON.stringify(included(template(text, doc), (loader, address) => LOADERS[loader](files[address]))),
+  /** What the page of Backstage would send for the answers of a Seikika action's form. */
+  answers({ text, doc, values, host, owner }) {
+    const { parameters, steps } = template(text, doc).spec;
+    const sections = [parameters ?? []].flat().filter(isObject);
+    return { sections: sections.filter((s) => !("when" in s)), parameters: JSON.stringify(completed(sections, values, { host, owner })), secrets: [...secretNames(steps)] };
+  },
   start({ text, doc, parameters, user, secrets, environment, task }) {
     const entity = template(text, doc);
     for (const step of entity.spec.steps) if (typeof step?.action !== "string") throw new Error("a step names no action");

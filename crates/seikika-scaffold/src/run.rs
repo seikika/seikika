@@ -53,6 +53,30 @@ pub fn include(
     )
 }
 
+/// The answers to a template's form, as Backstage's own page would send them.
+#[derive(Debug, Deserialize)]
+pub struct Answers {
+    /// The JSON Schema of each page of the form.
+    pub sections: Vec<Value>,
+    /// JSON for [`Options::parameters`], in the order of the form and with its defaults.
+    pub parameters: String,
+    /// The names that the steps read from `secrets`.
+    pub secrets: Vec<String>,
+}
+
+/// Complete `values`. A repository picker takes a bare name, which `host` and `owner` complete, and
+/// an entity picker takes a reference without its namespace.
+pub fn answers(
+    text: &str,
+    doc: Option<usize>,
+    values: &Value,
+    host: &str,
+    owner: &str,
+) -> Result<Answers, String> {
+    let asked = json!({"text": text, "doc": doc, "values": values, "host": host, "owner": owner});
+    engine()?.call("answers", &asked)
+}
+
 fn engine() -> Result<Engine, String> {
     Engine::new(&BTreeMap::new(), 0, 0)
 }

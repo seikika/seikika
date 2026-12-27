@@ -286,7 +286,7 @@ impl Target {
 }
 
 /// The GitHub actions whose outputs [`predict`] knows.
-pub const GITHUB: [&str; 9] = [
+pub const GITHUB: [&str; 10] = [
     "publish:github",
     "publish:github:pull-request",
     "github:repo:create",
@@ -296,6 +296,7 @@ pub const GITHUB: [&str; 9] = [
     "github:issues:create",
     "github:environment:create",
     "github:webhook",
+    "github:branch-protection:create",
 ];
 
 /// The outputs of a GitHub step that succeeds. Commits and numbers are not known before it runs.
