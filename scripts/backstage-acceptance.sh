@@ -199,7 +199,8 @@ group:default/platform hasMember:grace,ownerOf:web
 group:default/web ownerOf:api
 user:default/grace memberOf:platform"
 diff <(echo "$want") <(echo "$drafted") >"$WORK/drafted.diff" || fail "the drafts do not give the expected owners and members: $(cat "$WORK/drafted.diff")"
- grep's 1 is clean, 2 is an error.
+
+# Reports, console output, the stand-ins' logs and the state; grep's 1 is clean, 2 is an error.
 for token in "$TOKEN" ${BACKSTAGE_TOKEN:+"$BACKSTAGE_TOKEN"}; do
   rc=0
   grep -rqF -- "$token" "$WORK" || rc=$?
