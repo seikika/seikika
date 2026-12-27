@@ -349,7 +349,7 @@ export function importOne(entity, options) {
     inputs: form.inputs(),
     executor: { type: "connector", connector: options.connector, identity: "service" },
     ...(creates
-      ? { expect: { postcondition: "has(outputs.repository)", refresh: [{ connector: options.connector, kind: "generated-repository", ids: "[outputs.generatedId]" }], within: "5m" } }
+      ? { expect: { postcondition: options.portal?.templateKind ? "has(outputs.repository)" : "has(outputs.repository) && outputs.repository in entity.repositories", refresh: [{ connector: options.connector, kind: "generated-repository", ids: "[outputs.generatedId]" }], within: "5m" } }
       : { unverified: true }),
     annotations: { destructive: false, idempotent: false, openWorld: true },
   };
@@ -360,7 +360,9 @@ export function importOne(entity, options) {
 const KINDS = [
   {
     name: "SoftwareTemplate",
-    fields: { title: { type: "string" }, repository: { type: "string" }, version: { type: "string" }, commit: { type: "string" } },
+    fields: { title: { type: "string" }, repository: { type: "string" }, version: { type: "string" }, commit: { type: "string" },
+      repositories: { type: "list", items: "string", description: "Each repository created from this template.", computed: "inbound.template.map(r, r.repository)" },
+    },
     map: [{ from: "github/repository-template", id: "'template:' + record.name", set: "{'title': record.name, 'repository': record.repository, 'version': record.ref, 'commit': record.commit}" }],
   },
   {

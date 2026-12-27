@@ -6,6 +6,7 @@ import { after, afterEach, before, beforeEach, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { createEmulator } from 'emulate';
 import { forward, serve } from './contract.mjs';
+import { parseMessages } from './messages.mjs';
 
 const binary = fileURLToPath(new URL('../../target/debug/seikika-connector-github', import.meta.url));
 const org = 'seikika-fixture';
@@ -79,11 +80,11 @@ async function act(command, inputs, extra = {}, options = {}) {
   const stdout = await new Promise((resolve, reject) => {
     const child = execFile(binary, { env, timeout: 30_000 }, (error, output, stderr) => (error ? reject(new Error(stderr, { cause: error })) : resolve(output)));
     child.stdin.end(`${JSON.stringify({
-      type: 'command', command, command_id: command, action: 'create', action_version: 'v1',
+      type: 'command', command, command_id: `cmd_${command}`, action: 'create', action_version: 'v1',
       entity: { id: 'template:create' }, identity: { mode: 'service', principal: 'user:ann' }, inputs, ...extra,
     })}\n`);
   });
-  const messages = stdout.trim().split('\n').map((line) => JSON.parse(line));
+  const messages = parseMessages(stdout);
   return { ...messages.at(-1), log: messages.filter((m) => m.type === 'log').map((m) => m.message) };
 }
 
@@ -128,8 +129,8 @@ test('a template creates a repository with its settings, as the preview said', a
   assert.deepEqual(preview.warnings, ['publish:github has no input allowedHosts, so it is ignored']);
   assert.deepEqual(preview.effects.map((e) => `${e.operation} ${e.resource}`), [
     `create github:repository/${org}/ledger`, `grant github:team/${org}/payments`, 'grant github:user/ann',
-    `set github:topics/${org}/ledger`, `create github:actions-variable/${org}/ledger/REGION`, `create github:contents/${org}/ledger`,
-    `set github:branch-protection/${org}/ledger/trunk`, `create github:environment/${org}/ledger/prod`,
+    `update github:topics/${org}/ledger`, `create github:actions-variable/${org}/ledger/REGION`, `create github:contents/${org}/ledger`,
+    `update github:branch-protection/${org}/ledger/trunk`, `create github:environment/${org}/ledger/prod`,
     `create github:webhook/${org}/ledger/https://hooks.example/x`,
   ]);
   assert.ok(!JSON.stringify(preview).includes('hush'));

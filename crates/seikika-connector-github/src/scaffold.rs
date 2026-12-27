@@ -159,28 +159,35 @@ struct Pins {
 }
 
 impl Pins {
-    fn fresh() -> Pins {
-        let now = SystemTime::now()
+    /// The same request previews the same, or its confirmation would not hold: Seikika asks for
+    /// the preview again when the request is sent and when it is approved. So the seed comes from
+    /// the request, and the clock stands still for the day.
+    fn of(action: &str, command: &Value) -> Pins {
+        const DAY: u64 = 24 * 60 * 60;
+        let request = json!([action, command["inputs"], command["identity"]["principal"]]);
+        let hash = Sha256::digest(request.to_string());
+        // Zero means no randomness at all.
+        let seed = hash.iter().take(4).fold(0, |n, b| (n << 8) | u32::from(*b)) | 1;
+        let today = SystemTime::now()
             .duration_since(UNIX_EPOCH)
-            .unwrap_or_default();
+            .map_or(0, |now| now.as_secs() / DAY * DAY * 1000);
         Pins {
             commits: BTreeMap::new(),
-            // Zero means no randomness at all.
-            seed: now.subsec_nanos() | 1,
-            now: now.as_millis().try_into().unwrap_or_default(),
+            seed,
+            // Two requests on a day should not share a name that is made from the time.
+            now: today + u64::from(seed % 60_000),
             fixed: false,
         }
     }
 
-    fn read(plan: &Value) -> Option<Pins> {
-        let commits = plan["commits"].as_object()?.iter();
+    /// The pins of the request that `command` runs, with the commits that its preview read.
+    fn previewed(action: &str, command: &Value) -> Option<Pins> {
+        let commits = command["plan"]["commits"].as_object()?.iter();
+        let commits = commits.map(|(at, commit)| Some((at.clone(), commit.as_str()?.to_owned())));
         Some(Pins {
-            commits: commits
-                .map(|(at, commit)| Some((at.clone(), commit.as_str()?.to_owned())))
-                .collect::<Option<_>>()?,
-            seed: plan["seed"].as_u64()?.try_into().ok()?,
-            now: plan["now"].as_u64()?,
+            commits: commits.collect::<Option<_>>()?,
             fixed: true,
+            ..Pins::of(action, command)
         })
     }
 }
@@ -552,7 +559,7 @@ impl GitHub {
         command: &Value,
         out: &mut Out,
     ) -> Result<(), String> {
-        let mut pins = Pins::fresh();
+        let mut pins = Pins::of(action, command);
         let mut pass = match self.pass(action, t, command, &mut pins, None, None).await {
             Ok(pass) => pass,
             Err(Stop::Failed(e)) => return Err(e),
@@ -568,7 +575,7 @@ impl GitHub {
         let warnings: BTreeSet<&String> = pass.made.warnings.iter().collect();
         warnings.iter().for_each(|w| out.warning(w));
         out.plan(json!({
-            "commits": pins.commits, "seed": pins.seed, "now": pins.now,
+            "commits": pins.commits,
             "effects": digest(&pass.made.effects),
         }));
         for effect in pass.made.effects {
@@ -585,7 +592,8 @@ impl GitHub {
         out: &mut Out,
     ) -> Result<(), String> {
         let plan = &command["plan"];
-        let mut pins = Pins::read(plan).ok_or("the run carries no previewed template")?;
+        let mut pins =
+            Pins::previewed(action, command).ok_or("the run carries no previewed template")?;
         let nothing = |why: String| format!("{why}; nothing was changed");
         let stopped = |stop: Stop| match stop {
             Stop::Failed(e) => e,

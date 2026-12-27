@@ -1,0 +1,6 @@
+# ${{ values.name | title }}
+
+${{ values.description }}
+{% if values.tables %}
+It keeps its data in PostgreSQL. The tables are in [database/schema.sql](database/schema.sql).
+{% endif %}

@@ -294,7 +294,19 @@ fn segment(text: &str) -> String {
         .collect()
 }
 
-fn effect(resource: String, operation: &str, after: Value, detail: String) -> Value {
+/// What an effect does: the operations that the connector protocol has.
+enum Does {
+    Create,
+    Update,
+    Grant,
+}
+
+fn effect(resource: String, operation: Does, after: Value, detail: String) -> Value {
+    let operation = match operation {
+        Does::Create => "create",
+        Does::Update => "update",
+        Does::Grant => "grant",
+    };
     json!({"resource": format!("github:{resource}"), "operation": operation, "after": after, "detail": detail})
 }
 
@@ -367,7 +379,7 @@ fn protection(input: &Input<'_>, slug: &str, branch: &str) -> Act {
     });
     let effect = effect(
         format!("branch-protection/{slug}/{branch}"),
-        "set",
+        Does::Update,
         rules.clone(),
         format!("Protect the branch {branch} of {slug}"),
     );
@@ -387,7 +399,7 @@ fn settings(input: &Input<'_>, at: &Target, slug: &str) -> Vec<Act> {
         let detail = format!("Give team {team} {permission} access to {slug}");
         let effect = effect(
             format!("team/{owner}/{team}"),
-            "grant",
+            Does::Grant,
             json!({"repository": slug, "permission": permission}),
             detail,
         );
@@ -399,7 +411,7 @@ fn settings(input: &Input<'_>, at: &Target, slug: &str) -> Vec<Act> {
         let detail = format!("Give {user} {permission} access to {slug}");
         let effect = effect(
             format!("user/{user}"),
-            "grant",
+            Does::Grant,
             json!({"repository": slug, "permission": permission}),
             detail,
         );
@@ -428,7 +440,7 @@ fn settings(input: &Input<'_>, at: &Target, slug: &str) -> Vec<Act> {
         let after = json!({"names": topics});
         let detail = format!("Set the topics {}", topics.join(", "));
         let sent = call(Method::PUT, format!("/repos/{slug}/topics"), after.clone());
-        let effect = effect(format!("topics/{slug}"), "set", after, detail);
+        let effect = effect(format!("topics/{slug}"), Does::Update, after, detail);
         acts.push(calls(false, effect, vec![sent]));
     }
     for (name, value) in input.pairs("repoVariables") {
@@ -438,7 +450,7 @@ fn settings(input: &Input<'_>, at: &Target, slug: &str) -> Vec<Act> {
         let sent = call(Method::POST, sent, after.clone());
         let effect = effect(
             format!("actions-variable/{slug}/{name}"),
-            "create",
+            Does::Create,
             after,
             detail,
         );
@@ -451,7 +463,7 @@ fn settings(input: &Input<'_>, at: &Target, slug: &str) -> Vec<Act> {
         let sent = format!("/repos/{slug}/actions/oidc/customization/sub");
         let sent = call(Method::PUT, sent, after.clone());
         let detail = "Set the subject of its OpenID Connect tokens".to_owned();
-        let effect = effect(format!("oidc-subject/{slug}"), "set", after, detail);
+        let effect = effect(format!("oidc-subject/{slug}"), Does::Update, after, detail);
         acts.push(calls(true, effect, vec![sent]));
     }
     acts
@@ -502,7 +514,7 @@ fn creation(input: &Input<'_>, at: &Target, slug: &str) -> Act {
     }
     let detail = format!("Create the {visibility} repository {slug}");
     Act {
-        effect: effect(format!("repository/{slug}"), "create", after, detail),
+        effect: effect(format!("repository/{slug}"), Does::Create, after, detail),
         must: true,
         todo: Todo::Create(body(sent)),
     }
@@ -546,7 +558,7 @@ impl GitHub {
                 let body = json!({"ref": reference, "inputs": inputs});
                 let effect = effect(
                     format!("workflow-run/{repository}/{workflow}/{step}"),
-                    "start",
+                    Does::Create,
                     after,
                     format!("Start {workflow} in {repository} for {action}"),
                 );
@@ -726,7 +738,7 @@ impl GitHub {
                 ];
                 let effect = effect(
                     format!("workflow-run/{slug}/{workflow}/{}", operation.step),
-                    "start",
+                    Does::Create,
                     json!({"ref": reference, "inputs": inputs}),
                     format!("Start the workflow {workflow} of {slug} on {reference}"),
                 );
@@ -744,7 +756,7 @@ impl GitHub {
                 let resource = format!("issue/{slug}/{}", operation.step);
                 vec![calls(
                     true,
-                    effect(resource, "create", after, detail),
+                    effect(resource, Does::Create, after, detail),
                     vec![sent],
                 )]
             }
@@ -760,7 +772,7 @@ impl GitHub {
                 let sent = call(Method::POST, path, after.clone());
                 vec![calls(
                     false,
-                    effect(resource, "add", after, detail),
+                    effect(resource, Does::Update, after, detail),
                     vec![sent],
                 )]
             }
@@ -778,7 +790,7 @@ impl GitHub {
                 let sent = call(Method::POST, format!("/repos/{slug}/hooks"), sent);
                 let after = json!({"url": url, "events": events, "active": active});
                 let detail = format!("Send events of {slug} to {url}");
-                let effect = effect(format!("webhook/{slug}/{url}"), "create", after, detail);
+                let effect = effect(format!("webhook/{slug}/{url}"), Does::Create, after, detail);
                 vec![calls(false, effect, vec![sent])]
             }
             "github:branch-protection:create" => {
@@ -820,7 +832,7 @@ impl GitHub {
         let detail = format!("Commit {} files to {slug}", files.len());
         let said = input.text("gitCommitMessage").unwrap_or("initial commit");
         let mut acts = vec![Act {
-            effect: effect(format!("contents/{slug}"), "create", after, detail),
+            effect: effect(format!("contents/{slug}"), Does::Create, after, detail),
             must: true,
             todo: Todo::Commit(Commit {
                 message: format!("{said}\n\n{}", templates::trailers(context.command)),
@@ -883,7 +895,7 @@ impl GitHub {
         Ok(Act {
             effect: effect(
                 format!("pull-request/{slug}/{branch}"),
-                "create",
+                Does::Create,
                 after,
                 detail,
             ),
@@ -952,7 +964,7 @@ impl GitHub {
         let detail = format!("Create the environment {name} in {slug}");
         let effect = effect(
             format!("environment/{slug}/{name}"),
-            "create",
+            Does::Create,
             json!(after),
             detail,
         );
