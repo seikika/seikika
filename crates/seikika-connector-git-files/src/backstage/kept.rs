@@ -26,8 +26,12 @@ const MAX_JSON: usize = 512 << 20;
 /// The settings that decide what is read and whom it may decide on. After a change of any, the
 /// entities kept say nothing: a repository taken off `orgFrom` must not bring its groups back.
 fn settings(source: &GitFiles, config: &Config) -> Value {
-    json!({"org": source.org, "root": source.root, "api": source.api, "paths": source.paths,
-        "deployment": config.deployment, "orgFrom": config.org_from})
+    let mut settings = json!({"org": source.org, "root": source.root, "api": source.api,
+        "paths": source.paths, "deployment": config.deployment, "orgFrom": config.org_from});
+    if let Some(remote) = &source.remote {
+        settings["host"] = remote.scope().clone();
+    }
+    settings
 }
 
 /// What a text holds. It borrows, because a catalog can be large.
