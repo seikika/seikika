@@ -264,6 +264,8 @@ pub struct Config {
     pub allow_unrestricted: bool,
     /// Current policy digest explicitly approved for replacement at deployment.
     pub replaces_policy: Option<String>,
+    /// Whether a changed policy may take over a database by itself.
+    pub policy_changes: PolicyChanges,
     /// Digests that earlier releases gave this same policy: replacing one of them needs no approval.
     pub earlier_digests: Vec<String>,
     /// Explicitly published GitHub repositories, keyed by their public catalog id.
@@ -287,12 +289,44 @@ pub struct Config {
     pub authz_checks: crate::decisions::Checks,
 }
 
+/// Which policies may replace the one that a database serves without `SEIKIKA_REPLACES_POLICY`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum PolicyChanges {
+    /// Those that the database never served. An old instance that restarts cannot take it back.
+    #[default]
+    New,
+    /// None.
+    Approved,
+}
+
+impl PolicyChanges {
+    pub const VAR: &str = "SEIKIKA_POLICY_CHANGES";
+
+    /// A value of the variable; empty is `new`.
+    pub fn parse(v: &str) -> Result<Self, String> {
+        match v.trim() {
+            "" | "new" => Ok(Self::New),
+            "approved" => Ok(Self::Approved),
+            other => Err(format!(
+                "{}={other}: expected `new` or `approved`",
+                Self::VAR
+            )),
+        }
+    }
+
+    /// The setting from the environment, or why its value is not one.
+    pub fn from_env() -> Result<Self, String> {
+        std::env::var(Self::VAR).map_or(Ok(Self::default()), |v| Self::parse(&v))
+    }
+}
+
 impl Default for Config {
     fn default() -> Self {
         Config {
             auth_mode: "dev".into(),
             allow_unrestricted: false,
             replaces_policy: None,
+            policy_changes: PolicyChanges::default(),
             earlier_digests: Vec::new(),
             public_repositories: Default::default(),
             report_root: None,
@@ -667,6 +701,7 @@ impl AppState {
         let elapsed = started.elapsed();
         seikika_telemetry::catalog::record_recompute(elapsed.as_secs_f64());
         let derived = Arc::new(derived);
+        let digests = self.new_policy();
         let _publishing = self.publication.write().await;
         let mut tuples_written = false;
         let mut permission_generation = 0;
@@ -696,6 +731,7 @@ impl AppState {
                         .as_ref()
                         .and_then(|head| head.policy_hash()),
                 ),
+                new_policy: digests.as_deref(),
                 summary: &summary,
                 added: &added,
                 removed: &removed,
@@ -828,30 +864,61 @@ impl AppState {
         }
     }
 
+    /// Every digest of this policy, if it may take over from another one by itself.
+    fn new_policy(&self) -> Option<Vec<String>> {
+        let earlier = self.config.earlier_digests.iter().cloned();
+        (self.config.policy_changes == PolicyChanges::New)
+            .then(|| earlier.chain([self.manifest_hash.clone()]).collect())
+    }
+
+    /// Why this deployment may not replace the policy `active`, if it may not.
+    async fn why_not_replace(
+        &self,
+        active: Option<&str>,
+    ) -> Result<Option<&'static str>, seikika_store::StoreError> {
+        if self.config.may_replace(active).is_some() {
+            return Ok(None);
+        }
+        let (Some(pg), Some(digests)) = (&self.pg, self.new_policy()) else {
+            return Ok(Some("SEIKIKA_POLICY_CHANGES=approved asks for an approval"));
+        };
+        let served = pg.in_reach(pg.served_before(&digests)).await?;
+        Ok(served.then_some("the database served this one before, and the other replaced it"))
+    }
+
     /// Whether the database serves another policy, `active`, that this deployment may not replace.
     /// Says so in the log once for each policy: `reported` is the last one.
-    fn waits_for_approval(
+    async fn waits_for_approval(
         &self,
         active: Option<&str>,
         reported: &mut Option<Option<String>>,
-    ) -> bool {
-        let waits =
-            active != Some(&self.manifest_hash) && self.config.may_replace(active).is_none();
-        if !waits {
+    ) -> Result<bool, seikika_store::StoreError> {
+        if active == Some(&self.manifest_hash) {
             *reported = None;
-        } else if reported.as_ref().map(|policy| policy.as_deref()) != Some(active) {
+            self.policy_refused.store(false, Ordering::Relaxed);
+            return Ok(false);
+        }
+        let why = self.why_not_replace(active).await?;
+        if reported.as_ref().map(|policy| policy.as_deref()) != Some(active) {
             let policy = active.unwrap_or("unknown");
-            tracing::warn!(
-                active_policy = policy,
-                candidate_policy = %self.manifest_hash,
-                "permission publication waiting for an authorized predecessor: the database serves another \
-                 manifest or access model. If you changed yours, restart with \
-                 SEIKIKA_REPLACES_POLICY={policy}"
-            );
+            match why {
+                Some(why) => tracing::warn!(
+                    active_policy = policy,
+                    candidate_policy = %self.manifest_hash,
+                    "permission publication waiting for an authorized predecessor: the database serves another \
+                     manifest or access model, and {why}. To replace it with this one, restart with \
+                     SEIKIKA_REPLACES_POLICY={policy}"
+                ),
+                None => tracing::info!(
+                    active_policy = policy,
+                    candidate_policy = %self.manifest_hash,
+                    "this manifest and access model replace the ones that the database serves"
+                ),
+            }
             *reported = Some(active.map(str::to_owned));
         }
-        self.policy_refused.store(waits, Ordering::Relaxed);
-        waits
+        self.policy_refused.store(why.is_some(), Ordering::Relaxed);
+        Ok(why.is_some())
     }
 
     /// The snapshot loop. Runs until the process exits.
@@ -871,23 +938,30 @@ impl AppState {
             // snapshot under every read in flight and emptied the decision cache.
             let head = async { self.pg.as_ref()?.published_snapshot().await.ok()? };
             let (latest, head) = tokio::join!(self.store.input_version(), head);
-            let Ok(latest) = latest else {
+            let waits = match &head {
+                Some(head) => {
+                    self.waits_for_approval(head.policy_hash(), &mut reported_policy)
+                        .await
+                }
+                None => Ok(false),
+            };
+            let (Ok(latest), Ok(waits)) = (latest, waits) else {
                 self.set_behind(true);
                 tokio::time::sleep(self.config.poll).await;
                 continue;
             };
+            if waits {
+                // This deployment cannot replace the active policy. Keep ingestion available
+                // and poll for a rollout, without recomputing the entire catalog each time.
+                if published.is_some() {
+                    self.current.send_replace(None);
+                }
+                tokio::time::sleep(self.config.poll).await;
+                continue;
+            }
             let mut needs_publication = current != Some(latest);
             let mut published_elsewhere = false;
             if let Some(head) = head {
-                if self.waits_for_approval(head.policy_hash(), &mut reported_policy) {
-                    // This deployment cannot replace the active policy. Keep ingestion available
-                    // and poll for a rollout, without recomputing the entire catalog each time.
-                    if published.is_some() {
-                        self.current.send_replace(None);
-                    }
-                    tokio::time::sleep(self.config.poll).await;
-                    continue;
-                }
                 published_elsewhere =
                     published.is_none_or(|p| p.permission_generation != head.generation);
                 needs_publication |= published_elsewhere;
@@ -1044,6 +1118,21 @@ mod tests {
         assert_eq!(config.may_replace(Some("another")), None);
         assert_eq!(config.may_replace(None), None);
         assert_eq!(Config::default().may_replace(Some("another")), None);
+    }
+
+    #[test]
+    fn who_approves_policy_changes_is_one_of_two_words() {
+        assert_eq!(PolicyChanges::parse(""), Ok(PolicyChanges::New));
+        assert_eq!(PolicyChanges::parse(" new "), Ok(PolicyChanges::New));
+        assert_eq!(
+            PolicyChanges::parse("approved"),
+            Ok(PolicyChanges::Approved)
+        );
+        assert!(
+            PolicyChanges::parse("aproved")
+                .unwrap_err()
+                .contains("`approved`")
+        );
     }
 
     #[test]

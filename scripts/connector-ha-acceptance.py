@@ -523,7 +523,6 @@ def approved_actions_while_leaders_die(p):
 def a_rolling_upgrade(p):
     """Replace every instance with one that has a new manifest, while actions keep coming."""
     old = list(p.up)
-    policy = p.sql("SELECT split_part(snapshot_id, '.', 2) FROM seikika.publication_head")
     # A restart of the same configuration first: the leader finishes its run before it stops.
     lead = p.leader()
     p.hold("run")
@@ -545,7 +544,7 @@ def a_rolling_upgrade(p):
     assert took < 5, f"a clean handover took {took:.1f} s"
 
     p.write(p.work / "next", "second")
-    new = [p.start(p.work / "next", SEIKIKA_REPLACES_POLICY=policy) for _ in range(3)]
+    new = [p.start(p.work / "next") for _ in range(3)]
     for one in old:
         p.up.remove(one)
     assert p.leader() in new, "connector control did not move with the policy"

@@ -84,10 +84,20 @@ Keep [connector secrets](/operators/secrets/) separate from user credentials. Fo
 
 ## Roll out a shared policy on Postgres
 
-When deploying a changed manifest or OpenFGA model, authorize the new deployment to replace the policy currently serving the portal. From the active portal's `GET /v1/snapshot` response, copy the `manifest_hash` value. For a protected portal this digest covers the manifest and the parsed contents of its referenced OpenFGA model. A change to the model can change the digest even when its file name stays the same.
+A portal's policy is its manifest and its OpenFGA model. The database remembers each policy it has served, as a digest. In the Next edition, a policy that it never served takes over when you restart the portal with it. So to roll out a change, start the new instances, then retire the old ones. In 0.20 and earlier, each change needs the approval below.
 
-Set `SEIKIKA_REPLACES_POLICY` to the copied value on the new deployment and start its replicas. The first publisher installs the new permission revision and its tuples together. Check that the new deployment passes `/readyz`, that `GET /v1/snapshot` returns the expected new digest, and that a permitted and a denied operation give the expected results. Then retire the old replicas and remove the predecessor setting from your deployment configuration. A replica with a mismatched predecessor stays unready for protected reads.
+**A policy that was replaced returns only with your approval.** An old instance that restarts during a rollout therefore can't take the portal back. It answers HTTP 503 with the code `policy-not-approved`. Undoing an edit counts as a return too.
 
-An empty database has no predecessor. Replicas using the already active policy can also start without the setting. During the first upgrade from a release without a publication head, stop old publishers before starting the new release so only the new publisher writes the tuple set. To roll back a later policy change, repeat the procedure with the older manifest and model, using the digest from the **currently active** deployment as the predecessor.
+To go back to an earlier policy:
+
+1. Start an instance with the earlier manifest and model. Its log names the setting to use, such as `SEIKIKA_REPLACES_POLICY=984c47ff1643`. The value is the digest of the active policy, which `GET /v1/snapshot` gives as `manifest_hash`.
+2. Check that this is the policy you want to replace.
+3. Restart the instance with that setting, and remove it once the portal is ready.
+
+After each change, check that `/readyz` answers 200 and that `GET /v1/snapshot` has a new `manifest_hash`. Then try one operation that should be allowed and one that should not.
+
+**To approve every change,** also a new one, set `SEIKIKA_POLICY_CHANGES=approved` on all instances. A changed policy then waits for `SEIKIKA_REPLACES_POLICY` as well. Choose this where people deploy who should not change access unnoticed.
+
+During the first upgrade from a release without a publication head, stop the old instances before you start the new release.
 
 The database records the portal name and OpenFGA store on first startup. Retain that portal name when upgrading. To serve a renamed portal, provision a separate database.

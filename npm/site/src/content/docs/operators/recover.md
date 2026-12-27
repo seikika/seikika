@@ -47,7 +47,7 @@ Rehearse this on a copy before you need it, and note how long it takes with your
 
 ## Upgrade and roll back
 
-Start the new version against the same database. It updates the schema and becomes ready without another setting, as long as the manifest and access model have not changed. If they have, [roll out the policy](/operators/access/#roll-out-a-shared-policy-on-postgres). From 0.18 or earlier, [stop the old instance first](/operators/instances/#upgrade).
+Start the new version against the same database. It updates the schema and becomes ready without another setting. An earlier manifest or access model, and in 0.20 and earlier any changed one, needs [an approval](/operators/access/#roll-out-a-shared-policy-on-postgres). From 0.18 or earlier, [stop the old instance first](/operators/instances/#upgrade).
 
 To go back to 0.19, which records the policy in another way, approve the replacement:
 

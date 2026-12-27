@@ -74,6 +74,10 @@ pub const MIGRATIONS: &[(&str, &str)] = &[
         "0011_history",
         include_str!("../migrations/0011_history.sql"),
     ),
+    (
+        "0012_served_policies",
+        include_str!("../migrations/0012_served_policies.sql"),
+    ),
 ];
 
 #[derive(Clone)]
@@ -684,6 +688,9 @@ pub struct Publication<'a> {
     pub manifest_hash: &'a str,
     /// Digest the operator authorizes this deployment to replace.
     pub replaces_policy: Option<&'a str>,
+    /// Every digest of this policy, if it may replace any other one that the database serves, as
+    /// long as the database never served this one. `None` if that needs an approval too.
+    pub new_policy: Option<&'a [String]>,
     pub summary: &'a Value,
     pub added: &'a [Tuple],
     pub removed: &'a [Tuple],
@@ -691,6 +698,12 @@ pub struct Publication<'a> {
     pub previous_snapshot: Option<&'a PublicationHead>,
     pub all: &'a [Tuple],
 }
+
+/// Whether the database ever served a policy under one of the digests `$1`. Releases that do not
+/// know `served_policies` record a policy with its snapshots only.
+const SERVED_BEFORE: &str =
+    "SELECT EXISTS (SELECT 1 FROM seikika.served_policies WHERE digest = ANY($1))
+         OR EXISTS (SELECT 1 FROM seikika.snapshots WHERE manifest_hash = ANY($1))";
 
 /// Publishing derived results (only the instance holding the advisory lock calls these).
 impl PgStore {
@@ -772,6 +785,58 @@ impl PgStore {
         }))
     }
 
+    /// Whether this database ever served a policy under one of these digests.
+    pub async fn served_before(&self, digests: &[String]) -> Result<bool, StoreError> {
+        self.ask(|connection| {
+            Box::pin(
+                sqlx::query_scalar(SERVED_BEFORE)
+                    .bind(digests.to_vec())
+                    .fetch_one(connection),
+            )
+        })
+        .await
+    }
+
+    /// Whether `p` may replace the policy that `installed` serves since generation `since`.
+    async fn may_replace(
+        tx: &mut sqlx::PgConnection,
+        p: &Publication<'_>,
+        installed: &PublicationHead,
+        since: i64,
+    ) -> Result<bool, StoreError> {
+        let current = installed.policy_hash();
+        // Input writes can advance the head while an upgrade is preparing. Only a
+        // policy activation invalidates that deployment's observed predecessor.
+        let observed = p.previous_snapshot.is_some_and(|p| {
+            p.policy_hash() == current && (since..=installed.generation).contains(&p.generation)
+        });
+        if observed && current == p.replaces_policy {
+            return Ok(true);
+        }
+        let Some(digests) = p.new_policy else {
+            return Ok(false);
+        };
+        let served: bool = sqlx::query_scalar(SERVED_BEFORE)
+            .bind(digests)
+            .fetch_one(tx)
+            .await
+            .map_err(err)?;
+        Ok(!served)
+    }
+
+    /// Remember the policies of the stored snapshots as served. The one that was just replaced is
+    /// among them, also when a release without the table served it.
+    async fn remember_policies(tx: &mut sqlx::PgConnection) -> Result<(), StoreError> {
+        sqlx::query(
+            "INSERT INTO seikika.served_policies (digest)
+             SELECT DISTINCT manifest_hash FROM seikika.snapshots ON CONFLICT DO NOTHING",
+        )
+        .execute(tx)
+        .await
+        .map_err(err)?;
+        Ok(())
+    }
+
     /// The `(object, relation, subject)` tuples installed by the publication at `generation`,
     /// read in one statement with the head. None are returned once another has replaced it.
     pub async fn installed_tuples(&self, generation: i64) -> Result<BTreeSet<Tuple>, StoreError> {
@@ -827,16 +892,9 @@ impl PgStore {
                 return Ok(Some((head, false)));
             }
             same_base = Some(&head) == p.previous_snapshot;
-            let current_policy = head.policy_hash();
-            let switching = current_policy != Some(p.manifest_hash);
-            // Input writes can advance the head while an upgrade is preparing. Only a
-            // policy activation invalidates that deployment's observed predecessor.
-            let observed_predecessor = p.previous_snapshot.is_some_and(|p| {
-                p.policy_hash() == current_policy
-                    && (installed_since..=installed).contains(&p.generation)
-            });
+            let switching = head.policy_hash() != Some(p.manifest_hash);
             if version > p.input_version as i64
-                || (switching && (current_policy != p.replaces_policy || !observed_predecessor))
+                || (switching && !Self::may_replace(&mut tx, p, &head, installed_since).await?)
             {
                 return Ok(None);
             }
@@ -871,6 +929,9 @@ impl PgStore {
         .execute(&mut *tx)
         .await
         .map_err(err)?;
+        if policy_since == generation {
+            Self::remember_policies(&mut tx).await?;
+        }
         tx.commit().await.map_err(err)?;
         let head = PublicationHead {
             snapshot_id: p.snapshot_id.to_owned(),

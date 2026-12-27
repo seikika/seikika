@@ -134,6 +134,7 @@ async fn publication_head_and_permissions_advance_atomically() {
         manifest_hash: "main",
         previous_snapshot: None,
         replaces_policy: None,
+        new_policy: None,
         summary: &summary,
         all: &allowed,
         added: &allowed,

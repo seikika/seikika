@@ -98,7 +98,7 @@ To add one, use a person's email or a group with `#member`, such as `group:defau
 
 A kind that has no type in the model is visible to everyone who signs in, so add a type for each kind you add. Group membership comes from the files, and a member of a child group is also a member of its parents. To hide some entities or test the policy, see [Rewrite the permission policy](/operators/migrate-from-backstage/#5-rewrite-the-permission-policy). To carry over a Backstage policy, see [Move a Backstage permission policy](/operators/backstage-permissions/).
 
-Once a portal has served from its database, a changed policy needs [one more step](/operators/access/#roll-out-a-shared-policy-on-postgres). So change it now if this one does not fit.
+In the Next edition a changed policy goes live when you [restart the portal with it](/operators/access/#roll-out-a-shared-policy-on-postgres). In 0.20 and earlier it needs an approval first. Change it now if this one does not fit.
 
 ## 4. Start the shared portal
 
@@ -165,6 +165,6 @@ The command prints nothing when all is well. For an alert, use `seikika_connecto
 | `database "seikika" does not exist` | Create the database as in step 4 |
 | `authorization needs the openfga binary` | Run `seikika install portal` as the user that runs `serve`, or set `SEIKIKA_OPENFGA_BIN` to your own copy |
 
-After a change to `seikika.yaml` or the policy, a portal that already served from its database asks for the digest of the policy it replaces. [Roll out a changed policy](/operators/access/#roll-out-a-shared-policy-on-postgres)
+A change to `seikika.yaml` or the policy goes live when you restart the portal. If the portal then answers `policy-not-approved`, the database served that same version before, or the portal runs 0.20 or earlier, where each change needs an approval. [Go back to an earlier policy](/operators/access/#roll-out-a-shared-policy-on-postgres)
 
 The [example portal](https://github.com/seikika/seikika/tree/main/examples/backstage-files) has these files, three small repositories and tests for the policy.

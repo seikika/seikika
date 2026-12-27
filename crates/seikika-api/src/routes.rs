@@ -238,8 +238,8 @@ pub(crate) fn not_ready(s: &AppState) -> Response {
         return problem(
             StatusCode::SERVICE_UNAVAILABLE,
             "policy-not-approved",
-            "the database serves another manifest or access model; to replace it, restart with the \
-             SEIKIKA_REPLACES_POLICY setting that this instance's log names",
+            "the database serves another manifest or access model, which this one may not replace by \
+             itself; to replace it, restart with the SEIKIKA_REPLACES_POLICY setting that this instance's log names",
         );
     }
     synchronizing()
