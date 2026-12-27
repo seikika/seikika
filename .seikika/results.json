@@ -2956,6 +2956,9 @@
         },
         "level": "silver"
       },
+      "benchmark:adoption-execution": {
+        "level": "gold"
+      },
       "benchmark:adoption-implementations": {
         "level": "gold"
       },
@@ -2969,6 +2972,12 @@
           "results-recorded": 1
         },
         "level": "bronze"
+      },
+      "benchmark:assurance-resilience": {
+        "level": "gold"
+      },
+      "benchmark:assurance-signals": {
+        "level": "gold"
       },
       "benchmark:backstage-compare": {
         "level": "gold"
@@ -5026,6 +5035,9 @@
       "doc:experiments/actions-gitlab/README.md": {
         "level": "silver"
       },
+      "doc:experiments/adoption-execution/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/adoption-implementations/README.md": {
         "level": "silver"
       },
@@ -5036,6 +5048,12 @@
         "level": "silver"
       },
       "doc:experiments/assessment-replay/README.md": {
+        "level": "silver"
+      },
+      "doc:experiments/assurance-resilience/README.md": {
+        "level": "silver"
+      },
+      "doc:experiments/assurance-signals/README.md": {
         "level": "silver"
       },
       "doc:experiments/backstage-compare/README.md": {
@@ -5431,6 +5449,9 @@
       "example:experiments/actions-gitlab/results/r1/README.md": {
         "level": "gold"
       },
+      "example:experiments/adoption-execution/README.md": {
+        "level": "gold"
+      },
       "example:experiments/adoption-implementations/README.md": {
         "level": "gold"
       },
@@ -5441,6 +5462,12 @@
         "level": "gold"
       },
       "example:experiments/assessment-replay/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/assurance-resilience/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/assurance-signals/README.md": {
         "level": "gold"
       },
       "example:experiments/backstage-compare/README.md": {
@@ -10218,6 +10245,9 @@
       "field:seikika/Portal.adoption.accepted": {
         "level": "gold"
       },
+      "field:seikika/Portal.adoption.assuranceGaps": {
+        "level": "gold"
+      },
       "field:seikika/Portal.adoption.inScope": {
         "level": "gold"
       },
@@ -10616,6 +10646,9 @@
         "level": "gold"
       },
       "field:seikika/Rubric.meta.reviewVerified": {
+        "level": "gold"
+      },
+      "field:seikika/Rule.meta.boundaryGaps": {
         "level": "gold"
       },
       "field:seikika/Rule.meta.evidenceTracksCheck": {
@@ -12560,6 +12593,9 @@
       "rule:seikika/meta-rule/both-outcomes-on-fixtures": {
         "level": "gold"
       },
+      "rule:seikika/meta-rule/boundary-fixtures": {
+        "level": "gold"
+      },
       "rule:seikika/meta-rule/decided-on-fixtures": {
         "level": "gold"
       },
@@ -12669,6 +12705,9 @@
         "level": "gold"
       },
       "rule:seikika/repo-adoption/assigned-files": {
+        "level": "gold"
+      },
+      "rule:seikika/repo-adoption/assurance": {
         "level": "gold"
       },
       "rule:seikika/repo-adoption/component-coverage": {

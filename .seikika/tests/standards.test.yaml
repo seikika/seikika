@@ -2791,3 +2791,8 @@ assert:
       == 'silver' &&
       score('maintainer-dependency','dependency:cargo:mixed').evidence['shared-is-inherited']
       == ['core']
+  - name: One checked call and one winning file meet the minimums
+    expect: >-
+      score('user-mcp', 'mcp-tool:get').rules['contract-tested'] == 'pass' &&
+      score('maintainer-review-rules', 'review-rule:go').rules['takes-effect']
+      == 'pass'
