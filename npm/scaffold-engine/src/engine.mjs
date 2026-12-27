@@ -8,7 +8,7 @@ import { createTemplateRenderer } from "nunjitsu";
 import picomatch from "picomatch/posix.js";
 import * as yaml from "yaml";
 import jsonata from "jsonata";
-import { importOne, manifest } from "./import.mjs";
+import { fixed, importOne, manifest, seeded } from "./import.mjs";
 
 /** Host name → the kind of source host it is, as the operator configured it. */
 let hosts = {};
@@ -233,6 +233,7 @@ function template(text, doc) {
   if (entity.apiVersion !== "scaffolder.backstage.io/v1beta3") throw new Error(`${entity.apiVersion} templates are not supported, only scaffolder.backstage.io/v1beta3`);
   if (typeof entity.metadata?.name !== "string") throw new Error("the template has no metadata.name");
   if (!Array.isArray(entity.spec?.steps) || !entity.spec.steps.length) throw new Error("the template has no steps");
+  if (entity.spec.steps.some((step) => typeof step?.action !== "string")) throw new Error("a step names no action");
   return entity;
 }
 
@@ -264,6 +265,24 @@ const branches = (schema) => [
   ...[schema.allOf, schema.anyOf, schema.oneOf].flat(), schema.then, schema.else, ...Object.values(schema.dependencies ?? {}),
 ].filter((part) => isObject(part));
 
+const isSecret = (field) => field?.["ui:field"] === "Secret";
+
+/** The form without the secrets that it requires: the connector has them, and an answer never does. */
+function withoutSecrets(section) {
+  const names = new Set();
+  const find = (part) => {
+    for (const [name, field] of Object.entries(part.properties ?? {})) if (isSecret(field)) names.add(name);
+    branches(part).forEach(find);
+  };
+  find(section);
+  const strip = (value) => {
+    if (Array.isArray(value)) return value.map(strip);
+    if (!isObject(value)) return value;
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, key === "required" && Array.isArray(item) ? item.filter((name) => !names.has(name)) : strip(item)]));
+  };
+  return names.size ? strip(section) : section;
+}
+
 /** An answer in the form that the field in Backstage's page would give it. */
 function answered(field, value, where) {
   const options = field["ui:options"] ?? {};
@@ -289,16 +308,20 @@ function answered(field, value, where) {
 /** The answers in the order of the form, with the defaults that Backstage's page fills in. */
 function completed(sections, values, where) {
   const out = {};
+  // The person cannot change these in Backstage's form.
+  const set = new Set();
   const visit = (schema, always) => {
-    for (const [name, field] of Object.entries(schema.properties ?? {})) {
+    for (const [name, field] of Object.entries(seeded(schema))) {
       if (!isObject(field)) continue;
-      const value = values[name] ?? (always ? field.default : undefined);
-      if (value !== undefined && !(name in out)) out[name] = answered(field, value, where);
+      if (fixed(field)) set.add(name);
+      const given = Object.hasOwn(values, name) && !fixed(field) ? values[name] : undefined;
+      const value = given ?? (always ? field.default : undefined);
+      if (value !== undefined && !Object.hasOwn(out, name)) out[name] = answered(field, value, where);
     }
     for (const part of branches(schema)) visit(part, false);
   };
   for (const section of sections) visit(section, true);
-  return { ...out, ...Object.fromEntries(Object.entries(values).filter(([name]) => !(name in out))) };
+  return { ...out, ...Object.fromEntries(Object.entries(values).filter(([name]) => !Object.hasOwn(out, name) && !set.has(name))) };
 }
 
 /** The names that a template's steps read from `secrets`. A `token` input is not used here. */
@@ -327,28 +350,34 @@ const calls = {
     included(template(text, doc), (_loader, address) => found.add(address));
     return [...found];
   },
+  /** The name of each template in a file. Only the first one runs. */
+  names: ({ text }) => yaml.parseAllDocuments(text, { merge: false }).filter((d) => !d.errors.length).map((d) => d.toJSON()).filter((e) => e?.kind === "Template").map((e) => String(e.metadata?.name)),
   include: ({ text, doc, files }) => JSON.stringify(included(template(text, doc), (loader, address) => LOADERS[loader](files[address]))),
   /** What the page of Backstage would send for the answers of a Seikika action's form. */
   answers({ text, doc, values, host, owner }) {
     const { parameters, steps } = template(text, doc).spec;
     const sections = [parameters ?? []].flat().filter(isObject);
-    return { sections: sections.filter((s) => !("when" in s)), parameters: JSON.stringify(completed(sections, values, { host, owner })), secrets: [...secretNames(steps)] };
+    return { sections: sections.filter((s) => !("when" in s)).map(withoutSecrets), parameters: JSON.stringify(completed(sections, values, { host, owner })), secrets: [...secretNames(steps)] };
   },
   /** The action, settings and notes for each template, and the manifest that holds them. */
   import({ templates, options }) {
-    const imported = [];
+    const [imported, refused] = [[], []];
+    const names = new Set(options.portal?.names);
     for (const { text, path } of templates) {
-      const entity = template(text);
-      const one = importOne(entity, { ...options, path, secrets: [...secretNames(entity.spec.steps)] });
-      const same = imported.filter((other) => other.name === one.name || other.name.startsWith(`${one.name}-`)).length;
-      if (same) one.name = one.action.name = `${one.name}-${same + 1}`;
-      imported.push(one);
+      try {
+        const entity = template(text);
+        const one = { ...importOne(entity, { ...options, path, secrets: [...secretNames(entity.spec.steps)] }), path };
+        for (let suffix = 2, { name } = one; names.has(one.name); suffix++) one.name = one.action.name = `${name}-${suffix}`;
+        names.add(one.name);
+        imported.push(one);
+      } catch (error) {
+        refused.push(`${path}: ${error.message}`);
+      }
     }
-    return { manifest: manifest(imported, options), templates: imported.map(({ name, notes, status }, at) => ({ name, path: templates[at].path, status, notes })) };
+    return { manifest: manifest(imported, options), templates: imported.map(({ name, path, notes, status }) => ({ name, path, status, notes })), refused };
   },
   start({ text, doc, parameters, user, secrets, environment, task }) {
     const entity = template(text, doc);
-    for (const step of entity.spec.steps) if (typeof step?.action !== "string") throw new Error("a step names no action");
     run = {
       steps: entity.spec.steps.map((step, index) => ({ ...step, id: step.id ?? `step-${index + 1}`, name: step.name ?? step.action })),
       result: entity.spec.output ?? {},

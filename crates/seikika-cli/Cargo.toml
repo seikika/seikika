@@ -37,6 +37,7 @@ seikika-scaffold.workspace = true
 seikika-connect.workspace = true
 seikika-telemetry.workspace = true
 tracing.workspace = true
+url.workspace = true
 walkdir.workspace = true
 tempfile.workspace = true
 async-trait.workspace = true

@@ -8,6 +8,7 @@ use super::scaffold::Stop;
 use super::steps::{Context, Does, Made, effect_on};
 use reqwest::header::{HeaderMap, HeaderName, HeaderValue};
 use reqwest::{Method, Url};
+use seikika_connect::sdk::Out;
 use seikika_scaffold::Operation;
 use seikika_scaffold::run::Outputs;
 use serde_json::{Map, Value, json};
@@ -17,6 +18,24 @@ pub const REQUEST: &str = "http:backstage:request";
 const CATALOG: &str = "/catalog";
 const TIMEOUT: Duration = Duration::from_secs(30);
 const MAX_ANSWER: usize = 1024 * 1024;
+
+/// Headers whose values anyone may see.
+const PLAIN: [&str; 4] = ["accept", "accept-language", "content-type", "user-agent"];
+/// What a template may not set: they lead a request elsewhere, or change what it does or how it is
+/// framed.
+const RESERVED: [&str; 11] = [
+    "host",
+    "forwarded",
+    "x-forwarded-host",
+    "x-forwarded-for",
+    "x-forwarded-proto",
+    "content-length",
+    "transfer-encoding",
+    "connection",
+    "x-http-method",
+    "x-http-method-override",
+    "x-method-override",
+];
 
 /// Where the paths under one prefix go, and what every request there carries.
 #[derive(Debug, Clone, PartialEq)]
@@ -29,7 +48,13 @@ pub struct Endpoint {
 impl Endpoint {
     /// What an answer could repeat, and nobody should see.
     pub fn secrets(&self) -> impl Iterator<Item = &str> {
-        let values = self.headers.values().filter_map(|v| v.to_str().ok());
+        let told = self
+            .headers
+            .iter()
+            .filter(|(name, _)| !PLAIN.contains(&name.as_str()));
+        let values = told.filter_map(|(_, v)| v.to_str().ok());
+        // A version number or a flag is no secret, and hiding it would garble everything else.
+        let values = values.filter(|v| v.len() >= 6);
         // `Bearer TOKEN`: the token alone is a secret too.
         values.flat_map(|v| [v, v.rsplit(' ').next().unwrap_or(v)])
     }
@@ -148,7 +173,7 @@ pub async fn request(
     context: &Context<'_>,
     operation: &Operation,
     made: &mut Made,
-    live: bool,
+    out: Option<&mut Out>,
 ) -> Result<Outputs, Stop> {
     let input = &operation.input;
     let blocked =
@@ -177,6 +202,15 @@ pub async fn request(
         Value::String(text) => Some(text.clone()),
         other => Some(other.to_string()),
     };
+    let mut carried = headers("headers", &input["headers"]).map_err(blocked)?;
+    for name in RESERVED {
+        if carried.remove(name).is_some() {
+            made.warnings.push(format!(
+                "step {}: its header {name} is ignored",
+                operation.step
+            ));
+        }
+    }
     if !reads {
         let does = if method == "DELETE" {
             Does::Delete
@@ -185,21 +219,25 @@ pub async fn request(
         };
         let mut shown = url.clone();
         shown.set_query(None);
+        let mut after = json!({"method": method, "body": input["body"]});
+        if let Some(query) = url.query() {
+            after["query"] = json!(query);
+        }
         let effect = effect_on(
             format!("http:{shown}#{}", operation.step),
             does,
-            json!({"method": method, "body": input["body"]}),
+            after,
             format!("Send {method} {shown}"),
         );
-        if live {
-            context.confirm(&effect)?;
-        }
-        made.effects.push(effect);
-        if !live {
+        let Some(out) = out else {
+            made.effects.push(effect);
+            made.asked.insert(operation.step.clone());
             return Ok(output((200, json!({}), json!({}))));
-        }
+        };
+        context.confirm(&effect, None, made)?;
+        // It counts as made from here on: a failed answer does not say that nothing happened.
+        made.record(effect, out);
     }
-    let mut carried = headers("headers", &input["headers"]).map_err(blocked)?;
     if input["body"].is_object() && !carried.contains_key("content-type") {
         carried.insert("content-type", HeaderValue::from_static("application/json"));
     }

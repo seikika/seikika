@@ -18,12 +18,15 @@ const MEMORY: usize = 256 * 1024 * 1024;
 const STACK: usize = 1024 * 1024;
 /// One call renders one file or one step.
 const TIME: Duration = Duration::from_secs(10);
+/// All the calls of one run together.
+const WHOLE: Duration = Duration::from_secs(60);
 
 pub struct Engine {
     // Declared before the runtime it belongs to, so it is dropped first.
     context: Context,
     runtime: Runtime,
     deadline: Rc<Cell<Option<Instant>>>,
+    spent: Cell<Duration>,
 }
 
 fn failed(e: impl std::fmt::Display) -> String {
@@ -53,6 +56,7 @@ impl Engine {
             context,
             runtime,
             deadline,
+            spent: Cell::new(Duration::ZERO),
         };
         engine.call::<Value>(
             "configure",
@@ -73,10 +77,27 @@ impl Engine {
 
     /// The same with an input that is already JSON, which keeps the order of its keys.
     pub fn call_text<T: DeserializeOwned>(&self, name: &str, input: &str) -> Result<T, String> {
-        self.deadline.set(Some(Instant::now() + TIME));
+        let left = WHOLE.saturating_sub(self.spent.get());
+        if left.is_zero() {
+            return Err(format!(
+                "the template computes for more than {} seconds in all",
+                WHOLE.as_secs()
+            ));
+        }
+        let started = Instant::now();
+        self.deadline.set(Some(started + TIME.min(left)));
         let answer = self.context.with(|ctx| answer(&ctx, name, input));
         self.deadline.set(None);
         self.runtime.run_gc();
+        let late = started.elapsed() >= TIME.min(left);
+        let answer = answer.map_err(|e| match late {
+            true => format!(
+                "it computes for more than {} seconds",
+                started.elapsed().as_secs()
+            ),
+            false => e,
+        });
+        self.spent.set(self.spent.get() + started.elapsed());
         let mut answer: Value = serde_json::from_str(&answer?).map_err(failed)?;
         if let Some(error) = answer["error"].as_str() {
             return Err(error.to_owned());

@@ -16,6 +16,15 @@ const input = computed(() => props.field.input);
 const problem = computed(() => props.problems[props.field.key]);
 const hintId = computed(() => "action-hint-" + props.field.id);
 const problemId = computed(() => "action-problem-" + props.field.id);
+const titleId = computed(() => "action-title-" + props.field.id);
+/** The server fills in the default of a field that is left empty. */
+const fallback = computed(() => {
+  const { default: given } = input.value;
+  if (value.value !== "" || given == null || given === "" || typeof given === "object" && !Array.isArray(given)) return;
+  const label = props.field.options?.find(option => option.value === given)?.label;
+  return "Left empty, this uses “" + (label ?? [given].flat().join(", ")) + "”.";
+});
+const fallbackId = computed(() => "action-default-" + props.field.id);
 const nameId = computed(() => "action-entity-" + props.field.id);
 const listId = computed(() => "action-suggestions-" + props.field.id);
 const placeholder = computed(() => input.value["x-seikika-placeholder"]);
@@ -37,8 +46,8 @@ function add() {
 }
 
 const described = computed(() => [input.value.description || props.field.control === "lines" ? hintId.value : "",
-  chosen.value && nameId.value, problem.value && problemId.value].filter(Boolean).join(" ") || undefined);
-const state = computed(() => ({ "aria-invalid": problem.value ? true as const : undefined, "aria-describedby": described.value,
+  chosen.value && nameId.value, fallback.value && fallbackId.value, problem.value && problemId.value].filter(Boolean).join(" ") || undefined);
+const state = computed(() => ({ "aria-labelledby": titleId.value, "aria-invalid": problem.value ? true as const : undefined, "aria-describedby": described.value,
   "aria-required": props.field.required || undefined }));
 </script>
 
@@ -59,7 +68,7 @@ const state = computed(() => ({ "aria-invalid": problem.value ? true as const : 
   </fieldset>
   <template v-else>
     <label class="report-field">
-      {{ field.title }}<template v-if="field.required"> (required)</template>
+      <span :id="titleId">{{ field.title }}<template v-if="field.required"> (required)</template></span>
       <small v-if="input.description || field.control === 'lines'" :id="hintId" class="sub">{{ [input.description, field.control === "lines" && "Enter one on each line."].filter(Boolean).join(" ") }}</small>
       <select v-if="field.control === 'select'" v-model="value" v-bind="state">
         <option value="">{{ placeholder ?? "Select a value" }}</option>
@@ -73,6 +82,7 @@ const state = computed(() => ({ "aria-invalid": problem.value ? true as const : 
         :placeholder="placeholder ?? (field.control === 'json' ? input.type === 'array' ? '[]' : '{}' : undefined)"></textarea>
       <input v-else-if="field.control === 'number'" v-model="value" v-bind="state" type="number" :step="input.type === 'integer' ? '1' : 'any'" :placeholder="placeholder" />
       <input v-else v-model="value" v-bind="state" type="text" :placeholder="placeholder" :list="kinds ? listId : undefined" :autocomplete="kinds ? 'off' : undefined" />
+      <small v-if="fallback" :id="fallbackId" class="sub">{{ fallback }}</small>
       <small v-if="chosen" :id="nameId" class="sub">{{ chosen }}</small>
       <span v-if="problem" :id="problemId" class="action-problem">{{ problem }}</span>
     </label>

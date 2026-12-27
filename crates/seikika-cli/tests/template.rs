@@ -93,3 +93,138 @@ fn a_directory_without_templates_is_an_error() {
     assert_ne!(code, Some(0));
     assert!(report.contains("holds no Backstage template"), "{report}");
 }
+
+/// A template named `name` whose form is `parameters`, as YAML in flow style.
+fn template(name: &str, parameters: &str) -> String {
+    format!(
+        "apiVersion: scaffolder.backstage.io/v1beta3\nkind: Template\nmetadata: {{name: {name}}}\n\
+         spec:\n  parameters: {parameters}\n  steps: [{{action: 'debug:log', input: {{message: hi}}}}]\n"
+    )
+}
+
+#[test]
+fn every_template_gets_a_name_of_its_own_and_none_is_lost() {
+    let root = checkout("  - {action: 'debug:log', input: {}}\n");
+    let write = |file: &str, text: &str| {
+        std::fs::write(root.path().join("job").join(file), text).expect("write a template");
+    };
+    write("a.yaml", &template("svc-2", "{}"));
+    write("b.yaml", &template("svc", "{}"));
+    write("c.yaml", &template("svc", "{}"));
+    write(
+        "d.yaml",
+        &format!("{}---\n{}", template("one", "{}"), template("two", "{}")),
+    );
+    write(
+        "e.yaml",
+        "apiVersion: scaffolder.backstage.io/v1beta3\nkind: Template\nmetadata: {name: bad}\nspec: {steps: [{id: x}]}\n",
+    );
+    write(
+        "f.yaml",
+        "apiVersion: backstage.io/v1beta2\nkind: Template\nmetadata: {name: old}\nspec: {}\n",
+    );
+    let again = root.path().join("job/b.yaml");
+    let again = again.to_str().expect("a plain path");
+    let (code, manifest, report) = import(root.path(), &[again]);
+    assert_eq!(code, Some(1), "{report}");
+    for line in [
+        "svc-2 (job/a.yaml): runs unchanged",
+        "svc (job/b.yaml): runs unchanged",
+        "svc-3 (job/c.yaml): runs unchanged",
+        "one (job/d.yaml): runs unchanged",
+        "not imported: job/d.yaml: the template two is not the first in its file",
+        "not imported: job/e.yaml: a step names no action",
+        "not imported: job/f.yaml: backstage.io/v1beta2 templates are not supported",
+    ] {
+        assert!(report.contains(line), "{line}\n{report}");
+    }
+    let portal = root.path().join("seikika.yaml");
+    std::fs::write(portal, manifest).expect("write the manifest");
+    let checked = seikika(&["validate", root.path().to_str().expect("a plain path")]);
+    assert!(checked.status.success());
+
+    // Now the portal has them.
+    let portal = root.path().to_str().expect("a plain path");
+    let (_, manifest, report) = import(&root.path().join("job"), &["--portal", portal]);
+    assert!(
+        report.contains("job/a.yaml: already in the portal"),
+        "{report}"
+    );
+    assert!(
+        !manifest.contains("debug:log") && !manifest.contains("svc"),
+        "{manifest}"
+    );
+}
+
+#[test]
+fn the_report_says_where_a_form_differs() {
+    let root = checkout("  - {action: 'debug:log', input: {}}\n");
+    let form = "{properties: {\
+        env: {type: string, default: prod, 'ui:readonly': true}, \
+        pin: {type: string, 'ui:widget': password}, \
+        size: {type: number, exclusiveMinimum: 0}, \
+        constructor: {type: string}, \
+        limits: {type: object, default: {cpu: 2}, properties: {cpu: {type: integer}, ram: {type: integer}}}, \
+        repo: {type: string, 'ui:field': RepoUrlPicker, 'ui:options': {allowedOwners: [acme-labs]}}}, \
+        if: {properties: {size: {const: 1}}}, then: {required: [constructor]}}";
+    std::fs::write(
+        root.path().join("job/template.yaml"),
+        template("form", form),
+    )
+    .expect("write");
+    let (code, manifest, report) = import(root.path(), &[]);
+    assert_eq!(code, Some(1));
+    for line in [
+        "note: env: cannot be changed in Backstage. The form leaves it out, and the template always gets \"prod\"",
+        "unsupported: pin: asks for a password",
+        "note: size: has the rule exclusiveMinimum. The preview checks it, not the form",
+        "edit: owners: changes repositories of acme-labs",
+    ] {
+        assert!(report.contains(line), "{line}\n{report}");
+    }
+    assert!(!report.contains("constructor"), "{report}");
+    let manifest: serde_json::Value = serde_norway::from_str(&manifest).expect("YAML");
+    let inputs = &manifest["actions"][0]["inputs"];
+    assert_eq!(
+        inputs["properties"]["limits"]["properties"]["cpu"]["default"],
+        2
+    );
+    // A missing answer meets the condition, as JSON Schema says and the preview decides.
+    assert_eq!(
+        inputs["allOf"][0]["if"]["required"],
+        serde_json::Value::Null
+    );
+    let settings = &manifest["connectors"][0]["config"]["templates"]["form"];
+    assert_eq!(settings["owners"][0], "acme-labs");
+}
+
+#[test]
+fn a_template_can_live_on_github_enterprise_server() {
+    let root = checkout(
+        "  - {action: 'publish:github', input: {repoUrl: 'ghe.example?owner=acme&repo=x'}}\n",
+    );
+    let git = ["-C", root.path().to_str().expect("a plain path")];
+    let moved = [
+        "remote",
+        "set-url",
+        "origin",
+        "https://ghe.example/acme/templates.git",
+    ];
+    assert!(
+        Command::new("git")
+            .args(git)
+            .args(moved)
+            .status()
+            .expect("git")
+            .success()
+    );
+    let (code, manifest, report) = import(root.path(), &[]);
+    assert_eq!(code, Some(0), "{report}");
+    assert!(
+        manifest.contains("apiUrl: https://ghe.example/api/v3"),
+        "{manifest}"
+    );
+    let (code, _, report) = import(root.path(), &["--repository", "a/b/c"]);
+    assert_ne!(code, Some(0));
+    assert!(report.contains("is not OWNER/NAME"), "{report}");
+}

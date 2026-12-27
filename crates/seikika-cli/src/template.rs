@@ -35,6 +35,10 @@ pub enum Command {
         /// repository, when left out.
         #[arg(long)]
         org: Option<String>,
+        /// The GitHub Enterprise Server that holds the templates, such as `github.example.com`. The
+        /// portal's, or the `origin` remote's, when left out.
+        #[arg(long)]
+        host: Option<String>,
         /// How to print the result.
         #[arg(long, value_enum, default_value = "text")]
         format: crate::Format,
@@ -46,8 +50,13 @@ pub enum Command {
 struct Portal {
     connector: Option<String>,
     org: Option<String>,
+    host: Option<String>,
     kinds: Vec<String>,
     template_kind: Option<String>,
+    /// The names of its actions, and of the connector's templates.
+    names: Vec<String>,
+    /// The repository and path of each template it has.
+    templates: Vec<(String, String)>,
 }
 
 fn portal(path: &Path) -> Result<Portal, String> {
@@ -62,7 +71,26 @@ fn portal(path: &Path) -> Result<Portal, String> {
         maps.filter_map(|m| m["from"].as_str())
             .any(|from| Some(from) == source.as_deref())
     };
+    let config = github.and_then(|c| c.config.clone()).unwrap_or_default();
+    let config = json!(config);
+    let templates = config["templates"].as_object().into_iter().flatten();
+    let templates: Vec<_> = templates.collect();
+    let actions = manifest.actions.iter().map(|a| a.name.clone());
+    let named = templates.iter().map(|(name, _)| (*name).clone());
+    let text = |v: &Value| v.as_str().unwrap_or_default().to_owned();
     Ok(Portal {
+        host: config["apiUrl"]
+            .as_str()
+            .and_then(|url| url::Url::parse(url).ok()?.host_str().map(str::to_owned))
+            .map(|host| match host.as_str() {
+                "api.github.com" => "github.com".to_owned(),
+                _ => host,
+            }),
+        names: actions.chain(named).collect(),
+        templates: templates
+            .iter()
+            .map(|(_, t)| (text(&t["repository"]), text(&t["template"])))
+            .collect(),
         connector: github.map(|c| c.name.clone()),
         org: github
             .and_then(|c| c.config.as_ref()?["org"].as_str())
@@ -87,13 +115,21 @@ fn git(directory: &Path, args: &[&str]) -> Option<String> {
     (out.status.success() && !text.is_empty()).then_some(text)
 }
 
-/// `owner/name` in a github.com remote's address.
-fn slug(remote: &str) -> Option<String> {
-    let (_, path) = remote.split_once("github.com")?;
-    let path = path.trim_start_matches([':', '/']).trim_end_matches('/');
+/// The host and `owner/name` in a remote's address.
+fn remote(address: &str) -> Option<(String, String)> {
+    let (_, bare) = address.split_once("://").unwrap_or(("", address));
+    let bare = bare.split_once('@').map_or(bare, |(_, rest)| rest);
+    let (host, path) = bare.split_once([':', '/'])?;
+    // `ssh://git@host:22/owner/name` has a port.
+    let path = path.trim_start_matches(|c: char| c.is_ascii_digit() && address.contains("://"));
+    let path = path.trim_start_matches('/').trim_end_matches('/');
     let path = path.strip_suffix(".git").unwrap_or(path);
-    let named = path.split('/').filter(|part| !part.is_empty()).count() == 2;
-    named.then(|| path.to_owned())
+    is_slug(path).then(|| (host.to_owned(), path.to_owned()))
+}
+
+fn is_slug(text: &str) -> bool {
+    let parts: Vec<&str> = text.split('/').collect();
+    parts.len() == 2 && parts.iter().all(|part| !part.is_empty())
 }
 
 fn is_template(path: &Path) -> bool {
@@ -103,8 +139,12 @@ fn is_template(path: &Path) -> bool {
     // Only a quick look: the files of a skeleton are often not valid YAML.
     yaml && std::fs::read_to_string(path).is_ok_and(|text| {
         text.lines().any(|line| {
-            line.strip_prefix("apiVersion:")
-                .is_some_and(|v| v.contains("scaffolder.backstage.io/"))
+            // An older `backstage.io/v1beta2` template is found too, and refused by name.
+            line.trim_start_matches(['"', '\'', '{'])
+                .starts_with("apiVersion")
+                && ["scaffolder.backstage.io/", "backstage.io/v1beta2"]
+                    .iter()
+                    .any(|version| line.contains(version))
         })
     })
 }
@@ -135,21 +175,22 @@ fn files(paths: &[PathBuf]) -> Result<Vec<PathBuf>, String> {
             return Err(format!("{} holds no Backstage template", path.display()));
         }
     }
-    found.dedup();
+    let mut seen = std::collections::BTreeSet::new();
+    found.retain(|path| seen.insert(std::fs::canonicalize(path).unwrap_or(path.clone())));
     Ok(found)
 }
 
 /// The template with the files of its own repository that it includes with `$yaml` and the like.
-fn text(root: &Path, repository: &str, path: &str) -> Result<String, String> {
+fn text(root: &Path, host: &str, repository: &str, path: &str) -> Result<String, String> {
     let read = |path: &str| {
         std::fs::read_to_string(root.join(path)).map_err(|e| format!("cannot read {path}: {e}"))
     };
     let source = read(path)?;
-    let base = format!("https://github.com/{repository}/blob/HEAD/{path}");
+    let base = format!("https://{host}/{repository}/blob/HEAD/{path}");
     let mut included = BTreeMap::new();
     for written in run::includes(&source, None)? {
         let at = location::Location::parse(&location::resolve(&written, &base)?)?;
-        if !at.slug().eq_ignore_ascii_case(repository) {
+        if at.host != host || !at.slug().eq_ignore_ascii_case(repository) {
             return Err(format!("it includes {written}, from another repository"));
         }
         included.insert(written, read(&at.path)?);
@@ -164,24 +205,52 @@ pub fn command(command: Command) -> Result<ExitCode, String> {
         repository,
         reference,
         org,
+        host,
         format,
     } = command;
     let portal = portal_path.as_deref().map(portal).transpose()?;
     let files = files(&paths)?;
     let first = std::fs::canonicalize(&files[0]).map_err(|e| e.to_string())?;
     let directory = first.parent().unwrap_or(&first);
-    let root = git(directory, &["rev-parse", "--show-toplevel"]).map_or_else(
-        || std::env::current_dir().map_err(|e| e.to_string()),
-        |root| std::fs::canonicalize(root).map_err(|e| e.to_string()),
-    )?;
+    let root = match git(directory, &["rev-parse", "--show-toplevel"]) {
+        Some(root) => PathBuf::from(root),
+        None => {
+            // Not a checkout: what was named stands for the repository.
+            let root = if paths[0].is_dir() {
+                &paths[0]
+            } else {
+                directory
+            };
+            eprintln!(
+                "{} is not in a git checkout, so the templates' paths start there. Check `template` in each entry",
+                root.display()
+            );
+            root.to_owned()
+        }
+    };
+    let root = std::fs::canonicalize(root).map_err(|e| e.to_string())?;
+    let origin = git(&root, &["remote", "get-url", "origin"]).and_then(|a| remote(&a));
+    let host = host
+        .or_else(|| portal.as_ref().and_then(|p| p.host.clone()))
+        .or_else(|| repository.is_none().then_some(origin.as_ref()?.0.clone()))
+        .unwrap_or_else(|| "github.com".into());
+    if ["gitlab", "bitbucket", "dev.azure", "gitea", "codeberg"]
+        .iter()
+        .any(|other| host.contains(other))
+    {
+        return Err(format!(
+            "{host} is not a GitHub host, and Seikika runs templates only from GitHub"
+        ));
+    }
     let repository = repository
-        .or_else(|| slug(&git(&root, &["remote", "get-url", "origin"])?))
+        .or_else(|| Some(origin?.1))
         .ok_or("name the GitHub repository that holds the templates: --repository OWNER/NAME")?;
-    let Some((owner, _)) = repository.split_once('/') else {
+    let Some((owner, _)) = repository.split_once('/').filter(|_| is_slug(&repository)) else {
         return Err(format!("--repository {repository} is not OWNER/NAME"));
     };
     let mut templates = vec![];
     let mut refused = vec![];
+    let mut present = vec![];
     for file in &files {
         let file = std::fs::canonicalize(file).map_err(|e| e.to_string())?;
         let path = file
@@ -189,16 +258,33 @@ pub fn command(command: Command) -> Result<ExitCode, String> {
             .map_err(|_| format!("{} is outside {}", file.display(), root.display()))?
             .to_string_lossy()
             .replace('\\', "/");
-        match text(&root, &repository, &path) {
-            Ok(text) => templates.push((path, text)),
+        let has = |p: &Portal| {
+            let mut own = p.templates.iter();
+            own.any(|(r, t)| r.eq_ignore_ascii_case(&repository) && *t == path)
+        };
+        if portal.as_ref().is_some_and(has) {
+            present.push(path);
+            continue;
+        }
+        match text(&root, &host, &repository, &path) {
+            Ok(text) => {
+                let source = std::fs::read_to_string(&file).map_err(|e| e.to_string())?;
+                for other in run::names(&source)?.iter().skip(1) {
+                    refused.push(format!(
+                        "{path}: the template {other} is not the first in its file. Give it a file of its own"
+                    ));
+                }
+                templates.push((path, text));
+            }
             Err(e) => refused.push(format!("{path}: {e}")),
         }
     }
     let known = portal.as_ref();
     let own = |f: fn(&Portal) -> &Option<String>| known.and_then(|p| f(p).clone());
-    let imported = run::import(
+    let mut imported = run::import(
         &templates,
         &Import {
+            host,
             org: org
                 .or_else(|| own(|p| &p.org))
                 .unwrap_or_else(|| owner.to_owned()),
@@ -207,28 +293,32 @@ pub fn command(command: Command) -> Result<ExitCode, String> {
             connector: own(|p| &p.connector).unwrap_or_else(|| "github".into()),
             template_kind: own(|p| &p.template_kind).unwrap_or_else(|| "SoftwareTemplate".into()),
             kinds: known.map(|p| p.kinds.clone()).unwrap_or_default(),
-            portal: known.map_or(Value::Null, |p| json!({"templateKind": p.template_kind})),
+            portal: known.map_or(
+                Value::Null,
+                |p| json!({"templateKind": p.template_kind, "names": p.names}),
+            ),
         },
     )?;
-    let blocked =
-        !refused.is_empty() || imported.templates.iter().any(|t| t.status == "unsupported");
+    imported.refused.splice(0..0, refused);
+    let blocked = !imported.refused.is_empty()
+        || imported.templates.iter().any(|t| t.status == "unsupported");
     match format {
         crate::Format::Json => {
             let mut out = json!(imported);
-            out["refused"] = json!(refused);
+            out["present"] = json!(present);
             println!("{out:#}");
         }
         crate::Format::Text => {
             if !imported.templates.is_empty() {
                 print!("{}", imported.manifest);
             }
-            eprint!("{}", report(&imported, &refused));
+            eprint!("{}", report(&imported, &present));
         }
     }
     Ok(ExitCode::from(u8::from(blocked)))
 }
 
-fn report(imported: &Imported, refused: &[String]) -> String {
+fn report(imported: &Imported, present: &[String]) -> String {
     let mut out = String::new();
     for t in &imported.templates {
         let says = match t.status.as_str() {
@@ -243,7 +333,10 @@ fn report(imported: &Imported, refused: &[String]) -> String {
             }
         }
     }
-    for problem in refused {
+    for path in present {
+        out += &format!("{path}: already in the portal\n");
+    }
+    for problem in &imported.refused {
         out += &format!("not imported: {problem}\n");
     }
     out
@@ -261,9 +354,24 @@ mod tests {
             "ssh://git@github.com/acme/templates",
             "https://github.com/acme/templates/",
         ] {
-            assert_eq!(slug(remote).as_deref(), Some("acme/templates"), "{remote}");
+            let (host, slug) = super::remote(remote).unwrap();
+            assert_eq!(
+                (host.as_str(), slug.as_str()),
+                ("github.com", "acme/templates"),
+                "{remote}"
+            );
         }
-        assert_eq!(slug("https://gitlab.com/acme/templates.git"), None);
-        assert_eq!(slug("https://github.com/acme"), None);
+        for address in [
+            "ssh://git@ghe.example:2222/acme/templates.git",
+            "https://user:pass@ghe.example/acme/templates",
+        ] {
+            let (host, slug) = remote(address).unwrap();
+            assert_eq!(
+                (host.as_str(), slug.as_str()),
+                ("ghe.example", "acme/templates")
+            );
+        }
+        assert_eq!(remote("https://github.com/acme"), None);
+        assert_eq!(remote("/srv/git/templates"), None);
     }
 }

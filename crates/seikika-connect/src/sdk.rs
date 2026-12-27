@@ -158,6 +158,43 @@ fn brief(text: &str) -> String {
     }
 }
 
+/// Values that nobody should see, and text without them.
+#[derive(Debug, Clone, Default)]
+pub struct Hidden(Vec<String>);
+
+impl Hidden {
+    /// Hide `secret`, as it is and as JSON writes it.
+    pub fn add(&mut self, secret: &str) {
+        let quoted = json!(secret).to_string();
+        for form in [secret, quoted.trim_matches('"')] {
+            if !form.is_empty() && !self.0.iter().any(|h| h == form) {
+                self.0.push(form.to_owned());
+            }
+        }
+        // A secret may contain another one.
+        self.0.sort_by_key(|h| std::cmp::Reverse(h.len()));
+    }
+
+    /// `text` with `***` in place of each hidden value.
+    pub fn clear(&self, text: &str) -> String {
+        let clear = |text: String, hidden: &String| match text.contains(hidden) {
+            true => text.replace(hidden, "***"),
+            false => text,
+        };
+        self.0.iter().fold(text.to_owned(), clear)
+    }
+
+    /// [`Hidden::clear`] for each string in `value`.
+    pub fn clear_in(&self, value: &mut Value) {
+        match value {
+            Value::String(s) => *s = self.clear(s),
+            Value::Array(items) => items.iter_mut().for_each(|i| self.clear_in(i)),
+            Value::Object(fields) => fields.values_mut().for_each(|v| self.clear_in(v)),
+            _ => {}
+        }
+    }
+}
+
 /// Buffers messages and completion counts for the current command.
 ///
 /// The transport makes this value available to [`Source::handle`] and sends the buffered
@@ -175,7 +212,7 @@ pub struct Out {
     /// The action fields of the `complete`: effects, warnings, blockers, plan, outputs, tracks.
     result: serde_json::Map<String, Value>,
     /// What [`Out::hide`] keeps out of the messages.
-    hidden: Vec<String>,
+    hidden: Hidden,
 }
 
 impl Out {
@@ -189,7 +226,7 @@ impl Out {
             features: None,
             retry_after: None,
             result: serde_json::Map::new(),
-            hidden: Vec::new(),
+            hidden: Hidden::default(),
         }
     }
 
@@ -197,29 +234,12 @@ impl Out {
     /// and outputs show `***` instead. A `plan` is returned to the connector as it was given, so
     /// do not put a secret in it.
     pub fn hide(&mut self, secret: &str) {
-        let quoted = json!(secret).to_string();
-        for form in [secret, quoted.trim_matches('"')] {
-            if !form.is_empty() && !self.hidden.iter().any(|h| h == form) {
-                self.hidden.push(form.to_owned());
-            }
-        }
-        // A secret may contain another one.
-        self.hidden.sort_by_key(|h| std::cmp::Reverse(h.len()));
+        self.hidden.add(secret);
     }
 
-    fn hide_in(&self, value: &mut Value) {
-        match value {
-            Value::String(s) => {
-                for hidden in &self.hidden {
-                    if s.contains(hidden) {
-                        *s = s.replace(hidden, "***");
-                    }
-                }
-            }
-            Value::Array(items) => items.iter_mut().for_each(|i| self.hide_in(i)),
-            Value::Object(fields) => fields.values_mut().for_each(|v| self.hide_in(v)),
-            _ => {}
-        }
+    /// `text` as it may be sent. The secrets go first, or a cut could leave a part of one.
+    fn shown(&self, text: &str) -> String {
+        brief(&self.hidden.clear(text))
     }
 
     /// The messages as they may be sent.
@@ -227,11 +247,11 @@ impl Out {
         const TEXT: [&str; 6] = [
             "message", "errors", "effects", "warnings", "blockers", "outputs",
         ];
-        if !self.hidden.is_empty() {
+        if !self.hidden.0.is_empty() {
             for line in &mut lines {
                 for key in TEXT {
                     if let Some(value) = line.get_mut(key) {
-                        self.hide_in(value);
+                        self.hidden.clear_in(value);
                     }
                 }
             }
@@ -471,8 +491,9 @@ impl Out {
     ///
     /// Use a protocol level such as `info`, `warn`, or `error`. Keep credentials out of `message`.
     pub fn log(&mut self, level: &str, message: &str) {
+        let message = self.shown(message);
         self.lines
-            .push(json!({"type": "log", "level": level, "message": brief(message)}));
+            .push(json!({"type": "log", "level": level, "message": message}));
     }
 }
 
@@ -504,7 +525,7 @@ fn outcome(id: &str, out: &Out, result: Result<(), String>) -> Value {
         Ok(()) if out.errors.is_empty() => complete(id, "succeeded", out, None),
         Ok(()) => complete(id, "partial", out, None),
         Err(e) => {
-            let mut err = json!({"code": "source", "message": brief(&e)});
+            let mut err = json!({"code": "source", "message": out.shown(&e)});
             if let (true, Some(secs)) = (out.has("retry"), out.retry_after) {
                 err["retryable"] = json!(true);
                 err["retry_after"] = json!(secs);

@@ -274,6 +274,98 @@ test('a run makes only what was confirmed, and says what a failure leaves behind
   }
 });
 
+/** Serve GitHub with some answers of its own while `work` runs. */
+async function answering(answer, work) {
+  const pass = forward(github.url);
+  const server = await serve(async (method, url, body, headers) => answer(method, url, body) ?? pass(method, url, body, headers));
+  const real = checked;
+  checked = server;
+  try {
+    return await work();
+  } finally {
+    checked = real;
+    await server.close();
+  }
+}
+
+const confirmed = ({ plan, effects }) => ({ run_id: 'r', plan, confirmed_effects: effects });
+
+test('a failure says what is done, also when only a part of a change is', async () => {
+  await publish(change(), skeleton);
+  const plan = await act('preview', { name: 'ledger' });
+  const refuse = (method, url) => (method === 'POST' && url.endsWith('/pulls') ? { status: 422, body: { message: 'Validation Failed' } } : undefined);
+  const run = await answering(refuse, () => act('run', { name: 'ledger' }, confirmed(plan)));
+  assert.equal(run.status, 'failed');
+  assert.match(run.errors[0].message, /Validation Failed.*already made, and are not undone: Open a pull request .*\(only a part of it\)/);
+  assert.equal(run.effects.length, 1);
+  assert.match(await read('infrastructure', 'apps/ledger.yaml', 'add-ledger'), /ledger/);
+
+  // A read that fails after the first change ends the run like any other step.
+  await publish({ parameters: {}, steps: [
+    { id: 'issue', action: 'github:issues:create', input: { repoUrl: `github.com?owner=${org}&repo=infrastructure`, title: 'Next' } },
+    { id: 'more', action: 'fetch:plain', input: { url: './skeleton' } },
+    { id: 'last', if: '${{ failure() }}', action: 'debug:log', input: { message: 'cleaning up' } },
+  ] }, skeleton);
+  const second = await act('preview', {});
+  let issued = false;
+  const lost = (method, url) => {
+    issued ||= method === 'POST' && url.endsWith('/issues');
+    return issued && url.includes('/git/blobs/') ? { status: 500, body: { message: 'Server Error' } } : undefined;
+  };
+  const cut = await answering(lost, () => act('run', {}, confirmed(second)));
+  assert.match(cut.errors[0].message, /step more: .*already made, and are not undone: Create the issue/);
+  assert.ok(cut.log.includes('cleaning up'), JSON.stringify(cut.log));
+});
+
+test('a run changes nothing that the preview did not show', async () => {
+  const repoUrl = `github.com?owner=${org}&repo=infrastructure`;
+  await publish({ parameters: {}, steps: [
+    { id: 'first', action: 'github:issues:create', input: { repoUrl, title: 'First' } },
+    // GitHub's answer takes the place of a predicted one, and nothing else differs.
+    { id: 'second', action: 'github:issues:create', input: { repoUrl, title: 'Second', body: 'After ${{ steps.first.output.issueUrl }}, number ${{ steps.first.output.issueNumber }}' } },
+    { id: 'task', action: 'github:issues:create', input: { repoUrl, title: 'Task ${{ context.task.id }}' } },
+  ] });
+  await api(`/repos/${org}/infrastructure/issues`, 'POST', { title: 'Older' });
+  await both({});
+
+  const service = createServer((_, response) => {
+    response.writeHead(200, { 'content-type': 'application/json' });
+    response.end('{"role":"admin"}');
+  });
+  await new Promise((ok) => service.listen(0, '127.0.0.1', ok));
+  try {
+    const options = { endpoints: { '/api/proxy/people': { url: `http://127.0.0.1:${service.address().port}` } } };
+    await publish({ parameters: {}, steps: [
+      { id: 'reg', action: 'http:backstage:request', input: { path: '/proxy/people/items', method: 'DELETE', params: { id: 42 }, headers: { Host: 'admin.internal' } } },
+      { id: 'say', action: 'github:issues:create', input: { repoUrl, title: "Give ${{ steps.reg.output.body.role or 'pull' }}" } },
+    ] });
+    const preview = await act('preview', {}, {}, options);
+    assert.equal(preview.effects[0].after.query, 'id=42');
+    assert.match(preview.warnings.join('\n'), /header host is ignored\n.*the answer of step reg is not known before the run/);
+    const run = await act('run', {}, confirmed(preview), options);
+    assert.equal(run.status, 'failed');
+    assert.match(run.errors[0].message, /Create the issue "Give admin".*: this is not what the preview showed.*already made/);
+  } finally {
+    service.close();
+  }
+});
+
+test('a template cannot hold the connector up', async () => {
+  const blockers = async (steps, files = skeleton) => {
+    await publish({ parameters: {}, steps }, files);
+    return `${(await act('preview', {})).blockers?.join()}`;
+  };
+  const fetch = { id: 'fetch', action: 'fetch:plain', input: { url: './skeleton' } };
+  assert.match(await blockers([fetch, { id: 'double', each: '${{ range(0, 40) }}', action: 'workspace:template', input: { sourcePath: './', targetPath: 'c${{ each.value }}', values: {} } }]), /the workspace is too large/);
+  assert.match(await blockers([{ id: 'loop', each: '${{ range(0, 1001) }}', action: 'debug:log', input: { message: 'x' } }]), /repeats its steps more than 1000 times/);
+  assert.match(await blockers([1, 2].map((id) => ({ id: `wait${id}`, action: 'debug:wait', input: { minutes: 4 } }))), /waits for more than 5 minutes/);
+  const location = 'apiVersion: backstage.io/v1alpha1\nkind: Location\nmetadata: {name: self}\nspec: {targets: [".//catalog-info.yaml"]}\n';
+  assert.equal(await blockers([fetch,
+    { id: 'publish', action: 'publish:github', input: { repoUrl: `github.com?owner=${org}&repo=loop` } },
+    { id: 'register', action: 'catalog:register', input: { repoContentsUrl: '${{ steps.publish.output.repoContentsUrl }}' } },
+  ], { 'skeleton/catalog-info.yaml': location }), 'undefined');
+});
+
 test('a template calls the services that the operator named, and shows no secret', async () => {
   const calls = [];
   const service = createServer(async (request, response) => {

@@ -184,7 +184,8 @@ impl Published {
         Some(Published { roots, files })
     }
 
-    fn read(&self, address: &str) -> Option<String> {
+    /// The file at `address`: its path, and its text.
+    fn read(&self, address: &str) -> Option<(String, String)> {
         let path = self
             .roots
             .iter()
@@ -192,9 +193,10 @@ impl Published {
         let path = path.trim_start_matches('/');
         let path = path.split(['?', '&']).next()?;
         match self.files.get(path)? {
-            Change::Write(File::Regular { content, .. }) => {
-                Some(String::from_utf8_lossy(content).into_owned())
-            }
+            Change::Write(File::Regular { content, .. }) => Some((
+                path.to_owned(),
+                String::from_utf8_lossy(content).into_owned(),
+            )),
             _ => None,
         }
     }
@@ -210,12 +212,17 @@ pub fn entities(
     let mut seen = std::collections::BTreeSet::new();
     let mut waiting = vec![address.to_owned()];
     while let Some(address) = waiting.pop() {
-        if !seen.insert(address.clone()) {
-            continue;
-        }
-        let Some(text) = published.iter().rev().find_map(|p| p.read(&address)) else {
+        let read = published.iter().enumerate().rev();
+        let Some((at, (path, text))) = read
+            .filter_map(|(at, p)| Some((at, p.read(&address)?)))
+            .next()
+        else {
             continue;
         };
+        // One file has many addresses, such as with `//`, and two files can point to each other.
+        if !seen.insert((at, path)) {
+            continue;
+        }
         let declared: Vec<Declared> = engine.call("entities", &json!({"text": text}))?;
         for entity in declared {
             if entity.kind == "Location" {

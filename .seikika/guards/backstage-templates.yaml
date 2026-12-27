@@ -29,6 +29,31 @@ records:
     - crates/seikika-connector-github/src/scaffold.rs
     - crates/seikika-connector-github/src/steps.rs
     - crates/seikika-connect/src/sdk.rs
+  - id: template-runs-as-confirmed
+    name: a run changes nothing that the preview did not show
+    decision: D01MATG6XBJJGQCJ3Y4W6Y1CK6H
+    decisionDoc: docs/decisions/D01MATG6XBJJGQCJ3Y4W6Y1CK6H.md
+    statement: >-
+      A run stops at a change that differs from the confirmed one in more
+      than what GitHub answered.
+    basis: measured
+    check: scripts/github-emulate/scaffold.test.mjs
+    scope:
+    - crates/seikika-connector-github/src/steps.rs
+    - crates/seikika-connector-github/src/scaffold.rs
+  - id: template-cannot-hold-connector
+    name: a template cannot hold the connector up
+    decision: D01MATG6XBJJGQCJ3Y4W6Y1CK6H
+    decisionDoc: docs/decisions/D01MATG6XBJJGQCJ3Y4W6Y1CK6H.md
+    statement: >-
+      A template that grows its workspace, repeats or waits without end is
+      stopped.
+    basis: measured
+    check: scripts/github-emulate/scaffold.test.mjs
+    scope:
+    - crates/seikika-scaffold/src/run.rs
+    - crates/seikika-scaffold/src/js.rs
+    - crates/seikika-scaffold/src/publish.rs
   - id: form-defaults-settle
     name: a_default_can_make_another_condition_hold
     decision: D01MAT7Y5M6MQYNVJY82821M1WH

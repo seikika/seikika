@@ -10,6 +10,12 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
+/// What one run may hold and do. A template's loops are the author's.
+const MAX_FILES: usize = 5000;
+const MAX_BYTES: usize = 64 * 1024 * 1024;
+const MAX_ITERATIONS: usize = 1000;
+const MAX_OPERATIONS: usize = 100;
+
 /// The actions that [`Run`] carries out itself.
 pub const LOCAL: [&str; 29] = [
     "fetch:template",
@@ -94,6 +100,8 @@ pub struct Import {
     pub repository: String,
     #[serde(rename = "ref")]
     pub reference: String,
+    /// The GitHub host, such as `github.com`.
+    pub host: String,
     /// The organization that new repositories go to.
     pub org: String,
     pub connector: String,
@@ -101,7 +109,8 @@ pub struct Import {
     pub template_kind: String,
     /// The portal's kinds, for the inputs that pick an entity.
     pub kinds: Vec<String>,
-    /// `{"templateKind"}` of the portal that the result is for, or null for a new portal.
+    /// `{"templateKind", "names"}` of the portal that the result is for, or null for a new portal.
+    /// `names` are those of its actions and templates.
     pub portal: Value,
 }
 
@@ -111,6 +120,8 @@ pub struct Imported {
     /// YAML: a portal manifest, or the parts that an existing portal needs.
     pub manifest: String,
     pub templates: Vec<ImportedTemplate>,
+    /// Each template that could not be read, as its path and why.
+    pub refused: Vec<String>,
 }
 
 #[derive(Debug, Deserialize, serde::Serialize)]
@@ -129,6 +140,11 @@ pub struct Note {
     pub level: String,
     pub at: String,
     pub message: String,
+}
+
+/// The name of each template in a file. Only the first one runs.
+pub fn names(text: &str) -> Result<Vec<String>, String> {
+    engine()?.call("names", &json!({"text": text}))
 }
 
 /// Write the actions and connector settings for templates, given as their paths and texts.
@@ -287,6 +303,10 @@ pub struct Run {
     supplied: Option<Supplied>,
     error: Option<String>,
     output: Option<Value>,
+    /// The bytes put in the workspace since it was last counted.
+    held: usize,
+    repeated: usize,
+    operations: usize,
 }
 
 impl Run {
@@ -340,6 +360,9 @@ impl Run {
             supplied: None,
             error: None,
             output: None,
+            held: 0,
+            repeated: 0,
+            operations: 0,
         })
     }
 
@@ -401,6 +424,23 @@ impl Run {
         self.next_step();
     }
 
+    /// Put a file in the workspace, which a loop could otherwise grow without end.
+    fn put(&mut self, path: String, file: File) -> Result<(), String> {
+        self.held += file.size();
+        self.workspace.insert(path, file);
+        if self.held > MAX_BYTES {
+            // Files that were replaced or removed are still in the count.
+            self.held = self.workspace.values().map(File::size).sum();
+        }
+        if self.held > MAX_BYTES || self.workspace.len() > MAX_FILES {
+            return Err(format!(
+                "the workspace is too large: the limit is {MAX_FILES} files and {} MiB",
+                MAX_BYTES / 1024 / 1024
+            ));
+        }
+        Ok(())
+    }
+
     fn next_step(&mut self) {
         self.at += 1;
         self.iterations = None;
@@ -416,6 +456,12 @@ impl Run {
                 self.steps[self.at].state = State::Skipped;
                 self.next_step();
             } else {
+                self.repeated += plan.iterations.len();
+                if self.repeated > MAX_ITERATIONS {
+                    return Err(format!(
+                        "the template repeats its steps more than {MAX_ITERATIONS} times"
+                    ));
+                }
                 self.iterations = Some(plan.iterations);
             }
             return Ok(None);
@@ -481,7 +527,7 @@ impl Run {
                 let text: String = self
                     .engine
                     .call("catalogFile", &json!({"source": self.source}))?;
-                self.write(path, text);
+                self.write(path, text)?;
             }
             "catalog:register" | "catalog:register-multiple" => self.register(&input)?,
             "catalog:fetch" => return self.catalog(&input),
@@ -517,7 +563,7 @@ impl Run {
                 let path = writable(input.need("path")?)?;
                 let content: String = self.engine.call("written", &json!({}))?;
                 self.emit("path", &json!(format!("{ROOT}/{path}")))?;
-                self.write(path, content);
+                self.write(path, content)?;
             }
             "fs:append" => {
                 let path = input.need("path")?;
@@ -557,7 +603,7 @@ impl Run {
         Ok(true)
     }
 
-    fn write(&mut self, path: String, content: String) {
+    fn write(&mut self, path: String, content: String) -> Result<(), String> {
         let executable = matches!(
             self.workspace.get(&path),
             Some(File::Regular {
@@ -565,13 +611,13 @@ impl Run {
                 ..
             })
         );
-        self.workspace.insert(
+        self.put(
             path,
             File::Regular {
                 content: content.into_bytes(),
                 executable,
             },
-        );
+        )
     }
 
     fn read(&self, path: &str) -> Result<Vec<u8>, String> {
@@ -596,8 +642,7 @@ impl Run {
             },
         };
         content.extend_from_slice(more.as_bytes());
-        self.write(inner, String::from_utf8_lossy(&content).into_owned());
-        Ok(())
+        self.write(inner, String::from_utf8_lossy(&content).into_owned())
     }
 
     fn debug(&mut self, input: &Input<'_>) {
@@ -630,7 +675,7 @@ impl Run {
             self.render_tree(input, &files)?;
         } else {
             for (path, file) in files {
-                self.workspace.insert(under_target(&target, &path), file);
+                self.put(under_target(&target, &path), file)?;
             }
         }
         Ok(Progress::Done)
@@ -654,7 +699,7 @@ impl Run {
                 content,
                 executable: false,
             };
-            self.workspace.insert(target, file);
+            self.put(target, file)?;
         }
         Ok(Progress::Done)
     }
@@ -675,8 +720,7 @@ impl Run {
         }
         self.engine.call::<Value>("files", &json!({}))?;
         let rendered = self.render(&text(content))?;
-        self.write(target.to_owned(), rendered);
-        Ok(())
+        self.write(target.to_owned(), rendered)
     }
 
     fn render(&self, text: &str) -> Result<String, String> {
@@ -746,7 +790,7 @@ impl Run {
                 }
                 other => other.clone(),
             };
-            self.workspace.insert(out, written);
+            self.put(out, written)?;
         }
         Ok(())
     }
@@ -816,11 +860,11 @@ impl Run {
                     .retain(|path, _| *path != target && !path.starts_with(&inside));
             }
             if let Some(file) = self.workspace.remove(&source) {
-                self.workspace.insert(target, file);
+                self.put(target, file)?;
             } else {
                 for (path, file) in workspace::under(&self.workspace, &source) {
                     self.workspace.remove(&format!("{source}/{path}"));
-                    self.workspace.insert(format!("{target}/{path}"), file);
+                    self.put(format!("{target}/{path}"), file)?;
                 }
             }
         }
@@ -868,7 +912,7 @@ impl Run {
                 let regex = entry["matchRegex"] == true;
                 let asked = json!({"text": content, "find": find, "regex": regex, "by": by});
                 let replaced: String = self.engine.call("replace", &asked)?;
-                self.write(path, replaced);
+                self.write(path, replaced)?;
             }
         }
         Ok(())
@@ -898,8 +942,7 @@ impl Run {
         };
         let merged: String = self.engine.call(merger, &asked)?;
         self.emit("path", &json!(format!("{ROOT}/{path}")))?;
-        self.write(path, merged);
-        Ok(())
+        self.write(path, merged)
     }
 
     fn catalog(&mut self, input: &Input<'_>) -> Result<Progress, String> {
@@ -980,6 +1023,12 @@ impl Run {
     fn operate(&mut self, input: &Input<'_>) -> Result<Progress, String> {
         let files = publish::files(&self.workspace, input.action, input.input)?;
         let Some(Supplied::Outputs(outputs)) = self.supplied.take() else {
+            self.operations += 1;
+            if self.operations > MAX_OPERATIONS {
+                return Err(format!(
+                    "the template changes more than {MAX_OPERATIONS} things"
+                ));
+            }
             return Ok(Progress::Needs(Need::Operation(Operation {
                 step: self.steps[self.at].id.clone(),
                 action: input.action.to_owned(),

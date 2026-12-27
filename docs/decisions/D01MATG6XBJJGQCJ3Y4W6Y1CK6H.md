@@ -19,7 +19,8 @@ templates in the working half of `experiments/backstage-templates`, that ran non
 | Convert or run? | Run. A converted copy drifts from the original, and a team that is comparing needs both products on one file |
 | Whose engine evaluates `${{ }}` and skeletons? | `nunjitsu` 0.7.0, which `scaffolder-backend` 4.3.2 uses, unmodified, in QuickJS through `rquickjs`. It gets no files, network or clock. A second implementation in Rust would differ in ways nobody lists |
 | Where do steps run? | In memory, in the connector (`seikika-scaffold`). No template gets a shell |
-| How is a preview honest? | The preview and the run go through the same code. The run compares its changes with the confirmed ones before it sends any. The template's commits are pinned; the clock and random choices follow from the request |
+| How is a preview honest? | The preview and the run go through the same code. The run compares its changes with the confirmed ones before it sends any, and each one again as it makes it. Only GitHub's own answers, such as a commit or a number, may differ from what the preview predicted. The template's commits are pinned; the clock and random choices follow from the request |
+| What bounds a template? | Limits on files, bytes, repeated steps, changes, computing and waiting. A connector serves one command at a time, so one template must not hold it |
 | Whose access? | The connector's, limited to its `org` and the template's `owners`, and to sources it lists. A person's token is not used |
 | What of a step for another tool? | The operator maps it to a workflow or leaves it out. An unmapped one blocks the preview. Web requests go only to addresses that the operator lists |
 | Undeclared inputs | A warning. Backstage refuses them since its schemas moved to zod, which stops many public templates |

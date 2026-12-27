@@ -32,7 +32,9 @@ node-service (templates/node-service/template.yaml): runs unchanged
 | `check the points below` | It runs after you fill in a setting, or a field became simpler than in Backstage. |
 | `needs something that is not supported` | A step needs a replacement. The command exits with status 1. |
 
-To add templates to a portal you already have, name it with `--portal DIR`. The command then prints only the missing parts, and entity pickers suggest entities of the kinds in that portal. Merge each part into the manifest yourself.
+To add templates to a portal you already have, name it with `--portal DIR`. The command then prints only the missing parts, leaves out templates that the portal has, and gives a new name to one whose name is taken. Entity pickers suggest entities of the kinds in that portal. Merge each part into the manifest yourself.
+
+For GitHub Enterprise Server, the host comes from the `origin` remote or the portal. Name it with `--host` when neither has it.
 
 For a new portal, save the output as `seikika.yaml` in its own directory. Set the credential described in [Create a service from a template](/operators/create-service/#create-a-credential), then check and start it:
 
@@ -48,7 +50,7 @@ To try this without a GitHub account, use the [example portal](https://github.co
 
 ## What happens in a run
 
-A preview goes through every step in memory. It lists each repository, commit, pull request, permission and web request that the template would make. Nothing is sent. The run goes through the template again at the same commit, compares the changes with the confirmed ones, and only then makes them.
+A preview goes through every step in memory. It lists each repository, commit, pull request, permission and other change that the template would make, and makes none of them. It does send the reads: `GET` requests and catalog lookups, because later steps use the answers. The run goes through the template again at the same commit and compares the changes with the confirmed ones before it makes any. It then checks each change once more, and stops at one that differs from the preview.
 
 These differ from Backstage:
 
@@ -62,10 +64,12 @@ These differ from Backstage:
 | `catalog:register` | It has no effect of its own. The catalog lists the repository from its marker file, or from your [catalog files](/operators/catalog-files/). |
 | The person | `user.entity` holds only the person's name. Other fields of their catalog entity are empty. |
 | Results | Links with a `url` and the texts of `output` show on the run page. Markdown in a text is not formatted, and a link with only an `entityRef` is left out. |
-| Size | One run reads at most 1,000 files and 20 MiB. |
+| Fields people cannot change | A hidden, read-only or disabled field is not in the form. The template always gets its default. |
+| Answers from other services | A preview does not know what a `POST`, `PUT`, `PATCH` or `DELETE` request will answer. A run stops when a later change depends on that answer. |
+| Limits | One run reads at most 1,000 files and 20 MiB, holds 5,000 files and 64 MiB, makes 100 changes, repeats steps 1,000 times, computes for a minute and waits for 5 minutes. |
 | Time and random choices | The clock stands still for a day, and the same request makes the same random choices. A preview would not match its run otherwise. Do not generate passwords in a template. |
 
-A run that fails halfway lists the changes it already made. It does not undo them.
+A run that fails halfway lists the changes it already made, also when only a part of one was made. It does not undo them.
 
 ## Fill in the settings
 
@@ -93,8 +97,8 @@ templates:
 |---|---|
 | `sources` | A step fetches files from another repository. Use `owner/name` or `owner/*`. |
 | `owners` | A step changes repositories outside the connector's `org`. |
-| `secrets` | A step reads `secrets.NAME`. The value comes from your [secret store](/operators/secrets/), and previews, logs and results show `***` in its place. |
-| `endpoints` | A step uses `http:backstage:request` or `catalog:fetch`. Seikika sends a request only to an address listed here. `GET` requests are also sent during a preview, because later steps read the answer. |
+| `secrets` | A step reads `secrets.NAME`. The value comes from your [secret store](/operators/secrets/), and previews, logs, results and workflow inputs show `***` in its place. |
+| `endpoints` | A step uses `http:backstage:request` or `catalog:fetch`. Seikika sends a request only to an address listed here. The headers you set win over the template's, and it cannot set `Host`. |
 | `actions` | A step needs a replacement. |
 
 A template can change every repository its connector's credential reaches in `org` and `owners`. Review changes to the template repository as you would review code, and point `ref` at a tag if you want to approve each version.

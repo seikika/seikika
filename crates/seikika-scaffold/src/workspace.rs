@@ -22,6 +22,13 @@ impl File {
             executable: false,
         }
     }
+
+    pub fn size(&self) -> usize {
+        match self {
+            File::Regular { content, .. } => content.len(),
+            File::Link(to) => to.len(),
+        }
+    }
 }
 
 /// Files by path, with forward slashes and no leading one. A directory exists while it holds a file.

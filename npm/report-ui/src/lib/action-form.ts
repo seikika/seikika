@@ -70,7 +70,7 @@ function field(name: string, input: ActionInput, required: boolean, key: string,
     fields: Object.entries(input.type === "object" ? input.properties ?? {} : {})
       .sort(([a], [b]) => inOrder(input.required)(a, b))
       .map(([child, spec]) => field(child, child in whole ? { ...spec, default: whole[child] } : spec,
-        input.required?.includes(child) ?? false, key + "\n" + child, id + "-")) };
+        input.required?.includes(child) ?? false, key + "\n" + child, id + ".")) };
 }
 
 // JSON keeps no order for the properties, so the required ones follow the order their author listed them in.

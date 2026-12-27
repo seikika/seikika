@@ -27,6 +27,22 @@ pub struct Made {
     pub repositories: Vec<Value>,
     /// The default branch of each repository that this template creates.
     branches: BTreeMap<String, String>,
+    /// The branches that pull requests of this pass pushed, as `owner/name branch`.
+    pushed: BTreeSet<String>,
+    /// The steps that sent a web request whose answer a preview does not know.
+    pub asked: BTreeSet<String>,
+    /// What GitHub answered in place of what the preview predicted, such as a commit.
+    answered: Vec<(Value, Value)>,
+    /// Whether the change in progress has altered something already.
+    begun: bool,
+}
+
+impl Made {
+    /// A change that was made. It is reported at once: a run that is cut off still says so.
+    pub fn record(&mut self, effect: Value, out: &mut Out) {
+        out.effect(effect.clone());
+        self.effects.push(effect);
+    }
 }
 
 pub struct Context<'a> {
@@ -34,20 +50,99 @@ pub struct Context<'a> {
     pub command: &'a Value,
     /// The record of origin that a new repository carries.
     pub marker: Option<File>,
-    /// The resource and operation of each confirmed effect, when the step is to be carried out.
-    pub confirmed: Option<&'a BTreeSet<(String, String)>>,
+    /// The confirmed effects, when the step is to be carried out.
+    pub confirmed: Option<&'a [Value]>,
 }
 
 impl Context<'_> {
-    /// Refuse an effect that the requester did not confirm.
-    pub fn confirm(&self, effect: &Value) -> Result<(), Stop> {
-        let key = |field: &str| effect[field].as_str().unwrap_or_default().to_owned();
-        let known = self
-            .confirmed
-            .is_some_and(|c| c.contains(&(key("resource"), key("operation"))));
+    /// Refuse an effect that the requester did not confirm. It may differ from the confirmed one
+    /// only where GitHub's answer took the place of a predicted one.
+    pub fn confirm(&self, effect: &Value, files: Option<&Files>, made: &Made) -> Result<(), Stop> {
+        let confirmed = self.confirmed.unwrap_or_default();
+        // A number such as 7 can also stand in a file by chance, so try without them first.
+        let known = [false, true].into_iter().any(|numbers| {
+            let predicted = Predicted::of(&made.answered, numbers);
+            let mut effect = predicted.value(effect);
+            if let Some(files) = files {
+                let described = described(&predicted.files(files));
+                for (key, value) in described.as_object().into_iter().flatten() {
+                    effect["after"][key] = value.clone();
+                }
+            }
+            let same = |c: &Value| {
+                ["resource", "operation", "after"]
+                    .iter()
+                    .all(|key| c[key] == effect[key])
+            };
+            confirmed.iter().any(same)
+        });
+        let detail = effect["detail"].as_str().unwrap_or_default();
         known
             .then_some(())
-            .ok_or_else(|| Stop::Failed(format!("{}: this was not in the preview", key("detail"))))
+            .ok_or_else(|| Stop::Failed(format!("{detail}: this is not what the preview showed")))
+    }
+}
+
+/// Text with GitHub's answers turned back into what the preview predicted.
+struct Predicted(Vec<(String, String)>);
+
+impl Predicted {
+    fn of(answered: &[(Value, Value)], numbers: bool) -> Predicted {
+        let text = |v: &Value| v.as_str().map_or_else(|| v.to_string(), str::to_owned);
+        let mut pairs: Vec<(String, String)> = answered
+            .iter()
+            .filter(|(real, _)| numbers || real.is_string())
+            .map(|(real, predicted)| (text(real), text(predicted)))
+            .filter(|(real, _)| !real.is_empty())
+            .collect();
+        // An address holds the number of what it leads to.
+        pairs.sort_by_key(|(real, _)| std::cmp::Reverse(real.len()));
+        Predicted(pairs)
+    }
+
+    fn text(&self, text: &str) -> String {
+        let back = |text: String, (real, predicted): &(String, String)| {
+            text.replace(real.as_str(), predicted)
+        };
+        self.0.iter().fold(text.to_owned(), back)
+    }
+
+    fn value(&self, value: &Value) -> Value {
+        match value {
+            Value::String(s) => json!(self.text(s)),
+            Value::Number(n) => {
+                let n = n.to_string();
+                let back = self.0.iter().find(|(real, _)| *real == n);
+                back.and_then(|(_, predicted)| serde_json::from_str(predicted).ok())
+                    .unwrap_or_else(|| value.clone())
+            }
+            Value::Array(items) => items.iter().map(|i| self.value(i)).collect(),
+            Value::Object(fields) => fields
+                .iter()
+                .map(|(key, item)| (key.clone(), self.value(item)))
+                .collect(),
+            other => other.clone(),
+        }
+    }
+
+    fn files(&self, files: &Files) -> Files {
+        let back = |change: &Change| match change {
+            Change::Write(File::Regular {
+                content,
+                executable,
+            }) => match std::str::from_utf8(content) {
+                Ok(text) => Change::Write(File::Regular {
+                    content: self.text(text).into_bytes(),
+                    executable: *executable,
+                }),
+                Err(_) => change.clone(),
+            },
+            other => other.clone(),
+        };
+        files
+            .iter()
+            .map(|(path, change)| (self.text(path), back(change)))
+            .collect()
     }
 }
 
@@ -397,10 +492,12 @@ fn protection(input: &Input<'_>, slug: &str, branch: &str) -> Act {
         "required_linear_history": input.flag("requiredLinearHistory", false),
         "block_creations": input.flag("blockCreations", false),
     });
+    let mut after = rules.clone();
+    after["required_signatures"] = json!(input.flag("requiredCommitSigning", false));
     let effect = effect(
         format!("branch-protection/{slug}/{branch}"),
         Does::Update,
-        rules.clone(),
+        after,
         format!("Protect the branch {branch} of {slug}"),
     );
     let mut sent = vec![call(Method::PUT, path.clone(), rules)];
@@ -589,7 +686,7 @@ impl GitHub {
                 )
             }
             None if action == requests::REQUEST => {
-                return requests::request(context, operation, made, out.is_some()).await;
+                return requests::request(context, operation, made, out).await;
             }
             None if !publish::GITHUB.contains(&action.as_str()) => {
                 return blocked(format!(
@@ -604,23 +701,48 @@ impl GitHub {
                 (acts.map_err(named)?, outputs)
             }
         };
-        for act in acts {
+        for act in &acts {
             if let Todo::PullRequest(asked) = &act.todo {
                 set(&mut outputs, "targetBranchName", json!(asked.base));
             }
+        }
+        let predicted = outputs.clone();
+        for act in acts {
             let Some(out) = out.as_deref_mut() else {
                 made.effects.push(act.effect);
                 continue;
             };
-            context.confirm(&act.effect)?;
+            let files = match &act.todo {
+                Todo::Commit(commit) => Some(&commit.files),
+                Todo::PullRequest(asked) => Some(&asked.commit.files),
+                Todo::Create(_) | Todo::Calls(_) => None,
+            };
+            context.confirm(&act.effect, files, made)?;
+            made.begun = false;
             let slug = Target::parse(input.0).map(|t| t.slug()).unwrap_or_default();
             match self.act(&slug, act.todo, made, &mut outputs, out).await {
-                Ok(true) => made.effects.push(act.effect),
+                Ok(true) => made.record(act.effect, out),
                 Ok(false) => {}
-                Err(e) if act.must => return Err(Stop::Failed(e)),
                 Err(e) => {
-                    let detail = act.effect["detail"].as_str().unwrap_or_default();
-                    out.log("warn", &format!("skipped: {detail}: {e}"));
+                    let detail = act.effect["detail"].as_str().unwrap_or_default().to_owned();
+                    if made.begun {
+                        let mut effect = act.effect;
+                        effect["detail"] = json!(format!("{detail} (only a part of it)"));
+                        made.record(effect, out);
+                    }
+                    if act.must {
+                        return Err(Stop::Failed(e));
+                    }
+                    let left = if made.begun { "unfinished" } else { "skipped" };
+                    out.log("warn", &format!("{left}: {detail}: {e}"));
+                }
+            }
+        }
+        if out.is_some() {
+            for (name, real) in &outputs {
+                let shown = predicted.iter().find(|(found, _)| found == name);
+                if let Some((_, shown)) = shown.filter(|(_, shown)| shown != real) {
+                    made.answered.push((real.clone(), shown.clone()));
                 }
             }
         }
@@ -727,7 +849,7 @@ impl GitHub {
                     (None, None) => self.default_branch(&slug).await?,
                 };
                 vec![
-                    self.pull_request(context, operation, &slug, base, new)
+                    self.pull_request(context, operation, &slug, base, made)
                         .await?,
                 ]
             }
@@ -781,11 +903,12 @@ impl GitHub {
                     Value::String(s) => s.parse().unwrap_or(0),
                     value => value.as_u64().unwrap_or(0),
                 };
-                let after = json!({"labels": input.texts("labels")});
+                let sent = json!({"labels": input.texts("labels")});
+                let after = json!({"number": number, "labels": input.texts("labels")});
                 let path = format!("/repos/{slug}/issues/{number}/labels");
-                let detail = format!("Label an issue or pull request of {slug}");
+                let detail = format!("Label #{number} of {slug}");
                 let resource = format!("issue-labels/{slug}/{}", operation.step);
-                let sent = call(Method::POST, path, after.clone());
+                let sent = call(Method::POST, path, sent);
                 vec![calls(
                     false,
                     effect(resource, Does::Update, after, detail),
@@ -804,7 +927,11 @@ impl GitHub {
                 let active = input.flag("active", true);
                 let sent = json!({"config": config, "events": events, "active": active});
                 let sent = call(Method::POST, format!("/repos/{slug}/hooks"), sent);
-                let after = json!({"url": url, "events": events, "active": active});
+                let after = json!({
+                    "url": url, "events": events, "active": active,
+                    "content_type": input.or("contentType", json!("form")),
+                    "insecure_ssl": input.flag("insecureSsl", false),
+                });
                 let detail = format!("Send events of {slug} to {url}");
                 let effect = effect(format!("webhook/{slug}/{url}"), Does::Create, after, detail);
                 vec![calls(false, effect, vec![sent])]
@@ -844,9 +971,13 @@ impl GitHub {
             return blocked(format!("{branch:?} is not a branch name"));
         }
         let mut after = described(&files);
-        after["branch"] = json!(branch);
-        let detail = format!("Commit {} files to {slug}", files.len());
         let said = input.text("gitCommitMessage").unwrap_or("initial commit");
+        after["branch"] = json!(branch);
+        after["message"] = json!(said);
+        if let Some(author) = input.author() {
+            after["author"] = author;
+        }
+        let detail = format!("Commit {} files to {slug}", files.len());
         let mut acts = vec![Act {
             effect: effect(format!("contents/{slug}"), Does::Create, after, detail),
             must: true,
@@ -869,8 +1000,9 @@ impl GitHub {
         operation: &Operation,
         slug: &str,
         base: String,
-        new: bool,
+        made: &mut Made,
     ) -> Result<Act, Stop> {
+        let new = made.branches.contains_key(&slug.to_lowercase());
         let input = Input(&operation.input);
         let (branch, title) = (input.need("branchName")?, input.need("title")?);
         for name in [branch, &base] {
@@ -884,11 +1016,12 @@ impl GitHub {
             return blocked(format!("its branch and its target are both {branch}"));
         }
         if !new {
-            if self.commit(slug, &base).await?.is_none() {
+            let heads = format!("/repos/{slug}/git/ref/heads");
+            // A tag of that name would only be refused after the branch was pushed.
+            if self.get(&format!("{heads}/{base}")).await?.is_none() {
                 return blocked(format!("{slug} has no branch {base}"));
             }
-            let head = format!("/repos/{slug}/git/ref/heads/{branch}");
-            replaced = self.get(&head).await?;
+            replaced = self.get(&format!("{heads}/{branch}")).await?;
             if !update && replaced.is_some() {
                 return blocked(format!("{slug} already has a branch {branch}"));
             }
@@ -896,9 +1029,18 @@ impl GitHub {
                 return blocked(format!("{branch} is the default branch of {slug}"));
             }
         }
+        let pushed = !made.pushed.insert(format!("{slug} {branch}"));
+        if pushed && !update {
+            return blocked(format!("an earlier step already uses the branch {branch}"));
+        }
         let files = sendable(operation)?;
+        let said = input.text("commitMessage").unwrap_or(title);
         let mut after = described(&files);
         after["title"] = json!(title);
+        after["message"] = json!(said);
+        if let Some(author) = input.author() {
+            after["author"] = author;
+        }
         after["base"] = json!(base);
         for (field, name) in [
             ("description", "description"),
@@ -915,11 +1057,12 @@ impl GitHub {
             "Open a pull request in {slug} from {branch} to {base} with {} files",
             files.len()
         );
-        if let Some(head) = &replaced {
+        if pushed {
+            detail += &format!(", replacing what an earlier step put in {branch}");
+        } else if let Some(head) = &replaced {
             after["replaces"] = head["object"]["sha"].clone();
             detail += &format!(", replacing what {branch} holds");
         }
-        let said = input.text("commitMessage").unwrap_or(title);
         Ok(Act {
             effect: effect(
                 format!("pull-request/{slug}/{branch}"),
@@ -1025,11 +1168,12 @@ impl GitHub {
                 set(outputs, "commitHash", json!(sent));
             }
             Todo::PullRequest(asked) => {
-                return self.open(slug, &asked, outputs, out).await;
+                return self.open(slug, &asked, made, outputs, out).await;
             }
             Todo::Calls(calls) => {
                 for call in calls {
                     let answer = self.send(&call).await?;
+                    made.begun = true;
                     for (name, field) in call.returns {
                         if !answer[field].is_null() {
                             set(outputs, name, answer[field].clone());
@@ -1059,11 +1203,14 @@ impl GitHub {
         &self,
         slug: &str,
         asked: &Commit,
-        made: &Made,
+        made: &mut Made,
     ) -> Result<String, String> {
         let git = format!("/repos/{slug}/git");
         let created = made.repositories.iter();
-        let created = created.rev().find(|r| r["full_name"] == *slug);
+        let created = created.rev().find(|r| {
+            let name = r["full_name"].as_str().unwrap_or_default();
+            name.eq_ignore_ascii_case(slug)
+        });
         let there = created.and_then(|r| r["default_branch"].as_str());
         let there = there.unwrap_or("main");
         let initial = self.initial_commit(&git, there).await?;
@@ -1074,11 +1221,13 @@ impl GitHub {
         if there == asked.branch {
             let path = format!("{git}/refs/heads/{there}");
             self.write(Method::PATCH, &path, &sha).await?;
+            made.begun = true;
         } else {
             let reference = format!("refs/heads/{}", asked.branch);
             let body = json!({"ref": reference, "sha": commit});
             self.write(Method::POST, &format!("{git}/refs"), &body)
                 .await?;
+            made.begun = true;
             let body = json!({"default_branch": asked.branch});
             self.write(Method::PATCH, &format!("/repos/{slug}"), &body)
                 .await?;
@@ -1110,6 +1259,7 @@ impl GitHub {
         &self,
         slug: &str,
         asked: &PullRequest,
+        made: &mut Made,
         outputs: &mut Outputs,
         out: &mut Out,
     ) -> Result<bool, String> {
@@ -1153,6 +1303,7 @@ impl GitHub {
             self.write(Method::POST, &format!("{git}/refs"), &body)
                 .await?;
         }
+        made.begun = true;
         let owner = slug.split('/').next().unwrap_or_default();
         let pulls = format!("/repos/{slug}/pulls");
         let open = match asked.update {

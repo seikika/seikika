@@ -72,6 +72,7 @@ fn check(t: &Value, options: &BTreeMap<&str, &str>) -> Option<Value> {
     let import = Import {
         repository: repository.to_owned(),
         reference: "main".into(),
+        host: "github.com".into(),
         org: repository.split('/').next().unwrap_or_default().to_owned(),
         connector: "github".into(),
         template_kind: "SoftwareTemplate".into(),
@@ -80,6 +81,7 @@ fn check(t: &Value, options: &BTreeMap<&str, &str>) -> Option<Value> {
     };
     match run::import(&[(path.to_owned(), source)], &import) {
         Err(e) => row["refused"] = json!(e),
+        Ok(imported) if imported.templates.is_empty() => row["refused"] = json!(imported.refused),
         Ok(imported) => {
             row["status"] = json!(imported.templates[0].status);
             row["notes"] = json!(imported.templates[0].notes);

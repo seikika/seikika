@@ -16,20 +16,22 @@ use super::templates::{self, valid_name, valid_path, valid_ref};
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use futures_util::stream::{self, StreamExt, TryStreamExt};
-use seikika_connect::sdk::Out;
+use seikika_connect::sdk::{Hidden, Out};
 use seikika_scaffold::location::{self, Location};
 use seikika_scaffold::run::{self, Answers};
 use seikika_scaffold::{File, Need, Operation, Options, Run, Tree, workspace};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 /// The limits of one template run.
 const MAX_FILES: usize = 1000;
 const MAX_BYTES: u64 = 20 * 1024 * 1024;
 /// How many files are read from GitHub at once.
 const AT_ONCE: usize = 8;
+/// A run has ten minutes, and needs some of them for its requests.
+const MAX_WAIT: Duration = Duration::from_secs(300);
 
 /// One entry of `templates` that names a Backstage template file.
 #[derive(Debug, Clone, PartialEq)]
@@ -60,21 +62,12 @@ impl SoftwareTemplate {
 
     /// `value` with `***` for each secret that the template was given.
     pub fn without_secrets(&self, value: &Value) -> Value {
-        match value {
-            Value::String(text) => {
-                let secrets = self.secrets.values().filter_map(Value::as_str);
-                let hidden = secrets
-                    .filter(|s| !s.is_empty())
-                    .fold(text.clone(), |text, secret| text.replace(secret, "***"));
-                json!(hidden)
-            }
-            Value::Array(items) => items.iter().map(|i| self.without_secrets(i)).collect(),
-            Value::Object(fields) => fields
-                .iter()
-                .map(|(key, item)| (key.clone(), self.without_secrets(item)))
-                .collect(),
-            other => other.clone(),
-        }
+        let mut hidden = Hidden::default();
+        let secrets = self.secrets.values().filter_map(Value::as_str);
+        secrets.for_each(|s| hidden.add(s));
+        let mut shown = value.clone();
+        hidden.clear_in(&mut shown);
+        shown
     }
 }
 
@@ -95,6 +88,15 @@ pub enum Stand {
 pub enum Stop {
     Blocked(Vec<String>),
     Failed(String),
+}
+
+impl Stop {
+    fn message(self) -> String {
+        match self {
+            Stop::Failed(why) => why,
+            Stop::Blocked(why) => why.join("; "),
+        }
+    }
 }
 
 impl From<String> for Stop {
@@ -187,6 +189,8 @@ struct Pins {
     commits: BTreeMap<String, String>,
     seed: u32,
     now: u64,
+    /// What a template reads as the id of its task: the request, not the run.
+    task: String,
     /// True for a run: it reads nothing that its preview did not read.
     fixed: bool,
 }
@@ -209,6 +213,7 @@ impl Pins {
             seed,
             // Two requests on a day should not share a name that is made from the time.
             now: today + u64::from(seed % 60_000),
+            task: hash.iter().take(16).map(|b| format!("{b:02x}")).collect(),
             fixed: false,
         }
     }
@@ -238,6 +243,8 @@ struct Read {
 
 /// One pass through a template.
 struct Pass {
+    /// The template file.
+    text: String,
     run: Run,
     made: Made,
     commit: String,
@@ -464,7 +471,7 @@ impl GitHub {
         command: &Value,
         pins: &mut Pins,
         mut out: Option<&mut Out>,
-        confirmed: Option<&BTreeSet<(String, String)>>,
+        confirmed: Option<&[Value]>,
     ) -> Result<Pass, Stop> {
         let mut read = Read::default();
         let (text, commit, address) = self.software_template(t, pins, &mut read).await?;
@@ -494,20 +501,24 @@ impl GitHub {
             user: person(command["identity"]["principal"].as_str().unwrap_or("guest")),
             secrets: Value::Object(t.secrets.clone()),
             environment: None,
-            task: command["run_id"].as_str().unwrap_or("preview").to_owned(),
+            task: pins.task.clone(),
             hosts: BTreeMap::from([(self.web(), "github".to_owned())]),
             seed: pins.seed,
             now: pins.now,
         };
         let run = Run::start(&text, None, options).map_err(blocked)?;
         let mut pass = Pass {
+            text,
             run,
             made: Made::default(),
             commit,
             values: values.as_object().cloned().unwrap_or_default(),
         };
         let mut logged = 0;
+        let mut waited = Duration::ZERO;
         loop {
+            // A cancelled command stops here, however much the template computes.
+            tokio::task::yield_now().await;
             let need = pass.run.need();
             if let Some(out) = out.as_deref_mut() {
                 for line in &pass.run.log[logged..] {
@@ -518,21 +529,32 @@ impl GitHub {
             match need {
                 Need::Finished => break,
                 Need::Wait(time) => {
-                    if out.is_some() {
+                    waited += time;
+                    if waited > MAX_WAIT {
+                        pass.run.fail(&format!(
+                            "the template waits for more than {} minutes in all",
+                            MAX_WAIT.as_secs() / 60
+                        ));
+                    } else if out.is_some() {
                         tokio::time::sleep(time).await;
                     }
                 }
-                Need::Directory(url) => {
-                    let tree = self.fetch(t, pins, &mut read, &url, true).await?;
-                    pass.run.tree(tree);
-                }
-                Need::File(url) => {
-                    let tree = self.fetch(t, pins, &mut read, &url, false).await?;
-                    pass.run.tree(tree);
-                }
+                Need::Directory(url) => match self.fetch(t, pins, &mut read, &url, true).await {
+                    Ok(tree) => pass.run.tree(tree),
+                    Err(stop) if out.is_none() => return Err(stop),
+                    Err(stop) => pass.run.fail(&stop.message()),
+                },
+                Need::File(url) => match self.fetch(t, pins, &mut read, &url, false).await {
+                    Ok(tree) => pass.run.tree(tree),
+                    Err(stop) if out.is_none() => return Err(stop),
+                    Err(stop) => pass.run.fail(&stop.message()),
+                },
                 Need::Entities(references) => {
-                    let found = requests::entities(&t.endpoints, &references).await?;
-                    pass.run.entities(found);
+                    match requests::entities(&t.endpoints, &references).await {
+                        Ok(found) => pass.run.entities(found),
+                        Err(stop) if out.is_none() => return Err(stop),
+                        Err(stop) => pass.run.fail(&stop.message()),
+                    }
                 }
                 Need::Operation(operation) => {
                     let marker = self.marked(action, t, &pass, &operation);
@@ -548,12 +570,8 @@ impl GitHub {
                         .await
                     {
                         Ok(outputs) => pass.run.done(outputs),
-                        Err(Stop::Blocked(why)) if out.is_none() => {
-                            return Err(Stop::Blocked(why));
-                        }
-                        Err(Stop::Blocked(why)) => pass.run.fail(&why.join("; ")),
-                        Err(Stop::Failed(why)) if out.is_none() => return Err(Stop::Failed(why)),
-                        Err(Stop::Failed(why)) => pass.run.fail(&why),
+                        Err(stop) if out.is_none() => return Err(stop),
+                        Err(stop) => pass.run.fail(&stop.message()),
                     }
                 }
             }
@@ -604,6 +622,18 @@ impl GitHub {
             out.blocker(&format!("the template fails: {e}"));
         }
         pass.made.warnings.append(&mut pass.run.warnings);
+        for step in &pass.made.asked {
+            let read = [
+                format!("steps.{step}.output"),
+                format!("steps['{step}']"),
+                format!("steps[\"{step}\"]"),
+            ];
+            if read.iter().any(|r| pass.text.contains(r.as_str())) {
+                pass.made.warnings.push(format!(
+                    "the answer of step {step} is not known before the run. If a later step would change something else because of it, the run stops there"
+                ));
+            }
+        }
         let warnings: BTreeSet<&String> = pass.made.warnings.iter().collect();
         warnings.iter().for_each(|w| out.warning(w));
         out.plan(json!({
@@ -628,12 +658,8 @@ impl GitHub {
         let mut pins =
             Pins::previewed(action, command).ok_or("the run carries no previewed template")?;
         let nothing = |why: String| format!("{why}; nothing was changed");
-        let stopped = |stop: Stop| match stop {
-            Stop::Failed(e) => e,
-            Stop::Blocked(problems) => problems.join("; "),
-        };
         let before = self.pass(action, t, command, &mut pins, None, None).await;
-        let before = before.map_err(|stop| nothing(stopped(stop)))?;
+        let before = before.map_err(|stop| nothing(stop.message()))?;
         if let Err(e) = before.run.outcome() {
             return Err(nothing(format!("the template fails: {e}")));
         }
@@ -642,11 +668,6 @@ impl GitHub {
                 "what the template would do changed after the preview".into(),
             ));
         }
-        let key = |e: &Value, field: &str| e[field].as_str().unwrap_or_default().to_owned();
-        let confirmed = before.made.effects.iter();
-        let confirmed = confirmed
-            .map(|e| (key(e, "resource"), key(e, "operation")))
-            .collect();
         let pass = self
             .pass(
                 action,
@@ -654,13 +675,10 @@ impl GitHub {
                 command,
                 &mut pins,
                 Some(&mut *out),
-                Some(&confirmed),
+                Some(&before.made.effects),
             )
             .await;
-        let pass = pass.map_err(stopped)?;
-        for effect in &pass.made.effects {
-            out.effect(effect.clone());
-        }
+        let pass = pass.map_err(|stop| nothing(stop.message()))?;
         if let Some(repository) = pass.made.repositories.first() {
             out.output("repository", repository["full_name"].clone());
             out.output("url", repository["html_url"].clone());
