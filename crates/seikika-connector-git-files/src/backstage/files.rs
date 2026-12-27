@@ -4,13 +4,14 @@
 use super::documents;
 use crate::GitFiles;
 use crate::documents::{Files, ReadError, parent, within};
+use crate::hosts::Want;
 use globset::{GlobBuilder, GlobMatcher};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Largest descriptor file read from a checkout, or through a glob or a `Location`. An export of
 /// a large organization is one file of several megabytes.
-const MAX_DESCRIPTOR: u64 = 8 << 20;
+pub const MAX_DESCRIPTOR: u64 = 8 << 20;
 /// Most descriptor files read from one repository, which bounds a `Location` that names many.
 const MAX_FILES: usize = 2000;
 /// Most text kept of one repository's descriptor files, in bytes.
@@ -22,7 +23,7 @@ const GLOB: [char; 4] = ['*', '?', '[', '{'];
 
 /// A matcher whose `*` stays within a directory and whose `**` does not, as in Backstage's
 /// discovery patterns.
-fn glob(pattern: &str) -> Result<GlobMatcher, String> {
+pub fn glob(pattern: &str) -> Result<GlobMatcher, String> {
     GlobBuilder::new(pattern)
         .literal_separator(true)
         .build()
@@ -38,6 +39,18 @@ pub fn check_paths(paths: &[String]) -> Result<(), String> {
             .map_err(|e| format!("`paths`: {e}"))?;
     }
     Ok(())
+}
+
+/// What the configured `paths` first ask of a repository on a `host`: each file, and the folder
+/// that holds what a pattern can match.
+pub fn first_reads(repo: &str, paths: &[String]) -> Vec<Want> {
+    let paths = paths.iter();
+    let paths = paths.filter_map(|p| within("", p.trim_start_matches('/')));
+    let reads = paths.map(|path| match path.find(GLOB) {
+        Some(first) => Want::Folder(repo.to_owned(), parent(&path[..first]).to_owned()),
+        None => Want::File(repo.to_owned(), path, MAX_DESCRIPTOR),
+    });
+    reads.collect()
 }
 
 /// What went wrong in one repository, as far as anyone would read it.
@@ -92,7 +105,7 @@ impl Descriptors {
                 within("", path.trim_start_matches('/')).ok_or("a path leaves the repository")?;
             if path.contains(GLOB) {
                 found.wanted.push(path);
-            } else if source.root.is_some() {
+            } else if source.root.is_some() || source.remote.is_some() {
                 // From disk, so that a link in the checkout cannot reach outside it.
                 let files = Files::list(source, repo).await?;
                 let text = files.text(&path, MAX_DESCRIPTOR).await;
@@ -110,6 +123,12 @@ impl Descriptors {
             } else {
                 Files::known(source, repo).await?
             };
+            for path in found.wanted.iter().filter(|p| p.contains(GLOB)) {
+                let dir = parent(&path[..path.find(GLOB).unwrap_or_default()]);
+                if files.under(dir).await?.partial {
+                    return Err(Files::too_many(repo));
+                }
+            }
             found.follow(repo, &files).await?;
         }
         Ok(found)
@@ -128,7 +147,7 @@ impl Descriptors {
                 ));
                 return Ok(());
             }
-            for path in self.matching(repo, files, &target) {
+            for path in self.matching(repo, files, &target).await? {
                 if self.files.contains_key(&path) {
                     continue;
                 }
@@ -149,28 +168,33 @@ impl Descriptors {
     }
 
     /// The paths a target stands for: itself, or the files a pattern matches.
-    fn matching(&mut self, repo: &str, files: &Files<'_>, target: &str) -> Vec<String> {
+    async fn matching(
+        &mut self,
+        repo: &str,
+        files: &Files<'_>,
+        target: &str,
+    ) -> Result<Vec<String>, String> {
         let Some(first) = target.find(GLOB) else {
-            return vec![target.to_owned()];
+            return Ok(vec![target.to_owned()]);
         };
-        if files.is_partial() {
-            self.problems.push(format!(
-                "{repo}: GitHub lists only part of its files, so the Location target {target} is \
-                 not followed; name each file"
-            ));
-            return Vec::new();
-        }
-        match glob(target) {
-            Ok(glob) => {
-                let mut paths = files.under(parent(&target[..first]));
-                paths.retain(|p| glob.is_match(p));
-                paths
-            }
+        let glob = match glob(target) {
+            Ok(glob) => glob,
             Err(e) => {
                 self.problems.push(format!("{repo}: {e}"));
-                Vec::new()
+                return Ok(Vec::new());
             }
+        };
+        let mut found = files.under(parent(&target[..first])).await?;
+        if found.partial {
+            self.problems.push(format!(
+                "{repo}: {} lists only part of its files, so the Location target {target} is not \
+                 followed; name each file",
+                files.lister()
+            ));
+            return Ok(Vec::new());
         }
+        found.paths.retain(|p| glob.is_match(p));
+        Ok(found.paths)
     }
 
     /// Keep one file and the targets of its `Location` entities. False when it does not exist.
