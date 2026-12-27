@@ -213,9 +213,9 @@ pub async fn request(
     }
     let answer = send(request)
         .await
-        .map_err(|e| Stop::Failed(format!("{path}: {e}")))?;
+        .map_err(|e| blocked(format!("{path}: {e}")))?;
     if answer.0 >= 400 && input["continueOnBadResponse"] != true {
-        return Err(Stop::Failed(format!("{path} answered HTTP {}", answer.0)));
+        return Err(blocked(format!("{path} answered HTTP {}", answer.0)));
     }
     Ok(output(answer))
 }

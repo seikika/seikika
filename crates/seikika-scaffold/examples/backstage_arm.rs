@@ -4,7 +4,8 @@
 //! `backstage_arm --backstage DIR --src DIR --corpus FILE --half dev --out DIR [--id ID] [--engine-only]`
 //!
 //! Actions outside the workspace are recorded, as in the Backstage arm. One that no Seikika connector
-//! runs makes the case `unsupported`; `--engine-only` answers for those too, to compare the rest.
+//! runs makes the case `unsupported`, and so does an input or a host that the GitHub connector
+//! refuses. `--engine-only` answers for those too, to compare the rest.
 
 use seikika_scaffold::run::Outputs;
 use seikika_scaffold::{Change, File, Need, Options, Run, State, Tree, publish, workspace};
@@ -76,6 +77,12 @@ fn git(directory: &Path, args: &[&str]) -> Result<Vec<u8>, String> {
     } else {
         Err(String::from_utf8_lossy(&output.stderr).into_owned())
     }
+}
+
+/// A read from another host than GitHub, which the connector does not serve.
+fn elsewhere(url: &str) -> Option<String> {
+    let host = url.split('/').nth(2).unwrap_or_default();
+    (host != "github.com").then(|| format!("fetch from {host}"))
 }
 
 /// Files of `git archive`, by path.
@@ -228,20 +235,34 @@ impl Arm {
             match run.next() {
                 Need::Finished => break,
                 Need::Wait(_) => {}
-                Need::Directory(url) => match self.directory(&url) {
-                    Ok(tree) => run.tree(tree),
-                    Err(e) => run.fail(&e),
-                },
-                Need::File(url) => match self.file(&url) {
-                    Ok(tree) => run.tree(tree),
-                    Err(e) => run.fail(&e),
-                },
+                Need::Directory(url) => {
+                    unsupported.extend(elsewhere(&url));
+                    match self.directory(&url) {
+                        Ok(tree) => run.tree(tree),
+                        Err(e) => run.fail(&e),
+                    }
+                }
+                Need::File(url) => {
+                    unsupported.extend(elsewhere(&url));
+                    match self.file(&url) {
+                        Ok(tree) => run.tree(tree),
+                        Err(e) => run.fail(&e),
+                    }
+                }
                 Need::Entities(references) => {
+                    // It needs a catalog in the connector's settings.
+                    unsupported.insert("catalog:fetch".into());
                     run.entities(references.iter().map(|r| entity(r)).collect());
                 }
                 Need::Operation(operation) => {
                     if !publish::GITHUB.contains(&operation.action.as_str()) {
                         unsupported.insert(operation.action.clone());
+                    }
+                    for refused in ["secrets", "forceFork"] {
+                        let given = &operation.input[refused];
+                        if ![json!(null), json!(false), json!({})].contains(given) {
+                            unsupported.insert(format!("{} with {refused}", operation.action));
+                        }
                     }
                     match outputs(&operation.action, &operation.input, case) {
                         Ok(found) => run.done(found),
