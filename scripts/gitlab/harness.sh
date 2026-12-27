@@ -10,6 +10,8 @@
 # The env file holds GITLAB_URL and GITLAB_ROOT_TOKEN (an admin token with `api` and `sudo`).
 # The runner uses the shell executor on the host network, with SEIKIKA_BIN_DIR mounted at
 # /seikika/bin, so a job runs `seikika` the way a self-hosted runner with Seikika installed would.
+# `up` starts stopped containers, and replaces a runner that mounts another directory, which ends
+# its jobs. Give checkouts that run at the same time their own GITLAB_NAME and GITLAB_PORT.
 # Needs Docker and about 4 GB of free memory. GitLab's first boot takes several minutes.
 set -euo pipefail
 umask 077
@@ -58,7 +60,9 @@ api() { printf 'PRIVATE-TOKEN: %s\n' "$ROOT_TOKEN" | curl -H @- "$@"; }
 ready() { [ "$(api -s -o /dev/null -w '%{http_code}' "$URL/api/v4/version")" = 200 ]; }
 
 start() {
-  if ! $DOCKER inspect "$NAME" >/dev/null 2>&1; then
+  if $DOCKER inspect "$NAME" >/dev/null 2>&1; then
+    $DOCKER start "$NAME" >/dev/null # does nothing when it is running
+  else
     local password
     password=$(openssl rand -hex 32)
     GITLAB_ROOT_PASSWORD="$password" $DOCKER run -d --name "$NAME" --shm-size 256m -p "127.0.0.1:$PORT:$PORT" \
@@ -73,9 +77,43 @@ start() {
   fi
 }
 
+# Whether jobs in the runner see directory $1. Comparing inodes also finds a directory that was
+# deleted or renamed and built again: the container keeps the old one until it restarts.
+runner_sees() {
+  [ "$($DOCKER exec "$NAME-runner" stat -c %i /seikika/bin)" = "$(stat -c %i -- "$1")" ]
+}
+
+# Keep an existing runner only if its jobs run the binaries in $1; otherwise remove it. Errexit is
+# off here (the caller tests the result), so failures exit by themselves.
+keep_runner() {
+  local runner=$NAME-runner source
+  source=$($DOCKER inspect -f '{{range .Mounts}}{{if eq .Destination "/seikika/bin"}}{{.Source}}{{end}}{{end}}' "$runner" 2>/dev/null) || return 1
+  if [ "$source" = "$1" ]; then
+    $DOCKER start "$runner" >/dev/null || exit 1
+    runner_sees "$1" && return 0
+    $DOCKER restart "$runner" >/dev/null || exit 1
+    runner_sees "$1" && return 0
+  fi
+  echo "replacing $runner: its jobs run the binaries in $source, not $1" >&2
+  $DOCKER rm -f -v "$runner" >/dev/null || exit 1
+  return 1
+}
+
+# Remove the records of earlier harness runners, which GitLab keeps when their container is gone.
+forget_runners() {
+  local ids id
+  ids=$(api -sf "$URL/api/v4/runners/all?per_page=100" | python3 -c '
+import json, sys
+print(*(r["id"] for r in json.load(sys.stdin) if r["description"] == "seikika-harness"))')
+  for id in $ids; do
+    api -sf -X DELETE "$URL/api/v4/runners/$id" >/dev/null
+  done
+}
+
 up() {
   local bin
-  bin=$(cd "${SEIKIKA_BIN_DIR:-target/debug}" && pwd)
+  bin=$(cd "${SEIKIKA_BIN_DIR:-target/debug}" && pwd -P)
+  [ -x "$bin/seikika" ] || echo "no seikika in $bin: jobs that run it will fail" >&2
   start
   echo "waiting for GitLab at $URL" >&2
   for _ in $(seq 1 120); do
@@ -84,7 +122,7 @@ up() {
     sleep 5
   done
   [ "$code" = 200 ] || {
-    echo "GitLab did not answer at $URL" >&2
+    echo "GitLab did not answer at $URL. See: $DOCKER logs $NAME" >&2
     exit 1
   }
   if ! ready; then
@@ -102,7 +140,8 @@ up() {
     echo "the root token does not work" >&2
     exit 1
   }
-  if ! $DOCKER inspect "$NAME-runner" >/dev/null 2>&1; then
+  if ! keep_runner "$bin"; then
+    forget_runners
     created=$(api -sf -X POST "$URL/api/v4/user/runners" \
       --data runner_type=instance_type --data run_untagged=true --data description=seikika-harness)
     RUNNER_TOKEN=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])' <<<"$created")
