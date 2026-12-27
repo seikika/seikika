@@ -220,6 +220,7 @@ Backstage's `BuiltinKindsEntityProcessor` does, in both directions and across ev
 |---|---|
 | Groups and users only from `orgFrom` | Membership decides access, and any repository can hold a file |
 | A conflict between repositories keeps the one already read, or uses neither | An owner or a tag can decide access too |
+| A broken file keeps what it declared and fails the read, and other files go on (D01MATFDTW95SBHM7JP4XRVDN74) | A typo must not look like a removal, or stop anybody else |
 | No refresh by id | An entity's relations come from every file |
 | One look at the files answers each kind once, for up to 60 seconds | The portal asks for each kind in its own command. Reading every repository seven times would spend GitHub's API limit |
 

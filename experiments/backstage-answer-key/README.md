@@ -44,7 +44,7 @@ its owner's to publish.
 valid in Backstage. These still get lost without a request noticing: annotations and labels of people, the letter
 case of emails, and `spec.dependencyOf`, whose relation stays.
 
-## Ten readers
+## Thirteen readers
 
 Fresh agents migrated a catalog with only the guide. Each finished steps 1 to 7. The last two had catalogs that no
 earlier reader had seen.
@@ -65,9 +65,40 @@ The token now works, and a page without a limit has 200 entities as in Backstage
 | 10 | Not all. Yes for one that looks up entities, no for one that reads API relations | "Who consumes this API" gave 0 where Backstage gave 4, with HTTP 200, because Backstage could not load that API |
 
 Neither would turn Backstage off, because Seikika still reads from it and they had not tried the other sources.
-Afterwards the second reader's question gives the same four consumers, and the guide shows the grant. **No reader has
-tried the build with those repairs.** Reader 9 also found that the token which the guide called read-only could
+Afterwards the second reader's question gives the same four consumers, and the guide shows the grant. Reader 9 also found that the token which the guide called read-only could
 register a location in Backstage. The guide now restricts it.
+
+### Without Backstage
+
+Readers 11 and 12 had the build with those repairs, 778a44dc, and two catalogs that no reader had seen: 24 entities
+in one repository, and 77 in 34 repositories. Each did step 8 with the files, stopped Backstage, and made a week of
+edits: changes, removals, a person leaving, a typo, a duplicate and a restart.
+
+| | Result for both |
+|---|---|
+| Clients moved in step 7 | The same answers from the files as from the first portal |
+| An edit | Arrived in 1.4 to 2.5 seconds |
+| A person removed from a group | Lost access at the next read |
+| A restart | Kept the data |
+| A typo in one file | **Its entities disappeared, with no failed read.** In the repository with the groups it stopped every update of what people own |
+| Would keep Backstage off | **No**, because of the typo |
+
+Now a broken file keeps what it declared, is named as a failed read, and stops nobody else
+([D01MATFDTW95SBHM7JP4XRVDN74](../../docs/decisions/D01MATFDTW95SBHM7JP4XRVDN74.md)). The case was repeated on a served
+portal with the catalog of 34 repositories. Two files were broken, one of them with the groups, while another component
+was edited and a third was removed. Then the portal was restarted and the files repaired. Only the removed component
+was missing at any point, the edits arrived in about 2 seconds, and `GET /v1/connectors` named both files until their
+repair. Step 8 now also names the parts of the manifest that both readers had to find out to copy.
+
+**Reader 13** had that build and a third catalog that no reader had seen: one repository with 35 entities, its groups
+and people included. It broke a component's file and a group's file, and restarted while the second was broken.
+**It would switch Backstage off for this catalog and keep it off,** if files are checked before a merge and groups move
+to their own repository. All clients gave the same answers with Backstage off, and edits arrived in about 2 seconds.
+
+It found that the typo in the component still delayed two removals in the same repository until the repair, and that a
+removed person's token worked until then. Now only a file that declared groups or users, or that names other files,
+does that. A test covers it, and no reader has tried it. Reader 13 also added a repository whose
+`catalog-info.yaml` was not read, because `init` had listed only the names it found. `init` now always lists that name.
 
 ## Limits
 

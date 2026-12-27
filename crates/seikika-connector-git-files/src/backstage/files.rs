@@ -69,6 +69,14 @@ pub struct Descriptors {
     /// Each file's text, by its path in the repository.
     pub files: BTreeMap<String, String>,
     pub problems: Problems,
+    /// Files that exist and could not be read, with the reason.
+    pub unread: BTreeMap<String, String>,
+    /// Paths that a `Location` names and that do not exist, with the reason.
+    pub missing: BTreeMap<String, String>,
+    /// The files that hold a `Location`.
+    pub indexes: BTreeSet<String>,
+    /// `Location` targets outside the repository, which are never followed.
+    pub outside: Vec<String>,
     /// Paths and patterns still to read.
     wanted: Vec<String>,
     /// Bytes of text kept.
@@ -132,7 +140,8 @@ impl Descriptors {
                 }
                 let text = files.text(&path, MAX_DESCRIPTOR).await;
                 if !self.add(repo, &path, text)? {
-                    self.problems.push(format!("{repo}/{path}: no such file"));
+                    let why = format!("{repo}/{path}: no such file");
+                    self.missing.insert(path, why);
                 }
             }
         }
@@ -173,10 +182,11 @@ impl Descriptors {
     ) -> Result<bool, String> {
         match text {
             Ok(Some(text)) if self.size + text.len() > MAX_TEXT => {
-                self.problems.push(format!(
+                let why = format!(
                     "{repo}/{path}: the descriptor files have more than {} MiB; skipped",
                     MAX_TEXT >> 20
-                ));
+                );
+                self.unread.insert(path.to_owned(), why);
                 Ok(true)
             }
             Ok(Some(text)) => {
@@ -187,7 +197,7 @@ impl Descriptors {
             }
             Ok(None) => Ok(false),
             Err(ReadError::File(e)) => {
-                self.problems.push(format!("{repo}: {e}; skipped"));
+                self.unread.insert(path.to_owned(), format!("{repo}: {e}"));
                 Ok(true)
             }
             Err(ReadError::Source(e)) => Err(e),
@@ -201,12 +211,13 @@ impl Descriptors {
             if doc["kind"] != "Location" {
                 continue;
             }
+            self.indexes.insert(path.to_owned());
             let one = doc["spec"]["target"].as_str();
             let many = doc["spec"]["targets"].as_array().into_iter().flatten();
             for target in one.into_iter().chain(many.filter_map(Value::as_str)) {
                 match within(parent(path), target).filter(|_| !target.contains("://")) {
                     Some(target) => self.wanted.push(target),
-                    None => self.problems.push(format!(
+                    None => self.outside.push(format!(
                         "{repo}/{path}: Location target {target} is outside the repository and is \
                          not followed"
                     )),
@@ -228,7 +239,8 @@ mod tests {
             assert!(found.add("web", path, Ok(Some(text.clone()))).unwrap());
         }
         assert_eq!(found.files.len(), 2);
-        assert!(found.problems.said()[0].contains("64 MiB"));
+        // Skipped and not absent, so what it declared before is not taken for deleted.
+        assert!(found.unread["c"].contains("64 MiB"));
         for _ in 0..2 * MAX_PROBLEMS {
             found.problems.push("again".into());
         }

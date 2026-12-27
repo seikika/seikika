@@ -275,6 +275,9 @@ pub fn create(path: &Path, options: &Options) -> Result<bool, Box<dyn std::error
         ".",
         env!("CARGO_PKG_VERSION_MINOR")
     );
+    // The usual name too, so that a repository added later is read.
+    let mut paths = found.paths.clone();
+    paths.insert(DESCRIPTOR.into());
     let manifest = MANIFEST
         .replace("__NAME__", &options.name)
         .replace("__OWNER__", &json!(access.owner).to_string())
@@ -282,7 +285,7 @@ pub fn create(path: &Path, options: &Options) -> Result<bool, Box<dyn std::error
         // The package of this release has the settings that this release's guides use.
         .replace("__RELEASE__", env!("CARGO_PKG_VERSION"))
         .replace("__ROOT__", &json!(root).to_string())
-        .replace("__PATHS__", &json!(found.paths).to_string())
+        .replace("__PATHS__", &json!(paths).to_string())
         .replace("__ORG_FROM__", &json!(options.org_from).to_string())
         .replace("- {user: __ADMIN__, ", &admin);
     check_destination(path)?;

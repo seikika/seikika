@@ -333,6 +333,9 @@ impl GitFiles {
             for problem in found.problems.said() {
                 out.log("warn", problem);
             }
+            for problem in found.missing.values().chain(found.unread.values()) {
+                out.log("warn", problem);
+            }
             return Ok(found.files.into_iter().collect());
         }
         let mut files = Vec::new();

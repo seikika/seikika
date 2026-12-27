@@ -9,8 +9,10 @@
 //! - **Files.** `paths` may hold globs, and a `Location` adds files of its own repository. Another
 //!   repository's files and URLs are never followed.
 //! - **Groups and users decide access**, so they are read only from the repositories `orgFrom`
-//!   names, and never with a guess: a problem in one of those files fails the read, and Seikika
-//!   keeps the last good membership.
+//!   names, and never with a guess: a problem in one of those files leaves both kinds as they
+//!   were, and Seikika keeps the last good membership.
+//! - **A mistake is not a deletion.** While a file cannot be read, a portal keeps what it declared
+//!   before, and every other file goes on being read ([`emit`]).
 //! - **An owner can hold access too**, so a second repository that declares an entity never
 //!   changes it: the repository already read keeps the entry, and where none was, neither
 //!   declaration is used ([`settle`]).
@@ -19,6 +21,7 @@ mod files;
 
 use crate::documents::{Content, Files, ReadError, definition};
 use crate::{GitFiles, repo_name};
+use files::Problems;
 pub use files::{Descriptors, check_paths};
 use seikika_connect::sdk::Out;
 use seikika_connector_backstage::model::{self, DEFAULT_KINDS, EntityRef};
@@ -30,6 +33,8 @@ use std::time::{Duration, Instant};
 /// How long one read may answer for the kinds it has not answered yet. A portal asks for each
 /// kind in its own command, and reading every repository once per kind would spend the API limit.
 const SHARE: Duration = Duration::from_secs(60);
+/// How many reasons for an incomplete read a portal is told. The log has them all.
+const SHOWN: usize = 20;
 /// The kinds that decide who belongs to what.
 const ORG_KINDS: [&str; 2] = ["group", "user"];
 
@@ -102,6 +107,7 @@ pub fn kinds() -> Vec<String> {
 }
 
 /// One entity and the file that declares it.
+#[derive(Clone)]
 struct Entity {
     reference: EntityRef,
     repo: String,
@@ -116,13 +122,16 @@ pub type Known = BTreeMap<String, String>;
 #[derive(Default)]
 pub struct State {
     pub known: Known,
-    shared: Option<Shared>,
+    last: Option<Look>,
 }
 
 impl State {
-    /// Drop the last look at the files, so the next command reads them.
+    /// Have the next command look at the files again. What they declared until now stays, for the
+    /// ones that turn out to be broken.
     pub fn forget(&mut self) {
-        self.shared = None;
+        if let Some(last) = &mut self.last {
+            last.at = None;
+        }
     }
 }
 
@@ -130,22 +139,45 @@ impl State {
 #[derive(Default)]
 struct Catalog {
     entities: Vec<Entity>,
-    /// Why the groups and users read cannot be trusted to be all of them.
+    /// Whether `entities` has all groups and users: those of this look at the files, or of the last
+    /// one that found no problem with them.
+    org_known: bool,
+    /// Why the groups and users of this look cannot be trusted to be all of them.
     org_problem: Option<String>,
+    /// Whether everything that broken files declared is known, and among `entities`. It is not when
+    /// they were broken before this process first read them.
+    whole: bool,
+    /// Files and entries that could not be read, and why.
+    broken: Vec<String>,
+    /// The files that name others, as (repository, path), and the broken ones that did.
+    indexes: BTreeSet<(String, String)>,
 }
 
-/// The last read, and the kinds it has answered.
-struct Shared {
-    at: Instant,
+impl Catalog {
+    /// Whether a file that cannot be read may have declared a group or user, itself or through
+    /// the files it names. One that did not, when everything could be read, holds up nobody's
+    /// removal.
+    fn org_file(&self, repo: &str, path: &str) -> bool {
+        let mut org = self.entities.iter().filter(|e| is_org(&e.reference.kind));
+        !(self.whole && self.org_known)
+            || self.indexes.contains(&(repo.to_owned(), path.to_owned()))
+            || org.any(|e| e.repo == repo && e.path == path)
+    }
+}
+
+/// The last look at the files, and the kinds it has answered.
+struct Look {
+    /// When, unless a file changed since.
+    at: Option<Instant>,
     catalog: Catalog,
     answered: BTreeSet<String>,
 }
 
-impl Shared {
-    /// Whether this read can answer `kinds`: it is recent, no person waits for a newer one, and
+impl Look {
+    /// Whether this look can answer `kinds`: it is recent, no person waits for a newer one, and
     /// it has answered none of them, so a kind is never read twice from one look at the files.
     fn answers(&self, kinds: &BTreeSet<String>, priority: &str) -> bool {
-        self.at.elapsed() < SHARE
+        self.at.is_some_and(|at| at.elapsed() < SHARE)
             && matches!(priority, "background" | "freshness")
             && self.answered.is_disjoint(kinds)
     }
@@ -179,27 +211,67 @@ pub async fn resync(
                 .into(),
         );
     }
-    let current = state.shared.as_ref();
-    if !current.is_some_and(|s| s.answers(&kinds, priority)) {
-        state.shared = None;
-        state.shared = Some(Shared {
-            at: Instant::now(),
-            catalog: read(source, config, &mut state.known, out).await?,
-            answered: BTreeSet::new(),
-        });
+    if !state
+        .last
+        .as_ref()
+        .is_some_and(|l| l.answers(&kinds, priority))
+    {
+        look(source, config, state, out).await?;
     }
-    let shared = state.shared.as_mut().expect("read above");
-    emit(config, &shared.catalog, &kinds, out)?;
-    shared.answered.extend(kinds);
+    let last = state.last.as_mut().expect("looked above");
+    emit(config, &last.catalog, &kinds, out)?;
+    last.answered.extend(kinds);
     Ok(())
 }
 
+/// Send the records of `kinds`.
+///
+/// A portal removes what a complete read of a kind leaves out, so a kind is complete only when what
+/// the broken files declared before is known and sent again. Each problem is reported, which makes
+/// the read `partial`: it shows as failed, and the next one comes as soon as after a good one. An
+/// export, which has no `welcome` and keeps nothing, gets what could be read.
 fn emit(
     config: &Config,
     catalog: &Catalog,
     kinds: &BTreeSet<String>,
     out: &mut Out,
 ) -> Result<(), String> {
+    let serving = out.has("open");
+    let org_known = catalog.org_known && (serving || catalog.org_problem.is_none());
+    let (records, unsent) = records(config, catalog, kinds, org_known, out);
+    if let Some(problem) = &catalog.org_problem
+        && !org_known
+        && (kinds.iter().all(|k| is_org(k)) || (!serving && lacks_org(kinds, unsent)))
+    {
+        return Err(problem.clone());
+    }
+    for (kind, id, data) in records {
+        out.record(&kind, &id, data);
+    }
+    for kind in kinds {
+        let complete = match is_org(kind) {
+            true => org_known,
+            false => !serving || (catalog.whole && unsent == 0),
+        };
+        if complete {
+            out.snapshot_complete(&model::record_kind(kind));
+        }
+    }
+    if serving {
+        report(catalog, unsent, kinds, out);
+    }
+    Ok(())
+}
+
+/// The records of `kinds`, as (kind, id, data), and how many entities have to wait until the
+/// groups and users are known.
+fn records(
+    config: &Config,
+    catalog: &Catalog,
+    kinds: &BTreeSet<String>,
+    org_known: bool,
+    out: &mut Out,
+) -> (Vec<(String, String, Value)>, usize) {
     let mut relations = relations(&catalog.entities);
     let docs: Vec<Value> = catalog.entities.iter().map(|e| e.doc.clone()).collect();
     let logins = model::logins(&docs);
@@ -208,27 +280,11 @@ fn emit(
     {
         out.log("warn", &shared);
     }
-    let mut absent: BTreeSet<String> = relations
-        .values()
-        .flatten()
-        .filter(|(relation, _)| matches!(*relation, "consumesApi" | "providesApi"))
-        .map(|(_, target)| target.clone())
-        .collect();
-    for entity in &catalog.entities {
-        absent.remove(&entity.reference.canonical());
-    }
-    // The read below fails for groups and users only. Someone who was taken out of a team keeps
-    // their access until this is fixed, so it is said in the log as well.
-    if let Some(problem) = &catalog.org_problem {
-        out.log(
-            "error",
-            &format!("groups and users stay as they were until this is fixed: {problem}"),
-        );
-    }
-    let mut records = Vec::new();
+    let absent = absent_apis(&relations, &catalog.entities);
+    let (mut records, mut unsent) = (Vec::new(), 0);
     for (entity, mut doc) in catalog.entities.iter().zip(docs) {
         let kind = entity.reference.kind.to_lowercase();
-        if !kinds.contains(&kind) {
+        if !kinds.contains(&kind) || (is_org(&kind) && !org_known) {
             continue;
         }
         let related = relations
@@ -236,13 +292,9 @@ fn emit(
             .unwrap_or_default();
         // A person's id is their email, which only the organization's files hold. Without them an
         // owner would become somebody else.
-        let names_people = related
-            .iter()
-            .any(|(_, target)| target.starts_with("user:"));
-        if let Some(problem) = &catalog.org_problem
-            && (names_people || ORG_KINDS.contains(&kind.as_str()))
-        {
-            return Err(problem.clone());
+        if !org_known && related.iter().any(|(_, to)| to.starts_with("user:")) {
+            unsent += 1;
+            continue;
         }
         doc["relations"] = related
             .into_iter()
@@ -258,18 +310,44 @@ fn emit(
             records.push((model::record_kind(&kind), id, data));
         }
     }
-    if let Some(problem) = &catalog.org_problem
-        && ORG_KINDS.iter().any(|k| kinds.contains(*k))
-    {
-        return Err(problem.clone());
+    (records, unsent)
+}
+
+/// Whether an answer for `kinds` misses something when the groups and users are not known.
+fn lacks_org(kinds: &BTreeSet<String>, unsent: usize) -> bool {
+    unsent > 0 || kinds.iter().any(|k| is_org(k))
+}
+
+/// Tell a portal why what it got is not all, or not new.
+fn report(catalog: &Catalog, unsent: usize, kinds: &BTreeSet<String>, out: &mut Out) {
+    let org = catalog.org_problem.iter();
+    let org = org.filter(|_| lacks_org(kinds, unsent));
+    for problem in catalog.broken.iter().take(SHOWN).chain(org) {
+        out.error("source", problem, None);
     }
-    for (kind, id, data) in records {
-        out.record(&kind, &id, data);
+    if unsent > 0 {
+        out.log(
+            "warn",
+            &format!(
+                "{unsent} entities name a person and stay as they were, because people's emails \
+                 are not known until the groups and users can be read"
+            ),
+        );
     }
-    for kind in kinds {
-        out.snapshot_complete(&model::record_kind(kind));
+}
+
+/// The APIs that entities use or provide and that no file declares.
+fn absent_apis(relations: &Relations, entities: &[Entity]) -> BTreeSet<String> {
+    let mut absent: BTreeSet<String> = relations
+        .values()
+        .flatten()
+        .filter(|(relation, _)| matches!(*relation, "consumesApi" | "providesApi"))
+        .map(|(_, target)| target.clone())
+        .collect();
+    for entity in entities {
+        absent.remove(&entity.reference.canonical());
     }
-    Ok(())
+    absent
 }
 
 /// Learn which repository holds each entity, for a command that needs no records of them.
@@ -280,47 +358,66 @@ pub async fn learn(
     out: &mut Out,
 ) -> Result<(), String> {
     if state.known.is_empty() {
-        read(source, config, &mut state.known, out).await?;
+        look(source, config, state, out).await?;
     }
     Ok(())
 }
 
-/// Read every repository's descriptor files, and remember which one holds each entity.
+/// Look at every repository's files, and remember what they declare.
+async fn look(
+    source: &GitFiles,
+    config: &Config,
+    state: &mut State,
+    out: &mut Out,
+) -> Result<(), String> {
+    let last = state.last.as_ref().map(|l| &l.catalog);
+    let catalog = read(source, config, &state.known, last, out).await?;
+    let holders = catalog.entities.iter();
+    state.known = holders
+        .map(|e| (e.reference.canonical(), e.repo.clone()))
+        .collect();
+    state.last = Some(Look {
+        at: Some(Instant::now()),
+        catalog,
+        answered: BTreeSet::new(),
+    });
+    Ok(())
+}
+
+/// Read every repository's descriptor files. What a broken file declared comes from the `last` look.
 async fn read(
     source: &GitFiles,
     config: &Config,
-    known: &mut Known,
+    known: &Known,
+    last: Option<&Catalog>,
     out: &mut Out,
 ) -> Result<Catalog, String> {
     let repos = source.repos().await?;
-    let mut org_problem = config
+    let mut org_said: Vec<String> = config
         .org_from
         .iter()
         .find(|r| !repos.contains(r))
         .map(|missing| {
             format!("`backstage.orgFrom` names {missing}, which is not among the repositories read")
-        });
+        })
+        .into_iter()
+        .collect();
     let mut found = Found::default();
+    let mut broken = Broken::default();
     for repo in &repos {
         let trusted = config.org_from.contains(repo);
         let descriptors = Descriptors::read(source, repo).await?;
-        let mut problems = descriptors.problems;
-        for (path, text) in &descriptors.files {
-            for doc in documents(text) {
-                if let Err(e) = doc.and_then(|doc| found.sort(repo, path, trusted, doc)) {
-                    problems.push(format!("{repo}/{path}: {e}"));
-                }
-            }
-        }
-        // What an ordinary repository gets wrong costs it an entry. What an organization
-        // repository gets wrong could take people out of their groups, so it stops the read.
-        for problem in problems.said() {
-            if trusted {
-                org_problem.get_or_insert_with(|| problem.clone());
-            } else {
-                out.log("warn", problem);
-            }
-        }
+        let org_problems =
+            found.collect(repo, descriptors, trusted.then_some(last), &mut broken, out);
+        org_said.extend_from_slice(org_problems.said());
+    }
+    let mut org_problem = org_said.first().cloned();
+    let why = broken.why();
+    for why in &why {
+        out.log(
+            "warn",
+            &format!("{why}; what it declared before stays until it is repaired"),
+        );
     }
     if found.declared.is_empty() && org_problem.is_none() {
         return Err(format!(
@@ -330,16 +427,104 @@ async fn read(
         ));
     }
     found.tell(out);
-    let mut entities = settle(found.declared, known, &mut org_problem, out);
+    if let Some(last) = last {
+        let named = last.indexes.intersection(&broken.files).cloned();
+        broken.indexes.extend(named);
+    }
+    let held = broken.held(last, &found.declared);
+    let names = held.iter().map(|e| e.reference.canonical()).collect();
+    let mut entities = settle(found.declared, known, &names, &mut org_problem, out);
+    if org_said.is_empty() {
+        org_said.extend(org_problem.clone());
+    }
+    // Someone who was taken out of a team keeps their access until this is fixed, so it is said in
+    // the log as well as in the failed read.
+    for problem in &org_said {
+        out.log(
+            "error",
+            &format!("groups and users stay as they were until this is fixed: {problem}"),
+        );
+    }
     resolve_definitions(source, &mut entities, out).await?;
-    *known = entities
-        .iter()
-        .map(|e| (e.reference.canonical(), e.repo.clone()))
-        .collect();
+    entities.extend(held);
+    let org_known = org_problem.is_none() || last.is_some_and(|l| l.org_known);
+    if org_problem.is_some()
+        && let Some(last) = last.filter(|l| l.org_known)
+    {
+        entities.retain(|e| !is_org(&e.reference.kind));
+        let org = last.entities.iter().filter(|e| is_org(&e.reference.kind));
+        entities.extend(org.cloned());
+    }
+    entities.sort_by_cached_key(|e| e.reference.canonical());
     Ok(Catalog {
         entities,
+        org_known,
         org_problem,
+        whole: why.is_empty() || last.is_some_and(|l| l.whole),
+        broken: why,
+        indexes: broken.indexes,
     })
+}
+
+/// What could not be read.
+#[derive(Default)]
+struct Broken {
+    /// Why, by repository.
+    why: BTreeMap<String, Problems>,
+    files: BTreeSet<(String, String)>,
+    /// Entities whose entry is refused, with the repository and file it is in.
+    entries: BTreeSet<(String, String)>,
+    /// The files that were read.
+    read: BTreeSet<(String, String)>,
+    /// The files that name others, now or before they broke.
+    indexes: BTreeSet<(String, String)>,
+}
+
+impl Broken {
+    fn file(&mut self, repo: &str, path: &str, why: String) {
+        self.files.insert((repo.to_owned(), path.to_owned()));
+        self.why.entry(repo.to_owned()).or_default().push(why);
+    }
+
+    /// Why, with each repository's first problem ahead of anyone's second.
+    fn why(&self) -> Vec<String> {
+        let each = self.why.values().flat_map(|p| p.said().iter().enumerate());
+        let mut why: Vec<_> = each.collect();
+        why.sort_by_key(|(nth, _)| *nth);
+        why.into_iter().map(|(_, said)| said.clone()).collect()
+    }
+
+    /// An entry that Backstage would refuse. Without a name it could be any entity of its file.
+    fn entry(&mut self, repo: &str, path: &str, reference: Option<String>, why: String) {
+        match reference {
+            Some(reference) => {
+                self.entries.insert((repo.to_owned(), reference));
+                self.why.entry(repo.to_owned()).or_default().push(why);
+            }
+            None => self.file(repo, path, why),
+        }
+    }
+
+    /// The entities last read from what is broken now, and not declared by their repository
+    /// elsewhere. A broken file can also have named the files that others were in.
+    fn held(&self, last: Option<&Catalog>, declared: &[Entity]) -> Vec<Entity> {
+        let declared: BTreeSet<(&str, String)> = declared
+            .iter()
+            .map(|e| (e.repo.as_str(), e.reference.canonical()))
+            .collect();
+        let indexes = self.files.intersection(&self.indexes);
+        let repos: BTreeSet<&str> = indexes.map(|(repo, _)| repo.as_str()).collect();
+        let before = last.map(|l| l.entities.as_slice()).unwrap_or_default();
+        let held = before.iter().filter(|e| {
+            let name = e.reference.canonical();
+            let place = (e.repo.clone(), e.path.clone());
+            !declared.contains(&(e.repo.as_str(), name.clone()))
+                && (self.entries.contains(&(e.repo.clone(), name))
+                    || self.files.contains(&place)
+                    || (repos.contains(e.repo.as_str()) && !self.read.contains(&place)))
+        });
+        held.cloned().collect()
+    }
 }
 
 /// What the documents of every file turned out to be.
@@ -353,6 +538,77 @@ struct Found {
 }
 
 impl Found {
+    /// Sort what one repository's files declare, and return what is wrong with its groups and
+    /// users. Only an organization repository has any, and comes with what the `last` look found.
+    fn collect(
+        &mut self,
+        repo: &str,
+        descriptors: Descriptors,
+        org: Option<Option<&Catalog>>,
+        broken: &mut Broken,
+        out: &mut Out,
+    ) -> Problems {
+        for problem in &descriptors.outside {
+            out.log("warn", problem);
+        }
+        // What an organization repository gets wrong could take people out of their groups, so
+        // it leaves groups and users as they were. An entry of another kind says nothing of them.
+        let trusted = org.is_some();
+        let org_file = |path: &str| org.is_some_and(|l| l.is_none_or(|l| l.org_file(repo, path)));
+        let mut org_problems = Problems::default();
+        let mut others = Problems::default();
+        match trusted {
+            true => org_problems = descriptors.problems,
+            false => others = descriptors.problems,
+        }
+        for (path, why) in descriptors.missing {
+            match org_file(&path) {
+                true => org_problems.push(why),
+                false => others.push(why),
+            }
+        }
+        for problem in others.said() {
+            out.log("warn", problem);
+        }
+        let named = descriptors.indexes.into_iter();
+        broken
+            .indexes
+            .extend(named.map(|path| (repo.to_owned(), path)));
+        for (path, why) in descriptors.unread {
+            if org_file(&path) {
+                org_problems.push(why.clone());
+            }
+            broken.file(repo, &path, why);
+        }
+        for (path, text) in &descriptors.files {
+            broken.read.insert((repo.to_owned(), path.clone()));
+            for doc in documents(text) {
+                let doc = match doc {
+                    Ok(doc) => doc,
+                    Err(e) => {
+                        let why = format!("{repo}/{path}: {e}");
+                        if org_file(path) {
+                            org_problems.push(why.clone());
+                        }
+                        broken.file(repo, path, why);
+                        continue;
+                    }
+                };
+                let kind = doc["kind"].as_str().unwrap_or_default().to_owned();
+                let reference = EntityRef::of(&doc).map(|r| r.canonical());
+                if let Err(e) = self.sort(repo, path, trusted, doc) {
+                    let why = format!("{repo}/{path}: {e}");
+                    if is_org(&kind) {
+                        org_problems.push(why);
+                    } else {
+                        broken.entry(repo, path, reference, why);
+                    }
+                }
+            }
+        }
+        org_problems
+    }
+
     fn sort(&mut self, repo: &str, path: &str, trusted: bool, doc: Value) -> Result<(), String> {
         let kind = doc["kind"].as_str().unwrap_or("no kind");
         if !DEFAULT_KINDS.contains(&kind) {
@@ -405,6 +661,7 @@ fn is_org(kind: &str) -> bool {
 fn settle(
     declared: Vec<Entity>,
     known: &Known,
+    held: &BTreeSet<String>,
     org_problem: &mut Option<String>,
     out: &mut Out,
 ) -> Vec<Entity> {
@@ -415,6 +672,19 @@ fn settle(
     }
     let mut settled = Vec::new();
     for (key, same) in by_reference {
+        if held.contains(&key) {
+            // Its own file is broken, and nobody else may take it over meanwhile.
+            let (other, holder) = (&same[0], &known[&key]);
+            out.log(
+                "warn",
+                &format!(
+                    "{key} is declared in {}/{}, and belongs to {holder}, where it cannot be read \
+                     now, so it stays as it was",
+                    other.repo, other.path
+                ),
+            );
+            continue;
+        }
         if same.len() > 1 {
             let places = same
                 .iter()
@@ -561,11 +831,14 @@ async fn resolve_definitions(
     Ok(())
 }
 
-/// Every entity's relations, by its canonical reference, as (type, target reference). This is
-/// `BuiltinKindsEntityProcessor` of Backstage's catalog backend: each `spec` field gives a
-/// relation and its inverse, wherever the other entity is declared.
-fn relations(entities: &[Entity]) -> BTreeMap<String, BTreeSet<(&'static str, String)>> {
-    let mut found: BTreeMap<String, BTreeSet<(&'static str, String)>> = BTreeMap::new();
+/// Every entity's relations, by its canonical reference, as (type, target reference).
+type Relations = BTreeMap<String, BTreeSet<(&'static str, String)>>;
+
+/// The relations of `entities`. This is `BuiltinKindsEntityProcessor` of Backstage's catalog
+/// backend: each `spec` field gives a relation and its inverse, wherever the other entity is
+/// declared.
+fn relations(entities: &[Entity]) -> Relations {
+    let mut found = Relations::new();
     for entity in entities {
         let own = entity.reference.canonical();
         for &(field, default_kind, outgoing, incoming) in fields(&entity.reference.kind) {

@@ -460,11 +460,24 @@ After step 7, people no longer need Backstage's frontend. Seikika still reads th
 
 **Keep a catalog-only backend.** Remove the frontend, templates and other plugins, and leave the catalog plugin with its providers running as a private service. Your descriptor files, GitHub or LDAP providers and custom processors keep working. This is the lower-risk choice today.
 
-**Read the files directly.** The Git files connector reads your `catalog-info.yaml` files and sends the records this portal already maps, groups and users included. Set its `deployment` to `default` and every ID stays the same. [Build a portal from catalog files](/operators/catalog-files/)
+**Read the files directly.** The Git files connector reads your `catalog-info.yaml` files and sends the records this portal already maps, groups and users included. Set its `deployment` to `default` and every ID stays the same. It takes these steps:
+
+1. Check out every repository that has a file in `catalog.locations` in Backstage's configuration, or that Backstage discovers. Seikika follows no URLs.
+2. Create a second portal with [Build a portal from catalog files](/operators/catalog-files/), with its own `--name` and database. Add each descriptor below the top of a repository to `paths`, by path or pattern.
+3. Copy these parts of the first portal's `seikika.yaml`, because `init` does not know them:
+
+   | Part | What to change |
+   |---|---|
+   | `surfaces` | Nothing. Without it, moved clients get HTTP 404 with the code `unknown-surface` |
+   | `kindExtensions` from step 4 | `from: backstage/backstage-component` becomes `from: catalog/backstage-component`, the name of the new connector |
+   | `authz` and the policy from step 5 | The portal's name in `portal:acme` |
+   | The grants of your clients from step 7 | The same. Then create their tokens again, because tokens stay with their database |
+
+4. Correct what the log of the new portal names. Two repositories that declare one entity are the most common case: Backstage picks one and Seikika uses neither.
 
 **Get groups and users from your identity provider.** The [SCIM connector](/connectors/scim/reference/) receives them. It accepts full updates with PUT and refuses PATCH, which many providers send by default. Check yours first.
 
-Run the new portal beside the first one and repeat the comparison in step 3 between the two, as an administrator. Turn the backend off when both match.
+Run the new portal beside the first one, on another port, and repeat the comparison in step 3 between the two, as an administrator. Run your clients against both as well. Turn the backend off when both match, and change the clients' base URL and token.
 
 ## What this guide was tested with
 
