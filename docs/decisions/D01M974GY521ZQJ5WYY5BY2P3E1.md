@@ -5,6 +5,8 @@ decided: 2026-12-07T02:30:00Z
 
 # A repository-health finding no check catches is a GitHub issue per Finding-Key
 
+## Decision Outcome
+
 **A defect or gap that a review found and that no scorecard, stored assessment or CI check reports
 is filed as a GitHub issue labelled `health`, whose body starts with `Finding-Key: AREA/slug` and
 `Layer: LAYER`, by `python3 scripts/friction.py report --kind health`.** It follows the friction
@@ -25,6 +27,8 @@ reopening, races) in its own namespace. The standard is
    reproduces on `main` is closed as completed with the commit that fixed it. A fix that adds a
    check (a lint, a scorecard rule with fixtures, a test) moves the finding to the scorecards,
    where it cannot come back unseen.
+
+## Pros and Cons of the Options
 
 Rejected:
 - **Filing every finding of a review.** Findings a scorecard already reports would duplicate what

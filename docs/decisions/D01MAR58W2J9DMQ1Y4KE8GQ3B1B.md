@@ -5,6 +5,8 @@ decided: 2026-12-26T03:20:00Z
 
 # A team's page gathers its panels, announcements are notifications, and eight plugins get no equivalent
 
+## Context and Problem Statement
+
 This is top-down work, on the central portal, and about the box. It was made in a coding session and awaits
 the owner's review in the pull request. [Panels](../design/tool-panels.md#5-a-teams-page) ·
 [Announcements](../design/notifications.md#86-announcements)
@@ -12,6 +14,8 @@ the owner's review in the pull request. [Panels](../design/tool-panels.md#5-a-te
 **Problem.** After [D01MAR2918JH5W2SB8DNP1JS1DK](D01MAR2918JH5W2SB8DNP1JS1DK.md), 11 of the 32 most
 downloaded Backstage plugins had no equivalent. Panels were also only on components, so a team with 20
 components had to open 20 pages to see what waits for it. Announcements reached an inbox, and only from a program.
+
+## Decision Outcome
 
 **Decision.**
 
@@ -36,12 +40,18 @@ components had to open 20 pages to see what waits for it. Announcements reached 
 | Todo | A linter finds these comments where they are fixed, and a scorecard can read its result |
 | Confluence search | Search would need a copy of the wiki, with its permissions. That cannot be shown to be safe without a real Confluence |
 
+## Considered Options
+
 **Alternatives.** A page of its own for pull requests, as Backstage's board has, would leave alerts, incidents
 and issues on other pages. A new store for announcements would need its own read marks, delivery and
 permission. Letting an entity's owners announce to everyone would let any team put a banner on every page.
 
+## Consequences
+
 **Limits.** Two components in one repository share its pull requests, so a line does not say which of the two
 it concerns. A team with more than 30 keys sees the first 30, and the panel says so.
+
+## Confirmation
 
 **Evidence.** `a_team_page_gathers_the_panels_of_what_the_team_owns` and
 `an_announcement_reaches_everyone_and_only_an_administrator_makes_one` in `crates/seikika-api/tests/authz.rs`,

@@ -5,6 +5,8 @@ decided: 2026-12-25T13:47:51Z
 
 # A portal over local catalog files notices edits itself, and `init` writes it from the files
 
+## Decision Outcome
+
 **The git-files connector watches the local files it read and opens a full read when one changes. `seikika init --from-catalog`
 writes a shared portal from a directory of checkouts, and asks for the two answers that decide access.** This is about
 the box, the operator SDLC and the top-down end.
@@ -24,6 +26,8 @@ the box, the operator SDLC and the top-down end.
    leaves a delay. GitHub reads keep `freshness`.
 6. **Rejected: `init` trusts a repository when only one defines groups.** Whoever can write to that repository would decide
    team membership, and so access, without an operator having agreed to it.
+
+## Confirmation
 
 **Owner:** the maintainers of the git-files connector and of `seikika init`.
 

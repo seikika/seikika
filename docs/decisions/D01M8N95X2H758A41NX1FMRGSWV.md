@@ -5,6 +5,8 @@ decided: 2026-11-30
 
 # Publish evidence for the decision a documentation reader needs to make
 
+## Decision Outcome
+
 Use the reader’s task to select the form of a public page. Show a verifiable result for a walkthrough, a versioned contract for a reference, a bounded comparison for an evaluation and the origin of the data in a demo. Review useful visuals and their text equivalents in the rendered page. The connector and package directories keep their additional requirements for multiple uses and separate setup and example pages.
 
 ## Sources

@@ -5,6 +5,8 @@ decided: 2026-11-24T14:00:00Z
 
 # An org portal lists its children by git URL, and the shortest federated action is two short manifests
 
+## Decision Outcome
+
 **Extends D01M86BY3YQX3SA1W99QXF1QA1H.** Round 1 of the actions DX Benchmark
 ([experiments/actions-ab](../../experiments/actions-ab/README.md)) showed agents in the Seikika arm
 spending most of their calls on glue: a workspace connector and a `Portal` kind to declare, a
@@ -112,8 +114,12 @@ a list of repositories and a repo's action is its inputs, its approvers and its 
     directory (a manifest names itself, and a parent tells children apart by key), and
     distributing the standard as a package (pins and installs add steps before the first run).
 
+## Pros and Cons of the Options
+
 Rejected: a hosted registry of children (a second source of truth beside git), and cloning on
 every request (slow, and a network failure would hide every action).
+
+## More Information
 
 Owning docs: [federated-actions.md](../design/federated-actions.md) §5,
 [examples/federated-actions](../../examples/federated-actions/README.md).

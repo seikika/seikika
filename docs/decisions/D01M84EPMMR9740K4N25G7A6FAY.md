@@ -5,6 +5,8 @@ decided: 2026-11-23T15:10:00Z
 
 # A failing gate quotes the lines its new findings point at, and a pin hint carries the pin as written
 
+## Decision Outcome
+
 **When `seikika report --baseline` (or `--against`) fails, each entity with a `path` field ends its
 new findings with the lines of that file the findings name (`at line N`), read from the working
 tree. The `github-actions` package writes each unpinned `uses:` as `<ref> at line <n>`, and
@@ -12,6 +14,8 @@ tree. The `github-actions` package writes each unpinned `uses:` as `<ref> at lin
 (`actions/checkout@<sha> # v6.0.2`).** It amends the summary that
 [D01M84CCDH1ZWF9726SVDDM1JDX](./D01M84CCDH1ZWF9726SVDDM1JDX.md) describes. The `--verdict`
 document and the annotations don't change.
+
+## Decision Drivers
 
 1. **Why.** In round 4 of [gate-repair-ab](../../experiments/gate-repair-ab/README.md), the
    repair took arm A a median of 7 calls, against reviewdog's 3. Half the gap was exploration

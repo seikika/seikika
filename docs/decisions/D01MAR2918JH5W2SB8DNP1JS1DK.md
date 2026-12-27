@@ -5,6 +5,8 @@ decided: 2026-12-26T02:20:00Z
 
 # What other tools know is shown through panels, read by one connector that takes settings
 
+## Context and Problem Statement
+
 This is top-down work, on the central portal. The `panels` rule is about the box. The `http` connector is a
 tool in it, and `packages/tools` holds settings for that tool. It was made in a coding session and awaits
 the owner's review in the pull request. [Design](../design/tool-panels.md)
@@ -14,6 +16,8 @@ tool's data on a component's page: builds, pull requests, incidents, errors, cod
 none of it there, apart from Kubernetes workloads. Each plugin is a frontend, a backend and often a
 proxy route. Writing a connector in Rust for each tool would take the same effort again for every tool, and
 an operator could not add one that nobody here has thought of.
+
+## Decision Outcome
 
 **Decision.**
 
@@ -34,6 +38,8 @@ connector now. The adapters remain the way to load a tool's whole history. That 
 connector protocol. This adds no message: a live panel uses the `read` command of
 [D01MAQJ18FJ068B95VXAW1ER76V](D01MAQJ18FJ068B95VXAW1ER76V.md).
 
+## Considered Options
+
 **Alternatives.**
 
 | Option | Why not |
@@ -44,9 +50,13 @@ connector protocol. This adds no message: a live panel uses the `read` command o
 | One first-party connector for each tool | Better where the tool also acts or needs reasoning, as Argo CD and Kubernetes do. Too much for "list the last ten builds" |
 | Embed the tool's own dashboard | It shows what the browser's session at the tool allows, and an agent cannot read it |
 
+## Consequences
+
 **Limits.** An API that needs `POST`, such as GraphQL, cannot be read. A connector must run in the image. At
 most eight live reads run at once on each instance. Whoever edits a catalog file chooses which project of a
 tool it shows, as in Backstage: the portal's account decides what can be read at all.
+
+## Confirmation
 
 **Evidence.** [The ranking and the trials](../research-log/2026-12-26-which-backstage-plugins-teams-install-and-the-tools-behind-them.md).
 Panels were read from real servers for GitHub, GitLab, SonarQube, Grafana and Jenkins. PagerDuty, Sentry and
