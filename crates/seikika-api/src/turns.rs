@@ -42,8 +42,8 @@ struct Lane {
 /// A layer for pages that read as much of the catalog as their caller may see: each turn lasts until
 /// the page waits for something. Callers who are not known share one.
 pub(crate) async fn page(State(s): State<Arc<AppState>>, req: Request, next: Next) -> Response {
-    let caller = s.caller(req.headers()).await;
-    let caller = caller.map_or_else(|_| String::new(), |caller| caller.user);
+    let caller = s.person(req.headers()).await;
+    let caller = caller.map_or_else(|_| String::new(), |person| person.user);
     let read = async {
         let turn = s.turns.start(&caller, FIRST).await?;
         turn.whole(next.run(req)).await

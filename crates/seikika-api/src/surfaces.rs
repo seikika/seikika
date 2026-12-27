@@ -2,7 +2,7 @@
 //! (D01M96X8TGAM7WXTFXRARRX1PCQ, docs/design/surfaces.md). Core knows no product. It starts each
 //! declared surface, learns the loopback address it listens on, and for each request:
 //!
-//! 1. authenticates the caller with core's own methods ([`AppState::caller`]);
+//! 1. authenticates the caller with core's own methods (`AppState::person`);
 //! 2. mints a credential that reads `/v1` as that caller ([`Authenticator::delegate`]) and
 //!    revokes it when the response ends;
 //! 3. forwards the request without the caller's credentials or cookies, adding the credential,
@@ -425,7 +425,7 @@ async fn forward_request(
     s: &AppState,
     name: &str,
     prefix: &str,
-    caller: crate::access::Caller,
+    caller: crate::access::Person,
     req: Request,
 ) -> Response {
     let Some(live) = s.surfaces.get(name) else {
@@ -489,9 +489,9 @@ async fn surface_caller(
     s: &AppState,
     exchange: Option<&exchange::Exchange>,
     headers: &HeaderMap,
-) -> Result<crate::access::Caller, Response> {
+) -> Result<crate::access::Person, Response> {
     let Some(token) = exchange::surface_bearer(headers) else {
-        let caller = s.caller(headers).await?;
+        let caller = s.person(headers).await?;
         // A surface answers a caller, never another surface or itself.
         if caller.method == "surface" {
             return Err(problem(
@@ -505,7 +505,7 @@ async fn surface_caller(
     let id = exchange
         .and_then(|exchange| exchange.identity(token))
         .ok_or_else(exchange::invalid)?;
-    s.caller_for_identity(id).await
+    s.person_for_identity(&id)
 }
 
 /// 503 with `Retry-After`, while a surface is starting or restarting.

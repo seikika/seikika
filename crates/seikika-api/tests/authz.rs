@@ -709,6 +709,18 @@ async fn entity_reads_report_unavailable_permissions_instead_of_denial() {
         assert_eq!(status, 503, "{path}: {error}");
         assert_eq!(error["code"], "authz-unavailable", "{path}");
     }
+    // A request that shows nobody's data still gets its answer.
+    let list = json!({"jsonrpc": "2.0", "id": 1, "method": "tools/list"});
+    let list = reqwest::Client::new()
+        .post(format!("{url}/mcp"))
+        .header("x-seikika-user", "alice")
+        .json(&list)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(list.status(), 200);
+    let list: Value = list.json().await.unwrap();
+    assert!(list["result"]["tools"][0]["name"].is_string(), "{list}");
     // Nor does an administrator look like anyone else.
     let (status, error) = get(&format!("{url}/v1/views/ops"), "alice").await;
     assert_eq!(status, 503, "{error}");

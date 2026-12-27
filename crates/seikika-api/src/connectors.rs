@@ -1276,7 +1276,7 @@ pub async fn command_status(
     Path(id): Path<String>,
     Query(q): Query<WaitQuery>,
 ) -> Response {
-    if let Err(r) = s.caller(&headers).await {
+    if let Err(r) = s.person(&headers).await {
         return r;
     }
     let wait = Duration::from_secs(q.wait.unwrap_or(0).min(60));
