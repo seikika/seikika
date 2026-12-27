@@ -1,12 +1,10 @@
 //! SemVer metric catalog (v1-spec §10.5). Names, units and required labels are stable.
 //!
 //! Prometheus exposition uses the exact names in [`names`]. Counters already include `_total`.
-//! The instrument accessors require [`crate::init`] to have installed the catalog; they panic if
-//! called before initialization. The `record_*` helpers can be called before initialization.
+//! Values go in through the `record_*` and `set_*` helpers, which do nothing before
+//! [`crate::init`]. [`crate::metrics_text`] reads them back.
 
-use crate::metrics_prom::{Catalog, global};
-use prometheus::{HistogramVec, IntCounter, IntCounterVec, IntGauge, IntGaugeVec};
-use std::sync::Arc;
+use crate::metrics_prom::global;
 
 /// Catalog metric names (Prometheus exposition / OTel instrument alignment).
 pub mod names {
@@ -84,86 +82,12 @@ pub mod names {
     ];
 }
 
-fn cat() -> Arc<Catalog> {
-    global().expect("seikika-telemetry::init must run before catalog metrics")
-}
-
 /// Whether `seikika_snapshot_age_seconds` is emitted (default on).
 pub fn prom_aliases_enabled() -> bool {
     match std::env::var("TELEMETRY_PROM_ALIASES") {
         Ok(v) => v != "0" && !v.eq_ignore_ascii_case("false"),
         Err(_) => true,
     }
-}
-
-/// Return the accepted-record counter.
-pub fn ingest_records() -> IntCounter {
-    cat().ingest_records.clone()
-}
-
-/// Return the accepted-batch counter.
-pub fn ingest_batches() -> IntCounter {
-    cat().ingest_batches.clone()
-}
-
-/// Return the completed-recomputation counter.
-pub fn recomputes() -> IntCounter {
-    cat().recomputes.clone()
-}
-
-/// Return the gauge for the last recomputation duration in seconds.
-pub fn recompute_seconds() -> prometheus::Gauge {
-    cat().recompute_seconds.clone()
-}
-
-/// Return the gauge for how long the newest input has waited, in seconds.
-pub fn snapshot_lag_seconds() -> prometheus::Gauge {
-    cat().snapshot_lag_seconds.clone()
-}
-
-/// Return the gauge for the time since the last publication, when it is emitted.
-pub fn snapshot_age_seconds() -> Option<prometheus::Gauge> {
-    cat().snapshot_age_seconds.clone()
-}
-
-/// Return the command duration histogram, labelled by status.
-pub fn command_duration_seconds() -> HistogramVec {
-    cat().command_duration_seconds.clone()
-}
-
-/// Return the action-run transition counter, labelled by state.
-pub fn run_transitions_total() -> IntCounterVec {
-    cat().run_transitions_total.clone()
-}
-
-/// Return the authorization counter, labelled by decision.
-pub fn authz_checks_total() -> IntCounterVec {
-    cat().authz_checks_total.clone()
-}
-
-/// Return the MCP call counter, labelled by tool and outcome.
-pub fn mcp_tool_calls_total() -> IntCounterVec {
-    cat().mcp_tool_calls_total.clone()
-}
-
-/// Return the connector lag gauge in seconds, labelled by connector and kind.
-pub fn connector_lag_seconds() -> IntGaugeVec {
-    cat().connector_lag_seconds.clone()
-}
-
-/// Return the gauge for entities waiting to be scored.
-pub fn scoring_backlog() -> IntGauge {
-    cat().scoring_backlog.clone()
-}
-
-/// Return the action-run counter, labelled by action and state.
-pub fn action_runs_total() -> IntCounterVec {
-    cat().action_runs_total.clone()
-}
-
-/// Return the index freshness gauge in seconds, labelled by index.
-pub fn index_freshness_seconds() -> IntGaugeVec {
-    cat().index_freshness_seconds.clone()
 }
 
 /// Record ingest acceptance (records + one batch).
