@@ -79,7 +79,9 @@ pub fn shutdown_grace(value: Option<&str>) -> Result<std::time::Duration, String
 fn truthy(v: Option<String>) -> bool {
     v.is_some_and(|v| matches!(v.trim(), "1" | "true" | "yes"))
 }
-use seikika_authz::authn::{AuthConfig, Authenticator, Limits, Mode, PatLookup, Scope};
+use seikika_authz::authn::{
+    AuthConfig, Authenticator, Grant, Holder, Limits, Mode, PatLookup, Scope,
+};
 use seikika_authz::signin::{
     DEFAULT_SESSION_TTL, MemorySessions, Protocol, SessionStore, SignIn, SignInConfig,
 };
@@ -94,20 +96,38 @@ struct PgPats(seikika_store::PgStore);
 
 #[async_trait::async_trait]
 impl PatLookup for PgPats {
-    async fn grant_for(&self, hash: &str) -> Result<Option<(String, Limits)>, String> {
+    async fn grant_for(&self, hash: &str) -> Result<Option<Grant>, String> {
         let grant = self.0.token_grant(hash).await.map_err(|e| e.to_string())?;
-        let Some((subject, scope, expires_at)) = grant else {
+        let Some(grant) = grant else {
             return Ok(None);
         };
         // A scope this build doesn't know narrows the token to nothing rather than widening it.
-        let scope = match scope.as_deref() {
+        let scope = match grant.scope.as_deref() {
             None => None,
             Some(s) => match Scope::parse(s) {
                 Some(scope) => Some(scope),
                 None => return Ok(None),
             },
         };
-        Ok(Some((subject, Limits { scope, expires_at })))
+        let ids = grant.holder_ids.unwrap_or_default();
+        Ok(Some(Grant {
+            subject: grant.subject,
+            limits: Limits {
+                scope,
+                expires_at: grant.expires_at.map(|at| at.max(0).cast_unsigned()),
+            },
+            holder: grant.holder_user.map(|user| Holder { user, ids }),
+        }))
+    }
+
+    async fn without_holder(&self) -> Result<Vec<(String, String)>, String> {
+        let tokens = self.0.tokens_without_holder().await;
+        tokens.map_err(|e| e.to_string())
+    }
+
+    async fn hold(&self, hash: &str, holder: &Holder) -> Result<(), String> {
+        let held = self.0.hold_token(hash, &holder.user, &holder.ids).await;
+        held.map_err(|e| e.to_string())
     }
 }
 
@@ -156,6 +176,7 @@ fn sign_in_config(
             "SEIKIKA_OIDC_CLIENT_SECRET",
             "SEIKIKA_OIDC_SCOPES",
             "SEIKIKA_SUBJECT_CLAIM",
+            "SEIKIKA_SUBJECT_EXTERNAL_ID",
             "SEIKIKA_ISSUER",
             "SEIKIKA_AUDIENCE",
             "SEIKIKA_JWKS_URL",
@@ -200,6 +221,7 @@ fn sign_in_config(
             .map(str::to_owned)
             .collect(),
         subject_claim: auth.subject_claim.clone(),
+        subject_external_id: auth.subject_external_id.clone(),
         session_ttl: session_ttl(get("SEIKIKA_SESSION_TTL"))?,
     }))
 }
@@ -951,7 +973,7 @@ pub fn list_tokens(user: Option<&str>, database_url: &str) -> ExitCode {
             eprintln!("no tokens");
             return ExitCode::SUCCESS;
         }
-        println!("ID\tUSER\tLABEL\tSCOPE\tCREATED\tEXPIRES\tSTATE");
+        println!("ID\tUSER\tLABEL\tSCOPE\tCREATED\tEXPIRES\tSTATE\tPERSON");
         for t in tokens {
             let at = seikika_connect::hub::rfc3339;
             let state = match t.expires_at {
@@ -960,13 +982,14 @@ pub fn list_tokens(user: Option<&str>, database_url: &str) -> ExitCode {
                 _ => "active",
             };
             println!(
-                "{}\t{}\t{}\t{}\t{}\t{}\t{state}",
+                "{}\t{}\t{}\t{}\t{}\t{}\t{state}\t{}",
                 token_id(&t.hash),
                 t.subject,
                 t.label.as_deref().unwrap_or("-"),
                 t.scope.as_deref().unwrap_or("-"),
                 at(t.created_at),
                 t.expires_at.map_or("never".to_owned(), at),
+                t.holder.as_deref().unwrap_or("-"),
             );
         }
         ExitCode::SUCCESS
@@ -1133,6 +1156,7 @@ mod tests {
             (Mode::Token, vec![("SEIKIKA_GITHUB_CLIENT_SECRET", "s")]),
             (Mode::GitHub, vec![client]),
             (Mode::GitHub, vec![("SEIKIKA_SUBJECT_CLAIM", "login")]),
+            (Mode::GitHub, vec![("SEIKIKA_SUBJECT_EXTERNAL_ID", "idp")]),
             (Mode::GitHub, vec![("SEIKIKA_AUDIENCE", "api")]),
             (Mode::GitHub, vec![("SEIKIKA_SESSION_TTL", "1m")]),
         ] {

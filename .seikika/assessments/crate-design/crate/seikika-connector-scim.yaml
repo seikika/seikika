@@ -1,32 +1,29 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connector-scim
 rubric: crate-design
-subjectHash: fc340d88964c
+subjectHash: 992dd4dd1212
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor:
   kind: agent
-  name: Claude Code 0.20.0 release assessor
-  model: claude-opus-5-6
-contributors: [claude-code-crate-assessor-5, Codex v0.10.0 release assessor]
-at: 2026-12-27T07:36:29Z
+  name: Claude Code author of the change
+  model: Claude Opus 5.6
+at: 2026-12-27
 verdicts:
   - criterion: one-responsibility
     revision: 1
     verdict: pass
     reason: >-
-      The crate docs state one job: receive SCIM 2.0 users and groups from an
-      identity provider and push each change to Seikika, so that a removed
-      membership takes effect within seconds. That matches the scim entry in
-      docs/v1-spec.md. The rename and deactivation handling added since the
-      last review serves the same job.
+      The crate docs state one job: an identity provider provisions users and
+      groups with SCIM 2.0, and the connector stores each change at the portal
+      as connector records. docs/v1-spec.md gives `scim` the same role. The
+      three modules serve it: `scim` reads what a provider writes, `directory`
+      decides and stores what the portal holds, and `main` answers requests.
     quotes:
     - path: crates/seikika-connector-scim/src/main.rs
-      line: 1
       text: >-
         //! The SCIM connector (remote): an identity provider provisions users
         and groups into it with
     - path: docs/v1-spec.md
-      line: 439
       text: >-
         (catalog-info.yaml), `scim` (users, groups, memberships; the revocation
         fast path).
@@ -34,79 +31,51 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      The crate is a binary with no public items and no workspace crate
-      depends on it. Its contract is the documented command line, two
-      environment variables, the SCIM routes and the record shapes. Handlers
-      and state are private. The refusal of PATCH is documented for operators
-      in npm/site/src/content/docs/connectors/scim/reference.md.
+      The crate is a binary with no public items and no dependents. Its
+      contract is the command line and environment in the crate docs, SCIM
+      itself, and the record shapes listed in the crate docs. The API it needs
+      from the portal is in seikika-connect as `portal::Portal`, not here.
     quotes:
     - path: crates/seikika-connector-scim/src/main.rs
-      line: 5
       text: >-
         //! Usage: `seikika-connector-scim --seikika URL --listen ADDR
         [--connector idp]`
-    - path: npm/site/src/content/docs/connectors/scim/reference.md
-      line: 65
-      text: It answers PATCH (SCIM PatchOp) with 501 Not Implemented
   - criterion: replaceable-defaults
     revision: 1
     verdict: pass
     reason: >-
-      It wraps none of the defaults the charter names. axum, serde_json and
-      tokio are used inside a binary with no public API. It reaches Seikika
-      only through the SDK functions push and run_remote and the Source trait,
-      so the HTTP framework can change without touching another crate.
+      The crate wraps none of the charter's defaults. It keeps its state
+      through the portal's connector API, so it does not know which store the
+      portal uses. A store that cannot keep it does not list `memory`, and the
+      portal refuses the batch. axum, tokio, serde_json and sha2 stay inside
+      the binary.
     quotes:
     - path: crates/seikika-connector-scim/src/main.rs
-      line: 21
-      text: use seikika_connect::sdk::{Out, Source, push, run_remote};
+      text: use seikika_connect::portal::{Portal, PortalError};
   - criterion: tests-match-risk
     revision: 1
     verdict: pass
     reason: >-
-      Riskiest first: access that should end. New tests cover a deactivated
-      user, a deleted user leaving every group, and a rename that deletes the
-      old record even after a failed push. Existing tests cover a PUT that
-      drops a member and a delete retried after a failed push. Authorization:
-      reads, writes and deletes need the bearer token, and only an explicit
-      loopback demo can omit it. All 17 passed here. Limits: the create
-      fallback for a missing ID and the lock around concurrent writes have no
-      direct test. Neither does deleting one of two groups that share a slug,
-      which removes the shared record. State is in memory, and the operator
-      reference says to replay users after a restart. A group update that
-      arrives before that replay drops the members it does not know and still
-      answers 200, with no test. Access is lost then, never gained.
+      The riskiest paths are the token check, taking access away, reading a
+      provider's PATCH, and what is stored after a failure. Each has direct
+      tests that speak SCIM to the real handler over the real in-memory store:
+      every request without the token, five ways to deactivate and seven to
+      remove a member, operations that cannot be read, lost answers, a second
+      connector, an empty portal and a restored one.
+      scripts/scim-acceptance.py adds Postgres, killed processes and late
+      batches. Only that script covers a portal that stays down for longer
+      than the connector tries, and no test covers the answer to a body over
+      the size limit.
     quotes:
-    - path: crates/seikika-connector-scim/src/main.rs
-      line: 801
-      text: >-
-        fn a_user_who_leaves_is_gone_from_the_portal_and_from_every_group() {
-    - path: crates/seikika-connector-scim/src/main.rs
-      line: 826
-      text: async fn deleting_a_user_takes_them_out_of_their_groups() {
-    - path: crates/seikika-connector-scim/src/main.rs
-      line: 744
-      text: >-
-        async fn a_rename_deletes_the_old_record_even_after_a_failed_push() {
-    - path: crates/seikika-connector-scim/src/main.rs
-      line: 687
+    - path: crates/seikika-connector-scim/src/tests.rs
       text: >-
         async fn
-        a_put_that_drops_a_member_pushes_the_group_without_them_and_retries() {
-    - path: crates/seikika-connector-scim/src/main.rs
-      line: 659
-      text: async fn unauthorized_writes_and_deletes_change_nothing() {
-    - path: crates/seikika-connector-scim/src/main.rs
-      line: 470
-      text: async fn reads_require_the_configured_bearer_token() {
-    - path: npm/site/src/content/docs/connectors/scim/reference.md
-      line: 65
-      text: >-
-        Until then, a delete returns 404 and the user or group stays in the
-        portal.
+        a_member_that_is_removed_leaves_in_every_way_a_provider_writes_it() {
+    - path: crates/seikika-connector-scim/src/tests.rs
+      text: async fn two_connectors_on_one_portal_do_not_undo_each_other() {
 summary: >-
-  A focused, binary-only SCIM receiver with a documented command line, no
-  dependents and no wrapped defaults. Removal by PUT, deactivation,
-  deletion and rename each have a direct test. The remaining gaps are the
-  create fallback, concurrent writes and deleting one of two groups with
-  the same slug.
+  One job, no public API and no wrapped default. State moved from the
+  process to the portal, behind the connector API. The author of the
+  change wrote this assessment, so an independent reader should check
+  tests-match-risk.
+contributors: [claude-code-crate-assessor-5, Codex v0.10.0 release assessor]

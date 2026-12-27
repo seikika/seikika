@@ -23,6 +23,7 @@ const showCodeHosts = channel === 'next' || releaseProvides(stableRelease(readIn
 const showBackstageMove = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['backstage-takeover']);
 const showDocuments = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['entity-documents']);
 const showChecks = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['snapshot-checks']);
+const showProvisioning = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['scim-provisioning']);
 const showSignIn = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['browser-sign-in']);
 const showNamedReaders = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['named-readers']);
 const showKubernetes = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['connector:kubernetes']);
@@ -101,6 +102,7 @@ export default defineConfig({
               ...(showChecks ? ['operators/permission-checks'] : []),
               ...(showNamedReaders ? ['operators/restricted-fields'] : []),
               ...(showSignIn ? ['operators/browser-sign-in', 'operators/backstage-permissions'] : []),
+              ...(showProvisioning ? ['operators/provisioning'] : []),
               ...(showKubernetes ? ['operators/kubernetes'] : []),
               ...(showPanels ? ['operators/tool-panels'] : []),
               'operators/secrets', 'operators/actions', ...(showTemplates ? ['operators/create-service'] : []), ...(showBackstageTemplates ? ['operators/backstage-templates'] : []), 'operators/federate-actions',

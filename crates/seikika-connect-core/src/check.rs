@@ -394,6 +394,7 @@ pub fn problems(msg: &Value, declared: Option<&[String]>) -> Vec<Problem> {
     }
     if let (Some(declared), "record" | "delete") = (declared, ty)
         && let Some(kind) = obj.get("kind").and_then(Value::as_str)
+        && kind != MEMORY_KIND
         && !declared.iter().any(|d| d == kind)
     {
         out.push(Problem {
@@ -513,6 +514,10 @@ pub fn parse_batch(body: &[u8]) -> Result<Vec<Value>, String> {
         .map(|(i, line)| serde_json::from_str(line).map_err(|e| format!("line {}: {e}", i + 1)))
         .collect()
 }
+
+/// The record kind that holds what a connector remembers at the portal. Every connector may store
+/// it once `welcome` lists `memory`, and no manifest declares it.
+pub const MEMORY_KIND: &str = "connector-memory";
 
 /// Splits a batch. An invalid `record`, `delete` or `not_found` tagged with a well-formed command
 /// id is quarantined: Seikika drops it, reports it on that command, and keeps the rest of the

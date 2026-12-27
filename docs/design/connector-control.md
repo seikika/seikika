@@ -425,6 +425,25 @@ quoting the message. The hub never sends `read`, so a remote connector cannot be
 The API that asks must check permission itself: the protocol does not know who reads.
 `crates/seikika-api/tests/workloads.rs` runs a connector that exits, refuses and breaks the schema.
 
+## 11. A connector's memory
+
+Status: built ([D01MATYYW1A7YJRTFMZZMD6BPJF](../decisions/D01MATYYW1A7YJRTFMZZMD6BPJF.md)). About the box. A source
+that only sends changes, such as an identity provider, does not repeat them after its connector restarts.
+
+**It is stored with the records.** `connector-memory` records go through `POST /v1/ingest` in the same
+batch as catalog records, so both change or neither does. `Store::snapshot` leaves them out.
+
+**A batch can depend on what the connector read.** Every write holds the store's one writer lock, so
+comparing `if_version` there is enough. A 409 `record-changed` says that something was stored in
+between. A request that was given up on and arrives late is refused the same way.
+
+**The epoch tells a reset from a rollback.** The read returns the store's epoch and version. With
+another epoch, or a version that went back, the connector drops what it knows and reads everything.
+An empty store gets everything from the connector again.
+
+**Checks.** `crates/seikika-store/tests/contract.rs` holds memory and Postgres to one script.
+`scripts/scim-acceptance.py` uses it under failures.
+
 ## Sources
 
 - Backstage catalog router and API docs: `plugins/catalog-backend/src/service/createRouter.ts`,
