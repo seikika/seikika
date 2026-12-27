@@ -44,7 +44,7 @@ its owner's to publish.
 valid in Backstage. These still get lost without a request noticing: annotations and labels of people, the letter
 case of emails, and `spec.dependencyOf`, whose relation stays.
 
-## Thirteen readers
+## Twenty-three readers
 
 Fresh agents migrated a catalog with only the guide. Each finished steps 1 to 7. The last two had catalogs that no
 earlier reader had seen.
@@ -100,10 +100,48 @@ removed person's token worked until then. Now only a file that declared groups o
 does that. A test covers it, and no reader has tried it. Reader 13 also added a repository whose
 `catalog-info.yaml` was not read, because `init` had listed only the names it found. `init` now always lists that name.
 
+**Readers 14 to 23** each had a public catalog that no reader had seen, the guide, and a build of ec09bfa1. They
+worked at the same time and did not know of each other or of earlier results. Each did the whole guide, stopped
+Backstage and the first portal, and made a week of edits: changes, additions, removals, a new repository, a person who
+joins and one who leaves, a broken component file, a broken file with groups or people, and a restart while a file was
+broken.
+
+**All ten would switch Backstage off and keep it off. All ten named conditions.** None said yes without any, and none
+would go back.
+
+| Reader | Catalog, entities without locations | What came closest to a no |
+|---|---|---|
+| 14 | Generated files, 132 | The other of two declarations in one file was used, for 11 entities |
+| 15 | One repository with 153 files, 159 | The same, for one entity |
+| 16 | Groups beside components, 545 | After a restart, a typo in a component kept a removed person's access |
+| 17 | 2,025 repositories, 2,025 | Removing a repository that `orgFrom` names froze all membership |
+| 18 | Groups beside components, 50 | As reader 16 |
+| 19 | No groups, 24 | A missing `---` removed an entity without a message |
+| 20 | Two namespaces, 20 | A broken `Location` froze the files it names |
+| 21 | 59 folders of one repository, 57 | The portal's process ended once. Another reader had killed processes by name at that time |
+| 22 | One repository, 18 | A removed person kept access while the file with people was broken |
+| 23 | Groups and domains only, 15 | As reader 22 |
+
+What they agreed on:
+
+| | Result |
+|---|---|
+| Clients, Backstage on and off | The same answers from the files in all ten |
+| An edit | Arrived in 1.2 to 3.1 seconds |
+| A broken file | Kept its entities in all ten, also over a restart |
+| Most frequent conditions | Check files before a merge. Alert on incomplete and on failed reads. Keep groups and people in a repository of their own. Revoke a leaver's token as well. Run the portal under a service manager |
+
+Repaired after this round: the missing `---`
+([D01MAV06R7TGJ01ZZ9BJKTCR2Y2](../../docs/decisions/D01MAV06R7TGJ01ZZ9BJKTCR2Y2.md) came with it), removals after a
+restart, two declarations in one file, a broken `Location`, a `Location` that names a missing file, and entities that
+did not name their file ([D01MAV1A5M723MZV7TT1DCC5ERW](../../docs/decisions/D01MAV1A5M723MZV7TT1DCC5ERW.md)). Each has a test. No reader
+has tried them yet. A broken file with groups or people still keeps membership as it was, by design.
+
 ## Limits
 
 - Descriptors with a remote `$text` or URL target were not fetched, so those entities are missing on both sides.
-- The largest catalog has 307 entities, and most have few people. The larger entities were not timed.
+- The largest compared catalog has 307 entities, and most have few people. Readers 14 to 23 were agents of one model.
+  They added invented people to most catalogs, read local checkouts, and spent minutes, not a week. The larger entities were not timed.
 - The Backstages ran without a permission policy, and the comparison reads as an administrator.
 - Requests come from templates, not from recorded traffic. Readers were agents, whose context held this repository's
   `AGENTS.md`. They were told not to use it.

@@ -366,6 +366,14 @@ impl GitFiles {
         on_github.then(|| url.into())
     }
 
+    /// A file as Backstage writes a location. In checkouts it starts at `root`.
+    fn location(&self, repo: &str, path: &str) -> String {
+        match self.web_url(repo, path) {
+            Some(url) => format!("url:{url}"),
+            None => format!("file:{repo}/{path}"),
+        }
+    }
+
     /// The descriptor files of one repository, with their text.
     async fn catalog_files(
         &self,
@@ -690,7 +698,10 @@ impl Source for GitFiles {
 
     fn welcome(&mut self, welcome: &Value) {
         // One that has read the files knows more than the portal kept of it.
-        if let (Some(config), Some(kept)) = (&self.backstage, welcome["state"].as_str())
+        // What it kept under other settings still says which repository holds each entity.
+        let kept = welcome["state"].as_str();
+        let kept = kept.or_else(|| welcome["previous_state"].as_str());
+        if let (Some(config), Some(kept)) = (&self.backstage, kept)
             && self.state.is_new()
         {
             self.state = backstage::State::restore(self, config, kept);

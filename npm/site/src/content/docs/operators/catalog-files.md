@@ -64,7 +64,7 @@ connectors:
 
 | Setting | What it does |
 |---|---|
-| `paths` | `catalog-info.yaml`, and the other descriptor files found at the top of the repositories. `init` lists the `catalog-info.yaml` files in folders that nothing names, and leaves them out, because many are examples. Add those you want, by path or by a pattern such as `services/**/catalog-info.yaml`. `--also-path` does the same when you run `init`. The log says which repositories have none of these files |
+| `paths` | `catalog-info.yaml`, and the other descriptor files found at the top of the repositories. `init` lists the `catalog-info.yaml` files in folders that nothing names, and leaves them out, because many are examples. Add those you want, by path or by a pattern such as `services/**/catalog-info.yaml`. `--also-path` does the same when you run `init`. Keep a pattern narrow, because a template or test file that it matches can count as a broken file. The log says which repositories have none of these files |
 | `deployment` | The word in front of every name. With `default`, the component `payments` is `component:default/payments` |
 | `orgFrom` | The repositories that may define groups and users. An empty list says that none may |
 
@@ -161,7 +161,11 @@ curl -s -H "Authorization: Bearer $ADMIN_TOKEN" http://127.0.0.1:8080/v1/connect
 
 The command prints nothing when all is well. For an alert, use `seikika_connector_incomplete_read` in [the metrics](/operators/observability/). It is 1 while a file is left out. A portal that has never read the file without the error counts the read in `seikika_connector_failed_reads` instead, so alert on both.
 
-With Postgres, this also holds after a restart. **Repair broken files before you upgrade Seikika or change the connector's settings,** because the portal then reads everything as if for the first time. Another repository can then take over what the broken file held, with the access that ownership gives, and keeps it after you repair the file. Without Postgres, every restart does this. Until the file is repaired, entities you remove from other files also stay.
+With Postgres, this also holds after a restart. If you change the connector's settings while a file is broken, entities you remove from other files stay until it is repaired.
+
+**To find the file of an entity,** read its annotation `backstage.io/managed-by-location`. It holds the repository and path, or the address on GitHub.
+
+**Check files before they are merged.** Run the command from [step 2](#2-install-and-check-what-it-reads) on the changed checkouts in CI. Fail the job when it exits with an error or prints a `connector warn:` line that you do not expect.
 
 ## When something does not arrive
 
@@ -169,10 +173,14 @@ With Postgres, this also holds after a restart. **Repair broken files before you
 |---|---|
 | The log says `groups and users in … are not read` | The repository is not in `orgFrom`. Add it if its writers may decide who is in a team |
 | `groups and users decide access, so they are read only from repositories you name` | `records` lists `backstage-group` or `backstage-user`, but the connector has no `orgFrom` |
+| The log says `no such file` for a file that a `Location` names | The name has a mistake, or somebody removed the file. Correct or remove the target. Until then the read counts as incomplete |
+| `… is declared more than once in …; the last one is used` | One file declares the entity twice. Backstage uses the last one too. Between two files of one repository Seikika uses the first path, which can differ from Backstage |
+| `backstage.orgFrom` names a repository `which is not among the repositories read` | Someone removed or renamed the repository, so all groups and users stay as they were. Take it off `orgFrom` before you remove it |
+| An API's definition is missing, or `unknown` in the compatible API | Its `$text` names a URL, a missing file or one over 3 MiB. Save the text as a smaller file in the same repository |
 | The log says `duplicate entry with key` | A key is written twice. The cause is often a missing `---` between two entities. Backstage refuses such a file too |
 | An entity stops changing, and the log says `what it declared before stays until it is repaired` | Its file has an error, which the same line names. Correct the file |
 | An entity disappeared after an edit | In 0.20, a misspelled `kind`, such as `Componet`, removes the entity. Later releases keep it and log the file |
-| The log says `groups and users stay as they were until this is fixed` | The file it names has an error, or two files declare the same group or user. Seikika keeps the last good membership until you fix it, so **someone you removed keeps access until then**. Other kinds go on updating |
+| The log says `groups and users stay as they were until this is fixed` | The file it names has an error, or two files declare the same group or user. Seikika keeps the last good membership until you fix it, so **someone you removed keeps access until then**. To cut it off at once, run `seikika token revoke --user EMAIL`, and disable a person who signs in with a browser at your identity provider. Other kinds go on updating |
 | `… is declared in …, so it is left out` | Two repositories declare the same entity. Its owner may have access, so Seikika does not guess. Remove one of them. A portal that already had the entity keeps it with its repository |
 | A component is missing | Its file already had an error when the portal first read it, such as invalid YAML or no `spec.owner`. The log names the file, and **Operations** lists the five newest warnings of each connector |
 | Components you deleted are still there | A read that would remove 90% or more of a kind is held, unless the kind had only one entity. A small trial catalog meets this easily. An administrator can [accept the removal](/operators/observability/#fix-a-connector-that-fails-or-falls-behind). In 0.20, put the files back, then delete them a few at a time and wait for a read in between. [Why the portal keeps them](/operators/observability/#fix-a-connector-that-fails-or-falls-behind) |

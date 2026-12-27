@@ -13,9 +13,10 @@ use flate2::Compression;
 use flate2::read::GzDecoder;
 use flate2::write::GzEncoder;
 use seikika_connector_backstage::model::EntityRef;
+use serde::Serialize;
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
-use std::io::{Read as _, Write as _};
+use std::io::{BufWriter, Read as _, Write};
 
 /// The longest text to keep. A message to the portal holds 8 MiB.
 const MAX_KEPT: usize = 4 << 20;
@@ -29,28 +30,79 @@ fn settings(source: &GitFiles, config: &Config) -> Value {
         "deployment": config.deployment, "orgFrom": config.org_from})
 }
 
+/// What a text holds. It borrows, because a catalog can be large.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Kept<'a> {
+    v: u8,
+    settings: Value,
+    known: &'a Known,
+    entities: Option<Vec<(&'a str, &'a str, &'a Value)>>,
+    org_known: bool,
+    whole: bool,
+    indexes: &'a BTreeSet<(String, String)>,
+}
+
 /// The text to keep for `catalog`, without the entities if they make it too long, and empty if it
 /// still is. It is never left out: an old text could bring back people who have been removed since.
 pub fn keep(source: &GitFiles, config: &Config, catalog: &Catalog, known: &Known) -> String {
     let entities = catalog.entities.iter();
-    let entities: Vec<Value> = entities.map(|e| json!([e.repo, e.path, e.doc])).collect();
-    let mut kept = json!({"v": 1, "known": known, "settings": settings(source, config),
-        "entities": entities, "orgKnown": catalog.org_known, "whole": catalog.whole,
-        "indexes": catalog.indexes});
+    let entities = entities.map(|e| (e.repo.as_str(), e.path.as_str(), &e.doc));
+    let mut kept = Kept {
+        v: 1,
+        settings: settings(source, config),
+        known,
+        entities: Some(entities.collect()),
+        org_known: catalog.org_known,
+        whole: catalog.whole,
+        indexes: &catalog.indexes,
+    };
     pack(&kept)
         .or_else(|| {
-            kept["entities"] = Value::Null;
+            kept.entities = None;
             pack(&kept)
         })
         .unwrap_or_default()
 }
 
-fn pack(kept: &Value) -> Option<String> {
-    let json = Some(kept.to_string()).filter(|json| json.len() <= MAX_JSON)?;
-    let mut packed = GzEncoder::new(Vec::new(), Compression::default());
-    packed.write_all(json.as_bytes()).ok()?;
-    let text = BASE64_STANDARD.encode(packed.finish().ok()?);
-    (text.len() <= MAX_KEPT).then_some(text)
+/// A writer that refuses more than it has room for.
+struct Room<W> {
+    left: usize,
+    inner: W,
+}
+
+impl<W: Write> Write for Room<W> {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        self.left = self
+            .left
+            .checked_sub(bytes.len())
+            .ok_or_else(|| std::io::Error::other("too long"))?;
+        self.inner.write_all(bytes)?;
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        self.inner.flush()
+    }
+}
+
+fn pack(kept: &Kept) -> Option<String> {
+    let text = Room {
+        // Base64 writes four characters for three bytes.
+        left: MAX_KEPT / 4 * 3,
+        inner: Vec::new(),
+    };
+    // Compressing one small piece after the other is slow.
+    let mut json = BufWriter::with_capacity(
+        1 << 16,
+        Room {
+            left: MAX_JSON,
+            inner: GzEncoder::new(text, Compression::default()),
+        },
+    );
+    serde_json::to_writer(&mut json, kept).ok()?;
+    let packed = json.into_inner().ok()?.inner.finish().ok()?;
+    Some(BASE64_STANDARD.encode(packed.inner))
 }
 
 fn unpack(text: &str) -> Option<Value> {

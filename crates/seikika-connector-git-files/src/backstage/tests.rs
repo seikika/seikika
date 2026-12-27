@@ -259,7 +259,10 @@ async fn a_problem_in_an_organization_file_keeps_the_last_membership() {
     for (bad, said) in [
         (format!("{good}\nkind: [\n"), "not valid YAML"),
         (good.replacen("---\n", "", 1), "duplicate entry"),
-        (format!("{good}{}", user("ana", "admins")), "is declared in"),
+        (
+            format!("{good}{}", user("ana", "admins")),
+            "declared more than once",
+        ),
         (
             good.replace("memberOf: [platform]", ""),
             "has no spec.memberOf",
@@ -371,8 +374,15 @@ async fn a_broken_file_keeps_what_it_declared_and_stops_nobody_else() {
     // A mistake in the file that names the others hides nothing either.
     std::fs::remove_dir_all(checkouts.0.join("evil")).unwrap();
     checkouts.write("shop/catalog-info.yaml", "kind: [\n");
+    checkouts.write(
+        cart,
+        &[component("cart", "money"), component("till", "ops")].concat(),
+    );
     let sent = resync(&mut source, COMPONENTS).await;
     assert_eq!(sent.names(), ["cart", "pay", "shop", "till"]);
+    // The files it named are still read, so an edit of theirs arrives.
+    let till = &sent.records["acme:component:default/till"];
+    assert_eq!(till["spec"]["owner"], "ops");
 
     // Repaired, without `till`.
     checkouts.write("shop/catalog-info.yaml", &shop);
@@ -516,7 +526,8 @@ async fn a_broken_component_file_beside_the_groups_delays_no_removal() {
     for _ in 0..2 {
         let sent = resync(&mut source, ALL).await;
         assert_eq!(sent.names(), ["web", "web", "ana"], "{sent:?}");
-        assert_eq!((sent.closed.len(), sent.reasons.len()), (3, 1));
+        // One for `web`, and one because `pay` is still named.
+        assert_eq!((sent.closed.len(), sent.reasons.len()), (3, 2));
     }
     // The file of a person may not disappear unnoticed, and a broken index may have named one.
     for (path, text) in [("org/ana.yaml", ""), ("org/catalog-info.yaml", "kind: [\n")] {
@@ -571,6 +582,32 @@ async fn a_broken_organization_file_keeps_only_groups_and_users() {
     let sent = resync(&mut checkouts.source(setting), ALL).await;
     assert!(sent.records.is_empty() && sent.closed.is_empty());
     assert!(sent.reasons[0].contains("org/catalog-info.yaml"));
+}
+
+#[tokio::test]
+async fn a_name_without_a_file_and_a_second_declaration_are_said() {
+    let index = "kind: Location\nspec: {targets: [./wbe.yaml]}\n---\n";
+    let twice = [component("a", "first"), component("a", "last")].concat();
+    let checkouts = Checkouts::new(
+        "said",
+        &[("web/catalog-info.yaml", &[index.into(), twice].concat())],
+    );
+    let mut source = checkouts.source(json!({"deployment": "acme"}));
+    let sent = resync(&mut source, COMPONENTS).await;
+    // The read is complete and `partial`, so a portal's alert fires and removals go on.
+    assert_eq!((sent.closed.len(), sent.reasons.len()), (1, 1));
+    assert!(sent.reasons[0].contains("wbe.yaml: no such file"));
+    let a = &sent.records["acme:component:default/a"];
+    assert_eq!(a["spec"]["owner"], "last");
+    assert_eq!(
+        a["metadata"]["annotations"]["backstage.io/managed-by-location"],
+        "file:web/catalog-info.yaml"
+    );
+    let logs = sent.logs.join("\n");
+    assert!(
+        logs.contains("more than once in web/catalog-info.yaml; the last one is used"),
+        "{logs}"
+    );
 }
 
 /// What is kept must not bring back access that was taken away.
