@@ -216,7 +216,9 @@ test('a preview says what stops a template', async () => {
   assert.match(await blockers(step('acme:thing')), /step s uses acme:thing, which this connector does not run/);
   assert.match(await blockers(step('publish:github', { repoUrl: 'github.com?owner=other&repo=x' })), /add other to the template's `owners`/);
   assert.match(await blockers(step('publish:github', { repoUrl: `github.com?owner=${org}&repo=infrastructure` })), /already exists/);
+  assert.match(await blockers(step('github:repo:push', { repoUrl: `github.com?owner=${org}&repo=infrastructure` })), /it replaces everything in .*infrastructure, which this template did not create/);
   assert.match(await blockers(step('publish:github', { repoUrl: `github.com?owner=${org}&repo=.github` })), /a meaning for all of/);
+  assert.match(await blockers(step('github:environment:create', { repoUrl: `github.com?owner=${org}&repo=infrastructure`, name: 'prod', reviewers: ['user:default/nobody'] })), /GitHub has no reviewer user:default\/nobody/);
   assert.match(await blockers(step('publish:github', { repoUrl: `github.com?owner=${org}&repo=x`, secrets: { 'A B': 'b' } })), /"A B" is not the name of a secret/);
   assert.match(await blockers(step('fetch:template', { url: 'https://github.com/other/templates/tree/main/x' })), /reads other\/templates: add other\/templates to the template's `sources`/);
   assert.match(await blockers(step('fetch:plain', { url: 'https://evil.example/a/b' })), /not in github\.com/);
@@ -327,6 +329,35 @@ test('a failure says what is done, also when only a part of a change is', async 
   const cut = await answering(lost, () => act('run', {}, confirmed(second)));
   assert.match(cut.errors[0].message, /step more: .*already made, and are not undone: Create the issue/);
   assert.ok(cut.log.includes('cleaning up'), JSON.stringify(cut.log));
+});
+
+test('a list that GitHub cuts short hides neither a file to delete nor one of the template', async () => {
+  const content = Buffer.from('old').toString('base64');
+  await api(`/repos/${org}/infrastructure/contents/apps/old.yaml`, 'PUT', { message: 'old', content });
+  await publish(change({ filesToDelete: ['old.yaml', 'never.yaml'] }), skeleton);
+  const cut = (repository) => (method, url) => (method === 'GET' && url.startsWith(`/repos/${org}/${repository}/git/trees/`)
+    ? { status: 200, body: { sha: 'f'.repeat(40), url: 'https://api.github.com/x', tree: [], truncated: true } } : undefined);
+  const { run } = await answering(cut('infrastructure'), () => both({ name: 'ledger' }));
+  assert.deepEqual(run.effects[0].after.deleted, ['apps/never.yaml', 'apps/old.yaml']);
+  await assert.rejects(read('infrastructure', 'apps/old.yaml', 'add-ledger'), /HTTP 404/);
+  assert.equal(await read('infrastructure', 'apps/ledger.yaml', 'add-ledger'), 'name: ledger\n');
+
+  const preview = await answering(cut('software-templates'), () => act('preview', { name: 'ledger' }));
+  assert.match(preview.blockers?.join(), /software-templates holds too many files to read/);
+});
+
+test('a secret that GitHub repeats in an error is not shown', async () => {
+  await publish({ parameters: {}, steps: [
+    { id: 'publish', action: 'publish:github', input: { repoUrl: `github.com?owner=${org}&repo=ledger`, protectDefaultBranch: false, secrets: { NPM: 'npm-token-value' } } },
+  ] });
+  const preview = await act('preview', {});
+  const refuse = (method, url, body) => {
+    if (method === 'PUT' && url.includes('/actions/secrets/')) return { status: 422, body: { message: 'cannot store npm-token-value' } };
+    return ABSENT.test(url) ? absent(method, url, body) : undefined;
+  };
+  const run = await answering(refuse, () => act('run', {}, confirmed(preview)));
+  assert.match(run.errors[0].message, /cannot store \*\*\*/);
+  assert.doesNotMatch(JSON.stringify(run), /npm-token-value/);
 });
 
 test('a run changes nothing that the preview did not show', async () => {

@@ -68,32 +68,23 @@ fn ext(org: &str, repo: &str, path: &str) -> String {
     format!("git:{org}/{repo}/{path}")
 }
 
-/// YAML documents in a catalog file. A leading `---` and a line that is exactly `---` separate
-/// documents, which is how Backstage writes several entities in one `catalog-info.yaml`.
+/// The parts of a catalog file that are not empty. A leading `---` and a line that is exactly `---`
+/// separate documents, which is how Backstage writes several entities in one `catalog-info.yaml`.
+fn yaml_parts(text: &str) -> impl Iterator<Item = &str> {
+    let parts = text.split("\n---");
+    let parts = parts.map(|part| part.trim().trim_start_matches("---").trim());
+    parts.filter(|part| !part.is_empty())
+}
+
+/// The entities in a catalog file, and anything else that has fields.
 fn yaml_documents(text: &str) -> Vec<Value> {
-    let mut out = Vec::new();
-    for part in text.split("\n---") {
-        let doc = part.trim().trim_start_matches("---").trim();
-        if doc.is_empty() {
-            continue;
-        }
-        if let Ok(value) = serde_norway::from_str::<Value>(doc)
-            && value.is_object()
-        {
-            out.push(value);
-        }
-    }
-    out
+    let read = yaml_parts(text).filter_map(|doc| serde_norway::from_str(doc).ok());
+    read.filter(Value::is_object).collect()
 }
 
 /// Why some of a catalog file is not YAML. [`yaml_documents`] leaves it out.
 fn yaml_problem(text: &str) -> Option<String> {
-    let mut parts = text.split("\n---").map(|part| part.trim());
-    parts.find_map(|part| {
-        let doc = part.trim_start_matches("---").trim();
-        if doc.is_empty() {
-            return None;
-        }
+    yaml_parts(text).find_map(|doc| {
         serde_norway::from_str::<Value>(doc)
             .err()
             .map(|e| e.to_string())
@@ -119,6 +110,10 @@ fn is_read(kind: &str) -> bool {
 /// What is wrong with the kind or the name of an entry that seems to be an entity which is read.
 fn slip(doc: &Value, backstage: bool) -> Option<String> {
     let Some(kind) = doc["kind"].as_str() else {
+        // Such as a file that was cut down to its first word.
+        if !doc.is_object() && !doc.is_null() {
+            return Some("an entry is not a set of fields".to_owned());
+        }
         let entity = doc["metadata"].is_object();
         return entity.then(|| "an entry has no kind".to_owned());
     };
@@ -391,9 +386,8 @@ impl GitFiles {
     fn problem(&self, text: &str) -> Option<String> {
         let invalid = yaml_problem(text).map(|e| format!("not valid YAML: {e}"));
         invalid.or_else(|| {
-            let docs = yaml_documents(text);
-            docs.iter()
-                .find_map(|doc| slip(doc, self.backstage.is_some()))
+            let mut docs = yaml_parts(text).filter_map(|doc| serde_norway::from_str(doc).ok());
+            docs.find_map(|doc| slip(&doc, self.backstage.is_some()))
         })
     }
 
@@ -1154,6 +1148,9 @@ metadata:
                 good.replace("Component", "Componnet"),
                 Some("but Component is"),
             ),
+            ("Component\n".into(), Some("not a set of fields")),
+            // A file with nothing in it declares nothing, on purpose.
+            ("# moved\n".into(), None),
             // Neither another kind nor a file of something else is a slip.
             ("kind: Template\nmetadata: {name: alpha}\n".into(), None),
             ("steps: []\n".into(), None),

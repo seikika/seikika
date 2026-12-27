@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connector-git-files
 rubric: crate-design
-subjectHash: b18e292f89d5
+subjectHash: 7fa4e76a0ae0
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor:
   kind: agent
@@ -11,7 +11,7 @@ contributors:
   - cursor-assessor-19
   - Codex release crate and stage assessor
   - Codex v0.7.0 release assessor
-at: 2026-12-27T15:40:49Z
+at: 2026-12-27T16:25:48Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
@@ -22,7 +22,7 @@ verdicts:
       crate docs say so. That is the same job on other hosts, and it matches
       the connector role in docs/v1-spec.md. Each host has its own module
       behind one small set of questions, and caching and waiting are shared.
-      The limit is size: with its tests the crate has almost 9,000 lines, most
+      The limit is size: with its tests the crate has about 9,100 lines, most
       of them for Backstage and the hosts.
     quotes:
     - path: crates/seikika-connector-git-files/src/main.rs
@@ -57,49 +57,40 @@ verdicts:
       so another matcher would have to keep it.
     quotes:
     - path: crates/seikika-connector-git-files/src/documents.rs
-      line: 84
+      line: 86
       text: pub(crate) struct Files<'a> {
   - criterion: tests-match-risk
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
       The riskiest path is a partial read that ends as complete, because a
-      portal then removes records. All six cases of the last review are
-      repaired. I drove the built binary through them again, and none lost a
-      record. Tests now cover broken files in each mode, a directory that
-      cannot be listed, a pattern that is not followed, and refused or half
-      answers from the new hosts. All 73 tests that ran passed. Three partial
-      reads remain without a test. When GitHub lists only part of a
-      repository, or one documentation page cannot be read from a checkout,
-      the pages left out are removed after a warning. With splitKinds, a slip
-      in the key of a name removes the entity, and the log says only that
-      Component is not read. Backstage mode keeps it.
-    suggestion: >-
-      Report a folder that is listed only in part, and a page that cannot be
-      read, through unread, as a directory that cannot be listed is now. Keep
-      skipping a page that is over the size limit. In splitKinds mode report a
-      document of a known kind without a name the same way. Test each with a
-      good read first, and require no snapshot_complete for the affected kind.
-    since: 2026-12-27
+      portal then removes records. The three cases that the last review left
+      are repaired and tested: a folder that GitHub lists only in part, a page
+      that cannot be read, and a slip in a name with splitKinds. Other tests
+      cover broken files in each mode, a directory that cannot be listed, a
+      pattern that is not followed, and refused or half answers from the other
+      hosts. All 76 tests that ran passed, and the built binary kept its
+      records in every case of the earlier reviews. One small case has no
+      test. With splitKinds, a file whose whole content became a single word,
+      such as one cut off after its first key, removes its entity without a
+      message.
     quotes:
-    - path: crates/seikika-connector-git-files/src/documents.rs
-      line: 101
-      text: >-
-        &format!("{repo}: GitHub lists only part of its files; some documents
-        are missing"),
-    - path: crates/seikika-connector-git-files/src/documents.rs
-      line: 931
-      text: >-
-        Err(ReadError::File(e)) => out.log("warn", &format!("{}: {e}; skipped",
-        files.repo)),
     - path: crates/seikika-connector-git-files/src/main.rs
-      line: 104
-      text: let name = doc.pointer("/metadata/name")?.as_str()?;
-    - path: crates/seikika-connector-git-files/src/main.rs
-      line: 1035
+      line: 1102
       text: async fn a_file_that_is_not_yaml_removes_nothing() {
+    - path: crates/seikika-connector-git-files/src/main.rs
+      line: 1142
+      text: async fn a_slip_in_a_kind_or_a_name_removes_nothing() {
+    - path: crates/seikika-connector-git-files/src/documents.rs
+      line: 1409
+      text: >-
+        async fn
+        from_github_a_folder_of_a_large_repository_is_listed_by_itself() {
     - path: crates/seikika-connector-git-files/src/backstage/tests.rs
-      line: 606
+      line: 580
+      text: async fn a_broken_file_keeps_the_documents_of_its_entities() {
+    - path: crates/seikika-connector-git-files/src/backstage/tests.rs
+      line: 612
       text: async fn a_directory_that_cannot_be_listed_removes_nothing() {
     - path: crates/seikika-connector-git-files/src/backstage/tests.rs
       line: 483
@@ -109,6 +100,5 @@ verdicts:
       text: async fn half_an_answer_and_no_repositories_are_failures() {
 summary: >-
   The connector keeps one job on more hosts, and a private implementation.
-  Broken catalog files no longer remove entities. Pages of a partly listed
-  repository and a misspelled name with splitKinds still end as complete
-  reads.
+  Reads that are partial no longer end as complete in the cases of the
+  earlier reviews, and tests hold that.
