@@ -94,7 +94,8 @@ pub enum Scope {
     /// what a parent portal's reader token needs.
     ReportRead,
     /// Read anything under `/v1` the subject may read, and ask for an entity's refresh; no other
-    /// write, no MCP, no surface. What a surface credential may do.
+    /// write, no MCP. On a surface any method is allowed, because the surface acts with a
+    /// credential of this same scope. That credential itself reaches no surface.
     Read,
 }
 
@@ -126,6 +127,7 @@ impl Scope {
                         "/v1/views/report" | "/v1/views/report/children/{key}"
                     )
             }
+            Scope::Read if route.starts_with("/x/") => true,
             Scope::Read => match method {
                 "GET" | "HEAD" => {
                     route.starts_with("/v1/") && route != "/v1/connectors/{name}/commands"

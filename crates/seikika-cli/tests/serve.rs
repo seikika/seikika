@@ -4,7 +4,7 @@
 #![cfg(target_os = "linux")]
 
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
 fn free_port() -> u16 {
@@ -24,6 +24,28 @@ fn ready(addr: &str) -> bool {
     let mut out = String::new();
     let _ = s.read_to_string(&mut out);
     out.starts_with("HTTP/1.1 200") || out.starts_with("HTTP/1.0 200")
+}
+
+/// Wait for a server, and fail with what it logged to `log` if it ends first or takes too long.
+fn wait_until_ready(server: &mut Child, addr: &str, log: &Path) {
+    let said = || std::fs::read_to_string(log).unwrap();
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while !ready(addr) {
+        if let Some(status) = server.try_wait().unwrap() {
+            panic!(
+                "the server ended before it was ready, with {status}: {}",
+                said()
+            );
+        }
+        if Instant::now() > deadline {
+            let _ = server.kill();
+            panic!(
+                "the server was not ready on {addr} after 30 seconds: {}",
+                said()
+            );
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
 }
 
 /// The body of a request as the user `alice`.
@@ -54,24 +76,20 @@ fn a_same_user_process_cannot_read_the_server_environment() {
         return;
     }
     let portal = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/repo-portal-starter");
+    let state = tempfile::tempdir().unwrap();
+    let log = tempfile::NamedTempFile::new().unwrap();
     let addr = format!("127.0.0.1:{}", free_port());
     let mut server = Command::new(env!("CARGO_BIN_EXE_seikika"))
         .args(["serve", portal.to_str().unwrap(), "--listen", &addr])
         .env("SEIKIKA_OPENFGA_BIN", "/nonexistent")
         .env("SEIKIKA_CONNECTORS", "off")
         .env("SEIKIKA_SECRET_PROBE", "not-for-connectors")
+        .env("SEIKIKA_STATE_DIR", state.path())
         .stdout(Stdio::null())
-        .stderr(Stdio::null())
+        .stderr(log.reopen().unwrap())
         .spawn()
         .unwrap();
-    let start = Instant::now();
-    while !ready(&addr) {
-        assert!(
-            start.elapsed() < Duration::from_secs(30),
-            "server not ready on {addr}"
-        );
-        std::thread::sleep(Duration::from_millis(100));
-    }
+    wait_until_ready(&mut server, &addr, log.path());
     let pid = server.id();
     let environ = std::fs::read(format!("/proc/{pid}/environ"));
     let status = std::fs::read_to_string(format!("/proc/{pid}/status"));
@@ -298,10 +316,11 @@ fn a_collection_can_be_paged_from_the_cli() {
     let portal =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/mixed-software-inventory");
     let state = tempfile::tempdir().unwrap();
+    let log = tempfile::NamedTempFile::new().unwrap();
     let addr = format!("127.0.0.1:{}", free_port());
     let url = format!("http://{addr}");
     let cli = env!("CARGO_BIN_EXE_seikika");
-    let _server = Server(
+    let mut server = Server(
         Command::new(cli)
             .arg("serve")
             .arg(portal)
@@ -309,15 +328,11 @@ fn a_collection_can_be_paged_from_the_cli() {
             .env("SEIKIKA_STATE_DIR", state.path())
             .env("SEIKIKA_CONNECTORS", "off")
             .stdout(Stdio::null())
-            .stderr(Stdio::null())
+            .stderr(log.reopen().unwrap())
             .spawn()
             .unwrap(),
     );
-    let deadline = Instant::now() + Duration::from_secs(30);
-    while !ready(&addr) {
-        assert!(Instant::now() < deadline, "fixture not ready on {addr}");
-        std::thread::sleep(Duration::from_millis(100));
-    }
+    wait_until_ready(&mut server.0, &addr, log.path());
 
     let read = |args: &[&str]| -> Value {
         let out = Command::new(cli)

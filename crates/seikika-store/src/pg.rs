@@ -208,7 +208,9 @@ pub(crate) async fn commit(tx: Transaction<'_, Postgres>) -> Result<(), StoreErr
 }
 
 /// What `work` gives, or that the database did not confirm it in time.
-async fn confirmed<T>(work: impl Future<Output = Result<T, StoreError>>) -> Result<T, StoreError> {
+pub(crate) async fn confirmed<T>(
+    work: impl Future<Output = Result<T, StoreError>>,
+) -> Result<T, StoreError> {
     let answer = tokio::time::timeout(CONFIRM_TIMEOUT, work).await;
     answer.unwrap_or_else(|_| {
         Err(StoreError::Unavailable(
@@ -504,10 +506,11 @@ impl PgStore {
         // PostgreSQL sequences order allocations, not commits. All input writers
         // acquire this transaction lock before taking a version, including empty batches.
         // The one before may hold it for as long as its commit is not confirmed, so this waits only
-        // so long, or as the operator has set.
+        // so long, or as the operator has set. With CONFIRM_TIMEOUT for its own commit, the sender
+        // still hears before the 30 s after which many give up.
         sqlx::query(
             "WITH patience AS MATERIALIZED (SELECT set_config('lock_timeout',
-                 coalesce(nullif(current_setting('lock_timeout'), '0'), '30s'), true))
+                 coalesce(nullif(current_setting('lock_timeout'), '0'), '15s'), true))
              SELECT pg_advisory_xact_lock(7462100002) FROM patience",
         )
         .execute(&mut **tx)
@@ -682,6 +685,19 @@ impl Store for PgStore {
 
 /// A tuple triple: (object, relation, subject).
 pub type Tuple = (String, String, String);
+
+/// A personal access token as stored. The token itself is not kept, only its hash.
+#[derive(Clone, Debug)]
+pub struct StoredToken {
+    pub hash: String,
+    pub subject: String,
+    pub label: Option<String>,
+    pub scope: Option<String>,
+    /// Unix seconds, like `expires_at`.
+    pub created_at: u64,
+    pub expires_at: Option<u64>,
+    pub revoked: bool,
+}
 
 /// Durable identity of one installation of a snapshot's permissions. Reinstalling an
 /// earlier snapshot after a policy change advances the generation.
@@ -992,6 +1008,50 @@ impl PgStore {
         .await
         .map_err(err)?;
         Ok(())
+    }
+
+    /// Every stored token, or one subject's, oldest first.
+    pub async fn tokens(&self, subject: Option<&str>) -> Result<Vec<StoredToken>, StoreError> {
+        let rows = sqlx::query(
+            "SELECT token_hash, subject, label, scope,
+                    EXTRACT(EPOCH FROM created_at)::bigint AS created,
+                    EXTRACT(EPOCH FROM expires_at)::bigint AS expires,
+                    revoked_at IS NOT NULL AS revoked
+             FROM seikika.tokens WHERE $1::text IS NULL OR lower(subject) = lower($1)
+             ORDER BY created_at, token_hash",
+        )
+        .bind(subject)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(err)?;
+        let seconds = |at: i64| u64::try_from(at).unwrap_or(0);
+        rows.iter()
+            .map(|row| {
+                Ok(StoredToken {
+                    hash: row.try_get("token_hash")?,
+                    subject: row.try_get("subject")?,
+                    label: row.try_get("label")?,
+                    scope: row.try_get("scope")?,
+                    created_at: seconds(row.try_get("created")?),
+                    expires_at: row.try_get::<Option<i64>, _>("expires")?.map(seconds),
+                    revoked: row.try_get("revoked")?,
+                })
+            })
+            .collect::<Result<_, sqlx::Error>>()
+            .map_err(err)
+    }
+
+    /// Refuse a token from the next request on. False when it is unknown or already revoked.
+    pub async fn revoke_token(&self, hash: &str) -> Result<bool, StoreError> {
+        let done = sqlx::query(
+            "UPDATE seikika.tokens SET revoked_at = now()
+             WHERE token_hash = $1 AND revoked_at IS NULL",
+        )
+        .bind(hash)
+        .execute(&self.pool)
+        .await
+        .map_err(err)?;
+        Ok(done.rows_affected() > 0)
     }
 
     /// The subject, scope and expiry (Unix seconds) of an unrevoked token hash. An expired

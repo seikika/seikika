@@ -25,7 +25,7 @@ Set one of these under `auth`. A secret that is not set stops the connector.
 
 | Setting | What is sent |
 | --- | --- |
-| `bearer: "${secret:name}"` | `Authorization: Bearer` with the token. Set `scheme` for an API that writes something else before the token, such as `Token token=`. |
+| `bearer: "${secret:name}"` | `Authorization: Bearer` with the token. Set `scheme` for an API that writes something else before the token, such as `"Token "`. The token follows it directly, so end it with a space when the API needs one. |
 | `basic: {user, password}` | HTTP Basic. |
 | `headers: {X-Api-Key: "${secret:name}"}` | The headers as you write them. |
 | `githubApp: {appId, privateKey, installationId}` | An installation token of a GitHub App, made for each read. |
@@ -78,10 +78,10 @@ panels:
 | `get.slash` | `/` | What a `/` in a `{{+ … }}` value becomes, for an API that puts something between folders, such as Jenkins’ `/job/`. |
 | `get.unknown` | `[404]` | Statuses that mean the tool has no such thing. |
 | `items` | The whole answer | CEL over `response` giving the list of items, or one item. |
-| `next` | Omitted | How to get the next page, for a kind without `key`: `link: true` for a `Link` header, `page: {query}` for a page number, or `cursor: {query, value}` with CEL over `response`. |
-| `with` | Omitted | More requests for each item, by name. Each has `path` and `query`, which can use `item`. |
+| `next` | Omitted | How to get the next page, for a kind without `key`: `link: true` for a `Link` header, `page: {query, first, step}` for a page number, where `first` and `step` default to 1, or `cursor: {query, value}` with CEL over `response`. |
+| `with` | Omitted | More requests for each item, by name. Each has `path` and `query`, which can use `item`. Only the first page of an answer is read, so ask for the largest page. |
 | `id` | Required without `key` | CEL giving the record’s external ID. |
-| `record` | The item | CEL over `item` and `with` giving the record, or a list of them. |
+| `record` | The item | CEL over `item` and `with` giving the record. With `key`, it can also give a list of records. |
 | `limit` | 20 with `key`, 10,000 without | The most items to read. |
 
 `{{ … }}` in a path or query holds a CEL expression. Its value is percent-encoded and stays inside its part of the address. `{{+ … }}` keeps slashes, for a key such as `acme/payments`. A `.` or `..` segment is refused in both.

@@ -2197,6 +2197,47 @@
       "usage": "seikika token create [OPTIONS] --user <USER> --database-url <DATABASE_URL>"
     },
     {
+      "name": "token list",
+      "about": "List the tokens in the database: whose they are, and whether they still work",
+      "mcpTool": null,
+      "args": [
+        {
+          "name": "user",
+          "long": "user",
+          "positional": false
+        },
+        {
+          "name": "database_url",
+          "long": "database-url",
+          "positional": false
+        }
+      ],
+      "usage": "seikika token list [OPTIONS] --database-url <DATABASE_URL>"
+    },
+    {
+      "name": "token revoke",
+      "about": "Revoke tokens, from the next request on: some by id, or all of one user's",
+      "mcpTool": null,
+      "args": [
+        {
+          "name": "ids",
+          "long": null,
+          "positional": true
+        },
+        {
+          "name": "user",
+          "long": "user",
+          "positional": false
+        },
+        {
+          "name": "database_url",
+          "long": "database-url",
+          "positional": false
+        }
+      ],
+      "usage": "seikika token revoke [OPTIONS] --database-url <DATABASE_URL> [IDS]..."
+    },
+    {
       "name": "tools config",
       "about": "Print an installer's input from the portal's pins: a mise `[tools]` table, an aqua.yaml package list, or PyPI requirements (for uv, pipx or pip)",
       "mcpTool": null,

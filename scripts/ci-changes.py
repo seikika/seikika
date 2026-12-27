@@ -136,6 +136,8 @@ EMBEDDED_UI = NPM_ROOT + [
     "npm/report-ui/**",
     "npm/ui/**",
     "npm/ui-kit/**",
+    "scripts/check-embedded-assets.sh",
+    "scripts/embedded-sources.mjs",
 ]
 
 JOBS = {
@@ -190,6 +192,7 @@ JOBS = {
         "README.md",
         "scripts/test-action-install.sh",
     ],
+    "release-build": [Crates("seikika-cli")] + EMBEDDED_UI,
     "scale-gate": [Crates("seikika-derive", dev=True), "scripts/scale-gate.py"],
     "reference-portal": ["examples/reference-portal/**", "scripts/ci-tools.sh"],
     # check:coupling reads the Cargo metadata and crate sources as well as the npm packages.

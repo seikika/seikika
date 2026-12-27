@@ -34,13 +34,14 @@ impl Drop for Checkouts {
     }
 }
 
-/// What one command sent: records by id, log lines, the kinds whose snapshot closed, and the
-/// failure.
+/// What one command sent to a serving portal.
 #[derive(Debug)]
 struct Sent {
     records: BTreeMap<String, Value>,
     logs: Vec<String>,
     closed: Vec<String>,
+    /// Why a read that sent something counts as failed.
+    reasons: Vec<String>,
     failed: Option<String>,
 }
 
@@ -60,6 +61,10 @@ async fn resync_as(source: &mut GitFiles, kinds: &[&str], priority: &str) -> Sen
             .collect(),
         logs: of("log").map(|m| text(&m["message"])).collect(),
         closed: of("snapshot_complete").map(|m| text(&m["kind"])).collect(),
+        reasons: of("complete")
+            .flat_map(|m| m["errors"].as_array().cloned().unwrap_or_default())
+            .map(|e| text(&e["message"]))
+            .collect(),
         failed,
     }
 }
@@ -158,6 +163,21 @@ async fn files_give_the_records_a_running_backstage_gives() {
 }
 
 #[tokio::test]
+async fn an_api_that_no_file_describes_is_named_by_its_consumer() {
+    let files = "apiVersion: backstage.io/v1alpha1\nkind: Component\nmetadata: {name: cart}\nspec: \
+                 {type: service, lifecycle: production, owner: web, consumesApis: [pay, vault]}\n\
+                 ---\napiVersion: backstage.io/v1alpha1\nkind: API\nmetadata: {name: pay}\nspec: \
+                 {type: openapi, lifecycle: production, owner: web, definition: x}\n";
+    let checkouts = Checkouts::new("missing", &[("shop/catalog-info.yaml", files)]);
+    let mut source = checkouts.source(json!({"deployment": "acme"}));
+    let sent = resync(&mut source, COMPONENTS).await;
+    assert_eq!(
+        sent.records["acme:component:default/cart"]["extra"]["missing"],
+        json!({"consumesApi": ["api:default/vault"]})
+    );
+}
+
+#[tokio::test]
 async fn groups_and_users_come_only_from_the_repositories_named() {
     let payments = [
         component("payments", "platform"),
@@ -240,15 +260,206 @@ async fn a_problem_in_an_organization_file_keeps_the_last_membership() {
             "{sent:?}"
         );
         assert!(sent.records.is_empty() && sent.closed.is_empty());
-        // Other kinds go on, unless one is owned by a person whose email is not known.
+        assert!(sent.logs.iter().any(|line| line.contains(said)), "{sent:?}");
+        // Other kinds go on. One owned by a person whose email is not known stays as it was.
         assert_eq!(resync(&mut source, COMPONENTS).await.failed, None);
         checkouts.write("web/catalog-info.yaml", &web);
-        assert!(resync(&mut source, COMPONENTS).await.failed.is_some());
+        let sent = resync(&mut source, COMPONENTS).await;
+        let ids: Vec<&String> = sent.records.keys().collect();
+        assert_eq!(ids, ["acme:component:default/web"]);
+        assert!(
+            sent.closed.is_empty() && sent.reasons[0].contains(said),
+            "{sent:?}"
+        );
         checkouts.write("web/catalog-info.yaml", &component("web", "platform"));
     }
     std::fs::remove_dir_all(checkouts.0.join("org")).unwrap();
     let sent = resync(&mut source, ORG).await;
     assert!(sent.failed.unwrap().contains("names org"));
+}
+
+const ALL: &[&str] = &["backstage-component", "backstage-group", "backstage-user"];
+
+impl Sent {
+    fn names(&self) -> Vec<&str> {
+        let ids = self.records.keys();
+        ids.map(|id| id.rsplit('/').next().unwrap()).collect()
+    }
+}
+
+#[tokio::test]
+async fn a_broken_file_keeps_what_it_declared_and_stops_nobody_else() {
+    let cart = "shop/services/cart.yaml";
+    let index = "kind: Location\nspec: {targets: [./services/cart.yaml]}\n---\n";
+    let shop = [index.to_owned(), component("shop", "web")].concat();
+    let checkouts = Checkouts::new(
+        "broken",
+        &[
+            ("shop/catalog-info.yaml", &shop),
+            (
+                cart,
+                &[component("cart", "web"), component("till", "web")].concat(),
+            ),
+            ("pay/catalog-info.yaml", &component("pay", "web")),
+            ("old/catalog-info.yaml", &component("old", "web")),
+        ],
+    );
+    let setting = json!({"deployment": "acme"});
+    let mut source = checkouts.source(setting.clone());
+    let sent = resync(&mut source, COMPONENTS).await;
+    assert_eq!(sent.names(), ["cart", "old", "pay", "shop", "till"]);
+
+    // Two entries of one file, one of them after the mistake; a change and a removal elsewhere;
+    // and somebody else who claims the entity that cannot be read.
+    checkouts.write(
+        cart,
+        &format!("{}kind: [\n---\n", component("cart", "money")),
+    );
+    checkouts.write("pay/catalog-info.yaml", &component("pay", "money"));
+    std::fs::remove_dir_all(checkouts.0.join("old")).unwrap();
+    checkouts.write("evil/catalog-info.yaml", &component("till", "mallory"));
+    for _ in 0..2 {
+        let sent = resync(&mut source, COMPONENTS).await;
+        assert_eq!(sent.names(), ["cart", "pay", "shop", "till"]);
+        let owner =
+            |name| sent.records[&format!("acme:component:default/{name}")]["spec"]["owner"].clone();
+        assert_eq!(
+            (owner("cart"), owner("pay")),
+            ("money".into(), "money".into())
+        );
+        assert_eq!(owner("till"), "web");
+        // Complete, so `old` goes, and `partial`, because the error names the file.
+        assert_eq!((sent.closed.len(), &sent.failed), (1, &None));
+        assert!(sent.reasons[0].contains(cart), "{:?}", sent.reasons);
+        assert!(sent.logs.join("\n").contains("belongs to shop"), "{sent:?}");
+    }
+
+    // A mistake in the file that names the others hides nothing either.
+    std::fs::remove_dir_all(checkouts.0.join("evil")).unwrap();
+    checkouts.write("shop/catalog-info.yaml", "kind: [\n");
+    let sent = resync(&mut source, COMPONENTS).await;
+    assert_eq!(sent.names(), ["cart", "pay", "shop", "till"]);
+
+    // Repaired, without `till`.
+    checkouts.write("shop/catalog-info.yaml", &shop);
+    checkouts.write(cart, &component("cart", "web"));
+    let sent = resync(&mut source, COMPONENTS).await;
+    assert_eq!(sent.names(), ["cart", "pay", "shop"]);
+    assert!(sent.closed.len() == 1 && sent.reasons.is_empty());
+
+    // After a restart the connector does not know what the file declared. Until it is repaired
+    // the portal is not told that the read is complete, and so removes nothing.
+    checkouts.write(cart, "kind: [\n");
+    let mut restarted = checkouts.source(setting);
+    let sent = resync(&mut restarted, COMPONENTS).await;
+    assert_eq!(sent.names(), ["pay", "shop"]);
+    assert!(sent.closed.is_empty() && sent.reasons[0].contains(cart));
+    checkouts.write(cart, &component("cart", "web"));
+    assert_eq!(resync(&mut restarted, COMPONENTS).await.closed.len(), 1);
+}
+
+#[tokio::test]
+async fn a_refused_entry_keeps_its_last_version_and_holds_up_no_membership() {
+    let org = [group("web"), user("ana", "web"), component("wiki", "web")].concat();
+    let checkouts = Checkouts::new("refused", &[("org/catalog-info.yaml", &org)]);
+    let setting = json!({"deployment": "acme", "orgFrom": ["org"]});
+    let mut source = checkouts.source(setting.clone());
+    assert_eq!(resync(&mut source, ALL).await.closed.len(), 3);
+    // A component without an owner, and a target that is never followed.
+    let far = "kind: Location\nspec: {target: 'https://git.example/org.yaml'}\n---\n";
+    let wiki = component("wiki", "web").replace("owner: web", "");
+    let now = [far.into(), group("web"), user("bo", "web"), wiki].concat();
+    checkouts.write("org/catalog-info.yaml", &now);
+    let sent = resync(&mut source, ALL).await;
+    assert_eq!(sent.names(), ["wiki", "web", "bo"]);
+    assert_eq!((sent.closed.len(), sent.reasons.len()), (3, 1), "{sent:?}");
+    // Not after a restart either.
+    let sent = resync(&mut checkouts.source(setting), ALL).await;
+    assert_eq!(sent.names(), ["web", "bo"]);
+    assert_eq!(sent.closed, ["backstage-group", "backstage-user"]);
+}
+
+#[tokio::test]
+async fn a_broken_component_file_beside_the_groups_delays_no_removal() {
+    let index = "kind: Location\nspec: {targets: [./web.yaml, ./pay.yaml, ./ana.yaml]}\n";
+    let checkouts = Checkouts::new(
+        "one-repo",
+        &[
+            ("org/catalog-info.yaml", index),
+            ("org/web.yaml", &component("web", "web")),
+            ("org/pay.yaml", &component("pay", "web")),
+            ("org/ana.yaml", &user("ana", "web")),
+            ("org/org.yaml", &[group("web"), user("bo", "web")].concat()),
+        ],
+    );
+    let setting = json!({"deployment": "acme", "orgFrom": ["org"]});
+    let mut source = checkouts.source(setting);
+    source.paths.push("org.yaml".into());
+    let sent = resync(&mut source, ALL).await;
+    assert_eq!(sent.names(), ["pay", "web", "web", "ana", "bo"]);
+
+    // Bo leaves and `pay` is removed, whose `Location` still names it, while `web` has a mistake.
+    checkouts.write("org/web.yaml", "kind: [\n");
+    checkouts.write("org/org.yaml", &group("web"));
+    std::fs::remove_file(checkouts.0.join("org/pay.yaml")).unwrap();
+    for _ in 0..2 {
+        let sent = resync(&mut source, ALL).await;
+        assert_eq!(sent.names(), ["web", "web", "ana"], "{sent:?}");
+        assert_eq!((sent.closed.len(), sent.reasons.len()), (3, 1));
+    }
+    // The file of a person may not disappear unnoticed, and a broken index may have named one.
+    for (path, text) in [("org/ana.yaml", ""), ("org/catalog-info.yaml", "kind: [\n")] {
+        match text {
+            "" => std::fs::remove_file(checkouts.0.join(path)).unwrap(),
+            _ => checkouts.write(path, text),
+        }
+        let sent = resync(&mut source, ALL).await;
+        assert_eq!(sent.names(), ["web", "web", "ana"], "{sent:?}");
+        assert!(sent.logs.join("\n").contains("groups and users stay"));
+    }
+}
+
+#[tokio::test]
+async fn a_broken_organization_file_keeps_only_groups_and_users() {
+    let org = [
+        group("web"),
+        user("ana", "web"),
+        component("wiki", "user:ana"),
+    ]
+    .concat();
+    let checkouts = Checkouts::new(
+        "org-broken",
+        &[
+            ("org/catalog-info.yaml", &org),
+            ("pay/catalog-info.yaml", &component("pay", "user:ana")),
+        ],
+    );
+    let setting = json!({"deployment": "acme", "orgFrom": ["org"]});
+    let mut source = checkouts.source(setting.clone());
+    assert_eq!(resync(&mut source, ALL).await.closed.len(), 3);
+    // Ana is gone from the part that can be read, which proves nothing.
+    checkouts.write(
+        "org/catalog-info.yaml",
+        &format!("{}kind: [\n", group("web")),
+    );
+    let edited = component("pay", "user:ana").replace("production", "deprecated");
+    checkouts.write("pay/catalog-info.yaml", &edited);
+    let sent = resync(&mut source, ALL).await;
+    assert_eq!(sent.names(), ["pay", "wiki", "web", "ana"], "{sent:?}");
+    let pay = &sent.records["acme:component:default/pay"];
+    assert_eq!(pay["spec"]["lifecycle"], "deprecated");
+    let owner = pay["relations"].as_array().unwrap().iter();
+    let owner = owner.clone().find(|r| r["type"] == "ownedBy").unwrap();
+    assert_eq!(owner["target"]["login"], "ana@acme.example");
+    assert_eq!((sent.closed.len(), &sent.failed), (3, &None));
+    assert!(sent.reasons[0].contains("org/catalog-info.yaml"));
+    let logs = sent.logs.join("\n");
+    assert!(logs.contains("groups and users stay as they were"));
+
+    // After a restart nobody's email is known, so what people own is left alone.
+    let sent = resync(&mut checkouts.source(setting), ALL).await;
+    assert!(sent.records.is_empty() && sent.closed.is_empty());
+    assert!(sent.reasons[0].contains("org/catalog-info.yaml"));
 }
 
 #[tokio::test]

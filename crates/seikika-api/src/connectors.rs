@@ -316,6 +316,16 @@ async fn reconcile(
     Ok(None)
 }
 
+/// The kinds of `c` without a freshness policy. Only the connector itself notices when their source
+/// changes, for as long as it runs.
+pub(crate) fn unscheduled(c: &seikika_model::manifest::Connector) -> Vec<String> {
+    let kinds = c.records.iter();
+    kinds
+        .filter(|k| !c.freshness.contains_key(*k))
+        .cloned()
+        .collect()
+}
+
 /// A connector that registers gets a resync of its declared kinds that were never read, or are
 /// due again ([`seikika_connect::core::hub::HubCore::define`]).
 fn initial_resync(s: &Arc<AppState>, connector: &str) {
@@ -412,6 +422,11 @@ fn parse_duration(s: &str) -> Option<Duration> {
         "d" => n * 86_400,
         _ => return None,
     }))
+}
+
+/// How old records of `kind` may get before they are read again, if `c` says so.
+pub(crate) fn freshness(c: &seikika_model::manifest::Connector, kind: &str) -> Option<Duration> {
+    parse_duration(c.freshness.get(kind)?)
 }
 
 /// Freshness policies (manifest `connectors[].freshness`): resync a kind when its last full read
@@ -738,6 +753,11 @@ async fn supervise(s: Arc<AppState>, name: String, program: String, config: Valu
         let started = tokio::time::Instant::now();
         let session = run_session(&s, &name, &mut child).await;
         s.hub.disconnect(&name);
+        // Whatever it watched for changes, the next process starts without knowing what it missed.
+        let mut declared = s.manifest.connectors.iter();
+        if let Some(c) = declared.find(|c| c.name == name) {
+            s.hub.update(|h| h.read_again(&name, unscheduled(c)));
+        }
         // A process can close a pipe while it is still alive. Reap it before restarting.
         let _ = child.start_kill();
         let status = child.wait().await;
@@ -763,9 +783,10 @@ async fn run_session(s: &Arc<AppState>, name: &str, child: &mut Child) -> io::Re
     )
     .await
     .map_err(|_| io::Error::new(io::ErrorKind::TimedOut, "registration timed out"))??;
-    let Some((register, _)) = first else {
+    let Some((mut register, _)) = first else {
         return Err(io::Error::other("expected connector registration"));
     };
+    without_nul(name, &mut register);
     session::open(&register).map_err(io::Error::other)?;
     ingest_batch(s, name, vec![register]).await?;
     s.hub.begin_session(name);
@@ -822,9 +843,10 @@ async fn read_messages(
                 }
             }
         };
-        let Some((message, size)) = next else {
+        let Some((mut message, size)) = next else {
             return ingest_batch(s, name, batcher.flush()).await;
         };
+        without_nul(name, &mut message);
         if message["type"] == "open"
             && let Err(e) = s.hub.open(name, &message)
         {
@@ -845,6 +867,15 @@ async fn read_messages(
         for batch in pushed.batches {
             ingest_batch(s, name, batch).await?;
         }
+    }
+}
+
+/// Replaces what the database cannot store in a message that `name` sent, before anything uses it.
+pub(crate) fn without_nul(name: &str, message: &mut Value) {
+    if seikika_connect::core::check::replace_nul(message) {
+        tracing::warn!(connector = %name, kind = message["kind"].as_str(),
+            id = message["externalId"].as_str(),
+            "replaced NUL characters in a connector's message");
     }
 }
 
@@ -1424,6 +1455,72 @@ mod tests {
                 "{name}"
             );
         }
+    }
+
+    /// A connector that reads once and then ends. A kind without a freshness policy is read again by
+    /// its successor, because the one that would have noticed changes is gone.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_connector_that_ended_reads_again_what_only_it_watched() {
+        const ONCE: &str = r#"
+say() { printf '%s\n' "$1"; }
+say '{"type":"register","connector":"files","version":"1","instance":"i","capabilities":{"resync":["watched","planned"]}}'
+while IFS= read -r line; do
+  id=$(printf '%s' "$line" | sed -n 's/.*"command_id":"\([^"]*\)".*/\1/p')
+  case $line in *'"command":"resync"'*)
+    for kind in watched planned; do
+      case $line in *"\"$kind\""*) say '{"type":"snapshot_complete","kind":"'$kind'","command_id":"'"$id"'"}' ;; esac
+    done
+    say '{"type":"complete","command_id":"'"$id"'","status":"succeeded"}'
+    exit ;;
+  esac
+done
+"#;
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(format!("seikika-ended-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let program = dir.join("files");
+        std::fs::write(&program, format!("#!/bin/sh{ONCE}")).unwrap();
+        std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let document = json!({
+            "apiVersion": "seikika.com/v1alpha1",
+            "portal": {"name": "ended", "owner": "group:maintainers", "seikika": "0.1"},
+            "connectors": [{"name": "files", "package": program, "runtime": "in-image",
+                "records": ["watched", "planned"], "freshness": {"planned": "1h"}}],
+            "kinds": [{"name": "Thing", "identityFrom": ["connector:files"], "fields": {},
+                "sources": {"default": ["connector:files"]},
+                "map": [{"from": "files/watched", "id": "'thing:a'", "set": "{}"}]}],
+        });
+        let (manifest, errors) = seikika_model::validate_manifest(&document, "seikika.yaml");
+        assert!(errors.is_empty(), "{errors:?}");
+        let state = crate::app_state(
+            manifest.unwrap(),
+            &document,
+            Arc::new(SharedMem(Mutex::new(MemStore::new()))),
+            None,
+            crate::Config::default(),
+        );
+        let mut connectors = tokio::task::JoinSet::new();
+        spawn_in_image(&state, &mut connectors);
+        let reads = |kind: &str| {
+            state.hub.read(|h| {
+                let read = |c: &&seikika_connect::core::hub::Command| {
+                    c.status == seikika_connect::Status::Succeeded
+                        && c.kinds.iter().any(|k| k == kind)
+                };
+                h.commands().filter(read).count()
+            })
+        };
+        let again = async {
+            while reads("watched") < 3 {
+                tokio::time::sleep(Duration::from_millis(50)).await;
+            }
+        };
+        let seen = tokio::time::timeout(Duration::from_secs(30), again).await;
+        std::fs::remove_dir_all(dir).unwrap();
+        assert!(seen.is_ok(), "read {} times", reads("watched"));
+        // Twice when the first process ended before it answered.
+        assert!(reads("planned") < 3, "its policy says when");
     }
 
     #[test]

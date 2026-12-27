@@ -42,15 +42,20 @@ No Backstage running? The `git-files` connector's `backstage` setting sends the 
 
 - Every kind has `title`, `description`, `links`, `owner` (a group or user id, from `ownedBy`), `tags`,
   `backstageRef` and `backstageLink`. Components and APIs add `type`, `lifecycle` and `system`;
-  resources add `type`, `system` and `dependsOn`; a system adds `domain`; a component adds
+  resources add `type`, `system` and `dependsOn`; a system adds `domain`; a domain adds `subdomainOf`; a component adds
   `subcomponentOf`, `dependsOn` and the
   `providesApi` and `consumesApi` relations, and an API lists its `providers` and `consumers`.
-- On Components and Resources, `dependsOn` links to either another Component or a Resource.
+- Every kind keeps the whole descriptor. `annotations` has the annotations, and `backstage` has the
+  rest of `metadata` and `spec`. `backstage.references` says how the descriptor spells its
+  references, such as `name` or `kind:name`, and never what they name. `backstage.missing` names the
+  APIs that a component uses or provides and that Backstage itself does not have. For groups all of it is under
+  `backstage`. Annotations and labels of people stay out, because they often hold directory ids.
+- On Components, Resources and APIs, `dependsOn` links to a Component, Resource, API or System.
   Open the target to see its dependents. The existing `dependsOn` field still contains the source
   IDs after alias resolution, including unresolved references. The graph includes resolved targets
   of the declared kinds. Check derive diagnostics for dangling or wrong-kind references.
 - Groups have `description`, `email`, `links`, `parent`, `members` (logins) and `externalIds`; users have `name`, `email` and
-  `externalIds`. The same person in two deployments is one user, a member of each team.
+  `externalIds`. The same person in two deployments is one user, a member of each team, and so are two accounts with one email in the same deployment.
 - `githubIds` names the one connector entry whose `github.com/user-id` annotations become `github-node-id:`
   entries of a user's `externalIds`, which [sign-in with GitHub](../../docs/design/browser-sign-in.md)
   matches. It is empty by default, because whoever can edit a User there decides who signs in as them.

@@ -1,3 +1,8 @@
+<script lang="ts">
+/** The last table shown, and to whom. A reader who goes back finds it, and their row in it, before the next answer comes. */
+let last: { viewer?: string | null; portal?: string; owned: Owned[] } | undefined;
+</script>
+
 <script setup lang="ts">
 /** The top of the overview: what needs the reader, what their teams own, then the rest of the catalog. */
 import { computed, shallowRef, watch } from "vue";
@@ -13,7 +18,8 @@ const emit = defineEmits<{ update: [] }>();
 const { result, reload } = usePortalRequest(() => "/v1/views/home");
 watch(() => props.data.snapshot, reload);
 /** The last answer that fits a catalog this page has shown. It stays while a newer one is on its way, and the table with it. */
-const fitting = shallowRef<Owned[]>();
+const fitting = shallowRef<Owned[] | undefined>(last && last.viewer === props.data.viewer && last.portal === props.data.portal ? last.owned : undefined);
+watch(fitting, owned => { if (owned) last = { viewer: props.data.viewer, portal: props.data.portal, owned }; });
 watch([result, () => props.data.snapshot], ([answer, snapshot], before) => {
   if (answer?.status !== 200) return;
   if (answer.snapshot === String(snapshot)) fitting.value = answer.body.owned;

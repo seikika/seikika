@@ -67,8 +67,8 @@ From the agents' reports ([notes](results/friction.md)).
 | No safe way to try an edit when the files belong to others. Agents built a second portal | Both products |
 | Sign-in takes about 65 lines of TypeScript, and the new app's guest sign-in and samples must be removed | Backstage |
 | Unpacking the build overwrites the app's own `package.json` files unless one option is given | Backstage |
-| Component names are lowercased, and team members appear only on the group, as bare emails. The guide says neither, so checks failed and were rewritten | Seikika |
-| `init` leaves files that everyone can change when the shell's umask is 0000. The guide sets a umask only at a later step | Seikika |
+| Component names are lowercased, and team members appear only on the group, as bare emails. The guide said neither, so checks failed and were rewritten | Seikika |
+| `install` leaves a `seikika.lock` that everyone can change when the shell's umask is 0000. The guide sets a umask only at a later step | Seikika |
 | After a crash the server answers in 2 seconds, but its connectors start about 8 seconds later, and nothing says so | Seikika |
 | The log holds a line for each request, and marks the normal wait at start as an error | Seikika. Backstage prints 13 equal warnings at start |
 

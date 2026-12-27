@@ -31,7 +31,8 @@ impl FailedRead {
         self.at_ms + (FIRST_RETRY_MS << doublings).min(LONGEST_RETRY_MS)
     }
 
-    fn incomplete(&self) -> bool {
+    /// Whether the read arrived in part, such as when one of its files has an error.
+    pub fn incomplete(&self) -> bool {
         self.status == Status::Partial
     }
 }
@@ -62,6 +63,11 @@ impl HubCore {
             if c.status == Status::Succeeded {
                 self.failed_reads.remove(&key);
                 continue;
+            }
+            // What a full read was to find out is still unknown, also when an earlier one succeeded.
+            if c.command == "resync" && matches!(c.status, Status::Failed | Status::TimedOut) {
+                let unread = self.unread.entry(c.connector.clone()).or_default();
+                unread.insert(kind.clone());
             }
             let before = self.failed_reads.get(&key);
             let failures = match before {
@@ -124,8 +130,8 @@ impl HubCore {
         )
     }
 
-    /// The request that reads `kind` again after its first read failed, or the first since its
-    /// connector's definition changed. A kind with a freshness policy needs
+    /// The request that reads `kind` again after a full read of it failed, until one succeeds. A
+    /// kind with a freshness policy needs
     /// [`Self::freshness_request`] instead, which covers this.
     pub fn retry_request(&self, connector: &str, kind: &str, now_ms: u64) -> Option<Request> {
         let failed = self.failed_read(connector, kind)?;
@@ -231,6 +237,18 @@ mod tests {
             read(&mut hub, r, "succeeded", now);
             assert_eq!(hub.failed_read("github", "repository"), None);
             assert!(due(&hub, now + 600_000).is_none());
+
+            // A later full read that fails, as after the source changed, is tried again too.
+            let mut later = Request::new("github", "resync", "background", 60_000);
+            later.kinds = vec!["repository".into()];
+            read(&mut hub, later, "failed", now);
+            assert!(hub.needs_read("github", "repository"));
+            if !policy {
+                now += 10_000;
+                let r = due(&hub, now).expect("due after its wait");
+                read(&mut hub, r, "succeeded", now);
+                assert!(!hub.needs_read("github", "repository"));
+            }
         }
     }
 
@@ -265,6 +283,8 @@ mod tests {
         let mut hub = registered();
         let r = hub.freshness_request("github", "repository", 60, "1m", T);
         read(&mut hub, r.unwrap(), "partial", T);
+        let failed = hub.failed_read("github", "repository").unwrap();
+        assert!(failed.incomplete() && failed.failures == 0);
         let fresh = |now| hub.freshness_request("github", "repository", 60, "1m", now);
         assert!(fresh(T + 60_000).is_none());
         assert!(fresh(T + 61_000).is_some());

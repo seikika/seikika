@@ -194,6 +194,15 @@ fn file_records(directory: &Path, portal: &str, unfinished_only: bool) -> Result
 }
 
 pub(crate) fn private_directory(directory: &Path) -> Result<(), String> {
+    make_private(directory).map_err(|e| {
+        format!(
+            "{}: {e}; set SEIKIKA_STATE_DIR to a directory this server can write",
+            directory.display()
+        )
+    })
+}
+
+fn make_private(directory: &Path) -> Result<(), String> {
     let mut builder = fs::DirBuilder::new();
     builder.recursive(true);
     #[cfg(unix)]

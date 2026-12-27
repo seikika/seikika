@@ -17,4 +17,4 @@ Read the resolved fields from `SEIKIKA_CONNECTOR_CONFIG` in your connector. Docu
 
 To check a required field, try starting the connector with that field omitted in a disposable configuration. Its diagnostic should identify the missing field so the operator can fix the binding without exposing another credential.
 
-During local development, supply a secret through its environment variable or a file in a private directory. See [Connector secrets](/operators/secrets/) for the naming rules and for the secret stores an operator can use.
+During local development, supply a secret through its environment variable. For `${secret:jira-app-token}`, set `SEIKIKA_SECRET_JIRA_APP_TOKEN`. Seikika does not read secrets from files. See [Connector secrets](/operators/secrets/) for the naming rules and for the secret stores an operator can use.

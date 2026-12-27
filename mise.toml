@@ -819,6 +819,14 @@ run = [
 ]
 tags = ["seikika:package-author:test"]
 
+[tasks."check:alerts"]
+description = "Check the alert rules in ops/alerts and that each fires for its fault (needs promtool)"
+run = [
+  "promtool check rules ops/alerts/portal.yaml ops/alerts/snapshot-lag.yaml ops/alerts/index-freshness.yaml",
+  "promtool test rules ops/alerts/tests/portal.test.yaml",
+]
+tags = ["seikika:operator:monitor"]
+
 [tasks."check:security"]
 description = "Exercise product security through the built CLI"
 depends = ["build:rust"]
@@ -1088,16 +1096,22 @@ description = "Check the setup action rejects a release archive with a mismatche
 run = "bash scripts/test-action-install.sh"
 tags = ["seikika:maintainer:release"]
 
+[tasks."check:release-build"]
+description = "Build the CLI with optimizations, which can fail where the debug build passes (without LTO, so faster than a release)"
+env = { CARGO_PROFILE_RELEASE_LTO = "off", CARGO_PROFILE_RELEASE_CODEGEN_UNITS = "16" }
+run = "cargo build --release --locked -p seikika-cli"
+tags = ["seikika:maintainer:test"]
+
 [tasks."check:scale"]
 description = "Compare one full recompute's instruction counts with the committed baseline (needs Valgrind)"
 run = "python3 scripts/scale-gate.py"
 tags = ["seikika:maintainer:verify"]
 
 [tasks."test:report-ui"]
-description = "Unit-test the report UI's scripts: every npm/report-ui/scripts/*.test.mjs"
+description = "Unit-test the UI packages' scripts: every *.test.mjs in npm/ui/scripts and npm/report-ui/scripts"
 # Node expands the quoted glob, so a new test file runs without editing this line (#493).
 # Double quotes, not single: cmd.exe passes them through, so the line stays portable.
-run = 'node --test "npm/report-ui/scripts/*.test.mjs"'
+run = 'node --test "npm/ui/scripts/*.test.mjs" "npm/report-ui/scripts/*.test.mjs"'
 tags = ["seikika:maintainer:design-review"]
 
 [tasks."test:check-scripts"]
@@ -1222,6 +1236,7 @@ depends = [
   "test:writing",
   "check:writing",
   "check:coupling",
+  "test:report-ui",
   "lint:js",
   "check:fmt",
   "check:pins",

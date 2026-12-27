@@ -4,7 +4,7 @@ import { computed, onUnmounted, ref, watch } from "vue";
 import { holdFocus } from "../focus";
 import SignInLink from "./SignInLink.vue";
 
-const props = defineProps<{ result: ApiResult | null; loading: string; missing?: string }>();
+const props = defineProps<{ result: ApiResult | null; loading: string; missing?: string; /** What the reader continues at once a second try answers. */ next?: () => HTMLElement | undefined }>();
 const emit = defineEmits<{ retry: [] }>();
 const again = ref<HTMLElement>();
 let giveBack: ReturnType<typeof holdFocus> | undefined;
@@ -13,7 +13,7 @@ function retry() {
   emit("retry");
 }
 // The button goes away with the problem. Somebody using the keyboard continues at what replaced it, not at the top of the page.
-onUnmounted(() => giveBack?.());
+onUnmounted(() => giveBack?.(props.next));
 // It comes back when the retry fails too.
 watch(() => props.result, (result) => { if (result) void giveBack?.(() => again.value); });
 /** The server's own refusal names a permission. A refusal with a title of its own says it better. */

@@ -17,7 +17,7 @@ pub mod schema_contract;
 pub use exec::ExecStore;
 
 #[cfg(feature = "postgres")]
-pub use pg::{PgStore, Publication, PublicationHead, create_missing_database};
+pub use pg::{PgStore, Publication, PublicationHead, StoredToken, create_missing_database};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;

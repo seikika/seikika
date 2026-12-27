@@ -154,6 +154,9 @@ async fn pages_and_definitions_are_served_in_navigation_order() {
     let api = "/v1/entities/api:payments/docs/api-definition";
     let (_, overview) = get(&url, "alice", api).await;
     assert_eq!(overview["api"]["operations"].as_array().unwrap().len(), 3);
+    assert!(overview.get("source_text").is_none());
+    let (_, whole) = get(&url, "alice", &format!("{api}?source_text=true")).await;
+    assert!(whole["source_text"].as_str().unwrap().contains("openapi"));
     let one = format!("{api}?operation=POST%20/payments/%7Bid%7D/refunds");
     let (_, operation) = get(&url, "alice", &one).await;
     assert_eq!(operation["operation"]["operationId"], "createRefund");

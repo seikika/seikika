@@ -169,7 +169,8 @@ impl GitFiles {
         }
         let r = req.send().await.map_err(|e| e.to_string())?;
         match r.status().as_u16() {
-            404 => Ok(None),
+            // GitHub answers 409 for the files of a repository without commits.
+            404 | 409 => Ok(None),
             s if (200..300).contains(&s) => r.json().await.map(Some).map_err(|e| e.to_string()),
             s => Err(format!("GET {path}: HTTP {s}")),
         }
@@ -227,6 +228,11 @@ impl GitFiles {
             self.watch.saw_in(&base, &file);
             return Ok(std::fs::read_to_string(file).ok());
         }
+        // A catalog file can name the path. Whatever it holds, it stays one path in this repository.
+        let path = path
+            .replace('%', "%25")
+            .replace('#', "%23")
+            .replace('?', "%3F");
         let mut file = self
             .get(&format!("/repos/{}/{repo}/contents/{path}", self.org))
             .await?;
@@ -324,7 +330,10 @@ impl GitFiles {
     ) -> Result<Vec<(String, String)>, String> {
         if self.backstage.is_some() {
             let found = backstage::Descriptors::read(self, repo).await?;
-            for problem in &found.problems {
+            for problem in found.problems.said() {
+                out.log("warn", problem);
+            }
+            for problem in found.missing.values().chain(found.unread.values()) {
                 out.log("warn", problem);
             }
             return Ok(found.files.into_iter().collect());

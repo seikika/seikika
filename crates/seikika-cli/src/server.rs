@@ -886,6 +886,116 @@ pub fn push(path: &Path, url: &str) -> ExitCode {
     })
 }
 
+/// The database that holds the tokens. Says what is wrong when there is none.
+async fn token_store(database_url: &str) -> Result<seikika_store::PgStore, ExitCode> {
+    let refused = |e: String| {
+        eprintln!("error: Postgres: {e}");
+        ExitCode::from(2)
+    };
+    let url = database_transport(database_url).map_err(|e| refused(e.to_string()))?;
+    seikika_store::PgStore::connect(&url)
+        .await
+        .map_err(|e| refused(e.to_string()))
+}
+
+/// What names a stored token to an operator: the start of its hash, which is no use as a token.
+fn token_id(hash: &str) -> &str {
+    hash.get(..12).unwrap_or(hash)
+}
+
+/// Print the stored tokens, one per line, or one subject's.
+pub fn list_tokens(user: Option<&str>, database_url: &str) -> ExitCode {
+    let rt = tokio::runtime::Runtime::new().expect("tokio runtime");
+    rt.block_on(async move {
+        let pg = match token_store(database_url).await {
+            Ok(pg) => pg,
+            Err(code) => return code,
+        };
+        let tokens = match pg.tokens(user).await {
+            Ok(tokens) => tokens,
+            Err(e) => return failed(e),
+        };
+        if tokens.is_empty() {
+            eprintln!("no tokens");
+            return ExitCode::SUCCESS;
+        }
+        println!("ID\tUSER\tLABEL\tSCOPE\tCREATED\tEXPIRES\tSTATE");
+        for t in tokens {
+            let at = seikika_connect::hub::rfc3339;
+            let state = match t.expires_at {
+                _ if t.revoked => "revoked",
+                Some(at) if at <= unix_now() => "expired",
+                _ => "active",
+            };
+            println!(
+                "{}\t{}\t{}\t{}\t{}\t{}\t{state}",
+                token_id(&t.hash),
+                t.subject,
+                t.label.as_deref().unwrap_or("-"),
+                t.scope.as_deref().unwrap_or("-"),
+                at(t.created_at),
+                t.expires_at.map_or("never".to_owned(), at),
+            );
+        }
+        ExitCode::SUCCESS
+    })
+}
+
+/// Revoke the tokens with these ids, or every token of `user`. Nothing is revoked when an id
+/// names no token or more than one.
+pub fn revoke_tokens(ids: &[String], user: Option<&str>, database_url: &str) -> ExitCode {
+    let rt = tokio::runtime::Runtime::new().expect("tokio runtime");
+    rt.block_on(async move {
+        let pg = match token_store(database_url).await {
+            Ok(pg) => pg,
+            Err(code) => return code,
+        };
+        let tokens = match pg.tokens(user).await {
+            Ok(tokens) => tokens,
+            Err(e) => return failed(e),
+        };
+        let mut chosen: Vec<_> = tokens.iter().collect();
+        if user.is_none() {
+            chosen.clear();
+            for id in ids {
+                let mut named = tokens
+                    .iter()
+                    .filter(|t| id.len() >= 12 && t.hash.starts_with(id.as_str()));
+                match (named.next(), named.next()) {
+                    (Some(token), None) => chosen.push(token),
+                    _ => {
+                        eprintln!(
+                            "error: {id:?} is not the id of one token; see `seikika token list`"
+                        );
+                        return ExitCode::from(2);
+                    }
+                }
+            }
+        }
+        let mut revoked = 0;
+        for token in chosen {
+            match pg.revoke_token(&token.hash).await {
+                Ok(true) => {
+                    revoked += 1;
+                    println!("revoked {} of {}", token_id(&token.hash), token.subject);
+                }
+                Ok(false) => println!("{} was already revoked", token_id(&token.hash)),
+                Err(e) => return failed(e),
+            }
+        }
+        if let (0, Some(user)) = (revoked, user) {
+            eprintln!("error: {user} has no token to revoke; see `seikika token list`");
+            return ExitCode::from(1);
+        }
+        ExitCode::SUCCESS
+    })
+}
+
+fn failed(e: impl std::fmt::Display) -> ExitCode {
+    eprintln!("error: {e}");
+    ExitCode::from(1)
+}
+
 /// Create a personal access token, store its hash, and print the token once.
 pub fn create_token(
     user: &str,
@@ -912,19 +1022,9 @@ pub fn create_token(
     };
     let rt = tokio::runtime::Runtime::new().expect("tokio runtime");
     rt.block_on(async move {
-        let url = match database_transport(database_url) {
-            Ok(url) => url,
-            Err(e) => {
-                eprintln!("error: Postgres: {e}");
-                return ExitCode::from(2);
-            }
-        };
-        let pg = match seikika_store::PgStore::connect(&url).await {
-            Ok(p) => p,
-            Err(e) => {
-                eprintln!("error: Postgres: {e}");
-                return ExitCode::from(2);
-            }
+        let pg = match token_store(database_url).await {
+            Ok(pg) => pg,
+            Err(code) => return code,
         };
         let token = match seikika_authz::authn::new_pat() {
             Ok(t) => t,
@@ -933,16 +1033,8 @@ pub fn create_token(
                 return ExitCode::from(2);
             }
         };
-        match pg
-            .create_token(
-                &seikika_authz::authn::pat_hash(&token),
-                user,
-                label,
-                scope,
-                expires_at,
-            )
-            .await
-        {
+        let hash = seikika_authz::authn::pat_hash(&token);
+        match pg.create_token(&hash, user, label, scope, expires_at).await {
             Ok(()) => {
                 println!("{token}");
                 let limits = match (scope, expires_at) {
@@ -957,6 +1049,7 @@ pub fn create_token(
                 eprintln!(
                     "personal access token for {user}{limits} (shown once; only its hash is stored)"
                 );
+                eprintln!("to revoke it: seikika token revoke {}", token_id(&hash));
                 ExitCode::SUCCESS
             }
             Err(e) => {

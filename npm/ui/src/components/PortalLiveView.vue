@@ -15,18 +15,22 @@
  * @task diagnose-portal
  * @alternative overview - The overview summarizes software quality.
  */
-import { computed, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import DataGrid from "@seikika/ui/components/DataGrid.vue";
 import type { DataGridColumn } from "@seikika/ui/data-grid";
 import { useGridView } from "@seikika/ui/grid-view";
 import PageHeader from "@seikika/ui/components/PageHeader.vue";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
+import { words } from "@seikika/ui/entity";
 import type { ReportData } from "@seikika/astro-report/types";
 import { ROLE, roleForEntity, type StandardRole } from "@seikika/ui/standard-role";
 import type { Json, PortalApi } from "../api";
+import { listed } from "../attention";
 import { PortalRequestError, usePortalApi, usePortalRequest } from "../requests";
-import { brokenEntities, ago, browsable, fieldsOf, findEntities, kindTitle, rank, titleOf } from "../catalog";
+import { ago, allMatches, answersFor, brokenEntities, browsable, fieldsOf, kindTitle, rank, titleOf } from "../catalog";
+import { explain } from "../diagnostics";
 import PortalDocSearch from "./PortalDocSearch.vue";
+import KeptDetails from "./KeptDetails.vue";
 import PortalStatus from "./PortalStatus.vue";
 
 const props = defineProps<{ mode: string; query: string; guestReport?: ReportData; publicCatalog?: boolean; projected?: ReportData; scoped?: boolean; reading?: number; /** The catalog itself is still on its way. */ pending?: boolean }>();
@@ -66,12 +70,15 @@ const readScopedView: PortalApi = async (path, init) => {
 };
 const { result, reload } = usePortalRequest(() => {
   if (!search.value) return "/v1/views/ops";
-  return guestSearch.value ? null : "/v1/entities?" + new URLSearchParams({ q: props.query, limit: "50" });
+  return guestSearch.value || !props.query.trim() ? null : "/v1/entities?" + new URLSearchParams({ q: props.query, limit: "50" });
 }, { request: readScopedView, scope: () => search.value && visible.value });
 // What this page says about the portal follows the catalog on screen.
 watch(() => props.projected?.snapshot, (now, before) => { if (before != null && now !== before) reload(); });
 const body = computed(() => result.value?.body);
 const guest = computed(() => Boolean(guestSearch.value) || body.value?.viewer?.method === "guest");
+/** Everything on screen's catalog that answers the search, before the list is cut. */
+const matches = computed(() => search.value && !guestSearch.value && props.projected ? allMatches(props.projected, props.query, visible.value) : []);
+const LIMIT = 50;
 const items = computed(() => {
   const data = guestSearch.value;
   if (!data) {
@@ -79,9 +86,9 @@ const items = computed(() => {
     const shown = props.projected;
     if (!shown || !props.query.trim()) return answered;
     // The server answers in id order and stops at fifty, which can leave the best match out. The catalog on screen has them all.
-    const best = findEntities(shown, props.query, 50, visible.value).map(({ id, kind }) => ({ id, kind, fields: fieldsOf(shown, id) }));
+    const best = matches.value.slice(0, LIMIT).map(({ id, kind }) => ({ id, kind, fields: fieldsOf(shown, id) }));
     const held = new Set(best.map(({ id }) => id));
-    return [...best, ...answered.filter(({ id }: { id: string }) => !held.has(id))].slice(0, 50);
+    return [...best, ...answered.filter(({ id }: { id: string }) => !held.has(id))].slice(0, LIMIT);
   }
   const term = props.query.trim().toLowerCase();
   return Object.values(data.catalog).flat().map(id => ({
@@ -91,6 +98,7 @@ const items = computed(() => {
   })).filter(({ id, label, fields }) => [id, label, fields.title, fields.displayName, fields.name]
     .some(value => typeof value === "string" && value.toLowerCase().includes(term))).slice(0, 50);
 });
+const leftOut = ref<HTMLElement>();
 const entityLink = (id: string) => "#entity/" + encodeURIComponent(id);
 const entries = (record: Record<string, Json> | undefined) => Object.entries(record ?? {});
 interface Failure { failures: number; status: string; at: string; retry_after?: string | null; error?: { message?: string } | null }
@@ -111,15 +119,18 @@ const connectors = computed<Source[]>(() => {
   const all: Source[] = body.value?.connectors ?? [];
   return [...all.filter(source => failures(source).length), ...all.filter(source => !failures(source).length)];
 });
-/** Reported ids that no source lists, by kind: one gap in a portal's setup can leave out thousands. While sources are being read, theirs may be next. */
-const orphans = computed(() => {
-  const kinds = new Map<string, string[]>();
-  if (!props.reading) for (const id of (body.value?.orphans ?? []) as string[]) {
-    const kind = id.slice(0, id.indexOf(":"));
-    kinds.set(kind, [...kinds.get(kind) ?? [], id]);
-  }
-  return [...kinds].map(([kind, ids]) => ({ kind, ids })).sort((a, b) => a.ids.length - b.ids.length);
-});
+interface Unlisted { prefix: string; kind: string | null; listed_by: string[]; facts_from: string[]; ids: string[] }
+/**
+ * Things with facts but no page, because the source that lists their kind leaves them out. That can be
+ * meant, so they are not counted as problems. While sources are being read, theirs may be next.
+ */
+const unlisted = computed(() => props.reading ? [] : ((body.value?.unlisted ?? []) as Unlisted[])
+  .map(group => ({ ...group, title: group.kind ? kindTitle(props.projected, group.kind) : words(group.prefix) }))
+  .sort((a, b) => b.ids.length - a.ids.length));
+const LISTED = 200;
+/** Registered, never failed and never delivered anything: what it would add is missing. */
+const silent = computed(() => search.value || props.reading ? [] : connectors.value.filter(source => !failures(source).length
+  && entries(source.last_read).length && !Object.values(source.last_read).some(Boolean)));
 const warned = computed(() => search.value ? [] : connectors.value.filter(source => source.warnings?.length && !failures(source).length));
 const failing = computed(() => search.value ? [] : connectors.value.filter(source => failures(source).length));
 /** A connector's reads in one line. The oldest one says how old its data can be. */
@@ -127,18 +138,32 @@ function reads(record: Record<string, Json>) {
   const times = Object.values(record);
   const never = times.filter(time => !time).length;
   const oldest = times.filter(Boolean).map(String).sort()[0];
-  return [times.length + (times.length === 1 ? " kind" : " kinds"), oldest && "oldest read " + ago(oldest), never && never + " with nothing read yet"].filter(Boolean).join(" · ");
+  return [times.length + (times.length === 1 ? " kind" : " kinds"), oldest && "oldest read " + ago(oldest), never && (never === times.length ? "nothing delivered so far" : never + " with nothing read yet")].filter(Boolean).join(" · ");
 }
 /** Entities that name something the catalog lacks, which the catalog on screen shows more plainly than a dropped relation. */
-const broken = computed(() => !search.value && props.projected ? brokenEntities(props.projected) : []);
+/** What a source has not listed yet reads as missing, so nothing is said until all of them were read. */
+const broken = computed(() => !search.value && !props.reading && props.projected ? brokenEntities(props.projected) : []);
 const diagnostics = computed<{ code: string; location: string; message: string }[]>(() => {
-  const all = body.value?.diagnostics ?? [];
+  const all = props.reading ? [] : body.value?.diagnostics ?? [];
   const named = broken.value.some(entity => entity.missing.some(item => item.label !== "Owner"));
   return named ? all.filter((item: { code: string }) => item.code !== "relation.dropped") : all;
 });
+/** The server's message in a reader's words, and the kind whose items it is about. */
+function said({ code, location, message }: { code: string; location: string; message: string }) {
+  const kind = /^relation (\w+)\./.exec(location)?.[1] ?? /^kinds\[(\w+)\]/.exec(location)?.[1];
+  const dropped = code === "relation.dropped" && /^(\d+) of (\d+) edges .*?e\.g\. (.*)$/.exec(message);
+  const text = dropped ? `${Number(dropped[1]).toLocaleString()} of ${Number(dropped[2]).toLocaleString()} links lead to nothing in the catalog, for example ${dropped[3]}.` : message;
+  return { text, location, kind: kind && catalog.value?.catalog[kind] ? kind : undefined };
+}
+/** One cause can be found in many places, so each is said once. */
+const diagnosed = computed(() => {
+  const codes = new Map<string, ReturnType<typeof said>[]>();
+  for (const diagnostic of diagnostics.value) codes.set(diagnostic.code, [...codes.get(diagnostic.code) ?? [], said(diagnostic)]);
+  return [...codes];
+});
 const problemCount = computed(() => !search.value && result.value?.status === 200
-  ? failing.value.length + warned.value.length + broken.value.reduce((sum, entity) => sum + entity.missing.length, 0)
-    + orphans.value.length + [body.value.unverified_ownership, diagnostics.value].reduce((sum, list) => sum + (list?.length ?? 0), 0) : 0);
+  ? failing.value.length + Number(silent.value.length > 0) + warned.value.length + broken.value.reduce((sum, entity) => sum + entity.missing.length, 0)
+    + [body.value.unverified_ownership, diagnosed.value].reduce((sum, list) => sum + (list?.length ?? 0), 0) : 0);
 const searchKey = computed(() => "seikika.grid.search:" + location.pathname + ":" + (props.projected?.portal ?? props.guestReport?.portal ?? ""));
 const { grouping: searchGrouping, columnOrder: searchOrder, columnVisibility: searchVisibility, pinned: searchPinned, reset: resetSearch } = useGridView(() => searchKey.value, () => ({
   grouping: [], columnOrder: [], columnVisibility: {}, pinned: ["entity"],
@@ -186,7 +211,8 @@ function standing(row: SearchRow) {
 const searchRows = computed<SearchRow[]>(() => items.value.map((entity: { id: string; kind?: string; label?: string; fields?: Record<string, unknown> }) => {
   const fields = entity.fields ?? {};
   const ownership = fields.ownership as { owner?: unknown; status?: unknown } | undefined;
-  const ownerValue = ownership?.owner ?? fields.owner ?? catalog.value?.views?.[entity.id]?.owner?.owner;
+  // As the entity's own page has it. A field called owner can hold another system's name for somebody.
+  const ownerValue = ownership?.owner ?? (catalog.value ? answersFor(catalog.value, entity.id) : undefined) ?? fields.owner;
   const kind = catalog.value ? Object.entries(catalog.value.catalog).find(([, ids]) => ids.includes(entity.id))?.[0] : entity.kind;
   const label = [fields.title, fields.displayName, fields.name].map(fieldText).find(Boolean) || (entity.label !== entity.id && entity.label) || (catalog.value ? titleOf(catalog.value, entity.id) : entity.id);
   // An id is a last resort. Its kind has a column of its own.
@@ -209,6 +235,13 @@ const searchRows = computed<SearchRow[]>(() => items.value.map((entity: { id: st
   };
 })
   .map((row: SearchRow) => ({ row, at: standing(row) })).sort((a: { at: number }, b: { at: number }) => a.at - b.at).map(({ row }: { row: SearchRow }) => row));
+/** Two rows that read the same are told apart by their id. */
+const repeated = computed(() => {
+  const seen = new Set<string>();
+  const twice = new Set<string>();
+  for (const row of searchRows.value) (seen.has(row.kind + " " + row.label) ? twice : seen).add(row.kind + " " + row.label);
+  return twice;
+});
 const mixedRoles = computed(() => searchRows.value.some(row => row.role === "standard") && searchRows.value.some(row => row.role === "meta"));
 const searchColumns = computed<DataGridColumn<SearchRow>[]>(() => {
   const columns: DataGridColumn<SearchRow>[] = [
@@ -228,15 +261,16 @@ const searchColumns = computed<DataGridColumn<SearchRow>[]>(() => {
   <div class="view">
     <PageHeader heading="h2" :title="search ? (query ? 'Search · ' + query : 'Search') : 'Operations'">
       <template v-if="result?.status === 200 && !search" #meta>
-        <p class="sub">Catalog version <code>{{ body.snapshot }}</code>, worked out in {{ body.recompute_ms }} ms</p>
+        <p class="sub">Catalog version <code>{{ body.snapshot }}</code>, worked out in {{ (body.recompute_ms / 1000).toLocaleString(undefined, { maximumFractionDigits: 1 }) }} seconds</p>
       </template>
     </PageHeader>
-    <PortalStatus v-if="!guestSearch && (result?.status !== 200 || (search && pending))" :result="result?.status === 200 ? null : result"
+    <p v-if="search && !query.trim()">Type a name, or a word from a description, in the search box at the top. The <a href="#catalog">catalog</a> lists everything by kind.</p>
+    <PortalStatus v-else-if="!guestSearch && (result?.status !== 200 || (search && pending))" :result="result?.status === 200 ? null : result"
       :loading="search ? 'Searching entities…' : 'Loading operations…'" @retry="reload" />
     <SectionCard v-else-if="search" title="Results" heading="h3">
       <p v-if="!items.length && reading" class="sub" role="status">Nothing that has been read so far matches{{ query ? ` “${query}”` : "" }}.</p>
       <p v-else-if="!items.length" class="sub" role="status">No entities match{{ query ? ` “${query}”` : "" }}. Try another search term.</p>
-      <p v-else class="sub" role="status">{{ items.length }} {{ items.length === 1 ? "result" : "results" }}{{ items.length === 50 ? ". There may be more matches, so refine your search" : "" }}.<template v-if="showSource"> {{ searchHint }}</template></p>
+      <p v-else class="sub" role="status">{{ matches.length > items.length ? `The best ${items.length} of ${matches.length.toLocaleString()} matches. Add a word to narrow them` : `${items.length} ${items.length === 1 ? "result" : "results"}${items.length === LIMIT && (reading || !projected) ? ". There may be more matches, so refine your search" : ""}` }}.<template v-if="showSource"> {{ searchHint }}</template></p>
       <p v-if="mixedRoles" class="sub">A result marked Meta-standard scores a standard. Gold there means well-formed, not that the work passed. A result marked Standard scores the work.</p>
       <button v-if="items.length && showSource" type="button" class="portal-reset" @click="resetSearch">Reset columns</button>
       <div v-if="items.length" role="region" aria-label="Search results">
@@ -244,7 +278,7 @@ const searchColumns = computed<DataGridColumn<SearchRow>[]>(() => {
           <thead><tr><th scope="col">Name</th><th scope="col">Kind</th><th v-if="!guest" scope="col">Owner</th></tr></thead>
           <tbody>
             <tr v-for="row in searchRows" :key="row.id">
-              <td><a :href="row.href">{{ row.label }}</a><span v-if="row.description" class="sub">{{ row.description }}</span><code v-if="row.label !== row.id" class="sub">{{ row.id }}</code></td>
+              <td><a :href="row.href">{{ row.label }}</a><span v-if="row.description" class="sub">{{ row.description }}</span><code v-if="repeated.has(row.kind + ' ' + row.label)" class="sub">{{ row.id }}</code></td>
               <td data-label="Kind">{{ row.kind }}<span v-if="row.role" class="sub">{{ ROLE[row.role].label }}</span></td>
               <td v-if="!guest" data-label="Owner" :data-empty="row.owner ? undefined : ''">
                 <a v-if="typeof row.ownerValue === 'string' && known(row.ownerValue)" :href="entityLink(row.ownerValue)">{{ row.owner }}</a><template v-else>{{ row.owner }}</template>
@@ -260,20 +294,24 @@ const searchColumns = computed<DataGridColumn<SearchRow>[]>(() => {
       </div>
     </SectionCard>
     <template v-else>
-      <p><strong>{{ problemCount ? problemCount + (problemCount === 1 ? " problem" : " problems") + " found" : "No problems found" }}</strong></p>
+      <p v-if="reading" class="sub" role="status">{{ reading }} {{ reading === 1 ? "source is" : "sources are" }} still being read. What the catalog lacks is reported here once they are done.</p>
+      <p><strong>{{ problemCount ? problemCount + (problemCount === 1 ? " problem" : " problems") + " found" : reading ? "No problems found so far" : "No problems found" }}</strong><template v-if="unlisted.length">. <button type="button" class="link" @click="leftOut?.scrollIntoView(); leftOut?.focus()">Some things were left out of the catalog</button>, which can be meant.</template></p>
       <SectionCard v-if="problemCount" title="Problems" heading="h3">
-        <p v-if="failing.length" class="sub">Correct a source that could not be read where the portal runs. The portal keeps trying, and <code>seikika doctor</code> checks every connector at once.</p>
-        <p v-if="orphans.length" class="sub">Things that no source lists have no page. Add them to a source, or let the source that reports them list them too, under <code>identityFrom</code> of their kind.</p>
+        <p v-if="failing.length" class="sub">Correct a connector that could not be read where the portal runs. The portal keeps trying, and <code>seikika doctor</code> checks every connector at once.</p>
         <ul class="ops-list">
           <li v-for="source in failing" :key="'source ' + source.name"><strong>{{ source.name }}</strong> could not be read.
             <div v-for="item in failures(source)" :key="item.message"><code v-if="item.message">{{ item.message }}</code><span class="sub">Affects {{ item.kinds.join(", ") }}. Tried {{ ago(item.failure.at) }}{{ item.failure.failures > 1 ? ", " + item.failure.failures + " times in a row" : "" }}.</span></div></li>
           <template v-for="entity in broken" :key="'broken ' + entity.id"><li v-for="item in entity.missing" :key="item.label + item.id"><a :href="entityLink(entity.id)">{{ entity.title }}</a> names what is not in the catalog:
             {{ item.label.toLowerCase() }} <code>{{ item.id }}</code>. Correct its source file, or add what is missing.</li></template>
           <li v-for="id in body.unverified_ownership" :key="id"><a :href="entityLink(id)">{{ projected ? titleOf(projected, id) : id }}</a> has an owner that nobody has confirmed. Its page says what is missing.</li>
-          <li v-for="{ kind, ids } in orphans" :key="'unlisted ' + kind"><template v-if="ids.length === 1">Something reports facts about <code>{{ ids[0] }}</code>, but no source lists it.</template><template v-else>Something reports facts about {{ ids.length.toLocaleString() }} things of the kind <code>{{ kind }}</code> that no source lists. The first is <code>{{ ids[0] }}</code>.</template></li>
+          <li v-if="silent.length"><strong>{{ listed(silent.map(source => source.name), 5) }}</strong> {{ silent.length === 1 ? "has" : "have" }} delivered nothing so far, so what {{ silent.length === 1 ? "it adds" : "they add" }} is missing. A long job may still be running. Otherwise check that {{ silent.length === 1 ? "it has" : "each has" }} something to read, under <code>connectors</code> in the portal’s <code>seikika.yaml</code>.</li>
           <li v-for="source in warned" :key="'warned ' + source.name"><strong>{{ source.name }}</strong> gave a warning, so something of it may be missing.
             <div v-for="item in source.warnings" :key="item.message"><code>{{ item.message }}</code><span class="sub">Said {{ ago(item.at) }}.</span></div></li>
-          <li v-for="(diagnostic, index) in diagnostics" :key="index">{{ diagnostic.message }} <span class="sub">In <code>{{ diagnostic.location }}</code> · <code>{{ diagnostic.code }}</code></span></li>
+          <li v-for="[code, found] in diagnosed" :key="code">{{ explain(code).what }} <span class="sub">{{ explain(code).next }}</span>
+            <KeptDetails :name="code" summary="Which ones, and where">
+              <div v-for="(one, index) in found" :key="index"><p>{{ one.text }}<template v-if="one.kind"> It concerns items of the kind <a :href="'#catalog/' + encodeURIComponent(one.kind)">{{ kindTitle(projected, one.kind) }}</a>.</template></p><p class="sub">In the portal’s configuration: <code>{{ one.location }}</code></p></div>
+              <p v-if="code === 'relation.dropped' && unlisted.length" class="sub">Some of these names may be among those left out of the catalog, below.</p>
+              <p class="sub">To search its documentation: <code>{{ code }}</code></p></KeptDetails></li>
         </ul>
       </SectionCard>
       <SectionCard title="Connectors" heading="h3">
@@ -283,13 +321,20 @@ const searchColumns = computed<DataGridColumn<SearchRow>[]>(() => {
           <thead><tr><th>Connector</th><th>Last full read</th><th>Runs</th><th>Registered</th></tr></thead>
           <tbody>
             <tr v-for="connector in connectors" :key="connector.name">
-              <td><strong>{{ connector.name }}</strong> <span v-if="failures(connector).length" class="sk-badge" data-tone="danger">Could not be read</span><span v-else-if="connector.warnings?.length" class="sk-badge" data-tone="warning">Warning</span></td>
+              <td><strong>{{ connector.name }}</strong> <span v-if="failures(connector).length" class="sk-badge" data-tone="danger">Could not be read</span><span v-else-if="connector.warnings?.length" class="sk-badge" data-tone="warning">Warning</span><span v-else-if="silent.includes(connector)" class="sk-badge" data-tone="warning">Nothing delivered</span></td>
               <td data-label="Last full read"><span v-if="!entries(connector.last_read).length" class="sub">No reads recorded</span><details v-else><summary>{{ reads(connector.last_read) }}</summary><div v-for="[kind, time] in entries(connector.last_read)" :key="kind">{{ kind }} · <time v-if="time" :datetime="String(time)" :title="String(time)">{{ ago(String(time)) }}</time><template v-else>never</template></div></details></td>
               <td data-label="Runs">{{ connector.runtime === "in-image" ? "with the portal" : connector.runtime === "remote" ? "on its own" : connector.runtime }}</td><td data-label="Registered">{{ connector.registered ? ago(connector.registered) : 'Not registered' }}</td>
             </tr>
           </tbody>
         </table>
         </template>
+      </SectionCard>
+      <SectionCard v-if="unlisted.length" title="Left out of the catalog" heading="h3">
+        <p ref="leftOut" tabindex="-1" class="sub">One connector decides which items of a kind exist. Another reported facts about these, which that connector does not list, so they have no page. Leave it so if that is meant. Otherwise add them where the kind is listed.</p>
+        <ul class="ops-list">
+          <li v-for="group in unlisted" :key="group.prefix"><strong>{{ group.title }}</strong>: {{ group.ids.length.toLocaleString() }}<template v-if="group.listed_by.length">. <strong>{{ listed(group.listed_by) }}</strong> {{ group.listed_by.length === 1 ? "lists" : "list" }} this kind<template v-if="group.facts_from.length">; facts also come from {{ listed(group.facts_from, 5) }}</template></template>.
+            <details><summary>Show {{ group.ids.length > LISTED ? "the first " + LISTED : group.ids.length === 1 ? "it" : "all " + group.ids.length }}</summary><ul class="ops-ids"><li v-for="id in group.ids.slice(0, LISTED)" :key="id"><code>{{ id.slice(id.indexOf(":") + 1) }}</code></li></ul></details></li>
+        </ul>
       </SectionCard>
       <SectionCard v-if="body.notifications?.length" title="Notifications outside the portal" heading="h3">
         <ul>
@@ -303,13 +348,13 @@ const searchColumns = computed<DataGridColumn<SearchRow>[]>(() => {
           </li>
         </ul>
       </SectionCard>
-      <SectionCard :title="'Pending commands (' + body.pending_commands.length + ')'" heading="h3">
+      <SectionCard :title="'Reads and actions under way (' + body.pending_commands.length + ')'" heading="h3">
         <ul v-if="body.pending_commands.length">
-          <li v-for="command in body.pending_commands" :key="command.id">{{ command.id }} · {{ command.command }} {{ command.kind ?? command.kinds?.join(', ') }} via {{ command.connector }} ({{ command.status }})</li>
+          <li v-for="command in body.pending_commands" :key="command.id"><strong>{{ command.connector }}</strong> {{ command.status === "acked" ? "has started to" : "was asked to" }} {{ command.command === "resync" ? "read everything again" : command.command === "refresh" ? "read again" : words(command.command) }}<template v-if="command.kind ?? command.kinds?.length">: {{ command.kind ?? command.kinds.join(", ") }}</template>. <code class="sub">{{ command.id }}</code></li>
         </ul>
-        <p v-else class="sub">No commands are pending.</p>
+        <p v-else class="sub">Nothing is under way.</p>
       </SectionCard>
     </template>
-    <PortalDocSearch v-if="search && projected && !guest" :query="query" :within="visible" />
+    <PortalDocSearch v-if="search && projected && !guest" :query="query" :within="visible" :reading="reading" />
   </div>
 </template>

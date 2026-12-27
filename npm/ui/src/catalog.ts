@@ -1,5 +1,5 @@
 import type { ReportData } from "@seikika/astro-report/types";
-import { principalLabel } from "@seikika/ui/entity";
+import { principalLabel, reviewTitle } from "@seikika/ui/entity";
 import { kindRole } from "@seikika/ui/standard-role";
 
 const text = (value: unknown) => typeof value === "string" && value.trim() ? value.trim() : undefined;
@@ -18,18 +18,24 @@ export function fieldsOf(data: ReportData, id: string): Record<string, unknown> 
 /** An entity as readers know it: its title or name, else its id without the kind. */
 export function titleOf(data: ReportData, id: string): string {
   const fields = fieldsOf(data, id);
-  return text(fields.title) ?? text(fields.displayName) ?? text(fields.name) ?? withoutKind(data.entitySources?.[id]?.original ?? id);
+  return text(fields.title) ?? text(fields.displayName) ?? text(fields.name) ?? reviewTitle(id, fields, subject => titleOf(data, subject)) ?? withoutKind(data.entitySources?.[id]?.original ?? id);
 }
 
 /** A kind as the portal titles it, or its name in words while the report has not arrived. */
 export function kindTitle(data: ReportData | null | undefined, kind: string): string {
-  return data?.kinds?.[kind]?.title ?? kind.replace(/([a-z])([A-Z])/g, (_, a: string, b: string) => a + " " + b.toLowerCase());
+  return data?.kinds?.[kind]?.title ?? kind.replace(/([a-z])([A-Z])/g, (_, a: string, b: string) => a + " " + b.toLowerCase())
+    .replace(/\b(api|cli|json|mcp|sdlc|ui|url)\b/gi, word => word.toUpperCase());
 }
 
 /** Whoever owns an entity by its own fields. The core names a kind's or the portal's owner when nobody is named. */
 export function ownerOf(data: ReportData, id: string): string | undefined {
   const owner = data.views?.[id]?.owner;
   return owner && (owner.source === "ownership" || owner.source === "owner") ? owner.owner ?? undefined : undefined;
+}
+
+/** Who answers for an entity, as its own page says it: its owner, else its kind's or the portal's. */
+export function answersFor(data: ReportData, id: string): string | undefined {
+  return data.views?.[id]?.owner?.owner ?? undefined;
 }
 
 /** Whether a kind belongs in the catalog people browse, rather than to the portal's own model. */
@@ -45,7 +51,8 @@ export function rank(term: string, title: string, id: string, description: strin
   const slug = id.toLowerCase();
   if (name === term || slug.split(/[:/]/).pop() === term) return 0;
   if (name.startsWith(term)) return 1;
-  if (name.split(/[\s/_-]+/).some(word => word.startsWith(term))) return 2;
+  // A file below `crates/api/` is not what somebody means who types "api", but `src/api.rs` may be.
+  if ((name.includes(" ") ? name : name.split("/").pop()!).split(/[\s/_-]+/).some(word => word.startsWith(term))) return 2;
   if (name.includes(term) || slug.includes(term)) return 3;
   const words = term.split(/\s+/);
   const all = name + " " + slug + " " + description.toLowerCase();
@@ -54,6 +61,11 @@ export function rank(term: string, title: string, id: string, description: strin
 
 /** The entities whose name, id or description answers a search, best first. */
 export function findEntities(data: ReportData, query: string, limit: number, within?: ReadonlySet<string> | null): Match[] {
+  return allMatches(data, query, within).slice(0, limit);
+}
+
+/** Every entity that answers a search, best first. */
+export function allMatches(data: ReportData, query: string, within?: ReadonlySet<string> | null): Match[] {
   const term = query.trim().toLowerCase();
   if (!term) return [];
   const found: (Match & { rank: number })[] = [];
@@ -69,7 +81,7 @@ export function findEntities(data: ReportData, query: string, limit: number, wit
       found.push({ id, title, kind: kindTitle(data, kind), detail: owner ? "owned by " + titleOf(data, owner) : text(fields.description) ?? "", rank: at + last });
     }
   }
-  return found.sort((a, b) => a.rank - b.rank || a.title.localeCompare(b.title)).slice(0, limit);
+  return found.sort((a, b) => a.rank - b.rank || a.title.length - b.title.length || a.title.localeCompare(b.title));
 }
 
 export interface MissingReference { id: string; label: string }

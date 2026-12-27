@@ -31,10 +31,12 @@ connectors:
             query:
               service_ids[]: '{{ key }}'
               statuses[]: "{{ ['triggered', 'acknowledged'] }}"
+              # Without it PagerDuty leaves out what has been open for more than a month.
+              date_range: all
               sort_by: created_at:desc
-              limit: '25'
+              limit: '100'
           items: response.incidents
-          limit: 25
+          limit: 100
           record: >-
             {'title': item.title, 'number': item.incident_number, 'status':
             item.status, 'urgency': item.urgency, 'url': item.html_url, 'at':

@@ -3,7 +3,7 @@
 //! action input options, and the composite page views.
 
 use crate::access::{Caller, Visibility, score_facet};
-use crate::routes::problem;
+use crate::routes::{missing_entity, problem, read_entity};
 use crate::state::{AppState, Published};
 use axum::Json;
 use axum::extract::{Path, Query, State};
@@ -12,7 +12,7 @@ use axum::response::{IntoResponse, Response};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 mod eligibility;
 
@@ -20,7 +20,7 @@ type S = State<Arc<AppState>>;
 
 /// A reference called `ownedBy` and the applied owner have the same wire
 /// name. Keep their origins distinct until each has passed authorization.
-#[derive(Eq, Ord, PartialEq, PartialOrd)]
+#[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub(crate) enum Relation {
     Declared(String),
     Field(String),
@@ -52,7 +52,31 @@ impl Relation {
     }
 }
 
-type Neighbors = BTreeMap<String, Vec<(Relation, String)>>;
+type Link = (Relation, String);
+type Neighbors<T = Link> = BTreeMap<String, Vec<T>>;
+
+/// The snapshot already stores incoming declared edges and outgoing fields.
+/// Invert each only if a reader needs the other direction.
+#[derive(Debug, Default)]
+pub(crate) struct RelationIndex {
+    // Many sources can share one declared (relation, target) pair.
+    declared_targets: OnceLock<Neighbors<Arc<Link>>>,
+    field_sources: OnceLock<Neighbors>,
+}
+
+fn matching<'a, T: std::borrow::Borrow<Link> + 'a>(
+    index: &'a Neighbors<T>,
+    id: &str,
+    relation: Option<&'a str>,
+) -> impl Iterator<Item = Link> + 'a {
+    index
+        .get(id)
+        .into_iter()
+        .flatten()
+        .map(|link| link.borrow())
+        .filter(move |(rel, _)| relation.is_none_or(|name| name == rel.name()))
+        .cloned()
+}
 
 /// Outgoing references of each entity: declared relations (inverse of inbound), then its `ref`
 /// fields and applied owner. Unauthorized: a caller sees them through [`visible_outgoing`] only.
@@ -62,18 +86,30 @@ fn outgoing_many(
     ids: &BTreeSet<&str>,
     relation: Option<&str>,
 ) -> Neighbors {
-    let links = |id: &str| {
-        let declared = p.by_field.declared_edges(&p.derived, id).iter();
-        let wanted = declared.filter(|(rel, _)| relation.is_none_or(|r| r == rel));
-        let mut links: Vec<_> = wanted
-            .map(|(rel, target)| (Relation::Declared(rel.clone()), target.clone()))
-            .collect();
+    let targets = p.by_field.relations.declared_targets.get_or_init(|| {
+        let mut index = Neighbors::<Arc<Link>>::new();
+        for (target, entity) in &p.derived.entities {
+            for (name, sources) in &entity.inbound {
+                if sources.is_empty() {
+                    continue;
+                }
+                let link = Arc::new((Relation::Declared(name.clone()), target.clone()));
+                for source in sources {
+                    index.entry(source.clone()).or_default().push(link.clone());
+                }
+            }
+        }
+        index
+    });
+    let mut out = Neighbors::new();
+    for &id in ids {
+        let links = out.entry(id.to_owned()).or_default();
+        links.extend(matching(targets, id, relation));
         if let Some(entity) = p.derived.entities.get(id) {
             links.extend(field_edges(s, p, entity, relation));
         }
-        links
-    };
-    ids.iter().map(|&id| (id.to_owned(), links(id))).collect()
+    }
+    out
 }
 
 /// The caller's visibility of each id, asked in batches.
@@ -116,6 +152,24 @@ fn readable_edge(
         .is_some_and(|v| v.allows_facet(caller.admin, facet))
 }
 
+/// Whether the caller may see who owns `id`, and so find it among what a team owns.
+pub(crate) fn owner_is_visible(
+    s: &AppState,
+    p: &Published,
+    caller: &Caller,
+    id: &str,
+    vis: Visibility,
+) -> bool {
+    let kind = p.derived.entities.get(id).map(|e| &e.kind);
+    let Some(kind) = s.manifest.kinds.iter().find(|k| Some(&k.name) == kind) else {
+        return false;
+    };
+    ["owner", "ownership"].iter().all(|field| {
+        let facet = kind.fields.get(*field).and_then(|f| f.facet.as_deref());
+        vis.allows_facet(caller.admin, facet)
+    })
+}
+
 /// Catalog reads and portable views show declared inbound relations. The
 /// interactive page and graph also follow references stored on other entities.
 pub(crate) enum Incoming {
@@ -124,6 +178,7 @@ pub(crate) enum Incoming {
 }
 
 /// Authorized neighbors keyed by the requested entity IDs.
+#[derive(Default)]
 pub(crate) struct Relations {
     pub(crate) outbound: Neighbors,
     pub(crate) inbound: Neighbors,
@@ -137,6 +192,9 @@ pub(crate) async fn readable_relations(
     ids: &BTreeSet<&str>,
     incoming: Incoming,
 ) -> Result<Relations, Response> {
+    if ids.is_empty() {
+        return Ok(Relations::default());
+    }
     let mut outbound = outgoing_many(s, p, ids, None);
     let mut inbound = incoming_many(s, p, ids, None, incoming);
     let ends = outbound
@@ -232,8 +290,8 @@ fn field_edges(
     out
 }
 
-/// Keep declared sources first for the capped entity view. Scan implicit references
-/// once across all sources, excluding implicit self-links only on the incoming side.
+/// Keep declared sources first for the capped entity view. Only the incoming
+/// direction excludes implicit self-links.
 fn incoming_many(
     s: &AppState,
     p: &Published,
@@ -260,14 +318,19 @@ fn incoming_many(
     if let Incoming::Declared = incoming_kind {
         return incoming;
     }
-    for (source, entity) in &p.derived.entities {
-        for (rel, target) in field_edges(s, p, entity, relation) {
-            if source != &target
-                && let Some(links) = incoming.get_mut(&target)
-            {
-                links.push((rel, source.clone()));
+    let sources = p.by_field.relations.field_sources.get_or_init(|| {
+        let mut index = Neighbors::new();
+        for (source, entity) in &p.derived.entities {
+            for (rel, target) in field_edges(s, p, entity, None) {
+                if source != &target {
+                    index.entry(target).or_default().push((rel, source.clone()));
+                }
             }
         }
+        index
+    });
+    for (id, links) in &mut incoming {
+        links.extend(matching(sources, id, relation));
     }
     incoming
 }
@@ -287,30 +350,10 @@ pub async fn graph(
     Path(id): Path<String>,
     Query(q): Query<GraphQuery>,
 ) -> Response {
-    let caller = match s.caller(&headers).await {
-        Ok(c) => c,
+    let (caller, p) = match read_entity(&s, &headers, &id, None).await {
+        Ok(read) => (read.caller, read.snapshot),
         Err(r) => return r,
     };
-    let Some(p) = s.snapshot() else {
-        return problem(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "starting",
-            "no snapshot yet",
-        );
-    };
-    if !p.derived.entities.contains_key(&id)
-        || !s
-            .visibility(&caller, &[id.as_str()])
-            .await
-            .map(|v| v[0].view)
-            .unwrap_or(false)
-    {
-        return problem(
-            StatusCode::NOT_FOUND,
-            "not-found",
-            format!("no entity {id}"),
-        );
-    }
     let dir = q.direction.as_deref().unwrap_or("both");
     let depth = q.depth.unwrap_or(1).clamp(1, 3);
     let (seen, mut edges) = graph_candidates(&s, &p, &id, dir, depth, q.relation.as_deref());
@@ -346,8 +389,8 @@ pub async fn graph(
 type GraphEdge = (String, Relation, String);
 type VisibleEdge<'a> = (&'a str, &'a str, &'a str);
 
-/// Expand one depth at a time so each requested direction scans the snapshot
-/// once per nonempty frontier, before the caller's visibility is applied.
+/// Expand a depth at a time using the snapshot's lookups. The caller's
+/// visibility and reachability are checked against these candidates.
 fn graph_candidates(
     s: &AppState,
     p: &Published,
@@ -453,31 +496,14 @@ pub async fn explain(
     Path(id): Path<String>,
     Query(q): Query<ExplainQuery>,
 ) -> Response {
-    let caller = match s.caller(&headers).await {
-        Ok(c) => c,
+    let read = match read_entity(&s, &headers, &id, None).await {
+        Ok(read) => read,
         Err(r) => return r,
     };
-    let Some(p) = s.snapshot() else {
-        return problem(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "starting",
-            "no snapshot yet",
-        );
+    let Some(shaped) = read.shaped(None) else {
+        return missing_entity(&id);
     };
-    let vis = match s.visibility(&caller, &[id.as_str()]).await {
-        Ok(v) => v[0],
-        Err(r) => return r,
-    };
-    let Some(shaped) = s
-        .shape_entity(&p, &caller, &id, vis, None)
-        .filter(|_| vis.view)
-    else {
-        return problem(
-            StatusCode::NOT_FOUND,
-            "not-found",
-            format!("no entity {id}"),
-        );
-    };
+    let p = &read.snapshot;
     let e = &p.derived.entities[&id];
     let kind = s.manifest.kinds.iter().find(|k| k.name == e.kind).unwrap();
     if let Some(field) = &q.field {
@@ -566,7 +592,7 @@ pub async fn explain(
                 format!("{card} has no rule {rname}"),
             );
         };
-        let scores = s.shape_scores(&p, &caller, &id, vis);
+        let scores = read.scores();
         let outcome = &scores
             .get(card)
             .map(|c| c["rules"].clone())
@@ -687,32 +713,16 @@ pub async fn view_entity(State(s): S, headers: HeaderMap, Path(id): Path<String>
     if crate::public_catalog::guest(&s, &headers) {
         return crate::public_catalog::entity(&s, &id, false);
     }
-    let caller = match s.caller(&headers).await {
-        Ok(c) => c,
+    let read = match read_entity(&s, &headers, &id, None).await {
+        Ok(read) => read,
         Err(r) => return r,
     };
-    let Some(p) = s.snapshot() else {
-        return problem(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "starting",
-            "no snapshot yet",
-        );
+    let Some(entity) = read.shaped(None) else {
+        return missing_entity(&id);
     };
-    let vis = match s.visibility(&caller, &[id.as_str()]).await {
-        Ok(v) => v[0],
-        Err(r) => return r,
-    };
-    let Some(entity) = s
-        .shape_entity(&p, &caller, &id, vis, None)
-        .filter(|_| vis.view)
-    else {
-        return problem(
-            StatusCode::NOT_FOUND,
-            "not-found",
-            format!("no entity {id}"),
-        );
-    };
-    let scores = s.shape_scores(&p, &caller, &id, vis);
+    let scores = read.scores();
+    let p = &read.snapshot;
+    let caller = &read.caller;
     let fixes: BTreeMap<String, BTreeMap<String, Option<String>>> = s
         .manifest
         .scorecards
@@ -728,7 +738,7 @@ pub async fn view_entity(State(s): S, headers: HeaderMap, Path(id): Path<String>
         })
         .collect();
     let (mut out_rel, in_rel) =
-        match relation_arrays(&s, &p, &caller, &id, Incoming::WithFields, Some(50)).await {
+        match relation_arrays(&s, p, caller, &id, Incoming::WithFields, Some(50)).await {
             Ok(r) => r,
             Err(r) => return r,
         };
@@ -740,16 +750,13 @@ pub async fn view_entity(State(s): S, headers: HeaderMap, Path(id): Path<String>
         .iter()
         .filter(|a| a.kind == p.derived.entities[&id].kind)
     {
-        let allowed = s
-            .allowed(&caller, &a.permission, &id)
-            .await
-            .unwrap_or(false);
+        let allowed = s.allowed(caller, &a.permission, &id).await.unwrap_or(false);
         actions.push(json!({"name": a.name, "description": a.description, "allowed": allowed, "permission": a.permission}));
     }
     Json(
         json!({"snapshot": p.snapshot_id, "entity": entity, "scorecards": scores, "fixes": fixes,
                 "relations": {"out": out_rel, "in": in_rel}, "actions": actions,
-                "freshness": connector_freshness(&s, &p, &id), "viewer": viewer(&caller)}),
+                "freshness": connector_freshness(&s, p, &id), "viewer": viewer(caller)}),
     )
     .into_response()
 }
@@ -830,14 +837,13 @@ async fn view_authenticated_home(s: Arc<AppState>, headers: HeaderMap) -> Respon
     };
     let mut items = Vec::new();
     let mut reads = Vec::new();
-    for (id, v) in ids.iter().zip(vis) {
-        if v.view {
-            reads.extend(
-                connector_freshness(&s, &p, id)
-                    .iter()
-                    .map(|f| f["last_read"].as_str().map(String::from)),
-            );
-        }
+    let owned = ids.iter().zip(vis);
+    for (id, v) in owned.filter(|(id, v)| owner_is_visible(&s, &p, &caller, id, *v)) {
+        reads.extend(
+            connector_freshness(&s, &p, id)
+                .iter()
+                .map(|f| f["last_read"].as_str().map(String::from)),
+        );
         let scores = s.shape_scores(&p, &caller, id, v);
         let failing: Vec<String> = scores
             .iter()
@@ -1301,8 +1307,43 @@ pub async fn view_ops(State(s): S, headers: HeaderMap) -> Response {
     Json(json!({"snapshot": p.snapshot_id, "input_version": p.input_version, "recompute_ms": p.recompute.as_millis() as u64,
                 "connectors": connectors, "pending_commands": s.hub.pending(),
                 "notifications": crate::notifications::delivery_status(&s).await,
-                "diagnostics": p.derived.diagnostics, "unverified_ownership": unverified, "orphans": p.derived.orphans}))
+                "diagnostics": p.derived.diagnostics, "unverified_ownership": unverified, "orphans": p.derived.orphans,
+                "unlisted": unlisted(&s.manifest, &p.derived)}))
     .into_response()
+}
+
+/// The orphans by kind, with the connectors that may list a kind's items (`identityFrom`) and those
+/// that only add facts to them. A kind is known by the id prefix that its listed items share.
+fn unlisted(manifest: &seikika_model::Manifest, derived: &seikika_derive::Derived) -> Vec<Value> {
+    let prefix = |id: &str| id.split_once(':').map_or(id, |(kind, _)| kind).to_owned();
+    let mut kinds: BTreeMap<String, &str> = BTreeMap::new();
+    for (id, entity) in &derived.entities {
+        kinds.entry(prefix(id)).or_insert(&entity.kind);
+    }
+    let mut ids: BTreeMap<String, Vec<&String>> = BTreeMap::new();
+    for id in &derived.orphans {
+        ids.entry(prefix(id)).or_default().push(id);
+    }
+    let connector = |label: &str| label.strip_prefix("connector:").map(str::to_owned);
+    ids.into_iter()
+        .map(|(prefix, ids)| {
+            let kind = kinds
+                .get(&prefix)
+                .and_then(|name| manifest.kinds.iter().find(|kind| kind.name == **name));
+            let listed_by: BTreeSet<String> = kind
+                .iter()
+                .flat_map(|kind| &kind.identity_from)
+                .filter_map(|label| connector(label))
+                .collect();
+            let facts_from: BTreeSet<String> = kind
+                .iter()
+                .flat_map(|kind| &kind.map)
+                .filter_map(|rule| connector(&rule.source_label()))
+                .filter(|name| !listed_by.contains(name))
+                .collect();
+            json!({"prefix": prefix, "kind": kind.map(|kind| &kind.name), "listed_by": listed_by, "facts_from": facts_from, "ids": ids})
+        })
+        .collect()
 }
 
 #[cfg(test)]

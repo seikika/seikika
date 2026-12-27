@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-action-admission
 rubric: testing-contract-quality
-subjectHash: d43a8a0c1315
+subjectHash: f89f214eda27
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
 assessor:
   kind: agent
@@ -19,7 +19,7 @@ contributors:
   - Codex v0.15.0 release assessor
   - Codex 0.16 graph release assessor
   - Codex 0.18.1 release assessor
-at: 2026-12-26T19:47:36Z
+at: 2026-12-26T22:50:55Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -30,7 +30,8 @@ verdicts:
       owner after its effect. The previous review noted that losing the
       database during an action had no test. That is now covered: the database
       stores the confirmation, its connection is ended before the server
-      learns of it, and the run must neither start nor stay open.
+      learns of it, and the run must neither start nor stay open. One that
+      waits for approval can still be approved.
       crates/seikika-api/tests/actions_republish.rs counts the effects of a
       request that a publication overtakes. scripts/connector-ha-acceptance.py
       kills and freezes the leading instance during connector runs, and
@@ -38,12 +39,12 @@ verdicts:
       other effects than the approved ones.
     quotes:
     - path: scripts/action-durability-acceptance.py
-      line: 307
+      line: 326
       text: >-
         sql("ALTER TABLE seikika.runs ADD CONSTRAINT test_no_admission CHECK
         (false) NOT VALID")
     - path: scripts/action-durability-acceptance.py
-      line: 338
+      line: 357
       text: peers[owner].close()
     - path: crates/seikika-api/tests/actions_republish.rs
       line: 205
@@ -63,7 +64,7 @@ verdicts:
         assert not p.events("run", second), "a run that was failed must not
         start later"
     - path: scripts/action-durability-acceptance.py
-      line: 279
+      line: 288
       text: >-
         assert (work / "effects").read_text() == effects, "a run that was not
         accepted took effect"
@@ -73,35 +74,34 @@ verdicts:
     reason: >-
       The effect is a line that the executor or connector writes to a file, so
       the count does not depend on what the server reports. For the lost
-      confirmation the test reads the run from the database, requires a 503 to
-      the caller, an outcome that says unknown, and a 409 when the same token
-      comes again. In connector-ha-acceptance.py a run reported as complete
+      confirmation the test reads the run from the database, requires a 503
+      that names the run, an outcome that says unknown, and a 409 when the
+      same token comes again. The run that is approved later must have exactly
+      one effect. In connector-ha-acceptance.py a run reported as complete
       must have its effect. A run refused as preview_stale now may end as
       failed there, and must have no effect.
     quotes:
     - path: scripts/action-durability-acceptance.py
-      line: 312
+      line: 331
       text: assert sql("SELECT count(*) FROM seikika.spent_tokens") == "0"
     - path: scripts/action-durability-acceptance.py
-      line: 323
+      line: 342
       text: assert sorted(status for status, _ in results) == [202, 409], results
     - path: scripts/action-durability-acceptance.py
-      line: 328
+      line: 347
       text: assert effects.read_text().splitlines() == [run_id]
     - path: scripts/action-durability-acceptance.py
-      line: 346
+      line: 365
       text: assert "unknown" in restored["error"].lower(), restored
     - path: scripts/connector-ha-acceptance.py
       line: 509
       text: assert len(p.events("run", run)) <= 1, f"{run} ran twice"
-    - path: scripts/action-durability-acceptance.py
-      line: 278
-      text: >-
-        assert request(url, action + "/runs", body)[0] == 409, "its token is
-        spent"
     - path: scripts/connector-ha-acceptance.py
       line: 515
       text: assert run not in took_effect, f"{run} was refused but had an effect"
+    - path: scripts/action-durability-acceptance.py
+      line: 272
+      text: assert status == 503 and run in answer["detail"], (status, answer, run)
   - criterion: reliable-execution
     revision: 2
     verdict: pass
@@ -113,9 +113,11 @@ verdicts:
       PostgreSQL really has stored the change. A test in
       crates/seikika-store/tests/publication.rs holds the commit of an
       approval and requires an answer in time, with the lease still counted
-      until the database is done. The host of the database is not lost in
+      until the database is done. A test in crates/seikika-api/src/control.rs
+      holds the renewal of the lease that connector actions depend on, and
+      every sender hears in time. The host of the database is not lost in
       these tests. The M2 and M5 suites passed with this version, the first
-      with 72 approved runs while leaders were killed.
+      with 87 approved runs while leaders were killed.
     quotes:
     - path: scripts/m2-acceptance.sh
       line: 169
@@ -128,7 +130,7 @@ verdicts:
         python3 scripts/connector-ha-acceptance.py "$SEIKIKA"
         "postgres://postgres@127.0.0.1:$PORT/connector_control"
     - path: scripts/action-durability-acceptance.py
-      line: 255
+      line: 256
       text: sql("ALTER SYSTEM SET synchronous_standby_names = 'absent'")
     - path: crates/seikika-store/tests/publication.rs
       line: 784

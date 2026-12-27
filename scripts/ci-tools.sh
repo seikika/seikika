@@ -2,7 +2,7 @@
 # Install CI's third-party tools from their releases, SHA-256-pinned, instead of compiling them
 # with `go install` on every run (D90: reuse released artifacts). Linux x86_64 only, like CI.
 # Usage: scripts/ci-tools.sh <bin-dir> <tool>...
-#   (tools: openfga actionlint vale fga scorecard staticcheck osv-scanner rustsec-osv shellcheck shfmt bats zizmor opa mise ocr oras registry crane)
+#   (tools: openfga actionlint vale fga scorecard staticcheck osv-scanner rustsec-osv shellcheck shfmt bats zizmor opa promtool mise ocr oras registry crane)
 # For the site report preview (pages.yml pins), prefer scripts/regen-site-report.sh, which
 # installs actionlint from here plus zizmor==1.32.0, then runs doctor + report.
 #
@@ -151,6 +151,13 @@ EOF
       curl -fsSL --connect-timeout 15 --retry 3 -o "$tmp/opa" "$url"
       echo "$sha  $tmp/opa" | sha256sum -c - >/dev/null
       install -T -m 755 "$tmp/opa" "$dir/opa"
+      ;;
+    promtool)
+      # Prometheus's own checker, for the alert rules in ops/alerts.
+      url=https://github.com/prometheus/prometheus/releases/download/v3.17.0/prometheus-3.17.0.linux-amd64.tar.gz
+      sha=9a73a05033c76ccec9dba2285eabdd897d347186908fa79417356f915fdb9427
+      current && return
+      fetch "prometheus-3.17.0.linux-amd64/promtool" 1
       ;;
     ocr)
       # Open Code Review, for the open-code-review package's coverage fitting. The release's

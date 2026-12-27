@@ -1,6 +1,6 @@
 # Friction the agents reported
 
-The designer's notes from each agent's final report, not the agents' words. The reports were not kept as files.
+The designer's notes from each agent's final report, not the agents' words. The reports were not kept as files. Several call the files from `init` world-writable. Under umask 0000 it writes them for the operator and the group only (0775 and 0664, checked afterwards). `seikika.lock` and `records.ndjson` are the ones that everyone could change.
 
 - **r01** (Seikika files): no unit file/reboot start; count check only by wc; no scratch way to test freshness; IDs lowercased + default/ added unsaid (43 false mismatches); log noisy; no psql; umask 0000 → portal/ and records.ndjson world-writable before step 4's umask
 - **r02** (Backstage plain): no generator from CODEOWNERS; OIDC needs ~70 lines TSX; undo guest+samples; snippets only in markdown; unpack trap; noisy logs/yarn warnings; no psql; org name default

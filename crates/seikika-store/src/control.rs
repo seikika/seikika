@@ -238,21 +238,44 @@ impl PgStore {
         portal: &str,
         term: i64,
     ) -> Result<sqlx::Transaction<'static, sqlx::Postgres>, StoreError> {
-        let mut tx = self.pool.begin().await.map_err(err)?;
         // Holds off a new leader until this commits, but not this leader's own renewals.
-        let current: Option<i32> = sqlx::query_scalar(
-            "SELECT 1 FROM seikika.connector_control
-             WHERE portal = $1 AND term = $2 FOR KEY SHARE",
-        )
-        .bind(portal)
-        .bind(term)
-        .fetch_optional(&mut *tx)
-        .await
-        .map_err(err)?;
+        let (tx, current) = self
+            .lock_control::<i32>(
+                "SELECT 1 FROM seikika.connector_control
+                 WHERE portal = $1 AND term = $2 FOR KEY SHARE",
+                portal,
+                term,
+            )
+            .await?;
         if current.is_none() {
             return Err(superseded());
         }
         Ok(tx)
+    }
+
+    /// Begin a transaction with `question`, which locks the row of the lease. Whoever holds that
+    /// lock may wait for the database to confirm a commit, so this waits only so long.
+    async fn lock_control<T>(
+        &self,
+        question: &'static str,
+        portal: &str,
+        term: i64,
+    ) -> Result<(sqlx::Transaction<'static, sqlx::Postgres>, Option<T>), StoreError>
+    where
+        T: for<'r> sqlx::Decode<'r, sqlx::Postgres> + sqlx::Type<sqlx::Postgres> + Send + Unpin,
+    {
+        // In a box: what awaits this is nested so deep that the compiler gives up on its layout.
+        let locking = Box::pin(async {
+            let mut tx = self.pool.begin().await.map_err(err)?;
+            let row = sqlx::query_scalar(question)
+                .bind(portal)
+                .bind(term)
+                .fetch_optional(&mut *tx)
+                .await
+                .map_err(err)?;
+            Ok((tx, row))
+        });
+        crate::pg::confirmed(locking).await
     }
 
     /// Start a change to the shared state as the leader of `term`. Changes by one leader follow
@@ -266,16 +289,14 @@ impl PgStore {
         portal: &str,
         term: i64,
     ) -> Result<ControlTx<'_>, StoreError> {
-        let mut tx = self.pool.begin().await.map_err(err)?;
-        let rev: Option<i64> = sqlx::query_scalar(
-            "SELECT rev FROM seikika.connector_control
-             WHERE portal = $1 AND term = $2 FOR NO KEY UPDATE",
-        )
-        .bind(portal)
-        .bind(term)
-        .fetch_optional(&mut *tx)
-        .await
-        .map_err(err)?;
+        let (tx, rev) = self
+            .lock_control(
+                "SELECT rev FROM seikika.connector_control
+                 WHERE portal = $1 AND term = $2 FOR NO KEY UPDATE",
+                portal,
+                term,
+            )
+            .await?;
         Ok(ControlTx {
             tx,
             portal: portal.to_owned(),
