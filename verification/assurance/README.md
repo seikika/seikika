@@ -92,3 +92,25 @@ the Rust build and process, checks the original report, and records zero
 matches with a null Rust measurement. Compare the input digest across both
 runs. Removing `--shadow` from the root task leaves the original Python gate
 in place. The standalone amendment command defaults to Python.
+
+## Which checks find which comparison faults?
+
+Run `mise run test:mutation:lean` with the tools for `mise run test:assurance`.
+The mutation workflow runs it weekly and on manual dispatch. Download
+`lean-comparison-results` for the JSON observations. Pull requests keep
+the Lean proofs, the differential comparisons and a quick check that the
+control receipt matches the grader.
+
+Read `first` for the earliest rejection in the registered order. The
+[proposal](../../experiments/lean-assurance/proposals.json) names the two
+Python tests. They use their own inputs. Witness replay, the reference
+conflict check, Rust and Lean then use the same generated pairs. A separate
+scratch copy of the Lean model gives a gap priority over a failure. Its
+precedence proof must reject the change. The original model must compile.
+
+On the initial 393 pairs, removing secondary conflicts from both readers
+changed 60 reports. Only Lean caught that shared error in the original
+experiment. The reference evaluator now checks for overlap independently
+on every common key. It can detect missing conflicts even when both readers
+agree. These public examples measure specific output changes. They cannot
+estimate field defect rates or establish that one engine is generally better.
