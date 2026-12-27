@@ -246,12 +246,15 @@ feels to run Seikika over time beside Backstage. These are not scored rules.
   **silently drops** the entity to a reasonless 404, with the connector diagnostics admin-gated and
   unreachable in this portal. On a stale source (the record stops being sent), Backstage marks the
   entity `orphan: true` then removes it within 30s; the SCIM-fed Seikika leaves it stale with an
-  unchanged snapshot. Filed as two Seikika frictions. Caveats: not tested with an operator PAT /
-  reachable admin / `seikika explain`; the staleness is the `builtin:scim` connector's incremental
-  model, not Seikika's catalog model in general (a directory-reconciling `git-files` connector would
-  remove it); and the inverse exists — Seikika's `lifecycle` enum catches an invalid value Backstage's
-  free-form field does not. **Task 1 (change who-can-see)** pending (needs a Backstage backend rebuild).
-  Reported, not scored.
+  unchanged snapshot. **Fair re-run** (per the coordinator: Seikika reading catalog **files** via
+  `git-files`, operator signed in as an **admin**): scenario 1 is unchanged — the entity is still
+  silently dropped with no operator diagnostic (`diagnostics:[]`, no problems file, no log warning),
+  so **Backstage wins and this is a genuine fault candidate**, not a setup artifact (reported to the
+  production-grade thread). Scenario 2 **resolves in Seikika's favour** on the files setup: git-files
+  reconciles and removes a dropped entity within 5s, so the earlier staleness was the `builtin:scim`
+  connector's incremental model, not Seikika's catalog model. Inverse also noted: Seikika's `lifecycle`
+  enum catches an invalid value Backstage's free-form field does not. **Task 1 (change who-can-see)**
+  pending (needs a Backstage backend rebuild). Reported, not scored.
 
 ## Verdict
 

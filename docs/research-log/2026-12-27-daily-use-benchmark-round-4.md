@@ -57,6 +57,31 @@ an entity whose source file is gone. The claim is scoped to the SCIM ingest arm 
    unchanged snapshot and no staleness marker. Surface a last-seen / stale indicator, or document that
    SCIM deletion is explicit.
 
+### Fair re-run — Seikika reads catalog files, operator signed in as admin
+
+The first pass (above) used Seikika's SCIM ingest and a portal whose admin group was empty — not what a
+real platform team runs. Repeated on the setup a platform team would have: `seikika init --from-catalog
+<repos> --org-from org --admin group:default/platform`, so the `builtin:git-files` connector reads the
+**same catalog-info.yaml files** Backstage reads, and the operator signs in as a platform-team member
+(an **admin**, who reaches `/v1/ops/derived` and `/v1/views/ops`). The first result is kept as recorded;
+this refines it. Evidence: `/mnt/project-files/backstage-effort/lifecycle/round4/t2-fair-files-admin.json`.
+
+| Scenario | Backstage | Seikika (files + admin) |
+|---|---|---|
+| **1. invalid record** (dropped required `owner`) | `level: error` on the entity within 10s, visible to all | entity still **silently dropped** (count 9→8, 404) — as **admin**, `/v1/views/ops` shows `diagnostics:[]`, `/v1/ops/derived` has no problems file, and the server log has no warning |
+| **2. stale** (source file removed) | `orphan: true` ~20s, then removed ~30s | git-files **reconciles**: removed within 5s, restored when the file returns |
+
+Refined verdict:
+- **Scenario 1 — Backstage still wins, and it is now a genuine fault candidate.** The silent drop holds
+  on the proper files setup *and* for an admin operator, so it is not a setup artifact. The predicted
+  `map.error` problem does **not** surface on the files / backstage-package path (the record appears to
+  be dropped at validation, before any failing CEL map). Reported to the production-grade thread, which
+  had asked me to confirm or deny exactly this.
+- **Scenario 2 — resolves in Seikika's favour on the fair setup.** The earlier SCIM staleness was a
+  connector-choice artifact (the production thread agreed); the directory-reconciling git-files
+  connector removes a dropped entity cleanly (and faster than Backstage's orphan-then-remove). Not a
+  Backstage win here.
+
 ## Task 1 — change who may see something (next)
 
 The operator loop to grant a new on-call group entity-detail access, then verify for a non-owner.
