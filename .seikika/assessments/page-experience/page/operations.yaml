@@ -1,21 +1,19 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:operations
 rubric: page-experience
-subjectHash: 1dd2f21966b5
+subjectHash: bf8cb41e0d46
 rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
 assessor: {kind: agent, name: operations-reviewer, model: claude-opus-5-6}
-at: 2026-12-27T00:09:58Z
+at: 2026-12-27T01:01:49Z
 verdicts:
   - criterion: answers-first
     revision: 1
     verdict: pass
     reason: >-
-      I opened Operations at 1280 and 390 pixels and did not scroll. Both
-      widths showed the count, 3 problems found, and the first failing
-      connector, surfaces, with its error. On the example portal without
-      secrets both widths showed 5 problems and the reason argocd did not
-      start. Nothing needed sideways scrolling, and problems come before the
-      table of connectors.
+      This is a second look at the same page. At 1280 and 390 pixels, without
+      scrolling, the page showed 2 problems found and what they are. On the
+      example portal without secrets both widths showed 5 problems and why
+      argocd did not start. Neither width needed sideways scrolling.
     quotes:
     - path: npm/ui/src/components/PortalLiveView.vue
       line: 311
@@ -27,46 +25,50 @@ verdicts:
       text: <SectionCard v-if="problemCount" title="Problems" heading="h3">
   - criterion: honest-gaps
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      While my portal was reading, the page said how many sources were still
-      being read and 'No problems found so far', which is honest. Two things
-      were not. On the example portal without secrets, run with the current
-      build, Home said '2 sources could not be read' while Operations marked
-      14 connectors as not read or not started, and neither page explained the
-      difference. A page opened in the first seconds of a restart kept the red
-      message 'The service is temporarily unavailable' for about 48 seconds,
-      while a second tab opened half a second later already showed the
-      connectors. It asks again only when one catalog replaces another, not
-      when the first one arrives.
+      This is a second look at the same page, and both causes of the earlier
+      fail are gone. On the example portal without secrets Home says 14
+      sources could not be read, and Operations marks 2 as not read and 12 as
+      not started. I opened the page during two real server starts: it listed
+      the connectors, said how many sources were still being read and kept
+      filling in. The real starts did not give the early 503, so I mocked it
+      three times: the page said that the portal is starting and showed the
+      connectors by itself after about six seconds. One flaw is left. Until
+      the count of unread sources arrives, the page can say 'No problems
+      found' and then '2 problems found'. That took about 20 milliseconds
+      here, and lasted while I held that answer back.
     suggestion: >-
-      In crates/seikika-api/src/connectors.rs, let unreadable count connectors
-      that never started too, or let Home say how many did not start. In
-      PortalLiveView.vue line 76, ask again when the first catalog arrives,
-      and retry a 503.
+      In PortalLiveView.vue line 311, use filling instead of reading, so that
+      the all-clear waits until the count of unread sources is known.
     quotes:
-    - path: crates/seikika-api/src/connectors.rs
-      line: 565
-      text: s.hub.read(|h| h.failed_read(&c.name, kind).is_some())
-    - path: npm/ui/src/components/PortalLiveView.vue
-      line: 315
-      text: could not be started, so nothing
-    - path: npm/ui/src/components/PortalLiveView.vue
-      line: 76
-      text: >-
-        watch(() => props.projected?.snapshot, (now, before) => { if (before !=
-        null && now !== before) reload(); });
+      - path: crates/seikika-api/src/connectors.rs
+        line: 564
+        text: s.not_started.lock().unwrap().contains_key(&c.name)
+      - path: npm/ui/src/requests.ts
+        line: 60
+        text: >-
+          if ((options.retryUnavailable || response.body?.title === "starting") &&
+          response.status === 503 && !retain) {
+      - path: npm/ui/src/components/PortalStatus.vue
+        line: 28
+        text: >-
+          <p v-if="starting" class="sub" role="status" aria-busy="true">The portal
+          is starting. This fills in by itself. <progress aria-label="Starting"
+          /></p>
+      - path: npm/ui/src/components/PortalLiveView.vue
+        line: 310
+        text: "<p v-if=\"reading\" class=\"sub\" role=\"status\">{{ reading }} {{ reading === 1 ? \"source is\" : \"sources are\" }} still being read. What the catalog lacks is reported here once they are done.</p>"
   - criterion: leads-somewhere
     revision: 1
     verdict: pass
     reason: >-
-      I followed one of each. The kind in the broken-links problem opened its
-      catalog page. The link in the first line moved focus to what was left
-      out. A connector that did not start names the settings under connectors,
-      or a secret, as the place to correct, and a failing one names seikika
-      doctor. The names of connectors are plain text although each has a page
-      with its owner, and the page does not say which secret is missing, but
-      each problem has a next step.
+      This is a second look at the same page. The kind in the broken-links
+      problem opened its catalog page, and the link in the first line moved
+      focus to what was left out. Each connector that did not start names its
+      settings under connectors, or a secret, as the place to correct.
+      Connector names are still plain text although each has a page, and the
+      missing secret is still not named.
     suggestion: >-
       In PortalLiveView.vue lines 315, 317 and 339, link the connector's name
       to its page. Name the secret that is not set, as seikika doctor does.
@@ -81,17 +83,16 @@ verdicts:
     revision: 1
     verdict: fail
     reason: >-
-      I read out the first two screens. A failing connector 'Affects
-      backstage-api, backstage-component, backstage-domain', which are record
-      codes, and an open connector row lists package-json and sdlc-stage,
-      while the catalog calls them Package JSON and so on. During a restart
-      the heading of the message is 'starting' and its text is 'no snapshot
-      yet', while the same page otherwise calls a snapshot a catalog version.
-      The rest of the labels read plainly.
+      This is a second look at the same page. The message during a start is
+      now plain: 'The portal is starting. This fills in by itself.' The record
+      codes remain. On the example portal a failing connector 'Affects
+      backstage-api, backstage-component, backstage-domain' and more, on the
+      first two screens. On the settled portal the opened row of workspace
+      lists package-json, while the menu beside it calls the same thing
+      Package JSON.
     suggestion: >-
       In PortalLiveView.vue lines 318 and 340, show the title of the kind that
-      the records make, with the code beside it. In PortalStatus.vue line 31,
-      say that the portal is starting and has not read its catalog yet.
+      the records make, with the code beside it.
     quotes:
       - path: npm/ui/src/components/PortalLiveView.vue
         line: 318
@@ -99,20 +100,16 @@ verdicts:
       - path: npm/ui/src/components/PortalLiveView.vue
         line: 340
         text: "<div v-for=\"[kind, time] in entries(connector.last_read)\" :key=\"kind\">{{ kind }}"
-      - path: npm/ui/src/components/PortalStatus.vue
-        line: 31
-        text: "<strong v-else>{{ result.body?.title ?? (result.status === 0 ? \"Unable to connect\" : \"HTTP \" + result.status) }}</strong>"
   - criterion: keeps-place
     revision: 1
     verdict: pass
     reason: >-
-      With the keyboard alone I pressed Retry on a mocked 503. When it failed
-      again focus stayed on Retry, and when it worked the next Tab reached the
-      first link of the page. I opened 'Which ones, and where', followed its
-      link and pressed Back: the fold was open, the scroll position was the
-      same and focus was on the link. A newer catalog was announced by a
-      button and moved nothing, and pressing that button kept the open row. An
-      opened connector row is closed after Back, which costs one press.
+      This is a second look at the same page. With the keyboard alone I opened
+      'Which ones, and where', followed its link and pressed Back: the fold
+      was open, the scroll position was the same and focus was on the link. On
+      a mocked 503 focus stayed on Retry when it failed again, and when it
+      worked the next Tab reached the first link of the page. An opened
+      connector row is still closed after Back, which costs one press.
     suggestion: >-
       In PortalLiveView.vue line 340, use KeptDetails for the rows of
       connectors too.
@@ -121,14 +118,12 @@ verdicts:
       line: 326
       text: <KeptDetails :name="code" summary="Which ones, and where">
     - path: npm/ui/src/components/PortalStatus.vue
-      line: 40
+      line: 43
       text: >-
         <button v-if="result.status !== 401 && result.status !== 403 &&
         !(missing && result.status === 404)" ref="again" type="button"
         class="sk-button" @click="retry">Retry</button>
 summary: >-
-  Operations names what is wrong first and says where to correct it. It
-  fails on two counts: Home counts 2 unreadable sources where this page
-  shows 14, and a page opened during a restart stays on an error after the
-  portal has answered. It also shows record codes and server words where
-  names exist.
+  Second look at the same page. A page opened during a restart now waits
+  and fills in by itself, and Home counts the same 14 connectors as this
+  page. The page still shows record codes where the catalog has names.

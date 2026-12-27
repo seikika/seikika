@@ -1,24 +1,23 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:catalog
 rubric: page-experience
-subjectHash: 3934ca534ad5
+subjectHash: 5666c58eeaa7
 rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
 assessor: {kind: agent, name: catalog-reviewer, model: claude-opus-5-6}
-at: 2026-12-27T00:17:59Z
+at: 2026-12-27T00:55:12Z
 verdicts:
   - criterion: answers-first
     revision: 1
     verdict: pass
     reason: >-
-      I opened the settled catalog at 1280 and 390 pixels and stopped before
-      scrolling. At 1280 the first screen shows 9,944 entities in 43 kinds,
-      then the Crate, Package JSON and Language cards with named members. At
-      390 the Crate card and its first two crates are at the bottom of the
-      first screen, below the description, search and layout controls, and
-      nothing scrolls sideways.
+      This is a second look at the same page after it changed. At 1280 the
+      first screen shows 9,944 entities in 43 kinds, then the Crate, Package
+      JSON and Language cards with named members. At 390 the Crate card and
+      its first four crates are at the bottom of the first screen, and nothing
+      scrolls sideways.
     quotes:
     - path: npm/report-ui/src/views/CatalogKinds.vue
-      line: 218
+      line: 226
       text: >-
         <ul v-if="t.members.list.length" class="kcard-m" :aria-label="t.title +
         ' members'">
@@ -26,54 +25,51 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      I opened the page while my own portal was reading. A notice said that
-      16, then 15, 11 and 8 sources were still being read and that lists and
-      counts were incomplete. Cards say how many members they leave out, such
-      as 34 more. The sidebar and the page gave the same total. One weakness
-      is left: while the sources were unread, 50 commands counted as level
-      none and showed red, and only 7 of them were below silver once all was
-      read. The notice speaks of lists and counts, not of levels.
+      This is a second look at the same page after it changed. I opened the
+      page while my own portal was reading. A notice counted the unread
+      sources down from 16 and said that lists and counts were incomplete.
+      Cards say how many members they leave out, such as 34 more. The sidebar
+      and the page gave the same total. One weakness remains: for at least 90
+      seconds 50 commands counted as level none, in red, while once settled 7
+      are bronze and none is at none. The notice speaks of lists and counts,
+      not of levels.
     quotes:
     - path: npm/ui/src/components/PortalApp.vue
       line: 231
       text: so lists and counts are incomplete. The page fills in by itself.</p>
     - path: npm/report-ui/src/views/CatalogKinds.vue
-      line: 226
+      line: 234
       text: fmt(t.members.more) + " more →"
   - criterion: leads-somewhere
     revision: 1
     verdict: pass
     reason: >-
-      With the keyboard I opened a crate, a count of a level and a scorecard.
-      The crate opened its own page, 30 bronze opened the Crate list filtered
-      to those 30, and the scorecard opened its page. The link on how the
-      portal is set up also opened. No link I followed ended at not found.
+      This is a second look at the same page after it changed. With the
+      keyboard I opened a crate, three counts of a level and a scorecard. Each
+      opened its own page, and 30 bronze opened the Crate list filtered to
+      those 30. The link on how the portal is set up also opened. Nothing I
+      followed ended at not found.
     quotes:
-      - {path: "npm/report-ui/src/views/CatalogKinds.vue", line: 231, text: "<a v-if=\"m.href\" :href=\"m.href\">{{ m.text }}</a>"}
+      - {path: "npm/report-ui/src/views/CatalogKinds.vue", line: 239, text: "<a v-if=\"m.href\" :href=\"m.href\">{{ m.text }}</a>"}
   - criterion: plain-words
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      The first card reads 30 bronze (22 not confirmed). I opened the legend
-      beside it and it does not use the words not confirmed. It calls the same
-      crates striped, waits for a review. The list that the count opens calls
-      them 22 bronze not assessed. The card also says 1 gold (not confirmed),
-      which the list calls provisional. So one state has three names within
-      one click, and the word on the first card is explained nowhere on the
-      page.
-    suggestion: >-
-      In npm/report-ui/src/views/CatalogKinds.vue, use one name per state in
-      the card counts (line 151) and the legend (lines 200 and 201), and the
-      same name in npm/report-ui/src/components/PartsLegend.vue. For example,
-      write "22 not assessed" and "1 with checks not run", and have the legend
-      explain those words.
+      This is a second look at the same page after it changed. I failed this
+      before, because one state had three names. The Crate card now reads 30
+      bronze (22 not assessed) and 1 gold (provisional). The opened legend
+      explains both words: not assessed, so the level waits for a review, and
+      provisional, checks not run in this build. The lists that the counts
+      open say 22 bronze not assessed and 1 gold provisional. Command does the
+      same with 14 provisional. The other headings on the first two screens
+      are names of kinds, each with a sentence on what it is.
     quotes:
     - path: npm/report-ui/src/views/CatalogKinds.vue
-      line: 151
-      text: '"not confirmed)" : "")'
+      line: 121
+      text: part(hollow, "not assessed"), part(unrun, "provisional")
     - path: npm/report-ui/src/views/CatalogKinds.vue
-      line: 200
-      text: "striped: waits for a review</span>"
+      line: 208
+      text: "striped: not assessed, so the level waits for a review</span>"
     - path: npm/report-ui/src/components/PartsLegend.vue
       line: 23
       text: 'p.hollow ? " not assessed" : p.unrun ? " ◌ provisional" : ""'
@@ -81,12 +77,13 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      With the keyboard I typed authz in the filter, opened seikika-authz and
-      went back. The filter was kept and focus was on the same crate. Back
-      from a filtered level returned to that count and its scroll position.
+      This is a second look at the same page after it changed. With the
+      keyboard I typed authz in the filter, opened seikika-authz and went
+      back. The filter was kept and focus was on the same crate. Back from
+      three filtered levels returned to the count and its scroll position.
       Switching to Grid kept focus on the button. I pressed Newer data at 390
-      pixels with the filter set: the filter stayed, and when the button went
-      away the next Tab went to the first link of the catalog.
+      pixels with the filter set: the filter stayed, and the next Tab went to
+      the first link of the catalog.
     quotes:
     - path: npm/report-ui/src/views/CatalogKinds.vue
       line: 62
@@ -94,6 +91,5 @@ verdicts:
         // The address keeps the search, so going back from an entity finds it
         as it was.
 summary: >-
-  The first screen shows real items and the page keeps the reader's place.
-  The state of a level that may not hold has three names across the card,
-  its legend and the list it opens.
+  The first screen shows real items, the card, legend and list now use one
+  name per state, and the page keeps the reader's place.

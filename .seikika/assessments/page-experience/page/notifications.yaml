@@ -1,22 +1,22 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:notifications
 rubric: page-experience
-subjectHash: a5cfbffb8e4c
+subjectHash: 91918bdf9690
 rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
 assessor: {kind: agent, name: notifications-reviewer, model: claude-opus-5-6}
-at: 2026-12-27T00:09:58Z
+at: 2026-12-27T01:06:41Z
 verdicts:
   - criterion: answers-first
     revision: 1
     verdict: pass
     reason: >-
-      The settled portal had no messages, so the first screen said 'Nothing
-      unread' with a link to all of them. In my own portal I sent
-      announcements, which appeared on the first screen. I then answered the
-      inbox request with a realistic body: at 1280 and 390 pixels the request
-      that waits for approval came first, although it was the oldest, and a
-      critical message followed on the same screen. Nothing needed sideways
-      scrolling.
+      This is a second look at the same page. The settled portal had no
+      messages, so the first screen said 'Nothing unread' with a link to all
+      of them. In my own portal I sent announcements, which appeared on the
+      first screen. I then answered the inbox request with a realistic body:
+      at 1280 and 390 pixels the request that waits for approval came first,
+      although it was the oldest, and a critical message followed on the same
+      screen. Nothing needed sideways scrolling.
     quotes:
       - path: npm/ui/src/components/PortalNotifications.vue
         line: 237
@@ -28,12 +28,12 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      While my portal was reading, the page kept the notice that lists are
-      incomplete. With mocked failures it said 'The list could not be updated,
-      so newer notifications may be missing', and separately that requests
-      waiting for approval could not be checked. When older messages did not
-      load it said so beside the button. The count in the menu, 2, matched the
-      two unread rows.
+      This is a second look at the same page. While my portal was reading, the
+      page kept the notice that lists are incomplete. With mocked failures it
+      said 'The list could not be updated, so newer notifications may be
+      missing', and separately that requests waiting for approval could not be
+      checked. When older messages did not load it said so beside the button.
+      The count in the menu, 2, matched the two unread rows.
     quotes:
     - path: npm/ui/src/components/PortalNotifications.vue
       line: 234
@@ -45,12 +45,13 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      I followed the owner of an announcement, Seikika maintainers, to a page
-      with 'Open an issue' and 'Report a vulnerability'. With a mocked inbox,
-      a failed run's title led to the address of that run, a request for
-      approval has the same link, and a connector's message has a link that
-      names the site it opens. This portal has no actions, so I could not open
-      a real run behind those links.
+      This is a second look at the same page. I followed the owner of an
+      announcement, Seikika maintainers, to a page with 'Open an issue' and
+      'Report a vulnerability'. With a mocked inbox, a failed run's title led
+      to the address of that run, a request for approval has the same link,
+      and a connector's message has a link that names the site it opens. This
+      portal has no actions, so I could not open a real run behind those
+      links.
     quotes:
       - path: npm/ui/src/components/PortalNotifications.vue
         line: 253
@@ -65,12 +66,13 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      I read out all four views. Unread, All, Settings, Announce, Mark as
-      read, Take back and Mute say what they do. A mocked 'create-crate on
-      crate:crates/seikika-api needs your approval' was shown as 'Create crate
-      on crates/seikika-api needs your approval', without the ids. An approval
-      does not say who asked or what about, so two requests for one action
-      look alike, but no word on the page needs knowledge of the source.
+      This is a second look at the same page. I read out all four views.
+      Unread, All, Settings, Announce, Mark as read, Take back and Mute say
+      what they do. A mocked 'create-crate on crate:crates/seikika-api needs
+      your approval' was shown as 'Create crate on crates/seikika-api needs
+      your approval', without the ids. An approval does not say who asked or
+      what about, so two requests for one action look alike, but no word on
+      the page needs knowledge of the source.
     suggestion: >-
       In PortalNotifications.vue line 242, say who asked and what the request
       is about, as Home does.
@@ -85,14 +87,15 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      With the keyboard alone I marked one message and all messages, took one
-      back, muted a sender, loaded older ones and pressed Try again, with the
-      requests failing and then working. Focus stayed on the control, went to
-      the next row, or went to the heading when the button was gone, and never
-      to the top of the document. A failed change left the row as it was. A
-      message that arrived while I was far down the list left the focused
-      button in the same spot on screen. An unsent announcement was still
-      there after I opened Settings and went back.
+      This is a second look at the same page. With the keyboard alone I marked
+      one message and all messages, took one back, muted a sender, loaded
+      older ones and pressed Try again, with the requests failing and then
+      working. Focus stayed on the control, went to the next row, or went to
+      the heading when the button was gone, and never to the top of the
+      document. A failed change left the row as it was. A message that arrived
+      while I was far down the list left the focused button in the same spot
+      on screen. An unsent announcement was still there after I opened
+      Settings and went back.
     quotes:
     - path: npm/ui/src/components/PortalNotifications.vue
       line: 187
@@ -103,6 +106,6 @@ verdicts:
         if ([document.body, more.value].includes(document.activeElement as
         HTMLElement)) (rowAt(from) ?? heading.value)?.focus();
 summary: >-
-  Notifications puts what waits on the reader first, says when a list
-  could not be read, and keeps the reader's place. An approval does not
-  say who asked or for what, which Home does.
+  Second look at the same page. Notifications puts what waits on the
+  reader first, says when a list could not be read, and keeps the reader's
+  place. An approval does not say who asked or for what, which Home does.

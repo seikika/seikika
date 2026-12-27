@@ -1,20 +1,19 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:docs
 rubric: page-experience
-subjectHash: b944f411a62a
+subjectHash: 4abc50e9ef1b
 rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
 assessor: {kind: agent, name: docs-reviewer, model: claude-opus-5-6}
-at: 2026-12-27T00:17:59Z
+at: 2026-12-27T00:55:12Z
 verdicts:
   - criterion: answers-first
     revision: 1
     verdict: pass
     reason: >-
-      I opened the settled page at 1280 and 390 pixels. The first screen shows
-      the repository handbook with 515 pages and then the crates with one
-      README each, at both widths. The handbook opens on its first page with
-      the text on the first screen. On a phone the list of pages is folded, so
-      the text is not pushed down.
+      This is a second look at the same page after it changed. The first
+      screen shows the repository handbook with 515 pages and then the crates
+      with one README each, at both widths, and nothing is cut off at 390
+      pixels.
     quotes:
     - path: npm/ui/src/components/PortalDocs.vue
       line: 36
@@ -25,12 +24,12 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      While my portal was reading, the page said that no documentation had
-      been read yet and that the list fills in by itself. Once settled it says
-      41 of 42 crates have pages, and the catalog also counts 42 crates. One
-      weakness is left: the handbook has 515 pages while the catalog counts
-      1,085 documents, because only chosen folders are shown, and the page
-      does not say so.
+      This is a second look at the same page after it changed. While my own
+      portal was reading, the page said that no documentation had been read
+      yet and that the list fills in by itself. Once settled it says 41 of 42
+      crates have pages. One weakness remains: the handbook has 515 pages
+      while the catalog counts 1,085 documents, because only chosen folders
+      are shown, and the page does not say so.
     quotes:
     - path: npm/ui/src/components/PortalDocs.vue
       line: 116
@@ -42,11 +41,10 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      From the handbook the owner opened the page of Seikika maintainers with
-      a link to open an issue, and Source points to README.md on GitHub. An
-      address of a page that does not exist said to choose another page from
-      the list, and an unknown entity said to search or choose from the list
-      of documentation.
+      This is a second look at the same page after it changed. From the
+      handbook the owner opened the page of Seikika maintainers with a link to
+      open an issue. An address of a page that does not exist said to choose
+      another page from the list.
     quotes:
     - path: npm/ui/src/components/PortalDocs.vue
       line: 133
@@ -58,10 +56,11 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      I read the first two screens of the list, the handbook and the page of
-      seikika-api. The headings are the kinds Repository, Crate and Standards
-      package, and the labels are Pages, On this page, Owned by and Source.
-      Items and pages are listed by their titles, not by catalog ids.
+      This is a second look at the same page after it changed. I read the
+      list, the handbook and the page of seikika-expr. The headings are names
+      of kinds such as Repository and Crate, and the labels are Pages, Owned
+      by and Source. Items and pages are listed by their titles, not by
+      catalog ids.
     quotes:
       - {path: "npm/ui/src/components/PortalDocs.vue", line: 120, text: "<h4>{{ shelf.title }}"}
       - path: npm/ui/src/components/PortalDocs.vue
@@ -71,12 +70,12 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      With the keyboard I opened the README of seikika-expr from far down the
-      list and went back: focus and scroll returned to it. In the handbook I
-      opened the section Reference and a page in it. The section stayed open
-      there and after Back, and focus returned to the link. After a failed
-      read that I made with a 503, Retry moved focus to the content and the
-      next Tab reached the first link of the list.
+      This is a second look at the same page after it changed. With the
+      keyboard I opened the README of seikika-expr from far down the list and
+      went back: focus and scroll returned to it. In the handbook I opened the
+      section Reference and a page in it, and Back returned focus to that
+      link. After a failed read that I made with a 503, Retry moved focus to
+      the content and the next Tab reached the first link of the list.
     quotes:
     - path: npm/ui/src/components/PortalDocs.vue
       line: 67

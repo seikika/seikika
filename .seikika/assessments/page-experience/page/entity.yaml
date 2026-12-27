@@ -1,24 +1,22 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:entity
 rubric: page-experience
-subjectHash: 668d45c1661d
+subjectHash: 79f87a8039f4
 rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
 assessor: {kind: agent, name: entity-reviewer, model: claude-opus-5-6}
-at: 2026-12-27T00:16:53Z
+at: 2026-12-27T00:44:38Z
 verdicts:
   - criterion: answers-first
     revision: 1
     verdict: pass
     reason: >-
-      I opened a crate, a finding, an assessment, a command, an application
-      page, a dependency, a document, a lifecycle stage, the repository, a
-      team and scorecards. For nine of them I stopped before scrolling at 1280
-      and 390 pixels. The catalog items show the name, the count of failed
-      checks, the level on each scorecard and the owner on the first screen,
-      and no page needed sideways scrolling. The assessment opens in its own
-      view with who judged it and when. On a finding, what the reviewer found
-      starts 841 pixels down on the desktop and 1252 on the phone, below a
-      definition of the word finding.
+      This is a second look at the same page, on a newer build. I opened a
+      crate, a finding, an assessment, a lifecycle stage, a scorecard and an
+      application page at 1280 and 390 pixels. The crate, the finding and the
+      stage show the name, the checks, the levels and the owner near the top,
+      and no page needed sideways scrolling. On the finding, what the reviewer
+      found still comes below a definition of the word finding, after the
+      first screen at both widths.
     quotes:
       - path: npm/report-ui/src/views/ItemChecks.vue
         line: 40
@@ -33,14 +31,13 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      On a portal that was still reading, the page of seikika-api said Not
-      read yet and that it would open by itself, under a banner that counted
-      the unread sources. An id that does not exist says Not found on the
-      settled portal. On the settled page the crate says that 2 checks were
-      not run, shows Unconfirmed instead of bronze, and names line coverage as
-      not recorded. Lists give their totals, such as 5 of 1038 functions.
-      After Refresh the page said that the item was read again and that the
-      page was not showing it yet.
+      This is a second look at the same page, on a newer build. The crate
+      still says that 2 checks were not run, shows Unconfirmed instead of
+      bronze and names line coverage as not recorded. An id that does not
+      exist says Not found. When the catalog had moved on, the pages said so
+      and offered an update. I did not open a portal that was still reading
+      this time; at the first look the page said Not read yet, and the source
+      still holds that message.
     quotes:
       - path: npm/report-ui/src/components/NotFound.vue
         line: 12
@@ -48,22 +45,16 @@ verdicts:
       - path: npm/report-ui/src/entity-page/blocks/NextStepsBlock.vue
         line: 71
         text: "<template v-if=\"s.state === 'unrun'\">Run {{ s.rules.length === 1 ? \"the check\" : \"the \" + s.rules.length + \" checks\" }} that didn't run in this build, then <code>seikika report</code> again. The level holds only if {{ s.rules.leng"
-      - path: npm/ui/src/components/PortalEntityTools.vue
-        line: 133
-        text: >-
-          message.value = awaitingSnapshot ? "Read again. The page shows it once
-          the portal has worked it in."
   - criterion: leads-somewhere
     revision: 1
     verdict: pass
     reason: >-
-      The owner opens the page of Seikika maintainers, which links to Open an
-      issue and Report a vulnerability. On the crate and on the build stage,
-      each failed or missing check under How do I get it to good has what to
-      run or change, with its evidence. The finding links to the item it is
-      about, to the assessment that raised it and to its source file, and
-      quotes a suggested change. View connections opened a map and Back
-      returned.
+      This is a second look at the same page, on a newer build. The owner's
+      page links to Open an issue. The crate lists what to run or change for
+      each check that holds its next level, and the finding quotes a suggested
+      change and links to its subject, its assessment and its source file. One
+      rule stands in the way is still said of a scorecard on which the crate
+      fails all 4 rules, because it speaks of the next level only.
     quotes:
       - path: npm/report-ui/src/entity-page/blocks/NextStepsBlock.vue
         line: 71
@@ -77,40 +68,39 @@ verdicts:
     revision: 1
     verdict: fail
     reason: >-
-      The list beside a finding names its entries adopt#agent-can-complete,
-      docs#covers-the-concern and seikika-api#replaceable-defaults, and the
-      breadcrumb repeats the last one, although the heading of the same page
-      reads Crate design of seikika-api: replaceable defaults. The criterion
-      is shown as replaceable-defaults, while the assessment calls it
-      Replaceable defaults. The list beside the build stage shows build twice,
-      plan twice and monitor three times without the layer that tells them
-      apart, and the heading is only build. These are ids or cut ids where a
-      name exists.
+      This is a second look at the same page, on a newer build. Most of the
+      earlier finding is gone: the list beside a finding now reads adopt:
+      agent can complete, the breadcrumb repeats the heading, and the list of
+      lifecycle stages tells build, maintainer/build from build, user/build.
+      One part remains on the first screen of a finding at both widths:
+      Criterion shows the code replaceable-defaults, while the heading above
+      it says replaceable defaults and the assessment calls the criterion
+      Replaceable defaults.
     suggestion: >-
-      In nameOf of npm/report-ui/src/views/KindRoster.vue and in last of
-      npm/report-ui/src/views/EntityCrumbs.vue use the name that the page
-      heading uses, and the criterion's title for a finding. Where two entries
-      of a kind end up with the same name, add what tells them apart, such as
-      the layer of a lifecycle stage.
+      The facts list in packages/meta-scoring/fragments/findings.yaml puts the
+      raw criterion under the heading, and factText in
+      npm/report-ui/src/lib/kind-display.ts prints it unchanged. Show the
+      criterion as the assessment page does, Replaceable defaults, and keep
+      the code for Every field.
     quotes:
-    - path: npm/report-ui/src/views/KindRoster.vue
-      line: 42
-      text: 'return typeof named === "string" ? named : shortId(id);'
-    - path: npm/report-ui/src/views/EntityCrumbs.vue
-      line: 35
-      text: "return label === props.id ? shortId(props.id) : label;"
+    - path: packages/meta-scoring/fragments/findings.yaml
+      line: 18
+      text: "facts: [subject, criterion, verdict, since]"
+    - path: npm/report-ui/src/lib/kind-display.ts
+      line: 146
+      text: >-
+        export function factText(field: ShownField, raw: unknown, name?: (id:
+        string) => string | undefined): string {
   - criterion: keeps-place
     revision: 1
     verdict: pass
     reason: >-
-      With the keyboard alone I filtered the list of crates by model and
-      opened a result: focus went to the new heading and the filter stayed.
-      Back returned focus to the same entry, the scroll position and the
-      filter. View connections and Back returned to its link. Refresh kept
-      focus on its button while the catalog changed and after the message
-      came. Update portal data for details and Newer data, update, kept focus
-      on the pressed button for the 6 to 8 seconds I watched; I did not see
-      either update end on this page.
+      This is a second look at the same page, on a newer build. With the
+      keyboard I filtered the list of crates by model and opened a result:
+      focus went to the new heading. Back returned focus to the same entry,
+      and the filter still held model. I did not get to see Update portal data
+      for details run to its end, because the button did not appear during
+      this try.
     quotes:
     - path: npm/ui/src/components/PortalEntityTools.vue
       line: 71
@@ -118,13 +108,10 @@ verdicts:
         // The button goes away once the details are there. The focus stays with
         them, not at the top of the page.
     - path: npm/report-ui/src/views/KindRoster.vue
-      line: 106
+      line: 121
       text: >-
         <input v-model="query" type="search" :placeholder="'Filter ' + plural"
         autocomplete="off" /></label>
-    - path: npm/report-ui/src/views/ItemChecks.vue
-      line: 13
-      text: const open = keptInPlace("checks " + props.id, false);
 summary: >-
-  Owner, levels and next steps are easy to reach. Findings and lifecycle
-  stages are listed by ids or by names that repeat.
+  Second look. Lists and breadcrumbs now use readable names. A finding
+  still shows its criterion as a code.
