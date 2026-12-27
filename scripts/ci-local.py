@@ -32,13 +32,13 @@ docs/design/maintainer-sdlc.md §4 says what a local round does and does not sho
 
 import argparse
 import hashlib
-import itertools
 import json
 import os
 from pathlib import Path
 import re
 import shutil
 import signal
+from stat import S_ISDIR
 import subprocess
 import sys
 import tempfile
@@ -104,6 +104,8 @@ ORDINARY = {
 ORDINARY_STEP = "Tests that show nothing when root runs them, as an ordinary user"
 # Where Cargo unpacks the crates of a registry that has no host, as the packaged ones do.
 PACKAGED = re.compile(r"/\S+/registry/src/-[0-9a-f]+(?=/)")
+# What the runner gives each step to write to, in RUNNER_TEMP.
+STEP_FILES = ("github-env", "github-path", "github-output", "github-step_summary")
 # A step that only builds what later steps of its job read.
 BUILD = re.compile(r"^(cargo build|mise run (\w+:)?build)\b[^\n]*$")
 # `playwright install` downloads a browser from a host that cloud sessions block.
@@ -273,19 +275,17 @@ class Job:
         self.name, self.spec, self.round = name, spec, round_
         self.dir = HOME / "jobs" / name
         self.temp = self.dir / "temp"
-        saved = self.dir / "saved.json"
-        kept = json.loads(saved.read_text()) if round_.failed_only and saved.exists() else {}
-        self.env, self.path = kept.get("env", {}), kept.get("path", [])
-        self.steps = kept.get("steps", {})
+        kept = saved(name) if round_.failed_only else {}
+        # `repeat` chose every step that gives these something, so nothing of a later step is here.
+        self.env, self.path, self.steps = {}, [], {}
+        self.before = kept.get("steps", {})
         # Steps that gave later ones an environment, a PATH or outputs.
         self.gives = set(kept.get("gives", []))
-        # What each step left in RUNNER_TEMP. Some refuse to overwrite it when they run again.
-        self.made = kept.get("made", {})
-        for title in self.made if round_.failed_only else ():
-            if round_.wants(name, title):
-                for left in self.made[title]:
-                    remove(self.temp / left)
-        self.failed = False
+        # What each step changed in RUNNER_TEMP.
+        self.touched = kept.get("touched", {})
+        for left in round_.plan.get("gone", {}).get(name, []):
+            remove(self.temp / left)
+        self.failed = self.cut = False
         self.temp.mkdir(parents=True, exist_ok=True)
         if os.geteuid() == 0:
             self.temp.chmod(0o1777)
@@ -304,9 +304,16 @@ class Job:
             self.run_steps(self.spec["steps"], self.contexts(), self.spec.get("env") or {}, "")
         except Exception as error:  # A fault of this script must show as a failed step.
             self.round.record(self.name, "ci-local itself", "failed", 0, None, repr(error))
-        saved = {"env": self.env, "path": self.path, "steps": self.steps, "gives": sorted(self.gives),
-                 "made": self.made}
-        (self.dir / "saved.json").write_text(json.dumps(saved))
+        # With a full disk even this can fail, and a job without it begins again.
+        self.save(done=None if self.cut else self.round.plan.get("began"))
+
+    def save(self, running=None, done=None):
+        """Keep what `start --failed` needs, also when the round is killed in the step `running`."""
+        kept = {"env": self.env, "path": self.path, "steps": self.steps, "gives": sorted(self.gives),
+                "touched": self.touched, "running": running, "done": done}
+        part = self.dir / "saved.part"
+        part.write_text(json.dumps(kept))
+        part.replace(self.dir / "saved.json")
 
     def run_steps(self, steps, contexts, env, prefix, action=None, allowed=False):
         """Run steps in order. `action` is the directory of the local action they belong to, and
@@ -317,12 +324,15 @@ class Job:
             title = prefix + step_title(step, index)
             uses = (step.get("uses") or "").split("@")[0]
             if self.round.disk_full():
+                self.cut = True
                 return False
             if uses in PREPARED:
                 if uses == UPLOAD and step.get("id"):
                     unsent.add(step["id"])
                 continue
             if action is None and not self.round.wants(self.name, title):
+                if step.get("id") in self.before:
+                    self.steps[step["id"]] = self.before[step["id"]]
                 continue
             started, log = time.monotonic(), self.dir / f"{len(self.round.results):03d}.log"
             state = {"outputs": {}, "outcome": "skipped"}
@@ -344,10 +354,12 @@ class Job:
                 else:
                     self.round.now(self.name, title)
                     where = step.get("working-directory") or defaults.get("working-directory")
-                    before = set(os.listdir(self.temp))
+                    self.save(running=outer(title))
+                    before = contents(self.temp)
                     ok, state["outputs"] = self.run_script(step, scope, env, where, log, action)
-                    made = self.made.setdefault(outer(title), [])
-                    made += sorted(set(os.listdir(self.temp)) - before - set(made))
+                    after = contents(self.temp)
+                    changed = {f for f in before.keys() | after.keys() if before.get(f) != after.get(f)}
+                    self.touched[outer(title)] = sorted(changed.union(self.touched.get(outer(title), [])))
                     if state["outputs"] or self.gave:
                         self.gives.add(outer(title))
             except Unsupported as reason:
@@ -385,7 +397,7 @@ class Job:
         return ok, outputs
 
     def run_script(self, step, contexts, env, where, log, action):
-        files = {n: self.temp / f"github-{n.lower()}" for n in ("ENV", "PATH", "OUTPUT", "STEP_SUMMARY")}
+        files = {name.removeprefix("github-").upper(): self.temp / name for name in STEP_FILES}
         for path in files.values():
             path.write_text("")
         script = fill(step["run"], contexts)
@@ -495,6 +507,27 @@ def remove(path):
         shutil.rmtree(path)
     else:
         path.unlink(missing_ok=True)
+
+
+def contents(directory):
+    """A mark for each entry of RUNNER_TEMP that changes with any file in it."""
+    marks = {}
+    for entry in os.scandir(directory):
+        if entry.name in STEP_FILES:
+            continue
+        found, paths = [], [entry.path]
+        if entry.is_dir(follow_symlinks=False):
+            paths += (os.path.join(at, name) for at, dirs, files in os.walk(entry.path) for name in dirs + files)
+        for path in paths:
+            try:
+                stat = os.lstat(path)
+            except FileNotFoundError:
+                continue
+            # A directory differs when what it holds does. The rest of its data changes more often.
+            file = () if S_ISDIR(stat.st_mode) else (stat.st_size, stat.st_ctime_ns, stat.st_ino)
+            found.append((path, stat.st_mode, *file))
+        marks[entry.name] = hash(tuple(sorted(found)))
+    return marks
 
 
 def end_group(pid):
@@ -618,7 +651,10 @@ class Round:
                     if not order:
                         return
                     name = order.pop(0)
-                Job(name, jobs[name], self).run()
+                try:
+                    Job(name, jobs[name], self).run()
+                except Exception as error:  # The other jobs go on, and this one must not go missing.
+                    self.record(name, "ci-local itself", "failed", 0, None, repr(error))
 
         threads = [threading.Thread(target=lane) for _ in range(lanes)]
         for thread in threads:
@@ -873,11 +909,12 @@ def start(args):
     if args.failed:
         if not last:
             raise SystemExit("ci-local: no earlier round, so there is nothing to run again")
-        filled = any(r["job"] == "ci-local" for r in last["results"])
         steps = [[r["job"], outer(r["step"])] for r in last["results"]
                  if r["verdict"] == "failed" and r["job"] != "ci-local"]
-        if filled:
-            old = jobs_of(lambda path: git("show", f"{last['merge']}:{path}"))
+        filled = any(r["job"] == "ci-local" for r in last["results"])
+        ended = last["done"] and not last.get("stopped") and not filled
+        old = jobs_of(lambda path: git("show", f"{last['merge']}:{path}"))
+        if not ended:
             steps += [step for step in never_ran(last, old) if step not in steps]
         if not steps:
             raise SystemExit("ci-local: no step failed in the last round")
@@ -890,15 +927,21 @@ def start(args):
         print("ci-local: files you have not committed are not tested", file=sys.stderr)
     base, head = git("rev-parse", f"{args.base}^{{commit}}"), git("rev-parse", "HEAD")
     merge = merge_commit(base, head)
-    if args.failed:
-        # What they gave belongs to the commit of the last round, and some of it is pinned to that.
-        steps += [[job, title] for job in args.job for title in givers(job) if [job, title] not in steps]
     jobs = jobs_of(lambda path: git("show", f"{merge}:{path}"))
     # A round that was stopped may not have built its own commit.
     built = (TREE / "target/debug/seikika").exists()
-    build = not args.failed or merge != last["merge"] or bool(last.get("stopped")) or filled or not built
-    if args.failed and build:
-        steps += [step for step in builds(jobs, steps) if step not in steps]
+    build = not args.failed or merge != last["merge"] or not ended or not built
+    more, gone, anew = {}, {}, []
+    if args.failed:
+        first = builds(jobs, steps) if build else []
+        for name in args.job:
+            chosen, also = ([title for job, title in found if job == name] for found in (steps, first))
+            same = old.get(name) == jobs.get(name)
+            more[name], gone[name] = repeat(name, jobs.get(name, {}), chosen, also, same)
+            if gone[name] is None:
+                anew.append(name)
+                gone[name] = []
+            steps = steps + [[name, title] for title in more[name]]
     run, left = selected(jobs, args.job, args.all, base)
     HOME.mkdir(parents=True, exist_ok=True)
     prepare(merge)
@@ -908,10 +951,12 @@ def start(args):
         left |= {test: "cannot run as root" for tests in ORDINARY.values() for test in tests}
     if not args.failed:
         shutil.rmtree(HOME / "jobs", ignore_errors=True)
+    for name in anew:
+        shutil.rmtree(HOME / "jobs" / name, ignore_errors=True)
     plan = {
         "merge": merge, "base": base, "base_ref": args.base, "head": head, "failed": args.failed, "steps": steps,
         "build": build, "ordinary": ordinary, "branch": git("rev-parse", "--abbrev-ref", "HEAD"), "left": left, "jobs": list(run),
-        "began": time.time(),
+        "gone": gone, "began": time.time(),
     }
     STATE.write_text(json.dumps(plan | {"pid": 0, "results": [], "running": {}, "done": False}))
     with (HOME / "round.log").open("w") as log:
@@ -923,27 +968,13 @@ def start(args):
     if args.failed and filled:
         print(f"The disk filled in the last round, so this one also runs what never ran: {len(steps)} steps")
     print(f"Testing {head[:8]} merged into {base[:8]}: {', '.join(run)}")
+    for name, titles in more.items():
+        if titles:
+            print(f"  {name}: also repeats {len(titles)} steps that the failed ones depend on")
     for name, why in left.items():
         print(f"  not run: {name} ({why})")
     print("Next: python3 scripts/ci-local.py wait")
     return 0
-
-
-def never_ran(last, jobs):
-    """The steps a round had not reached when the disk filled."""
-    chosen, ran = last["steps"], {(r["job"], outer(r["step"])) for r in last["results"]}
-
-    def wanted(name, title):
-        if last["failed"]:
-            return [name, title] in chosen
-        return not chosen or any(text.lower() in title.lower() for text in chosen)
-
-    left = [[name, title] for name in last["jobs"] if name in jobs
-            for title in map(step_title, jobs[name].get("steps") or [], itertools.count())
-            if (name, title) not in ran and wanted(name, title)]
-    if last.get("ordinary") and ("rust", ORDINARY_STEP) not in ran and wanted("rust", ORDINARY_STEP):
-        left.append(["rust", ORDINARY_STEP])
-    return left
 
 
 def builds(jobs, steps):
@@ -959,12 +990,64 @@ def builds(jobs, steps):
     return found
 
 
-def givers(job):
-    """The steps of an earlier round that a job's later steps build on."""
+def never_ran(last, jobs):
+    """The steps that a round had not finished when it was stopped or the disk filled."""
+    chosen, ran = last["steps"], {(r["job"], outer(r["step"])) for r in last["results"]}
+
+    def wanted(name, title):
+        if last["failed"]:
+            return [name, title] in chosen
+        return not chosen or any(text.lower() in title.lower() for text in chosen)
+
+    left = []
+    for name in last["jobs"]:
+        kept = saved(name)
+        if kept.get("done") == last["began"]:
+            continue
+        titles = [step_title(step, index) for index, step in enumerate(jobs[name].get("steps") or [])]
+        # `repeat` begins a job again when one of its steps was killed.
+        left += [[name, title] for title in titles
+                 if wanted(name, title) and (kept.get("running") or (name, title) not in ran)]
+    if last["ordinary"] and ("rust", ORDINARY_STEP) not in ran and wanted("rust", ORDINARY_STEP):
+        left.append(["rust", ORDINARY_STEP])
+    return left
+
+
+def repeat(name, job, chosen, also=(), same=True):
+    """The steps of a job to run besides the chosen ones, and the files of RUNNER_TEMP to remove
+    first, so that these find what they found the first time. A job goes on after a failure, so
+    later steps may have changed them. `also` are steps to run if a chosen one comes after them, and
+    `same` says that the job has the steps of the last round.
+    None in place of the files means that the job must begin again with nothing."""
+    titles = [step_title(step, index) for index, step in enumerate(job.get("steps") or [])]
+    kept = saved(name)
+    if not same or kept.get("running") or "touched" not in kept or set(chosen) - {*titles, ORDINARY_STEP}:
+        # The job is another one now, a step was killed half-way, or too little is known.
+        return [title for title in titles if title not in chosen], None
+    touched = [set(kept["touched"].get(title, [])) for title in titles]
+    last = max((titles.index(title) for title in chosen if title in titles), default=-1)
+    # What a step gave belongs to the commit of the last round, and some of it is pinned to that.
+    also = {*also, *kept["gives"]}
+    run = {n for n in range(last + 1) if titles[n] in chosen or titles[n] in also}
+    gone, size = set(), -1
+    while size != len(run):
+        size = len(run)
+        for n in run:
+            # A step that runs again starts without the files it changed, and without those that
+            # were there when it ran and are not what they were.
+            gone |= touched[n] | set().union(*touched[:n]) & set().union(*touched[n + 1:])
+            if titles[n] in chosen:
+                gone |= set().union(*touched[n + 1:])
+        run |= {n for n in range(last + 1) if touched[n] & gone}
+    return [titles[n] for n in sorted(run) if titles[n] not in chosen], sorted(gone)
+
+
+def saved(job):
+    """What an earlier round kept of a job."""
     try:
-        return json.loads((HOME / "jobs" / job / "saved.json").read_text()).get("gives", [])
+        return json.loads((HOME / "jobs" / job / "saved.json").read_text())
     except (OSError, ValueError):
-        return []
+        return {}
 
 
 def outer(title):
@@ -976,10 +1059,9 @@ def run_round(args):
     plan = read_state()
     jobs = jobs_of(lambda path: (TREE / path).read_text())
     round_ = Round({k: plan[k] for k in plan if k not in ("pid", "results", "running", "done")})
-    try:
-        round_.run({name: jobs[name] for name in plan["jobs"]}, args.lanes)
-    finally:
-        round_.save(done=True)
+    # An error here leaves the round unfinished, and `wait` says so.
+    round_.run({name: jobs[name] for name in plan["jobs"]}, args.lanes)
+    round_.save(done=True)
     return 0
 
 
@@ -1042,6 +1124,10 @@ def wait(args):
             print(f"running        {job}: {title}")
         print(f"Still running after {spent}, {len(failed)} failed so far. Run `wait` again.")
         return 3
+    if state.get("stopped"):
+        print("The round was stopped, so some steps did not run. "
+              "To run them and what failed: python3 scripts/ci-local.py start --failed")
+        return 1
     if not state["done"]:
         print(f"The round ended early; see {HOME / 'round.log'}")
         return 1
@@ -1119,7 +1205,8 @@ def stop(_args):
     os.kill(state["pid"], signal.SIGKILL)
     for pid in children:
         end_group(int(pid))
-    STATE.write_text(json.dumps(state | {"done": True, "stopped": True}))
+    # A step may have ended meanwhile.
+    STATE.write_text(json.dumps((read_state() or state) | {"done": True, "stopped": True}))
     print("ci-local: stopped")
     return 0
 

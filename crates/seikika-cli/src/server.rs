@@ -1121,7 +1121,7 @@ mod tests {
 
     /// A login can go to somebody else, and a token must not go with it.
     #[tokio::test]
-    #[ignore = "needs SEIKIKA_TEST_DATABASE_URL"]
+    #[ignore = "scripts/m2-acceptance.sh runs this: it needs SEIKIKA_TEST_DATABASE_URL"]
     async fn a_stored_token_answers_as_its_first_holder() {
         use super::{AuthConfig, Authenticator, Holder, Mode, PgPats};
         use seikika_authz::authn;
@@ -1176,7 +1176,7 @@ mod tests {
 
     /// Either store could hold the permissions that people have now.
     #[tokio::test]
-    #[ignore = "needs SEIKIKA_TEST_DATABASE_URL"]
+    #[ignore = "scripts/m2-acceptance.sh runs this: it needs SEIKIKA_TEST_DATABASE_URL"]
     async fn a_database_that_names_two_openfga_stores_stops_the_start() {
         let url = std::env::var("SEIKIKA_TEST_DATABASE_URL").unwrap();
         let pg = seikika_store::PgStore::connect(&url).await.unwrap();
