@@ -627,7 +627,7 @@ export const CreateServiceDone = {
     const review = within(await canvas.findByRole("region", { name: "Review request" }));
     const value = (term: string) => review.getByText(term, { selector: "dt" }).nextElementSibling;
     await expect(value("Region")).toHaveTextContent("europe-west1");
-    await expect(value("Add to the service")).toHaveTextContent('[ "db", "cache" ]');
+    await expect(value("Add to the service")).toHaveTextContent(/^db, cache$/);
     await expect(value("Repository")).toHaveTextContent('{ "visibility": "internal" }');
     await expect(review.queryByText("AWS account")).toBeNull();
     await userEvent.click(review.getByRole("button", { name: "Run action" }));

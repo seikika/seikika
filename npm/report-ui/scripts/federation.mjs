@@ -226,7 +226,11 @@ try {
     await showSections(page);
     await page.getByRole("tab", { name: isLive ? "Create and request" : /Actions/ }).click();
     const actionPicker = page.getByRole("combobox", { name: /^Action/ });
-    if (isLive) await page.locator(".action-list").getByRole("link", { name: /Child portal · alpha portal/ }).first().click();
+    if (isLive) {
+      // The children declare no runner, so the server previews only the portal's own action.
+      await page.locator(".action-list").getByRole("link", { name: /Child portal · alpha portal/ }).first().waitFor();
+      await page.locator(".action-list").getByRole("link", { name: /parent portal/ }).click();
+    }
     else await actionPicker.locator("option").filter({ hasText: "Child portal · alpha portal" }).waitFor({ state: "attached" });
     if (!isLive) await actionPicker.selectOption({ label: "review-workflow · Child portal · alpha portal" });
     await page.getByLabel("Reviewer notes", { exact: false }).fill("Do not run this fixture.");
