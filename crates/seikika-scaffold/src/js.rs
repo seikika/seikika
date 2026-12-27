@@ -1,0 +1,108 @@
+//! Backstage's own expression engine, YAML library and glob matcher, in an embedded interpreter.
+//!
+//! `engine/engine.js` is bundled from `npm/scaffold-engine`. The interpreter has no file system,
+//! network, process or clock: a template can only compute. Memory, stack and time are bounded,
+//! because a template's loops are the author's.
+
+use rquickjs::{CatchResultExt, Context, Ctx, Function, Promise, Runtime};
+use serde::Serialize;
+use serde::de::DeserializeOwned;
+use serde_json::{Value, json};
+use std::cell::Cell;
+use std::collections::BTreeMap;
+use std::rc::Rc;
+use std::time::{Duration, Instant};
+
+const SOURCE: &str = include_str!("../engine/engine.js");
+const MEMORY: usize = 256 * 1024 * 1024;
+const STACK: usize = 1024 * 1024;
+/// One call renders one file or one step.
+const TIME: Duration = Duration::from_secs(10);
+
+pub struct Engine {
+    // Declared before the runtime it belongs to, so it is dropped first.
+    context: Context,
+    runtime: Runtime,
+    deadline: Rc<Cell<Option<Instant>>>,
+}
+
+fn failed(e: impl std::fmt::Display) -> String {
+    format!("the template engine failed: {e}")
+}
+
+impl Engine {
+    /// `hosts` maps each source host to its kind, such as `github.com` to `github`. `seed` decides
+    /// what the `random` filter picks.
+    pub fn new(hosts: &BTreeMap<String, String>, seed: u32) -> Result<Engine, String> {
+        let runtime = Runtime::new().map_err(failed)?;
+        runtime.set_memory_limit(MEMORY);
+        runtime.set_max_stack_size(STACK);
+        let deadline = Rc::new(Cell::new(None::<Instant>));
+        let limit = Rc::clone(&deadline);
+        runtime.set_interrupt_handler(Some(Box::new(move || {
+            limit.get().is_some_and(|at| Instant::now() > at)
+        })));
+        let context = Context::full(&runtime).map_err(failed)?;
+        context.with(|ctx| -> Result<(), String> {
+            let host_url = Function::new(ctx.clone(), host_url).map_err(failed)?;
+            ctx.globals().set("__hostUrl", host_url).map_err(failed)?;
+            ctx.eval::<(), _>(SOURCE).catch(&ctx).map_err(failed)
+        })?;
+        let engine = Engine {
+            context,
+            runtime,
+            deadline,
+        };
+        engine.call::<Value>("configure", &json!({"hosts": hosts, "seed": seed}))?;
+        Ok(engine)
+    }
+
+    /// Call an entry point of the engine. `Err` carries the engine's own message.
+    pub fn call<T: DeserializeOwned>(
+        &self,
+        name: &str,
+        input: &impl Serialize,
+    ) -> Result<T, String> {
+        let input = serde_json::to_string(input).map_err(failed)?;
+        self.call_text(name, &input)
+    }
+
+    /// The same with an input that is already JSON, which keeps the order of its keys.
+    pub fn call_text<T: DeserializeOwned>(&self, name: &str, input: &str) -> Result<T, String> {
+        self.deadline.set(Some(Instant::now() + TIME));
+        let answer = self.context.with(|ctx| answer(&ctx, name, input));
+        self.deadline.set(None);
+        self.runtime.run_gc();
+        let mut answer: Value = serde_json::from_str(&answer?).map_err(failed)?;
+        if let Some(error) = answer["error"].as_str() {
+            return Err(error.to_owned());
+        }
+        serde_json::from_value(answer["value"].take()).map_err(failed)
+    }
+}
+
+fn answer(ctx: &Ctx<'_>, name: &str, input: &str) -> Result<String, String> {
+    let entry: Function = ctx.globals().get("engine").map_err(failed)?;
+    let promise: Promise = entry.call((name, input)).catch(ctx).map_err(failed)?;
+    promise.finish::<String>().catch(ctx).map_err(failed)
+}
+
+/// The host and query of a URL as JSON, or `null`: the interpreter has no `URL`.
+fn host_url(text: String) -> String {
+    let Ok(url) = url::Url::parse(&text) else {
+        return "null".into();
+    };
+    let host = match (url.host_str(), url.port()) {
+        (Some(host), Some(port)) => format!("{host}:{port}"),
+        (Some(host), None) => host.to_owned(),
+        (None, _) => String::new(),
+    };
+    let mut query = serde_json::Map::new();
+    for (key, value) in url.query_pairs() {
+        // `URLSearchParams.get` answers with the first value.
+        query
+            .entry(key.into_owned())
+            .or_insert_with(|| value.into_owned().into());
+    }
+    json!({"host": host, "query": query}).to_string()
+}
