@@ -324,6 +324,11 @@
     "task": "Compare a change with a committed baseline",
     "url": "https://github.com/seikika/seikika/tree/main/actions/ratchet"
   },
+  "actions/catalog-check": {
+    "guide": "/operators/ci/",
+    "task": "Check catalog files before they are merged",
+    "url": "https://github.com/seikika/seikika/tree/main/actions/catalog-check"
+  },
   "actions/build-portal": {
     "guide": "/operators/deploy/",
     "task": "Prepare a portal for deployment",

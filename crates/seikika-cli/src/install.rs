@@ -132,6 +132,21 @@ async fn install_one(
     Ok(want)
 }
 
+/// The program of a first-party connector: the one this machine has, or else the one of this
+/// `seikika`'s release, fetched once and checked against the release's checksum.
+pub(crate) fn first_party_connector(name: &str) -> Result<String, String> {
+    let program = seikika_api::connectors::program_for(name, "seikika-connector-");
+    if Path::new(&program).is_file() || which(&program) {
+        return Ok(program);
+    }
+    let app = name.trim_start_matches("builtin:");
+    let spec = artifacts::first_party(&format!("seikika-connector-{app}"));
+    let rt = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
+    let fetched = rt.block_on(install_one(&reqwest::Client::new(), &spec, None));
+    fetched.map_err(|e| format!("{program} is not installed and cannot be fetched: {e}"))?;
+    Ok(spec.installed().display().to_string())
+}
+
 /// Check `archive`, downloaded from `url`, against the SHA-256 that `source` gives, and put the
 /// program in it that is named like `dest` there.
 fn unpack(url: &str, archive: &[u8], want: &str, source: &str, dest: &Path) -> Result<(), Failure> {

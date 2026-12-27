@@ -219,7 +219,63 @@ Without Postgres, every restart reads everything as if for the first time. Anoth
 
 **To find the file of an entity,** read its annotation `backstage.io/managed-by-location` in `/v1/entities`. It holds the repository and path, or the address on GitHub. The [Backstage-compatible API](/operators/migrate-from-backstage/) names the portal there instead.
 
-**Check files before they are merged.** Run the command from [step 2](#2-install-and-check-what-it-reads) on the changed checkouts in CI. Fail the job when it exits with an error or prints a line with `connector warn:` or `connector error:` that you do not expect. The command exits without an error for most mistakes, such as two repositories that declare one entity. In the Next edition, add `--strict`: it then exits with 1 for a mistake that leaves something out, and does not fail for a kind that Seikika never reads.
+## 6. Check files before they are merged
+
+Add one step to the CI of each repository that has catalog files. It fails when merging the change would remove an entity, keep one from changing or give one to somebody by mistake. It names the file and the reason, in the words of the portal's log and alerts. Use the version of your portal for `VERSION`, 0.21.0 or later.
+
+On GitHub, `.github/workflows/catalog.yml`:
+
+```yaml
+name: catalog
+on: {pull_request: {}}
+permissions: {contents: read}
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: seikika/seikika/actions/catalog-check@vVERSION
+        with: {seikika-version: VERSION}
+```
+
+On GitLab, in `.gitlab-ci.yml`:
+
+```yaml
+catalog:
+  image: {name: "ghcr.io/seikika/seikika:VERSION", entrypoint: [""]}
+  variables: {GIT_DEPTH: 0}
+  rules: [{if: $CI_PIPELINE_SOURCE == "merge_request_event"}]
+  script: [seikika catalog check]
+```
+
+Then make the job required: a required status check on GitHub, or **Pipelines must succeed** on GitLab. In another CI system or on your own machine, name the branch that the change goes into, with the whole history in the checkout: `seikika catalog check --base origin/main`.
+
+```text
+error: shop/svc/pay.yaml: not valid YAML: duplicate entry with key "apiVersion". A `---` may be missing between two entities
+error: shop/svc/web.yaml: component:default/web is no longer declared, so the portal removes it. If that is meant, write `Catalog-Removes: component:default/web` in a commit message of this change
+```
+
+| The job fails for | What the portal would do |
+|---|---|
+| A file that is not valid YAML, an entry without a required field, a misspelled or missing `kind`, a `Location` that names no file | Keep what was declared before, and stop updating it. It never shows a new entry |
+| An entity that no file declares any more, also after a rename or a move out of `paths` | Remove it, with the access that its owner had |
+| An entity that two files declare | Use one of them, so its owner may not be the one in the file you read |
+| Groups and users in a repository that `orgFrom` does not name | Ignore them |
+| An owner that does not exist, where the check can know it | Show the entity with an owner that nobody belongs to |
+
+Three things need an option. The action has inputs with the same names.
+
+| Your repository | Option |
+|---|---|
+| Has catalog files other than `catalog-info.yaml` | `--path org.yaml`, with every entry of `paths` in the portal. The action's input is `paths`, one per line |
+| Defines the groups and users | `--org`, or `org: true`. The check then reads them too. If every owner was declared in this repository before the change, it fails for one that is not |
+| Is one of several | `--url` and `--token`, or `portal-url` and `portal-token`. The check asks your portal whether another repository has the entity already, and whether the group that owns it exists. Create the token with `--scope read` and keep it in a CI secret. The runner must reach the portal, and a change from a fork usually gets no secrets, so the check fails there |
+
+**To remove an entity on purpose,** write the line that the error shows in a commit message of the change. A comma separates several entities. To move one to another repository, remove it first, wait until the portal has read that, and then add it. A new owner that exists does not fail the job. The check prints it as a note, for the reviewer.
+
+What was wrong before the change is a note too, so you can add the check to a catalog that still has mistakes. Without a base to compare with, the check says so, and every mistake fails it. Exit code 1 means a mistake, and 2 that the check could not tell, such as when the portal does not answer.
+
+The check does not see two open changes that add the same entity. The portal does when both are merged: the first one that it read keeps the entity, and the [alert](#5-check-that-edits-arrive) fires. The check also does not read the portal's own configuration. For that, run `seikika connector records --portal portal --name catalog --strict` in the CI of the repository that holds `portal`.
 
 ## When something does not arrive
 

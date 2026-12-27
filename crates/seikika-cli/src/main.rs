@@ -3,6 +3,7 @@
 mod action_tests;
 mod assess;
 mod authoring;
+mod catalog_check;
 mod causes;
 mod client;
 mod connector_snapshot;
@@ -69,7 +70,7 @@ enum Command {
         #[command(flatten)]
         catalog: init::catalog_files::Options,
     },
-    /// Write the Backstage catalog files that repositories lack.
+    /// Write the Backstage catalog files that repositories lack, or check a change to them.
     Catalog {
         #[command(subcommand)]
         command: CatalogCommand,
@@ -674,6 +675,10 @@ enum CatalogCommand {
     /// Draft a `catalog-info.yaml` for each repository from its CODEOWNERS, and one file with the
     /// groups and users from a list of memberships. A file that exists is never changed.
     Draft(init::catalog_draft::Options),
+    /// Check a change to a repository's catalog files before it is merged. Exits with 1 when the
+    /// merge would remove or freeze an entity, or give it to somebody by mistake, and says in
+    /// which file. In a pull request on GitHub or a merge request on GitLab it needs no options.
+    Check(catalog_check::Options),
 }
 
 #[derive(Subcommand)]
@@ -977,11 +982,12 @@ fn main() -> ExitCode {
         } => init::run(&path, yes, ratchet_sarif.as_deref(), &catalog)
             .map(|()| ExitCode::SUCCESS)
             .unwrap_or_else(fail),
-        Command::Catalog {
-            command: CatalogCommand::Draft(options),
-        } => init::catalog_draft::run(&options)
-            .map(|()| ExitCode::SUCCESS)
-            .unwrap_or_else(fail),
+        Command::Catalog { command } => match command {
+            CatalogCommand::Draft(options) => init::catalog_draft::run(&options)
+                .map(|()| ExitCode::SUCCESS)
+                .unwrap_or_else(fail),
+            CatalogCommand::Check(options) => catalog_check::run(&options),
+        },
         Command::Validate { path, format, tree } => validate(&path, format, tree),
         Command::Test { path, format } => test(&path, format),
         Command::Plan {

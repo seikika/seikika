@@ -1,0 +1,61 @@
+name: Check catalog files
+description: Fail a pull request that would remove, freeze or hand over a catalog entry.
+author: Seikika
+
+inputs:
+  seikika-version:
+    description: Published Seikika version to download and verify.
+  seikika-dir:
+    description: Directory containing prebuilt binaries. Use this or seikika-version.
+  working-directory:
+    description: Checkout to check.
+    default: .
+  paths:
+    description: >-
+      The repository's catalog files, by path or pattern, one per line. The
+      same as `paths` of the portal's connector.
+    default: catalog-info.yaml
+  org:
+    description: Set to true when the portal reads groups and users from this repository.
+    default: "false"
+  name:
+    description: The repository's name in the portal, if it is not its name on GitHub.
+    default: ""
+  deployment:
+    description: The deployment of the portal's connector.
+    default: default
+  portal-url:
+    description: >-
+      Address of a running portal. It knows what other repositories declare
+      and which groups exist.
+    default: ""
+  portal-token:
+    description: Token for the portal with the read scope, from a secret.
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Seikika
+      id: setup
+      shell: bash
+      env:
+        SEIKIKA_REPO: ${{ github.action_repository || 'seikika/seikika' }}
+        SEIKIKA_VERSION: ${{ inputs.seikika-version }}
+        SEIKIKA_BIN: ${{ inputs.seikika-dir }}
+        # The check fetches the one connector that it needs.
+        SEIKIKA_APPS: seikika-cli
+        GH_TOKEN: ${{ env.GH_TOKEN || env.GITHUB_TOKEN || github.token }}
+      run: bash "$GITHUB_ACTION_PATH/../setup/run.sh"
+    - name: Check the catalog files
+      shell: bash
+      env:
+        INPUT_WORKING_DIRECTORY: ${{ inputs.working-directory }}
+        INPUT_PATHS: ${{ inputs.paths }}
+        INPUT_ORG: ${{ inputs.org }}
+        INPUT_NAME: ${{ inputs.name }}
+        INPUT_DEPLOYMENT: ${{ inputs.deployment }}
+        BIN_DIR: ${{ steps.setup.outputs.bin-dir }}
+        SEIKIKA_URL: ${{ inputs.portal-url }}
+        SEIKIKA_TOKEN: ${{ inputs.portal-token }}
+      run: bash "$GITHUB_ACTION_PATH/run.sh"

@@ -82,6 +82,10 @@ seikika report .seikika --baseline .seikika/results.json --ci
 
 If the portal uses a committed package lock, populate the runner cache with `seikika install .seikika --frozen` before `doctor`. Treat a nonzero exit as a failed job. `--ci` checks for regressions and a stale or missing baseline. For an intentional improvement, review the results of `--update` and commit the new baseline. See [what the ratchet compares](/operators/ratchets/#what-the-ratchet-compares) for what counts as a regression.
 
+## Check catalog files before they are merged
+
+A repository that holds Backstage catalog files needs another check. A mistake in them can remove a component from a portal or give it to another team. Releases after 0.20 have a step for this, [`actions/catalog-check`](https://github.com/seikika/seikika/tree/main/actions/catalog-check). Its README has the lines to add.
+
 ## Catch a service that disappears from a report
 
 If a scorecard promises to cover every enrolled service, keep a reviewed list of service IDs. A connector can return one healthy service when it should have returned two. A comparison with the baseline alone treats the missing service as retired.
