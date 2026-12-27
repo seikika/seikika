@@ -9,10 +9,10 @@
 use super::compose::{PORTAL, text};
 use super::{owner_of, send};
 use crate::access::{Caller, Visibility};
+use crate::history::{date, day};
 use crate::reads::reads_campaign;
 use crate::state::{AppState, Published};
 use axum::response::Response;
-use seikika_connect::hub::{parse_rfc3339, rfc3339};
 use seikika_derive::{campaign_status, utc_ymd_today};
 use seikika_model::manifest::Campaign;
 use seikika_store::notifications::{Change, Entry, Notification};
@@ -32,16 +32,6 @@ const LATE: u64 = 14;
 const URGENT: u64 = 7;
 /// How many of the owner's entities a reminder names.
 const NAMED: usize = 5;
-const DAY: u64 = 86_400;
-
-/// Days since the epoch of a `YYYY-MM-DD` date.
-fn day(date: &str) -> Option<u64> {
-    parse_rfc3339(&format!("{date}T00:00:00Z")).map(|at| at / DAY)
-}
-
-fn date(day: u64) -> String {
-    rfc3339(day * DAY)[..10].to_owned()
-}
 
 /// The newest day on which `c` reminds, up to `today`, if it is recent enough to send.
 fn due(c: &Campaign, today: u64) -> Option<u64> {

@@ -174,7 +174,7 @@ fn unavailable(e: StoreError) -> Response {
 
 /// The group or user that hears about an entity: its `ownership`, or an `owner` field that holds
 /// the id of a group or user, which is where a catalog imported from Backstage keeps it.
-fn owner_of<'a>(p: &'a Published, entity: &str) -> Option<&'a str> {
+pub(crate) fn owner_of<'a>(p: &'a Published, entity: &str) -> Option<&'a str> {
     let fields = &p.derived.entities.get(entity)?.fields;
     match fields.get("ownership") {
         Some(ownership) => ownership["owner"].as_str(),

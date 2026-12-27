@@ -197,6 +197,7 @@ progress. See the [closure records](../../.seikika/obligations/README.md).
 | `seikika report --baseline` summary | One line per campaign with a recorded start: entities short and measure, from the start to now |
 | `seikika campaign [name]` | List or one campaign's progress and non-meeting entities (MCP `campaign_report`). With `--portal DIR [--baseline FILE]`, from one local run without a server, with the paydown since the recorded start |
 | `GET /v1/campaigns` · `/v1/campaigns/{name}` | Same data, facet-visible entities only |
+| `GET /v1/campaigns/{name}/history` | How many met it on each day, with Postgres |
 | `GET /v1/views/campaign/{name}` | Composite for the minimal UI |
 | Minimal UI | `/cgn` list via home; `/cgn/{name}` detail |
 
@@ -205,7 +206,7 @@ progress. See the [closure records](../../.seikika/obligations/README.md).
 | Deferred | Why |
 |---|---|
 | Reminders written by hand, or in words of your own | The dates and the state are the message. An administrator can announce the rest |
-| Historical progress time series | Needs archived snapshots (Phase 2 facts/history) |
+| Values of facts over time | Levels and rule outcomes are recorded by day ([dashboards.md §5](./dashboards.md#5-the-history-of-results-as-built)); fact values are not |
 | Promote campaign checks into a "rubric" / org rollup | OpsLevel pattern; Seikika keeps campaigns off `repoRollup` |
 | Campaign-specific CEL `appliesTo` | Scope comes from included scorecards' `appliesTo` |
 | Admin UI / DB-held campaigns | Charter: config as code (D2, D33) |

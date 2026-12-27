@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, provide, onMounted, onUnmounted, ref, watch } from "vue";
+import { computed, nextTick, provide, onMounted, onUnmounted, ref, watch, useSlots } from "vue";
+import { historyOutlet } from "./lib/history";
 import { provideCatalogRegistry } from "./extensions/context";
 import type { CatalogExtensionSource } from "./extensions/contract";
 import AppShell from "@seikika/ui/components/AppShell.vue";
@@ -84,6 +85,8 @@ provideIdentity(() => props.pending || props.requestAction || props.filterCatalo
   props.data.viewer || props.data.publicCatalog ? undefined : props.data);
 const workspace = computed(() => Boolean(props.hostTabs));
 provide(workspaceKey, workspace);
+const slots = useSlots();
+provide(historyOutlet, computed(() => slots.history));
 provide(readingKey, computed(() => props.reading ?? 0));
 const root = ref<HTMLElement>();
 const branding = computed(() => readBranding(props.data.branding));

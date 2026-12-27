@@ -38,7 +38,9 @@ const report: ReportData = {
     inScope: 2, includes: [{ scorecard: "readiness", atLeast: "silver" }], entities: { [id]: { meeting: true } } } },
 };
 
-function story(route: string, data: unknown = report, status = 200, options: { previewFails?: boolean; neverAnswers?: boolean; /** Sources that were not read yet. */ reading?: number; opsForbidden?: boolean; opsUnavailable?: boolean; connectorFailed?: boolean; opsUnauthenticated?: boolean; reportConnectionLost?: boolean; dispatchUncertain?: boolean; detailUnavailable?: boolean; ownershipRestricted?: boolean; detailSnapshotMismatch?: boolean; inbox?: unknown[]; /** How many times the inbox fails before it answers. */ inboxUnavailable?: number; announces?: boolean; panels?: Record<string, Record<string, unknown>>; panelsUnavailable?: boolean; owned?: { id: string; levels: Record<string, string>; failing: string[] }[] } = {}) {
+const historyDays = Array.from({ length: 10 }, (_, i) => "2026-11-" + (15 + i));
+
+function story(route: string, data: unknown = report, status = 200, options: { /** The portal keeps results by day. */ history?: boolean; previewFails?: boolean; neverAnswers?: boolean; /** Sources that were not read yet. */ reading?: number; opsForbidden?: boolean; opsUnavailable?: boolean; connectorFailed?: boolean; opsUnauthenticated?: boolean; reportConnectionLost?: boolean; dispatchUncertain?: boolean; detailUnavailable?: boolean; ownershipRestricted?: boolean; detailSnapshotMismatch?: boolean; inbox?: unknown[]; /** How many times the inbox fails before it answers. */ inboxUnavailable?: number; announces?: boolean; panels?: Record<string, Record<string, unknown>>; panelsUnavailable?: boolean; owned?: { id: string; levels: Record<string, string>; failing: string[] }[] } = {}) {
   const makeRequest = (): PortalApi => {
     let opsAttempts = 0;
     let reportAttempts = 0;
@@ -61,6 +63,13 @@ function story(route: string, data: unknown = report, status = 200, options: { p
         if (options.reportConnectionLost && reportAttempts++ === 0) throw new Error("Connection lost");
         return json(data, status);
       }
+      if (url.pathname.endsWith("/history") && !options.history) return json({ title: "Not found" }, 404);
+      if (url.pathname === "/v1/scorecards/readiness/history") return json({ levels: ["none", "silver"], days: historyDays.map((day, i) => ({ day, inScope: 12, levels: { none: 12 - i, silver: i } })) });
+      if (url.pathname === "/v1/campaigns/production/history") return json({ targetPercent: 80, days: historyDays.map((day, i) => ({ day, inScope: 12, meeting: i })) });
+      if (url.pathname.endsWith("/history")) return json({ entity: id, changes: [
+        { day: "2026-11-24", scorecard: "readiness", from: "none", to: "silver", rules: [{ rule: "runbook", from: "fail", to: "pass" }] },
+        { day: "2026-11-20", scorecard: "readiness", from: "silver", to: "none", rules: [] },
+      ] });
       if (url.pathname === "/v1/entities" && url.searchParams.get("kind") === "Technology") return json({
         items: technologies.map(fields => ({ id: "technology:" + fields.title.toLowerCase(), fields })),
       });
@@ -597,3 +606,15 @@ export const ScopedSearchInvalidCursor = {
     },
   }),
 };
+
+export const ScorecardOverTime = {
+  ...story("scorecard/readiness", report, 200, { history: true }),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const chart = await within(canvasElement).findByRole("slider", { name: "Entities by level on each day" });
+    chart.focus();
+    await userEvent.keyboard("{ArrowLeft}");
+    await expect(chart).toHaveAttribute("aria-valuetext", expect.stringContaining("4 none, 8 silver"));
+  },
+};
+export const CampaignOverTime = story("campaign/production", report, 200, { history: true });
+export const EntityChanges = story("entity/" + encodeURIComponent(id), report, 200, { history: true });

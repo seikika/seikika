@@ -111,6 +111,20 @@
         "$ref": "#/$defs/surface"
       }
     },
+    "history": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "What a served portal remembers of its scorecards' results. Needs a server with Postgres.",
+      "properties": {
+        "days": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1100,
+          "default": 400,
+          "description": "How many days of results are kept. 0 records nothing."
+        }
+      }
+    },
     "notifications": {
       "type": "object",
       "additionalProperties": false,

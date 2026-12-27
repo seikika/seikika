@@ -73,3 +73,5 @@ A 503 means that the same request can be sent again. The cause is in the portalâ
 ## How much history the database keeps
 
 The portal keeps the newest 500 input versions and the newest 500 snapshot summaries, and removes older ones as it works. These rows say when the catalog changed. Entities, values, action runs and notifications are not affected.
+
+What each entity scored is kept by day for 400 days, one row for each day on which it changed. Set `history: {days: 90}` in the manifest to keep less, up to 1100 to keep more, or 0 to record nothing. An entity that leaves the catalog leaves the charts at once and the database after that time.

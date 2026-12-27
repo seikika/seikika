@@ -10,6 +10,7 @@ import SignInLink from "./SignInLink.vue";
 import PortalStatus from "./PortalStatus.vue";
 import PortalLiveView from "./PortalLiveView.vue";
 import PortalEntityTools from "./PortalEntityTools.vue";
+import PortalTrend from "./PortalTrend.vue";
 import PortalDecisions from "./PortalDecisions.vue";
 import PortalDocs from "./PortalDocs.vue";
 import PortalBanner, { type Banner } from "./PortalBanner.vue";
@@ -258,7 +259,11 @@ onUnmounted(() => {
     <template #entity-tools="{ id, source, snapshot }">
       <PortalEntityTools v-if="!guest && !source?.startsWith('child:')" :key="id" :id="id"
         :snapshot="snapshot" :missing="report ? missingReferences(report, id) : []" :rated="rated" :loaded="loaded"
+        :titles="report?.scorecards"
         :claims="Boolean(report?.entities?.[id]?.fields.ownership)" @refreshed="reload" />
+    </template>
+    <template v-if="report && !guest" #history="subject">
+      <PortalTrend v-bind="subject" :key="subject.scorecard ?? subject.campaign" :snapshot="report.snapshot" />
     </template>
     <template #home="{ data, summary }">
       <PortalHome :operates="operates" :reading="reading" :unreadable="unreadable" :tick="inboxTick" :data="data" :visible-entities="summary.kindOf" @update="update" />

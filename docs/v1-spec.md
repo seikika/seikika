@@ -50,7 +50,7 @@ The acceptance bar is the reference portal: an implementation is done when it pa
 | In-image, HTTP, GitHub Actions and webhook executors | Argo, k8s Job, template + PR executors |
 | Differential + property tests; the reference model | Deterministic simulation, Antithesis (D44) |
 | Postgres full-text search over entities | tantivy, vectors, context lake (plan Phase 4). Documentation and API search is in process ([documents.md](./design/documents.md) §5) |
-| Postgres-backed history of snapshots (summary counts) | History archive, analysis tools, dashboards |
+| Postgres-backed history of snapshots (summary counts) and of scorecard results by day ([dashboards.md §5](./design/dashboards.md#5-the-history-of-results-as-built)) | History of facts, analysis tools, dashboards |
 | Run results through API, MCP and UI; an inbox for approvals, run results and connector messages ([notifications.md](./design/notifications.md#8-the-inbox-as-built)), with email and webhooks ([§9](./design/notifications.md#9-outside-the-portal)) | GitHub App dashboard issues, PR checks (Phase 2) |
 
 ## 3. Milestones
@@ -372,6 +372,7 @@ pub struct Derived { pub snapshot: SnapshotId, pub entities: Entities, pub score
 | `GET /v1/notifications/settings` · `POST /v1/notifications/settings` | The caller's muted connectors, and `email` where the portal sends it. A change names `mute`, `unmute` and `email`; what it leaves out stays |
 | `GET /v1/scorecards` · `/v1/scorecards/{name}?rule=&outcome=&level=` | Scorecards with level counts and per-entity results with failing rules and evidence (D66). Supply `entity=<id>` on the named scorecard to explain that subject's eligibility. `GET /v1/entities?filter=` may read `scores['<card>']`. |
 | `GET /v1/campaigns` · `/v1/campaigns/{name}` · `/v1/views/campaign/{name}` | Campaign progress over visible entities (D01M7Y11G0YZT23W26Z9D3XW68Y) |
+| `GET /v1/scorecards/{name}/history` · `/v1/campaigns/{name}/history` · `/v1/entities/{id}/history` | Results by day, with Postgres; `days`, `owner`, and `rule` on a scorecard (D01MATYNC7QKF9R8R61Z5H7RN70) |
 | `GET /v1/views/home` · `/v1/views/entity/{id}` · `/v1/views/scorecard/{name}` · `/v1/views/ops` | Composite, facet-shaped page views for the UI and operator bundles (D56). `kinds` on the home view counts the entities that the caller may see |
 | `GET /v1/events` (SSE) | Snapshot published, command completed and run transition events visible to the caller |
 | `POST /v1/ingest` | Connector ingest (connector token) |
@@ -405,6 +406,7 @@ notification and gets 202 with no body.
 | `workload_logs` | `id`, `workload`, `pod`, `container?`, `previous?`, `lines?` | The newest lines of a container's log, if the caller may read logs |
 | `scorecard_status` | `id`, `scorecard?` | Levels, rule outcomes, fix text and evidence for failing rules (facet-shaped) |
 | `scorecard_report` | `scorecard?`, `rule?`, `outcome?`, `level?`, `entity?` | List the scorecards, read results for one scorecard, or explain one visible entity's eligibility. Supply `entity` with a scorecard name in place of the rule and level filters. |
+| `result_history` | one of `scorecard`, `campaign`, `id`; `rule?`, `owner?`, `days?` | How results changed, day by day, over the entities the caller may see now; needs Postgres |
 | `campaign_report` | `campaign?` | One campaign's progress and non-meeting entities; without `campaign`, every campaign (D01M7Y11G0YZT23W26Z9D3XW68Y) |
 | `assessment_brief` | `id`, `rubric?` | What a coding agent judges the entity on: the portal's rubric for its kind, the entity's facts, its subject hash, the assessment file path and a template. Read-only; the agent writes the assessment (D79) |
 | `explain` | `id`, `field` or `rule` | Why: sources, precedence, CEL, observed values |

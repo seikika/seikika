@@ -1338,6 +1338,32 @@ fn campaign_entity(
     })
 }
 
+/// Whether an entity with these results met `c`, or `None` when `c` does not apply to it. `results`
+/// holds scorecard → its level and rule outcomes, such as those of an earlier day.
+pub fn meets_campaign(
+    m: &Manifest,
+    c: &seikika_model::manifest::Campaign,
+    results: &BTreeMap<&str, (&str, &BTreeMap<String, String>)>,
+) -> Option<bool> {
+    let id = "subject";
+    let scores = results
+        .iter()
+        .map(|(card, (level, rules))| {
+            let score = Score {
+                level: (*level).to_owned(),
+                scope_unknown: false,
+                rules: Some((*rules).clone()),
+                evidence: BTreeMap::new(),
+                measures: BTreeMap::new(),
+                values: BTreeMap::new(),
+            };
+            ((*card).to_owned(), BTreeMap::from([(id.to_owned(), score)]))
+        })
+        .collect();
+    let cards = m.scorecards.iter().map(|s| (s.name.as_str(), s)).collect();
+    campaign_entity(id, &c.includes, &scores, &cards).map(|e| e.meeting)
+}
+
 fn score_one_campaign(
     c: &seikika_model::manifest::Campaign,
     scores: &BTreeMap<String, BTreeMap<String, Score>>,

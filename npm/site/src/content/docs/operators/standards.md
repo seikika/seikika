@@ -48,6 +48,8 @@ In the Next edition, a running portal can remind the owners of what does not mee
 
 Each owner gets one message in their [inbox](https://seikika.com/next/operators/notifications/) on each of these days. It says how many of their entities still fall short and names some of them. It disappears when all of them meet the goal. In the last seven days it has severity `high`, so [email](https://seikika.com/next/operators/notifications/#send-notifications-by-email) carries it too.
 
+In the Next edition, a running portal with Postgres also draws the campaign over time: how many entities met the goal on each day since the portal began recording. A scorecard’s page shows its levels the same way, and an entity’s page lists what changed. The charts count the entities that the reader may see. [How long results are kept](https://seikika.com/next/operators/recover/#how-much-history-the-database-keeps)
+
 ## Review an intentional change
 
 If a change makes a rule stricter, compare the old and new manifests with [Change a portal](/operators/portal/). Review the new findings with the scorecard owner. To accept expected regressions for one scorecard into the baseline, use the following from the checkout root. Replace `repo-hygiene` with the scorecard you changed.

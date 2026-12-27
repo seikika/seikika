@@ -10,8 +10,9 @@ import type { ApiResult } from "../api";
 import { documentHref } from "../document-nodes";
 import { ago, type MissingReference } from "../catalog";
 import SignInLink from "./SignInLink.vue";
+import PortalChanges from "./PortalChanges.vue";
 
-const props = defineProps<{ id: string; snapshot?: string | number | null; missing?: MissingReference[]; rated?: boolean; loaded?: number; claims?: boolean }>();
+const props = defineProps<{ id: string; snapshot?: string | number | null; missing?: MissingReference[]; rated?: boolean; loaded?: number; claims?: boolean; titles?: Record<string, { title?: string | null; rules?: Record<string, { title?: string | null }> | null }> }>();
 const emit = defineEmits<{ refreshed: [] }>();
 const api = usePortalApi();
 const entityPath = computed(() => "/v1/entities/" + encodeURIComponent(props.id));
@@ -166,6 +167,7 @@ onUnmounted(() => refreshController?.abort());
       </ul>
       <p v-if="pages.length > SHOWN"><a :href="documentHref(id)">All {{ pages.length }} documents</a></p>
     </SectionCard>
+    <PortalChanges v-if="rated" :id="id" :snapshot="snapshot" :titles="titles" />
     <div v-if="ownershipProblem" class="sub">
       <p role="status">{{ ownershipProblem.text }}</p>
       <SignInLink v-if="ownershipProblem.action === 'sign-in'" :result="explanation">Sign in to view ownership</SignInLink>

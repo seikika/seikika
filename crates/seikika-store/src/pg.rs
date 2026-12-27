@@ -74,6 +74,10 @@ pub const MIGRATIONS: &[(&str, &str)] = &[
         "0011_history",
         include_str!("../migrations/0011_history.sql"),
     ),
+    (
+        "0012_score_history",
+        include_str!("../migrations/0012_score_history.sql"),
+    ),
 ];
 
 #[derive(Clone)]

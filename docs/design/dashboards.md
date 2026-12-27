@@ -27,7 +27,7 @@ A2 (dashboards, reports, trends).*
 
 ## 2. What Seikika provides so external dashboards are good
 
-- **A history store, so trends exist** *(Phase 2; v1 keeps per-snapshot summary counts)*. It is an append-only archive of derived-output deltas
+- **A history store, so trends exist** *(levels, rule outcomes and owners by day are built, §5; the rest is Phase 2)*. It is an append-only archive of derived-output deltas
   ([incremental-computation.md](./incremental-computation.md) §3):
   - scores per (rule, entity) on change
   - daily roll-ups per (scorecard, group, level)
@@ -70,7 +70,25 @@ Scheduled reports (a weekly team digest, a monthly initiative report) are **noti
 rendered per recipient with the recipient's permissions ([notifications.md](./notifications.md)).
 They are not dashboards.
 
-## 5. Sources
+## 5. The history of results, as built
+
+A portal with Postgres records what each entity scored, by day ([D01MATYNC7QKF9R8R61Z5H7RN70](../decisions/D01MATYNC7QKF9R8R61Z5H7RN70.md)). This is the box
+remembering; charts over it stay outside unless a page needs them.
+
+| Part | What it does |
+|---|---|
+| Table `seikika.score_history` | A row says from which day a result holds: level, rule outcomes and the owner then. A result that stays is one row; a day has one at most |
+| Recording | Every instance looks each 5 minutes for a new snapshot and writes what differs. It waits until all sources were read once and skips a snapshot that is not the published one |
+| `history.days` | Days kept, 400 by default and 1,100 at most; 0 records nothing. Once a day the portal drops older rows, and those of entities and scorecards that are gone after the same time |
+| `GET /v1/scorecards/{name}/history` | Entities per level on each day. `rule` counts the outcomes of one rule and needs its details; `owner` counts only while that group or user owned the entity |
+| `GET /v1/campaigns/{name}/history` | How many met the campaign as it is defined now |
+| `GET /v1/entities/{id}/history` | The days on which its results changed |
+| MCP `result_history` | The same three reads |
+
+A read counts only entities that the caller may see now, so a curve tells nobody of an entity they cannot open. An
+entity that left the catalog is in no count. Without Postgres the reads answer 404 and say why.
+
+## 6. Sources
 
 - Cursor Canvas: [cursor.com/blog/canvas](https://cursor.com/en/blog/canvas)
 - Claude Artifacts:

@@ -232,6 +232,7 @@ contract() { # a database of its own for each test, since each binds its own Ope
 contract tuple_view seikika-authz graph tuples_openfga_would_not_admit_are_read_as_it_reads_them
 contract revocation seikika-api snapshot_checks no_instance_shows_a_revoked_entity_while_permissions_change
 contract other_release seikika-api snapshot_checks tuples_another_release_installed_are_left_to_openfga
+contract history seikika-api snapshot_checks history_counts_only_what_the_caller_may_see
 echo "12. SIGTERM stops the server and its OpenFGA co-process"
 FGA_PID=$(pgrep -P "$SERVER_PID" -f "openfga run" | head -1 || true)
 [ -n "$FGA_PID" ]

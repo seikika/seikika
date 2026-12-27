@@ -23,6 +23,9 @@ pub struct Manifest {
     /// Where notifications go besides the portal's inbox (docs/design/notifications.md §9).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub notifications: Option<Notifications>,
+    /// How long results of scorecards are kept (docs/design/dashboards.md §5).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub history: Option<History>,
     #[serde(default)]
     pub kinds: Vec<Kind>,
     /// Cross-kind field contracts declared by this portal or an included package.
@@ -623,6 +626,15 @@ pub struct SurfaceTokenExchange {
     pub signing_key: String,
     /// Seikika catalog user whose authorization the client inherits.
     pub user: String,
+}
+
+/// What a served portal remembers of its scorecards' results.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct History {
+    /// Days kept; 0 records nothing. 400 when it is left out.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub days: Option<u16>,
 }
 
 /// Notifications sent outside the portal, besides its inbox.
