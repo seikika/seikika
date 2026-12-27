@@ -483,6 +483,34 @@
       "usage": "seikika campaign [OPTIONS] [NAME]"
     },
     {
+      "name": "catalog draft",
+      "about": "Draft a `catalog-info.yaml` for each repository from its CODEOWNERS, and one file with the groups and users from a list of memberships. A file that exists is never changed",
+      "mcpTool": null,
+      "args": [
+        {
+          "name": "dir",
+          "long": null,
+          "positional": true
+        },
+        {
+          "name": "members",
+          "long": "members",
+          "positional": false
+        },
+        {
+          "name": "org",
+          "long": "org",
+          "positional": false
+        },
+        {
+          "name": "dry_run",
+          "long": "dry-run",
+          "positional": false
+        }
+      ],
+      "usage": "seikika catalog draft [OPTIONS] <DIR>"
+    },
+    {
       "name": "collection",
       "about": "List named catalog collections or page through the visible entities in one collection",
       "mcpTool": "catalog_collection",
@@ -1057,6 +1085,11 @@
         {
           "name": "admin",
           "long": "admin",
+          "positional": false
+        },
+        {
+          "name": "owner",
+          "long": "owner",
           "positional": false
         },
         {

@@ -1316,6 +1316,7 @@ pub async fn view_ops(State(s): S, headers: HeaderMap) -> Response {
             json!({"name": c.name, "runtime": c.runtime, "registered": regs.get(&c.name).map(|r| seikika_connect::hub::rfc3339(r.at)), "last_read": last,
                 "failed_reads": crate::connectors::failed_reads(&s, c),
                 "held_removals": crate::resync::held(&s, c),
+                "not_started": s.not_started.lock().unwrap().get(&c.name).map(|(message, at)| json!({"message": message, "at": seikika_connect::hub::rfc3339(*at)})),
                 "warnings": s.warnings_of(&c.name)})
         })
         .collect();

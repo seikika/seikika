@@ -353,7 +353,7 @@ details.ent>summary{grid-template-columns:76px minmax(0,1fr)}details.ent>summary
 .kchips{grid-template-columns:1fr}.boxrow{grid-template-columns:1fr;gap:6px}.measure{grid-template-columns:1fr}.measure .ms{text-align:left}.cmp-hero{grid-template-columns:1fr;gap:10px}.cmp-main{display:contents}.cmp-side{order:1}.cmp-hero .cmp-lead,.cmp-hero .rule-tally,.cmp-hero .cmp-method{order:2}.cmp-hero .cmp-prov{order:3}.cmp-hero .cmp-def{order:4}.h2h{display:none}
 .ehdr{display:none}a.erow.cols,.egroup>summary.erow.cols{grid-template-columns:1fr!important;gap:4px}.ecell{display:flex;gap:6px;align-items:center}.ecell::before{content:attr(data-sc);color:var(--muted)}.ecell[data-judged]::before{content:attr(data-sc) " \2726"}
 .behind-row{grid-template-columns:1fr}.val{grid-template-columns:76px minmax(0,1fr) auto}.pillwrap .unassessed-tag.quiet{display:inline}}
-.skip{position:absolute;left:8px;top:-48px;z-index:10;padding:8px 12px;border:0;border-radius:8px;background:var(--fg);color:var(--bg);font:inherit;font-weight:650;cursor:pointer}.skip:focus{top:8px}
+.skip{position:absolute;left:8px;top:-48px;z-index:60;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg);font:inherit;font-weight:650;cursor:pointer}.skip:focus{top:8px}
 @media (min-width:601px){.split>section:first-child{top:16px}h2,h3,section,details,.filters,[id]{scroll-margin-top:16px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 }
@@ -426,6 +426,21 @@ details.ent>summary{grid-template-columns:76px minmax(0,1fr)}details.ent>summary
 .action-timeline p { margin: .25rem 0; }
 .action-run-view section, .action-run-view details { margin-block: 1rem; }
 @media (max-width: 480px) { .action-facts { grid-template-columns: minmax(0, 1fr); gap: .1rem; } .action-facts dd { margin-bottom: .5rem; } }
+.action-list { display: grid; gap: .75rem; margin: 0; padding: 0; list-style: none; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); }
+.action-list li { position: relative; padding: 1rem; background: var(--tint); border: 1px solid var(--line); border-radius: .65rem; }
+.action-list li:hover { border-color: var(--line-strong); }
+.action-list a { font-size: 1.05rem; font-weight: 650; }
+.action-list a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; } /* the whole card opens it */
+.action-list p { margin: .35rem 0 0; }
+.action-back { display: inline-block; min-block-size: 24px; margin-block-end: .15rem; }
+.action-steps { display: flex; flex-wrap: wrap; gap: .35rem 1.5rem; margin: 0 0 .85rem; padding: 0; list-style: none; counter-reset: step; color: var(--muted); }
+.action-steps li { display: inline-flex; align-items: center; gap: .45rem; counter-increment: step; }
+.action-steps li::before { content: counter(step); display: inline-grid; place-items: center; inline-size: 1.5rem; block-size: 1.5rem; border: 1px solid var(--line-strong); border-radius: 50%; font-size: .85em; }
+.action-steps li[aria-current] { color: var(--fg); font-weight: 650; }
+.action-steps li[aria-current]::before { background: var(--fg); border-color: var(--fg); color: var(--card); }
+.action-steps li[data-done]::before { content: "✓" / ""; }
+.action-answers { padding: .75rem 1rem; background: var(--card); border: 1px solid var(--line); border-radius: .5rem; }
+.action-change { margin-inline-start: .75rem; border: 1px solid var(--line-strong); border-radius: .35rem; background: none; color: var(--fg); }
 .report-action-fields { border: 0; margin: 0; padding: 0; min-inline-size: 0; }
 .report-field { margin-block-end: .85rem; max-width: 42rem; }
 .report-field :is(input, select, textarea) { width: 100%; min-width: 0; }
@@ -880,6 +895,7 @@ details.ent>summary{grid-template-columns:76px minmax(0,1fr)}details.ent>summary
   .kcard-m li{display:flex;align-items:center;min-width:0;min-height:24px}
   .kcard-m .dot{flex:none;width:7px;height:7px;margin-right:6px;vertical-align:0}
   .kcard-m a{min-width:24px;color:var(--fg);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kcard-l{flex:none;margin-inline-start:auto;padding-inline-start:8px;font-size:12px;color:var(--muted)}
   .kcard-m a:hover{color:var(--accent);text-decoration:underline}
   .kcard-m .kcard-more a{color:var(--accent);padding-left:13px}
   .kcard-s{list-style:none;margin:2px 0 0;padding:4px 0 0;border-top:1px solid var(--line);display:flex;flex-direction:column;font-size:12.5px;line-height:24px}

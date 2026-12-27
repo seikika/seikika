@@ -706,6 +706,10 @@ fn init_from_catalog_files_never_guesses_who_gets_access() {
         &["--org-from", "payments", "--admin", "ada@acme.example"],
         &["defines no groups or users"],
     );
+    refused(
+        &["--org-from", "org", "--owner", "nobody"],
+        &["defines no such group", "group:default/"],
+    );
     // `web` lists mallory as a member, but no repository the operator trusts defines that person.
     refused(
         &["--org-from", "org", "--admin", "mallory@acme.example"],
@@ -728,6 +732,19 @@ fn init_from_catalog_files_names_no_administrator_by_itself() {
     let tuples = tuples.as_array().unwrap();
     assert_eq!(tuples.len(), 1, "only that everyone may read: {tuples:?}");
     assert_eq!(tuples[0]["relation"], "viewer");
+}
+
+#[test]
+fn init_from_catalog_files_takes_the_portal_owner_by_its_short_name() {
+    let temp = Scratch::new();
+    let output = init_catalog(&temp, &["--org-from", "org", "--owner", "platform"]);
+    let said = String::from_utf8_lossy(&output.stdout);
+    assert!(output.status.success(), "{output:?}");
+    assert!(
+        said.contains("Portal owner: group:default/platform."),
+        "{said}"
+    );
+    assert!(said.contains("Administrator: none"), "{said}");
 }
 
 #[cfg(unix)]
@@ -895,4 +912,171 @@ fn init_from_catalog_files_tells_which_files_in_folders_are_not_read() {
     let said = String::from_utf8_lossy(&output.stdout);
     assert!(output.status.success(), "{output:?}");
     assert!(!said.contains("not read by themselves"), "{said}");
+}
+
+/// Three repositories with owners written in the ways GitHub accepts, one that already has a
+/// file, and three whose owner nobody can tell.
+fn repositories_without_files(temp: &Scratch) {
+    let files = [
+        (
+            "web/CODEOWNERS",
+            "* @acme/Web-Team @grace\n/docs/ @acme/writers\n",
+        ),
+        (
+            "api/.github/CODEOWNERS",
+            "* @acme/old\n* @grace @acme/platform # last rule wins\n",
+        ),
+        ("api/CODEOWNERS", "* @acme/ignored\n"),
+        ("Shop/docs/CODEOWNERS", "* @acme/web-team\n"),
+        ("kept/catalog-info.yaml", "mine\n"),
+        ("kept/CODEOWNERS", "* @acme/platform\n"),
+        ("bare/README.md", "# Bare\n"),
+        ("personal/CODEOWNERS", "* @grace\n"),
+        ("partial/CODEOWNERS", "/docs/ @acme/writers\n"),
+    ];
+    for (name, text) in files {
+        let file = temp.0.join("repos").join(name);
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(file, text).unwrap();
+    }
+}
+
+fn drafted(temp: &Scratch, name: &str) -> Vec<Value> {
+    let text = fs::read_to_string(temp.0.join("repos").join(name)).unwrap();
+    serde_norway::Deserializer::from_str(&text)
+        .map(|doc| <Value as serde::Deserialize>::deserialize(doc).unwrap())
+        .filter(|doc| !doc.is_null())
+        .collect()
+}
+
+#[test]
+fn catalog_draft_writes_what_codeowners_and_memberships_say() {
+    let temp = Scratch::new();
+    repositories_without_files(&temp);
+    let list = "team,email\n@acme/Web-Team, Grace@acme.example\nplatform,grace@acme.example\nplatform,\"ada@acme.example\"\nplatform,ada@other.example\n";
+    fs::write(temp.0.join("teams.csv"), list).unwrap();
+    let draft = ["catalog", "draft", "repos", "--members", "teams.csv"];
+
+    let said = temp.ok(&[&draft[..], &["--dry-run"]].concat(), "");
+    assert!(
+        said.contains("Would write catalog-info.yaml in 3 repositories"),
+        "{said}"
+    );
+    assert!(said.contains("\n  web: web-team\n"), "{said}");
+    assert!(
+        !temp.0.join("repos/org").exists() && !temp.0.join("repos/web/catalog-info.yaml").exists()
+    );
+
+    let said = temp.ok(&draft, "");
+    for part in [
+        "Left alone: 1 repositories",
+        "bare (no CODEOWNERS)",
+        "personal (its owner is no team)",
+        "partial (no owner for all files)",
+    ] {
+        assert!(said.contains(part), "{part}: {said}");
+    }
+    for (repo, owner) in [
+        ("web", "web-team"),
+        ("api", "platform"),
+        ("Shop", "web-team"),
+    ] {
+        let docs = drafted(&temp, &format!("{repo}/catalog-info.yaml"));
+        assert_eq!(docs[0]["metadata"]["name"], repo);
+        assert_eq!(docs[0]["spec"]["owner"], owner);
+        assert_eq!(docs[0]["spec"]["lifecycle"], "unknown");
+    }
+    assert_eq!(
+        fs::read_to_string(temp.0.join("repos/kept/catalog-info.yaml")).unwrap(),
+        "mine\n"
+    );
+    assert!(!temp.0.join("repos/bare/catalog-info.yaml").exists());
+
+    let org = drafted(&temp, "org/org.yaml");
+    let users: Vec<_> = org.iter().filter(|d| d["kind"] == "User").collect();
+    assert_eq!(users.len(), 3, "{org:?}");
+    let grace = users
+        .iter()
+        .find(|u| u["metadata"]["name"] == "grace")
+        .unwrap();
+    assert_eq!(grace["spec"]["memberOf"], json!(["platform", "web-team"]));
+    let two = users.iter().filter(|u| {
+        u["metadata"]["name"]
+            .as_str()
+            .unwrap()
+            .starts_with("ada.at.")
+    });
+    assert_eq!(two.count(), 2, "two people share a local part");
+
+    // A repository added later gets its file, and the groups and users stay as they are.
+    let before = fs::read_to_string(temp.0.join("repos/org/org.yaml")).unwrap();
+    fs::create_dir_all(temp.0.join("repos/late")).unwrap();
+    let late = "* @acme/new-team @acme/platform\n";
+    fs::write(temp.0.join("repos/late/CODEOWNERS"), late).unwrap();
+    let said = temp.ok(&["catalog", "draft", "repos"], "");
+    for part in [
+        "Wrote catalog-info.yaml in 1 repositories",
+        "  late: new-team (CODEOWNERS also names platform)",
+        "Left alone: org/org.yaml.\nGroups to add to it: new-team.",
+    ] {
+        assert!(said.contains(part), "{part}: {said}");
+    }
+    let after = fs::read_to_string(temp.0.join("repos/org/org.yaml")).unwrap();
+    assert_eq!(before, after);
+
+    // `init` accepts what was written, and names the repositories that have no file.
+    fs::remove_dir_all(temp.0.join("repos/kept")).unwrap();
+    let said = temp.ok(
+        &[
+            "init",
+            "portal",
+            "--from-catalog",
+            "repos",
+            "--org-from",
+            "org",
+            "--owner",
+            "platform",
+        ],
+        "",
+    );
+    assert!(
+        said.contains("Portal owner: group:default/platform."),
+        "{said}"
+    );
+    assert!(said.contains("in 5 repositories"), "{said}");
+    assert!(said.contains("No catalog file at the top of: "), "{said}");
+}
+
+#[test]
+fn catalog_draft_refuses_a_list_it_cannot_read() {
+    let temp = Scratch::new();
+    repositories_without_files(&temp);
+    for (list, why) in [
+        ("", "no `team,email` lines"),
+        ("platform,ada\n", "no `team,email` lines"),
+        (
+            "platform,ada@acme.example\nplatform,grace\n",
+            "line 2: `grace` is not an email",
+        ),
+        (
+            "platform ada@acme.example\n",
+            "line 1: write one `team,email`",
+        ),
+        (
+            "our team,ada@acme.example\n",
+            "line 1: `our team` cannot name a group",
+        ),
+    ] {
+        fs::write(temp.0.join("teams.csv"), list).unwrap();
+        let output = temp.command(&["catalog", "draft", "repos", "--members", "teams.csv"], "");
+        let said = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            !output.status.success() && said.contains(why),
+            "{why}: {said}"
+        );
+        assert!(
+            !temp.0.join("repos/org").exists(),
+            "{why}: nothing is written"
+        );
+    }
 }

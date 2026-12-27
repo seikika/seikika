@@ -1,12 +1,14 @@
 <script setup lang="ts">
 /** What waits for the reader, and what is wrong with what their teams own. When nothing is, it says what was checked. */
-import { computed, ref, shallowReactive, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import type { ReportData } from "@seikika/astro-report/types";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
-import { fromCatalog, fromInbox, fromStandards, inOrder, listed, runLink, runTitle, subjectOf, wholeInbox, type Attention, type Notice, type Waiting } from "../attention";
+import { fromCatalog, fromInbox, fromStandards, inOrder, listed, runLink, runTitle, wholeInbox, type Attention, type Notice, type Waiting } from "../attention";
+import { anyOf } from "@seikika/ui/entity";
 import { ago, brokenEntities, titleOf } from "../catalog";
 import { holdFocus } from "../focus";
 import { usePortalApi, usePortalRequest } from "../requests";
+import { useRequests } from "../run-requests";
 
 const props = defineProps<{
   data: ReportData;
@@ -43,20 +45,9 @@ const notices = computed<Notice[] | undefined>(() => inbox.result.value?.status 
 const pending = computed<Waiting[]>(() => runs.result.value?.status === 200 ? runs.result.value.body.runs : []);
 const waiting = computed(() => pending.value.filter(run => run.requested_by === props.data.viewer));
 /** Two requests for the same action look alike until each says what it is about. Only the ones on screen are read. */
-const subjects = shallowReactive<Record<string, string>>({});
-const asked = new Set<string>();
 const named = computed(() => [...waiting.value.slice(0, 3).map(run => run.id),
   ...(notices.value ?? []).filter(notice => notice.event === "approval" && notice.run).slice(0, LIMIT).map(notice => notice.run!)]);
-watch(named, ids => {
-  for (const id of ids) {
-    if (asked.has(id)) continue;
-    asked.add(id);
-    void api("/v1/runs/" + encodeURIComponent(id)).then(({ status, body }) => {
-      const subject = status === 200 ? subjectOf(props.data, body.action, body.inputs) : undefined;
-      if (subject) subjects[id] = subject;
-    }).catch(() => { asked.delete(id); });
-  }
-}, { immediate: true });
+const { subjects } = useRequests(named, () => props.data);
 /** Older messages than were read may hold a request, so the card does not say that none waits. */
 const older = computed(() => inbox.result.value?.status === 200 && inbox.result.value.body.next != null);
 /** The inbox did not answer, which is not the same as an empty one. */
@@ -94,7 +85,7 @@ function toResults() {
   results.focus({ preventScroll: true });
 }
 const good = computed(() => loading.value ? "" : listed(inOrder(props.data, props.owned ?? [])).replace(/^./, letter => letter.toUpperCase()));
-const approvers = (run: Waiting) => listed([...new Set((run.pending_approvers ?? []).flatMap(one => one.split("|")).map(one => titleOf(props.data, one.trim())))]);
+const approvers = (run: Waiting) => listed([...new Set((run.pending_approvers ?? []).map(one => anyOf(one, id => titleOf(props.data, id))))]);
 </script>
 
 <template>
@@ -111,7 +102,7 @@ const approvers = (run: Waiting) => listed([...new Set((run.pending_approvers ??
       <strong>Nothing right now.</strong> No request waits for your approval.
     </p>
     <p v-if="good" class="portal-attention-good"><span class="sk-badge" data-tone="success">In order</span> <span>{{ good }}.</span></p>
-    <p v-if="Object.keys(data.scorecards).length && !reading" class="sub">These are your teams’ own things. <button type="button" class="link" @click="toResults">Results for the whole catalog</button> are further down.</p>
+    <p v-if="Object.keys(data.scorecards).length && !reading" class="sub">These are your teams’ own entities. <button type="button" class="link" @click="toResults">Results for the whole catalog</button> are further down.</p>
     <p v-if="readAt" class="sub">What your teams own was last read from its sources <time :datetime="readAt" :title="readAt">{{ ago(readAt) }}</time>.</p>
     <p v-if="unread" class="sub" role="status">Your requests and messages could not be read, so some may be missing here. <button ref="again" type="button" class="sk-button" data-size="sm" @click="retry">Try again</button></p>
     <p v-if="older" class="sub" role="status">Only your newest {{ notices?.length }} messages were checked. An older one may still wait for you in <a href="#notifications?view=all">Notifications</a>.</p>

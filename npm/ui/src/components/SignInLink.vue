@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import type { ApiResult } from "../api";
 
 const props = defineProps<{ result?: ApiResult | null }>();
@@ -12,8 +13,11 @@ function comeBack(event: Event) {
   const here = location.pathname + location.search + location.hash;
   (event.currentTarget as HTMLAnchorElement).href = signIn + "?" + new URLSearchParams({ return_to: here });
 }
+/** The server says so when no browser can sign in. A link would only lead back to this page. */
+const tokensOnly = computed(() => props.result?.body?.sign_in === null);
 </script>
 
 <template>
-  <a :href="result?.body?.sign_in ?? '/report'" @pointerdown="comeBack" @click="comeBack"><slot>Sign in</slot></a>
+  <span v-if="tokensOnly">Access tokens only</span>
+  <a v-else :href="result?.body?.sign_in ?? '/report'" @pointerdown="comeBack" @click="comeBack"><slot>Sign in</slot></a>
 </template>

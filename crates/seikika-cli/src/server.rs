@@ -281,6 +281,18 @@ fn database_transport_with(
     Ok(url.into())
 }
 
+/// [`connect_pg_store`] for a server, which also creates the database it was given.
+async fn open_pg_store(url: &str) -> Result<seikika_store::PgStore, String> {
+    let created = seikika_store::create_missing_database(&database_transport(url)?).await;
+    if let Some(database) = created.map_err(|e| e.to_string())? {
+        tracing::warn!(
+            database,
+            "the server had no such database, so it was created, empty"
+        );
+    }
+    connect_pg_store(url).await
+}
+
 async fn connect_pg_store(url: &str) -> Result<seikika_store::PgStore, String> {
     let url = database_transport(url)?;
     let url = url.as_str();
@@ -476,7 +488,7 @@ fn init_serve_telemetry() -> Result<seikika_telemetry::TelemetryGuard, ExitCode>
 /// process may read `/proc/<pid>/environ` (`DATABASE_URL`, `SEIKIKA_SECRET_*`) and `/proc/<pid>/mem`
 /// of any dumpable process. A non-dumpable one is readable only by root; it also writes no core
 /// dump. Children reset the flag on exec, so connectors and OpenFGA are unaffected.
-fn harden_process() {
+pub fn harden_process() {
     #[cfg(target_os = "linux")]
     if let Err(e) =
         rustix::process::set_dumpable_behavior(rustix::process::DumpableBehavior::NotDumpable)
@@ -581,7 +593,7 @@ pub fn serve(
             );
         }
         let (store, pg): (Arc<dyn Store>, _) = match database_url {
-            Some(url) => match connect_pg_store(&url).await {
+            Some(url) => match open_pg_store(&url).await {
                 Ok(pg) => (Arc::new(pg.clone()), Some(pg)),
                 Err(e) => {
                     eprintln!("error: Postgres: {e}");

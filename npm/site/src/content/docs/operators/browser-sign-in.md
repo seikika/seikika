@@ -13,7 +13,7 @@ If you already run Google Identity-Aware Proxy or Cloudflare Access in front of 
 
 You need:
 
-- a portal served over HTTPS, with Postgres and an [authorization model](/operators/access/#configure-permissions)
+- a portal served over HTTPS, or on a loopback address such as `http://127.0.0.1:8080` to try it, with Postgres and an [authorization model](/operators/access/#configure-permissions)
 - one catalog `User` for each person, with the email address the provider sends, or with their GitHub account ID
 - permission to register an application with the provider
 
@@ -49,6 +49,8 @@ These settings are optional:
 | `SEIKIKA_OIDC_SCOPES` | `email profile` | Scopes to request besides `openid` |
 | `SEIKIKA_SUBJECT_CLAIM` | `email` | The claim that identifies the person. Any other claim must contain the exact login of a catalog `User` |
 | `SEIKIKA_AUDIENCE` and `SEIKIKA_JWKS_URL` | Unset | Set both to accept bearer tokens from the same issuer as well |
+
+Then start the portal with `seikika serve`. Programs and agents keep using [personal access tokens](/operators/access/#issue-a-personal-access-token), which work in this mode too.
 
 Leave `SEIKIKA_OIDC_CLIENT_SECRET` unset if the provider registered the portal as a public client.
 

@@ -114,7 +114,7 @@ function shareFinding(id: string) {
       <p><b>{{ fmt(selection.row.counts[selection.key]) }} of {{ plural(selection.row.counts.total, "check") }} {{ labels[selection.key].toLowerCase() }}</b>
         across {{ plural(Object.keys(data.scorecards[selection.row.name].rules ?? {}).length, "rule") }} on this scorecard.</p>
       <PublicationTrace v-if="selection.trace && selection.trace.hops.length" :trace="selection.trace" />
-      <p v-if="!selection.entity && selection.groups.length > 1">Choose a rule. Each count covers the items with this outcome.</p>
+      <p v-if="!selection.entity && selection.groups.length > 1">Choose a rule. Each count covers the entities with this outcome.</p>
       <div v-if="!selection.entity && selection.groups.length > 1" class="choices rules">
         <a v-for="[rule, ids] in selection.groups" :key="rule"
           :href="mapHref(context, selection.row.name, selection.key, rule)"
@@ -124,7 +124,7 @@ function shareFinding(id: string) {
       </div>
       <div class="tree">
         <h3>{{ labels[selection.key] }} · Rule “{{ ruleTitle(selection.row.name, selection.name) }}”</h3>
-        <p>{{ fmt(selection.ids.length) }} of {{ plural(selection.population.result.total, "item") }} {{ labels[selection.key].toLowerCase() }} for this rule.
+        <p>{{ fmt(selection.ids.length) }} of {{ plural(selection.population.result.total, "entity", "entities") }} {{ labels[selection.key].toLowerCase() }} for this rule.
           <span v-if="selection.population.excluded">{{ fmt(selection.population.excluded) }} outside this count (skipped or no result).</span>
         </p>
         <p v-if="selection.key === 'pass' || selection.key === 'fail'">Check the current revision and rerun this rule before acting on a saved result.</p>
@@ -150,7 +150,7 @@ function shareFinding(id: string) {
           <a :href="hrefTo('scorecard/' + enc(selection.row.name))">Full scorecard →</a>
         </div>
         <a v-if="selection.entity" :href="mapHref(context,selection.row.name,selection.key,selection.name,selection.at)">
-          ← Back to all {{ plural(selection.ids.length, "item") }} · {{ labels[selection.key] }}
+          ← Back to all {{ plural(selection.ids.length, "entity", "entities") }} · {{ labels[selection.key] }}
         </a>
 
         <div v-if="!selection.entity && selection.pages > 1" class="crumbs">

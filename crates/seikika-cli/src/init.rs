@@ -7,6 +7,7 @@ use std::fs::{self, OpenOptions};
 use std::io::{self, BufRead, ErrorKind, StdinLock, StdoutLock, Write};
 use std::path::Path;
 
+pub mod catalog_draft;
 pub mod catalog_files;
 mod ratchet;
 

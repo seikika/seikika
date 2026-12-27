@@ -59,11 +59,11 @@ const hints = computed(() => {
   const d = props.def;
   const totals = item.value?.totals;
   const rows = Object.values(props.data.scores[d.name] ?? {}).filter(row => row.level !== "skipped");
-  let results = plural(rows.length,"record");
+  let results = plural(rows.length,"entity","entities");
   if (d.kind === "rule") {
     const checks = rows.map(row => row.rules?.[d.rule]).filter(o => o && o !== "skipped");
     const failures = checks.filter(o => o === "fail").length;
-    results = failures ? failures + " failed" : plural(checks.length,"record");
+    results = failures ? failures + " failed" : plural(checks.length,"entity","entities");
   } else {
     const top = d.card.levels?.at(-1);
     const incomplete = props.data.unassessed?.[d.name]?.length || rows.some(row => Object.values(row.rules ?? {}).includes("unknown"));
@@ -99,9 +99,9 @@ const hints = computed(() => {
       <StandardReview v-if="item" :data="data" :item="item" :query="query ?? {}" inline />
       <p v-else>Unrated. No quality checks were published for this {{ def.kind }}.</p>
       <p v-if="testGap">{{ testGap }}</p>
-      <p v-if="!item?.totals.total">To evaluate it, publish checks against the {{ def.kind }} definition. Results for {{ target }} records cannot establish its quality.</p>
+      <p v-if="!item?.totals.total">To evaluate it, publish checks against the {{ def.kind }} definition. Results for {{ target }} entities cannot establish its quality.</p>
     </section>
-    <p v-else-if="active === 'results'" class="subject">Results for <strong>{{ target }}</strong> records under this {{ def.kind }}.</p>
+    <p v-else-if="active === 'results'" class="subject">Results for <strong>{{ target }}</strong> entities under this {{ def.kind }}.</p>
   </div>
 </template>
 

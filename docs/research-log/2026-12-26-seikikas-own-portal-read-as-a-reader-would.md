@@ -63,14 +63,36 @@ fourth round had passed, and Home's link to the results. `scripts/ui-self-portal
 approvals, finished runs and failures that the portal does not hold were answered in the browser with invented
 ones.
 
+The sixth round read the pages after those fixes and after the fixes for what fresh readers of the guides had met.
+Three new agents reviewed them. The same three then tried the fixes for their own findings: a second look again.
+
+| Page | Sixth round | Second look by the sixth round's reviewers |
+|---|---|---|
+| Home (`overview`) | 4 of 5 | 4 of 5 |
+| Entity | 4 of 5 | 4 of 5 |
+| Catalog | 4 of 5 | 5 of 5 |
+| Documentation | 5 of 5 | 5 of 5 |
+| Search | 5 of 5 | 5 of 5 |
+| Operations | 3 of 5 | 4 of 5 |
+| Notifications | 5 of 5 | 5 of 5 |
+| All | 30 of 35 | 32 of 35 |
+
 Two reviewers can differ on a page, and later reviewers looked in other places, so the counts do not measure
 progress from round to round. The findings do. The last assessments are in
-`.seikika/assessments/page-experience/`. Six criteria still fail:
+`.seikika/assessments/page-experience/`. Three criteria still fail, all of them "plain words":
 
-- Home reports levels while sources are being read, and mixes "things", "entities" and "items".
-- An entity's next steps name findings without links, and a finding's page is titled with ids.
-- Search shows rows with the same name, told apart by kinds that are not explained there.
-- Back in Documentation loses the place once a link under "On this page" was used.
+- Home is called "Overview" in the page's tab, and a link to investigate 41 items does not say they are crates.
+- A finding's page shows its criterion as a code, such as `replaceable-defaults`.
+- Operations names the affected kinds by their ids, such as `package-json`.
+
+The reviewers also reported faults that did not fail a criterion. These remain:
+
+- Operations can say "No problems found" for a moment, or for as long as the snapshot takes, before it lists problems.
+- The Catalog shows entities at no level while their sources are unread. Its level dots differ only in color.
+- Operations does not name the secret that a connector lacks, or link the connector.
+- Approvals do not say who asked, or for what.
+- A search for `portal` puts three tasks above the manifest reference.
+- Documentation lists 515 pages and does not say why the Catalog counts 1,085 documents.
 
 **Limits.** The timings are single runs on a shared machine, not a benchmark. The skipped jobs would make filling
 slower. The `sdk-docs` job failed in some runs in this container and passed in others.

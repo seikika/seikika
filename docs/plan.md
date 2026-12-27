@@ -816,7 +816,9 @@ each value (program, env or default). "Why is it doing that?" is answerable in o
   - **Instances:** a portal can run several instances that share Postgres. Snapshot publication and
     action runs are fenced by advisory locks, and connector control by a lease that one instance holds
     (D01MAP5TP17954JK72MGCES2FCJ). [`examples/high-availability`](../examples/high-availability/README.md)
-    has manifests for Docker Compose and Kubernetes.
+    has manifests for Docker Compose and Kubernetes. [`charts/seikika`](../charts/seikika/README.md) is the
+    supported way onto Kubernetes, published with each release (D01MAT8Z8RVY6F89SCWBMM8ZHZX), and
+    [`examples/linux-host`](../examples/linux-host/README.md) covers one host with systemd.
   - **Reference sizes:** *small*: 1 instance + Postgres. *Available*: 3 instances + a managed Postgres
     with failover. Larger sizes (a read replica, a split worker role) are not measured yet.
 - **Dependencies:**

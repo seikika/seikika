@@ -38,7 +38,7 @@ The test runs approved and refused requests in scratch copies. Look for passing 
 
 ## Request an action in the portal
 
-In a portal with **Run history**, open **Create and request** or use the action link on the target's catalog page. Choose an action and target, fill in the inputs, and select **Preview action**. Check the requested changes, approvers, and verification condition before submitting. If you change the selection or inputs, get a fresh preview.
+In a portal with **Run history**, open **Create and request** or use the action link on the target's catalog page. Choose an action from the list, fill in its form, and select **Preview action**. Check your answers, the requested changes, approvers, and verification condition before submitting. **Change answers** takes you back to the form, which keeps what you entered. Then get a fresh preview.
 
 After submission, the page shows the steps from your request to the checked result, and who still has to approve it. It keeps itself up to date while it is open. Select **Open run details** for the full record. Use **Copy run link** to share the same record with an approver. **Run history** lets you return to it later. The detail shows the run's status and timeline. Recipients of a shared link see the fields their own account can access. When the portal checks a target condition, look for the observed snapshot under **Verification evidence**. If **Cancel run** is available, check the confirmation for what can continue in an external system.
 

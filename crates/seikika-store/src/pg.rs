@@ -285,11 +285,49 @@ fn no_database(e: &sqlx::Error) -> Option<String> {
     let e = e.as_database_error()?;
     (e.code()? == "3D000").then(|| {
         format!(
-            "{}; Seikika creates its tables but not the database, so run `CREATE DATABASE …` on \
-             this server first, or name a database that exists",
+            "{}; run `CREATE DATABASE …` on this server first, or name a database that exists. \
+             `seikika serve` creates it when its user may",
             e.message()
         )
     })
+}
+
+/// Create the database that `url` names if the server has none of that name, and say whether it
+/// did. Only `seikika serve` asks for this: a command that reads must not leave a database behind
+/// when its address is mistyped. Every other failure is left for the connection itself to report.
+pub async fn create_missing_database(url: &str) -> Result<Option<String>, StoreError> {
+    let Ok(options) = url.parse::<sqlx::postgres::PgConnectOptions>() else {
+        return Ok(None);
+    };
+    let first = tokio::time::timeout(ACQUIRE_TIMEOUT, options.connect()).await;
+    let missing = match first {
+        Ok(Err(e)) => no_database(&e),
+        Ok(Ok(open)) => {
+            let _ = open.close().await;
+            None
+        }
+        Err(_) => None,
+    };
+    let (Some(advice), Some(name)) = (missing, options.get_database()) else {
+        return Ok(None);
+    };
+    let refused = |e: sqlx::Error| err(format!("{advice}. Creating it failed: {e}"));
+    let maintenance = options.clone().database("postgres");
+    let mut server = maintenance.connect().await.map_err(refused)?;
+    let create = format!("CREATE DATABASE \"{}\"", name.replace('"', "\"\""));
+    let created = sqlx::raw_sql(sqlx::AssertSqlSafe(create))
+        .execute(&mut server)
+        .await;
+    let _ = server.close().await;
+    match created {
+        Ok(_) => Ok(Some(name.to_owned())),
+        // Another instance that starts at the same time was first: a duplicate name, or the
+        // unique index behind it.
+        Err(sqlx::Error::Database(e)) if matches!(e.code().as_deref(), Some("42P04" | "23505")) => {
+            Ok(None)
+        }
+        Err(e) => Err(refused(e)),
+    }
 }
 
 impl PgStore {
