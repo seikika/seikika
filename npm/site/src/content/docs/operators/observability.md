@@ -16,7 +16,7 @@ Seikika emits OpenTelemetry traces, structured logs, and selected catalog metric
 | `OTEL_EXPORTER_OTLP_PROTOCOL` | `http/protobuf` over HTTPS for the demo gateway. The SDK also supports gRPC. |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | The base Collector URL. With HTTP, the SDK appends `/v1/traces`, `/v1/metrics`, and `/v1/logs`. |
 | `OTEL_EXPORTER_OTLP_HEADERS` | Secret-backed OTLP headers, such as `authorization=Bearer%20<TOKEN>`. |
-| `OTEL_TRACES_SAMPLER` | Choose a sampling policy for your traffic and retention budget. The demo samples every request at the source so a walkthrough can follow a specific request. |
+| `OTEL_TRACES_SAMPLER` | Without it, `SEIKIKA_TELEMETRY=prod` traces about 10% of the requests, and other modes trace all. The portal starts a trace of its own for each request and does not continue one that its caller began. Choose a sampling policy for your traffic and retention budget. The demo samples every request at the source so a walkthrough can follow a specific request. |
 
 After every rollout use a fresh client session and record the time, expected HTTP status, service name, matching log and span IDs, and a recent metric timestamp. Confirm a denied guest operation still fails. Check the Collector's internal telemetry separately from the dashboards it feeds. [OTLP exporter specification](https://opentelemetry.io/docs/specs/otel/protocol/exporter/) · [Collector internal telemetry](https://opentelemetry.io/docs/collector/internal-telemetry/)
 

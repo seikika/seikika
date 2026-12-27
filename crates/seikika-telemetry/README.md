@@ -28,7 +28,7 @@ standard `OTEL_*` env vars; does not override operator-set samplers.
 | `OTEL_EXPORTER_OTLP_PROTOCOL` | `grpc` (default) or `http/protobuf` |
 | `OTEL_EXPORTER_OTLP_HEADERS` | Comma-separated exporter headers, such as `authorization=Bearer%20<TOKEN>` |
 | `OTEL_METRIC_EXPORT_INTERVAL` | Periodic OTLP metric flush, milliseconds (default 1000) |
-| `OTEL_TRACES_SAMPLER` (+ `_ARG`) | Honored when set |
+| `OTEL_TRACES_SAMPLER` (+ `_ARG`) | Honored when set. Without it, `prod` traces 10% of the requests and other modes all |
 | `SEIKIKA_TELEMETRY` | `local` \| `ci` \| `prod` |
 | `SEIKIKA_LOG_FORMAT` | `json` \| `pretty` |
 | `SEIKIKA_METRICS_PROMETHEUS` | `false` or `0` turns `GET /metrics` off: it answers 404 (default on) |
