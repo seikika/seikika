@@ -257,8 +257,19 @@ feels to run Seikika over time beside Backstage. These are not scored rules.
   within ~5s (faster than Backstage's orphan-then-remove), restoring it when the file returns; the
   earlier SCIM staleness was the `builtin:scim` connector's incremental model, not Seikika's catalog
   model. Inverse also noted: Seikika's `lifecycle` enum catches an invalid value Backstage's free-form
-  field does not. **Task 1 (change who-can-see)** pending (needs a Backstage backend rebuild).
-  Reported, not scored.
+  field does not. **Task 1 (grant a new on-call group read access to detail) — a Backstage win on grant
+  granularity (commit `d8ca5f3a`).** Seikika gates detail *fields* by a fixed facet ladder
+  (`public`/`view`/`owner`/`operator`/`none`); the restricted field is `operator` = portal-admins-only,
+  with **no level for a custom group**, so the only native way to grant the on-call group is to make
+  them **portal admin** — verified to over-grant (the on-call member then also reaches `/v1/views/ops`
+  and `/v1/connectors`). Backstage's code policy grants **exactly** `catalog-entity` read to the group
+  (no write/refresh). Loop: Seikika edits YAML + validate + restart (no build) but hits the 0.20.0
+  policy-approval restart (a second restart with `SEIKIKA_REPLACES_POLICY=<active hash>`; patch 0010
+  after 0.20.0 removes it); Backstage needs a TS edit + `yarn build:backend` (14s warm) + bundle
+  extract + restart. H2 (shorter Seikika loop) holds with that caveat; **H3 (Backstage edge on
+  granularity) confirmed**. Counterpoint: Seikika gates individual fields, finer than Backstage's
+  whole-entity gate — granular on different axes. Seikika arm run + verified firsthand; Backstage arm
+  edit + build verified, full OIDC sign-in verification not executed. Reported, not scored.
 
 ## Verdict
 

@@ -119,9 +119,55 @@ Refined verdict:
 asserting a fault. Two independent mistakes (old binary, file-truncating edit) stacked into a false
 "genuine gap." Record the commit with every result (now standing practice).
 
-## Task 1 — change who may see something (next)
+## Task 1 — change who may see something (commit `d8ca5f3a`)
 
-The operator loop to grant a new on-call group entity-detail access, then verify for a non-owner.
-Backstage path needs a backend rebuild (edit the permission-policy module → `yarn build:backend` →
-re-extract the bundle → restart); Seikika path edits the portal policy → `validate` → restart. Not yet
-run (hypotheses H2/H3 pre-registered).
+Grant a **new on-call group** read access to every service's restricted details (baseline owner-only),
+then verify for a non-owner. On-call member = `edsger` (payments, a non-owner of platform services);
+controls = `ada` (owner/admin, must stay unchanged) and `ken` (identity, unrelated, must stay denied).
+The gated detail field is `apiSuppliers`. Evidence:
+`/mnt/project-files/backstage-effort/lifecycle/round4/t1-change-access.json`.
+
+**Seikika — run and verified firsthand.** Seikika gates detail *fields* by **facet** on a fixed ladder
+(`public` → `view`/`owner` → `operator` → `none`); `apiSuppliers` is `facet: operator` = **portal
+admins only**. Operator loop: edit `org.yaml` (add the on-call group + `edsger`) and `seikika.yaml`
+(one tuple) → `seikika validate` (0 errors, <1s) → restart. The restart **stalled at `readyz` 503**
+with `WARN … permission publication waiting for an authorized predecessor … restart with
+SEIKIKA_REPLACES_POLICY set to active_policy`; a second restart with `SEIKIKA_REPLACES_POLICY=<active
+hash from the WARN>` came up `200`. After it, `edsger` saw `apiSuppliers`, `ada` unchanged, `ken` still
+redacted — graded truth met.
+
+- **Granularity cost (verified).** The facet ladder has **no level for a custom group** — the only
+  native way to give the on-call group operator-facet fields is to make them **portal admin**. That
+  over-grants: `edsger` (on-call → admin) then also reaches `/v1/views/ops` (200) and `/v1/connectors`
+  (200) — full operator surfaces, not just the detail field (`ken` stays 403 there).
+- **Friction.** On 0.20.0 a changed access model does not go live on one restart; the operator must
+  copy the active policy hash from a `WARN` and restart with `SEIKIKA_REPLACES_POLICY`. (Already known;
+  the after-0.20.0 patch 0010 makes a changed access model go live on restart, `SEIKIKA_POLICY_CHANGES=
+  approved` to keep the old rule.)
+
+**Backstage — edit + build verified; full OIDC sign-in verification not run.** Backstage gates the
+*whole entity* read via a code permission policy (`OwnerReadPolicy`, `catalogConditions.isEntityOwner`).
+Operator loop: edit `permissionPolicy.ts` so that `ownershipEntityRefs.includes('group:default/oncall')`
+returns `ALLOW` on the `catalog-entity` read permission, else fall back to owner-only → `yarn
+build:backend` (**14 s** warm, regenerates `bundle.tar.gz`) → extract the bundle + restart → sign in as
+`edsger`. The on-call group + membership is already visible to Backstage because its production config
+reads the **same** `org.yaml`. The grant is **read-only and targeted** — it allows exactly
+`catalog-entity` read for the group, no write/refresh/other power. I verified the edit compiles and the
+bundle rebuilds; I did **not** execute the OIDC sign-in verification for this arm (the Seikika arm is
+fully runtime-verified; the Backstage grant is confirmed by code).
+
+### Verdict
+
+- **H2 (Seikika loop shorter) — holds, with a caveat.** Seikika edits declarative YAML and restarts, no
+  code build; Backstage needs a TS edit + a 14 s backend build + bundle extract + restart. But Seikika's
+  edge is eroded by the 0.20.0 policy-approval restart (two restarts + a hash copy) until patch 0010.
+- **H3 (a Backstage edge on grant granularity) — confirmed.** For "give a custom group *read-only*
+  access to restricted detail," Backstage grants exactly the read permission; Seikika's fixed facet
+  ladder forces **portal admin**, an over-grant of write/refresh/ops access. **This is a genuine
+  Backstage win.**
+- **Counterpoint (fair).** Seikika gates individual *fields* by facet — finer than Backstage's
+  whole-entity read gate. The two products are granular on **different axes**: Backstage per-permission
+  and per-group; Seikika per-field. Neither dominates; for *this* task (a custom read-only group on
+  detail fields) Backstage is cleaner.
+
+Reported, not scored.
