@@ -56,7 +56,7 @@ seikika serve .
 
 The imported actions have no approval rule, like templates in Backstage. Add [`approval`](/operators/actions/) to the ones that need one. Limit who can see and run them with [sign-in and access](/operators/access/).
 
-For templates on GitLab, set `SEIKIKA_SECRET_GITLAB_TOKEN` instead. Use a [group access token](https://docs.gitlab.com/user/group/settings/group_access_tokens/) with the `api` scope and the Maintainer role in the group that the templates may change.
+For templates on GitLab, set `SEIKIKA_SECRET_GITLAB_TOKEN` instead. Use a [group access token](https://docs.gitlab.com/user/group/settings/group_access_tokens/) with the `api` scope and the Maintainer role in the group that the templates may change. A step that sets `ownerUsername` needs the Owner role.
 
 To try this without a GitHub account, use the [example portal](https://github.com/seikika/seikika/tree/main/examples/backstage-templates).
 

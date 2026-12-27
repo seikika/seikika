@@ -53,6 +53,9 @@ The metric is the same. Two things about the Seikika arm are not, because the co
 - A step that `seikika template import` calls unsupported makes its case `unsupported`, so the comparison
   cannot promise more than the product.
 
+**Result:** 59.6% on 2026-12-27. The first round's build scores 54.2% on the same templates, which are easier than
+the first ones. [Research log](../../docs/research-log/2026-12-27-fresh-backstage-templates.md)
+
 ## What is real and what is recorded
 
 | Part | Here |
