@@ -1,3 +1,7 @@
+---
+date: 2026-12-27
+---
+
 # Daily-use benchmark, Round 2 (harder): people signed in as themselves
 
 **Date:** 2026-12-27
