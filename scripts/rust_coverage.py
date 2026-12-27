@@ -89,7 +89,9 @@ def kept(path: Path, key: str | None) -> list[str] | None:
     """The lines a run with the same inputs printed."""
     try:
         last = json.loads(path.read_text())
-        return last["lines"] if key and last["inputs"] == key else None
+        crates = [json.loads(line)["data"] for line in last["lines"]]
+        whole = [crate["name"] for crate in crates if "linePercent" in crate] == list(CRATES)
+        return last["lines"] if key and last["inputs"] == key and whole else None
     except (OSError, ValueError, KeyError, TypeError):
         return None
 

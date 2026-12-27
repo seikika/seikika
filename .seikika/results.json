@@ -6515,7 +6515,41 @@
         "level": "compiled"
       }
     },
-    "maintainer-rust-coverage": {},
+    "maintainer-rust-coverage": {
+      "crate:seikika-connect-core": {
+        "failing": {
+          "lines-covered": 227
+        },
+        "level": "bronze"
+      },
+      "crate:seikika-derive": {
+        "failing": {
+          "lines-covered": 288
+        },
+        "level": "bronze"
+      },
+      "crate:seikika-expr": {
+        "failing": {
+          "lines-covered": 70
+        },
+        "level": "bronze"
+      },
+      "crate:seikika-model": {
+        "failing": {
+          "lines-covered": 863
+        },
+        "level": "bronze"
+      },
+      "crate:seikika-org": {
+        "failing": {
+          "lines-covered": 252
+        },
+        "level": "bronze"
+      },
+      "crate:seikika-secrets": {
+        "level": "silver"
+      }
+    },
     "maintainer-schema": {
       "json-schema:crates/seikika-model/schema/assessment.schema.json": {
         "level": "gold"

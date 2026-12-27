@@ -23,6 +23,14 @@ from line_coverage import added_lines, coverage_records, new_uncovered, python_s
 ROOT = "/repo"
 
 
+def setUpModule():
+    """A full run of rust_coverage.main keeps its records in target/ except in CI, and the next report
+    would read the made-up ones of these tests. A test of that sets its own directory."""
+    patch = mock.patch.dict(os.environ, CI="true")
+    patch.start()
+    unittest.addModuleCleanup(patch.stop)
+
+
 class NewLinesTest(unittest.TestCase):
     def test_only_uncovered_lines_the_branch_added_are_listed(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -173,11 +181,11 @@ class LineCoverageTest(unittest.TestCase):
                 subprocess.run(["git", *args], cwd=root, check=True)
             target = Path(directory) / "target"
             target.mkdir()
-            measured = []
+            measured, partial = [], []
 
             def measure(name, args, env, tmp, dest):
                 measured.append(name)
-                return [{"name": name}]
+                return [{"name": name} | ({} if partial else {"linePercent": 100})]
 
             def runs(*args, **env):
                 measured.clear()
@@ -221,6 +229,10 @@ class LineCoverageTest(unittest.TestCase):
             self.assertTrue(runs(RUSTFLAGS="-C debuginfo=0"))
             (target / "coverage/records.json").write_text("{")
             self.assertTrue(runs())
+            self.assertFalse(runs())
+            partial.append(True)
+            self.assertTrue(runs("--fresh"))
+            self.assertTrue(runs(), "records without a result were used")
 
     def test_a_failed_or_overtaken_rust_run_is_not_kept(self):
         import rust_coverage as coverage
