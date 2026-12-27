@@ -151,6 +151,8 @@ struct Catalog {
     broken: Vec<String>,
     /// The files that name others, as (repository, path), and the broken ones that did.
     indexes: BTreeSet<(String, String)>,
+    /// The repositories with none of the files in `paths`.
+    without: BTreeSet<String>,
 }
 
 impl Catalog {
@@ -404,9 +406,13 @@ async fn read(
         .collect();
     let mut found = Found::default();
     let mut broken = Broken::default();
+    let mut without = BTreeSet::new();
     for repo in &repos {
         let trusted = config.org_from.contains(repo);
         let descriptors = Descriptors::read(source, repo).await?;
+        if descriptors.files.is_empty() && descriptors.unread.is_empty() {
+            without.insert(repo.clone());
+        }
         let org_problems =
             found.collect(repo, descriptors, trusted.then_some(last), &mut broken, out);
         org_said.extend_from_slice(org_problems.said());
@@ -418,6 +424,9 @@ async fn read(
             "warn",
             &format!("{why}; what it declared before stays until it is repaired"),
         );
+    }
+    if last.is_none_or(|l| l.without != without) {
+        tell_without(&without, repos.len(), &source.paths, out);
     }
     if found.declared.is_empty() && org_problem.is_none() {
         return Err(format!(
@@ -463,6 +472,7 @@ async fn read(
         whole: why.is_empty() || last.is_some_and(|l| l.whole),
         broken: why,
         indexes: broken.indexes,
+        without,
     })
 }
 
@@ -718,6 +728,20 @@ fn settle(
         }
     }
     settled
+}
+
+/// Say which of `all` repositories have none of the files in `paths`. That is usual for some, so
+/// it is not a warning, but nothing else tells a file in an unexpected place from a missing one.
+pub fn tell_without(without: &BTreeSet<String>, all: usize, paths: &[String], out: &mut Out) {
+    if without.is_empty() {
+        return;
+    }
+    let paths = paths.join(", ");
+    let (some, n) = (some(without), without.len());
+    out.log(
+        "info",
+        &format!("{n} of {all} repositories have none of the files in `paths` ({paths}): {some}"),
+    );
 }
 
 /// The first few names, and how many more there are.

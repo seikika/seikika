@@ -64,7 +64,7 @@ connectors:
 
 | Setting | What it does |
 |---|---|
-| `paths` | `catalog-info.yaml`, and the other descriptor files found at the top of the repositories. `init` does not look into folders, so add those yourself. A repository that has none of these files is skipped without a message. Patterns work, such as `services/**/catalog-info.yaml` |
+| `paths` | `catalog-info.yaml`, and the other descriptor files found at the top of the repositories. `init` lists the `catalog-info.yaml` files in folders that nothing names, and leaves them out, because many are examples. Add those you want, by path or by a pattern such as `services/**/catalog-info.yaml`. `--also-path` does the same when you run `init`. The log says which repositories have none of these files |
 | `deployment` | The word in front of every name. With `default`, the component `payments` is `component:default/payments` |
 | `orgFrom` | The repositories that may define groups and users |
 
@@ -124,7 +124,7 @@ You see the ID and owner of each component. Every field is under `fields`. Witho
 
 This token reads every entity, with its owner, lifecycle and relations. The restricted fields come back as `{"redacted":true}`. A person's ID holds the email too, so few programs need more. For one that does, or for a person, create the token with the email in a User file, such as `--user grace@acme.example`. It sees what that person may see. If you see HTTP 403 with the code `identity-unmapped`, no User entity has that email. `/v1/me` shows who a token stands for, with `"admin":true` for an administrator.
 
-`--detach` returns once the portal answers and has read your files, or says after 15 seconds that it still reads. It prints where its log is. `seikika serve portal --stop` stops it, and the same `serve` command starts it again with the data it had. It does not start again by itself after a crash or a reboot. For that, let the system run `seikika serve portal --listen 127.0.0.1:8080` without `--detach`, with the same two variables, for example as a systemd service with `Restart=always`. Run `install` as the user that the service runs as, because the programs are in that user's cache.
+`--detach` returns once the portal answers and has read your files, or says after 15 seconds that it still reads. It prints where its log is. `seikika serve portal --stop` stops it, also while the manifest has a mistake, and the same `serve` command starts it again with the data it had. It does not start again by itself after a crash or a reboot. For that, let the system run `seikika serve portal --listen 127.0.0.1:8080` without `--detach`, with the same two variables, for example as a systemd service with `Restart=always`. Run `install` as the user that the service runs as, because the programs are in that user's cache.
 
 To put the portal behind HTTPS or in a container, see [Deploy and operate a portal](/operators/deploy/). To let people sign in with your identity provider in place of tokens, see [Sign people in from the browser](/operators/browser-sign-in/).
 

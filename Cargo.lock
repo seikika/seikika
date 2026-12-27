@@ -3485,6 +3485,7 @@ dependencies = [
  "clap",
  "docker_credential",
  "flate2",
+ "globset",
  "http-auth",
  "mimalloc",
  "oci-client",

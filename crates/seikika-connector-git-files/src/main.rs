@@ -41,6 +41,8 @@ struct GitFiles {
     state: backstage::State,
     /// Whether the log already names the kinds `splitKinds` leaves out.
     told_skipped: bool,
+    /// The repositories without a descriptor file that the log already names.
+    told_without: BTreeSet<String>,
     root: Option<PathBuf>,
     watch: watch::Watch,
     api: String,
@@ -129,6 +131,7 @@ impl GitFiles {
             backstage,
             state: backstage::State::default(),
             told_skipped: false,
+            told_without: BTreeSet::new(),
             root: s("root").map(PathBuf::from),
             watch: watch::Watch::default(),
             api: s("apiUrl")
@@ -263,6 +266,7 @@ impl GitFiles {
         Ok(true)
     }
 
+    /// Emit the documents of one file. Returns whether it exists.
     async fn emit_docs(
         &self,
         repo: &str,
@@ -270,9 +274,9 @@ impl GitFiles {
         kinds: &[String],
         skipped: &mut BTreeSet<String>,
         out: &mut Out,
-    ) -> Result<(), String> {
+    ) -> Result<bool, String> {
         let Some(text) = self.read(repo, path).await? else {
-            return Ok(());
+            return Ok(false);
         };
         for doc in yaml_documents(&text) {
             let Some(kind) = catalog_kind(&doc) else {
@@ -290,7 +294,7 @@ impl GitFiles {
                 json!({"repo": repo, "path": path, "content": doc}),
             );
         }
-        Ok(())
+        Ok(true)
     }
 
     async fn emit_file(&self, repo: &str, path: &str, out: &mut Out) -> Result<bool, String> {
@@ -390,22 +394,24 @@ impl GitFiles {
         Ok(())
     }
 
-    /// Every record of `kinds` in one repository, in split mode.
+    /// Every record of `kinds` in one repository, in split mode. Returns whether it has a
+    /// descriptor file, when `kinds` needed one.
     async fn resync_split(
         &self,
         repo: &str,
         kinds: &[String],
         skipped: &mut BTreeSet<String>,
         out: &mut Out,
-    ) -> Result<(), String> {
+    ) -> Result<bool, String> {
         let catalog: Vec<String> = kinds
             .iter()
             .filter(|k| !["file", documents::KIND].contains(&k.as_str()))
             .cloned()
             .collect();
-        if !catalog.is_empty() && self.backstage.is_none() {
+        let mut found = catalog.is_empty() || self.backstage.is_some();
+        if !found {
             for path in &self.paths {
-                self.emit_docs(repo, path, &catalog, skipped, out).await?;
+                found |= self.emit_docs(repo, path, &catalog, skipped, out).await?;
             }
         }
         if kinds.iter().any(|k| k == "file") {
@@ -416,7 +422,7 @@ impl GitFiles {
         if self.documents && kinds.iter().any(|k| k == documents::KIND) {
             documents::emit(self, repo, None, self.known(), out).await?;
         }
-        Ok(())
+        Ok(found)
     }
 
     fn file_path(id_path: &str) -> &str {
@@ -503,14 +509,25 @@ impl GitFiles {
             self.learn(out).await?;
         }
         let mut skipped = BTreeSet::new();
-        for repo in &self.repos().await? {
+        let mut without = BTreeSet::new();
+        let repos = self.repos().await?;
+        for repo in &repos {
+            let mut found = false;
             if self.split || self.backstage.is_some() {
-                self.resync_split(repo, &kinds, &mut skipped, out).await?;
-                continue;
+                found = self.resync_split(repo, &kinds, &mut skipped, out).await?;
+            } else {
+                for path in &self.paths {
+                    found |= self.emit(repo, path, out).await?;
+                }
             }
-            for path in &self.paths {
-                self.emit(repo, path, out).await?;
+            if !found {
+                without.insert(repo.clone());
             }
+        }
+        // Empty also after a command for kinds that need no descriptor file.
+        if !without.is_empty() && without != self.told_without {
+            backstage::tell_without(&without, repos.len(), &self.paths, out);
+            self.told_without = without;
         }
         if !skipped.is_empty() && !self.told_skipped {
             self.told_skipped = true;
@@ -722,6 +739,7 @@ metadata:
             backstage: None,
             state: backstage::State::default(),
             told_skipped: false,
+            told_without: BTreeSet::new(),
             root: Some(root),
             watch: watch::Watch::default(),
             api: String::new(),
@@ -764,6 +782,30 @@ metadata:
             if let Some(log) = logs.first() {
                 let said = log["message"].as_str().unwrap();
                 assert!(said.contains("Group") && said.contains("`backstage`"));
+            }
+        }
+        std::fs::remove_dir_all(src.root.unwrap()).unwrap();
+    }
+
+    #[tokio::test]
+    async fn split_kinds_says_once_which_repositories_have_no_file() {
+        let mut src = split_checkout("without");
+        let api = src.root.as_ref().unwrap().join("api/service");
+        std::fs::create_dir_all(&api).unwrap();
+        std::fs::write(api.join("catalog-info.yaml"), "kind: API\n").unwrap();
+        // The second command needs no descriptor file, and is no reason to say it again.
+        for (kind, expected) in [("component", 1), ("file", 0), ("component", 0)] {
+            let welcome = json!({"features": ["open"]});
+            let mut opened = seikika_connect::sdk::Opened::resync(&welcome, &[kind]).unwrap();
+            let cmd = json!({"command": "resync", "kinds": [kind]});
+            let result = src.handle(&cmd, opened.out()).await;
+            let lines = opened.finish(result);
+            let logs: Vec<_> = lines.iter().filter(|m| m["type"] == "log").collect();
+            assert_eq!(logs.len(), expected, "{kind}: {logs:?}");
+            if let Some(log) = logs.first() {
+                let said = log["message"].as_str().unwrap();
+                assert!(said.contains("1 of 2 repositories") && said.ends_with(": api"));
+                assert_eq!(log["level"], "info");
             }
         }
         std::fs::remove_dir_all(src.root.unwrap()).unwrap();

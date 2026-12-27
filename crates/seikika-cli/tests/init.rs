@@ -771,3 +771,74 @@ fn init_from_catalog_files_accepts_a_group_and_finds_other_file_names() {
     assert_eq!(tuples[1]["user"], "group:default/ops/core # 1#member");
     assert_eq!(manifest["portal"]["owner"], "group:default/ops/core # 1");
 }
+
+#[test]
+fn init_from_catalog_files_tells_which_files_in_folders_are_not_read() {
+    let temp = Scratch::new();
+    let write = |path: &str, text: &str| {
+        let file = temp.0.join("repos").join(path);
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(file, text).unwrap();
+    };
+    let entity = |kind: &str, name: &str, spec: &str| {
+        format!(
+            "apiVersion: backstage.io/v1alpha1\nkind: {kind}\nmetadata: {{name: {name}}}\nspec: {{{spec}}}\n"
+        )
+    };
+    let component = |name: &str| entity("Component", name, "type: service");
+    write("org/teams/catalog-info.yaml", &entity("Group", "x", ""));
+    write("mono/services/a/catalog-info.yaml", &component("a"));
+    write(
+        "mono/template/catalog-info.yaml",
+        &component("'${{ values.name }}'"),
+    );
+    let init = |more: &[&str]| {
+        let _ = fs::remove_dir_all(temp.0.join("portal"));
+        let args = ["init", "portal", "--from-catalog", "repos"];
+        temp.command(&[&args[..], &["--org-from", "org"], more].concat(), "")
+    };
+    let output = init(&[]);
+    let said = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(2), "{said}");
+    assert!(
+        said.contains(
+            "mono/services/a/catalog-info.yaml, org/teams/catalog-info.yaml: add --also-path"
+        ),
+        "{said}"
+    );
+    assert!(
+        said.contains("--also-path 'services/**/catalog-info.yaml'"),
+        "{said}"
+    );
+    assert_eq!(init(&["--also-path", "../x"]).status.code(), Some(2));
+
+    let output = init(&["--also-path", "teams/catalog-info.yaml"]);
+    let said = String::from_utf8_lossy(&output.stdout);
+    assert!(output.status.success(), "{output:?}");
+    assert!(
+        said.contains("not read by themselves: mono/services/a/catalog-info.yaml."),
+        "{said}"
+    );
+    let text = fs::read_to_string(temp.0.join("portal/seikika.yaml")).unwrap();
+    let manifest: Value = serde_norway::from_str(&text).unwrap();
+    assert_eq!(
+        manifest["connectors"][0]["config"]["paths"],
+        json!(["catalog-info.yaml", "teams/catalog-info.yaml"])
+    );
+
+    // A Location adds them, through a second one too.
+    let targets = "targets: ['./services/all.yaml']";
+    write(
+        "mono/catalog-info.yaml",
+        &entity("Location", "mono", targets),
+    );
+    let targets = "target: './*/catalog-info.yaml'";
+    write(
+        "mono/services/all.yaml",
+        &entity("Location", "all", targets),
+    );
+    let output = init(&["--also-path", "teams/*.yaml"]);
+    let said = String::from_utf8_lossy(&output.stdout);
+    assert!(output.status.success(), "{output:?}");
+    assert!(!said.contains("not read by themselves"), "{said}");
+}

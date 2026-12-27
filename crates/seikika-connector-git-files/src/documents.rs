@@ -833,6 +833,7 @@ mod tests {
             backstage: None,
             state: Default::default(),
             told_skipped: false,
+            told_without: BTreeSet::new(),
             root,
             watch: Watch::default(),
             api,

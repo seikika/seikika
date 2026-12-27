@@ -661,6 +661,32 @@ async fn one_read_answers_each_kind_once() {
 }
 
 #[tokio::test]
+async fn a_repository_without_a_descriptor_file_is_named_until_it_has_one() {
+    let web = component("web", "group:x");
+    let checkouts = Checkouts::new(
+        "without",
+        &[
+            ("web/catalog-info.yaml", web.as_str()),
+            ("api/services/a/catalog-info.yaml", web.as_str()),
+            ("docs/README.md", ""),
+        ],
+    );
+    let mut source = checkouts.source(json!({"deployment": "acme"}));
+    let without = async |source: &mut GitFiles| {
+        let mut logs = resync(source, COMPONENTS).await.logs;
+        logs.retain(|l| l.contains("none of the files in `paths`"));
+        logs
+    };
+    let said = without(&mut source).await;
+    assert!(said[0].contains("2 of 3 repositories"), "{said:?}");
+    assert!(said[0].ends_with("(catalog-info.yaml): api, docs"));
+    assert!(without(&mut source).await.is_empty(), "said once");
+    checkouts.write("docs/catalog-info.yaml", &component("docs", "group:x"));
+    let said = without(&mut source).await;
+    assert!(said[0].ends_with(": api"), "{said:?}");
+}
+
+#[tokio::test]
 async fn an_empty_catalog_is_a_failure() {
     let checkouts = Checkouts::new("empty", &[("web/README.md", "")]);
     let mut source = checkouts.source(json!({"deployment": "acme"}));
@@ -670,6 +696,7 @@ async fn an_empty_catalog_is_a_failure() {
             .unwrap()
             .contains("no Backstage entities found in 1 repositories")
     );
+    assert!(sent.logs[0].ends_with(": web"), "{:?}", sent.logs);
     assert!(sent.closed.is_empty());
 }
 
