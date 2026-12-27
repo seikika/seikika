@@ -6,10 +6,10 @@
 
 use crate::js::Engine;
 use crate::location;
-use crate::run::Change;
+use crate::run::{Change, Outputs};
 use crate::workspace::{self, File, Tree};
 use serde::Deserialize;
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
 pub type Files = BTreeMap<String, Change>;
@@ -161,8 +161,11 @@ pub struct Published {
 
 impl Published {
     /// `None` when the outputs do not say where the files went.
-    pub fn new(input: &Value, outputs: &Map<String, Value>, files: Files) -> Option<Published> {
-        let output = |key: &str| outputs.get(key).and_then(Value::as_str);
+    pub fn new(input: &Value, outputs: &Outputs, files: Files) -> Option<Published> {
+        let output = |key: &str| {
+            let found = outputs.iter().find(|(name, _)| name == key);
+            found.and_then(|(_, value)| value.as_str())
+        };
         let contents = output("repoContentsUrl").map(str::to_owned).or_else(|| {
             // A pull request's files are on its branch: `<repository>/pull/7` or `/-/merge_requests/7`.
             let branch = input["branchName"].as_str()?;
@@ -269,6 +272,14 @@ impl Target {
         format!("{}/{}", self.owner, self.repository)
     }
 
+    /// The address of the host's REST API.
+    pub fn api(&self) -> String {
+        match self.host.as_str() {
+            "github.com" => "https://api.github.com".into(),
+            host => format!("https://{host}/api/v3"),
+        }
+    }
+
     pub fn web(&self) -> String {
         format!("https://{}/{}", self.host, self.slug())
     }
@@ -288,25 +299,53 @@ pub const GITHUB: [&str; 9] = [
 ];
 
 /// The outputs of a GitHub step that succeeds. Commits and numbers are not known before it runs.
-pub fn predict(action: &str, input: &Value) -> Result<Map<String, Value>, String> {
-    let web = Target::parse(input)?.web();
-    let branch = input["defaultBranch"].as_str().unwrap_or("main");
+pub fn predict(action: &str, input: &Value) -> Result<Outputs, String> {
+    let target = Target::parse(input)?;
+    let web = target.web();
+    let text = |key: &str| input[key].as_str().filter(|s| !s.is_empty());
+    let contents = format!("{web}/blob/{}", text("defaultBranch").unwrap_or("main"));
+    let number = json!(UNKNOWN_NUMBER);
     let outputs = match action {
-        "publish:github" | "github:repo:push" => json!({
-            "remoteUrl": format!("{web}.git"), "commitHash": UNKNOWN_COMMIT,
-            "repoContentsUrl": format!("{web}/blob/{branch}"),
-        }),
-        "github:repo:create" => json!({"remoteUrl": format!("{web}.git")}),
-        "publish:github:pull-request" => json!({
-            "remoteUrl": format!("{web}/pull/{UNKNOWN_NUMBER}"), "pullRequestNumber": UNKNOWN_NUMBER,
-            "targetBranchName": input["targetBranchName"].as_str().filter(|b| !b.is_empty()).unwrap_or("main"),
-        }),
-        "github:issues:create" => json!({
-            "issueUrl": format!("{web}/issues/{UNKNOWN_NUMBER}"), "issueNumber": UNKNOWN_NUMBER,
-        }),
-        _ => json!({}),
+        "publish:github" => vec![
+            ("commitHash", json!(UNKNOWN_COMMIT)),
+            ("remoteUrl", json!(format!("{web}.git"))),
+            ("repoContentsUrl", json!(contents)),
+        ],
+        "github:repo:push" => vec![
+            ("remoteUrl", json!(format!("{web}.git"))),
+            ("repoContentsUrl", json!(contents)),
+            ("commitHash", json!(UNKNOWN_COMMIT)),
+        ],
+        "github:repo:create" => vec![("remoteUrl", json!(format!("{web}.git")))],
+        "publish:github:pull-request" => vec![
+            (
+                "targetBranchName",
+                json!(text("targetBranchName").unwrap_or("main")),
+            ),
+            ("remoteUrl", json!(format!("{web}/pull/{UNKNOWN_NUMBER}"))),
+            ("pullRequestNumber", number),
+        ],
+        "github:issues:create" => vec![
+            ("issueUrl", json!(format!("{web}/issues/{UNKNOWN_NUMBER}"))),
+            ("issueNumber", number),
+        ],
+        "github:actions:dispatch" if input["returnWorkflowRunDetails"] == true => {
+            let runs = format!("actions/runs/{UNKNOWN_NUMBER}");
+            vec![
+                ("workflowRunId", number),
+                (
+                    "workflowRunUrl",
+                    json!(format!("{}/repos/{}/{runs}", target.api(), target.slug())),
+                ),
+                ("workflowRunHtmlUrl", json!(format!("{web}/{runs}"))),
+            ]
+        }
+        _ => vec![],
     };
-    Ok(outputs.as_object().cloned().unwrap_or_default())
+    Ok(outputs
+        .into_iter()
+        .map(|(name, value)| (name.to_owned(), value))
+        .collect())
 }
 
 #[cfg(test)]

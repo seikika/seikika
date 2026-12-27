@@ -27,6 +27,18 @@ globalThis.crypto = {
   },
 };
 
+// Expressions can ask what time it is. The answer has to be the same in the run as in the preview.
+let now = 0;
+const HostDate = Date;
+globalThis.Date = class Date extends HostDate {
+  constructor(...args) {
+    super(...(args.length ? args : [now]));
+  }
+  static now() {
+    return now;
+  }
+};
+
 const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 
 function get(object, path) {
@@ -220,8 +232,27 @@ function template(text, doc) {
   if (entity.apiVersion !== "scaffolder.backstage.io/v1beta3") throw new Error(`${entity.apiVersion} templates are not supported, only scaffolder.backstage.io/v1beta3`);
   if (typeof entity.metadata?.name !== "string") throw new Error("the template has no metadata.name");
   if (!Array.isArray(entity.spec?.steps) || !entity.spec.steps.length) throw new Error("the template has no steps");
-  for (const step of entity.spec.steps) if (typeof step?.action !== "string") throw new Error("a step names no action");
   return entity;
+}
+
+const LOADERS = {
+  $yaml: (text) => {
+    const documents = yaml.parseAllDocuments(text, { merge: false });
+    if (documents.length !== 1) throw new Error(`expected one YAML document, found ${documents.length}`);
+    if (documents[0].errors.length) throw new Error(String(documents[0].errors[0]));
+    return documents[0].toJSON();
+  },
+  $json: (text) => JSON.parse(text),
+  $text: (text) => text,
+};
+
+/** Replace each `{$yaml: address}`, as the catalog does when it reads a template. */
+function included(value, load) {
+  if (Array.isArray(value)) return value.map((item) => included(item, load));
+  if (!isObject(value)) return value;
+  const keys = Object.keys(value);
+  if (keys.length === 1 && keys[0] in LOADERS && typeof value[keys[0]] === "string") return load(keys[0], value[keys[0]]);
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, included(item, load)]));
 }
 
 const input = () => run.input;
@@ -230,9 +261,18 @@ const calls = {
   configure(options) {
     hosts = options.hosts;
     seed = options.seed >>> 0;
+    now = options.now;
   },
+  /** The files that a template includes, by the address it writes. */
+  includes({ text, doc }) {
+    const found = new Set();
+    included(template(text, doc), (_loader, address) => found.add(address));
+    return [...found];
+  },
+  include: ({ text, doc, files }) => JSON.stringify(included(template(text, doc), (loader, address) => LOADERS[loader](files[address]))),
   start({ text, doc, parameters, user, secrets, environment, task }) {
     const entity = template(text, doc);
+    for (const step of entity.spec.steps) if (typeof step?.action !== "string") throw new Error("a step names no action");
     run = {
       steps: entity.spec.steps.map((step, index) => ({ ...step, id: step.id ?? `step-${index + 1}`, name: step.name ?? step.action })),
       result: entity.spec.output ?? {},

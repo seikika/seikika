@@ -79,6 +79,20 @@ pub fn resolve(address: &str, base: &str) -> Result<String, String> {
     }
     let bad = |e: url::ParseError| format!("{address} cannot be read from {base}: {e}");
     let mut base = Url::parse(base).map_err(bad)?;
+    if base.path().contains("/_git/") {
+        // Azure DevOps names the file in the query.
+        let file = base.query_pairs().find(|(key, _)| key == "path");
+        let file = file.map_or_else(|| "/".to_owned(), |(_, path)| path.into_owned());
+        let file = Url::parse(&format!("https://a.example{file}")).and_then(|u| u.join(address));
+        let file = file.map_err(bad)?.path().to_owned();
+        let others: Vec<(String, String)> = base.query_pairs().into_owned().collect();
+        let others = others.iter().filter(|(key, _)| key != "path");
+        base.query_pairs_mut()
+            .clear()
+            .extend_pairs(others)
+            .append_pair("path", &file);
+        return Ok(base.into());
+    }
     if address.starts_with('/') {
         // Everything up to the branch: `/owner/repository/tree/ref`, or GitLab's `/-/tree/ref`.
         let segments: Vec<&str> = base.path_segments().into_iter().flatten().collect();
@@ -118,6 +132,18 @@ mod tests {
         ] {
             assert_eq!(resolve(address, base).unwrap(), expected);
         }
+    }
+
+    #[test]
+    fn azure_names_the_file_in_the_query() {
+        assert_eq!(
+            resolve(
+                "/catalog-info.yaml",
+                "https://dev.azure.com/acme/p/_git/ledger"
+            )
+            .unwrap(),
+            "https://dev.azure.com/acme/p/_git/ledger?path=%2Fcatalog-info.yaml"
+        );
     }
 
     #[test]

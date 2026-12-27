@@ -7,11 +7,11 @@ use crate::js::Engine;
 use crate::publish;
 use crate::workspace::{self, File, Tree};
 use serde::Deserialize;
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
 /// Where the workspace seems to be, for the actions that return an absolute path.
-pub const ROOT: &str = "/workspace";
+pub const ROOT: &str = "/scaffold-workspace";
 
 /// What a run needs besides the template.
 #[derive(Debug, Clone, Default)]
@@ -31,7 +31,34 @@ pub struct Options {
     /// Each source host the operator configured, and its kind (`github`, `gitlab`, ...).
     pub hosts: BTreeMap<String, String>,
     pub seed: u32,
+    /// The time that expressions see, in milliseconds since 1970.
+    pub now: u64,
 }
+
+/// The addresses of the files that a template includes with `$yaml`, `$json` or `$text`, as it
+/// writes them. Read them and call [`include`] before [`Run::start`].
+pub fn includes(text: &str, doc: Option<usize>) -> Result<Vec<String>, String> {
+    engine()?.call("includes", &json!({"text": text, "doc": doc}))
+}
+
+/// The template with the included files in place, as JSON.
+pub fn include(
+    text: &str,
+    doc: Option<usize>,
+    files: &BTreeMap<String, String>,
+) -> Result<String, String> {
+    engine()?.call(
+        "include",
+        &json!({"text": text, "doc": doc, "files": files}),
+    )
+}
+
+fn engine() -> Result<Engine, String> {
+    Engine::new(&BTreeMap::new(), 0, 0)
+}
+
+/// What a step returned, in order: an expression can print all of it.
+pub type Outputs = Vec<(String, Value)>;
 
 /// What the run needs next.
 #[derive(Debug, Clone, PartialEq)]
@@ -116,7 +143,7 @@ struct Iteration {
 enum Supplied {
     Tree(Tree),
     Entities(Vec<Value>),
-    Outputs(Map<String, Value>),
+    Outputs(Outputs),
     Waited,
 }
 
@@ -148,7 +175,7 @@ pub struct Run {
 impl Run {
     /// Start the template in `text`, its document number `doc` when the file holds several.
     pub fn start(text: &str, doc: Option<usize>, options: Options) -> Result<Run, String> {
-        let engine = Engine::new(&options.hosts, options.seed)?;
+        let engine = Engine::new(&options.hosts, options.seed, options.now)?;
         let quoted = |v: &Value| v.to_string();
         // The parameters go in as the text they came as, which keeps the order of their keys.
         let input = format!(
@@ -243,7 +270,7 @@ impl Run {
     }
 
     /// Answer [`Need::Operation`] with the outputs that later steps can read.
-    pub fn done(&mut self, outputs: Map<String, Value>) {
+    pub fn done(&mut self, outputs: Outputs) {
         self.supplied = Some(Supplied::Outputs(outputs));
     }
 
@@ -570,7 +597,7 @@ impl Run {
             };
             let out = self.render(path).map_err(at)?;
             // A name that renders to nothing is how a template leaves a file out.
-            if out.is_empty() || out.starts_with('/') || out.contains("//") {
+            if out.is_empty() || out.ends_with('/') || out.starts_with('/') || out.contains("//") {
                 continue;
             }
             let out = workspace::join(&target, &out)

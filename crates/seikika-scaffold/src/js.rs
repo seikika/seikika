@@ -31,9 +31,10 @@ fn failed(e: impl std::fmt::Display) -> String {
 }
 
 impl Engine {
+    /// `now` is the time that expressions see, in milliseconds since 1970.
     /// `hosts` maps each source host to its kind, such as `github.com` to `github`. `seed` decides
     /// what the `random` filter picks.
-    pub fn new(hosts: &BTreeMap<String, String>, seed: u32) -> Result<Engine, String> {
+    pub fn new(hosts: &BTreeMap<String, String>, seed: u32, now: u64) -> Result<Engine, String> {
         let runtime = Runtime::new().map_err(failed)?;
         runtime.set_memory_limit(MEMORY);
         runtime.set_max_stack_size(STACK);
@@ -53,7 +54,10 @@ impl Engine {
             runtime,
             deadline,
         };
-        engine.call::<Value>("configure", &json!({"hosts": hosts, "seed": seed}))?;
+        engine.call::<Value>(
+            "configure",
+            &json!({"hosts": hosts, "seed": seed, "now": now}),
+        )?;
         Ok(engine)
     }
 
