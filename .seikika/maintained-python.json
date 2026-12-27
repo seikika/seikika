@@ -170,7 +170,6 @@
     "maintainer-python:scripts/check-crates-release.py",
     "maintainer-python:scripts/check-mise.py",
     "maintainer-python:scripts/check-pins.py",
-    "maintainer-python:scripts/check-reference-cli.py",
     "maintainer-python:scripts/check-shell.py",
     "maintainer-python:scripts/check-task-runs.py",
     "maintainer-python:scripts/check-yaml.py",

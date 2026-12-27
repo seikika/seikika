@@ -83,3 +83,79 @@ fn test_failures_name_the_file_and_the_reason() {
     }
     std::fs::remove_dir_all(root).unwrap();
 }
+
+const REFERENCE: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/../../examples/reference-portal"
+);
+
+fn reference_command(action: &str) -> Command {
+    let bin =
+        std::env::var_os("SEIKIKA_BIN").unwrap_or_else(|| env!("CARGO_BIN_EXE_seikika").into());
+    let mut command = Command::new(bin);
+    command.arg(action).arg(REFERENCE);
+    command
+}
+
+fn successful_stdout(command: &mut Command) -> Vec<u8> {
+    let output = command
+        .output()
+        .unwrap_or_else(|e| panic!("{command:?}: {e}"));
+    assert!(
+        output.status.success(),
+        "{command:?} failed ({}):\n{}\n{}",
+        output.status,
+        String::from_utf8_lossy(&output.stderr),
+        String::from_utf8_lossy(&output.stdout)
+    );
+    output.stdout
+}
+
+#[test]
+fn reference_portal_reports_tests_and_authorization_cases() {
+    // The reference task and workspace CI require OpenFGA. Local cargo test may lack it.
+    if std::env::var_os("SEIKIKA_REQUIRE_OPENFGA").is_none()
+        && Command::new(seikika_authz::openfga::binary())
+            .arg("version")
+            .output()
+            .is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound)
+    {
+        eprintln!("skipping authorization check: set SEIKIKA_OPENFGA_BIN");
+        return;
+    }
+    let stdout = successful_stdout(reference_command("test").args(["--format", "json"]));
+    let report: serde_json::Value =
+        serde_json::from_slice(&stdout).expect("seikika test JSON report");
+    assert_eq!(report["failed"], 0, "expected zero failures");
+    for field in ["authz_tests", "results"] {
+        assert!(
+            report[field]
+                .as_array()
+                .is_some_and(|items| !items.is_empty()),
+            "expected a nonempty {field} array in the test report"
+        );
+    }
+}
+
+#[test]
+fn reference_portal_validates_and_reproduces_expected_files() {
+    successful_stdout(&mut reference_command("validate"));
+    let out = tempfile::tempdir().unwrap();
+    successful_stdout(reference_command("derive").arg("--out").arg(out.path()));
+    for name in [
+        "expected/entities.json",
+        "expected/scorecards.json",
+        "expected/options.json",
+        "expected/orphans.json",
+        "authz/tuples.expected.json",
+    ] {
+        let actual = std::fs::read(out.path().join(name))
+            .unwrap_or_else(|e| panic!("cannot read derived {name}: {e}"));
+        let expected = std::fs::read(Path::new(REFERENCE).join(name))
+            .unwrap_or_else(|e| panic!("cannot read committed {name}: {e}"));
+        assert!(
+            actual == expected,
+            "seikika derive did not reproduce {name}"
+        );
+    }
+}
