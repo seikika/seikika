@@ -604,16 +604,20 @@ impl GitFiles {
             self.told_skipped = true;
             out.log("warn", &told(&skipped));
         }
+        self.complete(&kinds, out);
+        Ok(())
+    }
+
+    /// Say which of `kinds` were read in full.
+    fn complete(&self, kinds: &[String], out: &mut Out) {
+        let all_known = !self.unknown.load(Relaxed);
         if self.split || self.backstage.is_some() {
-            for kind in &kinds {
-                if kind == "file" || !self.unknown.load(Relaxed) {
-                    out.snapshot_complete(kind);
-                }
+            for kind in kinds.iter().filter(|kind| *kind == "file" || all_known) {
+                out.snapshot_complete(kind);
             }
-        } else if !self.unknown.load(Relaxed) {
+        } else if all_known {
             out.snapshot_complete("catalog-info");
         }
-        Ok(())
     }
 
     async fn refresh(&mut self, kind: &str, ids: &[String], out: &mut Out) -> Result<(), String> {

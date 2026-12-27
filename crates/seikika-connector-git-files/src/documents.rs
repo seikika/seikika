@@ -310,6 +310,11 @@ fn extension(path: &str) -> String {
         .map_or(String::new(), |(_, e)| e.to_ascii_lowercase())
 }
 
+/// Whether `repo` is the repository that holds the entity `doc` declares.
+fn holds(known: &Known, repo: &str, doc: &Value) -> bool {
+    EntityRef::of(doc).and_then(|r| known.get(&r.canonical()).map(String::as_str)) == Some(repo)
+}
+
 /// Emit the documents of `repo`: all of them, or only the ids in `wanted`. Returns the ids sent.
 /// With `known`, only for the entities this repository holds, so a second repository that
 /// declares an entity cannot add pages to it.
@@ -338,10 +343,7 @@ pub async fn emit(
             if !has_documents(&doc) && !readme {
                 continue;
             }
-            if let Some(known) = known
-                && EntityRef::of(&doc).and_then(|r| known.get(&r.canonical()).map(String::as_str))
-                    != Some(repo)
-            {
+            if known.is_some_and(|known| !holds(known, repo, &doc)) {
                 continue;
             }
             // List the repository's files once, and only when an entity has documents.

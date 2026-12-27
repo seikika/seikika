@@ -199,14 +199,11 @@ impl Catalog {
             names::SNAPSHOT_LAG_SECONDS,
             "How long the newest input has waited to be published, in seconds",
         ))?;
-        let snapshot_age_seconds = if prom_aliases_enabled() {
-            Some(Gauge::with_opts(Opts::new(
-                names::SNAPSHOT_AGE_SECONDS,
-                "Time since the last publication in seconds",
-            ))?)
-        } else {
-            None
-        };
+        let age = Opts::new(
+            names::SNAPSHOT_AGE_SECONDS,
+            "Time since the last publication in seconds",
+        );
+        let snapshot_age_seconds = prom_aliases_enabled().then(|| Gauge::with_opts(age));
         let scoring_backlog = IntGauge::with_opts(Opts::new(
             names::SCORING_BACKLOG,
             "Entities waiting for score recomputation",
@@ -238,7 +235,7 @@ impl Catalog {
             recomputes,
             recompute_seconds,
             snapshot_lag_seconds,
-            snapshot_age_seconds,
+            snapshot_age_seconds: snapshot_age_seconds.transpose()?,
             command_duration_seconds,
             run_transitions_total,
             authz_checks_total,

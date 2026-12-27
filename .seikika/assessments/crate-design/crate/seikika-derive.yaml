@@ -48,8 +48,8 @@ verdicts:
     since: 2026-12-02
     quotes:
     - path: crates/seikika-cli/src/install.rs
-      line: 308
-      text: let text = seikika_derive::pyjson::pretty(&lock);
+      line: 63
+      text: std::fs::write(&new, seikika_derive::pyjson::pretty(lock))
     - path: crates/seikika-cli/src/assess/run.rs
       line: 117
       text: >-

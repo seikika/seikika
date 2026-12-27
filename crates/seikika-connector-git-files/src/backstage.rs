@@ -559,6 +559,16 @@ impl Broken {
         self.why.entry(repo.to_owned()).or_default().push(why);
     }
 
+    /// Files that are named and do not exist.
+    fn absent(&mut self, files: Vec<(String, String)>, out: &mut Out) {
+        let mut problems = Problems::default();
+        files.into_iter().for_each(|(_, why)| problems.push(why));
+        for problem in problems.said() {
+            out.log("warn", problem);
+            self.missing.push(problem.clone());
+        }
+    }
+
     /// Log what could not be read, and return it.
     fn tell(&self, out: &mut Out) -> Vec<String> {
         let why = self.why();
@@ -666,17 +676,12 @@ impl Found {
         // it leaves groups and users as they were. An entry of another kind says nothing of them.
         let org_file = |path: &str| trusted && last.is_none_or(|l| l.org_file(repo, path));
         let mut org_problems = Problems::default();
-        let mut others = Problems::default();
-        for (path, why) in descriptors.missing {
-            match org_file(&path) {
-                true => org_problems.push(why),
-                false => others.push(why),
-            }
-        }
-        for problem in others.said() {
-            out.log("warn", problem);
-            broken.missing.push(problem.clone());
-        }
+        let (org, others): (Vec<_>, Vec<_>) = descriptors
+            .missing
+            .into_iter()
+            .partition(|(path, _)| org_file(path));
+        org.into_iter().for_each(|(_, why)| org_problems.push(why));
+        broken.absent(others, out);
         let named = descriptors.indexes.into_iter();
         broken
             .indexes
@@ -707,10 +712,9 @@ impl Found {
                     let why = format!(
                         "{repo}/{path}: {kind:?} is not a kind that is read, and {old} was declared here"
                     );
-                    if is_org(old.split(':').next().unwrap_or_default()) {
-                        org_problems.push(why);
-                    } else {
-                        broken.entry(repo, path, Some(old), why);
+                    match is_org(old.split(':').next().unwrap_or_default()) {
+                        true => org_problems.push(why),
+                        false => broken.entry(repo, path, Some(old), why),
                     }
                     continue;
                 }

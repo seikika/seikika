@@ -515,7 +515,7 @@ impl Command {
 
 #[cfg(test)]
 mod tests {
-    use super::super::Request;
+    use super::super::{Request, Snapshot};
     use super::*;
     use serde_json::json;
 
@@ -715,6 +715,41 @@ mod tests {
         let welcome = hub.welcome("github", "1");
         assert_eq!(welcome["state"], "new");
         assert!(welcome.get("previous_state").is_none());
+    }
+
+    #[test]
+    fn a_kept_removal_and_what_was_accepted_move_with_the_state() {
+        let mut hub = registered("github");
+        hub.define("github", "v1", &[], &[]);
+        let mut request = resync("github");
+        request.accept_removals = Some(3);
+        let command = hub.enqueue(request, T);
+        let snapshot = Snapshot {
+            command: command.clone(),
+            kind: "repository".into(),
+            seen: BTreeSet::new(),
+            tainted: false,
+            accept_removals: Some(3),
+        };
+        let held = HeldRemoval {
+            missing: 4,
+            existing: 4,
+            reason: "nearly all".into(),
+            at_ms: T,
+        };
+        hub.note_held_removal("github", &snapshot, Some(held.clone()));
+        let mut next = successor(&mut hub, "github");
+        assert_eq!(next.held_removal("github", "repository"), Some(&held));
+        let read = next.command(&command).unwrap();
+        assert_eq!(read.held_removals["repository"], held);
+        // Asking for more is another request, not the same one again.
+        assert_ne!(next.enqueue(resync("github"), T), command);
+
+        next.note_held_removal("github", &snapshot, None);
+        assert_eq!(next.held_removal("github", "repository"), None);
+        // What an earlier definition kept says nothing of the new one.
+        hub.define("github", "v2", &[], &[]);
+        assert_eq!(hub.held_removal("github", "repository"), None);
     }
 
     #[test]
