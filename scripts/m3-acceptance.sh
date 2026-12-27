@@ -211,6 +211,13 @@ wait_http "$ROLLOUT_URL/healthz"
 kill -TERM "$ROLLOUT_PID"
 wait "$ROLLOUT_PID" || true
 ROLLOUT_PID=""
+# Started in the background, it says so itself, long before the minute it gives a slow start.
+detached() { SEIKIKA_STATE_DIR="$WORK/detached" timeout 30 "$SEIKIKA" serve "$WORK/rollout" "$@"; }
+refused="$(detached --listen "$ROLLOUT_API" --detach 2>&1)" && { echo "a changed policy started: $refused"; exit 1; }
+echo "nonsense: 1" >>"$WORK/rollout/seikika.yaml" # a mistake in the manifest leaves it stoppable
+detached --stop | grep -q '^seikika: stopped'
+sed -i '$d' "$WORK/rollout/seikika.yaml"
+grep -q "restart with SEIKIKA_REPLACES_POLICY" <<<"$refused"
 SEIKIKA_REPLACES_POLICY="$old_policy" "$SEIKIKA" serve "$WORK/rollout" --listen "$ROLLOUT_API" >>"$WORK/rollout.log" 2>&1 &
 ROLLOUT_PID=$!
 wait_http "$ROLLOUT_URL/readyz"

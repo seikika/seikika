@@ -87,6 +87,9 @@ pub struct Manifest {
     /// Conflicts found while folding `kind_extensions`; `validate` reports them.
     #[serde(skip)]
     pub extension_conflicts: Vec<crate::extend::Conflict>,
+    /// Where the folded parts of `kinds` are written ([`Manifest::written_at`]).
+    #[serde(skip)]
+    pub extension_places: Vec<(String, String)>,
     /// Locations from the loaded source, kept outside the canonical manifest.
     #[serde(skip)]
     pub field_origins: BTreeMap<(String, String), FieldOrigin>,
@@ -125,10 +128,21 @@ impl Manifest {
         })
     }
 
+    /// The pointer to what the author wrote, for a pointer into a kind. An extension's fields,
+    /// relations and map rules are folded into the kind it extends, which is often another team's
+    /// file, so a mistake in one is reported under `kindExtensions`.
+    pub fn written_at(&self, path: &str) -> Option<String> {
+        self.extension_places.iter().find_map(|(folded, written)| {
+            let rest = path.strip_prefix(folded.as_str())?;
+            (rest.is_empty() || rest.starts_with('/')).then(|| format!("{written}{rest}"))
+        })
+    }
+
     /// Where kind `ki`'s map rule `ri` was written, for diagnostics, and whether it is an
     /// expansion of a wildcard rule after the first, whose expressions were already checked
     /// (D01M96RQE7Z3Y49AQTJZNDGBAZ7). A kind's own rule is at its authored index; a rule folded in
-    /// from an extension keeps its index in the folded list, as it always has.
+    /// from an extension keeps its index in the folded list, which [`Manifest::written_at`] turns
+    /// into its place in the extension.
     /// An index out of range is its own place and no repeat.
     pub fn map_rule_at(&self, ki: usize, ri: usize) -> (usize, bool) {
         match self.kinds.get(ki).and_then(|k| k.map.get(ri)) {
@@ -149,9 +163,10 @@ impl<'de> Deserialize<'de> for Manifest {
         let mut doc = Value::deserialize(d)?;
         // Before the fold, so an extension's sources are checked against its expanded rules.
         crate::entries::expand(&mut doc);
-        let conflicts = crate::extend::fold(&mut doc);
+        let folded = crate::extend::fold(&mut doc);
         let mut m = Manifest::deserialize(doc).map_err(serde::de::Error::custom)?;
-        m.extension_conflicts = conflicts;
+        m.extension_conflicts = folded.conflicts;
+        m.extension_places = folded.written;
         Ok(m)
     }
 }

@@ -30,9 +30,11 @@ pub fn validate_portal(path: &Path) -> Result<Report, LoadError> {
         warnings.extend(null_comparisons(m, &src.manifest_file));
         warnings.extend(optional_evidence(m, &src.manifest_file));
         warnings.extend(approvers_by_login(m, &src.manifest_file));
+        as_written(m, &mut warnings);
         src.relocate(&mut warnings);
         report.warnings = warnings;
         let mut file_errors = check_files(&src.root, &src.manifest_file, m);
+        as_written(m, &mut file_errors);
         src.relocate(&mut file_errors);
         errors.extend(file_errors);
     }
@@ -326,7 +328,17 @@ pub fn validate_manifest(doc: &Value, file: &str) -> (Option<Manifest>, Vec<Diag
     v.form_subset(&manifest);
     v.executors(&manifest);
     v.cel(&manifest);
+    as_written(&manifest, &mut v.errors);
     (Some(manifest), v.errors)
+}
+
+/// Point each diagnostic about a part that an extension adds to a kind at the extension.
+fn as_written(m: &Manifest, diagnostics: &mut [Diagnostic]) {
+    for d in diagnostics {
+        if let Some(path) = m.written_at(&d.path) {
+            d.path = path;
+        }
+    }
 }
 
 struct Checker {
@@ -1355,6 +1367,10 @@ impl Checker {
                         format!("/kinds/{ki}/sources/fields/{field}"),
                         format!("kind {}: sources for undeclared field {field}", k.name),
                     );
+                }
+                // An extension's own sources were checked where they are written, as it was folded.
+                if k.fields.get(field).is_some_and(|f| f.namespace.is_some()) {
+                    continue;
                 }
                 for s in list {
                     if !provided.contains(s) {

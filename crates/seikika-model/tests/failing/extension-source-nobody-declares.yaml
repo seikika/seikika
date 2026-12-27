@@ -1,0 +1,5 @@
+why: >-
+  A source that names no connector of this portal. It is reported once, in the
+  extension, and not in the package that owns the kind.
+patch: {/kindExtensions/0/sources: {default: [connector:nobody]}}
+expect: [extension.source /kindExtensions/0/sources/default]
