@@ -81,6 +81,25 @@ pub fn license_paths(paths: &[String]) -> impl Iterator<Item = &str> {
     })
 }
 
+/// Whether a license file says anything about use. It is not judged: a blank file, a note to add a
+/// license later and a template whose holder nobody filled in say nothing. Text with none of the
+/// usual words counts too when it is more than a stray mark: it may be in another language.
+fn states_terms(text: &str) -> bool {
+    static TERMS: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"(?i)licen[cs]|copyright|copyleft|permi(t|ssion)|\brights\b|public domain|confidential|proprietary|\binternal\b|\b(re)?use").unwrap()
+    });
+    static LATER: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(r"(?i)^\W*(todo|tbd|fixme|placeholder)\b|\[fullname\]").unwrap()
+    });
+    // More than a stray mark. Scripts such as Japanese need few characters.
+    let written = || {
+        let letters: std::collections::BTreeSet<char> =
+            text.chars().filter(|c| c.is_alphabetic()).collect();
+        letters.len() >= 10 || letters.iter().filter(|c| !c.is_ascii()).count() >= 5
+    };
+    !LATER.is_match(text) && (TERMS.is_match(text) || written())
+}
+
 /// The CODEOWNERS file GitHub would use, in its lookup order.
 pub fn codeowners_path(paths: &[String]) -> Option<&'static str> {
     CODEOWNERS
@@ -184,7 +203,7 @@ pub fn basics<E>(
     let mut license_has_content = false;
     for path in license_paths(paths) {
         license.get_or_insert(path);
-        if read(path)?.is_some_and(|text| !text.trim().is_empty()) {
+        if read(path)?.is_some_and(|text| states_terms(&text)) {
             license = Some(path);
             license_has_content = true;
             break;
@@ -470,6 +489,33 @@ mod tests {
         .unwrap();
         assert_eq!(facts["license"], "LICENCE");
         assert_eq!(facts["licenseHasContent"], true);
+    }
+
+    #[test]
+    fn a_placeholder_is_no_license() {
+        for terms in [
+            "MIT License\n\nCopyright (c) 2026 Ada",
+            "Internal use only.",
+            "See LICENSE-MIT or LICENSE-APACHE.",
+            // The Apache licence keeps these brackets in the appendix that shows how to apply it.
+            "Apache License\nCopyright [yyyy] [name of copyright owner]",
+            "Nur für den Gebrauch im eigenen Haus.",
+            "社内利用に限る。",
+        ] {
+            assert!(states_terms(terms), "{terms}");
+        }
+        let filler = "x ".repeat(50);
+        for nothing in [
+            "",
+            " \n",
+            "x",
+            filler.as_str(),
+            "TODO: add a license",
+            "# TBD",
+            "MIT License\n\nCopyright (c) [year] [fullname]",
+        ] {
+            assert!(!states_terms(nothing), "{nothing}");
+        }
     }
 
     #[test]
