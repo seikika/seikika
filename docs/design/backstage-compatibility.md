@@ -88,7 +88,8 @@ inherits the stable part and none of the churn.
 | Tech Radar's JSON, `backstage.io/adr-location` | **Read**, as entities and as documents ([tool-panels.md](./tool-panels.md), [documents.md](./documents.md)) | The files stay as they are |
 | Frontend and backend plugin APIs | **Never** | 54 breaking entries; compatibility here is a treadmill |
 | TechDocs folders, API definitions | **Read**: `mkdocs.yml`, its Markdown and `spec.definition`, without running MkDocs ([documents.md](./documents.md)) | The files stay as they are; plugins' output is lost |
-| Scaffolder actions, TechDocs builds | Not now | Extension APIs; Seikika's actions and docs have their own contracts |
+| Software templates | **Run**, by the GitHub connector: Backstage's own expression engine, the built-in file steps and the GitHub steps ([D01MATG6XBJJGQCJ3Y4W6Y1CK6H](../decisions/D01MATG6XBJJGQCJ3Y4W6Y1CK6H.md)) | The files stay as they are. `experiments/backstage-templates` compares the result with Backstage's |
+| Custom scaffolder actions, TechDocs builds | Not now | Extension APIs; an operator maps a custom step to a workflow or leaves it out |
 
 A drop-in replacement here means: the files stay, the integrations (providers) run, and the apps
 that read the catalog keep working. It does not mean a Backstage app shell.

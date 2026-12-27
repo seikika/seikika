@@ -16,6 +16,7 @@ const showNotifications = channel === 'next' || releaseProvides(stableRelease(re
 const showObservations = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['portable-observations']);
 const showRecovery = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['portal-recovery']);
 const showInstances = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['several-instances']);
+const showBackstageTemplates = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['backstage-templates']);
 const showTemplates = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['repository-templates']);
 const showCatalogFiles = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['catalog-files']);
 const showDocuments = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['entity-documents']);
@@ -98,7 +99,7 @@ export default defineConfig({
               ...(showSignIn ? ['operators/browser-sign-in', 'operators/backstage-permissions'] : []),
               ...(showKubernetes ? ['operators/kubernetes'] : []),
               ...(showPanels ? ['operators/tool-panels'] : []),
-              'operators/secrets', 'operators/actions', ...(showTemplates ? ['operators/create-service'] : []), 'operators/federate-actions',
+              'operators/secrets', 'operators/actions', ...(showTemplates ? ['operators/create-service'] : []), ...(showBackstageTemplates ? ['operators/backstage-templates'] : []), 'operators/federate-actions',
               ...(showNotifications ? ['operators/notifications'] : []),
               'operators/publish', 'operators/branding', 'operators/standards', 'operators/languages', 'operators/compiled-skills',
               'operators/compiled-skills/playground', 'operators/assessments',

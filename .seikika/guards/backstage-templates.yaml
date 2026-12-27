@@ -1,0 +1,41 @@
+# Guards for Backstage templates and the forms made from them (docs/design/backstage-compatibility.md).
+# See reserved-kinds.yaml for the format.
+records:
+  - id: template-requests-stay-inside
+    name: no_other_place_is_reachable
+    decision: D01MATG6XBJJGQCJ3Y4W6Y1CK6H
+    decisionDoc: docs/decisions/D01MATG6XBJJGQCJ3Y4W6Y1CK6H.md
+    statement: >-
+      A template's web request reaches only an address that the operator listed,
+      also when its path holds an encoded parent directory.
+    basis: measured
+    check: crates/seikika-connector-github/src/requests.rs
+    scope:
+    - crates/seikika-connector-github/src/requests.rs
+    - crates/seikika-connector-github/src/scaffold.rs
+  - id: template-secrets-stay-hidden
+    name: >-
+      a template calls the services that the operator named, and shows no
+      secret
+    decision: D01MATG6XBJJGQCJ3Y4W6Y1CK6H
+    decisionDoc: docs/decisions/D01MATG6XBJJGQCJ3Y4W6Y1CK6H.md
+    statement: >-
+      A preview of a template sends no change, and the secrets it uses are in no
+      preview, log or result.
+    basis: measured
+    check: scripts/github-emulate/scaffold.test.mjs
+    scope:
+    - crates/seikika-connector-github/src/requests.rs
+    - crates/seikika-connector-github/src/scaffold.rs
+    - crates/seikika-connector-github/src/steps.rs
+    - crates/seikika-connect/src/sdk.rs
+  - id: form-defaults-settle
+    name: a_default_can_make_another_condition_hold
+    decision: D01MAT7Y5M6MQYNVJY82821M1WH
+    decisionDoc: docs/decisions/D01MAT7Y5M6MQYNVJY82821M1WH.md
+    statement: >-
+      The server fills in the defaults of the conditions that hold, until
+      nothing changes.
+    basis: measured
+    check: crates/seikika-model/src/action_inputs.rs
+    scope: [crates/seikika-model/src/action_inputs.rs]

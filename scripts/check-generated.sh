@@ -96,6 +96,17 @@ core_schemas() {
 }
 generated .seikika/core-schemas.json core_schemas
 
+# Backstage's template engine, bundled for the connector that runs templates.
+if node npm/scaffold-engine/build.mjs --check >/dev/null 2>&1; then
+  echo "ok      crates/seikika-scaffold/engine"
+elif $write; then
+  node npm/scaffold-engine/build.mjs
+  echo "wrote   crates/seikika-scaffold/engine"
+else
+  stale+=(crates/seikika-scaffold/engine)
+  echo "STALE   crates/seikika-scaffold/engine (regenerate: node npm/scaffold-engine/build.mjs)"
+fi
+
 # Compiled skills and review rules: `--check` compares bytes; `--out-dir` rewrites the installed
 # copy. A skill installs as DIR/NAME/SKILL.md, a review rule as DIR/NAME.md.
 skill() {

@@ -52,7 +52,7 @@ console.log(`Stylelint checked ${styles.length} standalone CSS files.`);
 const manifests = await files([
   "package.json", "*/package.json",
   ":(exclude)experiments/connector-ab/**", ":(exclude)experiments/connector-repair-ab/**",
-  ":(exclude)examples/create-service/template/**",
+  ":(exclude)examples/create-service/template/**", ":(exclude)examples/backstage-templates/templates/**",
 ]);
 if (manifests.length) {
   const result = new NpmPackageJsonLint({

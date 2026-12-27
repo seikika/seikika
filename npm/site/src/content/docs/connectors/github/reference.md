@@ -31,6 +31,7 @@ Use these settings in the connector’s `config` object in `seikika.yaml`. [Conn
 | `templates.NAME.visibility` | `private` | `private`, `internal` or `public`. |
 | `templates.NAME.team.input` | Omitted | Action input that holds the slug of the team to give access. |
 | `templates.NAME.team.permission` | `maintain` | `pull`, `triage`, `push`, `maintain` or `admin`. |
+| `templates.NAME.template` | Omitted | Path of a Backstage template file. The action then runs that template, and `path`, `visibility` and `team` do not apply. `sources`, `owners`, `secrets`, `endpoints` and `actions` are its [settings](https://seikika.com/next/operators/backstage-templates/#fill-in-the-settings). |
 
 ## Connect an organization
 
