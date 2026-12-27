@@ -125,7 +125,7 @@ const columns = computed<DataGridColumn<TeamRow>[]>(() => {
   return defined;
 });
 const viewKey = computed(() => "seikika.grid.teams:" + location.pathname + ":" + (props.data.portal ?? "") + ":" + (props.data.viewer ?? ""));
-const { grouping, columnOrder, columnVisibility, pinned, reset } = useGridView(() => viewKey.value, () => ({
+const { grouping, columnOrder, columnVisibility, pinned, reset, changed } = useGridView(() => viewKey.value, () => ({
   grouping: [], columnOrder: [], columnVisibility: {}, pinned: ["entity"],
 }));
 </script>
@@ -155,7 +155,7 @@ const { grouping, columnOrder, columnVisibility, pinned, reset } = useGridView((
     <template v-else>
       <p class="sub">Weakest level first. None means that the first level is not reached yet. Hide scorecards you are not working on; this browser keeps that layout.</p>
       <p v-if="roles.has('meta')" class="sub">A column marked meta-standard scores a standard itself. Gold there means well-formed, not that the work passed.<template v-if="roles.has('standard')"> A column marked standard scores the work.</template></p>
-      <button type="button" class="portal-reset" @click="reset">Reset columns</button>
+      <button v-if="changed" type="button" class="portal-reset" @click="reset">Reset columns</button>
       <DataGrid v-model:filters="filters" v-model:grouping="grouping" v-model:column-order="columnOrder"
         v-model:column-visibility="columnVisibility" v-model:pinned="pinned"
         :columns="columns" :rows="rows" :row-key="row => row.id"

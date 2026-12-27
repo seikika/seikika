@@ -69,7 +69,7 @@ const steps = computed(() => {
       <h4 class="next-step-head">{{ s.state === "unrun" ? "Confirm " : "Reach " }}<LevelBadge :level="s.level" :label="'level ' + s.rung" />{{ " on " }}<a :href="s.cardHref">{{ s.cardTitle }}</a></h4>
       <p class="next-step-lead">
         <template v-if="s.state === 'unrun'">Run {{ s.rules.length === 1 ? "the check" : "the " + s.rules.length + " checks" }} that didn't run in this build, then <code>seikika report</code> again. The level holds only if {{ s.rules.length === 1 ? "it passes" : "they pass" }}.</template>
-        <template v-else>{{ s.rules.length === 1 ? "One rule stands in the way" : plural(s.rules.length, "rule") + " stand in the way" }}<template v-if="s.owner"> (bar set by <span :title="s.owner">{{ principalLabel(s.owner) }}</span>)</template>.</template>
+        <template v-else>{{ s.rules.length === 1 ? "One rule keeps it from this level" : plural(s.rules.length, "rule") + " keep it from this level" }}<template v-if="s.owner"> (bar set by <span :title="s.owner">{{ principalLabel(s.owner) }}</span>)</template>.</template>
       </p>
       <ul class="next-step-rules">
         <li v-for="r in s.rules" :key="r.rule" :class="s.state === 'unrun' ? 'unrun' : 'fail'">

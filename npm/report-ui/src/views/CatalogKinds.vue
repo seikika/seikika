@@ -229,6 +229,7 @@ const COLUMNS: DataGridColumn<Tile>[] = [
                     :style="m.level ? { '--seg':fill(m.level), backgroundColor:m.state ? undefined : fill(m.level) } : undefined"
                     :title="m.level ? 'weakest level: ' + ownLevel(data, t.k, m.level) : 'not scored'"></span>
                   <a :href="m.href" :title="m.label">{{ m.label }}</a>
+                  <small v-if="m.level" :class="t.mix.length > 1 ? 'kcard-l' : 'sr'">{{ ownLevel(data, t.k, m.level) }}</small>
                   <span v-if="m.state" class="sr">{{ m.state === 'hollow' ? 'Not assessed' : 'Not run' }}</span>
                 </li>
                 <li v-if="t.members.more" class="kcard-more"><a :href="t.href">{{ fmt(t.members.more) + " more →" }}</a></li>

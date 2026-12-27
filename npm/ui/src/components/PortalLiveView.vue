@@ -143,6 +143,9 @@ const stoppedBy = computed(() => {
 });
 const warned = computed(() => search.value ? [] : connectors.value.filter(source => source.warnings?.length && !failures(source).length));
 const failing = computed(() => search.value ? [] : connectors.value.filter(source => failures(source).length));
+/** The kind whose items a connector's records make, as the catalog calls it. Records are named by what stands before the colon of an item's id. */
+const recordKinds = computed(() => new Map(Object.entries(props.projected?.catalog ?? {}).flatMap(([kind, ids]) => ids.length ? [[ids[0].slice(0, ids[0].indexOf(":")), kindTitle(props.projected, kind)]] : [])));
+const recordTitle = (record: string) => recordKinds.value.get(record) ?? words(record).replace(/^./, letter => letter.toUpperCase());
 /** A connector's reads in one line. The oldest one says how old its data can be. */
 function reads(record: Record<string, Json>) {
   const times = Object.values(record);
@@ -175,7 +178,7 @@ const problemCount = computed(() => !search.value && result.value?.status === 20
   ? stoppedBy.value.length + failing.value.length + Number(silent.value.length > 0) + warned.value.length + broken.value.reduce((sum, entity) => sum + entity.missing.length, 0)
     + [body.value.unverified_ownership, diagnosed.value].reduce((sum, list) => sum + (list?.length ?? 0), 0) : 0);
 const searchKey = computed(() => "seikika.grid.search:" + location.pathname + ":" + (props.projected?.portal ?? props.guestReport?.portal ?? ""));
-const { grouping: searchGrouping, columnOrder: searchOrder, columnVisibility: searchVisibility, pinned: searchPinned, reset: resetSearch } = useGridView(() => searchKey.value, () => ({
+const { grouping: searchGrouping, columnOrder: searchOrder, columnVisibility: searchVisibility, pinned: searchPinned, reset: resetSearch, changed: searchChanged } = useGridView(() => searchKey.value, () => ({
   grouping: [], columnOrder: [], columnVisibility: {}, pinned: ["entity"],
 }));
 
@@ -285,7 +288,7 @@ const searchColumns = computed<DataGridColumn<SearchRow>[]>(() => {
       <p v-else-if="!items.length" class="sub" role="status">No entities match{{ query ? ` “${query}”` : "" }}. Try another search term.</p>
       <p v-else class="sub" role="status">{{ matches.length > items.length ? `The best ${items.length} of ${matches.length.toLocaleString()} matches. Add a word to narrow them` : `${items.length} ${items.length === 1 ? "result" : "results"}${items.length === LIMIT && (reading || !projected) ? ". There may be more matches, so refine your search" : ""}` }}.<template v-if="showSource"> {{ searchHint }}</template></p>
       <p v-if="mixedRoles" class="sub">A result marked Meta-standard scores a standard. Gold there means well-formed, not that the work passed. A result marked Standard scores the work.</p>
-      <button v-if="items.length && showSource" type="button" class="portal-reset" @click="resetSearch">Reset columns</button>
+      <button v-if="items.length && showSource && searchChanged" type="button" class="portal-reset" @click="resetSearch">Reset columns</button>
       <div v-if="items.length" role="region" aria-label="Search results">
         <table v-if="!showSource" class="portal-list">
           <thead><tr><th scope="col">Name</th><th scope="col">Kind</th><th v-if="!guest" scope="col">Owner</th></tr></thead>
@@ -308,14 +311,14 @@ const searchColumns = computed<DataGridColumn<SearchRow>[]>(() => {
     </SectionCard>
     <template v-else>
       <p v-if="reading" class="sub" role="status">{{ reading }} {{ reading === 1 ? "source is" : "sources are" }} still being read. What the catalog lacks is reported here once they are done.</p>
-      <p><strong>{{ problemCount ? problemCount + (problemCount === 1 ? " problem" : " problems") + " found" : reading ? "No problems found so far" : "No problems found" }}</strong><template v-if="unlisted.length">. <button type="button" class="link" @click="leftOut?.scrollIntoView(); leftOut?.focus()">Some things were left out of the catalog</button>, which can be meant.</template></p>
+      <p><strong>{{ problemCount ? problemCount + (problemCount === 1 ? " problem" : " problems") + " found" : filling ? "No problems found so far" : "No problems found" }}</strong><template v-if="unlisted.length">. <button type="button" class="link" @click="leftOut?.scrollIntoView(); leftOut?.focus()">Some things were left out of the catalog</button>, which can be meant.</template></p>
       <SectionCard v-if="problemCount" title="Problems" heading="h3">
         <p v-if="failing.length" class="sub">Correct a connector that could not be read where the portal runs. The portal keeps trying, and <code>seikika doctor</code> checks every connector at once.</p>
         <ul class="ops-list">
           <li v-for="[cause, sources] in stoppedBy" :key="'stopped ' + cause"><strong>{{ listed(sources.map(source => source.name), sources.length) }}</strong> could not be started, so nothing {{ sources.length === 1 ? "it adds" : "they add" }} is here. Correct {{ sources.length === 1 ? "its" : "their" }} settings under <code>connectors</code>, or a secret that is not set where the portal runs.
             <div><code>{{ cause }}</code><span class="sub">Tried {{ ago(sources.map(source => source.not_started!.at).sort().at(-1)!) }}.</span></div></li>
           <li v-for="source in failing" :key="'source ' + source.name"><strong>{{ source.name }}</strong> could not be read.
-            <div v-for="item in failures(source)" :key="item.message"><code v-if="item.message">{{ item.message }}</code><span class="sub">Affects {{ item.kinds.join(", ") }}. Tried {{ ago(item.failure.at) }}{{ item.failure.failures > 1 ? ", " + item.failure.failures + " times in a row" : "" }}.</span></div></li>
+            <div v-for="item in failures(source)" :key="item.message"><code v-if="item.message">{{ item.message }}</code><span class="sub">Affects {{ listed([...new Set(item.kinds.map(recordTitle))], 8) }}. Tried {{ ago(item.failure.at) }}{{ item.failure.failures > 1 ? ", " + item.failure.failures + " times in a row" : "" }}.</span></div></li>
           <template v-for="entity in broken" :key="'broken ' + entity.id"><li v-for="item in entity.missing" :key="item.label + item.id"><a :href="entityLink(entity.id)">{{ entity.title }}</a> names what is not in the catalog:
             {{ item.label.toLowerCase() }} <code>{{ item.id }}</code>. Correct its source file, or add what is missing.</li></template>
           <li v-for="id in body.unverified_ownership" :key="id"><a :href="entityLink(id)">{{ projected ? titleOf(projected, id) : id }}</a> has an owner that nobody has confirmed. Its page says what is missing.</li>
@@ -336,8 +339,8 @@ const searchColumns = computed<DataGridColumn<SearchRow>[]>(() => {
           <thead><tr><th>Connector</th><th>Last full read</th><th>Runs</th><th>Registered</th></tr></thead>
           <tbody>
             <tr v-for="connector in connectors" :key="connector.name">
-              <td><strong>{{ connector.name }}</strong> <span v-if="connector.not_started" class="sk-badge" data-tone="danger">Not started</span><span v-else-if="failures(connector).length" class="sk-badge" data-tone="danger">Could not be read</span><span v-else-if="connector.warnings?.length" class="sk-badge" data-tone="warning">Warning</span><span v-else-if="silent.includes(connector)" class="sk-badge" data-tone="warning">Nothing delivered</span></td>
-              <td data-label="Last full read"><span v-if="!entries(connector.last_read).length" class="sub">No reads recorded</span><details v-else><summary>{{ reads(connector.last_read) }}</summary><div v-for="[kind, time] in entries(connector.last_read)" :key="kind">{{ kind }} · <time v-if="time" :datetime="String(time)" :title="String(time)">{{ ago(String(time)) }}</time><template v-else>never</template></div></details></td>
+              <td><strong><a v-if="known('connector:' + connector.name)" :href="entityLink('connector:' + connector.name)">{{ connector.name }}</a><template v-else>{{ connector.name }}</template></strong> <span v-if="connector.not_started" class="sk-badge" data-tone="danger">Not started</span><span v-else-if="failures(connector).length" class="sk-badge" data-tone="danger">Could not be read</span><span v-else-if="connector.warnings?.length" class="sk-badge" data-tone="warning">Warning</span><span v-else-if="silent.includes(connector)" class="sk-badge" data-tone="warning">Nothing delivered</span></td>
+              <td data-label="Last full read"><span v-if="!entries(connector.last_read).length" class="sub">No reads recorded</span><KeptDetails v-else :name="'reads ' + connector.name" :summary="reads(connector.last_read)"><div v-for="[kind, time] in entries(connector.last_read)" :key="kind" :title="kind">{{ recordTitle(kind) }} · <time v-if="time" :datetime="String(time)" :title="String(time)">{{ ago(String(time)) }}</time><template v-else>never</template></div></KeptDetails></td>
               <td data-label="Runs">{{ connector.runtime === "in-image" ? "with the portal" : connector.runtime === "remote" ? "on its own" : connector.runtime }}</td><td data-label="Registered">{{ connector.registered ? ago(connector.registered) : 'Not registered' }}</td>
             </tr>
           </tbody>

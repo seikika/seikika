@@ -16,6 +16,7 @@ import { noticeName, wholeInbox } from "../attention";
 import { titleOf } from "../catalog";
 import { holdFocus } from "../focus";
 import { usePortalApi, usePortalRequest } from "../requests";
+import { useRequests } from "../run-requests";
 import PortalAnnounce from "./PortalAnnounce.vue";
 import PortalNotificationSettings from "./PortalNotificationSettings.vue";
 import PortalStatus from "./PortalStatus.vue";
@@ -70,6 +71,7 @@ const approvals = usePortalRequest(() => props.settings || props.announce ? null
   { retryUnavailable: false, revalidate: true, retainOnUnavailable: () => true, request: (path, init) => wholeInbox(api, path, init) });
 watch(() => props.tick, approvals.reload);
 const waiting = computed<Notification[]>(() => approvals.result.value?.status === 200 ? approvals.result.value.body.notifications.filter((n: Notification) => n.event === "approval") : []);
+const { subjects, requesters } = useRequests(computed(() => waiting.value.slice(0, 20).flatMap(n => n.run ?? [])), () => props.data);
 const more = ref<HTMLElement>();
 const recheck = ref<HTMLElement>();
 let checked: ReturnType<typeof holdFocus> | undefined;
@@ -238,8 +240,8 @@ async function older() {
         <ul class="portal-inbox-list">
           <li v-for="n in waiting" :key="n.id" class="unread">
             <div>
-              <h4><a :href="runHref(n)">{{ titled(n) }}</a></h4>
-              <p class="sub">Nothing happens until it is approved or rejected. <a v-if="known(n.entity)" :href="entityHref(n.entity)">{{ titleOf(data, n.entity) }}</a> · <time :datetime="n.at" :title="n.at">{{ time.format(new Date(n.at)) }}</time></p>
+              <h4><a :href="runHref(n)">{{ titled(n) }}{{ n.run && subjects[n.run] ? ": " + subjects[n.run] : "" }}</a></h4>
+              <p class="sub">{{ n.run && requesters[n.run] ? titleOf(data, requesters[n.run]) + " asked for this. " : "" }}Nothing happens until it is approved or rejected. <a v-if="known(n.entity)" :href="entityHref(n.entity)">{{ titleOf(data, n.entity) }}</a> · <time :datetime="n.at" :title="n.at">{{ time.format(new Date(n.at)) }}</time></p>
             </div>
           </li>
         </ul>

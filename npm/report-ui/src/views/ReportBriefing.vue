@@ -93,7 +93,7 @@ function printBrief() { window.print(); }
         </template>
         <h3 v-else>Where to start</h3>
         <p v-if="campaignLine"><a :href="hrefTo('campaigns')">{{ meta ? "Work campaigns" : "Active campaigns" }}</a> · {{ campaignLine }}</p>
-        <p v-if="focus"><a class="investigate" :href="mapHref({scope}, brief.lead.name, priority, focus[0])">{{ action[priority] }} “{{ ruleTitle(brief.lead.name, focus[0]) }}” · {{ plural(focus[1].length, 'item') }} →</a></p>
+        <p v-if="focus"><a class="investigate" :href="mapHref({scope}, brief.lead.name, priority, focus[0])">{{ action[priority] }} “{{ ruleTitle(brief.lead.name, focus[0]) }}” in {{ title(data, brief.lead.name) }} · {{ plural(focus[1].length, 'item') }} →</a></p>
       </div>
     </div>
     <div class="summary-highlights">
