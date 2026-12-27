@@ -53,5 +53,7 @@ Search, filters, counts and the Backstage API follow the same rule, so a member 
 - **Details quote other fields.** The evidence of a scorecard's rules can contain a value that the group may not read by itself. Read the rules before you open their details.
 - **A list can name hidden entities.** `apiSuppliers` lists components, also those that a member may not view.
 - **It ends with the membership.** When someone leaves the group, they lose the field with the next catalog update.
+- **It stays with the group's ID.** Removing the group, or giving it another ID, ends the access. If another group later takes the same catalog ID, its members can read the field. Remove the ID from `readers` when you remove the group.
+- **It is mentioned to others.** Someone who may view the entity but not the field is told that groups were named as readers. They don't see which groups.
 
 A grant applies to every entity of the kind. When the readers must differ from one entity to the next, use a field that owners read and change `can_view_details` in the model. That relation opens every owner-only field and all rule outcomes of the entity.
