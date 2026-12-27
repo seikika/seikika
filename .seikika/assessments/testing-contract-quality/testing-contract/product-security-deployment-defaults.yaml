@@ -3,11 +3,9 @@ entity: testing-contract:product-security-deployment-defaults
 rubric: testing-contract-quality
 subjectHash: ff85c008ee71
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor:
-  kind: agent
-  name: Claude Code 0.20.0 release assessor
-  model: claude-opus-5-6
+assessor: {kind: agent, name: Codex 0.20 evidence reconciliation, model: GPT-6}
 contributors:
+  - Claude Code 0.20.0 release assessor
   - Codex release contract reviewer
   - claude-code
   - Codex release 0.5 assessor
@@ -21,54 +19,79 @@ contributors:
   - Codex 0.16 graph release assessor
   - Codex 0.18.1 release assessor
   - Claude Code production readiness reviewer
-at: 2026-12-27T09:35:42Z
+at: 2026-12-27T13:49:09Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
-    verdict: pass
+    verdict: fail
     reason: >-
-      The unit tests in server.rs cover the loopback default, PORT and the
-      acknowledgement for development mode. anonymous.rs reads every route
-      from the source and requires a refusal, apart from a named list of open
-      ones. Several entity and scorecard routes moved and now share one
-      authenticated read, and new cases in authz.rs require the same 404 for a
-      hidden and a missing entity. A token with the read scope may now use
-      surfaces with any method. crates/seikika-surface/tests/proxy.rs requires
-      that an anonymous or forged caller never reaches one. authz.rs covers
-      emails that differ in case, duplicates and a letter that lowercases to
-      an ASCII one. signin.rs covers forged provider answers and a planted
-      session, and authn.rs covers issuer and audience.
+      The tests distinguish bare loopback from PORT and refuse unacknowledged
+      development or unrestricted shared access. They exercise anonymous REST
+      and MCP, missing JWT trust settings or claims, mismatched browser state,
+      a different provider and duplicate account mappings. The missing-binary
+      probe deletes the model first. It cannot detect a server ignoring a
+      configured model when the authorization engine is unavailable. A
+      separate 0.20 trial with the model present and OpenFGA absent exited 2
+      with a diagnostic and a closed listener in token mode. That one-time
+      check is outside the maintained suite.
     quotes:
     - path: crates/seikika-cli/src/server.rs
-      line: 1191
-      text: fn explicit_dev_auth_off_loopback_needs_the_acknowledgement() {
-    - path: crates/seikika-api/tests/anonymous.rs
-      line: 124
-      text: async fn every_route_refuses_a_caller_without_credentials() {
-    - path: crates/seikika-api/tests/authz.rs
-      line: 640
+      line: 1185
+      text: assert_eq!(listen_addr(None, None), "127.0.0.1:8080");
+    - path: scripts/security-smoke.py
+      line: 104
+      text: assert f"0.0.0.0:{port}" in startup, "PORT must bind all interfaces"
+    - path: scripts/security-smoke.py
+      line: 159
       text: >-
-        async fn
-        entity_reads_distinguish_visible_from_hidden_but_not_hidden_from_missing()
-        {
-    - path: crates/seikika-surface/tests/proxy.rs
-      line: 186
-      text: async fn a_caller_core_does_not_know_never_reaches_the_surface() {
-    - path: crates/seikika-api/tests/signin.rs
-      line: 601
-      text: async fn an_answer_this_browser_did_not_ask_for_signs_nobody_in() {
-    - path: crates/seikika-api/tests/signin.rs
-      line: 520
-      text: async fn an_id_token_that_fails_a_check_signs_nobody_in() {
+        assert refused.returncode == 2 and "SEIKIKA_ALLOW_DEV_AUTH_OFF_LOOPBACK"
+        in refused.stderr, refused.stderr
+    - path: scripts/security-smoke.py
+      line: 169
+      text: >-
+        assert refused.returncode == 2 and "SEIKIKA_ALLOW_UNRESTRICTED" in
+        refused.stderr, refused.stderr
+    - path: scripts/security-smoke.py
+      line: 97
+      text: >-
+        assert request(port, "/v1/me")[0] == 401, "anonymous REST request must
+        be refused"
+    - path: scripts/security-smoke.py
+      line: 99
+      text: >-
+        assert request(port, "/mcp", body=body)[0] == 401, "anonymous MCP
+        request must be refused"
     - path: crates/seikika-authz/tests/authn.rs
       line: 242
       text: for field in ["issuer", "audience", "iss", "aud"] {
+    - path: crates/seikika-api/tests/signin.rs
+      line: 615
+      text: |-
+        "another flow's state",
+    - path: crates/seikika-api/tests/signin.rs
+      line: 786
+      text: '("another issuer", json!({"issuer": "https://evil.example"})),'
     - path: crates/seikika-api/tests/authz.rs
-      line: 1387
-      text: async fn email_identity_requires_one_exact_catalog_mapping() {
-    - path: crates/seikika-api/tests/authz.rs
-      line: 1419
-      text: assert_eq!(get(&me, "ALICE@acme.example").await.0, 403);
+      line: 1423
+      text: assert_eq!(get(&me, "alice@acme.example").await.0, 403);
+    - path: scripts/security-smoke.py
+      line: 164
+      text: del manifest["authz"]
+    - path: scripts/security-smoke.py
+      line: 166
+      text: 'no_model = {**env, "SEIKIKA_OPENFGA_BIN": str(directory / "absent")}'
+    - path: crates/seikika-cli/src/server.rs
+      line: 633
+      text: let authz = if manifest.authz.is_none() {
+    - path: crates/seikika-cli/src/server.rs
+      line: 643
+      text: '} else if auth_mode == Mode::Dev {'
+    suggestion: >-
+      Keep authz configured, select token mode and set SEIKIKA_OPENFGA_BIN to
+      an absent path. Assert exit 2, an engine diagnostic and no listening
+      socket.
+    since: 2026-12-27
+
   - criterion: meaningful-oracles
     revision: 2
     verdict: pass
@@ -79,9 +102,9 @@ verdicts:
       everybody fails too. The route test takes its list from the source,
       stops with an error at a path it cannot read, and requires that each
       route refused at least one method. It skips what follows the first unit
-      test in a file. I compared both counts, and no production route is
-      hidden that way now. The email cases name the expected user and the one
-      spelling of the subject that policies compare.
+      test in a file. The #979 reviewer compared both counts, and no
+      production route is hidden that way now. The email cases name the
+      expected user and the one spelling of the subject that policies compare.
     quotes:
     - path: scripts/security-smoke.py
       line: 97
@@ -108,12 +131,12 @@ verdicts:
     reason: >-
       security-smoke.py starts the built program with deployment variables and
       makes real requests, which a parsed configuration would not show. The
-      email cases run with a real OpenFGA. The sign-in tests use a provider on
-      this machine that can lie. They show how the portal treats an answer,
-      not that a hosted provider sends one like it. The smoke test, the route,
-      sign-in, authenticator and server unit tests, and the email cases passed
-      on this version. No listed test builds image/Dockerfile, which now also
-      sets a state directory, a working directory and who may read openfga.
+      email cases run with a real OpenFGA. The sign-in tests use a local
+      provider with controlled responses. They show how the portal treats an
+      answer, not that a hosted provider sends one like it. The #979 reviewer
+      reported passing smoke, route, sign-in, authenticator, server and email
+      tests. No listed test builds image/Dockerfile, which now also sets a
+      state directory, a working directory and who may read openfga.
       Reachability from outside depends on the deployment's network.
     quotes:
     - path: scripts/security-smoke.py
@@ -129,6 +152,6 @@ verdicts:
       text: 'fn lie(&self, edit: impl FnOnce(&mut Idp)) {'
     - {path: image/Dockerfile, line: 34, text: ENV PORT=8080}
 summary: >-
-  Every declared route has to refuse an anonymous caller, and matching an
-  email in any case cannot make one person of two in these tests. Sign-in
-  is judged against a local provider, and the image itself is not started.
+  Protected routes reject anonymous requests. The maintained suite removes
+  the model before hiding OpenFGA, leaving startup with a configured model
+  and an unavailable engine without a regression test.

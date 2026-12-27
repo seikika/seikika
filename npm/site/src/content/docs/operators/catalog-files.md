@@ -116,11 +116,12 @@ Create a token for a program that reads the catalog. The name is yours to choose
 ```sh
 seikika token create --user catalog-reader --scope read
 export SEIKIKA_TOKEN=paste-the-printed-token-here
-curl -s -H "Authorization: Bearer $SEIKIKA_TOKEN" \
-  "http://127.0.0.1:8080/v1/entities?kind=Component" | jq -r '.items[] | .id, .fields.owner'
+curl -fsS -H "Authorization: Bearer $SEIKIKA_TOKEN" \
+  "http://127.0.0.1:8080/v1/entities?kind=Component" |
+  jq '{snapshot, next_cursor, components: [.items[] | {id, owner: .fields.owner}]}'
 ```
 
-You see the ID and owner of each component. Every field is under `fields`. Without the header the same request returns HTTP 401.
+The first page shows up to 100 component IDs and owners. If `next_cursor` has a value, set `cursor` to that value and repeat the request with `--get --data-urlencode "cursor=$cursor"` after `curl`. Save each page until `next_cursor` is `null`, even if a page is short. If `snapshot` changes between pages, start over to get one consistent list. Without the header the same request returns HTTP 401.
 
 This token reads every entity, with its owner, lifecycle and relations. The restricted fields come back as `{"redacted":true}`. A person's ID holds the email too, so few programs need more. For one that does, or for a person, create the token with the email in a User file, such as `--user grace@acme.example`. It sees what that person may see. If you see HTTP 403 with the code `identity-unmapped`, no User entity has that email. `/v1/me` shows who a token stands for, with `"admin":true` for an administrator.
 
@@ -152,7 +153,7 @@ In this setup, nobody can [refresh](/users/refresh/) one entity, because an enti
 
 The portal sees what is on disk, so something must update the checkouts. A portal that reads GitHub shows the change within the `freshness` interval, plus the time of one read.
 
-**A file with an error keeps the entities it declared before,** and every other file goes on updating. The log names the file. An administrator can also ask the portal which files it cannot read. Set `ADMIN_TOKEN` to the token of one, which can have `--scope read`:
+**When the portal remembers what a broken file declared, it keeps those records.** Other known entries continue to update. The log names the file. An administrator can also ask the portal which files it cannot read. Set `ADMIN_TOKEN` to the token of one, which can have `--scope read`:
 
 ```sh
 curl -s -H "Authorization: Bearer $ADMIN_TOKEN" http://127.0.0.1:8080/v1/connectors |
@@ -161,7 +162,11 @@ curl -s -H "Authorization: Bearer $ADMIN_TOKEN" http://127.0.0.1:8080/v1/connect
 
 The command prints nothing when all is well. For an alert, use `seikika_connector_incomplete_read` in [the metrics](/operators/observability/). It is 1 while a file is left out. A portal that has never read the file without the error counts the read in `seikika_connector_failed_reads` instead, so alert on both.
 
-With Postgres, this also holds after a restart. **Repair broken files before you upgrade Seikika or change the connector's settings,** because the portal then reads everything as if for the first time. Another repository can then take over what the broken file held, with the access that ownership gives, and keeps it after you repair the file. Without Postgres, every restart does this. Until the file is repaired, entities you remove from other files also stay.
+**Before an upgrade or a connector settings change, repair broken files and resolve duplicate declarations.** Save the component IDs and owners from step 4. An ordinary restart with Postgres preserves the connector’s history. An upgrade, a settings change or a restart without Postgres can clear it.
+
+While a file is unreadable, the portal defers new entries that another repository might also declare. This can delay a healthy file too. Trusted groups and users can still update independently. If two repositories claim the same entity after repair and the connector has no prior holder, it chooses neither. A saved record can remain visible until the next complete read. A new portal may show no record at all.
+
+Keep the declaration in the intended repository, wait for a complete read, then compare owners with your saved list. If you use owner-only fields, check one with two non-admin accounts before reopening access. A member of the owning group should see its value. A nonmember should see a redaction. The file export in step 2 shows readable declarations and cannot verify portal access.
 
 ## When something does not arrive
 
@@ -171,13 +176,14 @@ With Postgres, this also holds after a restart. **Repair broken files before you
 | `groups and users decide access, so they are read only from repositories you name` | `records` lists `backstage-group` or `backstage-user`, but `orgFrom` is empty |
 | The log says `duplicate entry with key` | A key is written twice. The cause is often a missing `---` between two entities. Backstage refuses such a file too |
 | An entity stops changing, and the log says `what it declared before stays until it is repaired` | Its file has an error, which the same line names. Correct the file |
-| The log says `groups and users stay as they were until this is fixed` | The file it names has an error, or two files declare the same group or user. Seikika keeps the last good membership until you fix it, so **someone you removed keeps access until then**. Other kinds go on updating |
-| `… is declared in …, so it is left out` | Two repositories declare the same entity. Its owner may have access, so Seikika does not guess. Remove one of them. A portal that already had the entity keeps it with its repository |
+| The log says `groups and users stay as they were until this is fixed` | The file it names has an error, or two files declare the same group or user. Seikika keeps the last good membership until you fix it, so **someone you removed keeps access until then**. Other known entries can still update |
+| `… is declared in …, so it is left out` | Two repositories declare the same entity. Its owner may have access, so Seikika does not guess. Remove one of them. A connector that remembers the original repository keeps its declaration |
+| The log says `new catalog entries are waiting` | Repair the unreadable file or missing Location target named in the log, then check for duplicate declarations |
 | A component is missing | Its file already had an error when the portal first read it, such as invalid YAML or no `spec.owner`. The log names the file, and **Operations** lists the five newest warnings of each connector |
 | Components you deleted are still there | A read that would remove 90% or more of a kind is held, unless the kind had only one entity. A small trial catalog meets this easily. Put the files back, then delete them a few at a time and wait for a read in between. [Why the portal keeps them](/operators/observability/#fix-a-connector-that-fails-or-falls-behind) |
 | `kinds not read` | The connector reads the seven kinds in `records`. It skips others, such as `Template` |
 | An API without a definition | `$text` must name a file in the same repository. Seikika does not fetch URLs |
-| `"redacted":true` in place of a value | The token's person is not an administrator. Check `/v1/me`, then the `admin` line in `authz` |
+| `"redacted":true` in place of a value | Check `/v1/me` and the field’s access rule. An owner may read an owner-only field. Administrator-only fields require the `admin` relation in `authz` |
 | `database "seikika" does not exist` | Create the database as in step 4 |
 | `authorization needs the openfga binary` | Run `seikika install portal` as the user that runs `serve`, or set `SEIKIKA_OPENFGA_BIN` to your own copy |
 
