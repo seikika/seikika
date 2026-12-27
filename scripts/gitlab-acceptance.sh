@@ -18,7 +18,7 @@ BIN=$(cd "${SEIKIKA_BIN_DIR:-target/debug}" && pwd)
 EX=$PWD/examples/federated-actions
 WORK=$(mktemp -d)
 export SEIKIKA_BIN_DIR=$BIN
-ENVFILE=$(scripts/gitlab/harness.sh env 2>/dev/null || scripts/gitlab/harness.sh up)
+ENVFILE=$(scripts/gitlab/harness.sh up) # also checks that jobs run the binaries in $BIN
 # The harness returns the owner-only environment file it generated.
 # shellcheck source=/dev/null
 . "$ENVFILE"
