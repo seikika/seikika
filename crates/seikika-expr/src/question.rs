@@ -360,6 +360,19 @@ mod tests {
     }
 
     #[test]
+    fn a_question_with_few_turns_but_slow_ones_ends() {
+        let list = format!("[{}]", vec!["0"; 16].join(","));
+        // 4,368 turns at most, so the count of turns does not stop it.
+        let all = |of| format!("{list}.all(a, {list}.all(b, {list}.all(c, {of})))");
+        assert_eq!(ask(&all("true")), Ok(true));
+        // No single letter to look for, so each match reads the whole title.
+        let slow = Question::compile(&all("!entity.title.matches('[a-d]+[e-z]')")).unwrap();
+        let entity = ExprValue::from_json(&json!({"title": "a".repeat(200_000)}));
+        let answer = slow.eval(&[("entity", &entity)]);
+        assert_eq!(answer.err(), Some(Unanswered::TooMuchWork));
+    }
+
+    #[test]
     fn deep_nesting_does_not_end_the_process() {
         for (open, close) in [("(", ")"), ("[", "]"), ("size(", ")"), ("{1:", "}")] {
             let nested = |depth| format!("{}1{}", open.repeat(depth), close.repeat(depth));

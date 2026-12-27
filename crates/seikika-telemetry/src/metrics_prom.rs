@@ -5,16 +5,21 @@ use prometheus::{
     Encoder, Gauge, HistogramOpts, HistogramVec, IntCounter, IntCounterVec, IntGauge, IntGaugeVec,
     Opts, Registry, TextEncoder,
 };
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock, RwLock};
 
 static STATE: OnceLock<RwLock<Option<Arc<Catalog>>>> = OnceLock::new();
+
+/// Whether the catalog is given to a scraper.
+static SERVED: AtomicBool = AtomicBool::new(true);
 
 fn slot() -> &'static RwLock<Option<Arc<Catalog>>> {
     STATE.get_or_init(|| RwLock::new(None))
 }
 
 /// Install the catalog (called from `init`). Replaces any previous catalog (tests).
-pub(crate) fn install(catalog: Arc<Catalog>) {
+pub(crate) fn install(catalog: Arc<Catalog>, served: bool) {
+    SERVED.store(served, Ordering::Relaxed);
     *slot().write().expect("catalog lock") = Some(catalog);
 }
 
@@ -340,9 +345,15 @@ impl Catalog {
     }
 }
 
-/// Prometheus text exposition for `GET /metrics`.
+/// Whether `GET /metrics` has an answer. `SEIKIKA_METRICS_PROMETHEUS=false` and
+/// [`TelemetryOptions::prometheus`](crate::TelemetryOptions::prometheus) turn it off.
+pub fn metrics_served() -> bool {
+    SERVED.load(Ordering::Relaxed)
+}
+
+/// Prometheus text exposition for `GET /metrics`. Empty when it is turned off.
 pub fn metrics_text() -> String {
-    let Some(cat) = global() else {
+    let Some(cat) = global().filter(|_| metrics_served()) else {
         return String::new();
     };
     let encoder = TextEncoder::new();

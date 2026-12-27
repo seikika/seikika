@@ -38,7 +38,8 @@ impl TelemetryMode {
 pub struct TelemetryOptions {
     pub mode: Option<TelemetryMode>,
     pub service_name: Option<String>,
-    /// Bind/serve Prometheus instruments (default true). Scrape is still via `metrics_text`.
+    /// Give the metrics to a Prometheus scraper (default true). `SEIKIKA_METRICS_PROMETHEUS` can
+    /// also turn this off. Export through OTLP does not depend on it.
     pub prometheus: Option<bool>,
     /// Override `SEIKIKA_LOG_FORMAT` (`json` | `pretty`).
     pub log_format: Option<String>,
@@ -113,12 +114,10 @@ pub fn init(opts: TelemetryOptions) -> Result<TelemetryGuard, TelemetryError> {
 
     let (resource, service_name) = build_resource(mode, opts.service_name.as_deref())?;
 
-    // Catalog instruments always exist in-process; `prometheus_on` is reserved for
-    // future scrape-toggle behaviour (helpers still record when false).
-    let _ = prometheus_on;
+    // The helpers record in either case; the switch decides whether a scraper gets the result.
     let catalog = {
         let c = Arc::new(Catalog::new()?);
-        metrics_prom::install(c.clone());
+        metrics_prom::install(c.clone(), prometheus_on);
         c
     };
 

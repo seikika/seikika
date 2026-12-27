@@ -22,7 +22,7 @@ After every rollout use a fresh client session and record the time, expected HTT
 
 ## Choose what to alert on
 
-Scrape `/metrics` from inside your network. The portal serves it on its own address and asks for no sign-in, so block that path in your proxy or load balancer. These series have the meaning below from release 0.20. Release 0.19 and earlier already export `seikika_snapshot_lag_seconds`, but there it is the age of the catalog, which grows while nothing changes. Do not use the linked snapshot rule before you upgrade.
+Scrape `/metrics` from inside your network. The portal serves it on its own address and asks for no sign-in, so block that path in your proxy or load balancer. In the Next edition, `SEIKIKA_METRICS_PROMETHEUS=false` turns it off, and the path answers 404. Up to 0.20 that variable has no effect. These series have the meaning below from release 0.20. Release 0.19 and earlier already export `seikika_snapshot_lag_seconds`, but there it is the age of the catalog, which grows while nothing changes. Do not use the linked snapshot rule before you upgrade.
 
 | Question | Series | Alert |
 | --- | --- | --- |
