@@ -10,13 +10,14 @@ import type { ApiResult } from "../api";
 import { documentHref } from "../document-nodes";
 import { ago, type MissingReference } from "../catalog";
 import SignInLink from "./SignInLink.vue";
+import PortalChanges from "./PortalChanges.vue";
 
-const props = defineProps<{ id: string; snapshot?: string | number | null; missing?: MissingReference[]; rated?: boolean; loaded?: number }>();
+const props = defineProps<{ id: string; snapshot?: string | number | null; missing?: MissingReference[]; rated?: boolean; loaded?: number; claims?: boolean; titles?: Record<string, { title?: string | null; rules?: Record<string, { title?: string | null }> | null }> }>();
 const emit = defineEmits<{ refreshed: [] }>();
 const api = usePortalApi();
 const entityPath = computed(() => "/v1/entities/" + encodeURIComponent(props.id));
 const { result: detail, reload } = usePortalRequest(() => "/v1/views/entity/" + encodeURIComponent(props.id));
-const { result: explanation, reload: reloadExplanation } = usePortalRequest(() => entityPath.value + "/explain?field=ownership");
+const { result: explanation, reload: reloadExplanation } = usePortalRequest(() => props.claims ? entityPath.value + "/explain?field=ownership" : null);
 const { result: documents, reload: reloadDocuments } = usePortalRequest(() => entityPath.value + "/docs");
 /** Requirements that somebody can raise a concern about. Most portals assign none, and the page would be empty. */
 const { result: assigned } = usePortalRequest(() => props.rated ? "/v1/rebellion" : null);
@@ -174,6 +175,7 @@ onUnmounted(() => refreshController?.abort());
       </ul>
       <p v-if="pages.length > SHOWN"><a :href="documentHref(id)">All {{ pages.length }} documents</a></p>
     </SectionCard>
+    <PortalChanges v-if="rated" :id="id" :snapshot="snapshot" :titles="titles" />
     <div v-if="ownershipProblem" class="sub">
       <p role="status">{{ ownershipProblem.text }}</p>
       <SignInLink v-if="ownershipProblem.action === 'sign-in'" :result="explanation">Sign in to view ownership</SignInLink>

@@ -3,13 +3,14 @@ import { computed, onMounted, onUnmounted, provide, ref, watch } from "vue";
 import ReportApp from "@seikika/astro-report/app";
 import type { CatalogFilter, HostTab, ReportData } from "@seikika/astro-report/types";
 import type { CatalogExtensionSource } from "@seikika/astro-report/extensions";
-import { followSession, type PortalApi } from "../api";
+import { followSession, portalFetch, type PortalApi } from "../api";
 import { portalApi, usePortalApi, usePortalRequest } from "../requests";
 import { restorePortalRoute } from "../routes";
 import SignInLink from "./SignInLink.vue";
 import PortalStatus from "./PortalStatus.vue";
 import PortalLiveView from "./PortalLiveView.vue";
 import PortalEntityTools from "./PortalEntityTools.vue";
+import PortalTrend from "./PortalTrend.vue";
 import PortalDecisions from "./PortalDecisions.vue";
 import PortalDocs from "./PortalDocs.vue";
 import PortalBanner, { type Banner } from "./PortalBanner.vue";
@@ -29,6 +30,7 @@ const props = defineProps<{ initialRoute?: string; extensions?: CatalogExtension
 const publicEntry = !/^\/(report|ops)(\/|$)/.test(location.pathname);
 if (props.initialRoute === undefined) restorePortalRoute(new URL(location.href));
 const api = usePortalApi();
+const extensionFetch = portalFetch();
 provide(portalApi, api);
 const empty: ReportData = { portal: rememberedPortal() ?? "Developer portal", catalog: {}, scorecards: {}, scores: {} };
 const extraViews = ["search", "docs", "operations", "standard-decisions", "github-actions", "notifications", "tech-radar"];
@@ -216,7 +218,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <ReportApp :data-theme="theme === 'system' ? undefined : theme" :host-tabs="tabs" :extensions="extensions" :data="report ?? empty" :reading="reading" :initial-route="initialRoute" :pending="!report" :extra-views="extraViews"
+  <ReportApp :data-theme="theme === 'system' ? undefined : theme" :host-tabs="tabs" :extensions="extensions" :extension-fetch="extensionFetch" :data="report ?? empty" :reading="reading" :initial-route="initialRoute" :pending="!report" :extra-views="extraViews"
     :request-action="guest ? undefined : api" :filter-catalog="guest ? undefined : filterCatalog">
     <template #tools="{ route, data }">
       <nav class="portal-tools" :class="{ 'portal-tools-pending': !result }" aria-label="Live portal">
@@ -261,7 +263,12 @@ onUnmounted(() => {
     </template>
     <template #entity-tools="{ id, source, snapshot }">
       <PortalEntityTools v-if="!guest && !source?.startsWith('child:')" :key="id" :id="id"
-        :snapshot="snapshot" :missing="report ? missingReferences(report, id) : []" :rated="rated" :loaded="loaded" @refreshed="reload" />
+        :snapshot="snapshot" :missing="report ? missingReferences(report, id) : []" :rated="rated" :loaded="loaded"
+        :titles="report?.scorecards"
+        :claims="Boolean(report?.entities?.[id]?.fields.ownership)" @refreshed="reload" />
+    </template>
+    <template v-if="report && !guest" #history="subject">
+      <PortalTrend v-bind="subject" :key="subject.scorecard ?? subject.campaign" :snapshot="report.snapshot" />
     </template>
     <template #home="{ data, summary }">
       <PortalHome :operates="operates" :reading="reading" :unreadable="unreadable" :tick="inboxTick" :data="data" :visible-entities="summary.kindOf" @update="update" />

@@ -862,6 +862,8 @@ async fn shape_related(
 struct Served {
     s: Arc<AppState>,
     asked: Option<std::time::Instant>,
+    /// The lease of a run that this observer's host is executing.
+    lease: Option<storage::RunLease>,
 }
 
 /// How often verification asks the connectors to re-read the same facts.
@@ -872,6 +874,7 @@ impl Served {
         Self {
             s: s.clone(),
             asked: None,
+            lease: None,
         }
     }
 
@@ -909,6 +912,20 @@ impl Served {
 }
 
 impl Observer for Served {
+    fn executed(&mut self, run: &Run) {
+        if let Some(lease) = &mut self.lease {
+            let saved = tokio::runtime::Handle::current().block_on(lease.save_outcome(run));
+            if let Err(e) = saved {
+                tracing::error!(error=%e, run=run.id, "could not persist executor outcome");
+            }
+        }
+    }
+
+    /// A server that stops leaves the check to the one that starts next.
+    fn stopping(&self) -> bool {
+        self.lease.is_some() && self.s.control.draining()
+    }
+
     fn observe(&mut self, run: &Run, expect: &Expect) -> Result<(Value, String), String> {
         let p = self.s.snapshot().ok_or("no snapshot")?;
         let entity = p
@@ -974,6 +991,7 @@ fn start(
                 let mut ctx = p.context(&run);
                 ctx.grant = grant;
                 let mut obs = Served::new(&s);
+                obs.lease = Some(lease);
                 lifecycle::execute(
                     &mut run,
                     p.exec.as_ref(),
@@ -983,11 +1001,11 @@ fn start(
                     &mut obs,
                     Duration::from_secs(2),
                 );
-                run
+                (run, obs.lease)
             })
         })
         .await;
-        if let Ok(run) = result
+        if let Ok((run, Some(lease))) = result
             && let Err(e) = storage::keep_outcome(&own.0, lease, &run).await
         {
             tracing::error!(error=%e, run=run.id, "could not persist executor outcome");

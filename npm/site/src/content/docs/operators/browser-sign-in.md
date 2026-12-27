@@ -13,7 +13,7 @@ If you already run Google Identity-Aware Proxy or Cloudflare Access in front of 
 
 You need:
 
-- a portal served over HTTPS, or on a loopback address such as `http://127.0.0.1:8080` to try it, with Postgres and an [authorization model](/operators/access/#configure-permissions)
+- a portal served over HTTPS, or on a loopback address such as `http://127.0.0.1:8080` to try it with an [authorization model](/operators/access/#configure-permissions)
 - one catalog `User` for each person, with the email address the provider sends, or with their GitHub account ID
 - permission to register an application with the provider
 

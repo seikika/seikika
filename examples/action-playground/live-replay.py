@@ -152,21 +152,21 @@ def drive(portal, target, case, restart):
 
         if event in ("submit", "approve", "carol") and response.get("state") in ("confirmed", "approved"):
             assert target.received.wait(8), (event, response)
-        if event == "fail" or event == "finish" and (target.example == "fix" or accepted.get("held_before")):
+        if event in ("fail", "finish"):
             api.wait(lambda: api.expect(portal, path, 200)["state"] not in ("approved", "confirmed"),
                      "native executor did not publish its outcome")
         if accepted:
             path = "/v1/runs/" + accepted["id"]
-            # The command runner holds its lease while verifying. Its journal becomes visible
-            # on terminal save. At its final checkpoint require that save, then correlate earlier
-            # buffered events with this run ID and the actual executor receipt.
+            # The command runner holds its lease while verifying. It saves its journal when the
+            # command ends, and again when the run ends. At its final checkpoint require that last
+            # save, then correlate earlier events with this run ID and the actual executor receipt.
             model_still_verifying = case.get("model") and (
                 publication["facts"]["release"] != target.release or publication["facts"]["healthy"] != target.release
             )
             if event == "refresh" and target.example != "fix" and not model_still_verifying and (
                 len(checkpoints) == len(case["events"]) - 1 or "boundary" in case or case.get("model")
             ):
-                api.wait(lambda: api.expect(portal, path, 200)["state"] not in ("approved", "confirmed"),
+                api.wait(lambda: api.expect(portal, path, 200)["state"] not in ("approved", "confirmed", "verifying"),
                          "native command did not store its final journal")
             current = api.expect(portal, path, 200)
         else:

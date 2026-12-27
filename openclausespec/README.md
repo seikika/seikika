@@ -188,6 +188,8 @@ signed examples and verify rejected receipts keep their facts private.
 reviewers must grant it and the selected release must still match at
 dispatch. Success requires both observed facts to match a condition that
 did not already hold. A restart cannot turn an unknown effect into success.
+A restart while the command works makes its effect unknown. Once the command
+has returned, a restart leaves the attempt waiting for an observation.
 Retries leave the modeled state unchanged. The model assumes durable grants
 and makes no claim about storage, actual deployment or concurrent execution.
 

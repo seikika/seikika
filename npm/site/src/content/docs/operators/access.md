@@ -49,6 +49,23 @@ Use the exact ID that `/v1/me` shows as `user` for that person. In a portal buil
 2. Ensure the OpenFGA executable is available to the server. Set `SEIKIKA_OPENFGA_BIN` to its path when needed. The server starts OpenFGA and loads the model.
 3. Verify one allowed and one denied or redacted read as different callers. Check the scorecard details as well as the entity itself. A caller may be able to see a score while its evidence stays restricted.
 
+**A rule under `authz.tuples` reads an entity's fields, not its relations.** To grant access through a relation, also keep the IDs of its targets in a field. If a rule fails for an entity, it grants nothing, and the entity can disappear for everyone, administrators included. `validate` does not notice. **Operations** and `seikika report` show the error, and in the Next edition so does the server's log.
+
+**Two places show more than the policy allows.** `GET /v1/ops/derived` gives administrators the whole catalog, also entities that `can_view` hides from them. A report that `seikika report` writes contains every entity, because a file cannot know its reader. Make someone an administrator, or publish a report, only if they may read everything.
+
+### Let members own their team's page
+
+`can_view_details` decides who sees the owner-only fields of an entity, and what a panel or a [surface](/operators/surfaces/) shows to owners alone. A type without that relation leaves them to administrators. For a team's own page, add one line to `type group` in the model:
+
+```text
+type group
+  relations
+    define member: [user, group#member]
+    define can_view_details: member
+```
+
+In the Next edition, `seikika init` writes this line for a new portal over catalog files. A member of a child group is a member of its parents, so they also see the owner-only fields of those.
+
 The Next edition also [lets a group read one restricted field](https://seikika.com/next/operators/restricted-fields/) without making its members administrators.
 
 ## Issue a personal access token
@@ -115,7 +132,7 @@ seikika token create --user division --label "Division parent reader" \
 
 A `report:read` token can make `GET` requests to `/v1/views/report` and `/v1/views/report/children/{key}`. Any other request, MCP included, gets HTTP 403 with the code `insufficient-scope`. After the token expires, every request gets HTTP 401 with the code `token-expired`. To check a new token, read the report with it (HTTP 200), then `/v1/views/home` (HTTP 403).
 
-A `read` token can make `GET` and `HEAD` requests to `/v1`, except connector commands, and ask for a refresh with `POST /v1/entities/{id}/refresh`. It can't ingest, run actions or use MCP. Those requests get HTTP 403 `insufficient-scope`. It also reaches the [surfaces](/operators/surfaces/) of the portal, which 0.19 refused. Surfaces get the same scope for each request they forward.
+A `read` token can make `GET` and `HEAD` requests to `/v1`, except connector commands, and ask for a refresh with `POST /v1/entities/{id}/refresh`. It can't ingest, run actions or use MCP. Those requests get HTTP 403 `insufficient-scope`. It can also call a [surface](/operators/surfaces/) with any method, which 0.19 refused. The surface then reads the catalog as that person and can't write to Seikika, but it can change data of its own unless it checks the token's scope.
 
 Responses to an expiring token carry a `seikika-token-expires` header. The parent shows that time as `tokenExpires` on the source and adds a `warning` once expiry is seven days away. Issue a new token before then. Store it in the environment variable that the source's `token` field refers to. A portal without Postgres takes the same limits in `SEIKIKA_PATS`, for example `division=<token>;scope=report:read;expires=2027-03-01T00:00:00Z`. Make each token yourself as `tbx_` and a random value, such as `echo "tbx_$(openssl rand -hex 24)"`. A token that does not start with `tbx_` gets HTTP 401. Separate several entries with commas.
 

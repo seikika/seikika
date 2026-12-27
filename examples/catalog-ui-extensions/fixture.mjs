@@ -35,6 +35,11 @@ export async function createFixture(directory = tmpdir()) {
       }],
     },
   };
+  // The portal's own arrangement, which works for a kind that a package defines too.
+  model.display = { ...model.display, pages: { GitHubApp: { sections: [{
+    id: "for-you", after: "permissions", question: "What is there for you?",
+    blocks: [{ "example/reader-note": { reader: "user:alice", text: "Alice looks after this app." } }],
+  }] } } };
   await writeFile(manifest, stringify(model));
   await writeFile(native, JSON.stringify(records));
   return portal;

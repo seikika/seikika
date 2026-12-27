@@ -35,6 +35,11 @@ include:
     with: {url: http://127.0.0.1:8090/sentry, organization: acme}
   - package: ../../packages/tools/sonarqube
     with: {url: http://127.0.0.1:8090/sonarqube}
+  - package: ../../packages/tools/tech-insights
+    with:
+      url: http://127.0.0.1:8090/tech-insights
+      retrievers: entityOwnershipFactRetriever, coverage
+      owner: group:default/payments
   - package: ../../packages/tools/tech-radar
     with:
       url: http://127.0.0.1:8090/tech-radar/radar.json
@@ -69,6 +74,34 @@ connectors:
 
 # The radar's entries are entities, so scorecards can read them. A panel's lines cannot be scored.
 scorecards:
+  - name: production-ready
+    title: Ready for production
+    kind: Component
+    owner: group:default/payments
+    rationale: >-
+      These checks were in Backstage's Tech Insights. Its fact retrievers
+      still collect what they read.
+    levels: [bronze]
+    rules:
+    - name: group-owner
+      title: Owned by a group
+      level: bronze
+      check: >-
+        entity.techInsights.retrievers.entityOwnershipFactRetriever.facts.hasGroupOwner
+      evidence: "'The owner is not a group'"
+      fix: Name a group as spec.owner in catalog-info.yaml.
+      rationale: A person can leave. A group still answers.
+    - name: covered
+      title: Seven of ten lines covered
+      level: bronze
+      check: entity.techInsights.retrievers.coverage.facts.coverage >= 70
+      evidence: >-
+        string(entity.techInsights.retrievers.coverage.facts.coverage) + '% of
+        lines are covered'
+      fix: Add tests until 70% of the lines are covered.
+      rationale: >-
+        Below this, the team found faults in production that a test had room to
+        catch.
   - name: radar-advice
     title: Radar advice
     kind: Technology

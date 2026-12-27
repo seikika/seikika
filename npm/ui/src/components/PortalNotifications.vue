@@ -35,6 +35,8 @@ interface Notification {
   link?: string;
   run?: string;
   event?: string;
+  /** The campaign that a reminder is about. */
+  campaign?: string;
   /** The id of an announcement, and who made it. */
   announcement?: string;
   by?: string;
@@ -262,6 +264,7 @@ async function older() {
             <h3>
               <span v-if="urgent(n)" class="portal-inbox-severity">{{ urgent(n) }}</span>
               <a v-if="n.run" :href="runHref(n)" @click="open(n)">{{ titled(n) }}</a>
+              <a v-else-if="n.campaign" :href="'#campaign/' + encodeURIComponent(n.campaign)" @click="open(n)">{{ n.title }}</a>
               <span v-else>{{ n.title }}</span>
             </h3>
             <p v-if="n.body" class="portal-inbox-body">{{ n.body }}</p>
@@ -280,7 +283,7 @@ async function older() {
           </div>
         </li>
       </ul>
-      <p v-else-if="all && !waiting.length">Nothing yet. You will see approvals that wait on you, how your own runs ended, and messages from connected systems.</p>
+      <p v-else-if="all && !waiting.length">Nothing yet. You will see approvals that wait on you, how your own runs ended, and messages from connected systems. Reminders of campaigns come here too.</p>
       <p v-else-if="!all">Nothing {{ waiting.length ? "else is " : "" }}unread. <a href="#notifications?view=all">Show all notifications</a></p>
       <p v-if="stuck" class="portal-failure" role="alert">Older notifications could not be loaded. Try again.</p>
       <button v-if="next != null" ref="more" type="button" :disabled="busy" @click="older">Show older</button>

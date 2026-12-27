@@ -145,7 +145,7 @@ async fn the_catalog_lists_every_deployment_as_backstage_entities() {
     let p = Portal::start().await;
     let all = p.get("/entities").await;
     let all = all.as_array().unwrap();
-    assert_eq!(all.len(), 24);
+    assert_eq!(all.len(), 25);
     for e in all {
         assert_eq!(e["apiVersion"], "backstage.io/v1alpha1", "{e}");
         let annotations = &e["metadata"]["annotations"];

@@ -1,5 +1,5 @@
 connectors:
-  - name: sentry-panels
+  - name: sentry-panels${param:suffix}
     package: builtin:http
     runtime: in-image
     config:
@@ -8,10 +8,12 @@ connectors:
       auth: ${param:auth}
       kinds:
         sentry-issue:
-          key: '[a-z0-9_-]+'
+          key: ([a-z0-9_-]+/)?[a-z0-9_-]+
           get:
-            path: /api/0/organizations/${param:organization}/issues/
-            query: {project: '{{ key }}', query: 'is:unresolved', statsPeriod: 14d, limit: '20'}
+            path: >-
+              /api/0/organizations/{{ key.contains('/') ? key.split('/')[0] :
+              '${param:organization}' }}/issues/
+            query: {project: "{{ key.split('/')[size(key.split('/')) - 1] }}", query: 'is:unresolved', statsPeriod: 14d, limit: '20'}
           record: >-
             {'title': item.title, 'id': item.shortId, 'url': item.permalink,
             'level': item.level, 'events': item.count, 'users': item.userCount,
@@ -19,11 +21,11 @@ connectors:
     records: [sentry-issue]
 
 panels:
-  - name: sentry
-    title: Errors
+  - name: sentry${param:suffix}
+    title: Errors${param:heading}
     kinds: ${param:kinds}
-    from: sentry-panels/sentry-issue
-    select: ${param:select}
+    from: sentry-panels${param:suffix}/sentry-issue
+    select: (${param:select})
     show: >-
       {'title': record.title, 'url': record.url, 'status': record.level,
       'tone': record.level in ['error', 'fatal'] ? 'danger' : record.level ==

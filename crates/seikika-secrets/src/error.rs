@@ -28,7 +28,8 @@ impl SecretError {
     }
 }
 
-/// Warnings are printed to stderr; wording matches the historical `resolve_config` message.
-pub fn warn_unresolved(connector: &str, placeholder: &str, key: &str) {
-    eprintln!("seikika: connector {connector}: {placeholder} is not set; leaving `{key}` out");
+/// Say on stderr that a placeholder in the configuration of `name`, a connector, a surface or a
+/// notification channel, has no value.
+pub fn warn_unresolved(name: &str, placeholder: &str, key: &str) {
+    eprintln!("seikika: config of {name}: {placeholder} is not set; leaving `{key}` out");
 }

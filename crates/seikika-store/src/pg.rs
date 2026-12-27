@@ -91,6 +91,10 @@ pub const MIGRATIONS: &[(&str, &str)] = &[
         "0014_token_holder",
         include_str!("../migrations/0014_token_holder.sql"),
     ),
+    (
+        "0015_score_history",
+        include_str!("../migrations/0015_score_history.sql"),
+    ),
 ];
 
 /// How long a request waits for one of the sessions that hold locks. Actions keep theirs while they run.

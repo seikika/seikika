@@ -246,6 +246,8 @@ kinds:
     fields: {title: {type: string}}
     sources: {default: [connector:fake]}
     map: [{from: fake/thing, id: "'thing:' + record.name", set: "{'title': record.name}"}]
+surfaces:
+  - {name: costs, package: ./no-such-program}
 actions:
   - name: poke
     kind: Thing
@@ -288,6 +290,8 @@ tools:
     let o = seikika(&["doctor", p], &env);
     assert_eq!(o.status.code(), Some(1), "{}", text(&o));
     assert!(text(&o).contains("ok      connector fake"), "{}", text(&o));
+    let surface = "MISSING surface costs (./no-such-program): ./no-such-program not found";
+    assert!(text(&o).contains(surface), "{}", text(&o));
     assert!(
         text(&o).contains("MISSING tool sh-tool 9.9.9"),
         "{}",

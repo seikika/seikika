@@ -13,6 +13,7 @@ pub mod connectors;
 pub mod control;
 pub mod decisions;
 pub mod documents;
+mod history;
 mod http_server;
 pub mod http_trace;
 pub mod identity;
@@ -166,6 +167,8 @@ pub async fn serve_until(
     keep_running("action runs", &state, actions::runs_loop);
     tokio::spawn(actions::renotify(state.clone()));
     keep_running("notification expiry", &state, notifications::expiry_loop);
+    keep_running("score history", &state, history::record_loop);
+    keep_running("campaign reminders", &state, notifications::reminder_loop);
     if let Some(said) = actions::missing_signing_key(&state.manifest, &state.config.auth_mode) {
         tracing::error!("{said}");
     }

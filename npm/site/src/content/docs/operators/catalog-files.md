@@ -136,6 +136,8 @@ An administrator is a line in `seikika.yaml`, under `authz`:
 
 To add one, use a person's email or a group with `#member`, such as `group:default/platform#member`. `validate` does not check that they exist.
 
+In the Next edition, the policy that `init` writes also lets the members of a group see the owner-only fields of that group.
+
 A kind that has no type in the model is visible to everyone who signs in, so add a type for each kind you add. Group membership comes from the files, and a member of a child group is also a member of its parents. To hide some entities or test the policy, see [Rewrite the permission policy](/operators/migrate-from-backstage/#5-rewrite-the-permission-policy). To carry over a Backstage policy, see [Move a Backstage permission policy](/operators/backstage-permissions/).
 
 In the Next edition a changed policy goes live when you [restart the portal with it](#change-the-portal-later). In 0.20 and earlier it needs an approval first. Change it now if this one does not fit.

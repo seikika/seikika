@@ -124,10 +124,10 @@ An entry is an entity, so it has an address, a permission and a place in search,
 |---|---|
 | APIs that need `POST`, such as New Relic's and other GraphQL ones | `GET` cannot change a tool. A `POST` could |
 | Live panels through a remote connector | The hub does not send `read` ([live reads](./connector-control.md#10-live-reads)) |
-| Two instances of one tool | A package names its connector, so it can be included once. Copy its fragment under other names |
+| Two instances of one tool in one panel | Each include of a package is a panel of its own. `suffix` keeps their names apart, and `instance` says which components it reads |
 | Running a build, acknowledging an incident | An [action](./action-runs.md) can, with a preview. No package has one yet |
 | Several GitHub App reads | Each live read makes an installation token of its own, which costs one more request |
-| Forms of an annotation that need a string taken apart: lists, an instance in front, Argo CD's selector, an Azure pipeline | The expression language has no `split`. The [guide](../../npm/site/src/content/docs/operators/tool-panels.md#check-the-annotations) lists what is not read |
+| An Argo CD selector of several terms, Grafana's dashboard expressions | A stored record is found by a key, not by a query. The [guide](../../npm/site/src/content/docs/operators/tool-panels.md#check-the-annotations) lists each form that is read |
 | Embedded dashboards | A frame shows what the reader's own session allows, a tool can refuse to be framed, and an agent cannot read it |
 
 ## Sources

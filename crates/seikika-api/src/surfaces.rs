@@ -36,13 +36,16 @@ pub const PROTOCOL: &str = "v1";
 const READY_TIMEOUT: Duration = Duration::from_secs(15);
 /// How long a surface has to answer one request; its credential lives this long at most.
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(60);
-/// The largest request body passed to a surface.
-const MAX_BODY: usize = 1 << 20;
+/// The largest request body passed to a surface that sets no `maxRequestMiB`.
+const MAX_REQUEST_MIB: u8 = 1;
 /// The header that carries the surface's key, so it answers only core. Core sets it, and the
-/// next two, on every forwarded request; a caller's own copies are dropped.
+/// next three, on every forwarded request; a caller's own copies are dropped.
 pub const KEY_HEADER: &str = "seikika-surface-key";
 /// The header that carries the caller's `user:` id.
 pub const USER_HEADER: &str = "seikika-user";
+/// The header that says what the caller's token is limited to, for a surface that keeps data of its
+/// own. Left out when the token, or the session, has no limit.
+pub const SCOPE_HEADER: &str = "seikika-scope";
 /// The header that carries the mount, such as `/x/backstage`.
 pub const PREFIX_HEADER: &str = "x-forwarded-prefix";
 
@@ -336,6 +339,7 @@ fn forwardable(name: &HeaderName) -> bool {
             | crate::signin::CSRF_HEADER
             | KEY_HEADER
             | USER_HEADER
+            | SCOPE_HEADER
             | PREFIX_HEADER
     )
 }
@@ -417,7 +421,8 @@ async fn proxy(
         Ok(c) => c,
         Err(r) => return r,
     };
-    forward_request(&s, name, &prefix, caller, req).await
+    let limit = model.max_request_mib.unwrap_or(MAX_REQUEST_MIB);
+    forward_request(&s, name, &prefix, limit, caller, req).await
 }
 
 /// Forward the request with a delegated read credential for the authenticated caller.
@@ -425,6 +430,7 @@ async fn forward_request(
     s: &AppState,
     name: &str,
     prefix: &str,
+    limit: u8,
     caller: crate::access::Person,
     req: Request,
 ) -> Response {
@@ -441,13 +447,13 @@ async fn forward_request(
     };
     let method = req.method().clone();
     let req_headers = req.headers().clone();
-    let body = match axum::body::to_bytes(req.into_body(), MAX_BODY).await {
+    let body = match axum::body::to_bytes(req.into_body(), usize::from(limit) << 20).await {
         Ok(b) => b,
         Err(_) => {
             return problem(
                 StatusCode::PAYLOAD_TOO_LARGE,
                 "body-too-large",
-                format!("a request to a surface is at most {MAX_BODY} bytes"),
+                format!("a request to {name} is at most {limit} MiB"),
             );
         }
     };
@@ -465,13 +471,7 @@ async fn forward_request(
             );
         }
     };
-    let headers = forwarded(
-        &req_headers,
-        delegation.token(),
-        &live.key,
-        &caller.user,
-        prefix,
-    );
+    let headers = forwarded(&req_headers, delegation.token(), &live.key, &caller, prefix);
     match client()
         .request(method, url)
         .headers(headers)
@@ -534,7 +534,13 @@ fn target(uri: &axum::http::Uri, addr: SocketAddr, prefix: &str) -> Option<Strin
 
 /// The caller's headers a surface may see, and the four core sets: the credential, the
 /// surface's key, the caller and the mount.
-fn forwarded(from: &HeaderMap, token: &str, key: &str, user: &str, prefix: &str) -> HeaderMap {
+fn forwarded(
+    from: &HeaderMap,
+    token: &str,
+    key: &str,
+    caller: &crate::access::Person,
+    prefix: &str,
+) -> HeaderMap {
     let mut headers = HeaderMap::new();
     for (k, v) in from {
         if forwardable(k) {
@@ -545,9 +551,12 @@ fn forwarded(from: &HeaderMap, token: &str, key: &str, user: &str, prefix: &str)
     for (k, v) in [
         ("authorization", bearer.as_str()),
         (KEY_HEADER, key),
-        (USER_HEADER, user),
+        (USER_HEADER, caller.user.as_str()),
         (PREFIX_HEADER, prefix),
-    ] {
+    ]
+    .into_iter()
+    .chain(caller.scope.map(|scope| (SCOPE_HEADER, scope)))
+    {
         if let Ok(v) = HeaderValue::from_str(v) {
             headers.insert(HeaderName::from_static(k), v);
         }
@@ -663,6 +672,7 @@ mod tests {
             "proxy-authorization",
             KEY_HEADER,
             USER_HEADER,
+            SCOPE_HEADER,
             PREFIX_HEADER,
         ] {
             assert!(!forwardable(&HeaderName::from_static(h)), "{h}");

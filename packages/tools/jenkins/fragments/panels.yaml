@@ -1,5 +1,5 @@
 connectors:
-  - name: jenkins-panels
+  - name: jenkins-panels${param:suffix}
     package: builtin:http
     runtime: in-image
     config:
@@ -34,11 +34,11 @@ connectors:
     records: [jenkins-build]
 
 panels:
-  - name: jenkins
-    title: Jenkins builds
+  - name: jenkins${param:suffix}
+    title: Jenkins builds${param:heading}
     kinds: ${param:kinds}
-    from: jenkins-panels/jenkins-build
-    select: ${param:select}
+    from: jenkins-panels${param:suffix}/jenkins-build
+    select: (${param:select})
     show: >-
       record.build == null ? {'title': record.job, 'url': record.url,
       'status': 'no build of its own', 'tone': 'neutral'} : {'title':

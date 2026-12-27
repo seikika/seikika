@@ -1432,6 +1432,32 @@ fn campaign_entity(
     })
 }
 
+/// Whether an entity with these results met `c`, or `None` when `c` does not apply to it. `results`
+/// holds scorecard → its level and rule outcomes, such as those of an earlier day.
+pub fn meets_campaign(
+    m: &Manifest,
+    c: &seikika_model::manifest::Campaign,
+    results: &BTreeMap<&str, (&str, &BTreeMap<String, String>)>,
+) -> Option<bool> {
+    let id = "subject";
+    let scores = results
+        .iter()
+        .map(|(card, (level, rules))| {
+            let score = Score {
+                level: (*level).to_owned(),
+                scope_unknown: false,
+                rules: Some((*rules).clone()),
+                evidence: BTreeMap::new(),
+                measures: BTreeMap::new(),
+                values: BTreeMap::new(),
+            };
+            ((*card).to_owned(), BTreeMap::from([(id.to_owned(), score)]))
+        })
+        .collect();
+    let cards = m.scorecards.iter().map(|s| (s.name.as_str(), s)).collect();
+    campaign_entity(id, &c.includes, &scores, &cards).map(|e| e.meeting)
+}
+
 fn score_one_campaign(
     c: &seikika_model::manifest::Campaign,
     scores: &BTreeMap<String, BTreeMap<String, Score>>,
@@ -1864,5 +1890,36 @@ mod tests {
         assert_eq!(of("scorecard:x"), Some(false));
         assert_eq!(of("rule:c"), None, "skipped is out of scope");
         assert_eq!(of("crate:z"), None, "no include scores it");
+    }
+
+    #[test]
+    fn results_of_an_earlier_day_are_judged_as_todays_are() {
+        let card = |name: &str| {
+            json!({"name": name, "kind": "K", "owner": "group:x", "levels": ["bronze", "silver"],
+                "rules": [{"name": "runbook", "level": "bronze", "check": "true"}]})
+        };
+        let m: Manifest = serde_json::from_value(json!({
+            "apiVersion": "seikika.com/v1alpha1",
+            "portal": {"name": "p", "owner": "group:x", "seikika": "0.1"},
+            "scorecards": [card("ready"), card("safe")],
+            "campaigns": [{"name": "both", "owner": "group:x", "includes": [
+                {"scorecard": "ready", "atLeast": "bronze"},
+                {"scorecard": "safe", "rules": ["runbook"]}]}]
+        }))
+        .expect("a manifest");
+        let rules = |outcome: &str| BTreeMap::from([("runbook".to_owned(), outcome.to_owned())]);
+        let (pass, fail) = (rules("pass"), rules("fail"));
+        let meets = |ready: &str, safe| {
+            let results = [("ready", (ready, &pass)), ("safe", ("none", safe))];
+            meets_campaign(&m, &m.campaigns[0], &results.into())
+        };
+        assert_eq!(meets("silver", &pass), Some(true));
+        assert_eq!(meets("none", &pass), Some(false));
+        assert_eq!(meets("silver", &fail), Some(false));
+        assert_eq!(
+            meets_campaign(&m, &m.campaigns[0], &BTreeMap::new()),
+            None,
+            "nothing scored it then"
+        );
     }
 }

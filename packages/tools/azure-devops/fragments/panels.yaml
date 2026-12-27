@@ -1,5 +1,5 @@
 connectors:
-  - name: azure-devops-panels
+  - name: azure-devops-panels${param:suffix}
     package: builtin:http
     runtime: in-image
     config:
@@ -22,11 +22,32 @@ connectors:
                 queryOrder: queueTimeDescending
                 $top: '10'
                 api-version: '7.1'
-          record: >-
+          record: &build >-
             with.builds.value.map(b, {'number': b.buildNumber, 'pipeline':
             b.definition.name, 'status': b.status, 'result': has(b.result) ?
             b.result : null, 'branch': b.sourceBranch, 'url': b._links.web.href,
             'at': b.queueTime, 'by': b.requestedFor.displayName})
+        # A pipeline's name is unique in its folder only, so all of that name are read. An address
+        # takes ids, and Azure gives nothing for a list without one.
+        azure-pipeline-build:
+          key: '[^/?#]+/[^?#]+'
+          get:
+            path: "/{{ key.split('/', 2)[0] }}/_apis/build/definitions"
+            query:
+              name: "{{ key.split('/', 2)[1] }}"
+              api-version: '7.1'
+          items: >-
+            response.value == [] ? [] : [{'ids': response.value.map(d,
+            string(d.id)).join(',')}]
+          with:
+            builds:
+              path: "/{{ key.split('/', 2)[0] }}/_apis/build/builds"
+              query:
+                definitions: '{{ item.ids }}'
+                queryOrder: queueTimeDescending
+                $top: '10'
+                api-version: '7.1'
+          record: *build
         azure-pull-request:
           key: *repository
           get:
@@ -42,14 +63,15 @@ connectors:
             item.isDraft, 'at': item.creationDate, 'by': item.createdBy.displayName,
             'base': item.targetRefName, 'project': item.repository.project.name,
             'repository': item.repository.name}
-    records: [azure-build, azure-pull-request]
+    records: [azure-build, azure-pipeline-build, azure-pull-request]
 
 panels:
-  - name: azure-builds
-    title: Azure Pipelines
+  - name: azure-builds${param:suffix}
+    title: Azure Pipelines${param:heading}
     kinds: ${param:kinds}
-    from: azure-devops-panels/azure-build
-    select: ${param:select}
+    from: azure-devops-panels${param:suffix}/azure-build
+    select: >-
+      (${param:pipelines}) == null ? (${param:select}) : null
     show: >-
       {'title': record.pipeline + ' ' + record.number, 'url': record.url,
       'status': record.result == null ? record.status : record.result, 'tone':
@@ -59,11 +81,25 @@ panels:
       [['Branch', record.branch], ['By', record.by]]}
     empty: No build has run
     facet: ${param:facet}
-  - name: azure-pull-requests
-    title: Active pull requests
+  - name: azure-pipelines${param:suffix}
+    title: Azure Pipelines${param:heading}
     kinds: ${param:kinds}
-    from: azure-devops-panels/azure-pull-request
-    select: ${param:select}
+    from: azure-devops-panels${param:suffix}/azure-pipeline-build
+    select: (${param:pipelines})
+    show: >-
+      {'title': record.pipeline + ' ' + record.number, 'url': record.url,
+      'status': record.result == null ? record.status : record.result, 'tone':
+      record.result == 'succeeded' ? 'success' : record.result == 'failed' ?
+      'danger' : record.result == 'partiallySucceeded' ? 'warning' :
+      record.result == null ? 'accent' : 'neutral', 'at': record.at, 'facts':
+      [['Branch', record.branch], ['By', record.by]]}
+    empty: No build has run, or no pipeline has this name
+    facet: ${param:facet}
+  - name: azure-pull-requests${param:suffix}
+    title: Active pull requests${param:heading}
+    kinds: ${param:kinds}
+    from: azure-devops-panels${param:suffix}/azure-pull-request
+    select: (${param:select})
     show: >-
       {'title': '!' + string(record.number) + ' ' + record.title, 'url':
       '${param:url}/' + record.project + '/_git/' + record.repository +

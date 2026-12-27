@@ -78,6 +78,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .fallback(crate::ui::asset)
         .merge(crate::actions::routes())
         .merge(crate::notifications::routes())
+        .merge(crate::history::routes())
         .layer(axum::middleware::from_fn_with_state(
             state.clone(),
             coherent_read,
@@ -985,6 +986,9 @@ async fn get_entity(
     )
     .await?;
     body["snapshot"] = json!(read.snapshot.snapshot_id);
+    // For a program that keeps data of its own about the entity, and shows it to the owners only.
+    body["caller"] = json!({"seesOwnerFacet":
+        read.visibility.allows(&read.caller.reader, crate::access::Guard::rule(Some("owner")))});
     Ok(with_snapshot(&read.snapshot, body))
 }
 

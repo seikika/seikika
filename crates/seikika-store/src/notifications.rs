@@ -85,6 +85,8 @@ pub struct Query {
     pub muted: Vec<String>,
     /// Only the notification with this id.
     pub only: Option<String>,
+    /// Only messages of this event, such as an announcement.
+    pub event: Option<String>,
     /// Only revisions below this one.
     pub before: Option<i64>,
     pub limit: i64,
@@ -311,6 +313,7 @@ mod postgres {
                    AND NOT ($7 AND coalesce(r.revision >= n.revision, false))
                    AND n.source <> ALL($9)
                    AND ($10::text IS NULL OR n.id = $10)
+                   AND ($11::text IS NULL OR n.message->>'event' = $11)
                  ORDER BY n.revision DESC LIMIT $8",
             )
             .bind(portal)
@@ -323,6 +326,7 @@ mod postgres {
             .bind(q.limit)
             .bind(&q.muted)
             .bind(&q.only)
+            .bind(&q.event)
             .fetch_all(&self.pool)
             .await
             .map_err(err)?;
@@ -543,6 +547,9 @@ impl FileInbox {
             .into_iter()
             .filter(|(id, n)| {
                 q.only.as_ref().is_none_or(|only| only == id)
+                    && q.event
+                        .as_ref()
+                        .is_none_or(|event| n.message["event"] == **event)
                     && !q.muted.contains(&n.source)
                     && n.recipients
                         .iter()

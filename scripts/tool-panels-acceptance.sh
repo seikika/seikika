@@ -51,6 +51,7 @@ stand_in mock-argocd
 TOOLS_URL=$(cat "$WORK/mock-tools.url")
 ARGOCD_URL=$(cat "$WORK/mock-argocd.url")
 export ARGOCD_URL SEIKIKA_SECRET_ARGOCD_TOKEN=argocd-canary-token-7f3a9c
+export SEIKIKA_SECRET_BACKSTAGE_TOKEN=backstage-canary-token
 export SEIKIKA_SECRET_AZURE_DEVOPS_TOKEN=azure-canary-token \
   SEIKIKA_SECRET_DATADOG_API_KEY=datadog-api-canary-token \
   SEIKIKA_SECRET_DATADOG_APPLICATION_KEY=datadog-app-canary-token \
@@ -70,6 +71,9 @@ mkdir "$WORK/portal"
 cp -r examples/tool-panels/catalog "$WORK/portal"
 sed -e "s#http://127.0.0.1:8090#$TOOLS_URL#" -e "s#\.\./\.\./packages#$PWD/packages#" \
   examples/tool-panels/seikika.yaml >"$WORK/portal/seikika.yaml"
+# A second Jenkins, by including its package again.
+sed -i "s#^  - package: \(.*\)/jenkins\$#  - {package: \1/jenkins, with: {url: $TOOLS_URL/jenkins, suffix: -eu, heading: \" (Europe)\", instance: eu}}\n&#
+  s#url: $TOOLS_URL/jenkins}\$#url: $TOOLS_URL/jenkins, instance: default}#" "$WORK/portal/seikika.yaml"
 "$BIN/seikika" validate "$WORK/portal" >"$WORK/validate.out" 2>&1 || fail "$(cat "$WORK/validate.out")"
 config=$(jq -nc --arg url "$TOOLS_URL/tech-radar" '{tool: "The tech radar", url: $url, kinds:
   {"tech-radar-entry": {get: {path: "/radar.json"}, items: "response.entries", id: "\"entry:\" + item.id"}}}')
@@ -92,7 +96,7 @@ echo "== each tool is asked about the component"
 # Connectors register and the catalog is read in the first seconds.
 for _ in $(seq 100); do
   get "$payments/panels" >"$WORK/panels.json"
-  if [ "$(jq '.items | length' "$WORK/panels.json")" = 19 ] &&
+  if [ "$(jq '.items | length' "$WORK/panels.json")" = 20 ] &&
     get "$payments/panels/argocd?fresh=true" | jq -e '.total == 1' >/dev/null &&
     get "$payments/panels/sonarqube?fresh=true" | jq -e '.total == 1' >/dev/null; then break; fi
   sleep 0.1
@@ -113,6 +117,7 @@ shows dependabot-alerts "Padding runs what it is given [critical danger]; Paddin
 shows github-actions "Retry refunds [success success]; Raise the charge limit [cancelled neutral]; Log less [success success]"
 shows github-pull-requests "#41 Refund in parts [open accent]; #40 Update openssl [open accent]"
 shows github-releases "0.17.0 [null neutral]; 0.15.0 [null neutral]"
+shows github-default-branch "Retry refunds [success success]; Log less [success success]"
 shows gitlab-pipelines "Pipeline 3248479277 [success success]; Pipeline 3248244639 [success success]"
 shows gitlab-merge-requests "!8 Refund in parts [open accent]; !7 Raise the charge limit [open accent]"
 shows grafana-dashboards "Payments latency [null neutral]"
@@ -125,6 +130,22 @@ shows sentry "This is an example Python exception [error danger]"
 shows sonarqube "payments [gate passed success]"
 jq -e '.items[0].facts | map({(.label): .value}) | add | .Bugs == "2" and .Coverage == "0.0%"' \
   "$WORK/panel-sonarqube.json" >/dev/null || fail "measures: $(cat "$WORK/panel-sonarqube.json")"
+
+echo "== several jobs, a label, a query and other narrower annotations"
+payments=entities/component:default%2Fcheckout
+shows argocd "shop [health unknown, Synced accent]"
+shows azure-pipelines "payments-ci 20261225.2 [failed danger]; payments-ci 20261225.8 [failed danger]"
+shows grafana-alerts "Queue is growing [firing danger]"
+shows jenkins "Build 3 [SUCCESS success]; Build 2 [FAILURE danger]; Build 1 [SUCCESS success]"
+shows jenkins-eu "refunds Build 2 [FAILURE danger]; docs [no build of its own neutral]; main Build 9 [SUCCESS success]"
+jq -e '[.items[] | select(.name | startswith("jenkins")) | .title] == ["Jenkins builds (Europe)", "Jenkins builds"]' \
+  <(get "$payments/panels") >/dev/null || fail "two servers under one heading: $(get "$payments/panels")"
+shows jira "PAY-7 Refunds arrive twice [In Progress accent]"
+shows jira-query "PAY-3 Refund by hand [Done neutral]; PAY-7 Refunds arrive twice [In Progress accent]"
+shows sentry "This is an example Python exception [error danger]"
+jq -e 'any(.items[]; .name == "azure-builds") | not' <(get "$payments/panels") >/dev/null ||
+  fail "a component with its own pipelines shows all those of its repository too"
+payments=entities/component:default%2Fpayments
 
 echo "== a Jenkins job that has branches in place of builds"
 get entities/component:default%2Fshop/panels/jenkins >"$WORK/branches.json"
@@ -159,13 +180,22 @@ jq -e '.items == [] and .sources[0].state == "unknown"' "$WORK/unknown.json" >/d
 code=$(curl -sS -o "$WORK/anonymous.json" -w '%{http_code}' "$URL/v1/$payments/panels/sonarqube")
 [ "$code" = 401 ] || fail "without a session: HTTP $code"
 
+echo "== the facts of Tech Insights are scored"
+for component in checkout:none payments:bronze; do
+  get "entities/component:default%2F${component%:*}/scorecards" >"$WORK/scorecards.json"
+  jq -e --arg level "${component#*:}" '.scorecards["production-ready"].level == $level' "$WORK/scorecards.json" >/dev/null ||
+    fail "${component%:*} is not at ${component#*:}: $(cat "$WORK/scorecards.json")"
+done
+
 echo "== the radar and the documents"
 get "entities?kind=Technology&limit=100" >"$WORK/radar.json"
 jq -e '(.items | length) == 9 and any(.items[]; .id == "technology:force-push" and .fields.ring == "HOLD"
-  and .fields.ringOrder == 3)' "$WORK/radar.json" >/dev/null || fail "radar: $(cat "$WORK/radar.json")"
+  and .fields.ringOrder == 3 and .fields.history[0].ring == "HOLD")' "$WORK/radar.json" >/dev/null || fail "radar: $(cat "$WORK/radar.json")"
 get "$payments/docs" >"$WORK/docs.json"
 [ "$(jq -r '[.items[].path] | join(" ")' "$WORK/docs.json")" = "README.md index.md decisions/0001-queue-refunds.md" ] ||
   fail "documents: $(cat "$WORK/docs.json")"
+jq -e '.items[2] | .status == "accepted" and .date == "2026-03-02"' "$WORK/docs.json" >/dev/null ||
+  fail "whether the decision holds: $(cat "$WORK/docs.json")"
 
 echo "== a tool that is down stops no other panel"
 kill "${PIDS[0]}"

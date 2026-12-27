@@ -3,6 +3,7 @@
 //! Templates are written in the same YAML operators write and ship with Seikika. The report
 //! carries them as `pageTemplates`, so every reader lays out the page the same way.
 
+use crate::extend::Conflict;
 use crate::manifest::{Kind, KindDisplay};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
@@ -162,6 +163,44 @@ fn patch(mut sections: Vec<Value>, page: &Value) -> (Vec<Value>, Origins, Vec<(S
         }
     }
     (sections, origins, removed)
+}
+
+/// Append `display.pages` to the page of each kind it names. A package can define the kind, and its
+/// file is not the operator's to edit. What the operator writes applies after what the package wrote.
+pub(crate) fn arrange(doc: &mut Value) -> Vec<Conflict> {
+    let Some(pages) = doc["display"]["pages"].as_object().cloned() else {
+        return Vec::new();
+    };
+    let mut conflicts = Vec::new();
+    for (name, own) in pages {
+        let mut kinds = doc["kinds"].as_array_mut().into_iter().flatten();
+        let Some(kind) = kinds.find(|k| k["name"] == *name) else {
+            conflicts.push(Conflict {
+                code: "xref.display",
+                path: format!("/display/pages/{name}"),
+                message: format!(
+                    "display.pages names kind {name}, which this portal does not have"
+                ),
+            });
+            continue;
+        };
+        if !kind["display"].is_object() {
+            kind["display"] = json!({});
+        }
+        let page = &mut kind["display"]["page"];
+        if !page.is_object() {
+            *page = json!({});
+        }
+        if own["extends"].is_string() {
+            page["extends"] = own["extends"].clone();
+        }
+        let added = own["sections"].as_array().cloned().unwrap_or_default();
+        match page["sections"].as_array_mut() {
+            Some(sections) => sections.extend(added),
+            None => page["sections"] = added.into(),
+        }
+    }
+    conflicts
 }
 
 /// Whether a block's parameters hold an expression the core evaluates.

@@ -751,7 +751,7 @@ impl Checker {
             self.about_expressions(ki, k, about);
         }
         if let Some(page) = &d.page {
-            self.page_spec(ki, k, page);
+            self.page_spec(m, ki, k, page);
             // A tier 2 page adds and removes sections that `questions` and `hide` may name.
             let patched = crate::page::resolve(k);
             sections = crate::page::section_ids(&patched.page);
@@ -822,8 +822,12 @@ impl Checker {
 
     /// A kind's tier 2 `page`: the page-spec shape, a template that ships, sections that exist,
     /// blocks that exist, and display expressions that parse and read the kind's own fields.
-    fn page_spec(&mut self, ki: usize, k: &crate::manifest::Kind, page: &Value) {
+    fn page_spec(&mut self, m: &Manifest, ki: usize, k: &crate::manifest::Kind, page: &Value) {
         let at = format!("/kinds/{ki}/display/page");
+        let count = |page: &Value| page["sections"].as_array().map_or(0, Vec::len);
+        let own = m.display.as_ref().and_then(|d| d.pages.get(&k.name));
+        // The portal's own sections stand last (`page::arrange`), and it wrote them elsewhere.
+        let theirs = count(page).saturating_sub(own.map_or(0, count));
         let errors = schema::errors(schema::page_spec(), page);
         if !errors.is_empty() {
             for (path, message) in errors {
@@ -855,7 +859,10 @@ impl Checker {
             .flatten()
             .enumerate()
         {
-            let here = format!("{at}/sections/{si}");
+            let here = match si.checked_sub(theirs) {
+                Some(si) => format!("/display/pages/{}/sections/{si}", k.name),
+                None => format!("{at}/sections/{si}"),
+            };
             if self.page_section(k, template, &mut ids, &here, s) {
                 self.page_blocks(k, &here, s);
             }
@@ -1687,6 +1694,20 @@ impl Checker {
                     format!("/campaigns/{ci}"),
                     format!("campaign {}: start {start} is after end {end}", c.name),
                 );
+            }
+            if let Some(r) = &c.reminders {
+                for (asked, needs, given) in [
+                    (r.start, "start", &c.start),
+                    (!r.days_before.is_empty(), "end", &c.end),
+                ] {
+                    if asked && given.is_none() {
+                        self.push(
+                            "campaign.date",
+                            format!("/campaigns/{ci}/reminders"),
+                            format!("campaign {}: these reminders need its `{needs}`", c.name),
+                        );
+                    }
+                }
             }
             if c.includes.is_empty() {
                 self.push(

@@ -80,3 +80,8 @@ migrations:
     description: the person each personal access token belongs to
     minWriter: 1
     minReader: 1
+  - id: 15
+    file: migrations/0015_score_history.sql
+    description: what each entity scored, by day
+    minWriter: 1
+    minReader: 1
