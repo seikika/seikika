@@ -248,8 +248,8 @@ run = "pnpm check:ui"
 tags = ["seikika:maintainer:design-review"]
 
 [tasks."check:browser-waits"]
-description = "Find browser-test reads that can see the page an action left"
-run = "pnpm check:browser-waits"
+description = "Find browser-test reads that can see the page an action left, and launches that ignore the browser the environment names"
+run = "node scripts/check-browser-waits.mjs"
 tags = ["seikika:maintainer:design-review"]
 
 [tasks."check:files"]
