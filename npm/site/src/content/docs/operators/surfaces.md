@@ -26,7 +26,9 @@ surfaces:
 | `package` | `builtin:<name>` runs `seikika-surface-<name>`, found in `SEIKIKA_CONNECTORS_DIR`, next to `seikika` or on `PATH`. Any other value is the path of an executable. In the Next edition, a relative path starts at the file that declares the surface. Up to 0.20 it starts at the directory where you run `seikika serve` |
 | `config` | Passed to the program as JSON. Each surface documents its own keys |
 
-Run `seikika validate` on the portal, then start the server. The server logs a line for each surface when it is ready:
+Run `seikika validate` on the portal. It does not read a surface's `config`, because only the program knows its own keys. In the Next edition, `seikika connector test --all` starts each surface with its `config`, shows what the program says when it refuses it, and stops it again. It starts every connector that runs in the portal's image too.
+
+Then start the server. The server logs a line for each surface when it is ready:
 
 ```text
 surface listening at /x/backstage/ surface=backstage addr=127.0.0.1:40829

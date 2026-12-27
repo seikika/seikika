@@ -114,9 +114,7 @@ pub fn spawn(s: &Arc<AppState>, api: String) {
                 }
             }
         }
-        let program = surface.resolved_package.clone().unwrap_or_else(|| {
-            crate::connectors::program_for(&surface.package, "seikika-surface-")
-        });
+        let program = program_of(surface);
         let config = crate::connectors::resolve_config(
             &surface.name,
             surface.config.as_ref().unwrap_or(&serde_json::Value::Null),
@@ -124,6 +122,90 @@ pub fn spawn(s: &Arc<AppState>, api: String) {
         let (state, name, api) = (s.clone(), surface.name.clone(), api.clone());
         tokio::spawn(async move { supervise(state, name, program, config, api).await });
     }
+}
+
+/// The program that `serve` starts for this surface.
+pub fn program_of(surface: &seikika_model::manifest::Surface) -> String {
+    surface
+        .resolved_package
+        .clone()
+        .unwrap_or_else(|| crate::connectors::program_for(&surface.package, "seikika-surface-"))
+}
+
+/// Start `program` with `config` as `serve` would, without confinement, and stop it once it
+/// says where it listens. The error ends with the last line it printed to standard error. No
+/// portal answers at its `SEIKIKA_API_URL`.
+pub async fn check(program: &str, config: &serde_json::Value) -> Result<(), String> {
+    use tokio::io::AsyncReadExt;
+    let key = new_key().map_err(|e| format!("no key: {e}"))?;
+    let mut child = command(program, config, "http://127.0.0.1:9", &key)
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("cannot start: {e}"))?;
+    let errors = child.stderr.take().ok_or("no stderr")?;
+    // Read while it runs, so that a talkative program does not wait for a full pipe.
+    let said = tokio::spawn(async move {
+        let mut said = Vec::new();
+        let _ = errors.take(MAX_LINE).read_to_end(&mut said).await;
+        String::from_utf8_lossy(&said).into_owned()
+    });
+    let failed = match listening(&mut child).await {
+        Ok(_) => {
+            let _ = child.kill().await;
+            return Ok(());
+        }
+        Err(e) => e,
+    };
+    // A process that it started can hold the pipe open.
+    let said = tokio::time::timeout(Duration::from_secs(1), said).await;
+    let said = said.ok().and_then(Result::ok).unwrap_or_default();
+    match said.lines().rev().find(|line| !line.trim().is_empty()) {
+        Some(last) => Err(format!("{failed}: {}", last.trim())),
+        None => Err(failed),
+    }
+}
+
+/// How a surface is started: the four variables of the protocol, and none of the portal's own.
+fn command(
+    program: &str,
+    config: &serde_json::Value,
+    api: &str,
+    key: &str,
+) -> tokio::process::Command {
+    let mut command = tokio::process::Command::new(program);
+    command
+        .env_clear()
+        .envs(crate::connectors::connector_env())
+        .env("SEIKIKA_SURFACE_PROTOCOL", PROTOCOL)
+        .env("SEIKIKA_SURFACE_CONFIG", config.to_string())
+        .env("SEIKIKA_SURFACE_KEY", key)
+        .env("SEIKIKA_API_URL", api)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .kill_on_drop(true);
+    command
+}
+
+/// Wait until the surface says where it listens, and stop it when it does not.
+async fn listening(
+    child: &mut tokio::process::Child,
+) -> Result<(SocketAddr, BufReader<tokio::process::ChildStdout>), String> {
+    let mut lines = BufReader::new(child.stdout.take().ok_or("no stdout")?);
+    let first = tokio::time::timeout(READY_TIMEOUT, capped_line(&mut lines)).await;
+    let addr = match first {
+        Ok(Ok(Some(line))) => ready_address(&line),
+        Ok(Ok(None)) => Err("it exited before saying where it listens".into()),
+        Ok(Err(e)) => Err(e.to_string()),
+        Err(_) => Err(format!(
+            "it did not say where it listens within {}s",
+            READY_TIMEOUT.as_secs()
+        )),
+    };
+    if addr.is_err() {
+        let _ = child.start_kill();
+        let _ = child.wait().await;
+    }
+    Ok((addr?, lines))
 }
 
 fn new_key() -> std::io::Result<String> {
@@ -208,17 +290,7 @@ async fn run_once(
     let own = format!("surface-{name}");
     let files = crate::connectors::files_of(s, &own, config);
     let spawned = crate::confine::spawn(
-        tokio::process::Command::new(program)
-            .env_clear()
-            .envs(crate::connectors::connector_env())
-            .env("SEIKIKA_SURFACE_PROTOCOL", PROTOCOL)
-            .env("SEIKIKA_SURFACE_CONFIG", config.to_string())
-            .env("SEIKIKA_SURFACE_KEY", &key)
-            .env("SEIKIKA_API_URL", api)
-            .stdin(Stdio::null())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::inherit())
-            .kill_on_drop(true),
+        command(program, config, api, &key).stderr(Stdio::inherit()),
         s.config.connector_confinement,
         files.as_ref(),
     );
@@ -231,25 +303,7 @@ async fn run_once(
         }
         Err(e) => return Err(format!("cannot start: {e}")),
     };
-    let mut lines = BufReader::new(child.stdout.take().ok_or("no stdout")?);
-    let first = tokio::time::timeout(READY_TIMEOUT, capped_line(&mut lines)).await;
-    let addr = match first {
-        Ok(Ok(Some(line))) => ready_address(&line),
-        Ok(Ok(None)) => Err("it exited before saying where it listens".into()),
-        Ok(Err(e)) => Err(e.to_string()),
-        Err(_) => Err(format!(
-            "it did not say where it listens within {}s",
-            READY_TIMEOUT.as_secs()
-        )),
-    };
-    let addr = match addr {
-        Ok(a) => a,
-        Err(e) => {
-            let _ = child.start_kill();
-            let _ = child.wait().await;
-            return Err(e);
-        }
-    };
+    let (addr, mut lines) = listening(&mut child).await?;
     tracing::info!(surface = %name, %addr, "surface listening at /x/{name}/");
     s.surfaces.set(name, Some(Live { addr, key }));
     // Later stdout lines are the surface's to say; a closed pipe is not an exit.

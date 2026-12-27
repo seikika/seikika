@@ -326,3 +326,20 @@ async fn a_port_token_is_scoped_to_its_mount_and_uses_the_clients_catalog_permis
     )
     .await;
 }
+
+#[test]
+fn a_refused_config_names_the_setting() {
+    let output = std::process::Command::new(SURFACE)
+        .env("SEIKIKA_SURFACE_PROTOCOL", "v1")
+        .env("SEIKIKA_SURFACE_KEY", "k".repeat(64))
+        .env("SEIKIKA_API_URL", "http://127.0.0.1:9")
+        .env("SEIKIKA_SURFACE_CONFIG", r#"{"includeImport":true}"#)
+        .output()
+        .unwrap();
+    assert!(!output.status.success());
+    let said = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        said.contains("seikika-surface-port: invalid config: unknown field `includeImport`"),
+        "{said}"
+    );
+}

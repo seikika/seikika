@@ -780,16 +780,19 @@ pub fn doctor(portal: &Path, mise: bool) -> ExitCode {
 fn doctor_surfaces(m: &seikika_model::Manifest) -> usize {
     let mut missing = 0;
     for surface in &m.surfaces {
-        let bin = seikika_api::connectors::program_for(&surface.package, "seikika-surface-");
+        let bin = seikika_api::surfaces::program_of(surface);
         let found = Path::new(&bin).is_file() || which(&bin);
         let (name, package) = (&surface.name, &surface.package);
         if found {
             println!("ok      surface {name} ({package})");
         } else {
             missing += 1;
-            println!(
-                "MISSING surface {name} ({package}): {bin} not found; a relative path starts where you run this command"
-            );
+            let hint = if surface.resolved_package.is_some() {
+                "; check the path relative to the file that declares the surface"
+            } else {
+                ""
+            };
+            println!("MISSING surface {name} ({package}): {bin} not found{hint}");
         }
     }
     missing

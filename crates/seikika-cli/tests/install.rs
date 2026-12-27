@@ -290,8 +290,12 @@ tools:
     let o = seikika(&["doctor", p], &env);
     assert_eq!(o.status.code(), Some(1), "{}", text(&o));
     assert!(text(&o).contains("ok      connector fake"), "{}", text(&o));
-    let surface = "MISSING surface costs (./no-such-program): ./no-such-program not found";
-    assert!(text(&o).contains(surface), "{}", text(&o));
+    let program = portal.join("no-such-program");
+    let surface = format!(
+        "MISSING surface costs (./no-such-program): {} not found",
+        program.display()
+    );
+    assert!(text(&o).contains(&surface), "{}", text(&o));
     assert!(
         text(&o).contains("MISSING tool sh-tool 9.9.9"),
         "{}",

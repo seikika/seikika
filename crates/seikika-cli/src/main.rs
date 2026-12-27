@@ -568,15 +568,16 @@ impl Remote {
 #[derive(Subcommand)]
 enum ConnectorCommand {
     /// Run the conformance kit against a connector binary in in-image (stdio) mode. Its config
-    /// comes from the portal manifest (with --config overriding it as JSON). With --all, check
-    /// every in-image connector instance's registration instead.
+    /// comes from the portal manifest (with --config overriding it as JSON). With --all, start
+    /// every in-image connector instance and surface of the portal instead.
     Test {
         /// The connector's name in the manifest.
         #[arg(long, required_unless_present = "all")]
         name: Option<String>,
         /// Start every in-image connector instance in the portal with its own config, and check
         /// only its `register` message: that its capabilities name just that instance's `records`
-        /// kinds. Each instance's program is found as `serve` finds it. Runs no resync.
+        /// kinds. Start every surface with its own config too, and check that it says where it
+        /// listens. Each program is found as `serve` finds it. Runs no resync.
         #[arg(long, conflicts_with_all = ["name", "config", "program"])]
         all: bool,
         /// Portal directory or manifest.
@@ -1500,7 +1501,7 @@ fn connector_test(
     let Some(c) = manifest.connectors.iter().find(|c| c.name == name) else {
         return fail(format!("no connector {name} in the manifest"));
     };
-    let mut cfg = kit_config(c);
+    let mut cfg = kit_config(&c.name, c.config.as_ref());
     if let Some(extra) = config {
         match serde_json::from_str::<serde_json::Value>(extra) {
             Ok(serde_json::Value::Object(m)) => cfg.as_object_mut().unwrap().extend(m),
@@ -1536,12 +1537,12 @@ fn connector_test(
     }
 }
 
-/// A connector's config for a kit run. `${env:…}` and `${secret:…}` resolve as `serve` resolves
+/// The config of a connector or surface for a kit run. `${env:…}` and `${secret:…}` resolve as `serve` resolves
 /// them; when they can't (a kit run against a mock, say), the connector gets the references as
 /// written.
-fn kit_config(c: &seikika_model::manifest::Connector) -> serde_json::Value {
-    let written = c.config.clone().unwrap_or(serde_json::json!({}));
-    let cfg = seikika_api::connectors::resolve_config(&c.name, &written);
+fn kit_config(name: &str, config: Option<&serde_json::Value>) -> serde_json::Value {
+    let written = config.cloned().unwrap_or(serde_json::json!({}));
+    let cfg = seikika_api::connectors::resolve_config(name, &written);
     if cfg.as_object().is_some_and(|m| m.is_empty()) {
         written
     } else {
@@ -1550,7 +1551,8 @@ fn kit_config(c: &seikika_model::manifest::Connector) -> serde_json::Value {
 }
 
 /// `seikika connector test --all`: every in-image instance's registration against its own
-/// `records:`, so a package's second instance of a connector is checked too (#424).
+/// `records:`, so a package's second instance of a connector is checked too (#424), and every
+/// surface's start, which alone reads its config.
 fn connector_test_all(portal: &std::path::Path) -> ExitCode {
     let manifest = match seikika_model::load::load(portal)
         .map_err(|e| e.to_string())
@@ -1570,7 +1572,7 @@ fn connector_test_all(portal: &std::path::Path) -> ExitCode {
         let program = seikika_api::connectors::connector_program(c);
         let envs = vec![(
             "SEIKIKA_CONNECTOR_CONFIG".to_owned(),
-            kit_config(c).to_string(),
+            kit_config(&c.name, c.config.as_ref()).to_string(),
         )];
         let results = rt.block_on(seikika_connect::conformance::register(
             &program,
@@ -1595,11 +1597,37 @@ fn connector_test_all(portal: &std::path::Path) -> ExitCode {
         "{} of {instances} in-image connector instances registered as declared",
         instances - failed
     );
+    failed += surfaces_that_fail(&manifest, &rt);
     if failed == 0 {
         ExitCode::SUCCESS
     } else {
         ExitCode::from(1)
     }
+}
+
+/// Start each surface with its config; how many do not say where they listen.
+fn surfaces_that_fail(manifest: &seikika_model::Manifest, rt: &tokio::runtime::Runtime) -> usize {
+    let surfaces = &manifest.surfaces;
+    let mut failed = 0;
+    for s in surfaces {
+        let program = seikika_api::surfaces::program_of(s);
+        let config = kit_config(&s.name, s.config.as_ref());
+        match rt.block_on(seikika_api::surfaces::check(&program, &config)) {
+            Ok(()) => println!("PASS  surface {} ({})", s.name, s.package),
+            Err(e) => {
+                failed += 1;
+                println!("FAIL  surface {} ({}): {e}", s.name, s.package);
+            }
+        }
+    }
+    if !surfaces.is_empty() {
+        println!(
+            "{} of {} surfaces started",
+            surfaces.len() - failed,
+            surfaces.len()
+        );
+    }
+    failed
 }
 
 /// Dispatch `seikika assess …`.
