@@ -20,7 +20,7 @@ contributors:
   - Codex execution evidence review
   - Codex 0.18.1 release assessor
   - Claude Code 0.20.0 release assessor
-at: 2026-12-27T20:45:43Z
+at: 2026-12-27T21:21:55Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -87,7 +87,10 @@ verdicts:
       The whole script passed on this version. It now stops before setup when
       one of its two ports is taken, so it cannot test an older server by
       accident. The origins are local paths, so a forge's own branch
-      protection and authentication are outside it.
+      protection and authentication are outside it. An upgrade that replaces
+      the program during a run was tried by hand by the author of #994 and the
+      reviewer of 0.20, and M5 passed; no automatic test does it, and a moment
+      without a file at that path would still interrupt a run.
     quotes:
     - path: scripts/m5-acceptance.sh
       line: 15

@@ -8,7 +8,7 @@ assessor:
   name: Claude Code 0.21.0 release assessor
   model: claude-opus-5-6
 contributors: [entity-reviewer-7]
-at: 2026-12-27T20:45:44Z
+at: 2026-12-27T21:21:56Z
 verdicts:
 - criterion: answers-first
   revision: 1
@@ -51,7 +51,7 @@ verdicts:
     opened their page. Each was opened with the keyboard at both widths.
   quotes:
   - path: npm/ui/src/components/PortalEntityTools.vue
-    line: 167
+    line: 169
     text: '@click="refresh">Refresh</button>'
 - criterion: plain-words
   revision: 1
@@ -75,27 +75,23 @@ verdicts:
     With the keyboard at both widths, opened the owner, the language
     profile, the unit, two scorecards and a check and went Back: the focus
     returned to the same link in view each time, and the opened list of
-    checks was still open. Refresh keeps the focus on its button while it
-    runs. A few seconds later, when the page takes in the newer catalog, the
-    button is taken away and put back, and the focus is on nothing. This
-    happened in all four careful runs. In Chromium the next Tab still landed
-    on Refresh, so a reader goes on from there. The focus outline is gone,
-    and I did not try another browser or a screen reader.
-  suggestion: >-
-    Hold the focus from Refresh until the newer details are there, as Update
-    and Retry already do, or keep the button in place while they load.
+    checks was still open. My first look found that Refresh lost the focus
+    once the page took in the newer catalog, because the button went away
+    for a moment. The button now stays, and in a new run at each width the
+    focus was on it before, during and after the refresh. I tried Chromium
+    only, and no screen reader.
   quotes:
   - path: npm/ui/src/components/PortalEntityTools.vue
-    line: 167
+    line: 169
     text: >-
-      <button v-if="current?.refreshable" type="button" class="sk-button"
+      <button v-if="refreshable" type="button" class="sk-button"
       data-size="sm" :aria-disabled="running"
   - path: npm/ui/src/components/PortalEntityTools.vue
-    line: 81
+    line: 28
     text: >-
-      // The button goes away once the details are there. The focus stays with
-      them, not at the top of the page.
+      /** Known also while the details of a newer catalog load, so that
+      pressing Refresh does not take the button away. */
 summary: >-
   A record shows its owner, checks and evidence quickly and says where
-  results are missing. One sentence still counts records where the page
-  says entities, and Refresh drops the focus outline at its end.
+  results are missing, and it keeps the reader's place. One sentence still
+  counts records where the page says entities.
