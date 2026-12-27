@@ -39,7 +39,10 @@ async fn new_database(given: &str) -> String {
             .await
             .unwrap();
     }
-    format!("{server}/{name}?{options}")
+    match options {
+        "" => format!("{server}/{name}"),
+        options => format!("{server}/{name}?{options}"),
+    }
 }
 
 async fn writer(name: &str) -> PgStore {
@@ -941,7 +944,9 @@ async fn the_database_ends_a_transaction_that_does_not_go_on() {
 
     // The operator's shorter limit stays.
     let name = "idle_in_transaction_session_timeout";
-    let url = format!("{}?options[{name}]=300ms", database_url());
+    let given = database_url();
+    let separator = if given.contains('?') { '&' } else { '?' };
+    let url = format!("{given}{separator}options[{name}]=300ms");
     let frozen = PgStore::connect(&url).await.unwrap();
     let mut held = frozen.pool.begin().await.unwrap();
     let applied: String = sqlx::query_scalar(limit)
