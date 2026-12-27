@@ -14,7 +14,7 @@ export const keyboard = {
   D2: async (h) => { await search(h, "payments", /^Payments API.*Component/); return sees(h, "Runbook"); },
   D4: async (h) => { await search(h, "refund", /Create a refund/); return sees(h, "It was created."); },
   D6: async (h) => {
-    await h.tabTo(/^Home$/); await h.key("ArrowDown", 2); await h.key("Enter");
+    await h.tabTo(/^Home$/); await h.key("ArrowDown", 2); await h.key("Enter"); await h.tabTo(/^Create service$/); await h.key("Enter");
     await h.tabTo(/^Service name/); await h.type("Gift Cards");
     await h.key("Tab"); await h.type("Sells and checks gift cards.");
     await h.key("Tab"); await h.type("checkout");
@@ -45,6 +45,7 @@ export const phone = {
   D6: async (h) => {
     await h.tap("All sections", h.page.getByRole("button", { name: /All sections/ }));
     await h.tap("Create and request", h.page.getByRole("tab", { name: /^Create and request/ }));
+    await h.tap("Create service", main(h).getByRole("link", { name: "Create service" }));
     await h.type("Service name", h.page.getByLabel(/^Service name/), "Gift Cards");
     await h.type("Description", h.page.getByLabel(/^Description/), "Sells and checks gift cards.");
     await h.choose("Owning team", h.page.getByLabel(/^Owning team/), "checkout");
@@ -71,11 +72,16 @@ export const reader = {
   D4: async (h) => { await hear(h, "refund", /Create a refund/); await h.until("Down", /It was created|201/i, 90); },
   D6: async (h) => {
     await h.key("ctrl+Home"); await h.until("Tab", /^Home|Home page tab/i); await h.key("Down", 2); await h.key("Enter"); await h.wait(2000);
+    await h.until("Tab", /Create service link/i); await h.key("Enter"); await h.wait(1500);
     await h.until("Tab", /Service name/i); await h.type("Gift Cards");
     await h.key("Tab"); await h.type("Sells and checks gift cards.");
     await h.key("Tab"); await h.type("checkout");
     await h.until("Tab", /preview/i); await h.key("Enter"); await h.wait(1500);
-    if (!/Service name/i.test(h.last())) await h.until("shift+Tab", /Service name/i);
+    if (!/Service name/i.test(h.said())) await h.until("shift+Tab", /Service name/i);
+    await h.key("ctrl+a"); await h.type("gift-" + Date.now() % 100000);
+    await h.until("Tab", /preview/i); await h.key("Enter"); await h.wait(2500);
+    await h.until("Down", /Submit for approval/i, 60); await h.key("Enter"); await h.wait(3000);
+    return after(h, /Waiting for approval/i);
   },
   L2: async (h) => { await h.key("ctrl+Home"); await h.until("k", /Payments link/i, 60); await h.key("Enter"); await h.wait(2500); await h.until("Down", /Part of|Parent/i, 60); await h.key("Down", 2); await h.until("Down", /Marek/i, 90); },
   O1: async (h) => { await hear(h, "legacy", /Legacy importer/); await h.until("Down", /not in the catalog/i, 60); await h.key("Down", 3); },

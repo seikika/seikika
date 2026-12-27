@@ -152,6 +152,13 @@ async function requestAnother() {
   form.value?.querySelector<HTMLElement>("select, input, textarea, button")?.focus();
 }
 
+/** `5m` as a reader says it: "5 minutes". */
+function duration(text: string) {
+  const [, count, unit] = /^(\d+)([smhd])$/.exec(text) ?? [];
+  const name = { s: "second", m: "minute", h: "hour", d: "day" }[unit ?? ""];
+  return name ? count + " " + name + (count === "1" ? "" : "s") : text;
+}
+
 /** Back from the review to the form, which kept what was entered. */
 async function changeAnswers() {
   preview.value = undefined;
@@ -480,7 +487,7 @@ async function checkRun() {
         <div v-if="preview" class="action-preview" role="region" aria-labelledby="action-preview-heading">
           <h3 id="action-preview-heading" ref="previewHeading" tabindex="-1">Review request</h3>
           <p v-if="live && !busy && !run && !uncertainSubmission">Preview only. No request has been submitted yet.</p>
-          <dl v-if="(preview.entity || target) && !(workspace() && !entity && action.entities.length === 1)" class="action-facts">
+          <dl v-if="(preview.entity || target) && !(workspace() && !entity && (action.entities.length === 1 || ownTarget))" class="action-facts">
             <dt>Target</dt><dd>{{ label(target || preview.entity || "") }}</dd>
             <template v-if="target && preview.entity && preview.entity !== target">
               <dt>Portal execution target</dt><dd>{{ preview.entity }}</dd>
@@ -521,7 +528,7 @@ async function checkRun() {
           <template v-if="executionPreview?.postcondition">
             <h4>What the portal will verify</h4>
             <template v-if="workspace()">
-              <p>The portal checks the result within {{ executionPreview.postcondition.within }} and tells you if it does not hold.</p>
+              <p>The portal checks the result within {{ duration(executionPreview.postcondition.within) }} and tells you if it does not hold.</p>
               <details><summary>The exact check</summary><code>{{ executionPreview.postcondition.check }}</code></details>
             </template>
             <p v-else><code>{{ executionPreview.postcondition.check }}</code> · within {{ executionPreview.postcondition.within }}</p>

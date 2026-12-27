@@ -81,6 +81,10 @@ export const reader = {
     await h.key("Tab"); await h.type("Checkout"); await h.wait(500); await h.key("Down"); await h.key("Enter");
     await h.until("Tab", /review/i); await h.key("Enter"); await h.wait(1500);
     await h.key("shift+Tab"); await h.until("shift+Tab", /Service name/i);
+    await h.key("ctrl+a"); await h.type("gift-cards");
+    await h.until("Tab", /review/i); await h.key("Enter"); await h.wait(2500);
+    await h.until("Tab", /^Create push button|Create push button/i, 60); await h.key("Enter"); await h.wait(6000);
+    await h.key("ctrl+Home"); await h.until("Down", /finish|completed|error|succe/i, 60);
   },
   L2: async (h) => { await hear(h, "payments team", /Payments link/, page("group", "payments")); await h.key("ctrl+Home"); await h.until("Down", /Parent Group/i, 60); await h.key("Down", 2); await h.until("Down", /Marek/i, 90); },
   O1: async (h) => { await hear(h, "legacy", /Legacy importer/); await h.key("ctrl+Home"); await h.until("Down", /not found/i, 60); await h.key("Down", 3); },

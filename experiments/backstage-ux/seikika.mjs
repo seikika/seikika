@@ -55,6 +55,7 @@ export const tasks = {
   },
   D6: async (h) => {
     await h.click(after ? "Create and request" : "Actions", h.page.getByRole("tab", { name: after ? /^Create and request/ : /^Actions/ }));
+    if (after) await h.click("Create service", main(h.page).getByRole("link", { name: "Create service" }));
     await h.type("Service name", h.page.getByLabel(/^Service name/), "Gift Cards");
     await h.type("Description", h.page.getByLabel(/^Description/), "Sells and checks gift cards.");
     await h.choose("Owning team", h.page.getByLabel(/^Owning team/), "checkout");
@@ -69,7 +70,7 @@ export const tasks = {
   D7: async (h) => {
     const { page } = h;
     await h.click("Create and request", page.getByRole("tab", { name: /^Create and request/ }));
-    await h.choose("Action", main(page).locator("select").first(), "Node service");
+    await h.click("Node service", main(page).getByRole("link", { name: "Node service" }));
     await h.type("Service name", page.getByLabel(/^Service name/), "gift-cards");
     await h.type("Description", page.getByLabel(/^Description/), "Sells and checks gift cards.");
     await h.type("Owner", page.getByLabel(/^Owner/), "Checkout");
