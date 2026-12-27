@@ -62,14 +62,14 @@ fn an_import_is_a_valid_portal() {
 
 #[test]
 fn a_step_without_a_replacement_fails_the_import_and_is_named() {
-    let root = checkout("  - {id: deploy, action: 'argocd:create-resources', input: {}}\n");
+    let root = checkout("  - {id: deploy, action: 'harness:create-pipeline', input: {}}\n");
     let (code, manifest, report) = import(root.path(), &[]);
     assert_eq!(code, Some(1));
     assert!(
-        report.contains("unsupported: deploy: uses argocd:create-resources"),
+        report.contains("unsupported: deploy: uses harness:create-pipeline"),
         "{report}"
     );
-    assert!(manifest.contains("argocd:create-resources:"), "{manifest}");
+    assert!(manifest.contains("harness:create-pipeline:"), "{manifest}");
 }
 
 #[test]
@@ -276,7 +276,8 @@ fn a_template_that_publishes_to_gitea_and_deploys_brings_their_settings() {
         - {action: 'argocd:create-resources', input: {argoInstance: Main, appName: a, namespace: b, repoUrl: c, path: d}}\n  \
         - {action: 'kube:apply', input: {namespaced: true, manifest: '{}', token: '${{ secrets.OIDC }}'}}\n  \
         - {action: 'cnoe:kubernetes:apply', input: {namespaced: true, manifestPath: a.yaml}}\n";
-    let text = template("deploy", form).replace("  - {action: 'debug:log', input: {}}\n", steps);
+    let one = " [{action: 'debug:log', input: {message: hi}}]\n";
+    let text = template("deploy", form).replace(one, &format!("\n{steps}"));
     std::fs::write(root.path().join("job/template.yaml"), text).expect("write");
     let (code, manifest, report) = import(root.path(), &[]);
     assert_eq!(code, Some(1), "{report}");

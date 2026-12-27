@@ -361,6 +361,19 @@ test('a run changes nothing that the preview did not show', async () => {
   }
 });
 
+test('a warning about YAML that a template reads does not stop it', async () => {
+  await publish({
+    parameters: {},
+    steps: [
+      { id: 'read', action: 'roadiehq:utils:fs:parse', input: { path: 'odd.yaml' } },
+      { id: 'write', action: 'roadiehq:utils:fs:write', input: { path: 'odd.yaml', content: 'name: !unknown ledger\n' } },
+    ].reverse(),
+    output: { text: [{ title: 'Name', content: '${{ steps.read.output.content.name }}' }] },
+  });
+  const run = await both({});
+  assert.equal(run.run.outputs.text[0].content, 'ledger');
+});
+
 test('a template cannot hold the connector up', async () => {
   const blockers = async (steps, files = skeleton) => {
     await publish({ parameters: {}, steps }, files);
