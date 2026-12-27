@@ -74,6 +74,13 @@ function pause(ms: number, signal?: AbortSignal | null) {
   });
 }
 
+/** What the portal needs to know who asks: the development user, and the proof that a change comes from its own pages. */
+function sign(headers: Headers, user: string | null, read: boolean) {
+  if (user) headers.set("x-seikika-user", user);
+  const csrf = csrfToken();
+  if (csrf && !read) headers.set("x-seikika-csrf", csrf);
+}
+
 /** The browser's `fetch`, signed in as the reader and for this portal only: what it adds to a
  * request must reach no other site. The portal's own components use it too. */
 export function portalFetch(): typeof globalThis.fetch {
@@ -83,23 +90,24 @@ export function portalFetch(): typeof globalThis.fetch {
     if (!sameSession()) return new Promise<Response>(() => {});
     const request = new Request(input, init);
     if (new URL(request.url).origin !== location.origin) throw new TypeError(`${request.url} is not in this portal`);
-    if (user) request.headers.set("x-seikika-user", user);
-    const csrf = csrfToken();
-    if (csrf && !["GET", "HEAD"].includes(request.method)) request.headers.set("x-seikika-csrf", csrf);
+    sign(request.headers, user, ["GET", "HEAD"].includes(request.method));
     return fetch(request);
   };
 }
 
 export function portalClient(): PortalApi {
-  const ask = portalFetch();
+  const user = devUser();
   return async (path, init = {}) => {
+    // Nothing is sent from a page that is being left.
+    if (!sameSession()) return new Promise(() => {});
     const headers = new Headers(init.headers);
-    if (init.body) headers.set("content-type", "application/json");
     const read = ["GET", "HEAD"].includes((init.method ?? "GET").toUpperCase());
+    sign(headers, user, read);
+    if (init.body) headers.set("content-type", "application/json");
     let response: Response;
     let body: Json;
     for (let tries = 1; ; tries++) {
-      response = await ask(path, { ...init, headers });
+      response = await fetch(path, { ...init, headers });
       body = await response.json().catch(() => null);
       const handover = response.status === 503 && body?.code === "snapshot-not-ready";
       if (!read || !handover || tries === HANDOVER_TRIES) break;
