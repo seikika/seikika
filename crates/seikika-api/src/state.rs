@@ -273,6 +273,8 @@ pub struct AppState {
     pub(crate) outside: std::sync::OnceLock<crate::notifications::Outside>,
     /// Bounds how many connector processes live reads start at once (crate::live).
     pub(crate) live: crate::live::Turns,
+    /// Held while a plan is computed (crate::plans).
+    pub(crate) planning: Arc<tokio::sync::Mutex<()>>,
     /// What tools last answered for live panels (crate::panels).
     pub(crate) panel_answers: crate::panels::Answers,
     /// The surfaces that are listening (crate::surfaces).
@@ -670,7 +672,7 @@ impl AppState {
 
     /// The store's inputs and the epoch their version counts in; `None` (logged) if either read
     /// fails, so the publication stays as it was.
-    async fn read_inputs(&self) -> Option<(seikika_store::InputSnapshot, String)> {
+    pub(crate) async fn read_inputs(&self) -> Option<(seikika_store::InputSnapshot, String)> {
         let read = async { futures_util::try_join!(self.store.snapshot(), self.store.epoch()) };
         self.in_reach(read)
             .await

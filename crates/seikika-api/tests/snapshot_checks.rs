@@ -733,3 +733,42 @@ async fn an_instance_that_lags_answers_from_no_permissions_that_were_replaced() 
         "answered under a permission generation that ended"
     );
 }
+
+/// The difference names what its reader may not see, so a reader gets none.
+#[tokio::test]
+async fn only_an_administrator_may_plan_a_change() {
+    if !openfga_available() {
+        return;
+    }
+    let portal = Portal::in_memory(Checks::Snapshot).await;
+    let version = portal.write(&catalog()).await;
+    portal
+        .get(&format!("/v1/snapshot?min_snapshot={version}"), "root")
+        .await;
+    let mut changed = document();
+    changed["kinds"][1]["map"][0]["id"] = "'component:next-' + record.name".into();
+    // This portal's own Group is a shortcut of these tests that validation refuses.
+    changed["kinds"].as_array_mut().unwrap().remove(0);
+    for kind in changed["kinds"].as_array_mut().unwrap() {
+        kind["fields"]["owner"] = json!({"type": "string"});
+    }
+    changed["authz"]["tuples"].as_array_mut().unwrap().remove(1);
+    let plan = async |user: &str| {
+        let body = json!({"manifest": changed}).to_string();
+        let request = axum::http::Request::post("/v1/plans")
+            .header("x-seikika-user", user)
+            .header("content-type", "application/json")
+            .body(axum::body::Body::from(body))
+            .unwrap();
+        let answer = portal.app.clone().oneshot(request).await.unwrap();
+        let status = answer.status().as_u16();
+        let body = axum::body::to_bytes(answer.into_body(), usize::MAX).await;
+        (status, String::from_utf8(body.unwrap().into()).unwrap())
+    };
+    let (status, answer) = plan("root").await;
+    assert_eq!(status, 200, "{answer}");
+    assert!(answer.contains("component:next-c2"), "{answer}");
+    let (status, answer) = plan("ann").await;
+    assert_eq!(status, 403, "{answer}");
+    assert!(!answer.contains("component:"), "{answer}");
+}

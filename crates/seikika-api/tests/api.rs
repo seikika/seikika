@@ -1210,3 +1210,48 @@ async fn a_store_that_keeps_no_memory_offers_and_takes_none() {
         "{status} {answer}"
     );
 }
+
+#[tokio::test]
+async fn a_plan_says_what_a_changed_manifest_does_to_the_stored_records() {
+    let url = start().await;
+    let client = reqwest::Client::new();
+    let ask = async |user: &str, body: Value| {
+        let sent = client.post(format!("{url}/v1/plans")).json(&body);
+        let answer = sent.header("x-seikika-user", user).send().await.unwrap();
+        (
+            answer.status().as_u16(),
+            answer.json::<Value>().await.unwrap(),
+        )
+    };
+    let mut manifest = seikika_model::load::load(&portal()).unwrap().document;
+    // No fixture and no snapshot has this one: it is only in the portal's store.
+    let record = serde_json::json!([{"type": "record", "kind": "user", "externalId": "idp:new",
+        "data": {"login": "newcomer", "name": "New Comer", "email": "new@acme.example"}}]);
+    let sent = client.post(format!("{url}/v1/ingest")).json(&record);
+    let sent = sent.header("x-seikika-connector", "idp").send().await;
+    assert!(sent.unwrap().status().is_success());
+
+    let (status, same) = ask("dave", serde_json::json!({"manifest": manifest})).await;
+    assert_eq!(status, 200, "{same}");
+    assert_eq!(same["plan"]["entities_removed"], serde_json::json!([]));
+    assert_eq!(same["plan"]["fields"], serde_json::json!([]));
+
+    let users = manifest["kinds"].as_array_mut().unwrap().iter_mut();
+    let users = users
+        .into_iter()
+        .find(|kind| kind["name"] == "User")
+        .unwrap();
+    users["map"][0]["id"] = "'user:next-' + record.login".into();
+    let changed = serde_json::json!({"manifest": manifest});
+    let (status, plan) = ask("dave", changed).await;
+    assert_eq!(status, 200, "{plan}");
+    let removed = plan["plan"]["entities_removed"].to_string();
+    assert!(removed.contains("user:newcomer"), "{removed}");
+
+    manifest["kinds"] = "none".into();
+    let (status, refused) = ask("dave", serde_json::json!({"manifest": manifest})).await;
+    assert_eq!(
+        (status, &refused["code"]),
+        (422, &"invalid-manifest".into())
+    );
+}

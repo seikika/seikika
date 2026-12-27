@@ -24,6 +24,19 @@ impl Target {
             None => rb,
         }
     }
+
+    /// The JSON answer to a request, or the portal's reason for refusing it.
+    pub(crate) async fn answer(&self, request: reqwest::RequestBuilder) -> Result<Value, String> {
+        let response = self.request(request).send().await;
+        let response = response.map_err(|e| format!("{}: {e}", self.url))?;
+        let status = response.status();
+        let body: Value = response.json().await.unwrap_or_default();
+        if status.is_success() {
+            return Ok(body);
+        }
+        let detail = body["detail"].as_str().unwrap_or("no reason given");
+        Err(format!("{status}: {detail}"))
+    }
 }
 
 /// How often a read is tried while a changed configuration takes over. An instance that still has

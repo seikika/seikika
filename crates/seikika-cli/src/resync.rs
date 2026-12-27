@@ -70,28 +70,15 @@ async fn resync(
     let client = reqwest::Client::new();
     let url = format!("{}/v1/connectors/{name}/resync", target.url);
     let body = json!({"kind": kind, "accept_removals": accept_removals});
-    let asked = answer(target, client.post(url).json(&body)).await?;
+    let asked = target.answer(client.post(url).json(&body)).await?;
     let id = asked["command"]
         .as_str()
         .ok_or("the portal named no command")?;
     let url = format!("{}/v1/commands/{id}?wait=30", target.url);
     loop {
-        let command = answer(target, client.get(&url)).await?;
+        let command = target.answer(client.get(&url)).await?;
         if !matches!(command["status"].as_str(), Some("pending" | "acked")) {
             return Ok(command);
         }
     }
-}
-
-/// The JSON answer to a request, or the portal's reason for refusing it.
-async fn answer(target: &Target, request: reqwest::RequestBuilder) -> Result<Value, String> {
-    let response = target.request(request).send().await;
-    let response = response.map_err(|e| format!("{}: {e}", target.url))?;
-    let status = response.status();
-    let body: Value = response.json().await.unwrap_or_default();
-    if status.is_success() {
-        return Ok(body);
-    }
-    let detail = body["detail"].as_str().unwrap_or("no reason given");
-    Err(format!("{status}: {detail}"))
 }

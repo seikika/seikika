@@ -273,7 +273,8 @@ entities (fields and provenance), scorecard levels and rule outcomes, tuples (ga
 as user-level `ListObjects` deltas for affected objects), options, actions and MCP tools. `--local`
 uses fixtures; `--remote` uploads the candidate manifest to the portal, which runs the plan
 server-side and returns the diff. No production data leaves the portal except the diff, posted on
-the PR; the portal repo is the boundary (D16). A plan interrupted by a restart is not resumed; the
+the PR; the portal repo is the boundary (D16). Built so far: entities, fields, scorecard levels,
+tuples, options, actions and MCP tools. A plan interrupted by a restart is not resumed; the
 caller retries.
 
 ### 6.5 Facets
@@ -381,7 +382,7 @@ pub struct Derived { pub snapshot: SnapshotId, pub entities: Entities, pub score
 | `POST /v1/ingest` | Connector ingest (connector token) |
 | `POST /v1/connectors/{name}/resync` | Reads one `kind` in full now (administrators). `accept_removals` is the largest number of records it may remove, whatever share of the kind that is. Without it, a read that leaves out nearly all of a kind removes none, and `held_removals` in `GET /v1/connectors` counts them |
 | `GET /v1/connectors/{name}/commands?wait=` | Long-poll command stream (connector token) |
-| `POST /v1/plans` | Remote plan (CI OIDC token) |
+| `POST /v1/plans` | Remote plan (administrators). `manifest` is the candidate with its includes resolved, and `lapsed_waivers` lists the positions of its waivers that no longer hold. Answers `input_version` and the full `plan`, and 429 while another plan is computed. A CI identity for it (GitHub OIDC) is not built |
 | `GET /v1/snapshot` · `/healthz` · `/readyz` · `/metrics` | Snapshot info, health, Prometheus |
 | Any method on `/x/{name}/{path}` | A surface's API: core authenticates the caller and forwards to the surface with a per-request read credential ([surfaces.md](./design/surfaces.md) §3) |
 
@@ -492,7 +493,7 @@ may take their endpoint and token from a host (`ci:`) (built).
 | `seikika init [PATH] [--yes]` | Choose first-party connectors and standards packages and write `seikika.yaml` in a new portal directory (default `.seikika`). `--yes` uses Workspace, a Markdown link scorecard, and a pinned `meta-scoring` include. Run `seikika install` to fetch the selected packages. |
 | `seikika validate` | §5 validation |
 | `seikika test` | `tests/*.test.yaml`, `.fga.yaml` through `Authorizer`, executor cassettes |
-| `seikika plan [--local | --remote URL] [--format md|json]` | §6.4 |
+| `seikika plan [--local --base MANIFEST | --remote URL] [--format md|json]` | §6.4 |
 | `seikika dev` | Watch, recompute over fixtures, serve API/MCP/UI locally, re-run affected tests |
 | `seikika build [--image REF] [--push]` | Build the portal image |
 | `seikika verify --url URL [--rollback-on-failure]` | Post-deploy smoke checks (MCP tools present, snapshot fresh, scorecards evaluating) |

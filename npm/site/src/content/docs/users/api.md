@@ -77,6 +77,12 @@ A preview request can return blockers. Review them before requesting a run. Read
 | `POST /v1/entities/{id}/refresh` | Ask the entity's connectors to read it again. Returns 202 and a `commands` list with their IDs. |
 | `GET /v1/commands/{id}?wait=30` | Wait up to that many seconds, 60 at most, for one command. Pass the returned `snapshot` as `min_snapshot` on your next read. |
 
+## Compare a changed manifest
+
+| Request | Purpose |
+|---|---|
+| `POST /v1/plans` | In the Next edition, for administrators: send `manifest`, a manifest with its includes resolved. Returns what it would change in the catalog as `plan`, and the version of the records as `input_version`. After HTTP 429 with the code `plan-running`, try again when the other plan is done. [`seikika plan --remote`](/operators/portal/#3-compare-against-the-running-portal) does this for you. |
+
 ## Snapshots and errors
 
 Many catalog reads include an `x-seikika-snapshot` response header. For entity and entity scorecard reads, pass `min_snapshot` with a version or a full snapshot ID to wait for a catalog at least that recent. The server returns 503 with `snapshot-not-ready` if it cannot serve that version within its wait limit. Retry with backoff when the application still needs the update.

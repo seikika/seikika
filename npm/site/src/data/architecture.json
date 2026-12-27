@@ -6,7 +6,7 @@
     { "id": "configure", "label": "Read settings", "does": "Loads the manifest and its packages, and refuses what does not fit the schema.",
       "crates": ["seikika-model", "seikika-expr", "seikika-languages"] },
     { "id": "derive", "label": "Build the catalog", "does": "Maps records to entities, works out relations and scores, and publishes one snapshot.",
-      "crates": ["seikika-derive"], "api": ["state"] },
+      "crates": ["seikika-derive"], "api": ["state", "plans"] },
     { "id": "permit", "label": "Check permission", "does": "Finds out who is asking and what they may see or do, on every read and run.",
       "crates": ["seikika-authz"], "api": ["access", "decisions", "scope", "signin"] },
     { "id": "act", "label": "Run actions", "does": "Previews a change, collects approvals, runs it and checks the result.",

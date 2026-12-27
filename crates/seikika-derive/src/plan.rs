@@ -4,12 +4,12 @@
 
 use crate::Derived;
 use seikika_model::Manifest;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// A field's value or provenance changed between derivations.
-#[derive(Debug, Clone, Serialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct FieldChange {
     pub entity: String,
     pub field: String,
@@ -20,7 +20,7 @@ pub struct FieldChange {
 }
 
 /// A scorecard's level or rule outcomes changed for an entity.
-#[derive(Debug, Clone, Serialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct ScoreChange {
     pub scorecard: String,
     pub entity: String,
@@ -31,7 +31,7 @@ pub struct ScoreChange {
 }
 
 /// The available values for an action input changed for an entity.
-#[derive(Debug, Clone, Serialize, PartialEq)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct OptionChange {
     pub action: String,
     pub input: String,
@@ -40,8 +40,30 @@ pub struct OptionChange {
     pub after: Vec<String>,
 }
 
+/// How many changes of one sort the Markdown summary lists.
+pub const LISTED: usize = 100;
+
+/// Says how many of `n` changes were left out of a list.
+fn left_out(s: &mut String, n: usize) {
+    if n > LISTED {
+        let more = n - LISTED;
+        s.push_str(&format!("\n{more} more. `--format json` lists them all.\n"));
+    }
+}
+
+/// A value as one cell of a table: on one line, without the sign that ends a cell, and cut.
+fn cell(value: &Value) -> String {
+    const MOST: usize = 80;
+    let text = value.to_string().replace('|', "\\|");
+    match text.char_indices().nth(MOST) {
+        Some((end, _)) => format!("{}…", &text[..end]),
+        None => text,
+    }
+}
+
 /// Changes between two derived states and their manifests.
-#[derive(Debug, Clone, Default, Serialize, PartialEq)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
 pub struct PlanDiff {
     pub entities_added: Vec<String>,
     pub entities_removed: Vec<String>,
@@ -62,7 +84,8 @@ impl PlanDiff {
         *self == PlanDiff::default()
     }
 
-    /// A Markdown summary for PR comments.
+    /// A Markdown summary for PR comments. Each list stops after [`LISTED`] lines, because a
+    /// comment has a limit and the counts say how much there is.
     pub fn markdown(&self) -> String {
         let mut s = String::from("## Seikika plan\n\n");
         if self.is_empty() {
@@ -94,10 +117,22 @@ impl PlanDiff {
         row(&mut s, "Actions removed", self.actions_removed.len());
         row(&mut s, "MCP tools added", self.mcp_tools_added.len());
         row(&mut s, "MCP tools removed", self.mcp_tools_removed.len());
+        for (title, ids) in [
+            ("Entities added", &self.entities_added),
+            ("Entities removed", &self.entities_removed),
+        ] {
+            if !ids.is_empty() {
+                s.push_str(&format!("\n### {title}\n\n"));
+                for id in ids.iter().take(LISTED) {
+                    s.push_str(&format!("- {id}\n"));
+                }
+                left_out(&mut s, ids.len());
+            }
+        }
         let show = |v: &Option<String>| v.clone().unwrap_or_else(|| "—".into());
         if !self.scores.is_empty() {
             s.push_str("\n### Scorecards\n\n| Scorecard | Entity | Level | Rules changed |\n|---|---|---|---|\n");
-            for c in &self.scores {
+            for c in self.scores.iter().take(LISTED) {
                 let rules: Vec<String> = c
                     .rules
                     .iter()
@@ -112,11 +147,12 @@ impl PlanDiff {
                     rules.join("; ")
                 ));
             }
+            left_out(&mut s, self.scores.len());
         }
         if !self.fields.is_empty() {
             s.push_str("\n### Fields\n\n| Entity | Field | Before | After |\n|---|---|---|---|\n");
-            for f in &self.fields {
-                let v = |x: &Option<Value>| x.as_ref().map_or("—".into(), |v| v.to_string());
+            for f in self.fields.iter().take(LISTED) {
+                let v = |x: &Option<Value>| x.as_ref().map_or("—".into(), cell);
                 s.push_str(&format!(
                     "| {} | {} | {} | {} |\n",
                     f.entity,
@@ -125,10 +161,11 @@ impl PlanDiff {
                     v(&f.after)
                 ));
             }
+            left_out(&mut s, self.fields.len());
         }
         if !self.tuples_added.is_empty() || !self.tuples_removed.is_empty() {
             s.push_str("\n### Access\n\n");
-            for t in &self.tuples_added {
+            for t in self.tuples_added.iter().take(LISTED) {
                 s.push_str(
                     &format!(
                         "- gained: `{} {} {}`\n",
@@ -137,7 +174,7 @@ impl PlanDiff {
                     .replace('"', ""),
                 );
             }
-            for t in &self.tuples_removed {
+            for t in self.tuples_removed.iter().take(LISTED) {
                 s.push_str(
                     &format!(
                         "- lost: `{} {} {}`\n",
@@ -146,6 +183,11 @@ impl PlanDiff {
                     .replace('"', ""),
                 );
             }
+            let over = |tuples: &[Value]| tuples.len().saturating_sub(LISTED);
+            left_out(
+                &mut s,
+                LISTED + over(&self.tuples_added) + over(&self.tuples_removed),
+            );
         }
         s
     }
@@ -269,4 +311,35 @@ pub fn diff(old_m: &Manifest, old: &Derived, new_m: &Manifest, new: &Derived) ->
     p.mcp_tools_added = mb.difference(&ma).cloned().collect();
     p.mcp_tools_removed = ma.difference(&mb).cloned().collect();
     p
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_long_plan_is_cut_where_a_comment_would_be_too_long_and_says_so() {
+        let ids = |n: usize| (0..n).map(|i| format!("service:{i}")).collect();
+        let long = Value::String(format!("a|b{}", "é".repeat(500)));
+        let plan = PlanDiff {
+            entities_removed: ids(LISTED + 1),
+            entities_added: ids(LISTED),
+            fields: vec![FieldChange {
+                entity: "service:x".into(),
+                field: "about".into(),
+                before: None,
+                after: Some(long),
+                source_before: None,
+                source_after: None,
+            }],
+            ..PlanDiff::default()
+        };
+        let text = plan.markdown();
+        assert!(text.contains("| Entities removed | 101 |"), "{text}");
+        assert_eq!(text.matches("- service:").count(), 2 * LISTED);
+        assert_eq!(text.matches("1 more. `--format json`").count(), 1);
+        let cell = text.lines().find(|l| l.contains("about")).unwrap();
+        assert!(cell.contains(r"a\|b") && cell.contains("é… |"), "{cell}");
+        assert!(cell.chars().count() < 130, "{cell}");
+    }
 }

@@ -79,6 +79,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .merge(crate::actions::routes())
         .merge(crate::notifications::routes())
         .merge(crate::history::routes())
+        .merge(crate::plans::routes())
         .layer(axum::middleware::from_fn_with_state(
             state.clone(),
             coherent_read,
