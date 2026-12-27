@@ -205,6 +205,37 @@ pub async fn drive_resync(
     envs: &[(String, String)],
     kinds: &[String],
 ) -> Result<Vec<Value>, String> {
+    drive(program, args, envs, kinds, None).await
+}
+
+/// Like [`drive_resync`], as a portal that has read the connector before: `welcome` is the message
+/// it sends after the registration, with the features it lists and the `state` it kept. A connector
+/// then reports what only a portal is told, such as why a read is incomplete.
+///
+/// # Errors
+///
+/// Returns an error in the same cases as [`drive_resync`].
+///
+/// # Panics
+///
+/// Panics without a Tokio runtime with process I/O and time enabled.
+pub async fn drive_portal_resync(
+    program: &str,
+    args: &[String],
+    envs: &[(String, String)],
+    kinds: &[String],
+    welcome: &Value,
+) -> Result<Vec<Value>, String> {
+    drive(program, args, envs, kinds, Some(welcome)).await
+}
+
+async fn drive(
+    program: &str,
+    args: &[String],
+    envs: &[(String, String)],
+    kinds: &[String],
+    welcome: Option<&Value>,
+) -> Result<Vec<Value>, String> {
     let mut conn =
         spawn(program, args, envs).map_err(|e| format!("cannot start {program}: {e}"))?;
     let t = Duration::from_secs(60);
@@ -220,8 +251,13 @@ pub async fn drive_resync(
     }
     seikika_connect_core::session::open(&reg)?;
     let id = "cmd_drive";
-    let line = command(id, json!({"command": "resync", "kinds": kinds})).to_string();
-    let msgs = conn.exchange(&[line], id, t).await;
+    let command = command(id, json!({"command": "resync", "kinds": kinds}));
+    let lines: Vec<String> = welcome
+        .into_iter()
+        .chain([&command])
+        .map(Value::to_string)
+        .collect();
+    let msgs = conn.exchange(&lines, id, t).await;
     if msgs.is_empty() {
         return Err("no messages for resync".into());
     }

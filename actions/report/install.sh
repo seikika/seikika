@@ -63,8 +63,11 @@ checkout=seikika-facts
 case "$tag" in
   v0.[0-9].* | v0.1[0-6].*) checkout=seikika-connector-workspace ;;
 esac
-for app in seikika-cli "$checkout" seikika-connector-assessments seikika-connector-federation \
-  seikika-connector-runner seikika-meta-signals seikika-connector-tokei "${extra[@]}"; do
+# SEIKIKA_APPS replaces the apps that a report needs.
+apps=(seikika-cli "$checkout" seikika-connector-assessments seikika-connector-federation
+  seikika-connector-runner seikika-meta-signals seikika-connector-tokei)
+if [ -n "${SEIKIKA_APPS:-}" ]; then read -ra apps <<<"$SEIKIKA_APPS"; fi
+for app in "${apps[@]}" "${extra[@]}"; do
   case "$app:$tag" in
     seikika-connector-tokei:v0.[0-5].*) continue ;;
   esac

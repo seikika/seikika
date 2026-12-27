@@ -483,6 +483,54 @@
       "usage": "seikika campaign [OPTIONS] [NAME]"
     },
     {
+      "name": "catalog check",
+      "about": "Check a change to a repository's catalog files before it is merged. Exits with 1 when the merge would remove or freeze an entity, or give it to somebody by mistake, and says in which file. In a pull request on GitHub or a merge request on GitLab it needs no options",
+      "mcpTool": null,
+      "args": [
+        {
+          "name": "dir",
+          "long": null,
+          "positional": true
+        },
+        {
+          "name": "base",
+          "long": "base",
+          "positional": false
+        },
+        {
+          "name": "paths",
+          "long": "path",
+          "positional": false
+        },
+        {
+          "name": "org",
+          "long": "org",
+          "positional": false
+        },
+        {
+          "name": "name",
+          "long": "name",
+          "positional": false
+        },
+        {
+          "name": "url",
+          "long": "url",
+          "positional": false
+        },
+        {
+          "name": "token",
+          "long": "token",
+          "positional": false
+        },
+        {
+          "name": "deployment",
+          "long": "deployment",
+          "positional": false
+        }
+      ],
+      "usage": "seikika catalog check [OPTIONS] [DIR]"
+    },
+    {
       "name": "catalog draft",
       "about": "Draft a `catalog-info.yaml` for each repository from its CODEOWNERS, and one file with the groups and users from a list of memberships. A file that exists is never changed",
       "mcpTool": null,

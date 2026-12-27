@@ -116,6 +116,7 @@ steps that match the job.
 | [`actions/setup`](../../actions/setup/README.md) | Set PATH for later steps. Accept a published CLI version or prebuilt directory. Run validate, test, and other CLI commands directly. |
 | [`actions/ratchet`](../../actions/ratchet/README.md) | Compare against a committed baseline. Give the caller a failed step, structured verdict, annotations, and Markdown evidence as appropriate. |
 | [`actions/build-portal`](../../actions/build-portal/README.md) | Generate a host-ready directory, independent of baseline contents. Use the caller's artifact or deployment steps. |
+| [`actions/catalog-check`](../../actions/catalog-check/README.md) | Run `seikika catalog check` on a pull request to a repository with Backstage catalog files. It needs no portal in the repository. |
 | [`actions/report`](../../actions/report/README.md) | Keep one step for scorecards, baseline management, artifacts, and a cached source build. |
 
 Keep baseline updates explicit. Run `seikika report --baseline … --update` or the bundled
