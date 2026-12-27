@@ -295,7 +295,8 @@ async fn reconcile(
     snapshot: &seikika_connect::hub::Snapshot,
     reported_later: impl Fn(&str) -> bool,
 ) -> Result<Option<u64>, seikika_store::StoreError> {
-    use seikika_connect::core::reconcile::{Plan, plan};
+    use seikika_connect::core::hub::reads::HeldRemoval;
+    use seikika_connect::core::reconcile::{Plan, plan_accepting};
     let snap = s.store.snapshot().await?;
     let kind = snapshot.kind.as_str();
     let existing: Vec<&String> = snap
@@ -304,23 +305,39 @@ async fn reconcile(
         .filter(|r| r.connector == connector && r.kind == kind && !reported_later(&r.external_id))
         .map(|r| &r.external_id)
         .collect();
-    match plan(&existing, &snapshot.seen, snapshot.tainted) {
-        Plan::Nothing => {}
+    let plan = plan_accepting(
+        &existing,
+        &snapshot.seen,
+        snapshot.tainted,
+        snapshot.accept_removals,
+    );
+    let keep = |held| {
+        s.hub
+            .update(|h| h.note_held_removal(connector, snapshot, held))
+    };
+    match plan {
+        Plan::Nothing => keep(None),
         Plan::Hold {
             missing,
             existing,
             reason,
         } => {
             tracing::warn!(connector = %connector, kind = %kind, missing, existing, reason = %reason, "held resync deletes");
+            keep(Some(HeldRemoval {
+                missing,
+                existing,
+                reason,
+                at_ms: seikika_connect::hub::now_ms(),
+            }));
         }
         Plan::Delete { ids } => {
             let deletes: Vec<Value> = ids
                 .iter()
                 .map(|id| json!({"type": "delete", "kind": kind, "externalId": id}))
                 .collect();
-            return crate::control::store_batch(s, lead, connector, &deletes)
-                .await
-                .map(Some);
+            let version = crate::control::store_batch(s, lead, connector, &deletes).await?;
+            keep(None);
+            return Ok(Some(version));
         }
     }
     Ok(None)
@@ -380,6 +397,7 @@ fn initial_resync(s: &Arc<AppState>, connector: &str) {
             body: None,
             idempotent: false,
             keep_records: false,
+            accept_removals: None,
         });
     }
 }
@@ -965,7 +983,7 @@ pub async fn list_connectors(State(s): State<Arc<AppState>>, headers: HeaderMap)
             let last: serde_json::Map<String, Value> =
                 c.records.iter().map(|k| (k.clone(), json!(s.hub.last_read(&c.name, k).map(seikika_connect::hub::rfc3339)))).collect();
             json!({"name": c.name, "runtime": c.runtime, "registration": regs.get(&c.name), "last_read": last,
-                "failed_reads": failed_reads(&s, c),
+                "failed_reads": failed_reads(&s, c), "held_removals": crate::resync::held(&s, c),
                 "confinement": started.get(&c.name).map(|t| t.as_str())})
         })
         .collect();
@@ -1381,6 +1399,7 @@ mod tests {
                 body: None,
                 idempotent: false,
                 keep_records: false,
+                accept_removals: None,
             });
             let dispatched = state.hub.take("github", Duration::ZERO).await;
             assert_eq!(dispatched[0]["command_id"], command);

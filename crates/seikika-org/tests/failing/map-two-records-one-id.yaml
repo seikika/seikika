@@ -1,0 +1,14 @@
+why: >-
+  A renamed project and its successor get the same id, with different
+  paths. The last record wins.
+patch:
+  /packages/catalog/manifest/kinds/0/map/0/id: "'service:' + (has(record.now) ? record.now : record.path)"
+  /world/git~1project:
+    - {path: org/squad-web, tier: silver}
+    - {path: org/squad-api, tier: silver}
+    - {path: org/other-api, tier: bronze}
+    - {path: org/other-old, now: org/other-api, tier: bronze}
+expect:
+  - derive other map.same-id
+  - derive platform map.same-id
+  - derive root map.same-id

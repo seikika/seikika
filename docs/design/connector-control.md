@@ -216,7 +216,10 @@ on the same session, so its credentials, concurrency and rate-limit budget are d
 - **Validation:** an invalid result of a known command is quarantined (dropped, reported on the
   command as `invalid_message`, which then finishes `partial` at best); anything else invalid
   rejects its batch. A resync never deletes records another command wrote while it ran, and holds
-  its deletes when they reach 90% of a kind or a quarantined message hid an id.
+  its deletes when they reach 90% of a kind or a quarantined message hid an id. An administrator
+  accepts a large removal by its size (`POST /v1/connectors/{name}/resync` with `accept_removals`):
+  the kind is read again, and what is missing then goes if it is no more than that number. A
+  damaged read is held whatever they accept.
 - **Read-your-writes:** after `complete`, the next recompute includes the results. `GET
   /v1/commands/{id}?wait=…` returns the terminal status and the **snapshot id** that contains the
   results, so API, MCP, CLI and UI can show fresh data deterministically.

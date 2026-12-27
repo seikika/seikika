@@ -479,9 +479,13 @@ def approved_actions_while_leaders_die(p):
                 mine = anywhere(f"/v1/runs?entity=repo:r{n}")["runs"]
                 doc = next(r for r in mine if r["id"] not in known)
             run = doc["id"]
-            anywhere(f"/v1/runs/{run}/approvals", {}, user="bob",
-                     accept=[(403, "not-an-approver"), (409, "run-busy")])
+            decided = {"code": "run-busy"}
             for _ in range(600):
+                if decided.get("code") == "run-busy":
+                    # Another copy of the approval holds the run, or died with its instance before
+                    # it was saved. Only asking again tells which.
+                    decided = anywhere(f"/v1/runs/{run}/approvals", {}, user="bob",
+                                       accept=[(403, "not-an-approver"), (409, "run-busy")])
                 doc = anywhere(f"/v1/runs/{run}")
                 if doc["state"] in ("failed", "succeeded", "unverified"):
                     break

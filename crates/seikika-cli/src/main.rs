@@ -24,6 +24,7 @@ mod portal;
 mod rebellion;
 mod report;
 mod resolve;
+mod resync;
 mod run;
 mod server;
 mod standards_graph;
@@ -574,6 +575,22 @@ enum ConnectorCommand {
         #[arg(required_unless_present = "all", last = true)]
         program: Vec<String>,
     },
+    /// Read one kind of a portal's connector in full now, as an administrator. The portal keeps the
+    /// records when a read leaves out nearly all of a kind; --accept-removals lets that read
+    /// remove them.
+    Resync {
+        /// The connector's name in the manifest.
+        name: String,
+        /// The record kind to read.
+        #[arg(long)]
+        kind: String,
+        /// Remove the records that the source no longer has, up to this many. Take the number
+        /// from what this command says is kept, after you have checked the source.
+        #[arg(long, value_name = "COUNT")]
+        accept_removals: Option<usize>,
+        #[command(flatten)]
+        remote: Remote,
+    },
     /// Run one resync of a portal's connector and print its records (NDJSON): what a tool
     /// reported before any rule reads it. Lint records carry `command`, which reproduces their
     /// findings with the tool alone.
@@ -988,6 +1005,18 @@ fn connector_command(command: ConnectorCommand) -> ExitCode {
             &portal,
             config.as_deref(),
             &program,
+        ),
+        ConnectorCommand::Resync {
+            name,
+            kind,
+            accept_removals,
+            remote,
+        } => resync::run(
+            &remote.target(),
+            &name,
+            &kind,
+            accept_removals,
+            &remote.output,
         ),
         ConnectorCommand::Records { name, portal } => report::connector_records(&portal, &name),
         ConnectorCommand::Drive {

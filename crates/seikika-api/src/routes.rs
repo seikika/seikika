@@ -43,6 +43,10 @@ pub fn router(state: Arc<AppState>) -> Router {
             get(crate::connectors::poll_commands),
         )
         .route(
+            "/v1/connectors/{name}/resync",
+            post(crate::resync::resync_connector),
+        )
+        .route(
             "/v1/entities/{id}/refresh",
             post(crate::connectors::refresh_entity),
         )

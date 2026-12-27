@@ -695,6 +695,91 @@ async fn remote_resync_completion_covers_reconciled_deletions() {
     }
 }
 
+/// A read that leaves out nearly everything removes nothing until an administrator accepts it.
+#[tokio::test]
+async fn an_administrator_accepts_a_large_removal_by_its_size() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("seikika.yaml"), EDGES).unwrap();
+    let url = start_at(dir.path()).await;
+    let c = reqwest::Client::new();
+    let post = async |batch: Value| {
+        let sent = c.post(format!("{url}/v1/ingest"));
+        let sent = sent.header("x-seikika-connector", "things").json(&batch);
+        sent.send().await.unwrap().error_for_status().unwrap();
+    };
+    let as_admin = async |r: reqwest::RequestBuilder| {
+        let answer = r.header("x-seikika-user", "dave").send().await.unwrap();
+        (
+            answer.status().as_u16(),
+            answer.json::<Value>().await.unwrap(),
+        )
+    };
+    let ask = |body: Value| {
+        as_admin(
+            c.post(format!("{url}/v1/connectors/things/resync"))
+                .json(&body),
+        )
+    };
+    // The source has only `thing:a` left. Returns the read as the portal tells it.
+    let read = async || {
+        let next = c.get(format!("{url}/v1/connectors/things/commands?wait=5"));
+        let next = next.header("x-seikika-connector", "things").send().await;
+        let next: Value = next.unwrap().json().await.unwrap();
+        let id = next["commands"][0]["command_id"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        post(serde_json::json!([
+            {"type":"ack","command_id":id},
+            {"type":"record","command_id":id,"kind":"thing","externalId":"thing:a","data":{"name":"a","team":"t"}},
+            {"type":"snapshot_complete","command_id":id,"kind":"thing"},
+            {"type":"complete","command_id":id,"status":"succeeded"}
+        ]))
+        .await;
+        as_admin(c.get(format!("{url}/v1/commands/{id}?wait=5")))
+            .await
+            .1
+    };
+    let kept = async || {
+        let all = as_admin(c.get(format!("{url}/v1/connectors"))).await.1;
+        all["connectors"][0]["held_removals"].clone()
+    };
+    let thing = serde_json::json!({"kind": "thing"});
+    assert_eq!(ask(thing.clone()).await.0, 409, "before it registers");
+    let mut batch = vec![
+        serde_json::json!({"type":"register","connector":"things","version":"1",
+        "instance":"fixture","capabilities":{"resync":["thing"]}}),
+    ];
+    batch.extend((0..20).map(|n| {
+        serde_json::json!({"type":"record","kind":"thing","externalId":format!("thing:{n}"),
+            "data":{"name":n.to_string(),"team":"t"}})
+    }));
+    post(Value::Array(batch)).await;
+
+    let first = read().await;
+    assert_eq!(first["status"], "succeeded", "{first}");
+    assert_eq!(first["held_removals"]["thing"]["missing"], 20, "{first}");
+    assert_eq!(kept().await["thing"]["existing"], 21);
+
+    let other = serde_json::json!({"kind": "other"});
+    assert_eq!(ask(other).await.0, 409, "it does not read all of this kind");
+    assert_eq!(ask(serde_json::json!({"kind": "none"})).await.0, 404);
+    // Twenty are gone, and fewer were accepted.
+    let too_few = serde_json::json!({"kind": "thing", "accept_removals": 19});
+    assert_eq!(ask(too_few).await.0, 202);
+    assert_eq!(read().await["held_removals"]["thing"]["missing"], 20);
+
+    let all = serde_json::json!({"kind": "thing", "accept_removals": 20});
+    assert_eq!(ask(all).await.0, 202);
+    let done = read().await;
+    assert!(done.get("held_removals").is_none(), "{done}");
+    assert_eq!(kept().await, serde_json::json!({}));
+    let left = c.get(format!("{url}/v1/entities?kind=Thing"));
+    let left = left.query(&[("min_snapshot", done["snapshot"].as_str().unwrap())]);
+    let left = as_admin(left).await.1;
+    assert_eq!(left["items"].as_array().unwrap().len(), 1, "{left}");
+}
+
 /// What the framework refuses by itself reads like every other refusal.
 #[tokio::test]
 async fn every_refusal_of_the_api_is_a_problem_document() {

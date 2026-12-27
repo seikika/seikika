@@ -116,6 +116,7 @@ fn refresh_of(id: &str) -> seikika_connect::hub::Request {
         body: None,
         idempotent: false,
         keep_records: false,
+        accept_removals: None,
     }
 }
 

@@ -166,6 +166,9 @@ pub struct Command {
     pub quarantined: u32,
     /// The connector opened this command itself (`open`); Seikika never delivers it.
     pub opened: bool,
+    /// For a `resync`: the records of each kind that it left out and that are kept.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub held_removals: BTreeMap<String, reads::HeldRemoval>,
     /// The latest `progress` the connector reported.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub progress: Option<Value>,
@@ -195,6 +198,9 @@ pub struct Command {
     pub records: Vec<Value>,
     #[serde(skip)]
     keep_records: bool,
+    /// What its requester accepted ([`Request::accept_removals`]).
+    #[serde(skip)]
+    accept_removals: Option<usize>,
     #[serde(skip)]
     late_errors: Vec<Value>,
     #[serde(skip)]
@@ -270,9 +276,11 @@ impl Command {
             finished_ms: None,
             quarantined: 0,
             opened: false,
+            held_removals: BTreeMap::new(),
             progress: None,
             retry_at_ms: None,
             keep_records: r.keep_records || r.body.is_some(),
+            accept_removals: r.accept_removals,
             body: r.body,
             idempotent: r.idempotent,
             result: None,
@@ -469,6 +477,9 @@ pub struct Request {
     /// Keep the records the command answers with in [`Command::records`], as an action command
     /// always does: for a refresh whose requester reads them, such as a run's tracked record.
     pub keep_records: bool,
+    /// For a `resync`: the largest number of records of a kind it may remove, whatever share of the
+    /// kind that is. `None` holds a removal of nearly all of them ([`crate::reconcile::plan`]).
+    pub accept_removals: Option<usize>,
 }
 
 impl Request {
@@ -489,6 +500,7 @@ impl Request {
             body: None,
             idempotent: false,
             keep_records: false,
+            accept_removals: None,
         }
     }
 
@@ -525,12 +537,16 @@ fn priority_rank(p: &str) -> u8 {
 /// One finished snapshot to reconcile.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Snapshot {
+    /// The command that read it.
+    pub command: String,
     /// The kind the snapshot covered.
     pub kind: String,
     /// External ids the snapshot reported, plus ids other commands wrote while it ran.
     pub seen: BTreeSet<String>,
     /// A quarantined message of this snapshot had no usable id.
     pub tainted: bool,
+    /// How many records it may remove whatever their share ([`Request::accept_removals`]).
+    pub accept_removals: Option<usize>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -625,6 +641,8 @@ pub struct HubCore {
     unread: HashMap<String, BTreeSet<String>>,
     /// (connector, kind) → how its reads failed since the last successful one.
     failed_reads: HashMap<(String, String), reads::FailedRead>,
+    /// What the last full read of a kind left out and is kept.
+    held_removals: HashMap<(String, String), reads::HeldRemoval>,
     events: Vec<Event>,
 }
 
@@ -742,6 +760,7 @@ impl HubCore {
                 && c.selector == r.selector
                 && c.since == r.since
                 && c.keep_records == r.keep_records
+                && c.accept_removals == r.accept_removals
         };
         // An action command carries a body and is never joined.
         let joins = |c: &Command| c.body.is_none() && r.body.is_none();
@@ -1623,12 +1642,15 @@ impl HubCore {
                 }
                 "progress" => self.on_progress(connector, &cid, m),
                 "snapshot_complete" => {
+                    let accept_removals = self.commands.get(&cid).and_then(|c| c.accept_removals);
                     let key = (cid, text(m, "kind"));
                     if let Some(seen) = self.seen.remove(&key) {
                         closed.push(Snapshot {
+                            command: key.0.clone(),
                             kind: key.1.clone(),
                             seen,
                             tainted: self.tainted.remove(&key),
+                            accept_removals,
                         });
                     }
                 }

@@ -72,6 +72,10 @@ that time. **Keep it.** A deployment that wants no gap can have the old instance
 one publishes: start the new instances, wait until they report that they are prepared, then remove the old ones
 from the load balancer. That needs a state between "started" and "ready", and belongs in a later proposal.
 
+People and the command line do not see the gap. The portal page and the `seikika` read commands ask again for up
+to 5 seconds when an instance answers `snapshot-not-ready`, over a connection that can reach another instance. A
+script gets the 503 with `Retry-After`.
+
 ## 7. What shows that it works
 
 - `crates/seikika-store/tests/served_policies.rs`, against PostgreSQL: once a policy is replaced, no order of

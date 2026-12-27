@@ -49,3 +49,5 @@ func main() {
 ```
 
 Use the callback context when reading an upstream service. Return a `*connector.Error` to report a typed diagnostic and a regular error to signal a generic source failure. The [Grafana example](cmd/grafana-dashboards/main.go) makes an HTTP request with a deadline. [Full author guide and protocol](../README.md)
+
+Pass `connector.Deleted` to `emit`, or return it from `Lookup`, when the source itself reports that it deleted the item. The portal then removes the record at once. A `nil` answer from `Lookup` leaves the record until the next full scan.

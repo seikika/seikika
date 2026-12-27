@@ -31,16 +31,35 @@ export interface ApiResult {
 
 export type PortalApi = (path: string, init?: RequestInit) => Promise<ApiResult>;
 
+// While a changed configuration takes over, an instance that still has the old one stops answering
+// before the load balancer leaves it. The next request reaches another instance.
+const HANDOVER_TRIES = 5;
+
+function pause(ms: number, signal?: AbortSignal | null) {
+  return new Promise<void>(resolve => {
+    const timer = setTimeout(resolve, ms);
+    signal?.addEventListener("abort", () => { clearTimeout(timer); resolve(); }, { once: true });
+  });
+}
+
 export function portalClient(): PortalApi {
   const user = devUser();
   return async (path, init = {}) => {
     const headers = new Headers(init.headers);
     if (user) headers.set("x-seikika-user", user);
     const csrf = csrfToken();
-    if (csrf && !["GET", "HEAD"].includes((init.method ?? "GET").toUpperCase())) headers.set("x-seikika-csrf", csrf);
+    const read = ["GET", "HEAD"].includes((init.method ?? "GET").toUpperCase());
+    if (csrf && !read) headers.set("x-seikika-csrf", csrf);
     if (init.body) headers.set("content-type", "application/json");
-    const response = await fetch(path, { ...init, headers });
-    const body = await response.json().catch(() => null);
+    let response: Response;
+    let body: Json;
+    for (let tries = 1; ; tries++) {
+      response = await fetch(path, { ...init, headers });
+      body = await response.json().catch(() => null);
+      const handover = response.status === 503 && body?.code === "snapshot-not-ready";
+      if (!read || !handover || tries === HANDOVER_TRIES) break;
+      await pause(tries * 500, init.signal);
+    }
     return {
       status: response.status, body,
       snapshot: response.headers.get("x-seikika-snapshot") ?? body?.snapshot ?? null,

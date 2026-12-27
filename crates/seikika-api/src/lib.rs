@@ -24,6 +24,7 @@ mod public_catalog;
 pub mod reads;
 mod rebellion;
 pub mod report;
+pub mod resync;
 mod rounds;
 pub mod routes;
 pub mod scope;
