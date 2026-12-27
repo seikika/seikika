@@ -22,6 +22,7 @@ def record(name, expected, matched, problems):
 # Consumer approval binds the propositions to the complete set of checked names.
 APPROVED = "89cf7af374dbb560051e4a3d49a0ea8c3fdd6f091dd890ceb8bcc3775207885c"
 APPROVED_MODEL = "7f7a59b990cd2d06e7054779eefaab40194b1070a9b2cd8c808d2f1a683586cb"
+APPROVED_OPERATIONS = "d4b1609b5e8216f5a995a2f4153dad49c5d4c6f8433e9a1107ce9f638bfa5570"
 
 
 def require_proofs(statements, names, model):
@@ -32,6 +33,17 @@ def require_proofs(statements, names, model):
         raise ValueError(f"review the theorem obligations and checked names: {digest}")
 
 
+def require_bindings(operations, checked):
+    for name, row in operations.items():
+        if not row["claims"] or set(row["claims"]) - checked:
+            raise ValueError(f"{name} lacks a checked model claim")
+    # Bind each claim to its reviewed behavior, implementation, evidence and limits.
+    encoded = json.dumps(operations, sort_keys=True, separators=(",", ":")).encode()
+    digest = sha256(encoded).hexdigest()
+    if digest != APPROVED_OPERATIONS:
+        raise ValueError(f"review operation-to-theorem bindings: {digest}")
+
+
 def proofs():
     raw = subprocess.check_output([sys.executable, "-B", "proof.py", "--standards",
                                    ROOT / "verification/standards"], cwd=SPEC)
@@ -39,9 +51,7 @@ def proofs():
     require_proofs((SPEC / "Statements.lean").read_text(encoding="utf-8").encode(),
                    result["checked"], result["model_sha256"])
     checked = set(result["checked"])
-    for operation, contract in inventory().items():
-        if not contract["claims"] or set(contract["claims"]) - checked:
-            raise ValueError(f"{operation} lacks a checked model claim")
+    require_bindings(inventory(), checked)
     record("lean", result["required"], len(checked), 0)
 
 
