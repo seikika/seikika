@@ -1,0 +1,13 @@
+# Deviations from the frozen rules
+
+Each was written down before the run that it concerns was replaced or read by the adjudicator.
+
+1. **r06 (Backstage, plain) is dropped, and r25 replaces it at the end** (2026-12-27 02:10 UTC, before any later run started). From about a minute into the run, no download from
+   the container worked. The fault was ours: [forward.mjs](harness/forward.mjs), which hands the containers' connections on to this host's network proxy, never closed some of its sockets. It held 19,999 open
+   files, which is its limit, when we looked. The agent finished anyway, after building a registry from the package cache, in 2,246 seconds with 149,309 tokens and 32 calls. Those figures would have
+   counted against Backstage. This is the README's fault "a network proxy or GitHub or npm that refuses or cuts off what the guide asks for".
+2. **The harness changed after the freeze.** The forwarder now closes both sockets when either ends, and it is started again before every run. After 300 requests it held no more files
+   than before them. Runs r01 to r05 used the old one, below its limit: none of their agents reported a failed download. No prompt, guide, grader or product changed.
+3. **r07 (Backstage, files) is dropped, and r26 replaces it at the end** (2026-12-27 02:30 UTC, before any later run started). The cloud machine that holds everything restarted at about 02:24 UTC and stopped
+   the container. The agent did not cause it, and reported that five of the six points had been true. There is no grade. This is the README's fault "a container that dies without the agent causing it".
+   Docker was started again by hand. Images, catalogs and programs are the same files.
