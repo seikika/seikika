@@ -5,6 +5,8 @@ decided: 2026-12-10T01:00:00Z
 
 # A reserved kind that describes the work declares `role: standard`; Language and Unit do
 
+## Decision Outcome
+
 **A reserved kind is meta unless the core declares it `role: standard`. Language and Unit carry
 that declaration, because their entities describe the work: what the code is written in and which
 projects own it. Readers list them in the work's catalog with the kinds they describe, and a
@@ -13,6 +15,8 @@ scorecard on either is a standard. The other thirteen reserved kinds stay meta.*
 This amends [a kind can declare that it holds records about the standards](./D01M99MSSYG6AVHB0KMES4WRTK9.md),
 which made every reserved kind meta, and builds on [native language resolution](./D01M9CRSW2S96VQCG91H9CDSGZN.md),
 which added Language and Unit.
+
+## Decision Drivers
 
 1. **Problem.** When the core added Language and Unit, the rule "every reserved kind is meta" put
    them in the meta-catalog beside Scorecard, Rule and Kind. A reader looking for what the
@@ -29,5 +33,7 @@ which added Language and Unit.
    `reserved: true`), the meta-signals rollup, `seikika meta` and the UI's `kindRole` read the same
    set: every reserved kind that does not declare `role: standard`, plus the kinds that declare
    `role: meta`.
+
+## Confirmation
 
 Guarded by `.seikika/guards/reserved-kinds.yaml` (`reserved-work-kinds-are-standard`).

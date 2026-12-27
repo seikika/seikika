@@ -5,6 +5,8 @@ decided: 2026-12-06T13:36:59Z
 
 # A package's contract is its parameters, names and record shape, and Seikika scores it
 
+## Decision Outcome
+
 **Consumers of a Seikika package write only what they want measured.** The package's adapter, its
 file names and its language are implementation. The charter is
 [package-contract-charter.md](../design/package-contract-charter.md).
@@ -30,6 +32,8 @@ file names and its language are implementation. The charter is
    Other packages that leak a script (`shell`, `infrastructure`, `local-code-review`) are tracked
    by the scorecard. Each will move in its own change, with the old parameter deprecated rather than
    removed.
+
+## Pros and Cons of the Options
 
 Rejected:
 - **Extending the maintainer connector's `standard-package` record instead.** The checks apply to

@@ -5,6 +5,8 @@ decided: 2026-12-05T10:00:00Z
 
 # Criteria carry revisions: rewording keeps verdicts, a new revision makes them due
 
+## Context and Problem Statement
+
 This adopts §3.4 of the [clean-room assessment design](../clean-room-assessments.md). It revises
 how [an older rubric's assessments go stale](./D01M8Y571ZWW2ETYM027VJ8N5AX.md) for rubrics that
 opt in, and builds on [judgement is pushed](./D01M7WHQA9G0000000000000000.md) (D79). The design is
@@ -13,6 +15,8 @@ opt in, and builds on [judgement is pushed](./D01M7WHQA9G0000000000000000.md) (D
 **Problem.** A rubric was versioned by a hash of its whole text. Fixing a typo in one question made
 every assessment made with it stale, and renaming a criterion orphaned its verdicts. Maintainers
 learned to avoid editing rubrics, so wording that confused assessors stayed.
+
+## Decision Outcome
 
 **Decision.**
 

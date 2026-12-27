@@ -5,6 +5,8 @@ decided: 2026-12-01T01:07:00Z
 
 # Plan cross-ecosystem release work by artifact identity
 
+## Decision Outcome
+
 Extend the Changesets SDK planner with directed rules for built outputs,
 version floors, compatibility checks and publication prerequisites. Keep native
 npm and Cargo dependency resolution and existing portable release units. Show

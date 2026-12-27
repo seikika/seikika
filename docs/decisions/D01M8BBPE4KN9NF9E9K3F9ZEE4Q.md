@@ -5,6 +5,8 @@ decided: 2026-11-26T07:21:38Z
 
 # Publish npm packages with GitHub Actions OIDC
 
+## Decision Outcome
+
 Publish `@seikika/ui` and `@seikika/astro-report` from the `publish-npm.yml` workflow on
 `main` in `seikika/seikika`. Use the `npm-publish` GitHub environment and configure each
 package to trust that workflow and environment. npm generates provenance for public packages

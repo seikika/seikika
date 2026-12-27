@@ -5,6 +5,8 @@ decided: 2026-12-07T23:47:24Z
 
 # Approvers' forge account ids are listed in the manifest; grants keep the name binding
 
+## Decision Outcome
+
 **A forge that says who people are (`identity: true`) lists its approvers' account ids under
 `users`, login → the numeric id the forge's `GET /user` gives. When the map is not empty,
 `seikika run` refuses an identity token whose account id differs from the one listed for its
@@ -31,6 +33,8 @@ own is not pursued now.**
    with the same name that pin one parent's key can still accept each other's grants (threat
    model T19). The stronger bindings need a child identity that local checkouts lack, or a key per
    repository to distribute and rotate; for now the operator keeps child names unique.
+
+## More Information
 
 **Status:** ✅ Built: `forges[].users` in the model and schema, `seikika_exec::forge::identify`,
 `seikika run --approve` and `--reject`, the `identity.approvers-by-login` warning.

@@ -5,12 +5,16 @@ decided: 2026-11-24T23:40:00Z
 
 # A comparison states its verdict rule: behind on any rule, or the majority of rules
 
+## Decision Outcome
+
 **A comparative scorecard may set `compare.verdict`: `anyBehind` (the default, as in
 D01M857ZB468ZM2YS6GNSEG6YB9) or `majority`. Under `majority`, the overall standing per peer is
 `unknown` if any rule is unknown, else `ahead` when more rules are ahead than behind, `behind`
 when more are behind than ahead, and `parity` when they are equal. The derive step records the
 rule beside the verdict (`verdictRule`), and the report states the rule the comparison uses
 wherever it counts factors.**
+
+## Decision Drivers
 
 1. **Why.** The OpenFGA portal compares OpenFGA with SpiceDB on six factors whose tally was
    pre-registered as a majority of rules (`experiments/openfga-spicedb-compare/README.md`). The
