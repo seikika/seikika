@@ -1,41 +1,68 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:mutation-report-standing
 rubric: testing-contract-quality
-subjectHash: ae892eaac886
+subjectHash: 97814373e970
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex execution evidence review, model: GPT-6}
-contributors: [Codex, Codex v0.11.0 release assessor]
-at: 2026-12-18T16:32:01Z
+assessor:
+  kind: agent
+  name: Claude Code 0.21.0 release assessor
+  model: claude-opus-5-6
+contributors:
+  - Codex
+  - Codex v0.11.0 release assessor
+  - Codex execution evidence review
+at: 2026-12-27T20:45:43Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
     verdict: pass
     reason: >-
-      standing.test.mjs covers a failed rule, a check that never ran, pending
-      review and a skipped rule. It checks how these states affect the ladder
-      and the summary for empty, three-card and larger groups.
+      standing.test.mjs covers a failed rule, a check that never ran, a rule
+      that nobody has judged and a skipped rule. It checks how these states
+      affect the ladder and the summary for empty, three-card and larger
+      groups. The one change since the last review is a label: a rule without
+      a judgment now reads not assessed.
     quotes:
     - path: npm/report-ui/scripts/standing.test.mjs
       line: 58
       text: a skipped rule does not apply
+    - path: npm/report-ui/scripts/standing.test.mjs
+      line: 49
+      text: >-
+        a check that didn't run, or a judged rule nobody reviewed, is neither a
+        pass nor a fail
+    - path: npm/report-ui/scripts/standing.test.mjs
+      line: 72
+      text: the ladder describes empty, failed and pending levels separately
   - criterion: meaningful-oracles
     revision: 2
     verdict: pass
     reason: >-
-      The literal sentences describe the reader's decision. A check against
-      the numeric level alone would conflate a held and a highest level. The
-      assertions compare the returned state, precise user-facing labels and
-      full summary sentences. In particular a level shared by a held and a top
-      scorecard must omit the top-level label.
+      The expected values are the words that a reader sees, written out in the
+      test: the label of each outcome, the line of each rung and whole summary
+      sentences. A check of the numeric level alone would confuse a level that
+      is held with the highest one. A level shared by a held and a top
+      scorecard must omit the label of the top level.
     quotes:
     - path: npm/report-ui/scripts/standing.test.mjs
       line: 117
       text: Silver on Ownership and Readiness.
+    - path: npm/report-ui/scripts/standing.test.mjs
+      line: 46
+      text: 'review: "not assessed"'
   - criterion: reliable-execution
     revision: 2
     verdict: pass
     reason: >-
-      npm/report-ui/scripts/standing.test.mjs preserves combinations of rule
-      applicability and level in the report data. The function chooses status
-      and wording before browser rendering, so native Node inputs exercise the
-      relevant boundary.
+      The function chooses status and wording before anything is drawn, so
+      plain Node inputs reach the boundary that matters. The report data in
+      the test combine rules that apply, are skipped or lack evidence with
+      several levels. The tests passed on this version. The mutation run of CI
+      did not run here.
+    quotes:
+    - path: npm/report-ui/scripts/standing.test.mjs
+      line: 42
+      text: 'const S = { kindOf: { "crate:cli": "Crate", "crate:api": "Crate" } };'
+summary: >-
+  Each outcome has its own word, and the tests compare the words a reader
+  sees.

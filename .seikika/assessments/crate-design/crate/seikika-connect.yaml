@@ -1,9 +1,12 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connect
 rubric: crate-design
-subjectHash: c2139f0b163b
+subjectHash: f00ec5ee9ac4
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex 0.20 evidence reconciliation, model: GPT-6}
+assessor:
+  kind: agent
+  name: Claude Code 0.21.0 release assessor
+  model: claude-opus-5-6
 contributors:
   - Claude Code 0.20.0 release assessor
   - cursor-assessor-19
@@ -18,18 +21,18 @@ contributors:
   - Codex v0.14.0 release assessor
   - Codex v0.15.0 release assessor
   - Codex 0.17 release assessor
-at: 2026-12-27T13:49:09Z
+  - Codex 0.20 evidence reconciliation
+at: 2026-12-27T20:45:43Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
     verdict: fail
     reason: >-
-      The crate docs in crates/seikika-connect/src/lib.rs cover connector
-      transport, conformance and the hub. The crate also validates and
-      fingerprints assessments, scores assessor calibration, tracks findings,
-      and decides which package reviews apply to local definitions. The docs
-      name none of this. checkout_root and link_reviews_at were added to the
-      assessment module since the last review, so that second job grew.
+      The crate docs cover connector transport, conformance, the hub and now
+      records kept at the portal. The crate also validates and fingerprints
+      assessments, scores assessor calibration, tracks findings, and decides
+      which package reviews apply to local definitions. The docs name none of
+      this.
     suggestion: >-
       Give shared judgment validation and fingerprinting a documented home
       that both the CLI and portal can consume independently of the connector
@@ -38,31 +41,23 @@ verdicts:
     quotes:
     - path: crates/seikika-connect/src/lib.rs
       line: 1
-      text: >-
-        //! Write and test connectors that supply records to a Seikika portal.
-    - path: crates/seikika-cli/src/report/portable.rs
-      line: 181
-      text: >-
-        seikika_connect::assessment::criterion_input(rubric, c, id,
-        &entity.fields);
+      text: //! Write and test connectors that supply records to a Seikika portal.
+    - path: crates/seikika-connect/src/lib.rs
+      line: 15
+      text: pub mod calibration;
     - path: crates/seikika-connect/src/assessment/package.rs
       line: 283
-      text: >-
-        pub fn reviews(m: &Manifest) -> Result<Vec<BoundReview>, String> {
-    - path: crates/seikika-connect/src/assessment.rs
-      line: 425
-      text: >-
-        pub fn checkout_root(portal: &std::path::Path) -> std::path::PathBuf {
+      text: 'pub fn reviews(m: &Manifest) -> Result<Vec<BoundReview>, String> {'
   - criterion: small-contract
     revision: 1
     verdict: fail
     reason: >-
-      Connectors use the documented Source, Out and run_stdio. The CLI and
-      meta-signals instead call assessment helpers one by one.
-      crates/seikika-cli/src/lifecycle.rs calls schema_problems, and the
-      assessment reader chooses between two file walkers and loads package
-      reviews separately. Hub::changed also returns a Tokio future type in its
-      public signature.
+      Connectors use the documented Source, Out, run_stdio and now
+      portal::Portal, whose errors are its own. The CLI and meta-signals
+      instead call assessment helpers one by one:
+      crates/seikika-cli/src/lifecycle.rs calls schema_problems, and
+      findings.rs takes four helpers. Hub::changed also returns a Tokio future
+      type in its public signature.
     suggestion: >-
       Document one shared assessment interface for the planner and connector,
       and restrict internal validation and file helpers to their intended
@@ -71,19 +66,15 @@ verdicts:
     quotes:
     - path: crates/seikika-cli/src/lifecycle.rs
       line: 124
+      text: let problems = seikika_connect::assessment::schema_problems(&doc);
+    - path: crates/seikika-cli/src/assess/findings.rs
+      line: 17
       text: >-
-        let problems = seikika_connect::assessment::schema_problems(&doc);
-    - path: crates/seikika-cli/src/assess.rs
-      line: 280
-      text: let list = if offline { walk_disk } else { walk };
-    - path: crates/seikika-cli/src/assess.rs
-      line: 334
-      text: >-
-        match seikika_connect::assessment::package::reviews(manifest) {
+        use seikika_connect::assessment::{canonical, due_criteria, external_id,
+        schema_problems};
     - path: crates/seikika-connect/src/hub.rs
       line: 68
-      text: >-
-        pub fn changed(&self) -> tokio::sync::futures::Notified<'_> {
+      text: pub fn changed(&self) -> tokio::sync::futures::Notified<'_> {
   - criterion: replaceable-defaults
     revision: 1
     verdict: fail
@@ -92,89 +83,55 @@ verdicts:
       request_failure accepts a reqwest error. The GitHub connector passes its
       HTTP client directly, and the federation and http connectors import
       request_failure. Replacing the library changes the public contract and
-      these callers.
+      these callers. The new portal module keeps its HTTP client private.
     suggestion: >-
       Expose a token provider with SDK-owned inputs and errors and keep the
       HTTP adapter private.
     since: 2026-12-22
     quotes:
     - path: crates/seikika-connect/src/github_app.rs
-      line: 39
-      text: 'http: &reqwest::Client,'
-    - path: crates/seikika-connect/src/github_app.rs
       line: 179
-      text: >-
-        pub fn request_failure(error: &reqwest::Error) -> &'static str {
-    - path: crates/seikika-connector-github/src/main.rs
-      line: 118
-      text: >-
-        .token_for_org(&self.http, &self.api, &self.version, &self.org)
+      text: "pub fn request_failure(error: &reqwest::Error) -> &'static str {"
     - path: crates/seikika-connector-http/src/client.rs
       line: 11
-      text: >-
-        use seikika_connect::github_app::{Installation, request_failure};
+      text: use seikika_connect::github_app::{Installation, request_failure};
   - criterion: tests-match-risk
     revision: 1
     verdict: fail
     reason: >-
-      Notification protocol output is a new untested responsibility. The SDK
-      feature fixture does not call notify or withdraw_notification. The API
-      tests hand-built JSON. Both tests could pass if the SDK stopped sending
-      notifications or ignored capability negotiation. Other resync and
-      cancellation checks remain useful.
-    quotes:
-    - path: crates/seikika-connect/src/sdk.rs
-      line: 1341
-      text: |-
-        json!(["open"]),
-        vec!["open", "record", "snapshot_complete", "complete"],
-        ),
-        (json!(["progress"]), vec![]),
-    - path: crates/seikika-connect/src/sdk.rs
-      line: 1355
-      text: assert_eq!(types, expected);
-    - path: crates/seikika-connect/src/sdk.rs
-      line: 1209
-      text: assert_eq!(done("cmd_queued")["status"], "cancelled");
-    - path: crates/seikika-connect/src/sdk.rs
-      line: 1586
-      text: |-
-        let sent = recorded(&[202, 413, 202], msgs).await;
-        assert_eq!(ids(sent), [vec![0, 1], vec![2]]);
-    - path: crates/seikika-connect/src/assessment.rs
-      line: 863
-      text: >-
-        json!({"path": "./docs/plan.md", "line": 9, "text": "Every verdict
-        quotes"}),
-    - path: crates/seikika-connect/src/assessment.rs
-      line: 873
-      text: |-
-        json!({"path": "docs/plan.md", "text": "Every verdict cites"}),
-        "does not contain",
-    - path: crates/seikika-connect/src/assessment.rs
-      line: 896
-      text: >-
-        found.len() == 1 && found[0].starts_with("grounded: ") &&
-        found[0].contains(why),
-    - path: crates/seikika-connect/src/sdk.rs
-      line: 398
-      text: >-
-        pub fn notify(&mut self, id: &str, entity: &str, title: &str, more:
-        Value) -> bool {
-    - path: crates/seikika-connect/src/sdk.rs
-      line: 412
-      text: 'pub fn withdraw_notification(&mut self, id: &str) -> bool {'
-    - path: crates/seikika-connect/src/sdk.rs
-      line: 1262
-      text: tx.send(json!({"type":"welcome","protocol":"v1","features":["progress","connector_state","retry","later"],"state":"lsn:6"}))
-    - path: crates/seikika-api/src/notifications/compose.rs
-      line: 321
-      text: >-
-        let gone = send(json!({"type": "notification", "id": "inc-1",
-        "withdrawn": true})).unwrap();
+      Notifications have the test that the last review asked for: it sends
+      them before and after the portal says that it takes them and compares
+      the exact messages, and it fails when the check is gone. Of the four
+      other protections that I removed, two failed only in the tests of the
+      SCIM connector: a change that met a newer one, and records on a second
+      page. Two failed nowhere here. A secret that a connector hides would
+      still be sent in the outputs, effects or warnings of an action, because
+      the test looks at logs and errors, which are cleared earlier. And a
+      batch that the portal refuses would be reported as delivered. The code
+      does both correctly today. The check for broken links has a new test
+      that tries twelve ways to write a link, each with a file that exists and
+      one that does not.
     suggestion: >-
-      Exercise both helpers before and after a welcome that enables
-      notifications. Check their boolean results and the exact emitted create,
-      update and withdrawal frames. Include a disabled consumer and an
-      ordinary command in the same run.
+      Put the hidden secret into an output and an effect in the existing test.
+      Answer a push with a refusal and require an error.
     since: 2026-12-27
+    quotes:
+    - path: crates/seikika-connect/src/facts/markdown.rs
+      line: 246
+      text: fn a_link_is_followed_however_it_is_spelled() {
+    - path: crates/seikika-connect/src/sdk.rs
+      line: 1270
+      text: async fn notifications_are_sent_only_to_a_portal_that_lists_them() {
+    - path: crates/seikika-connect/src/sdk.rs
+      line: 252
+      text: 'fn cleared(&self, mut lines: Vec<Value>) -> Vec<Value> {'
+    - path: crates/seikika-connect/src/sdk.rs
+      line: 1125
+      text: fn a_secret_is_hidden_before_a_long_text_is_cut() {
+    - path: crates/seikika-connector-scim/src/tests.rs
+      line: 599
+      text: async fn two_connectors_on_one_portal_do_not_undo_each_other() {
+summary: >-
+  The connector kit is documented and its protocol is well tested. It
+  still carries assessment logic, and two protections of what a connector
+  sends have no test.

@@ -1,84 +1,101 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:entity
 rubric: page-experience
-subjectHash: b29f3d0f98a3
+subjectHash: 9d0afb710b9b
 rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
-assessor: {kind: agent, name: entity-reviewer-7, model: claude-opus-5-6}
-at: 2026-12-27T09:13:39Z
+assessor:
+  kind: agent
+  name: Claude Code 0.21.0 release assessor
+  model: claude-opus-5-6
+contributors: [entity-reviewer-7]
+at: 2026-12-27T20:45:44Z
 verdicts:
-  - criterion: answers-first
-    revision: 1
-    verdict: pass
-    reason: >-
-      Opened seikika-api and the scorecard Agent instruction files at both
-      widths. The first screen gives the name, what it is, the checks as 6
-      failed, 2 not run, 2 not assessed and 6 passed, the level on each
-      scorecard and the owner. On the phone the owner is at the lower edge of
-      the first screen, and nothing needs sideways scrolling.
-    quotes:
-      - {path: "npm/report-ui/src/views/ItemChecks.vue", text: "{{ plural(checks.length,\"check\") }} · {{ outcomes.join("}
-  - criterion: honest-gaps
-    revision: 1
-    verdict: pass
-    reason: >-
-      Opened the scorecard Rust crate line coverage and the crate seikika-api
-      at both widths. The scorecard now says "No results yet" and "42 without
-      results. Its source may have delivered nothing yet, or none is in
-      scope", which no longer reads as a decision to leave the crates out. The
-      crate says "No results yet, for this entity or any other" for the same
-      scorecard, so the two pages agree. The count at the top of the crate
-      still names 2 checks not run and 2 not assessed. The scorecard does not
-      say which of the two reasons holds or name its source, which Operations
-      does.
-    quotes:
-    - path: npm/report-ui/src/views/ScorecardBody.vue
-      text: >-
-        " without results. Its source may have delivered nothing yet, or none is
-        in scope"
-    - path: npm/report-ui/src/views/EntityLevelChips.vue
-      text: No results yet, for this entity or any other
-  - criterion: leads-somewhere
-    revision: 1
-    verdict: pass
-    reason: >-
-      The owner opens a team page with Open an issue, Source goes to the file
-      in the repository, and each failed check on seikika-api gives a fix or a
-      command. The language profile, the unit, the assessment and the related
-      crate each opened their page. The link to assigned standards that ended
-      at an empty page is no longer shown on the crate, a module, a doc, a
-      language or a scorecard. An id that does not exist says so and links to
-      the overview and the catalog.
-    quotes:
-    - path: npm/ui/src/components/PortalEntityTools.vue
-      text: '@click="refresh">Refresh</button>'
-  - criterion: plain-words
-    since: 2026-12-27
-    revision: 1
-    verdict: fail
-    reason: |-
-      The Results tab now counts entities, and docs and scorecards both say "not in scope". One sentence is left on the second screen of the scorecard Rust crates, at both widths: "Has tests is required for bronze and blocks 1 record at none". The page calls the same crates entities everywhere else, as in "42 entities" and "41 entities' levels" just above it, so one thing has two names there. "At none" is also hard to follow without knowing that None is a level.
-    suggestion: Say "and keeps 1 entity below bronze", with the level it now has.
-    quotes:
-    - path: npm/report-ui/src/views/ScorecardBody.vue
-      text: '" and blocks " + plural(lever.n, "record") + " at " + lever.low'
-    - {path: npm/report-ui/src/ReportView.vue, text: '"Filter entities ("'}
-  - criterion: keeps-place
-    revision: 1
-    verdict: pass
-    reason: >-
-      With the keyboard at both widths, opened the owner, the language
-      profile, the unit, a scorecard, the assessment and a related crate and
-      went Back: focus returned to the same link in view each time. Back from
-      a check returned to it in the list, which was still open. Refresh kept
-      focus on its button until it had finished. After "Newer data — update"
-      focus moved to the start of the content, as the button goes away.
-    quotes:
-    - path: npm/ui/src/components/PortalEntityTools.vue
-      text: >-
-        :aria-disabled="running" :aria-busy="running"
-        @click="refresh">Refresh</button>
+- criterion: answers-first
+  revision: 1
+  verdict: pass
+  reason: >-
+    Opened seikika-api and the scorecard Rust crates at both widths. The
+    first screen of the crate gives the name, what it is, "16 checks, 6
+    failed, 2 not run, 8 passed", the level on each scorecard and, at 1280,
+    the owner. Nothing needs sideways scrolling.
+  quotes:
+  - path: npm/report-ui/src/views/ItemChecks.vue
+    line: 40
+    text: '{{ plural(checks.length,"check") }} · {{ outcomes.join('
+- criterion: honest-gaps
+  revision: 1
+  verdict: pass
+  reason: >-
+    Opened the scorecard Rust crate line coverage and the crate seikika-api.
+    The scorecard says "No results yet" and "44 without results. Its source
+    may have delivered nothing yet, or none is in scope". The crate says "No
+    results yet, for this entity or any other" for it, so the two pages
+    agree. The crate names its 2 checks not run. The charts of results over
+    time need Postgres, which this portal has not, so I did not see them.
+  quotes:
+  - path: npm/report-ui/src/views/ScorecardBody.vue
+    line: 333
+    text: >-
+      " without results. Its source may have delivered nothing yet, or none is
+      in scope"
+  - path: npm/report-ui/src/views/EntityLevelChips.vue
+    line: 74
+    text: No results yet, for this entity or any other
+- criterion: leads-somewhere
+  revision: 1
+  verdict: pass
+  reason: >-
+    The owner opens a team page with Open an issue, a link to its source
+    stands beside it, and a failed check opens the rule's results on its
+    scorecard. The language profile, the unit and both scorecards each
+    opened their page. Each was opened with the keyboard at both widths.
+  quotes:
+  - path: npm/ui/src/components/PortalEntityTools.vue
+    line: 167
+    text: '@click="refresh">Refresh</button>'
+- criterion: plain-words
+  revision: 1
+  verdict: fail
+  reason: >-
+    One sentence is still left on the scorecard Rust crates, at both widths:
+    "Has tests is required for bronze and blocks 1 record at none". The page
+    calls the same crates entities everywhere else, as in "44 entities"
+    above it, so one thing has two names there. "At none" is also hard to
+    follow without knowing that None is a level.
+  suggestion: Say "and keeps 1 entity below bronze", with the level it now has.
+  since: 2026-12-27
+  quotes:
+  - path: npm/report-ui/src/views/ScorecardBody.vue
+    line: 362
+    text: '" and blocks " + plural(lever.n, "record") + " at " + lever.low'
+- criterion: keeps-place
+  revision: 1
+  verdict: pass
+  reason: >-
+    With the keyboard at both widths, opened the owner, the language
+    profile, the unit, two scorecards and a check and went Back: the focus
+    returned to the same link in view each time, and the opened list of
+    checks was still open. Refresh keeps the focus on its button while it
+    runs. A few seconds later, when the page takes in the newer catalog, the
+    button is taken away and put back, and the focus is on nothing. This
+    happened in all four careful runs. In Chromium the next Tab still landed
+    on Refresh, so a reader goes on from there. The focus outline is gone,
+    and I did not try another browser or a screen reader.
+  suggestion: >-
+    Hold the focus from Refresh until the newer details are there, as Update
+    and Retry already do, or keep the button in place while they load.
+  quotes:
+  - path: npm/ui/src/components/PortalEntityTools.vue
+    line: 167
+    text: >-
+      <button v-if="current?.refreshable" type="button" class="sk-button"
+      data-size="sm" :aria-disabled="running"
+  - path: npm/ui/src/components/PortalEntityTools.vue
+    line: 81
+    text: >-
+      // The button goes away once the details are there. The focus stays with
+      them, not at the top of the page.
 summary: >-
-  A record shows its owner, checks and evidence quickly, says where
-  results are missing, and keeps the reader's place. One sentence about
-  the most common blocker still counts records where the page says
-  entities.
+  A record shows its owner, checks and evidence quickly and says where
+  results are missing. One sentence still counts records where the page
+  says entities, and Refresh drops the focus outline at its end.

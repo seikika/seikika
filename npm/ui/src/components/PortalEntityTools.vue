@@ -25,6 +25,8 @@ const decidable = computed(() => assigned.value?.status === 200 && (assigned.val
 const pages = computed<{ path: string; title: string; format: string }[]>(() => documents.value?.status === 200 ? documents.value.body.items : []);
 const SHOWN = 6;
 const current = computed(() => detail.value?.status === 200 && detail.value.snapshot === String(props.snapshot) ? detail.value.body : null);
+/** Known also while the details of a newer catalog load, so that pressing Refresh does not take the button away. */
+const refreshable = computed(() => detail.value?.status === 200 && Boolean(detail.value.body?.refreshable));
 const restricted = computed(() => Object.entries(current.value?.scorecards ?? {})
   .map(([name, score]) => ({ name, level: (score as { level?: { redacted?: boolean } }).level }))
   .filter(score => score.level?.redacted));
@@ -164,7 +166,7 @@ onUnmounted(() => refreshController?.abort());
       <span v-if="read" class="sub">Read <time :datetime="read" :title="new Date(read).toLocaleString()">{{ ago(read) }}</time></span>
       <span v-if="unread" class="sub portal-failure" role="status">{{ unread }}</span>
       <a v-if="decidable" :href="'#standard-decisions?entity=' + encodeURIComponent(id)">Review assigned standards</a>
-      <button v-if="current?.refreshable" type="button" class="sk-button" data-size="sm" :aria-disabled="running" :aria-busy="running" @click="refresh">Refresh</button>
+      <button v-if="refreshable" type="button" class="sk-button" data-size="sm" :aria-disabled="running" :aria-busy="running" @click="refresh">Refresh</button>
       <span class="sub" :class="{ 'portal-failure': failed }" role="status" :data-snapshot="refreshedTo">{{ message }}</span>
     </div>
     <SectionCard v-if="pages.length" title="Documentation" heading="h3">

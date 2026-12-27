@@ -353,6 +353,8 @@ const contracts = {
     assert.equal(await page.getByRole("link", { name: "Ledger" }).count(), 0);
   },
   "hosted-portal--entity-details-different-snapshot": async (page) => {
+    // Pressing Refresh leads here for a moment. A button that went away would lose the keyboard focus.
+    await page.getByRole("button", { name: "Refresh", exact: true }).waitFor();
     await page.getByText("The catalog changed since this page was loaded. Update it to see connector freshness and action access.").waitFor();
     await page.getByRole("button", { name: "Update portal data for details" }).waitFor();
     assert.equal(await page.getByText("Where this was read from, and what you can request", { exact: true }).count(), 0);

@@ -1,9 +1,12 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-exec
 rubric: crate-design
-subjectHash: 614fd22e61cb
+subjectHash: 49dc1f719705
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex 0.20 evidence reconciliation, model: GPT-6}
+assessor:
+  kind: agent
+  name: Claude Code 0.21.0 release assessor
+  model: claude-opus-5-6
 contributors:
   - Claude Code 0.20.0 release assessor
   - cursor-assessor-24
@@ -14,7 +17,8 @@ contributors:
   - Codex v0.11.0 crate-design assessor
   - Codex v0.12.0 release assessor
   - Codex 0.18.1 release assessor
-at: 2026-12-27T13:49:09Z
+  - Codex 0.20 evidence reconciliation
+at: 2026-12-27T20:55:34Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
@@ -22,10 +26,9 @@ verdicts:
     reason: >-
       The crate docs name one job, action runs, and list previews, executors,
       the run lifecycle and approval grants between portals. They leave
-      authorization and storage to the caller, and the code follows:
-      resolution takes the caller's visibility decision as a function. The
-      change to previews since the last review, a mark for a connector that
-      could not be reached, belongs to the same job.
+      authorization and storage to the caller, and the code follows. Inputs
+      that depend on other inputs, new since the last review, are checked
+      where previews are made.
     quotes:
     - path: crates/seikika-exec/src/lib.rs
       line: 1
@@ -34,9 +37,7 @@ verdicts:
         docs/design/federated-actions.md): the Seikika layer of
     - path: crates/seikika-exec/src/lib.rs
       line: 5
-      text: >-
-        //! and the server drive runs through this crate; authorization and
-        storage are theirs.
+      text: authorization and storage are theirs.
   - criterion: small-contract
     revision: 1
     verdict: fail
@@ -44,27 +45,21 @@ verdicts:
       crates/seikika-cli/src/run.rs composes federation, prepare, run and
       observer functions one by one, and crates/seikika-api/src/actions.rs
       does the same. The API still compares run states as strings, so both
-      consumers must know the lifecycle. The new unreached flag on a preview
-      adds to this: the API interprets it itself, and no CLI code reads it.
+      consumers must know the lifecycle. It also interprets the unreached mark
+      on a preview itself, in three places.
     suggestion: >-
       Expose a typed transition and recovery facade, and make callers consume
       it for state-dependent operations.
     since: 2026-12-05
     quotes:
-    - path: crates/seikika-cli/src/run.rs
-      line: 468
-      text: >-
-        let schema = federation::resolve(all, d, name, o.entity.as_deref(), &|_|
-        true)
     - path: crates/seikika-api/src/actions.rs
-      line: 1568
+      line: 1604
       text: >-
         const WAITING: [&str; 4] = ["proposed", "dispatched",
         "executor_succeeded", "verifying"];
     - path: crates/seikika-api/src/actions.rs
-      line: 1028
-      text: >-
-        if e == lifecycle::TokenError::Stale && p.preview.unreached {
+      line: 1064
+      text: if e == lifecycle::TokenError::Stale && p.preview.unreached {
   - criterion: replaceable-defaults
     revision: 1
     verdict: pass
@@ -78,47 +73,46 @@ verdicts:
       line: 102
       text: 'pub trait Executor: std::fmt::Debug + Send + Sync + Any {'
     - path: crates/seikika-exec/src/federation.rs
-      line: 476
+      line: 477
       text: 'seen: &dyn Fn(&str) -> bool,'
   - criterion: tests-match-risk
-    verdict: unsure
-    reason: >-
-      Self-approval, stale verification and execution timeouts have direct
-      tests. The API also refuses approval before connector registration and
-      allows it afterwards. The new checkout path requires exclusive access
-      across fetch and reset. The model test acquires the lock itself and
-      would pass if sync_clone dropped the acquisition. I found no contention
-      test of that caller.
     revision: 1
+    verdict: pass
+    reason: >-
+      The open question of the last review has a test: a preview must wait
+      while somebody else holds the clone. I took the lock away and then
+      released it too early, and the test failed both times. Self-approval,
+      stale verification and execution timeouts have direct tests. An input
+      whose condition does not hold is refused, and a repository address loses
+      its credentials before a preview shows it. I broke these two as well,
+      and a test failed for each. Two losses in how a failure is told went
+      unnoticed: a run that failed for another reason counted as interrupted,
+      and the error output of a failed command missing from the log. All 68
+      tests passed here.
     quotes:
+    - path: crates/seikika-exec/src/executor/federated.rs
+      line: 327
+      text: fn a_clone_moves_only_when_nobody_else_holds_it() {
+    - path: crates/seikika-exec/src/check.rs
+      line: 290
+      text: fn an_input_whose_condition_does_not_hold_is_refused() {
+    - path: crates/seikika-exec/src/executor/change.rs
+      line: 799
+      text: ("https://me:pass@git.example/a", "https://git.example/a"),
     - path: crates/seikika-exec/src/run.rs
-      line: 694
+      line: 712
       text: fn approvals_need_someone_other_than_the_requester() {
     - path: crates/seikika-exec/src/run.rs
-      line: 586
+      line: 604
       text: >-
         fn verification_distinguishes_a_new_effect_from_an_existing_condition()
         {
     - path: crates/seikika-exec/src/executor/mod.rs
-      line: 635
+      line: 645
       text: async fn stops_an_action_that_outlives_its_budget() {
-    - path: crates/seikika-model/src/federation.rs
-      line: 365
-      text: fn one_holder_at_a_time_may_move_a_clone() {
-    - path: crates/seikika-exec/src/executor/federated.rs
-      line: 286
-      text: let _moving = seikika_model::federation::lock_clone(&dir)
-    - path: crates/seikika-exec/src/executor/federated.rs
-      line: 288
-      text: step(&["fetch", "-q", "origin", "--", b])?;
-    - path: crates/seikika-api/tests/actions_republish.rs
-      line: 270
-      text: (503, &json!("connector-unavailable"))
-    - path: crates/seikika-api/tests/actions_republish.rs
-      line: 281
-      text: assert_eq!(code, 200, "{approved}");
-    suggestion: >-
-      Hold the clone lock while a federated preview begins. Verify that it
-      cannot move that checkout until release and that an unrelated clone
-      remains usable.
-    since: 2026-12-27
+    - path: crates/seikika-exec/src/machine.rs
+      line: 584
+      text: pub fn was_interrupted(&self) -> bool {
+summary: >-
+  Action runs are one job with replaceable executors and direct tests of
+  the risky paths. Callers still have to know the run states.

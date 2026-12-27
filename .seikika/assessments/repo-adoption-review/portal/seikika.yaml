@@ -1,35 +1,33 @@
 apiVersion: seikika.com/assessment/v1
 entity: portal:seikika
 rubric: repo-adoption-review
-subjectHash: 309a1e57e521
+subjectHash: 8679da9471c3
 rubricHash: 401698c34fe97f2e68fbe9fbf967e55008c17bf6bf5113f9a433785172198b1a
-assessor: {kind: agent, name: Codex 0.20 evidence reconciliation, model: GPT-6}
+assessor:
+  kind: agent
+  name: Claude Code 0.21.0 release assessor
+  model: claude-opus-5-6
 contributors:
   - Claude Code 0.20.0 release assessor
   - Codex repository adoption review
-at: 2026-12-27T13:49:09Z
+  - Codex 0.20 evidence reconciliation
+at: 2026-12-27T20:36:17Z
 verdicts:
   - criterion: scope
     revision: 1
     verdict: fail
     reason: >-
-      On 2026-12-27 the #979 reviewer resolved all 8,928 tracked files at
-      cbf8170d. Of 1,947 programming files, 1,892 have a check, in 12
-      languages and 137 pairs of unit and language. That reviewer ran a check
-      on each: rustfmt read 622 Rust files, Ruff 593 Python files, ShellCheck
-      119 shell files, the TypeScript parser 510 JavaScript and TypeScript
-      files, the language check 35 files, Lean its 12 models and just its one
-      justfile. Nothing failed to parse. Findings remain in 33 Python files,
-      all in experiments, and in 28 shell files; the maintained shell set
-      passes at its own severity. The other 55 files are excluded, each with a
-      written reason. One reason is wrong. It calls all of the infrastructure
-      example and package test inputs, but they include a shipped collector
-      and the scripts that a reader runs by hand. Ruff reaches the Python
-      files by another list. Nothing reaches
+      Resolved all 9,322 tracked files on this version. Of 2,089 programming
+      files, 2,032 have a check, in 12 languages. One is a generated bundle
+      that is ignored, and 56 are excluded, each with a written reason. One
+      reason is still wrong. It calls all of the infrastructure example and
+      package test inputs, but they include a shipped collector and the
+      scripts that a reader runs by hand. Ruff reaches the Python files by
+      another list. Nothing reaches
       examples/infrastructure/integration/check-ui.cjs: ESLint skips
       everything outside npm, and no task or workflow names it, although the
-      README tells readers to run it. All 38 package test portals pass,
-      although 12 of the 13 tool packages hold no assertions there.
+      README tells readers to run it. This time I counted assignments and did
+      not run each checker over all its files.
     suggestion: >-
       Exclude only the polyglot stacks and policy examples, so that the
       collector, the scripts and their tests count as maintained code, and
@@ -51,22 +49,19 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      The #979 reviewer compared the 23 connectors by the fact each supplies.
-      Ruff and OSV deliver SARIF, the core supplies the model, languages and
-      assessments, and tokei counts lines. The new documents source runs the
-      same file reader as the docs source, over overlapping files. The
-      difference is stated: it leaves out git history, so the pages can be
-      read again quickly, and it supplies the text that search needs. The
-      adoption checklist reads the language records and starts no collector of
-      its own.
+      The same 23 connectors run as at the last review, and since then only
+      their lists of files to leave out changed, for the skeletons of the new
+      Backstage templates. Ruff and OSV deliver SARIF, the core supplies the
+      model, languages and assessments, and tokei counts lines. The documents
+      source reads the same files as the docs source, for a stated reason.
     quotes:
     - path: .seikika/seikika.yaml
-      line: 580
+      line: 581
       text: >-
         # The pages Documentation shows and search reads
         (docs/design/documents.md), as files without
     - path: .seikika/seikika.yaml
-      line: 1075
+      line: 1078
       text: 'name: maintainer-advisories'
     - path: packages/repo-adoption/fragments/adoption.yaml
       line: 13
@@ -75,23 +70,23 @@ verdicts:
     revision: 1
     verdict: fail
     reason: >-
-      The earlier 0.20 rehearsal brief had no declared connector input gaps,
-      yet dropped 14 of 6,242 ReviewFile.ocrLanguage edges, including
-      language:lean. The resolver puts 12 eligible files in language:lean-4
-      and assigns maintainer-review-languages. The package derives its
-      reported and reviewed counts from incoming links. A dropped file cannot
-      contribute there even when its review ran. I cannot infer the review
-      outcome for each of the lost links.
+      The brief still drops links from reviewed files to their language, now
+      15 of 6,518, including language:lean, language:pan and
+      language:forge-config. The Lean models have a language here, under
+      another name, and a check. The package counts reviewed files by incoming
+      links, so a dropped file cannot count there even when its review ran. I
+      did not work out the outcome for each lost link.
+    suggestion: >-
+      Reconcile the producer slugs with the resolver, enumerate all unmatched
+      files and compare the reported and reviewed counts against a tracked
+      Lean file and an unmatched control.
+    since: 2026-12-27
     quotes:
     - path: .seikika/seikika.yaml
       line: 206
-      text: |-
-        Lean 4:
-        tools: [{tool: lean, role: tests, mode: file, source: review:.lean}]
-        standards: {viaLanguage: [maintainer-review-languages]}
-    - path: .seikika/seikika.yaml
-      line: 208
-      text: 'standards: {viaLanguage: [maintainer-review-languages]}'
+      text: >-
+        Lean 4: tools: [{tool: lean, role: tests, mode: file, source:
+        review:.lean}]
     - path: packages/open-code-review/fragments/coverage.yaml
       line: 216
       text: |-
@@ -99,23 +94,15 @@ verdicts:
     - path: packages/open-code-review/fragments/coverage.yaml
       line: 63
       text: 'computed: inbound.ocrLanguage.filter(f, has(f.reviewed)).size()'
-    suggestion: >-
-      Reconcile the producer slugs with the resolver, enumerate all unmatched
-      files and compare the reported and reviewed counts against a tracked
-      Lean file and an unmatched control.
-    since: 2026-12-27
   - criterion: maintenance
     revision: 1
     verdict: pass
     reason: >-
-      The #979 reviewer traced one threshold and one command. In the trial two
-      teams include the file-size package with different limits and share its
-      command, so neither copies it. That reviewer ran the trial again on
-      2026-12-27: a fixed file list reached silver, discovery gold, a new
-      language and a broken quote bronze. This portal includes the shared
-      packages with parameters, and the package-contract include now takes the
-      tool packages through a parameter instead of a second copy. CI and the
-      site share one script for the report.
+      Ran the adoption trial on this version. Two teams include the file-size
+      package with different limits and share its command, so neither copies
+      it. A fixed file list reached silver, discovery gold, and a new language
+      or a broken quote bronze. This portal includes the shared packages with
+      parameters. CI and the site share one script for the report.
     quotes:
     - path: packages/file-size/fragments/file-size.yaml
       line: 11
@@ -123,9 +110,6 @@ verdicts:
     - path: scripts/repo-adoption-trial.py
       line: 160
       text: inputs = runtime / "fixtures/file-size.ndjson"
-    - path: .seikika/seikika.yaml
-      line: 1016
-      text: 'packages: [packages/*, packages/tools/*]'
     - path: scripts/self-report.sh
       line: 2
       text: >-
@@ -135,21 +119,20 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      The #979 reviewer repeated both controls on 2026-12-27. In a fresh copy
-      of the starter, adding "/docs/ @alice" to CODEOWNERS made the ratchet
-      exit 1 and name owners-are-teams with @alice. Replacing the person with
-      a team matched the baseline again, without an update. In this portal,
-      leaving out the Python producer made the report exit 1 and list 0 of 263
-      expected subjects evaluated. CI runs the starter control on the real
-      action, and the workflow files have a named owner.
+      Repeated the control on this version. In a fresh copy of the starter,
+      adding "/docs/ @alice" to CODEOWNERS made the ratchet exit 1 and name
+      owners-are-teams with @alice. Replacing the person with a team matched
+      the baseline again without an update. CI runs the same control on the
+      real action, and the workflow files have a named owner. I did not repeat
+      the run without the Python producer.
     quotes:
     - path: .github/workflows/ci.yml
-      line: 1027
+      line: 1039
       text: >-
         - name: A pull request makes something worse (an individual in
         CODEOWNERS)
     - {path: .github/CODEOWNERS, line: 2, text: .github/ @loganvolkers}
 summary: >-
-  The review in #979 and a separate resolver check confirm an exclusion
-  covering a maintained script. Lost review edges also leave counts
-  incomplete. Reopen after changes to files, units, tools or policy.
+  Nearly every maintained file has a check, and a regression reaches its
+  owner. The exclusion of the infrastructure scripts and the dropped links
+  to languages are still open.
