@@ -32,14 +32,19 @@ records:
     layer: user
     name: test
     order: 3
-    intent: Test an app with reproducible reads.
-    exitCriterion: Reads pinned with min_snapshot return the same data.
-    commands: [seikika get]
+    intent: Test an app against data that the test controls.
+    exitCriterion: >-
+      An app's test reads committed fixtures, and a read with min_snapshot
+      sees the write before it.
+    commands: [seikika serve --fixtures, seikika get]
     checks: [scripts/m2-acceptance.sh]
     references: [examples/reference-portal]
-    docs: [docs/v1-spec.md]
+    docs: [docs/v1-spec.md, docs/design/user-sdlc.md]
     status: partial
-    gaps: [no recorded-fixture mode for user apps]
+    gaps:
+    - no recorded-fixture mode for user apps
+    - >-
+      an older snapshot cannot be read again; min_snapshot is a lower bound
   - id: user/deploy
     layer: user
     name: deploy

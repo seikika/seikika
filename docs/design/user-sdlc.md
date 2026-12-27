@@ -19,7 +19,8 @@ something they rely on changes.
 The foundations exist today:
 - MCP, REST and CLI over one authorization path;
 - personal access tokens;
-- snapshot ids that make reads reproducible, and read-your-writes (`min_snapshot`);
+- snapshot ids that name the catalog version an answer came from, and read-your-writes
+  (`min_snapshot`). An older version cannot be read again, so tests use fixtures;
 - a dev portal that runs from fixtures.
 
 The parts that make layer 4 first-class are still to build:

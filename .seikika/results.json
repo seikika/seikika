@@ -2770,27 +2770,23 @@
       },
       "sdlc:operator": {
         "every-stage-built": [
+          "11b33cef",
           "34014e4e",
           "5678758d",
-          "8d5c366f",
           "a6f35029",
-          "ac229070",
           "b23880fa",
-          "cfac16b6"
+          "cfac16b6",
+          "ffe67e22"
         ]
       },
       "sdlc:package-author": {
         "every-stage-built": [
-          "2a5098b0",
+          "1a950a33",
+          "230dc222",
           "350f8839",
-          "3f3fcd39",
           "a6f35029",
           "a9242179",
           "b23880fa"
-        ],
-        "nothing-missing": [
-          "8f4f6b7e",
-          "913b2bfb"
         ]
       },
       "sdlc:user": {
@@ -2841,21 +2837,16 @@
       },
       "sdlc-stage:operator/build-connector": {
         "built": [
-          "0c6f9460"
+          "fc298151"
         ]
       },
       "sdlc-stage:operator/deploy": {
-        "automated": [
-          "70a9d3c9"
-        ],
         "beyond-one-reference": [
           "eef688cf"
         ],
         "built": [
-          "f7987f3d"
-        ],
-        "has-exit-check": [
-          "392bc0ea"
+          "3a84c311",
+          "f056390a"
         ]
       },
       "sdlc-stage:operator/monitor": {
@@ -2884,17 +2875,12 @@
         "agent-operable": [
           "21cf099a"
         ],
-        "automated": [
-          "8b5bb6e6"
-        ],
         "beyond-one-reference": [
-          "0eae0789"
+          "875fa463"
         ],
         "built": [
-          "8e1af0c2"
-        ],
-        "has-exit-check": [
-          "2e612d5c"
+          "6689f5cd",
+          "b6d96b9c"
         ]
       },
       "sdlc-stage:operator/verify": {
@@ -2930,50 +2916,35 @@
       },
       "sdlc-stage:package-author/build-connector": {
         "built": [
-          "0491358c",
           "526fc8a5",
           "63621c1d",
-          "ca46c55a"
+          "9cc3c865"
         ]
       },
       "sdlc-stage:package-author/distribute": {
-        "agent-operable": [
-          "8da2540d"
-        ],
-        "automated": [
-          "a7923809"
-        ],
         "beyond-one-reference": [
-          "6d5b6be9"
+          "fe85d483"
         ],
         "built": [
-          "45fc4d52",
-          "c33f14a2"
-        ],
-        "has-exit-check": [
-          "c0425d5a"
+          "3388df43",
+          "45bd447e"
         ]
       },
       "sdlc-stage:package-author/package": {
         "agent-operable": [
           "28404a3e"
         ],
-        "automated": [
-          "447c171a"
-        ],
         "beyond-one-reference": [
-          "0eae0789"
+          "fe85d483"
         ],
         "built": [
-          "e4ea3208"
-        ],
-        "has-exit-check": [
-          "d888cbc6"
+          "91969bd9",
+          "d87795dc"
         ]
       },
       "sdlc-stage:package-author/test": {
         "built": [
-          "1f8ef018",
+          "09cfc10f",
           "8ff406d8"
         ]
       },
@@ -3021,6 +2992,7 @@
           "6321bb81"
         ],
         "built": [
+          "47c2d134",
           "d3f4fd77"
         ]
       }
@@ -14321,10 +14293,9 @@
       },
       "sdlc:package-author": {
         "failing": {
-          "every-stage-built": 6,
-          "nothing-missing": 2
+          "every-stage-built": 6
         },
-        "level": "bronze"
+        "level": "silver"
       },
       "sdlc:user": {
         "failing": {
@@ -14384,12 +14355,10 @@
       },
       "sdlc-stage:operator/deploy": {
         "failing": {
-          "automated": 1,
           "beyond-one-reference": 1,
-          "built": 1,
-          "has-exit-check": 1
+          "built": 2
         },
-        "level": "none"
+        "level": "bronze"
       },
       "sdlc-stage:operator/monitor": {
         "failing": {
@@ -14410,12 +14379,10 @@
       "sdlc-stage:operator/preview": {
         "failing": {
           "agent-operable": 1,
-          "automated": 1,
           "beyond-one-reference": 1,
-          "built": 1,
-          "has-exit-check": 1
+          "built": 2
         },
-        "level": "none"
+        "level": "bronze"
       },
       "sdlc-stage:operator/test": {
         "level": "gold"
@@ -14448,29 +14415,24 @@
       },
       "sdlc-stage:package-author/build-connector": {
         "failing": {
-          "built": 4
+          "built": 3
         },
         "level": "silver"
       },
       "sdlc-stage:package-author/distribute": {
         "failing": {
-          "agent-operable": 1,
-          "automated": 1,
           "beyond-one-reference": 1,
-          "built": 2,
-          "has-exit-check": 1
+          "built": 2
         },
-        "level": "none"
+        "level": "bronze"
       },
       "sdlc-stage:package-author/package": {
         "failing": {
           "agent-operable": 1,
-          "automated": 1,
           "beyond-one-reference": 1,
-          "built": 1,
-          "has-exit-check": 1
+          "built": 2
         },
-        "level": "none"
+        "level": "bronze"
       },
       "sdlc-stage:package-author/test": {
         "failing": {
@@ -14511,7 +14473,7 @@
       "sdlc-stage:user/test": {
         "failing": {
           "beyond-one-reference": 1,
-          "built": 1
+          "built": 2
         },
         "level": "bronze"
       }
