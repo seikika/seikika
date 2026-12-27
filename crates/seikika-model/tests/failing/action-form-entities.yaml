@@ -1,0 +1,27 @@
+expect:
+  - xref.kind /actions/0/inputs/properties/owner/x-seikika-entities/0
+  - form.subset /actions/0/inputs/properties/owners/x-seikika-entities
+  - form.subset /actions/0/inputs/properties/none/x-seikika-entities
+  - form.subset /actions/0/inputs/properties/hint/x-seikika-placeholder
+why: >-
+  Suggestions come from kinds that the catalog has, for a value that is
+  text.
+patch:
+  /actions:
+    - name: create-service
+      kind: Service
+      scope: create
+      description: Create a service from a template.
+      unverified: true
+      executor: {type: command, run: 'true'}
+      inputs:
+        type: object
+        properties:
+          provider: {type: string, enum: [aws, gcp]}
+          owner: {type: string, x-seikika-entities: [Team]}
+          owners:
+            type: array
+            items: {type: string}
+            x-seikika-entities: [Service]
+          none: {type: string, x-seikika-entities: []}
+          hint: {type: string, x-seikika-placeholder: 3}

@@ -2,7 +2,7 @@
 //! (D01M96X8TGAM7WXTFXRARRX1PCQ, docs/design/surfaces.md). Core knows no product. It starts each
 //! declared surface, learns the loopback address it listens on, and for each request:
 //!
-//! 1. authenticates the caller with core's own methods ([`AppState::caller`]);
+//! 1. authenticates the caller with core's own methods (`AppState::person`);
 //! 2. mints a credential that reads `/v1` as that caller ([`Authenticator::delegate`]) and
 //!    revokes it when the response ends;
 //! 3. forwards the request without the caller's credentials or cookies, adding the credential,
@@ -111,7 +111,9 @@ pub fn spawn(s: &Arc<AppState>, api: String) {
                 }
             }
         }
-        let program = crate::connectors::program_for(&surface.package, "seikika-surface-");
+        let program = surface.resolved_package.clone().unwrap_or_else(|| {
+            crate::connectors::program_for(&surface.package, "seikika-surface-")
+        });
         let config = crate::connectors::resolve_config(
             &surface.name,
             surface.config.as_ref().unwrap_or(&serde_json::Value::Null),
@@ -200,6 +202,8 @@ async fn run_once(
     api: &str,
 ) -> Result<Option<std::process::ExitStatus>, String> {
     let key = new_key().map_err(|e| format!("no key: {e}"))?;
+    let own = format!("surface-{name}");
+    let files = crate::connectors::files_of(s, &own, config);
     let spawned = crate::confine::spawn(
         tokio::process::Command::new(program)
             .env_clear()
@@ -213,7 +217,9 @@ async fn run_once(
             .stderr(Stdio::inherit())
             .kill_on_drop(true),
         s.config.connector_confinement,
+        files.as_ref(),
     );
+    crate::connectors::keep_files(s, &own, files);
     let mut child = match spawned {
         Ok((child, _)) => child,
         Err(e) if crate::confine::is_refused(&e) => {
@@ -419,7 +425,7 @@ async fn forward_request(
     s: &AppState,
     name: &str,
     prefix: &str,
-    caller: crate::access::Caller,
+    caller: crate::access::Person,
     req: Request,
 ) -> Response {
     let Some(live) = s.surfaces.get(name) else {
@@ -483,9 +489,9 @@ async fn surface_caller(
     s: &AppState,
     exchange: Option<&exchange::Exchange>,
     headers: &HeaderMap,
-) -> Result<crate::access::Caller, Response> {
+) -> Result<crate::access::Person, Response> {
     let Some(token) = exchange::surface_bearer(headers) else {
-        let caller = s.caller(headers).await?;
+        let caller = s.person(headers).await?;
         // A surface answers a caller, never another surface or itself.
         if caller.method == "surface" {
             return Err(problem(
@@ -499,7 +505,7 @@ async fn surface_caller(
     let id = exchange
         .and_then(|exchange| exchange.identity(token))
         .ok_or_else(exchange::invalid)?;
-    s.caller_for_identity(id).await
+    s.person_for_identity(&id)
 }
 
 /// 503 with `Retry-After`, while a surface is starting or restarting.
@@ -594,6 +600,21 @@ fn relay(answer: reqwest::Response, delegation: seikika_authz::authn::Delegation
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The rules have their own test in `confine::files`. Here a server starts the surface.
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    async fn a_shared_server_starts_a_surface_that_cannot_read_its_files() {
+        use crate::confine::files::tests::Probe;
+        let probe = Probe::new();
+        for (config, allowed) in Probe::servers() {
+            let state = crate::connectors::tests::reference_state(config);
+            let program = probe.program.to_str().unwrap();
+            let ended = run_once(&state, "costs", program, &serde_json::json!({}), "").await;
+            assert!(ended.unwrap_err().contains("exited before"));
+            assert_eq!(probe.could(), allowed);
+        }
+    }
 
     #[test]
     fn a_ready_line_must_name_a_loopback_address_and_this_protocol() {

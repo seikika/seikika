@@ -52,6 +52,49 @@ In a portal with an [authorization model](/operators/access/#configure-permissio
 
 To use another relation for one action, set the action's `permission` to its name. Then [roll out the change](/operators/access/#roll-out-a-shared-policy-on-postgres).
 
+## Design the form
+
+The portal builds the form from `inputs`. In the Next edition, the form can follow what the requester chooses:
+
+```yaml
+inputs:
+  type: object
+  required: [name, provider]
+  properties:
+    name: {type: string, x-seikika-placeholder: checkout-api}
+    owner: {type: string, x-seikika-entities: [Group]}
+    provider:
+      type: string
+      enum: [aws, gcp]
+      enumNames: [Amazon Web Services, Google Cloud]
+  allOf:
+  - if: {properties: {provider: {const: aws}}, required: [provider]}
+    then:
+      required: [account]
+      properties:
+        account: {type: string, pattern: '^[0-9]{12}$'}
+    else:
+      properties:
+        project: {type: string}
+  x-seikika-sections:
+  - {title: The service, inputs: [name, owner]}
+  - {title: Where it runs, inputs: [provider, account, project]}
+```
+
+| To | Use |
+|---|---|
+| Show a field only when it applies | `allOf` with `if`, `then` and an optional `else`. A condition compares inputs with `const`, `enum` or `not`. |
+| Group and order fields | `x-seikika-sections`. Inputs that no section lists come last. |
+| Label choices | `enumNames`, with one label for each value of `enum`. |
+| Offer several choices | An `array` whose `items` have an `enum`. The form shows checkboxes. |
+| Take a list of text | An `array` of strings. The form takes one entry on each line. |
+| Take text with several lines | `x-seikika-widget: textarea`. |
+| Suggest entities from the catalog | `x-seikika-entities` with the kinds to suggest. The action receives the entity's ID. |
+
+A hidden field is never sent. A request from the CLI or an agent that sets an input whose condition does not hold is refused, with the condition in the message. In a precondition or other CEL expression, test a conditional input with `has(inputs.account)` before you read it.
+
+A requester can type any text into a field with suggestions. The portal does not say whether an entity exists, because that could reveal one the requester cannot see. Check the value in your executor when it must be a real entity.
+
 ## Choose an executor and a verification method
 
 | Goal | Configuration |
@@ -62,7 +105,7 @@ To use another relation for one action, set the action's `permission` to its nam
 | Create a repository from a template | In the Next edition, use the GitHub connector's `templates` setting. Follow [Create a service from a template](https://seikika.com/next/operators/create-service/). |
 | Run a command or dispatch a workflow | Use `command`, `github-workflow`, `gitlab-pipeline` or `webhook`. Set `expect.postcondition` to a check that demonstrates the effect. |
 
-**A `change` edits the Git checkout that contains the directory where you started `seikika`, not the repository of the target.** The preview names the branch, but not the repository. Start the server inside the checkout that the action changes, for example with `cd portal` and then `seikika serve .`. To change each component's own repository, declare the action there and [federate it](/operators/federate-actions/).
+**A `change` edits the Git checkout that contains the directory where you started `seikika`, not the repository of the target.** In the Next edition, the preview names the repository. In 0.20 it names only the branch. Start the server inside the checkout that the action changes, for example with `cd portal` and then `seikika serve .`. To change each component's own repository, declare the action there and [federate it](/operators/federate-actions/).
 
 Keep a repository change's effects inside its worktree. Seikika previews a `change` by running its command in a scratch worktree, then showing the diff. A side effect outside that worktree can happen during preview. A `change` or `command` starts with a cleared environment. To pass it a credential, set the variable on the server and list its name in the executor, such as `secrets: [DEPLOY_TOKEN]`. Use the least access needed for the target. A `command` runs in the directory where you started `seikika`.
 
@@ -84,7 +127,9 @@ A command must declare how its effect is checked. Conditions are CEL expressions
 
 A command receives each input as `SEIKIKA_INPUT_` and its name, all inputs as JSON in `SEIKIKA_INPUTS`, the target in `SEIKIKA_ENTITY`, the run in `SEIKIKA_RUN_ID`, and the requester in `SEIKIKA_ACTOR`. If you set `preview: true` on it, the command also runs for the preview. Check `SEIKIKA_PHASE` there and change nothing when it is `preview`.
 
-`succeeded` means Seikika observed the expected result. A completed command with no postcondition, or with a condition that was already true, can finish as `unverified`. See the [executor and action schema](https://github.com/seikika/seikika/blob/main/crates/seikika-model/schema/manifest.schema.json) for all executor types and options.
+`succeeded` means Seikika observed the expected result. A completed command with no postcondition, or with a condition that was already true, can finish as `unverified`. In the Next edition, a run can also tell the requester what it made. Return `links` as a list of `title` and `url`, and `text` as a list of `title` and `content`, in the run's outputs. For a `command`, print them as the last line of its output, in one JSON object. The run's page shows web addresses as links and the rest as plain text.
+
+See the [executor and action schema](https://github.com/seikika/seikika/blob/main/crates/seikika-model/schema/manifest.schema.json) for all executor types and options.
 
 ## Test allowed and refused requests
 
@@ -97,9 +142,9 @@ seikika test .seikika
 
 Expect five passing cases. They check who may approve, what happens with invalid input, what happens when a precondition blocks a run, and how a run fails when the origin rejects its push. The approved case checks the exact file on the scratch base. For a `change`, `seikika test` uses scratch repositories and leaves the real origin alone.
 
-**For a `command`, the test runs the command for real.** Anything it does outside the scratch copy happens, such as a call to a service or an edit to a file by its absolute path. For such an action, test only the requests that are refused, or point the command at a test system. Connectors still read your real checkout during a test, so a test cannot meet a postcondition about a file that a `command` changes. Check that case in a local portal.
+**For a `command`, the test runs the command for real.** Anything it does outside the scratch copy happens, such as a call to a service or an edit to a file by its absolute path. For such an action, test only the requests that are refused, or point the command at a test system. In the Next edition, a case runs a command only if it says `runCommand: true`. Connectors still read your real checkout during a test, so a test cannot meet a postcondition about a file that a `command` changes. Check that case in a local portal.
 
-List each test file under `tests` in the manifest, for example `tests: [tests/add-code-of-conduct.test.yaml]`. If `seikika test` prints `0 passed, 0 failed`, no file is listed.
+List each test file under `tests` in the manifest, for example `tests: [tests/add-code-of-conduct.test.yaml]`. If `seikika test` prints `0 passed, 0 failed`, no file is listed. In the Next edition it also says `no tests`.
 
 The portal must be in a Git repository. If you made it with `seikika init`, run `git init` in it first.
 
@@ -109,7 +154,7 @@ When you add an action, include a case that checks the expected effect and cases
 
 ## Check the action from the portal
 
-In a portal with **Run history**, use a disposable target and sign in with the same permissions as a requester. Find the action under **Create and request** and open **Action configuration** to check the target kind, executor, required permission and approval policy. Preview it and compare the displayed target and effects with the intended change. For a federated action, check the preview from the parent that will receive the request.
+In a portal with **Run history**, use a disposable target and sign in with the same permissions as a requester. Find the action under **Create and request** and open **How this action is defined** to check the target kind, executor, required permission and approval policy. Preview it and compare the displayed target and effects with the intended change. For a federated action, check the preview from the parent that will receive the request.
 
 Exercise an eligible approver and a requester who cannot approve their own run. After the executor finishes, compare the run's verification evidence with the target.
 

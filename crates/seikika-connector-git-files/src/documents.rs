@@ -14,8 +14,9 @@
 //! repository, through `..` or a link, is skipped, and no address in a catalog file is fetched.
 
 use crate::backstage::Known;
+use crate::hosts::Want;
 use crate::watch::Watch;
-use crate::{GitFiles, catalog_kind, yaml_documents};
+use crate::{GitFiles, catalog_kind, yaml_documents, yaml_problem};
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use seikika_connect::sdk::Out;
@@ -70,6 +71,15 @@ pub(crate) enum ReadError {
     Source(String),
 }
 
+/// The files under a folder.
+pub(crate) struct Under {
+    pub(crate) paths: Vec<String>,
+    /// Whether the host listed only part of them.
+    pub(crate) partial: bool,
+    /// Why a folder of the checkout could not be listed.
+    pub(crate) problem: Option<String>,
+}
+
 /// One repository's files: paths under a directory, and their bytes.
 pub(crate) struct Files<'a> {
     source: &'a GitFiles,
@@ -81,7 +91,8 @@ pub(crate) struct Files<'a> {
 }
 
 impl<'a> Files<'a> {
-    /// The repository's files, with a warning when GitHub lists only part of them.
+    /// The repository's files, with a warning when GitHub lists only part of them. A `host` is
+    /// asked for each folder instead.
     async fn open(source: &'a GitFiles, repo: &str, out: &mut Out) -> Result<Self, String> {
         let files = Self::known(source, repo).await?;
         if files.partial {
@@ -97,12 +108,25 @@ impl<'a> Files<'a> {
     pub(crate) async fn list(source: &'a GitFiles, repo: &str) -> Result<Self, String> {
         let files = Self::known(source, repo).await?;
         if files.partial {
-            return Err(format!(
-                "{repo}: GitHub lists only part of its files, so patterns there cannot be read; name \
-                 its descriptor files in `paths`"
-            ));
+            return Err(Self::too_many(repo));
         }
         Ok(files)
+    }
+
+    pub(crate) fn too_many(repo: &str) -> String {
+        format!(
+            "{repo}: its files are listed only in part, so patterns there cannot be read; name its \
+             descriptor files in `paths`"
+        )
+    }
+
+    /// Who lists the files, for a message.
+    pub(crate) fn lister(&self) -> &'static str {
+        if self.source.remote.is_some() {
+            "the host"
+        } else {
+            "GitHub"
+        }
     }
 
     /// The repository's files, as far as GitHub lists them.
@@ -110,6 +134,7 @@ impl<'a> Files<'a> {
         let mut blobs = BTreeMap::new();
         let mut partial = false;
         if source.root.is_none()
+            && source.remote.is_none()
             && let Some(tree) = source
                 .get(&format!(
                     "/repos/{}/{repo}/git/trees/HEAD?recursive=1",
@@ -137,15 +162,28 @@ impl<'a> Files<'a> {
         })
     }
 
-    /// Files under `dir`, in path order, without hidden ones.
-    pub(crate) fn under(&self, dir: &str) -> Vec<String> {
+    /// Files under `dir`, in path order, without hidden ones, and why some may be missing.
+    pub(crate) async fn under(&self, dir: &str) -> Result<Under, String> {
+        if let Some(remote) = &self.source.remote {
+            let listing = remote.under(&self.repo, dir).await?;
+            return Ok(Under {
+                paths: listing.paths(dir),
+                partial: listing.partial,
+                problem: None,
+            });
+        }
         let mut paths = Vec::new();
+        let mut problem = None;
         if let Some(root) = &self.source.root {
             let base = root.join(&self.repo);
             self.source.watch.saw_in(&base, &base.join(dir));
-            if inside(&base, &base.join(dir)) {
-                walk(&self.source.watch, &base, dir, &mut paths);
-            }
+            let found = match std::fs::metadata(base.join(dir)) {
+                Ok(_) if !inside(&base, &base.join(dir)) => Ok(()),
+                Ok(_) => walk(&self.source.watch, &base, dir, &mut paths),
+                Err(e) if is_absent(&e) => Ok(()),
+                Err(e) => Err(format!("{dir}: {e}")),
+            };
+            problem = found.err().map(|e| format!("{}/{e}", self.repo));
         } else {
             let prefix = join(dir, "");
             paths.extend(
@@ -157,10 +195,26 @@ impl<'a> Files<'a> {
             );
         }
         paths.sort();
-        paths
+        Ok(Under {
+            paths,
+            partial: self.partial,
+            problem,
+        })
     }
 
-    /// Whether the repository has `path`, a file.
+    /// Whether the repository has the page `path`.
+    async fn has_page(&self, path: &str) -> Result<bool, String> {
+        if let Some(remote) = &self.source.remote {
+            return match remote.file(&self.repo, path, MAX_PAGE).await {
+                Ok(found) => Ok(found.is_some()),
+                Err(ReadError::File(_)) => Ok(true),
+                Err(ReadError::Source(e)) => Err(e),
+            };
+        }
+        Ok(self.has(path))
+    }
+
+    /// Whether the checkout, or what GitHub lists, has `path`, a file.
     fn has(&self, path: &str) -> bool {
         let Some(root) = &self.source.root else {
             return self.blobs.contains_key(path);
@@ -173,14 +227,20 @@ impl<'a> Files<'a> {
 
     /// A file's bytes, or `None` when it does not exist.
     async fn read(&self, path: &str, limit: u64) -> Result<Option<Vec<u8>>, ReadError> {
+        if let Some(remote) = &self.source.remote {
+            let bytes = remote.file(&self.repo, path, limit).await?;
+            return Ok(bytes.map(|b| b.to_vec()));
+        }
         let too_large =
             |size: u64| ReadError::File(format!("{path} has {size} bytes, more than {limit}"));
         if let Some(root) = &self.source.root {
             let base = root.join(&self.repo);
             let file = base.join(path);
             self.source.watch.saw_in(&base, &file);
-            let Ok(meta) = std::fs::metadata(&file) else {
-                return Ok(None);
+            let meta = match std::fs::metadata(&file) {
+                Ok(meta) => meta,
+                Err(e) if is_absent(&e) => return Ok(None),
+                Err(e) => return Err(ReadError::File(format!("{path}: {e}"))),
             };
             if !meta.is_file() || !inside(&base, &file) {
                 return Ok(None);
@@ -216,11 +276,6 @@ impl<'a> Files<'a> {
             .map_err(|e| ReadError::Source(format!("{path}: {e}")))
     }
 
-    /// Whether GitHub listed only part of the files.
-    pub(crate) fn is_partial(&self) -> bool {
-        self.partial
-    }
-
     pub(crate) async fn text(&self, path: &str, limit: u64) -> Result<Option<String>, ReadError> {
         if self.partial && !self.has(path) {
             // It may still be there. This way of asking says so for one file at a time.
@@ -251,13 +306,36 @@ pub(crate) fn inside(base: &Path, file: &Path) -> bool {
     })
 }
 
-/// Collect the files under `dir`. Links are not followed, so a loop cannot trap the walk.
-fn walk(watch: &Watch, base: &Path, dir: &str, out: &mut Vec<String>) {
+/// Whether nothing is there that can be read, such as a link that leads to itself. A refused
+/// permission or a failing disk leaves open what is there.
+pub(crate) fn is_absent(e: &std::io::Error) -> bool {
+    use std::io::ErrorKind::{PermissionDenied, StaleNetworkFileHandle, TimedOut};
+    const INPUT_OUTPUT: i32 = 5;
+    !matches!(
+        e.kind(),
+        PermissionDenied | StaleNetworkFileHandle | TimedOut
+    ) && e.raw_os_error() != Some(INPUT_OUTPUT)
+}
+
+/// Collect the files under `dir`, and return the first problem that may have hidden some. Links
+/// are not followed, so a loop cannot trap the walk.
+fn walk(watch: &Watch, base: &Path, dir: &str, out: &mut Vec<String>) -> Result<(), String> {
     watch.saw(&base.join(dir));
-    let Ok(entries) = std::fs::read_dir(base.join(dir)) else {
-        return;
+    let failed = |e: std::io::Error| format!("{dir}: {e}");
+    let entries = match std::fs::read_dir(base.join(dir)) {
+        Ok(entries) => entries,
+        Err(e) if is_absent(&e) => return Ok(()),
+        Err(e) => return Err(failed(e)),
     };
-    for entry in entries.flatten() {
+    let mut whole = Ok(());
+    for entry in entries {
+        let entry = match entry {
+            Ok(entry) => entry,
+            Err(e) => {
+                whole = whole.and(Err(failed(e)));
+                continue;
+            }
+        };
         let Ok(name) = entry.file_name().into_string() else {
             continue;
         };
@@ -266,11 +344,12 @@ fn walk(watch: &Watch, base: &Path, dir: &str, out: &mut Vec<String>) {
         }
         let path = join(dir, &name);
         match entry.file_type() {
-            Ok(kind) if kind.is_dir() => walk(watch, base, &path, out),
+            Ok(kind) if kind.is_dir() => whole = whole.and(walk(watch, base, &path, out)),
             Ok(kind) if kind.is_file() => out.push(path),
             _ => {}
         }
     }
+    whole
 }
 
 /// `name` under `dir`, where an empty `dir` is the repository itself.
@@ -310,6 +389,11 @@ fn extension(path: &str) -> String {
         .map_or(String::new(), |(_, e)| e.to_ascii_lowercase())
 }
 
+/// Whether `repo` is the repository that holds the entity `doc` declares.
+fn holds(known: &Known, repo: &str, doc: &Value) -> bool {
+    EntityRef::of(doc).and_then(|r| known.get(&r.canonical()).map(String::as_str)) == Some(repo)
+}
+
 /// Emit the documents of `repo`: all of them, or only the ids in `wanted`. Returns the ids sent.
 /// With `known`, only for the entities this repository holds, so a second repository that
 /// declares an entity cannot add pages to it.
@@ -323,6 +407,9 @@ pub async fn emit(
     let mut sent = BTreeSet::new();
     let mut files = None;
     for (path, text) in &source.catalog_files(repo, out).await? {
+        if let Some(e) = yaml_problem(text) {
+            source.broken(repo, path, &e, out);
+        }
         let docs = yaml_documents(text);
         let component = |doc: &&Value| catalog_kind(doc).as_deref() == Some("component");
         // Beside a file that declares several components, a README is about none in particular.
@@ -335,10 +422,7 @@ pub async fn emit(
             if !has_documents(&doc) && !readme {
                 continue;
             }
-            if let Some(known) = known
-                && EntityRef::of(&doc).and_then(|r| known.get(&r.canonical()).map(String::as_str))
-                    != Some(repo)
-            {
+            if known.is_some_and(|known| !holds(known, repo, &doc)) {
                 continue;
             }
             // List the repository's files once, and only when an entity has documents.
@@ -355,8 +439,10 @@ pub async fn emit(
                     &owner,
                     &entity(files, &kind, &doc),
                     &mut documents,
-                );
+                )
+                .await?;
             }
+            warm(files, wanted, &documents).await?;
             for found in documents {
                 if wanted.is_some_and(|w| !w.contains(found.id.as_str()))
                     || sent.contains(&found.id)
@@ -371,6 +457,25 @@ pub async fn emit(
         }
     }
     Ok(sent)
+}
+
+/// With a `host`, read the files of these documents ahead, several at once.
+async fn warm(
+    files: &Files<'_>,
+    wanted: Option<&BTreeSet<&str>>,
+    documents: &[Found],
+) -> Result<(), String> {
+    let Some(remote) = &files.source.remote else {
+        return Ok(());
+    };
+    let asked = documents
+        .iter()
+        .filter(|d| wanted.is_none_or(|w| w.contains(d.id.as_str())));
+    let reads = asked.filter_map(|d| match &d.content {
+        Content::File { path, limit } => Some(Want::File(files.repo.clone(), path.clone(), *limit)),
+        Content::Inline(_) => None,
+    });
+    remote.warm(reads.collect()).await
 }
 
 fn techdocs_ref(doc: &Value) -> Option<&str> {
@@ -395,18 +500,25 @@ fn entity(files: &Files<'_>, kind: &str, doc: &Value) -> Value {
 }
 
 /// The README beside `catalog`, unless a page has its place.
-fn add_readme(files: &Files<'_>, catalog: &str, owner: &str, base: &Value, found: &mut Vec<Found>) {
+async fn add_readme(
+    files: &Files<'_>,
+    catalog: &str,
+    owner: &str,
+    base: &Value,
+    found: &mut Vec<Found>,
+) -> Result<(), String> {
     if found.iter().any(|f| f.data["path"] == README) {
-        return;
+        return Ok(());
     }
     let path = join(parent(catalog), README);
-    if !files.has(&path) {
-        return;
+    if !files.has_page(&path).await? {
+        return Ok(());
     }
     let mut data = base.clone();
     data["position"] = FIRST.into();
     data["title"] = "README".into();
     found.push(page(files, owner, data, README, "markdown", path));
+    Ok(())
 }
 
 /// The documents one catalog entity points to.
@@ -448,7 +560,7 @@ async fn find(
     }
     if let Some(location) = adr_location(doc) {
         match adr_folder(files, catalog, location) {
-            Some(dir) => decisions(files, &dir, owner, &base, &mut found),
+            Some(dir) => decisions(files, &dir, owner, &base, &mut found, out).await?,
             None => out.log(
                 "warn",
                 &format!(
@@ -462,10 +574,13 @@ async fn find(
 }
 
 /// The folder an `adr-location` names: a path beside the catalog file, or the address of a folder
-/// of this repository on GitHub, which Backstage's plugin also takes.
+/// of this repository on its host, which Backstage's plugin also takes.
 fn adr_folder(files: &Files<'_>, catalog: &str, location: &str) -> Option<String> {
     if !location.contains("://") {
         return within(parent(catalog), location);
+    }
+    if let Some(remote) = &files.source.remote {
+        return within("", &remote.folder(&files.repo, location)?);
     }
     let url = reqwest::Url::parse(location).ok()?;
     let here = [files.source.org.as_str(), &files.repo];
@@ -481,7 +596,14 @@ fn adr_folder(files: &Files<'_>, catalog: &str, location: &str) -> Option<String
 }
 
 /// Add the decision records in `dir` that are not among the pages already found.
-fn decisions(files: &Files<'_>, dir: &str, owner: &str, base: &Value, found: &mut Vec<Found>) {
+async fn decisions(
+    files: &Files<'_>,
+    dir: &str,
+    owner: &str,
+    base: &Value,
+    found: &mut Vec<Found>,
+    out: &mut Out,
+) -> Result<(), String> {
     let prefix = join(dir, "");
     let known: BTreeSet<String> = found
         .iter()
@@ -490,7 +612,8 @@ fn decisions(files: &Files<'_>, dir: &str, owner: &str, base: &Value, found: &mu
             Content::Inline(_) => None,
         })
         .collect();
-    let paths = files.under(dir).into_iter().filter(|p| !known.contains(p));
+    let listed = folder(files, dir, out).await?;
+    let paths = listed.into_iter().filter(|p| !known.contains(p));
     for (at, file) in paths.take(MAX_FILES).enumerate() {
         let Some(format) = format_of(&file) else {
             continue;
@@ -501,6 +624,25 @@ fn decisions(files: &Files<'_>, dir: &str, owner: &str, base: &Value, found: &mu
         let path = format!("{}{}", DECISIONS.0, &file[prefix.len()..]);
         found.push(page(files, owner, data, &path, format, file));
     }
+    Ok(())
+}
+
+/// The files under `dir`. What cannot be listed is reported, and nothing is removed. A `host` that
+/// lists only part of them gets a warning. For GitHub, [`Files::open`] gives it once for the
+/// repository.
+async fn folder(files: &Files<'_>, dir: &str, out: &mut Out) -> Result<Vec<String>, String> {
+    let found = files.under(dir).await?;
+    if let Some(why) = found.problem {
+        files.source.unread(&why, out);
+    }
+    if found.partial && files.source.remote.is_some() {
+        let repo = &files.repo;
+        out.log(
+            "warn",
+            &format!("{repo}/{dir}: the host lists only part of its files; some are missing"),
+        );
+    }
+    Ok(found.paths)
 }
 
 /// How a file of a documentation folder is shown, if it is.
@@ -630,7 +772,7 @@ async fn techdocs(
         return Ok(Vec::new());
     };
     let prefix = join(&docs, "");
-    let mut paths = files.under(&docs);
+    let mut paths = folder(files, &docs, out).await?;
     if paths.len() > MAX_FILES {
         out.log(
             "warn",
@@ -833,11 +975,14 @@ mod tests {
             backstage: None,
             state: Default::default(),
             told_skipped: false,
+            told_without: BTreeSet::new(),
+            unknown: false.into(),
             root,
             watch: Watch::default(),
             api,
             token: None,
             http: reqwest::Client::new(),
+            remote: None,
         }
     }
 
@@ -1249,9 +1394,14 @@ mod tests {
         let found = found.unwrap();
         let read: Vec<_> = found.files.keys().map(String::as_str).collect();
         assert_eq!(read, ["b.yaml", "catalog-info.yaml"]);
-        let said = found.problems.said().join("\n");
+        // What it named before is not known to be gone.
+        let said = &found.unread["a/*.yaml"];
         assert!(said.contains("a/*.yaml is not followed"), "{said}");
-        assert_eq!(found.missing["gone.yaml"], "web/gone.yaml: no such file");
+        assert!(found.indexes.contains("a/*.yaml") && found.is_cut);
+        assert_eq!(
+            found.missing["gone.yaml"],
+            "web/gone.yaml: no such file, but catalog-info.yaml names it"
+        );
 
         // A pattern of the operator's is another matter.
         source.paths = vec!["**/catalog-info.yaml".into()];

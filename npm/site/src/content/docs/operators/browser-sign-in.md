@@ -13,7 +13,7 @@ If you already run Google Identity-Aware Proxy or Cloudflare Access in front of 
 
 You need:
 
-- a portal served over HTTPS, with Postgres and an [authorization model](/operators/access/#configure-permissions)
+- a portal served over HTTPS, or on a loopback address such as `http://127.0.0.1:8080` to try it, with Postgres and an [authorization model](/operators/access/#configure-permissions)
 - one catalog `User` for each person, with the email address the provider sends, or with their GitHub account ID
 - permission to register an application with the provider
 
@@ -50,6 +50,8 @@ These settings are optional:
 | `SEIKIKA_SUBJECT_CLAIM` | `email` | The claim that identifies the person. Any other claim must contain the exact login of a catalog `User` |
 | `SEIKIKA_SUBJECT_EXTERNAL_ID` | Unset | From release 0.21. A prefix such as `idp`. The person is then the one `User` whose `externalIds` contain the prefix, a colon and the claim's value. Use it with a claim that never changes, such as `oid` for Entra ID or `sub` for Okta. [Set it up](https://seikika.com/next/operators/provisioning/#4-match-people-when-they-sign-in) |
 | `SEIKIKA_AUDIENCE` and `SEIKIKA_JWKS_URL` | Unset | Set both to accept bearer tokens from the same issuer as well |
+
+Then start the portal with `seikika serve`. Programs and agents keep using [personal access tokens](/operators/access/#issue-a-personal-access-token), which work in this mode too.
 
 Leave `SEIKIKA_OIDC_CLIENT_SECRET` unset if the provider registered the portal as a public client.
 
@@ -109,10 +111,10 @@ Signing out ends the session on every replica. It does not sign the person out o
 
 Removing a person's `User` from the catalog blocks their requests after the next catalog update, even while their session is open. In release 0.20, a [personal access token](/operators/access/#list-and-revoke-tokens) issued under a name other than their email keeps working, so revoke those tokens too. From release 0.21, their [tokens stop with them](/operators/access/#what-happens-to-a-token-when-its-owner-leaves). The provider cannot end a session itself.
 
-To sign out one person now, delete their sessions in the portal's database. The subject is the claim value the provider sent, or the account's IDs with GitHub, such as `github-id:583231 github-node-id:MDQ6VXNlcjU4MzIzMQ==`.
+To sign out one person now, delete their sessions in the portal's database. The subject is the claim value the provider sent, or the account's IDs with GitHub, such as `github-id:583231 github-node-id:MDQ6VXNlcjU4MzIzMQ==`. Compare it without regard to case, because the portal shows the spelling of the catalog and stores the spelling of the provider. Check that the statement reports at least one deleted row.
 
 ```sql
-DELETE FROM seikika.sessions WHERE subject = 'alice@example.com';
+DELETE FROM seikika.sessions WHERE lower(subject) = lower('alice@example.com');
 ```
 
 To sign out everyone, delete all rows. Changing the issuer, client ID, subject claim, or external ID prefix also ends every earlier session.

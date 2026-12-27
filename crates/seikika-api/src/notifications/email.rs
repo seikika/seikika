@@ -93,11 +93,11 @@ impl Email {
             Ok(true) => {}
             Ok(false) => return Attempt::NotSent("the mail server is not ready".into(), None),
             Err(e) => {
-                let said = e
-                    .status()
-                    .map(|code| format!(" (it answered {code})"))
-                    .unwrap_or_default();
-                return Attempt::NotSent(format!("no session with the mail server{said}"), None);
+                let said = match e.status() {
+                    Some(code) => format!("it answered {code}"),
+                    None => cause(&e),
+                };
+                return Attempt::NotSent(format!("no session with the mail server: {said}"), None);
             }
         }
         match self.server.send(mail).await {
@@ -163,6 +163,15 @@ fn text(message: &Message, origin: &Origin) -> String {
     text
 }
 
+/// Why there is no connection, such as `Connection refused` or a certificate that does not match.
+fn cause(e: &lettre::transport::smtp::Error) -> String {
+    let mut last: &dyn std::error::Error = e;
+    while let Some(source) = last.source() {
+        last = source;
+    }
+    last.to_string()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -201,6 +210,21 @@ mod tests {
         assert!(headers.contains("Message-ID: <ntf_1_7."), "{headers}");
         assert!(headers.contains("text/plain"), "{headers}");
         assert!(body.contains("#notifications"), "{body}");
+    }
+
+    #[tokio::test]
+    async fn a_server_that_does_not_answer_says_why() {
+        let port = {
+            let unused = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            unused.local_addr().unwrap().port()
+        };
+        let email = Email::new(
+            "portal@acme.example",
+            &format!("smtp://127.0.0.1:{port}"),
+            None,
+        );
+        let e = email.unwrap().server.test_connection().await.unwrap_err();
+        assert!(cause(&e).contains("refused"), "{}", cause(&e));
     }
 
     #[test]

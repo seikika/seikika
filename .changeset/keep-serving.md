@@ -16,7 +16,7 @@ A portal keeps serving through stops, outages, load and upgrades.
 - When the portal cannot confirm that an action was stored, the error names its run, so you can look before you try again. So does the error for a confirm token that was already used.
 - With several instances, all of them start on a change at the same time. Reads that arrive during a change wait about half as long. Each instance asks the database for changes ten times a second instead of once.
 - `/metrics` has `seikika_connector_failed_reads` and `seikika_connector_freshness_seconds` for each source. `ops/alerts` has rules for failing and slow requests, failed publications, sources that fail or are read too seldom, a full connection pool and missing metrics. Requests whose sender gave up are counted with status 499.
-- When a built-in connector's process ends, its successor reads the kinds without a `freshness` policy again. A full read that fails is tried again until one succeeds.
+- When a connector's process ends, its successor reads the kinds without a `freshness` policy again, whether it is built in or remote. A full read that fails is tried again until one succeeds.
 - A record that is too large for a connector's frame is left out with a warning, and the other records arrive. NUL characters in a connector's message are replaced, and a record whose id is longer than 2,000 bytes is quarantined.
 - Blocks in documentation pages take memory in proportion to the page.
 - A panel or workload rule that reads a field of a `kindExtensions` namespace is withheld from callers who may not read every field of that namespace.
@@ -29,6 +29,10 @@ A portal keeps serving through stops, outages, load and upgrades.
 - A caller who sends many costly filters at once waits for their own, and gets HTTP 429 with the code `too-many-filters` and `Retry-After` when too many wait. The same holds for `/v1/search`, `/v1/docs`, tool panels, graphs, scorecards, campaigns, collections and the reads under `/v1/views/`.
 - One person uses at most 4 of the 8 live reads that an instance runs at once. That it was busy is no longer repeated to later readers of a panel.
 - A stored panel reads at most 5,000 records and says when there are more.
+- An approval waits for the action's connector (HTTP 503) also when the connector was away at the request, so nobody approves effects that no one has seen.
+- A repository template refuses the names `.github`, `.github-private` and `ORGANIZATION.github.io`, which GitHub uses for the whole organization.
+- The log says once when the identity provider does not state whether it verified an email.
+- The git-files connector skips a `catalog-info.yaml` that links to a file outside its checkout.
 - A team's panels and `/v1/views/home` leave out entities whose owner the caller may not see.
 - The Rust SDK sends a remote connector's large result in several requests, and `/v1/ingest` accepts a batch of up to 8 MiB instead of 2 MiB.
 - With the `backstage` setting, what one repository's `Location` names on GitHub can no longer fail the read of the other repositories. The connector keeps at most 64 MiB of descriptor files for each repository, and a repository without commits counts as empty.

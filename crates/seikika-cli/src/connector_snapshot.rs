@@ -20,7 +20,14 @@ fn rejected(frame: &Value) -> String {
     };
     let problems: Vec<String> = seikika_connect::core::check::problems(frame, None)
         .iter()
-        .map(ToString::to_string)
+        .map(|problem| {
+            let said = problem.to_string();
+            // The schema's message quotes the value, which can be a secret in the wrong place.
+            match frame.pointer(&problem.pointer) {
+                Some(value) => said.replace(&value.to_string(), "the value"),
+                None => said,
+            }
+        })
         .collect();
     format!(
         "the connector sent an invalid {what}: {}",
@@ -31,6 +38,8 @@ fn rejected(frame: &Value) -> String {
 pub(crate) struct Snapshot<'a> {
     kinds: &'a [String],
     remaining: BTreeSet<&'a str>,
+    /// How many errors the connector logged. They do not fail the read.
+    pub(crate) errors: usize,
 }
 
 impl<'a> Snapshot<'a> {
@@ -38,6 +47,7 @@ impl<'a> Snapshot<'a> {
         Self {
             kinds,
             remaining: kinds.iter().map(String::as_str).collect(),
+            errors: 0,
         }
     }
 
@@ -72,10 +82,9 @@ impl<'a> Snapshot<'a> {
             Some("complete") => return Ok(true),
             Some("log") if matches!(frame["level"].as_str(), Some("warn" | "error")) => {
                 let message = frame["message"].as_str().unwrap_or_default();
-                eprintln!(
-                    "connector {}: {message}",
-                    frame["level"].as_str().unwrap_or("warn")
-                );
+                let level = frame["level"].as_str().unwrap_or("warn");
+                self.errors += usize::from(level == "error");
+                eprintln!("connector {level}: {message}");
             }
             Some("register" | "command") => return Err("unexpected frame during resync".into()),
             _ => {}
@@ -102,6 +111,11 @@ mod tests {
             assert!(said.contains(part), "{part}: {said}");
         }
         assert!(!said.contains("s3cret"));
+        let misplaced = json!({"type": "record", "kind": "user", "externalId": "user:ada",
+            "data": "password=s3\"cret"});
+        let said = validate(&misplaced).unwrap_err();
+        assert!(said.contains("/data: the value is not of type"), "{said}");
+        assert!(!said.contains("password"), "{said}");
         assert!(
             validate(&json!({"kind": "user"}))
                 .unwrap_err()

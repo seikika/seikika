@@ -3,7 +3,7 @@
 // Emulate (https://github.com/vercel-labs/emulate) supplies the API; install it first with
 //   npm --prefix scripts/github-emulate ci --ignore-scripts
 import { createServer } from 'node:http';
-import { readdir, readFile } from 'node:fs/promises';
+import { readdir, readFile, stat } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -11,6 +11,7 @@ export const token = 'practice-token';
 const emulate = new URL('../../scripts/github-emulate/node_modules/emulate/dist/api.js', import.meta.url).href;
 const org = 'acme';
 const root = fileURLToPath(new URL('template', import.meta.url));
+const version = 'v1.0.0';
 
 /** Emulate 0.15.0 has no organization repository listing, which the connector's full read uses.
  * Answer that one path from the search, and pass every other request through. */
@@ -49,8 +50,9 @@ async function withOrganizationListing(github, port) {
   return proxy;
 }
 
-/** Start the practice GitHub. Resolves to its `url`, an `api` helper and `close`. */
-export async function start(port = 0) {
+/** Start the practice GitHub with the files of `directory` in `acme/<repository>`, tagged v1.0.0.
+ * Resolves to its `url`, an `api` helper and `close`. */
+export async function start(port = 0, { repository = 'service-template', directory = root } = {}) {
   const { createEmulator } = await import(emulate);
   const github = await createEmulator({
     service: 'github',
@@ -61,7 +63,7 @@ export async function start(port = 0) {
       github: {
         users: [{ login: 'maintainer' }],
         orgs: [{ login: org, members: [{ login: 'maintainer', role: 'admin' }] }],
-        repos: [{ owner: org, name: 'service-template', private: true, default_branch: 'main' }],
+        repos: [{ owner: org, name: repository, private: true, default_branch: 'main' }],
       },
     },
   });
@@ -82,7 +84,7 @@ export async function start(port = 0) {
 
   /** Commit the files over the template's main branch and move `tag` to the commit. */
   async function publish(files, tag) {
-    const git = `/repos/${org}/service-template/git`;
+    const git = `/repos/${org}/${repository}/git`;
     const head = (await api(`${git}/ref/heads/main`)).object.sha;
     const tree = await api(`${git}/trees`, 'POST', { tree: files });
     const commit = await api(`${git}/commits`, 'POST', { message: tag, tree: tree.sha, parents: [head] });
@@ -92,13 +94,14 @@ export async function start(port = 0) {
   }
 
   for (const name of ['checkout', 'platform']) await api(`/orgs/${org}/teams`, 'POST', { name });
-  const entries = await readdir(root, { recursive: true, withFileTypes: true });
+  const entries = await readdir(directory, { recursive: true, withFileTypes: true });
   const files = await Promise.all(entries.filter((e) => e.isFile()).map(async (entry) => {
     const file = join(entry.parentPath, entry.name);
-    const path = relative(root, file).split(sep).join('/');
-    return { path, mode: '100644', type: 'blob', content: await readFile(file, 'utf8') };
+    const path = relative(directory, file).split(sep).join('/');
+    const executable = (await stat(file)).mode & 0o100;
+    return { path, mode: executable ? '100755' : '100644', type: 'blob', content: await readFile(file, 'utf8') };
   }));
-  const commit = await publish(files, 'v1.0.0');
+  const commit = await publish(files, version);
   return {
     url, api, publish, files, commit,
     async close() {

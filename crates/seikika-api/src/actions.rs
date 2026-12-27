@@ -124,7 +124,8 @@ async fn recover_interrupted(s: &AppState, run: &Run) -> Result<(), String> {
     if !matches!(
         run.state.as_str(),
         "previewed" | "confirmed" | "approved" | "running" | "dispatched"
-    ) {
+    ) || s.control.runs.lock().unwrap().contains(&run.id)
+    {
         return Ok(());
     }
     if let Some(mut lease) = storage::lease(s, &run.id).await?
@@ -178,11 +179,10 @@ fn cwd() -> std::path::PathBuf {
     std::env::current_dir().unwrap_or_else(|_| ".".into())
 }
 
-/// The approval signing seed: from the environment variable `federation.signingKey` names; else,
-/// for a portal that federates children, one this host generates once and keeps in
-/// `<state dir>/served/<portal>/signing-key`. Servers that share runs need the variable: a kept
-/// seed is one host's, and children pin one key. `seikika run` approving without a server signs
-/// with the same seed, so children pin one key whether or not the portal is served.
+/// The approval signing seed of `seikika run` and of a server in `dev` mode, where a caller says
+/// who they are: from the environment variable `federation.signingKey` names; else, for a portal
+/// that federates children, one this host generates once and keeps in
+/// `<state dir>/served/<portal>/signing-key`. Other servers sign with [`served_seed`].
 pub fn signing_seed(m: &seikika_model::Manifest) -> Option<String> {
     let fed = m.federation.as_ref()?;
     if let Some(var) = &fed.signing_key {
@@ -192,6 +192,36 @@ pub fn signing_seed(m: &seikika_model::Manifest) -> Option<String> {
     kept_seed(&served_dir(&m.portal.name).join("signing-key"))
         .map_err(|e| tracing::error!(error = %e, "cannot keep an approval signing key"))
         .ok()
+}
+
+/// The seed a server with authentication mode `mode` signs with. A shared server takes it from the
+/// variable only, like its other secrets, and keeps it in memory.
+fn served_seed(m: &seikika_model::Manifest, mode: &str) -> Option<String> {
+    let named = m.federation.as_ref()?.signing_key.is_some();
+    (named || mode == "dev").then(|| signing_seed(m)).flatten()
+}
+
+/// What an operator has to do before a shared server can pass approvals to child portals, if it
+/// lacks `federation.signingKey`.
+pub(crate) fn missing_signing_key(m: &seikika_model::Manifest, mode: &str) -> Option<String> {
+    let fed = m.federation.as_ref()?;
+    fed.portals.as_ref()?;
+    if fed.signing_key.is_some() || mode == "dev" {
+        return None;
+    }
+    let mut said = "this portal cannot approve its children's actions: set federation.signingKey \
+                    to the name of an environment variable that holds a new key, 64 random \
+                    hexadecimal characters"
+        .to_owned();
+    let kept = served_dir(&m.portal.name).join("signing-key");
+    if kept.exists() {
+        said.push_str(&format!(
+            ". It no longer uses the key in {}: replace that key in each child's \
+             federation.acceptApprovalsFrom, then delete the file",
+            kept.display()
+        ));
+    }
+    Some(said)
 }
 
 fn kept_seed(file: &std::path::Path) -> Result<String, String> {
@@ -221,10 +251,16 @@ fn kept_seed(file: &std::path::Path) -> Result<String, String> {
 
 /// `ed25519:<hex>`: the key children pin to accept this portal's approvals.
 pub fn approval_key(s: &AppState) -> Option<String> {
-    approval_key_for(&s.manifest)
+    served_approval_key(&s.manifest, &s.config.auth_mode)
 }
 
-/// [`approval_key`] for a portal that is not served by this process (`seikika serve --detach`).
+/// [`approval_key`] for a portal that another process serves with authentication mode `mode`
+/// (`seikika serve --detach`).
+pub fn served_approval_key(m: &seikika_model::Manifest, mode: &str) -> Option<String> {
+    seikika_exec::grant::public_key(&served_seed(m, mode)?).ok()
+}
+
+/// The key children pin to accept what `seikika run` approves without a server.
 pub fn approval_key_for(m: &seikika_model::Manifest) -> Option<String> {
     seikika_exec::grant::public_key(&signing_seed(m)?).ok()
 }
@@ -727,7 +763,7 @@ fn refuses_approvals(s: &AppState, p: &Prepared) -> Option<String> {
         .any(|t| t["portal"] == name.as_str() && ours.as_deref().is_some_and(|k| t["key"] == k));
     (!pinned).then(|| match ours {
         None => format!(
-            "child-refuses-approvals: portal {} requires approval, and this portal has no signing key (federation.signingKey) to pass approvals with",
+            "child-refuses-approvals: portal {} requires approval, and this portal has no signing key to pass approvals with: its operator sets federation.signingKey to the name of a variable that holds one",
             c.portal
         ),
         Some(k) => format!(
@@ -901,6 +937,22 @@ impl Observer for Served {
     }
 }
 
+/// A run that this process is executing, until it is dropped.
+struct OwnRun(Arc<AppState>, String);
+
+impl OwnRun {
+    fn start(s: &Arc<AppState>, id: &str) -> Self {
+        s.control.runs.lock().unwrap().insert(id.to_owned());
+        Self(s.clone(), id.to_owned())
+    }
+}
+
+impl Drop for OwnRun {
+    fn drop(&mut self) {
+        self.0.control.runs.lock().unwrap().remove(&self.1);
+    }
+}
+
 /// Execute a confirmed (and approved) run in the background, storing each outcome. `grant`
 /// carries the run's approvals to a child portal.
 fn start(
@@ -908,12 +960,13 @@ fn start(
     p: Prepared,
     run: Run,
     grant: Option<String>,
-    mut lease: storage::RunLease,
+    lease: storage::RunLease,
 ) {
     let s = s.clone();
     let executing = control::Executing::start(&s);
+    let own = OwnRun::start(&s, &run.id);
     tokio::spawn(async move {
-        let _executing = executing;
+        let (_executing, own) = (executing, own);
         let mut run = run;
         let result = tokio::task::spawn_blocking(move || {
             let line_state = s.clone();
@@ -935,7 +988,7 @@ fn start(
         })
         .await;
         if let Ok(run) = result
-            && let Err(e) = lease.save_outcome(&run).await
+            && let Err(e) = storage::keep_outcome(&own.0, lease, &run).await
         {
             tracing::error!(error=%e, run=run.id, "could not persist executor outcome");
         }
@@ -1071,7 +1124,7 @@ async fn run_for_viewer(
     caller: &crate::access::Caller,
     run: &Run,
 ) -> Result<Value, Response> {
-    if caller.admin || caller.user == run.requested_by {
+    if caller.reader.admin || caller.user == run.requested_by {
         return Ok(run_doc(run));
     }
     let visibility = s.visibility(caller, &[&run.entity]).await?;
@@ -1119,7 +1172,7 @@ pub async fn list_runs(
         .filter(|(r, v)| v.view || r.requested_by == caller.user)
         .map(|(r, v)| {
             let mut doc = run_summary(r);
-            if caller.admin || r.requested_by == caller.user || v.details {
+            if caller.reader.admin || r.requested_by == caller.user || v.details {
                 doc["requested_by"] = json!(r.requested_by);
                 doc["pending_approvers"] = json!(r.pending_approvers());
             }
@@ -1180,7 +1233,7 @@ pub async fn get_run(
 }
 
 fn can_cancel(caller: &crate::access::Caller, run: &Run) -> bool {
-    run.requested_by == caller.user || caller.admin
+    run.requested_by == caller.user || caller.reader.admin
 }
 
 async fn can_review(s: &AppState, caller: &crate::access::Caller, run: &Run) -> bool {
@@ -1382,9 +1435,13 @@ async fn start_approved(
         inputs: run.inputs.clone(),
         confirm_token: None,
     };
+    let reader = match s.reader(&run.requested_by).await {
+        Ok(reader) => reader,
+        Err(r) => return Err((Unanswered::Refused(r), lease)),
+    };
     let requester = crate::access::Caller {
         user: run.requested_by.clone(),
-        admin: s.is_admin(&run.requested_by).await,
+        reader,
         ..caller.clone()
     };
     let result = prepared(s, snapshot, &run.requested_by, &requester, &run.action, &rb).await;
@@ -1393,13 +1450,10 @@ async fn start_approved(
     };
     let released = match result {
         // After a crash the next leader's connector takes a moment to register. Until it does,
-        // its effects cannot be compared with the approved ones: they have not changed.
-        Ok(p)
-            if p.blockers.is_empty() && p.preview.unreached && p.preview.effects != run.effects =>
-        {
-            return Ok(unreached());
-        }
-        Ok(p) => release(&s.manifest, &p, &mut run).map(|grant| (p, grant)),
+        // nobody knows the effects, also when nobody knew them at the request.
+        Ok(p) if p.blockers.is_empty() && p.preview.unreached => return Ok(unreached()),
+        Ok(p) => release(served_seed(&s.manifest, &s.config.auth_mode), &p, &mut run)
+            .map(|grant| (p, grant)),
         // What could not be asked refuses nothing: the approval is not recorded, and the
         // approver sends it again.
         Err(Unanswered::Refused(r)) if r.status() == StatusCode::SERVICE_UNAVAILABLE => {
@@ -1423,7 +1477,7 @@ async fn start_approved(
 
 /// Release an approved run for dispatch, with the signed grant its child portal needs, if any.
 /// `None` when it must not start: the run then says why.
-fn release(m: &seikika_model::Manifest, p: &Prepared, run: &mut Run) -> Option<Option<String>> {
+fn release(seed: Option<String>, p: &Prepared, run: &mut Run) -> Option<Option<String>> {
     if !p.blockers.is_empty() {
         run.fail(format!("blocked after approval: {}", p.blockers.join("; ")));
         return None;
@@ -1439,7 +1493,7 @@ fn release(m: &seikika_model::Manifest, p: &Prepared, run: &mut Run) -> Option<O
     if work != lifecycle::Work::Dispatch {
         return None;
     }
-    match signing_seed(m).map(|seed| p.grant(run, &seed)) {
+    match seed.map(|seed| p.grant(run, &seed)) {
         Some(Ok(grant)) => Some(grant),
         Some(Err(e)) => {
             run.fail(format!(

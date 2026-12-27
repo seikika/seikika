@@ -2,7 +2,7 @@
 //! Entity visibility applies in addition to the assignment's delegation.
 use crate::{
     AppState,
-    access::{Caller, Visibility, score_facet},
+    access::{Caller, Guard, Reader, Visibility},
     routes::problem,
 };
 use axum::{
@@ -112,7 +112,7 @@ pub(crate) fn binding_visible(
     assignment: &Assignment,
     kind: Option<&str>,
     subject: Option<&str>,
-    admin: bool,
+    reader: &Reader,
     visibility: Visibility,
 ) -> bool {
     if !visibility.view {
@@ -134,8 +134,8 @@ pub(crate) fn binding_visible(
     let Some(rule) = card.rules.iter().find(|r| r.name == binding.rule) else {
         return false;
     };
-    visibility.allows_facet(admin, Some(score_facet(card, "summary")))
-        && visibility.allows_facet(admin, Some(score_facet(card, "details")))
+    visibility.allows(reader, Guard::score(card, "summary"))
+        && visibility.allows(reader, Guard::score(card, "details"))
         && binding
             .rule_digest
             .as_ref()
@@ -166,7 +166,7 @@ async fn visible_assignments<'a>(
                 a,
                 kind,
                 Some(&caller.subject),
-                caller.admin,
+                &caller.reader,
                 v,
             )
             .then_some(a)
@@ -240,7 +240,7 @@ pub(crate) async fn list(
     cases.retain(|c| {
         c.adopter == p.adopter
             && bindings.get(c.assignment.id.as_str()).is_some_and(|a| {
-                case_binding_visible(Some(&caller.subject), caller.admin, a, &c.assignment)
+                case_binding_visible(Some(&caller.subject), caller.reader.admin, a, &c.assignment)
             })
     });
     let cases: Vec<_> = cases
@@ -308,7 +308,12 @@ pub(crate) async fn history(
         .assignment(&case.assignment.id)
         .filter(|a| {
             p.adopter == case.adopter
-                && case_binding_visible(Some(&caller.subject), caller.admin, a, &case.assignment)
+                && case_binding_visible(
+                    Some(&caller.subject),
+                    caller.reader.admin,
+                    a,
+                    &case.assignment,
+                )
         })
         .ok_or_else(unavailable)?;
     if visible_assignments(&state, &caller, std::slice::from_ref(assignment))

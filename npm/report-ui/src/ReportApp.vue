@@ -114,6 +114,10 @@ let lastHash: string | undefined;
 let stopRoutes: (() => void) | undefined;
 
 const federation = computed(() => aggregateReport(props.data));
+/** The host's search box stands after the whole menu, which is a long way with the Tab key. */
+function toSearch() {
+  root.value?.querySelector<HTMLElement>("[role=search] input")?.focus();
+}
 const directoryAvailable = computed(() => !props.embedded && !props.pending && !props.extensions &&
   !props.requestAction && !props.filterCatalog && !props.extraViews?.length && directoryFirst(federation.value));
 const scope = ref("");
@@ -513,7 +517,9 @@ function rememberScroll() {
 function rememberPlace(event: Event) {
   const link = (event.target as Element | null)?.closest<HTMLAnchorElement>("a[href]");
   if (props.initialRoute === undefined && link && content.value?.contains(link)) {
-    history.replaceState({ ...history.state, from: link.getAttribute("href") }, "");
+    const from = link.getAttribute("href");
+    const same = Array.from(content.value.querySelectorAll<HTMLElement>("a[href]")).filter(one => one.getAttribute("href") === from);
+    history.replaceState({ ...history.state, from, nth: same.indexOf(link), of: same.length }, "");
   }
   rememberScroll();
 }
@@ -527,13 +533,18 @@ function returnTo(y: number, from: unknown) {
   stopReturning?.();
   const view = content.value;
   if (!view) return;
+  // Part of the page can still be loading, and its links with it. Another link to the same address waits its turn.
+  let patient = true;
   const place = () => {
     const reached = document.documentElement.scrollHeight - innerHeight >= y;
     scrollTo(0, y);
     if (typeof from !== "string") return reached;
     const links = Array.from(view.querySelectorAll<HTMLElement>("a[href]")).filter(link => link.getAttribute("href") === from);
     const distance = (link: HTMLElement) => Math.abs(link.getBoundingClientRect().top - innerHeight / 2);
-    const link = links.sort((a, b) => distance(a) - distance(b))[0];
+    // The page can link twice to the same address. With as many links as before, it is the same one.
+    const { nth, of } = history.state ?? {};
+    const link = links.length === of && links[nth] ? links[nth] : links.sort((a, b) => distance(a) - distance(b))[0];
+    if (patient && links.length < of) return false;
     if (reached) link?.focus({ preventScroll: true });
     return reached && Boolean(link);
   };
@@ -544,10 +555,12 @@ function returnTo(y: number, from: unknown) {
   const rows = new MutationObserver(again);
   rows.observe(view, { childList: true, subtree: true });
   const timer = setTimeout(stop, 30_000);
+  const settle = setTimeout(() => { patient = false; again(); }, 3_000);
   function stop() {
     observer.disconnect();
     rows.disconnect();
     clearTimeout(timer);
+    clearTimeout(settle);
     for (const name of LEAVES) window.removeEventListener(name, stop, true);
     stopReturning = undefined;
   }
@@ -592,6 +605,14 @@ function selectAction(id: string) {
 function selectTab(event: MouseEvent, tab: Tab) {
   const path = tab.path ?? tab.id;
   tabFocus = event.currentTarget === document.activeElement;
+  // The arrow keys already opened the page, so whoever presses Enter on its tab wants to go into it.
+  if (event.detail === 0 && tab.id === active.value && tabFocus) {
+    const heading = content.value?.querySelector<HTMLElement>("h2") ?? content.value;
+    if (heading && heading.tabIndex < 0) heading.tabIndex = -1;
+    heading?.focus();
+    tabFocus = false;
+    return;
+  }
   // Arrow keys keep the tab strip open. Activating a tab returns the space to the report.
   if (sectionsButton.value?.getClientRects().length) {
     tabFocus = false;
@@ -696,6 +717,8 @@ watch(() => props.data, () => { if (props.initialRoute === undefined) syncHash(f
 watch(route, () => {
   if (directoryPage.value || actionsMode.value || extra.value || homeOnly.value) void ready();
 }, { flush: "post" });
+// A host's home comes with the data, after this was mounted. Without this the first link that is followed loses the focus.
+watch(homeOnly, only => { if (only) void ready(); }, { flush: "post" });
 watch(() => [assessmentMode.value, route.value.id, route.value.query?.rubric], ([mode]) => {
   if (mode) void ready();
 }, { flush: "post" });
@@ -728,6 +751,7 @@ onUnmounted(() => {
     :data-brand-accent="brandingColors?.['--report-brand-marker'] ? '' : undefined" :style="brandingColors"
     @mouseover="showTip" @mouseout="deferHide" @focusin="showTip" @focusout="deferHide">
     <button type="button" class="skip" @click="content?.focus()">Skip to content</button>
+    <button v-if="workspace" type="button" class="skip" @click="toSearch">Skip to search</button>
     <div v-if="directoryPage" class="fd-shell">
       <header>
         <div class="fd-mast">
@@ -760,7 +784,7 @@ onUnmounted(() => {
       <footer>
         <details>
           <summary>Advanced tools</summary>
-          <p>Include scorecards and rules as records in the catalog.</p>
+          <p>Include scorecards and rules as entities in the catalog.</p>
           <button type="button" class="sk-button" @click="explore(false)">{{ exploreLabel }}</button>
           <a :href="hrefTo((hash.slice(1).split('?')[0] || 'overview') + '?view=classic')">Original report layout</a>
         </details>
@@ -893,14 +917,11 @@ onUnmounted(() => {
             :request="requestAction" :run-id="route.query?.run" :entity="route.query?.entity" :execution-entity="route.query?.run_target" :viewer="data.viewer" />
           <ReportActions v-else-if="actionsMode" :id="route.id" :data="data" :entity="route.query?.entity" :request="requestAction" @select="selectAction">
             <template #default="{ id }">
-              <component :is="workspace ? 'details' : 'div'">
-              <summary v-if="workspace">How this action is defined</summary>
               <MetaCatalogDetails :id="id" :data="data" :summary="summary" show-scores>
                 <template v-if="$slots['entity-tools']" #entity-tools="context">
                   <slot :id="context.id" name="entity-tools" :source="context.source" :snapshot="context.snapshot" />
                 </template>
               </MetaCatalogDetails>
-              </component>
             </template>
           </ReportActions>
           <div v-else-if="assessmentMode" class="view">

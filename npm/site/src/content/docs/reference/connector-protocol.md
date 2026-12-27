@@ -73,7 +73,7 @@ A `not_found` does not remove the entity from the catalog. A completed full scan
 {"type":"delete","command_id":"cmd_1","kind":"example-item","externalId":"example:gone"}
 ```
 
-If a scan omits 90% or more of a kind's records, and the kind had more than one, the portal keeps them and logs `held resync deletes`. Send a `delete` for each record that no longer exists. The portal does not hold those.
+If a scan omits 90% or more of a kind's records, and the kind had more than one, the portal keeps them and logs `held resync deletes`. Send a `delete` for each record that no longer exists. The portal does not hold those. In the Next edition, an administrator can also [accept the removal](/operators/observability/#fix-a-connector-that-fails-or-falls-behind).
 
 | Situation | What to send |
 | --- | --- |

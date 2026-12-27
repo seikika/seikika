@@ -8,6 +8,7 @@ import { join } from 'node:path';
 
 /** Every documented call of the connector. */
 const OPERATIONS = `
+delete /repos/{owner}/{repo}/git/refs/{ref}
 get /app/installations/{installation_id}
 get /apps/{app_slug}
 get /orgs/{org}/installation
@@ -15,23 +16,49 @@ get /orgs/{org}/installations
 get /orgs/{org}/repos
 get /orgs/{org}/teams/{team_slug}
 get /repos/{owner}/{repo}
+get /repos/{owner}/{repo}/actions/secrets/public-key
 get /repos/{owner}/{repo}/actions/workflows
+get /repos/{owner}/{repo}/actions/workflows/{workflow_id}
 get /repos/{owner}/{repo}/actions/workflows/{workflow_id}/runs
 get /repos/{owner}/{repo}/branches/{branch}
 get /repos/{owner}/{repo}/collaborators
 get /repos/{owner}/{repo}/commits/{ref}
 get /repos/{owner}/{repo}/contents/{path}
+get /repos/{owner}/{repo}/environments/{environment_name}/secrets/public-key
 get /repos/{owner}/{repo}/git/blobs/{file_sha}
 get /repos/{owner}/{repo}/git/ref/{ref}
 get /repos/{owner}/{repo}/git/trees/{tree_sha}
+get /repos/{owner}/{repo}/pulls
 get /user/installations/{installation_id}/repositories
+get /users/{username}
+patch /repos/{owner}/{repo}
 patch /repos/{owner}/{repo}/git/refs/{ref}
+patch /repos/{owner}/{repo}/pulls/{pull_number}
 post /app/installations/{installation_id}/access_tokens
 post /orgs/{org}/repos
+post /repos/{owner}/{repo}/actions/variables
+post /repos/{owner}/{repo}/actions/workflows/{workflow_id}/dispatches
+post /repos/{owner}/{repo}/branches/{branch}/protection/required_signatures
+post /repos/{owner}/{repo}/environments/{environment_name}/deployment-branch-policies
+post /repos/{owner}/{repo}/environments/{environment_name}/variables
 post /repos/{owner}/{repo}/git/blobs
 post /repos/{owner}/{repo}/git/commits
+post /repos/{owner}/{repo}/git/refs
 post /repos/{owner}/{repo}/git/trees
+post /repos/{owner}/{repo}/hooks
+post /repos/{owner}/{repo}/issues
+post /repos/{owner}/{repo}/issues/{issue_number}/assignees
+post /repos/{owner}/{repo}/issues/{issue_number}/labels
+post /repos/{owner}/{repo}/pulls
+post /repos/{owner}/{repo}/pulls/{pull_number}/requested_reviewers
 put /orgs/{org}/teams/{team_slug}/repos/{owner}/{repo}
+put /repos/{owner}/{repo}/actions/oidc/customization/sub
+put /repos/{owner}/{repo}/actions/secrets/{secret_name}
+put /repos/{owner}/{repo}/branches/{branch}/protection
+put /repos/{owner}/{repo}/collaborators/{username}
+put /repos/{owner}/{repo}/environments/{environment_name}
+put /repos/{owner}/{repo}/environments/{environment_name}/secrets/{secret_name}
+put /repos/{owner}/{repo}/topics
 `.trim().split('\n').map((line) => line.split(' '));
 const PROSE = new Set(['description', 'summary', 'externalDocs', 'tags', 'operationId', 'x-github', 'example']);
 

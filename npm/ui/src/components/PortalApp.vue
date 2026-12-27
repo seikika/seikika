@@ -3,7 +3,7 @@ import { computed, onMounted, onUnmounted, provide, ref, watch } from "vue";
 import ReportApp from "@seikika/astro-report/app";
 import type { CatalogFilter, HostTab, ReportData } from "@seikika/astro-report/types";
 import type { CatalogExtensionSource } from "@seikika/astro-report/extensions";
-import type { PortalApi } from "../api";
+import { followSession, type PortalApi } from "../api";
 import { portalApi, usePortalApi, usePortalRequest } from "../requests";
 import { restorePortalRoute } from "../routes";
 import SignInLink from "./SignInLink.vue";
@@ -133,6 +133,8 @@ async function askSnapshot() {
   const displayed = report.value;
   const next = await api("/v1/snapshot").catch(() => null);
   if (displayed !== report.value) return;
+  // The session has ended. The report's own answer says so and offers to sign in.
+  if (next?.status === 401 && displayed) return reload();
   if (next?.status !== 200) {
     reading.value ??= 0;
     return;
@@ -176,9 +178,11 @@ function refreshOnNavigation() {
   if (newer.value && !loading.value && !guest.value) reload();
 }
 let poll: ReturnType<typeof setInterval>;
+let unfollow = () => {};
 let inboxPoll: ReturnType<typeof setInterval>;
 let lastReportPoll = Date.now();
 onMounted(() => {
+  unfollow = followSession();
   // Some pages answer before the catalog does, and an empty answer has to say that more is coming.
   void askSnapshot();
   syncSearchRoute();
@@ -202,6 +206,7 @@ onMounted(() => {
   }, 10_000);
 });
 onUnmounted(() => {
+  unfollow();
   clearInterval(poll);
   clearInterval(inboxPoll);
   document.removeEventListener("visibilitychange", pollInbox);

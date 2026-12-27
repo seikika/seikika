@@ -1,11 +1,11 @@
 // Capture release availability from GitHub asset lists and the tagged package trees.
 import { execFileSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { compareVersions, platforms, releaseVersionPattern, stableRelease } from '../src/lib/doc-availability.mjs';
+import { compareVersions, platforms, refreshedInventory, releaseVersionPattern, stableRelease } from '../src/lib/doc-availability.mjs';
 
 const cwd = fileURLToPath(new URL('../../../', import.meta.url));
-const root = new URL('../src/data/published-releases.json', import.meta.url);
 const run = (command, args) => execFileSync(command, args, { cwd, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 }).trim();
 
 // Seconds. The Pages build takes about 19 of its 30 minutes, so a longer wait could cost it the job.
@@ -80,5 +80,7 @@ export function checkStableEdition(inventory, releaseRun, releaseSha) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const inventory = collect();
   checkStableEdition(inventory, process.env.RELEASE_RUN, process.env.RELEASE_SHA);
-  writeFileSync(process.argv[2] ?? process.env.SEIKIKA_DOCS_RELEASES ?? root, `${JSON.stringify(inventory, null, 2)}\n`);
+  const file = process.argv[2] ?? process.env.SEIKIKA_DOCS_RELEASES ?? refreshedInventory;
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, `${JSON.stringify(inventory, null, 2)}\n`);
 }

@@ -3,9 +3,11 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack, contextmanager, suppress
+import itertools
 import json
 import os
 from pathlib import Path
+import random
 import signal
 import socket
 import subprocess
@@ -59,7 +61,9 @@ def write_portal(work):
                      "inputs": {"type": "object", "properties": {}}, "unverified": True,
                      "executor": {"type": "command",
                                   "run": "printf '%s\\n' \"$SEIKIKA_RUN_ID\" >> effects; "
-                                         "while [ ! -e release ]; do sleep 0.1; done"}}],
+                                         "while [ ! -e release ]; do sleep 0.1; done; "
+                                         # PostgreSQL cannot store a NUL.
+                                         "printf '%s' '{\"answer\": \"a\\u0000b\"}'"}}],
     }
     manifest["actions"].append({
         **manifest["actions"][0],
@@ -81,13 +85,23 @@ def write_portal(work):
     (work / "seikika.yaml").write_text(json.dumps(manifest))
 
 
+# Below the ports that systems give to connections, and each of them once in this process. A port
+# the system calls free can go to another portal of a parallel run before this one listens on it.
+ports = itertools.count(random.randrange(12000, 28000))
+
+
+def free_port():
+    for port in ports:
+        with socket.socket() as sock, suppress(OSError):
+            sock.bind(("127.0.0.1", port))
+            return port
+
+
 @contextmanager
 def server(binary, database, work, name, *, environ=None):
     if environ is None:
         environ = os.environ
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        address = "127.0.0.1:" + str(sock.getsockname()[1])
+    address = "127.0.0.1:" + str(free_port())
     url = "http://" + address
     with (work / (name + ".log")).open("w+") as log:
         proc = subprocess.Popen([binary, "serve", ".", "--listen", address], cwd=work,
@@ -273,6 +287,27 @@ def confirm_unheard(url, work, sql, action):
     return run, lambda: request(url, action + "/runs", body)
 
 
+def check_lost_connections(urls, work, sql):
+    """A run whose lease the database lost keeps going, and what it did is stored."""
+    action, inputs = "/v1/actions/mark", {"entity": "repo:sample", "inputs": {}}
+    release, effects = work / "release", (work / "effects").read_text()
+    release.unlink()
+    token = expect(urls[0], action + "/previews", 200, inputs)["confirm_token"]
+    run = expect(urls[0], action + "/runs", 202, {**inputs, "confirm_token": token})["id"]
+    wait(lambda: (work / "effects").read_text() == effects + run + "\n", "the run did not start")
+    sql("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE pid <> pg_backend_pid() "
+        "AND datname = current_database()")
+    # Another instance cannot know that the run goes on. This one must not give it up.
+    time.sleep(12)
+    release.touch()
+    ended = wait(lambda: (doc := expect(urls[0], "/v1/runs/" + run, 200))["state"] == "unverified" and doc,
+                 "the outcome was not stored")
+    assert "a\ufffdb" in json.dumps(ended, ensure_ascii=False), ended
+    assert (work / "effects").read_text() == effects + run + "\n", "it ran twice"
+    for url in urls:
+        assert [n["state"] for n in inbox(url, "ann") if n["run"] == run] == ["unverified"]
+
+
 def check_lost_confirmation(url, work, sql):
     """A run whose confirmation got no answer is never started without another decision."""
     unfinished = ("confirmed", "awaiting_approval", "approved", "running")
@@ -411,6 +446,7 @@ def exercise(binary, database, work):
         assert result.get("state") == "failed" and "stale" in result["error"], result
         assert effects.read_text().splitlines() == expected_effects
         check_revision_fences(reader, work, peers=(recovered,))
+        check_lost_connections((reader, recovered), work, sql)
         check_lost_confirmation(reader, work, sql)
     print("PASS PostgreSQL durable admission, concurrent approvals, recovery, and revision fences")
 

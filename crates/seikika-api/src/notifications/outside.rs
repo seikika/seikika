@@ -8,7 +8,7 @@ use super::email::Email;
 use super::message::{Message, Origin};
 use super::webhook::Webhook;
 use super::{addressed_to, owner_of, settings_of, visible};
-use crate::access::Caller;
+use crate::access::{Caller, Reader};
 use crate::state::{AppState, Published, Revision};
 use futures_util::future::join_all;
 use seikika_model::manifest::{NotificationEmail, NotificationWebhook, Severity};
@@ -27,7 +27,7 @@ const EVERY: Duration = Duration::from_secs(5);
 /// How long a notification rests before it is queued. The catalog it came with is published by
 /// then, and one that its sender corrects or withdraws at once is not sent.
 const SETTLE: Duration = Duration::from_secs(15);
-/// Messages one instance sends at a time.
+/// Messages one instance sends at a time on each channel.
 const AT_ONCE: i64 = 8;
 /// How long a claim lasts. Longer than checking and sending together, so it ends only when the
 /// instance that holds it is gone.
@@ -166,12 +166,8 @@ pub(crate) fn outside(s: &AppState) -> &Outside {
 /// Send what is due, until the process exits. An instance that is stopping claims nothing more,
 /// and its shutdown waits for the messages it is sending.
 pub(crate) async fn delivery_loop(s: Arc<AppState>) {
-    let channels: Vec<Channel> = outside(&s)
-        .lines
-        .iter()
-        .map(|l| l.channel.clone())
-        .collect();
-    let Some(pg) = s.pg.clone().filter(|_| !channels.is_empty()) else {
+    let lines = &outside(&s).lines;
+    let Some(pg) = s.pg.clone().filter(|_| !lines.is_empty()) else {
         return;
     };
     if s.config.public_url.is_none() {
@@ -179,31 +175,42 @@ pub(crate) async fn delivery_loop(s: Arc<AppState>) {
             "SEIKIKA_PUBLIC_URL is not set: notifications outside the portal have no link to it"
         );
     }
+    // Before the first snapshot, so that what is sent as soon as the portal is ready goes out too.
+    for channel in lines.iter().map(|l| &l.channel.name) {
+        if let Err(e) = pg.start_channel(&s.manifest.portal.name, channel).await {
+            tracing::warn!(error = %e, %channel, "could not start a notification channel yet");
+        }
+    }
+    // Each on its own, so that a receiver that does not answer delays nobody else's messages.
+    join_all(lines.iter().map(|line| send_on(&s, &pg, line))).await;
+}
+
+async fn send_on(s: &Arc<AppState>, pg: &PgStore, line: &Line) {
     while !s.control.draining() {
-        match pass(&s, &pg, &channels).await {
+        match pass(s, pg, line).await {
             Ok(true) => continue,
             Ok(false) => {}
-            Err(e) => tracing::warn!(error = %e, "could not send notifications"),
+            Err(e) => {
+                tracing::warn!(error = %e, channel = %line.channel.name, "could not send notifications");
+            }
         }
         tokio::time::sleep(EVERY).await;
     }
 }
 
 /// Queue what is new and send one batch. `true` when there may be more right away.
-async fn pass(s: &Arc<AppState>, pg: &PgStore, channels: &[Channel]) -> Result<bool, StoreError> {
+async fn pass(s: &Arc<AppState>, pg: &PgStore, line: &Line) -> Result<bool, StoreError> {
     let Some(p) = s.snapshot() else {
         return Ok(false);
     };
-    for line in &outside(s).lines {
-        queue(s, pg, &p, line).await?;
-    }
+    queue(s, pg, &p, line).await?;
     let portal = &s.manifest.portal.name;
     let sending = crate::control::Executing::start(s);
     let claimed = pg
-        .claim_deliveries(portal, channels, AT_ONCE, LEASE)
+        .claim_deliveries(portal, std::slice::from_ref(&line.channel), AT_ONCE, LEASE)
         .await?;
     let full = claimed.len() as i64 == AT_ONCE;
-    for result in join_all(claimed.iter().map(|d| deliver(s, pg, d))).await {
+    for result in join_all(claimed.iter().map(|d| deliver(s, pg, line, d))).await {
         result?;
     }
     drop(sending);
@@ -364,7 +371,7 @@ async fn check(s: &AppState, pg: &PgStore, line: &Line, d: &Delivery) -> Checked
         subject: user.clone(),
         user,
         method: "notification",
-        admin: false,
+        reader: Reader::default(),
     };
     let settings = match settings_of(s, &caller.user).await {
         Ok(settings) => settings,
@@ -426,11 +433,8 @@ async fn settled(s: &AppState, pg: &PgStore, line: &Line, d: &Delivery) -> Check
     last
 }
 
-async fn deliver(s: &AppState, pg: &PgStore, d: &Delivery) -> Result<(), StoreError> {
+async fn deliver(s: &AppState, pg: &PgStore, line: &Line, d: &Delivery) -> Result<(), StoreError> {
     let outside = outside(s);
-    let Some(line) = outside.lines.iter().find(|l| l.channel.name == d.channel) else {
-        return Ok(());
-    };
     let claimed = Instant::now();
     if usize::try_from(d.attempt).unwrap_or(0) > WAITS.len() + 1 {
         let gone = Outcome::Failed("its attempts kept being interrupted".into());

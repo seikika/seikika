@@ -1,9 +1,12 @@
 apiVersion: seikika.com/assessment/v1
 entity: site-page:npm/site/src/content/docs/operators/standards.md
 rubric: writing-quality
-subjectHash: 60311f861c17
+subjectHash: 6e9e0c05ec7f
 rubricHash: e5b3d3a82098a964d65f7e4241890aefc5f5d5c6d833c8a0154eeb96f40a5096
-assessor: {kind: agent, name: Codex v0.13.0 writing assessor, model: GPT-6}
+assessor:
+  kind: agent
+  name: Claude Code 0.20.0 release assessor
+  model: claude-opus-5-6
 contributors:
   - Codex v0.6 release evidence reviewer
   - Codex release product assessor
@@ -13,68 +16,89 @@ contributors:
   - Codex v0.12.0 release assessor
   - Codex v0.13.0 writing assessor
   - Codex operator documentation review
-at: 2026-12-19
+at: 2026-12-27T07:43:45Z
 verdicts:
   - criterion: audience-fit
+    revision: 1
     verdict: pass
     reason: >-
-      The opening distinguishes an ongoing scorecard from a campaign goal. The
-      hearing steps tell stewards how to record a decision and adopters how to
-      check the remedy.
-    revision: 1
+      The opening tells a scorecard, a campaign and a track apart by what the
+      operator wants to do. The hearing steps are divided between the steward
+      and the adopter. The charter section now names the field and the request
+      that give the principal of a person on a served portal.
     quotes:
     - path: npm/site/src/content/docs/operators/standards.md
       line: 8
       text: Keep a **scorecard** for an ongoing standard.
+    - path: npm/site/src/content/docs/operators/standards.md
+      line: 57
+      text: >-
+        use the `subject` that `GET /v1/me` returns to each person, spelled the
+        same way.
   - criterion: task-completion
-    verdict: unsure
-    reason: >-
-      In the earlier replay, seikika init --yes produced the
-      docs/links-resolve starter. The repo-portal starter reached the campaign
-      summary with zero of one at silver. The historical hearing check covered
-      a correction and verification. Neither shows that a reader can finish
-      the full hearing and waiver procedures with 0.15.0.
-    suggestion: >-
-      Run the hearing and waiver procedures on a disposable portal to verify
-      their end states.
     revision: 1
-    since: 2026-12-08
+    verdict: pass
+    reason: >-
+      I followed the campaign, accepted regression, hearing and waiver
+      procedures in a fresh checkout of the repo portal starter, and each
+      reached the end state on the page. The campaign counted 0 of 1
+      repositories. With two Unix accounts, a rejection was acknowledged,
+      corrected and then verified. A waived rule kept its evidence, and failed
+      again after the pinned file changed and after the expiry date. At first
+      validation stopped at the waiver, because the page did not say what the
+      pinned path is relative to. It now does. The served portal, appeals and
+      gate holds were not tried.
     quotes:
     - path: npm/site/src/content/docs/operators/standards.md
       line: 36
       text: seikika campaign repository-basics --portal .seikika
+    - path: npm/site/src/content/docs/operators/standards.md
+      line: 122
+      text: >-
+        `PATH` is also relative to the manifest directory, so a portal in
+        `.seikika` reaches a file at the repository root with `../`.
+    - path: .seikika/writing-evidence/standards.json
+      line: 15
+      text: The review state went from open to acknowledged to corrected
   - criterion: example-accuracy
-    verdict: unsure
-    reason: >-
-      The 0.13.0 rebellion command still accepts correct and verify with a
-      previous event ID. The recorded hearing used 0.2.1. The receipt in
-      .seikika/writing-evidence/standards.json excludes waiver behavior,
-      including restoration of the failure after a pinned file changes.
-    suggestion: >-
-      Replay the hearing and waiver examples and record their current
-      output.
     revision: 1
-    since: 2026-12-08
+    verdict: pass
+    reason: >-
+      The commands ran with a CLI built from cbf8170d, which reports 0.19.0.
+      The correct and verify commands take the case head as the page says, and
+      the warning about a lapsed waiver has the words that the page quotes.
+      The waiver example pinned dist-workspace.toml, a path that fails
+      validation for a portal in .seikika. The example now uses
+      ../dist-workspace.toml, and its digest of zeros is a placeholder. The
+      receipt records the runs and what they leave out.
     quotes:
     - path: npm/site/src/content/docs/operators/standards.md
-      line: 135
-      text: the waiver stops applying
+      line: 132
+      text: 'until: [{file: ../dist-workspace.toml,'
+    - path: npm/site/src/content/docs/operators/standards.md
+      line: 111
+      text: seikika rebellion respond CASE verify
+    - path: .seikika/writing-evidence/standards.json
+      line: 20
+      text: >-
+        and again after the expiry date, the rule failed and the report printed
+        the WARN line.
   - criterion: accessibility
-    verdict: unsure
-    reason: >-
-      The headings identify the campaign, hearing and waiver tasks. The
-      recorded pageGitBlob starts with 5bda05ee and the current blob starts
-      with 21fcebb0. No matching keyboard or viewport check establishes that
-      readers can use the rendered examples.
-    suggestion: >-
-      Re-run the keyboard and viewport checks on the current rendered page and
-      record its blob.
     revision: 1
-    since: 2026-12-05
+    verdict: pass
+    reason: >-
+      I built the Next edition and opened the page in Chromium at 375 and 1280
+      pixels. The page did not scroll sideways, and long code scrolls inside
+      its own box. The heading levels are in order. With Tab I reached all 22
+      links in the text, each with a visible outline. Enter on each of the 7
+      copy buttons copied its block. The waiver path was corrected after that
+      build, which changes one sentence and one value. I did not use a screen
+      reader.
     quotes:
     - path: .seikika/writing-evidence/standards.json
-      line: 14
-      text: No fresh rendered accessibility receipt for this page.
+      line: 24
+      text: Reached all 22 links and copied from all 7 code blocks.
 summary: >-
-  The prior campaign replay reached its goal summary. A full hearing,
-  waiver and accessibility check remains open for the current page.
+  The campaign, hearing and waiver procedures work as written after a
+  correction to the waiver path. The served portal, appeals and gate holds
+  remain untried.

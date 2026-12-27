@@ -19,7 +19,7 @@ const view = computed(() => {
   const next = nextLevel(sc, r.level);
   const need = next ? blockers(sc, r, next) : [];
   const later = failing - need.length;
-  const outcomes = outs.map(([rule, value]) => classify(value, !!props.unjudged, sc.rules?.[rule])).filter(Boolean);
+  const outcomes = outs.map(([rule, value]) => classify(value, !!props.unjudged, sc.rules?.[rule], r.evidence?.[rule])).filter(Boolean);
   const unrun = outcomes.filter(o => o === "unknown").length;
   const passed = outcomes.filter(o => o === "pass").length;
   const waived = outcomes.filter(o => o === "waived").length;

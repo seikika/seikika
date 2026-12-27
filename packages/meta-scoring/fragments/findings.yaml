@@ -17,6 +17,18 @@ kinds:
       summary: reason
       facts: [subject, criterion, verdict, since]
       groupBy: rubric
+      page:
+        sections:
+          - id: found
+            after: what
+            question: What did the reviewer find?
+            blocks:
+            - note:
+                when: has(entity.reason) && entity.reason != null
+                text: ${entity.reason}
+            - note:
+                when: has(entity.suggestion) && entity.suggestion != null
+                text: "Suggested change: ${entity.suggestion}"
     fields:
       subject: {type: string, description: The entity the finding is about.}
       rubric: {type: string, description: The rubric whose criterion it fails.}

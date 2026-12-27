@@ -364,9 +364,19 @@ async fn transient_write_and_inventory_failures_retry_without_an_input_change() 
 
 #[tokio::test]
 async fn corrected_input_recovers_a_partially_installed_permission_set() {
-    let Some((url, state)) = start_with_state(None, |_| {}).await else {
+    // Where a missing tuple can grant, one that OpenFGA refuses keeps the set from being used.
+    let outsider = |dsl: String| {
+        let member = "    define member: [user, group#member]\n";
+        dsl.replacen(
+            member,
+            &format!("{member}    define outsider: [user] but not member\n"),
+            1,
+        )
+    };
+    let Some(state) = build_state_with_model(None, |_| {}, |_| {}, outsider).await else {
         return;
     };
+    let url = listen(state.clone()).await;
     let record = |members: Vec<String>| {
         json!({
             "type": "record", "kind": "group", "externalId": "idp:group/payments",
@@ -607,20 +617,17 @@ async fn entity_view_relations(url: &str, id: &str, user: &str) -> Value {
 }
 
 async fn owner_only_repositories() -> Option<Arc<seikika_api::AppState>> {
-    build_state_with_model(
-        None,
-        |_| {},
-        |_| {},
-        |dsl| {
-            let open = "define can_view: viewer from portal";
-            assert!(dsl.contains(open));
-            dsl.replace(
-                open,
-                "define can_view: member from owner or admin from portal",
-            )
-        },
+    build_state_with_model(None, |_| {}, |_| {}, owner_only).await
+}
+
+/// The reference model, where only its owners and administrators view an entity.
+fn owner_only(dsl: String) -> String {
+    let open = "define can_view: viewer from portal";
+    assert!(dsl.contains(open));
+    dsl.replace(
+        open,
+        "define can_view: member from owner or admin from portal",
     )
-    .await
 }
 
 fn entity_paths(id: &str) -> [String; 7] {
@@ -702,6 +709,22 @@ async fn entity_reads_report_unavailable_permissions_instead_of_denial() {
         assert_eq!(status, 503, "{path}: {error}");
         assert_eq!(error["code"], "authz-unavailable", "{path}");
     }
+    // A request that shows nobody's data still gets its answer.
+    let list = json!({"jsonrpc": "2.0", "id": 1, "method": "tools/list"});
+    let list = reqwest::Client::new()
+        .post(format!("{url}/mcp"))
+        .header("x-seikika-user", "alice")
+        .json(&list)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(list.status(), 200);
+    let list: Value = list.json().await.unwrap();
+    assert!(list["result"]["tools"][0]["name"].is_string(), "{list}");
+    // Nor does an administrator look like anyone else.
+    let (status, error) = get(&format!("{url}/v1/views/ops"), "alice").await;
+    assert_eq!(status, 503, "{error}");
+    assert_eq!(error["code"], "authz-unavailable");
 }
 
 #[tokio::test]
@@ -1516,8 +1539,10 @@ async fn signed_login_claim_and_email_use_distinct_namespaces() {
     }
 }
 
-#[tokio::test]
-async fn run_fields_follow_the_same_role_boundary_on_rest_and_mcp() {
+/// A portal whose name, and so whose run records, no other test uses. The directory goes with it.
+async fn start_with_runs(
+    model: impl FnOnce(String) -> String,
+) -> Option<(String, tempfile::TempDir, String)> {
     let portal = seikika_exec::run::new_id("visibility").replace('_', "-");
     let served = seikika_api::actions::served_dir(&portal);
     let parent = served.parent().unwrap();
@@ -1527,7 +1552,7 @@ async fn run_fields_follow_the_same_role_boundary_on_rest_and_mcp() {
         .rand_bytes(0)
         .tempdir_in(parent)
         .unwrap();
-    let Some(url) = start_with(None, |doc| {
+    let named = |doc: &mut Value| {
         doc["portal"]["name"] = json!(portal);
         // The reference tuples use the portal name in both static grants and CEL.
         let tuples = doc["authz"]["tuples"]
@@ -1538,17 +1563,16 @@ async fn run_fields_follow_the_same_role_boundary_on_rest_and_mcp() {
             .as_array_mut()
             .unwrap()
             .push(json!({"user": "user:dave", "relation": "member", "object": "group:security"}));
-    })
-    .await
-    else {
-        return;
     };
-    let client = reqwest::Client::new();
-    let marker = seikika_exec::run::new_id("review");
+    let state = build_state_with_model(None, named, |_| {}, model).await?;
+    Some((listen(state).await, temp, portal))
+}
+
+/// Store a complete run that bob requested, as an earlier request would have. Returns its id.
+fn store_run(directory: &Path, portal: &str, marker: &str) -> String {
     let id = seikika_exec::run::new_id("run");
-    let directory = temp.path().join("runs");
+    let directory = directory.join("runs");
     let path = directory.join(format!("{id}.json"));
-    // Publish a complete stored run. This test exercises access to existing records.
     let mut fixture = tempfile::NamedTempFile::new_in(directory).unwrap();
     serde_json::to_writer(
         fixture.as_file_mut(),
@@ -1562,6 +1586,44 @@ async fn run_fields_follow_the_same_role_boundary_on_rest_and_mcp() {
     )
     .unwrap();
     fixture.persist_noclobber(&path).unwrap();
+    id
+}
+
+/// Whoever may not view an entity learns of no run on it, not even that there is one.
+#[tokio::test]
+async fn a_run_on_a_hidden_entity_does_not_exist_for_others() {
+    let Some((url, temp, portal)) = start_with_runs(owner_only).await else {
+        return;
+    };
+    let id = store_run(temp.path(), &portal, "why");
+    let hidden = get(
+        &format!("{url}/v1/entities/repository:checkout-web"),
+        "erin",
+    )
+    .await;
+    assert_eq!(hidden.0, 404, "erin must not see the entity in this test");
+    for (user, sees) in [("bob", true), ("erin", false)] {
+        let (code, run) = get(&format!("{url}/v1/runs/{id}"), user).await;
+        assert_eq!(code, if sees { 200 } else { 404 }, "{user}: {run}");
+        let (code, list) = get(&format!("{url}/v1/runs"), user).await;
+        assert_eq!(code, 200);
+        let listed = list["runs"].as_array().unwrap().iter();
+        assert_eq!(
+            listed.filter(|r| r["id"] == id).count(),
+            usize::from(sees),
+            "{user}: {list}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn run_fields_follow_the_same_role_boundary_on_rest_and_mcp() {
+    let Some((url, temp, portal)) = start_with_runs(|dsl| dsl).await else {
+        return;
+    };
+    let client = reqwest::Client::new();
+    let marker = seikika_exec::run::new_id("review");
+    let id = store_run(temp.path(), &portal, &marker);
     let endpoint = format!("{url}/v1/runs/{id}");
     for (user, detail) in [("erin", false), ("bob", true), ("dave", true)] {
         let (code, record) = get(&endpoint, user).await;
@@ -1615,6 +1677,12 @@ async fn run_fields_follow_the_same_role_boundary_on_rest_and_mcp() {
         .unwrap();
     assert_eq!(refused.status(), 403);
     assert!(!refused.text().await.unwrap().contains("group:security"));
+    // Someone who may see that the run exists may not cancel it; its requester may.
+    for (user, status) in [("erin", 403), ("bob", 200)] {
+        let cancel = client.post(format!("{endpoint}/cancel"));
+        let answer = cancel.header("x-seikika-user", user).send().await.unwrap();
+        assert_eq!(answer.status(), status, "{user}");
+    }
 }
 
 /// Relation conflict evidence can contain private connector record IDs. The operator can trace

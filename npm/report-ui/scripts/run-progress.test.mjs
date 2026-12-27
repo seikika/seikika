@@ -5,7 +5,7 @@ import { createServer } from "vite";
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const vite = await createServer({ root, configFile: false, server: { middlewareMode: true, ws: false }, appType: "custom" });
 after(() => vite.close());
-const { externalLinks, progressHeading, progressSteps, timeTaken } = await vite.ssrLoadModule("/npm/report-ui/src/lib/run-progress.ts");
+const { externalLinks, otherOutputs, progressHeading, progressSteps, runOutputs, timeTaken } = await vite.ssrLoadModule("/npm/report-ui/src/lib/run-progress.ts");
 const people = ids => ids.map(id => id.replace(/^\w+:/, "")).join(", ");
 const steps = run => progressSteps({ id: "run", ...run }, people).map(({ id, state }) => id + " " + state);
 const detail = (run, id) => progressSteps({ id: "run", ...run }, people).find(step => step.id === id)?.detail;
@@ -62,4 +62,23 @@ test("a finished run says how long it took", () => {
   assert.deepEqual([0, 1, 59, 60, 300, 4320].map(minutes => timeTaken(run(minutes))),
     ["less than a minute", "1 minute", "59 minutes", "1 hour", "5 hours", "3 days"]);
   assert.equal(timeTaken({}), undefined);
+});
+
+test("what an action says it made is shown as links and plain text", () => {
+  const run = { outputs: {
+    links: [{ title: "Repository", url: "https://forge.example.test/acme/shop", icon: "github" }, { url: "http://ci.example.test/" },
+      { title: "Entity", url: "component:default/shop" }, { title: "Bad", url: "javascript:alert(1)" }, { title: "Nothing" }, null, "x"],
+    text: [{ title: "Next steps", content: "Run <b>make</b>\nthen push" }, { content: "Hello" }, { title: "Empty" }],
+    external: { url: "https://forge.example.test/acme/shop" }, commit: "abc" } };
+  assert.deepEqual(runOutputs(run), {
+    links: [{ href: "https://forge.example.test/acme/shop", label: "Repository" }, { href: "http://ci.example.test/", label: "http://ci.example.test/" }],
+    texts: [{ title: "Entity", content: "component:default/shop" }, { title: "Bad", content: "javascript:alert(1)" },
+      { title: "Next steps", content: "Run <b>make</b>\nthen push" }, { title: "Note", content: "Hello" }],
+  });
+  assert.deepEqual(runOutputs({ outputs: {}, child: run }), runOutputs(run), "a run of another portal says it through its parent");
+  assert.deepEqual(externalLinks(run), [], "the action's own words for an address replace ours");
+  assert.deepEqual(Object.keys(otherOutputs(run.outputs)), ["external", "commit"]);
+  assert.deepEqual(otherOutputs({ text: "one line", links: 3 }), { text: "one line", links: 3 });
+  assert.deepEqual(runOutputs({ outputs: { links: "x", text: { a: 1 } } }), { links: [], texts: [] });
+  assert.deepEqual(runOutputs(undefined), { links: [], texts: [] });
 });

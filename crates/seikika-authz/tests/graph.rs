@@ -593,6 +593,20 @@ fn nothing_undecided_under_but_not_is_taken_for_an_answer() {
     assert_eq!(answer, Err(Undecided::Cycle));
 }
 
+#[test]
+fn a_relation_with_a_condition_is_left_to_openfga() {
+    let direct = json!([{"type": "user", "condition": "in_hours"}, {"type": "user"}]);
+    let model = json!({"schema_version": "1.1", "type_definitions": [
+        {"type": "user"},
+        {"type": "doc", "relations": {"viewer": {"this": {}}},
+         "metadata": {"relations": {"viewer": {"directly_related_user_types": direct}}}},
+    ]});
+    let tuples = [json!({"user": "user:ann", "relation": "viewer", "object": "doc:1"})];
+    let answer = TupleGraph::new(&model, &tuples).check("user:ann", "viewer", "doc:1");
+    let (ty, relation) = ("doc".into(), "viewer".into());
+    assert_eq!(answer, Err(Undecided::Unsupported { ty, relation }));
+}
+
 /// Whether `graph` gives OpenFGA's answer or leaves the check to it. An answer where OpenFGA fails
 /// the check counts as different.
 async fn agrees(fga: &OpenFga, graph: &TupleGraph, (user, relation, object): (&str, &str, &str)) {

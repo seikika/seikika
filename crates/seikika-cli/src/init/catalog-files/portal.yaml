@@ -2,7 +2,7 @@
 apiVersion: seikika.com/v1alpha1
 
 portal:
-  name: __NAME__
+  name: __NAME_VALUE__
   title: __NAME__ developer portal
   owner: __OWNER__
   seikika: __SEIKIKA__
@@ -14,7 +14,7 @@ connectors:
     package: builtin:git-files
     runtime: in-image
     config:
-      org: __NAME__
+      org: __NAME_VALUE__
       root: __ROOT__
       paths: __PATHS__
       backstage:

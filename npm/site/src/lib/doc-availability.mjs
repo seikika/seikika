@@ -1,20 +1,26 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 export const platforms = ['aarch64-apple-darwin', 'aarch64-unknown-linux-gnu', 'x86_64-apple-darwin', 'x86_64-pc-windows-msvc', 'x86_64-unknown-linux-gnu'];
 export const starterTools = ['seikika-cli', 'seikika-connector-runner', 'seikika-connector-assessments'];
 export const portInstallTools = [...starterTools, 'seikika-connector-port', 'seikika-surface-port', 'seikika-surface-backstage'];
 const capabilities = {
   'backstage-takeover': ['cli:0.20.0', 'connector:backstage', 'surface:backstage', 'package:backstage'],
-  'catalog-files': ['cli:0.20.0', 'connector:git-files'],
+  'catalog-files': ['cli:0.21.0', 'connector:git-files'],
+  'code-hosts': ['cli:0.21.0', 'connector:git-files'],
   'entity-documents': ['cli:0.20.0', 'connector:git-files'],
   'repository-templates': ['cli:0.20.0', 'connector:github'],
+  'backstage-templates': ['cli:0.21.0', 'connector:github'],
   'portal-notifications': ['cli:0.20.0'],
   'browser-sign-in': ['cli:0.20.0'],
   'scim-provisioning': ['cli:0.21.0', 'connector:scim'],
+  'named-readers': ['cli:0.21.0'],
   'distributed-inputs': ['cli:0.15.0', 'connector:runner'],
   'several-instances': ['cli:0.20.0'],
   'portal-recovery': ['cli:0.20.0'],
+  // The chart is published with the image of the release that first has it.
+  'helm-chart': ['cli:0.21.0'],
   'snapshot-checks': ['cli:0.20.0'],
   'portable-observations': ['cli:0.13.0', 'connector:runner'],
   'backstage-federation': ['connector:backstage', 'surface:backstage', 'package:backstage'],
@@ -27,9 +33,19 @@ export function compareVersions(a, b) {
   return a.localeCompare(b, 'en', { numeric: true });
 }
 
+// `mise run docs:release-inventory` writes here, so a refresh leaves the tracked copy alone.
+export const refreshedInventory = fileURLToPath(new URL('../../.generated/published-releases.json', import.meta.url));
+const trackedInventory = fileURLToPath(new URL('../data/published-releases.json', import.meta.url));
+
+// A refreshed copy that lacks the newest tracked release predates it, so the tracked copy wins.
+export function inventoryFile(refreshed = refreshedInventory) {
+  if (!existsSync(refreshed)) return trackedInventory;
+  const { version } = stableRelease(readInventory(trackedInventory));
+  return readInventory(refreshed).releases.some(release => release.version === version) ? refreshed : trackedInventory;
+}
+
 export function readInventory(file = process.env.SEIKIKA_DOCS_RELEASES) {
-  const source = file ? resolve(file) : new URL('../data/published-releases.json', import.meta.url);
-  const inventory = JSON.parse(readFileSync(source, 'utf8'));
+  const inventory = JSON.parse(readFileSync(file ? resolve(file) : inventoryFile(), 'utf8'));
   if (inventory.format !== 1 || !Array.isArray(inventory.releases)) throw new Error('Invalid documentation release inventory');
   for (const release of inventory.releases) {
     if (!releaseVersionPattern.test(release.version) || !/^[a-f0-9]{40}$/.test(release.revision) ||

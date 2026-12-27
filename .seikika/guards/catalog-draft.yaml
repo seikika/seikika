@@ -1,0 +1,12 @@
+# Guard for `seikika catalog draft`. See reserved-kinds.yaml for the format.
+records:
+  - id: catalog-draft-never-changes-a-file
+    name: catalog_draft_never_changes_a_file
+    decision: D01MATZ7AE4P42DRXV68Z6B7JX9
+    decisionDoc: docs/decisions/D01MATZ7AE4P42DRXV68Z6B7JX9.md
+    statement: >-
+      `seikika catalog draft` leaves a catalog file that exists as it is, and
+      lists a repository whose owning team CODEOWNERS does not say.
+    basis: measured
+    check: crates/seikika-cli/tests/init.rs
+    scope: [crates/seikika-cli/src/init/catalog_draft.rs]

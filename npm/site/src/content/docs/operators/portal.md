@@ -17,7 +17,7 @@ seikika validate "$portal_dir"
 seikika test "$portal_dir"
 ```
 
-Look for zero validation errors and passing expectations. If validation fails, fix the file and location in the diagnostic. If an expectation fails, check the fixture and the rule against the behavior you intended.
+Look for zero validation errors and passing expectations. In the Next edition, `seikika test` says `no tests` when the portal lists none. If validation fails, fix the file and location in the diagnostic. If an expectation fails, check the fixture and the rule against the behavior you intended.
 
 ## 2. Compare against the base revision
 

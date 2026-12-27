@@ -36,6 +36,7 @@ pub(super) struct Page {
 
 /// The text under one heading. The first has no heading when the page opens with text.
 #[derive(Default)]
+#[cfg_attr(test, derive(Debug, PartialEq))]
 pub(super) struct Section {
     pub(super) level: u8,
     pub(super) id: String,
@@ -50,8 +51,7 @@ pub(super) fn title(text: &str) -> Option<String> {
         .and_then(|f| serde_norway::from_str::<serde_norway::Value>(f).ok())
         .and_then(|f| f.get("title")?.as_str().map(str::to_owned));
     given.filter(|t| !t.is_empty()).or_else(|| {
-        parse(body, &|_| None)
-            .sections
+        outline(body)
             .into_iter()
             .find(|s| s.level == 1)
             .map(|s| s.title)
@@ -79,16 +79,22 @@ fn front_matter(text: &str) -> (Option<&str>, &str) {
 
 /// Read a page.
 pub(super) fn page(text: &str, resolve: &Resolve<'_>) -> Page {
-    parse(front_matter(text).1, resolve)
+    let (source, blocks) = rewrite_blocks(&front_matter(text).1.replace(MARK, ""));
+    read(&source, blocks, Some(resolve))
 }
 
-fn parse(text: &str, resolve: &Resolve<'_>) -> Page {
+/// The sections of a page alone. Its nodes would take hundreds of times the space of its text.
+pub(super) fn sections(text: &str) -> Vec<Section> {
+    outline(front_matter(text).1)
+}
+
+fn outline(text: &str) -> Vec<Section> {
     let (source, blocks) = rewrite_blocks(&text.replace(MARK, ""));
-    read(&source, blocks, resolve)
+    read(&source, blocks, None).sections
 }
 
-/// Read a page whose MkDocs blocks are rewritten as `blocks`.
-fn read(source: &str, blocks: Vec<Block>, resolve: &Resolve<'_>) -> Page {
+/// Read a page whose MkDocs blocks are rewritten as `blocks`. Without `resolve` it gets no body.
+fn read(source: &str, blocks: Vec<Block>, resolve: Option<&Resolve<'_>>) -> Page {
     let options = Options::ENABLE_TABLES
         | Options::ENABLE_FOOTNOTES
         | Options::ENABLE_STRIKETHROUGH
@@ -96,7 +102,8 @@ fn read(source: &str, blocks: Vec<Block>, resolve: &Resolve<'_>) -> Page {
         | Options::ENABLE_HEADING_ATTRIBUTES
         | Options::ENABLE_GFM;
     let mut builder = Builder {
-        resolve,
+        resolve: resolve.unwrap_or(&|_| None),
+        whole: resolve.is_some(),
         blocks,
         stack: vec![Node::default()],
         sections: vec![Section::default()],
@@ -260,6 +267,8 @@ impl Node {
 
 struct Builder<'a> {
     resolve: &'a Resolve<'a>,
+    /// Whether the nodes are kept, and not only the sections.
+    whole: bool,
     blocks: Vec<Block>,
     stack: Vec<Node>,
     sections: Vec<Section>,
@@ -275,6 +284,17 @@ struct Builder<'a> {
 impl Builder<'_> {
     fn top(&mut self) -> &mut Node {
         self.stack.last_mut().expect("the root is never closed")
+    }
+
+    /// Whether nodes are needed here. A heading makes its title from them.
+    fn keeps(&self) -> bool {
+        self.whole || self.stack.iter().any(|node| node.kind == "heading")
+    }
+
+    fn push(&mut self, node: Value) {
+        if self.keeps() {
+            self.top().children.push(node);
+        }
     }
 
     fn event(&mut self, event: Event<'_>) {
@@ -294,22 +314,20 @@ impl Builder<'_> {
             Event::Code(text) => {
                 self.index(&text);
                 let node = Node::new("code").with("text", &*text).build();
-                self.top().children.push(node);
+                self.push(node);
             }
             Event::SoftBreak => self.text("\n"),
             Event::HardBreak => {
                 self.index("\n");
-                self.top().children.push(json!({"type": "break"}));
+                self.push(json!({"type": "break"}));
             }
-            Event::Rule => self.top().children.push(json!({"type": "rule"})),
+            Event::Rule => self.push(json!({"type": "rule"})),
             Event::TaskListMarker(done) => {
-                self.top()
-                    .children
-                    .push(json!({"type": "task", "done": done}));
+                self.push(json!({"type": "task", "done": done}));
             }
             Event::FootnoteReference(name) => {
                 let node = json!({"type": "footnoteRef", "name": &*name});
-                self.top().children.push(node);
+                self.push(node);
             }
             // Block HTML was gathered above.
             Event::Html(html) | Event::InlineHtml(html) => {
@@ -325,6 +343,9 @@ impl Builder<'_> {
             return;
         }
         self.index(text);
+        if !self.keeps() {
+            return;
+        }
         let children = &mut self.top().children;
         // Adjacent text is one node, so a page of soft breaks stays small.
         if let Some(Value::String(last)) = children
@@ -488,6 +509,9 @@ impl Builder<'_> {
         ) {
             self.index("\n");
         }
+        if !self.keeps() {
+            return;
+        }
         if node.kind == "group" {
             self.top().children.extend(node.children);
         } else {
@@ -590,17 +614,16 @@ fn begins_with(text: &str, name: &str) -> bool {
 
 /// Markdown as the text a reader sees.
 pub(super) fn plain_text(text: &str) -> String {
-    text_of(parse(text, &|_| None))
+    text_of(outline(text))
 }
 
 /// The text of a block's title. A title holds no blocks, whatever it looks like: reading one inside
 /// another would go as deep as an author likes.
 fn title_text(title: &str) -> String {
-    text_of(read(title, Vec::new(), &|_| None))
+    text_of(read(title, Vec::new(), None).sections)
 }
 
-fn text_of(page: Page) -> String {
-    let sections = page.sections;
+fn text_of(sections: Vec<Section>) -> String {
     let parts = sections.into_iter().flat_map(|s| [s.title, s.text]);
     parts
         .map(|part| part.trim().to_owned())
@@ -656,6 +679,28 @@ mod tests {
             _ => None,
         })
         .body
+    }
+
+    #[test]
+    fn sections_are_those_of_the_whole_page() {
+        let mut texts = vec![
+            "Opens with text ![a *chart*](a.png)\n\n# One `code` ![logo](a.png) <b>x</b>\n\n\
+             !!! note \"A *title*\"\n    ## Inside\n    body\n\n> - [ ] ## Deep [link](other.md)\n\n\
+             | a | b |\n|---|---|\n| 1 | `2` |\n\n# One `code`\n\n<div>\nhtml\n</div>\n\n\
+             ```sh\ncode\n```\n\n[^1]: Foot\n"
+                .to_owned(),
+        ];
+        let design = concat!(env!("CARGO_MANIFEST_DIR"), "/../../docs/design");
+        for entry in std::fs::read_dir(design).unwrap() {
+            let path = entry.unwrap().path();
+            if path.extension().is_some_and(|e| e == "md") {
+                texts.push(std::fs::read_to_string(path).unwrap());
+            }
+        }
+        assert!(texts.len() > 10);
+        for text in texts {
+            assert_eq!(sections(&text), page(&text, &|_| None).sections);
+        }
     }
 
     /// Every address anywhere in a page.

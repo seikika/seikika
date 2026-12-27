@@ -1,111 +1,84 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:entity
 rubric: page-experience
-subjectHash: 668d45c1661d
+subjectHash: b29f3d0f98a3
 rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
-assessor: {kind: agent, name: entity-reviewer, model: claude-opus-5-6}
-at: 2026-12-26T21:36:11Z
+assessor: {kind: agent, name: entity-reviewer-7, model: claude-opus-5-6}
+at: 2026-12-27T09:13:39Z
 verdicts:
   - criterion: answers-first
     revision: 1
     verdict: pass
     reason: >-
-      This is a second look at the same page, in the new build. At 1280 pixels
-      the first screen of the crate seikika-api still names it, says how many
-      of its 16 checks failed, gives its two levels and names its owner. I
-      also opened a finding and an action again at both widths, and neither
-      needed sideways scrolling at 390 pixels.
+      Opened seikika-api and the scorecard Agent instruction files at both
+      widths. The first screen gives the name, what it is, the checks as 6
+      failed, 2 not run, 2 not assessed and 6 passed, the level on each
+      scorecard and the owner. On the phone the owner is at the lower edge of
+      the first screen, and nothing needs sideways scrolling.
     quotes:
-      - path: npm/report-ui/src/views/ItemChecks.vue
-        line: 40
-        text: "on this record · {{ outcomes.join(' · ') }}"
+      - {path: "npm/report-ui/src/views/ItemChecks.vue", text: "{{ plural(checks.length,\"check\") }} · {{ outcomes.join("}
   - criterion: honest-gaps
     revision: 1
     verdict: pass
     reason: >-
-      This is a second look at the same page, in the new build. While my own
-      portal was still reading 13 sources, the crate's page said "Not read
-      yet" under a banner that counted them. The settled page still says that
-      two checks did not run and why. The team page gives 107 owned things and
-      9,944 without an owner, as Home does.
+      Opened the scorecard Rust crate line coverage and the crate seikika-api
+      at both widths. The scorecard now says "No results yet" and "42 without
+      results. Its source may have delivered nothing yet, or none is in
+      scope", which no longer reads as a decision to leave the crates out. The
+      crate says "No results yet, for this entity or any other" for the same
+      scorecard, so the two pages agree. The count at the top of the crate
+      still names 2 checks not run and 2 not assessed. The scorecard does not
+      say which of the two reasons holds or name its source, which Operations
+      does.
     quotes:
-      - path: npm/report-ui/src/components/NotFound.vue
-        line: 11
-        text: "{{ reading() ? \"Not read yet\" : \"Not found\" }}"
+    - path: npm/report-ui/src/views/ScorecardBody.vue
+      text: >-
+        " without results. Its source may have delivered nothing yet, or none is
+        in scope"
+    - path: npm/report-ui/src/views/EntityLevelChips.vue
+      text: No results yet, for this entity or any other
   - criterion: leads-somewhere
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      This is a second look at the same page, in the new build. The owner of
-      most records opens a team page, but the two paths that stopped before
-      still stop. The action remove-app is owned by "platform", which has no
-      page and no contact. The notice tells the reader to correct the entity's
-      source file, but the page neither names nor links that file. On
-      seikika-api, the step "No open findings" lists small-contract and
-      replaceable-defaults as plain text and says to act on the suggestions in
-      .seikika/assessments/, with no link to the findings, which have pages.
-      On the page of the finding, the subject crate:seikika-api is plain text
-      as well.
-    suggestion: >-
-      Link the evidence items in NextStepsBlock.vue to their findings, or to
-      the assessment. In the missing-reference notice of
-      PortalEntityTools.vue, link the source file, or say who runs the portal
-      when the file is unknown.
+      The owner opens a team page with Open an issue, Source goes to the file
+      in the repository, and each failed check on seikika-api gives a fix or a
+      command. The language profile, the unit, the assessment and the related
+      crate each opened their page. The link to assigned standards that ended
+      at an empty page is no longer shown on the crate, a module, a doc, a
+      language or a scorecard. An id that does not exist says so and links to
+      the overview and the catalog.
     quotes:
     - path: npm/ui/src/components/PortalEntityTools.vue
-      line: 153
-      text: Correct the entity’s source file if the name is out of date.
-    - path: npm/report-ui/src/entity-page/blocks/NextStepsBlock.vue
-      line: 62
-      text: <EvidenceList :items="r.evidence" />
+      text: '@click="refresh">Refresh</button>'
   - criterion: plain-words
+    since: 2026-12-27
     revision: 1
     verdict: fail
-    reason: >-
-      This is a second look at the same page, in the new build. The page of a
-      crate uses names a developer knows. The page of a finding still does
-      not. Its heading is "seikika-api#replaceable-defaults", and below it
-      stand "Subject crate:seikika-api" and "Criterion replaceable-defaults",
-      all ids, although the assessment page calls the same criterion
-      "Replaceable defaults" and the subject has a name. The list beside it
-      holds 221 such ids. What is wrong is only told inside the folded "Every
-      field". The action page answers "Who may run it?" with can_install_apps.
-    suggestion: >-
-      In ReportView.vue, give a finding a title made of its criterion's title
-      and its subject's name, and resolve ids that name a catalog entity in
-      the header facts even when the field is plain text. Show the reason
-      below the heading.
+    reason: |-
+      The Results tab now counts entities, and docs and scorecards both say "not in scope". One sentence is left on the second screen of the scorecard Rust crates, at both widths: "Has tests is required for bronze and blocks 1 record at none". The page calls the same crates entities everywhere else, as in "42 entities" and "41 entities' levels" just above it, so one thing has two names there. "At none" is also hard to follow without knowing that None is a level.
+    suggestion: Say "and keeps 1 entity below bronze", with the level it now has.
     quotes:
-    - path: npm/report-ui/src/ReportView.vue
-      line: 124
-      text: >-
-        return overview.title === id ? { ...overview, title: shortId(id) } :
-        overview;
-    - path: npm/report-ui/src/ReportView.vue
-      line: 252
-      text: const text = factText(fact, value, entityNamer(props.data));
+    - path: npm/report-ui/src/views/ScorecardBody.vue
+      text: '" and blocks " + plural(lever.n, "record") + " at " + lever.low'
+    - {path: npm/report-ui/src/ReportView.vue, text: '"Filter entities ("'}
   - criterion: keeps-place
     revision: 1
     verdict: pass
     reason: >-
-      This is a second look at the same page, in the new build. I let the
-      catalog change under the crate seikika-api, by holding an older report
-      back through page.route, and pressed "Update portal data for details"
-      with Enter. The button said "Updating portal data" at once and kept the
-      focus. When it went away after 3 seconds, the focus moved to the tools
-      in its place, the page did not scroll, and the next Tab reached Review
-      assigned standards. The filter of the crate list kept its text. After I
-      opened another crate and went back, the filter and the focus on its row
-      returned.
+      With the keyboard at both widths, opened the owner, the language
+      profile, the unit, a scorecard, the assessment and a related crate and
+      went Back: focus returned to the same link in view each time. Back from
+      a check returned to it in the list, which was still open. Refresh kept
+      focus on its button until it had finished. After "Newer data — update"
+      focus moved to the start of the content, as the button goes away.
     quotes:
-      - path: npm/ui/src/components/PortalEntityTools.vue
-        line: 79
-        text: function update() {
-      - path: npm/ui/src/components/PortalEntityTools.vue
-        line: 179
-        text: ":aria-busy=\"updating\" @click=\"update\">{{ updating ? \"Updating portal data…\" : \"Update portal data for details\" }}</button>"
+    - path: npm/ui/src/components/PortalEntityTools.vue
+      text: >-
+        :aria-disabled="running" :aria-busy="running"
+        @click="refresh">Refresh</button>
 summary: >-
-  Records show their checks, gaps and usual owner early at both widths.
-  Second look: updating the details now keeps the keyboard focus. Findings
-  are still named by ids and are not linked from the step that asks for
-  them, and one action's owner still leads nowhere.
+  A record shows its owner, checks and evidence quickly, says where
+  results are missing, and keeps the reader's place. One sentence about
+  the most common blocker still counts records where the page says
+  entities.

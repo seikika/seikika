@@ -3,7 +3,7 @@
 
 A database records a digest of the policy it serves: the manifest and the access model. This build
 must continue with the same files by itself, whatever a release changed in the kinds that Seikika
-adds. It must not take over from another policy unless the operator approves that one.
+adds. A new policy takes over, unless every change needs an approval, and a replaced one stays away.
 
 Usage: SEIKIKA_OPENFGA_BIN=... upgrade_policy.py --seikika BIN --previous BIN [--previous BIN ...]
 """
@@ -41,7 +41,6 @@ def upgrade(postgres, work, binary, previous, directory, name):
     out = {}
     with Portal(binary, url, log, directory, **OPEN) as new:
         new.ready(20)
-        served = active(postgres, name)
         out["unchanged"] = "ready"
     # The same portal under another owner is another policy.
     changed = work / f"{name}-changed"
@@ -55,9 +54,12 @@ def upgrade(postgres, work, binary, previous, directory, name):
     at = next(i for i, line in enumerate(lines) if line.strip().startswith("owner:"))
     lines[at] = lines[at].split("owner:")[0] + "owner: group:somebody-else\n"
     manifest.write_text("".join(lines))
-    for step, approve in (("changed", {}), ("another approved", {"SEIKIKA_REPLACES_POLICY": before}),
-                          ("approved", {"SEIKIKA_REPLACES_POLICY": served})):
-        with Portal(binary, url, log, changed, **OPEN, **approve) as new:
+    ask = {"SEIKIKA_POLICY_CHANGES": "approved"}
+    for step, files, approve in (
+            ("changed, each approved", changed, ask),
+            ("another approved", changed, {**ask, "SEIKIKA_REPLACES_POLICY": before}),
+            ("changed", changed, {}), ("replaced", directory, {})):
+        with Portal(binary, url, log, files, **OPEN, **approve) as new:
             try:
                 new.ready(4)
                 out[step] = "ready"
@@ -71,8 +73,8 @@ def main():
     parser.add_argument("--seikika", required=True)
     parser.add_argument("--previous", action="append", required=True)
     options = parser.parse_args()
-    want = {"unchanged": "ready", "changed": "policy-not-approved", "another approved": "policy-not-approved",
-            "approved": "ready"}
+    want = {"unchanged": "ready", "changed, each approved": "policy-not-approved",
+            "another approved": "policy-not-approved", "changed": "ready", "replaced": "policy-not-approved"}
     work = workspace("upgrade-policy-")
     postgres = Postgres(work)
     try:

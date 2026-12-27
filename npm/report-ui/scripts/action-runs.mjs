@@ -7,6 +7,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { launchChromium } from "./chromium.mjs";
+import { waitForCount } from "./browser-wait.mjs";
 
 const axe = await readFile(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8");
 
@@ -68,14 +69,14 @@ async function discoverAction(browser, origin) {
   const requester = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   try {
     await requester.goto(origin + "/report/?as=ann#actions");
-    await requester.getByRole("searchbox", { name: "Find actions" }).fill("rollout plan");
-    const picker = requester.getByRole("combobox", { name: "Action", exact: true });
-    await picker.selectOption({ label: "Review release" });
-    await requester.getByText("Inspect the current rollout plan.", { exact: true }).waitFor();
-    await requester.getByText("Action configuration", { exact: true }).click();
+    // Each action says what it does before anybody chooses one.
+    await requester.locator(".action-list li").filter({ hasText: "Inspect the current rollout plan." }).getByRole("link", { name: "Review release" }).click();
+    await requester.getByRole("heading", { name: "Review release", level: 2 }).waitFor();
+    await requester.getByText("Inspect the current rollout plan.", { exact: true }).first().waitFor();
+    await requester.getByText("How this action is defined", { exact: true }).click();
     await requester.getByText("can_run_actions", { exact: true }).waitFor();
-    await requester.getByRole("searchbox", { name: "Find actions" }).fill("no results expected");
-    await requester.getByText("No actions match your search.").waitFor();
+    await requester.getByRole("link", { name: "All actions", exact: true }).click();
+    await requester.getByRole("heading", { name: "Create and request" }).waitFor();
   } finally { await requester.close(); }
 }
 
@@ -86,9 +87,11 @@ async function firstRequest(browser, origin, release = "v41") {
     await ann.getByRole("link", { name: "Software guide" }).click();
     const payments = ann.locator(".guide li").filter({hasText:"Payments"});
     await payments.getByRole("link", { name: "Preview actions" }).click();
-    await ann.getByRole("link", { name: /Payments · service:payments/ }).waitFor();
-    assert.equal(await ann.getByRole("combobox", { name: "Target", exact: true }).count(), 0);
+    await ann.locator(".action-target-bar").getByRole("link", { name: "Payments", exact: true }).waitFor();
+    await ann.locator(".action-list").getByRole("link", { name: readable(action.name), exact: true }).click();
     const releaseInput = ann.getByLabel("Release (required)", { exact: false });
+    await releaseInput.waitFor();
+    assert.equal(await ann.getByRole("combobox", { name: "Target", exact: true }).count(), 0);
     assert.equal(await releaseInput.getAttribute("aria-required"), "true");
     const previewButton = ann.getByRole("button", { name: "Preview action" });
     await previewButton.press("Enter");
@@ -105,15 +108,16 @@ async function firstRequest(browser, origin, release = "v41") {
     const preview = ann.getByRole("heading", { name: "Review request" });
     await ann.getByText("Approvers: bob", { exact: true }).waitFor();
     assert.ok(await preview.evaluate(element => document.activeElement === element));
-    const entered = ann.locator(".action-preview details").filter({hasText:"Values for this request"});
+    const entered = ann.locator(".action-answers");
     assert.equal(await entered.locator("dd").innerText(), release);
     await ann.getByRole("heading", { name: "What the portal will verify" }).waitFor();
     await ann.getByText("The exact check", { exact: true }).click();
     await ann.getByText("entity.release == inputs.release && entity.healthy == inputs.release", { exact: true }).waitFor();
-    await ann.getByLabel("Release (required)", { exact: false }).selectOption(release === "v41" ? "v40" : "v41");
-    await ann.getByText("Selection updated. Preview again to review the new request.").waitFor();
-    assert.equal(await entered.count(),0);
-    assert.equal(await submit.count(), 0);
+    await ann.getByRole("button", { name: "Change answers" }).click();
+    assert.equal(await releaseInput.inputValue(), release, "the form kept the answers");
+    await releaseInput.selectOption(release === "v41" ? "v40" : "v41");
+    await waitForCount(entered, 0);
+    await waitForCount(submit, 0);
     await ann.getByLabel("Release (required)", { exact: false }).selectOption(release);
     await ann.getByRole("button", { name: "Preview action" }).click();
     await submit.press("Enter");
@@ -157,6 +161,34 @@ async function firstRequest(browser, origin, release = "v41") {
   } catch (error) {
     console.error(await ann.locator("body").innerText());
     throw error;
+  } finally { await ann.close(); }
+}
+
+/** New portal data keeps the form a reader fills in, and the answer to a request they already sent. */
+async function dataArrivesMeanwhile(browser, origin) {
+  const ann = await browser.newPage();
+  try {
+    await ann.goto(origin + "/report/?as=ann#actions?entity=" + encodeURIComponent("service:payments"));
+    await ann.locator(".action-list").getByRole("link", { name: readable(action.name), exact: true }).click();
+    const release = ann.getByLabel("Release (required)", { exact: false });
+    await release.selectOption("v39");
+    const update = ann.getByRole("button", { name: /Newer data|Updating data/ });
+    await publish(origin, "v42", "v40");
+    await update.click({ timeout: 20_000 });
+    await update.waitFor({ state: "detached" });
+    assert.equal(await release.inputValue(), "v39");
+
+    await publish(origin, "v42", "v42");
+    await update.waitFor({ timeout: 20_000 });
+    let answerNow;
+    const held = new Promise(ok => { answerNow = ok; });
+    await ann.route("**/previews", async (route) => { await held; await route.continue(); });
+    await ann.getByRole("button", { name: "Preview action" }).click();
+    await update.click();
+    await update.waitFor({ state: "detached" });
+    answerNow();
+    await ann.getByRole("heading", { name: "Review request" }).waitFor();
+    assert.equal(await release.inputValue(), "v39");
   } finally { await ann.close(); }
 }
 
@@ -232,6 +264,7 @@ export async function checkPortalActionRuns(browser, binary) {
     }
     await publish(origin, "v42", "v42");
     await discoverAction(browser, origin);
+    await dataArrivesMeanwhile(browser, origin);
     await reviewRun(browser, origin, await firstRequest(browser, origin), "Approve");
     await reviewRun(browser, origin, await firstRequest(browser, origin, "v40"), "Reject");
     await withdrawRun(browser, origin, await firstRequest(browser, origin, "v39"));

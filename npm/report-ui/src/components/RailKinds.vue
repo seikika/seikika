@@ -72,7 +72,7 @@ const id = computed(() => "rail-kinds-" + props.storageKey.replace(/[^a-z0-9]+/g
           <p v-if="shown.length > 1 || groups.length > 1" class="rail-kinds-group">{{ g.title }}</p>
           <ul>
             <li v-for="k in g.kinds" :key="k.kind"><a :href="k.href" :aria-current="k.kind === current ? 'page' : undefined" :data-empty="k.count ? undefined : ''">
-              <span>{{ k.label }}</span><span class="count">{{ fmt(k.count) }}</span></a></li>
+              <span>{{ k.label }}</span>{{ " " }}<span class="count">{{ fmt(k.count) }}</span></a></li>
           </ul>
         </template>
         <p v-if="!shown.length" class="rail-kinds-none">No kind matches.</p>

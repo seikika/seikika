@@ -55,7 +55,7 @@ pub fn auth_mode(
     };
     if mode == "dev" && !is_loopback(listen) && !allow_dev_off_loopback {
         return Err(format!(
-            "SEIKIKA_AUTH_MODE=dev on {listen} would let every client that can reach this address claim any identity with x-seikika-user; refusing to start. Use a real mode (`token`, `oidc`, `iap-google`, `cloudflare-access`), bind loopback, or set {ALLOW_DEV_OFF_LOOPBACK}=1 to accept it"
+            "SEIKIKA_AUTH_MODE=dev on {listen} would let every client that can reach this address claim any identity with x-seikika-user; refusing to start. Use a real mode (`token`, `oidc`, `github`, `iap-google`, `cloudflare-access`), bind loopback, or set {ALLOW_DEV_OFF_LOOPBACK}=1 to accept it"
         ));
     }
     Ok(mode.into())
@@ -70,10 +70,10 @@ pub fn shutdown_grace(value: Option<&str>) -> Result<std::time::Duration, String
     let Some(value) = value.map(str::trim).filter(|v| !v.is_empty()) else {
         return Ok(std::time::Duration::from_secs(8));
     };
-    value
-        .parse()
-        .map(std::time::Duration::from_secs)
-        .map_err(|_| format!("{SHUTDOWN_GRACE} must be a whole number of seconds"))
+    let seconds = value.parse().ok().filter(|s| *s <= 86_400);
+    let seconds = seconds.map(std::time::Duration::from_secs);
+    seconds
+        .ok_or_else(|| format!("{SHUTDOWN_GRACE} must be a whole number of seconds, 86400 at most"))
 }
 
 fn truthy(v: Option<String>) -> bool {
@@ -303,6 +303,18 @@ fn database_transport_with(
     Ok(url.into())
 }
 
+/// [`connect_pg_store`] for a server, which also creates the database it was given.
+async fn open_pg_store(url: &str) -> Result<seikika_store::PgStore, String> {
+    let created = seikika_store::create_missing_database(&database_transport(url)?).await;
+    if let Some(database) = created.map_err(|e| e.to_string())? {
+        tracing::warn!(
+            database,
+            "the server had no such database, so it was created, empty"
+        );
+    }
+    connect_pg_store(url).await
+}
+
 async fn connect_pg_store(url: &str) -> Result<seikika_store::PgStore, String> {
     let url = database_transport(url)?;
     let url = url.as_str();
@@ -370,6 +382,13 @@ async fn start_authz(
     let dsl = std::fs::read_to_string(root.join(&authz.model))
         .map_err(|e| format!("{}: {e}", authz.model))?;
     let model = seikika_authz::fga_dsl::to_json(&dsl)?;
+    if !authz.readers.is_empty() && !seikika_authz::fga_dsl::has_relation(&model, "group", "member")
+    {
+        return Err(format!(
+            "authz.readers names groups, but {} has no `member` relation on `group`, so nobody would be in them",
+            authz.model
+        ));
+    }
     let datastore = match database_url {
         Some(url) => {
             let configured = std::env::var("SEIKIKA_OPENFGA_DATASTORE_URI").ok();
@@ -427,7 +446,9 @@ fn config_from_env(listen: &str) -> Result<seikika_api::Config, String> {
         auth_mode: mode,
         allow_unrestricted: env::var("SEIKIKA_ALLOW_UNRESTRICTED").as_deref() == Ok("1"),
         replaces_policy: env::var("SEIKIKA_REPLACES_POLICY").ok(),
+        policy_changes: seikika_api::state::PolicyChanges::from_env()?,
         connector_confinement: seikika_api::confine::Confinement::from_env()?,
+        connector_files: seikika_api::confine::files::FileAccess::from_env()?,
         authz_checks: seikika_api::decisions::Checks::from_env()?,
         public_url: env::var("SEIKIKA_PUBLIC_URL")
             .ok()
@@ -496,7 +517,7 @@ fn init_serve_telemetry() -> Result<seikika_telemetry::TelemetryGuard, ExitCode>
 /// process may read `/proc/<pid>/environ` (`DATABASE_URL`, `SEIKIKA_SECRET_*`) and `/proc/<pid>/mem`
 /// of any dumpable process. A non-dumpable one is readable only by root; it also writes no core
 /// dump. Children reset the flag on exec, so connectors and OpenFGA are unaffected.
-fn harden_process() {
+pub fn harden_process() {
     #[cfg(target_os = "linux")]
     if let Err(e) =
         rustix::process::set_dumpable_behavior(rustix::process::DumpableBehavior::NotDumpable)
@@ -601,7 +622,7 @@ pub fn serve(
             );
         }
         let (store, pg): (Arc<dyn Store>, _) = match database_url {
-            Some(url) => match connect_pg_store(&url).await {
+            Some(url) => match open_pg_store(&url).await {
                 Ok(pg) => (Arc::new(pg.clone()), Some(pg)),
                 Err(e) => {
                     eprintln!("error: Postgres: {e}");
@@ -1081,6 +1102,7 @@ mod tests {
         assert_eq!(seconds(None), Ok(8));
         assert_eq!(seconds(Some("45")), Ok(45));
         assert!(seconds(Some("45s")).is_err());
+        assert!(seconds(Some("18446744073709551615")).is_err());
     }
 
     #[test]

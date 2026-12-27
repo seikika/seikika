@@ -1,0 +1,125 @@
+[
+ {
+  "id": "setup-signin-ab",
+  "claim": "For a fresh coding agent whose product documentation holds an equally complete guide, compare the wall time, tokens and tool calls to set up a portal with browser sign-in, a token and PostgreSQL that passes the grader, with a development build of Seikika (4d1e88aa) and Backstage 1.58.0, from catalog files and from repositories without them.",
+  "task": "Set up the product in an empty container with PostgreSQL and an OpenID Connect provider so that its catalog holds every given component, group and user, people in the catalog can sign in from a browser, everyone else is refused, and a saved token reads the catalog.",
+  "artifact": "The running portal, graded through its catalog API and a real browser after the agent stops, and the runtime's usage report for the agent.",
+  "measurement": "Wall time from launch to final message, total tokens and tool calls, as the runtime reports them. A run that fails the grader ranks behind every run that passes.",
+  "unit": "One fresh agent session in a new container. Six per product and starting point, 24 in all, one at a time, in a fixed shuffled order.",
+  "threshold": "Exact two-sided Mann-Whitney at 0.05 after Holm over all six tests. Otherwise inconclusive.",
+  "limits": [
+   "One model, one organization's catalog and one machine. No claim about people.",
+   "We wrote both guides, designed the task, and changed Seikika after a pilot of the same task on another catalog.",
+   "Seikika's build is unreleased and its connectors come from a stand-in on the same machine.",
+   "No templates, plugins, documentation sites, upgrades or HTTPS.",
+   "Any claim states the four earlier rounds together, losses first."
+  ],
+  "heldOut": "The grader, truth, controls and the design stay outside the container. The prompt states every outcome the grader checks. Earlier results are public on github.com, and the command logs are searched for them.",
+  "sharedConditions": [
+   "Same container image, starting files, empty PostgreSQL server, sign-in provider, browser, model, tools, prompt template and grader.",
+   "Each arm has its product's documentation and source with one tested guide for the whole task, and the start of its installation on disk."
+  ],
+  "expected": {
+   "backstage-files-good": true,
+   "backstage-files-memory": false,
+   "backstage-files-stranger": false,
+   "backstage-plain-good": true,
+   "backstage-plain-memory": false,
+   "backstage-plain-stranger": false,
+   "seikika-files-good": true,
+   "seikika-files-memory": false,
+   "seikika-files-stranger": false,
+   "seikika-plain-good": true,
+   "seikika-plain-memory": false,
+   "seikika-plain-stranger": false
+  },
+  "controlRoles": {
+   "positive": "backstage-files-good",
+   "targetMiss": "backstage-files-memory",
+   "invalidSuccess": "backstage-files-stranger"
+  },
+  "observations": {
+   "backstage-files-good": {
+    "pointer": "/backstage-files-good/pass",
+    "equals": true
+   },
+   "backstage-files-memory": {
+    "pointer": "/backstage-files-memory/pass",
+    "equals": true
+   },
+   "backstage-files-stranger": {
+    "pointer": "/backstage-files-stranger/pass",
+    "equals": true
+   },
+   "backstage-plain-good": {
+    "pointer": "/backstage-plain-good/pass",
+    "equals": true
+   },
+   "backstage-plain-memory": {
+    "pointer": "/backstage-plain-memory/pass",
+    "equals": true
+   },
+   "backstage-plain-stranger": {
+    "pointer": "/backstage-plain-stranger/pass",
+    "equals": true
+   },
+   "seikika-files-good": {
+    "pointer": "/seikika-files-good/pass",
+    "equals": true
+   },
+   "seikika-files-memory": {
+    "pointer": "/seikika-files-memory/pass",
+    "equals": true
+   },
+   "seikika-files-stranger": {
+    "pointer": "/seikika-files-stranger/pass",
+    "equals": true
+   },
+   "seikika-plain-good": {
+    "pointer": "/seikika-plain-good/pass",
+    "equals": true
+   },
+   "seikika-plain-memory": {
+    "pointer": "/seikika-plain-memory/pass",
+    "equals": true
+   },
+   "seikika-plain-stranger": {
+    "pointer": "/seikika-plain-stranger/pass",
+    "equals": true
+   }
+  },
+  "graderFile": "experiments/setup-signin-ab/harness/grade.py",
+  "replayFiles": [
+   "experiments/setup-ab-4/harness/hostlog.py",
+   "experiments/setup-ab-4/harness/mirror.py",
+   "experiments/setup-ab/harness/analyze.py",
+   "experiments/setup-ab/harness/grade.py",
+   "experiments/setup-signin-ab/README.md",
+   "experiments/setup-signin-ab/catalog.sha256",
+   "experiments/setup-signin-ab/guides/backstage-catalog-files.md",
+   "experiments/setup-signin-ab/harness/Dockerfile",
+   "experiments/setup-signin-ab/harness/analyze.py",
+   "experiments/setup-signin-ab/harness/browser.cjs",
+   "experiments/setup-signin-ab/harness/build_catalog.py",
+   "experiments/setup-signin-ab/harness/controls.py",
+   "experiments/setup-signin-ab/harness/follow.py",
+   "experiments/setup-signin-ab/harness/forward.mjs",
+   "experiments/setup-signin-ab/harness/idp.mjs",
+   "experiments/setup-signin-ab/harness/next.sh",
+   "experiments/setup-signin-ab/harness/order.py",
+   "experiments/setup-signin-ab/harness/pack.sh",
+   "experiments/setup-signin-ab/harness/prompts.py",
+   "experiments/setup-signin-ab/harness/run.sh",
+   "experiments/setup-signin-ab/harness/signin.cjs",
+   "experiments/setup-signin-ab/harness/standin.py",
+   "experiments/setup-signin-ab/order.tsv",
+   "experiments/setup-signin-ab/prompts/backstage-files.md",
+   "experiments/setup-signin-ab/prompts/backstage-plain.md",
+   "experiments/setup-signin-ab/prompts/seikika-files.md",
+   "experiments/setup-signin-ab/prompts/seikika-plain.md",
+   "experiments/setup-signin-ab/prompts/template.md"
+  ],
+  "replayCommand": "python3 experiments/setup-signin-ab/harness/controls.py RUN",
+  "receipt": "experiments/setup-signin-ab/results/controls.json"
+ }
+]

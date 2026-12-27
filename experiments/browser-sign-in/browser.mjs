@@ -52,11 +52,6 @@ check("the flow cookie is gone", !cookies["__Host-seikika-signin"], cookies);
 const readable = await page.evaluate(() => document.cookie);
 check("scripts cannot read the session", !readable.includes("session"), readable);
 
-const [refresh] = await Promise.all([
-  page.waitForResponse((r) => r.url().endsWith("/refresh") && r.request().method() === "POST"),
-  page.getByRole("button", { name: "Refresh", exact: true }).click(),
-]);
-check("the portal's own button passes the CSRF check", (await refresh.text()).includes('"csrf"') === false, refresh.status());
 const bare = await page.evaluate(async () => (await fetch("/auth/logout", { method: "POST" })).status);
 check("a change without the CSRF token is refused", bare === 403, bare);
 
@@ -70,11 +65,17 @@ await other.getByRole("link").click();
 await account(other, "user:alice");
 check("a link from another site opens signed in", true);
 
-await account(page, "user:alice");
-await page.getByRole("button", { name: "Sign out" }).click();
+const [signOut] = await Promise.all([
+  page.waitForResponse((r) => r.url().endsWith("/auth/logout")),
+  page.getByRole("button", { name: "Sign out" }).click(),
+]);
+check("the portal's own button passes the CSRF check", signOut.status() < 400, signOut.status());
 await page.waitForURL(`${portal}/auth/signed-out`);
 await page.screenshot({ path: `${shots}/signed-out-page.png` });
 check("signing out clears the cookies", (await context.cookies(portal)).every((c) => !c.name.includes("seikika")), await context.cookies(portal));
+await other.locator(".portal-sign-in").waitFor({ timeout: 15_000 });
+const left = await other.locator("body").innerText();
+check("another tab shows nothing of someone who signed out", !left.includes("payments-api"), left);
 await context.addCookies([session]);
 const after = [(await me(other)).status, (await me(other)).status];
 check("a copied cookie is dead on both replicas", after.every((status) => status === 401), after);

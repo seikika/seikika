@@ -1,4 +1,4 @@
-import { onMounted, ref, watch, type Ref } from "vue";
+import { computed, onMounted, ref, watch, type Ref } from "vue";
 import type { DataGridFilter, DataGridFilterOp, DataGridMatch, DataGridSort } from "./data-grid";
 
 /** Column layout a reader can keep for one portal view. */
@@ -132,6 +132,12 @@ export function useGridView(storageKey: () => string, defaults: () => GridView) 
   function reset() {
     apply();
   }
+  /** Whether the layout differs from the one `reset` returns to. */
+  const changed = computed(() => {
+    const base = defaults();
+    const of = (view: GridView) => JSON.stringify([view.grouping, view.columnOrder, Object.entries(view.columnVisibility).sort(), view.pinned, view.sorting ?? []]);
+    return of({ grouping: grouping.value, columnOrder: columnOrder.value, columnVisibility: columnVisibility.value, pinned: pinned.value, sorting: sorting.value }) !== of(base);
+  });
 
   return {
     grouping: grouping as Ref<string[]>,
@@ -142,5 +148,6 @@ export function useGridView(storageKey: () => string, defaults: () => GridView) 
     match: match as Ref<DataGridMatch>,
     sorting: sorting as Ref<DataGridSort[]>,
     reset,
+    changed,
   };
 }

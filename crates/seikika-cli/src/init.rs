@@ -7,6 +7,7 @@ use std::fs::{self, OpenOptions};
 use std::io::{self, BufRead, ErrorKind, StdinLock, StdoutLock, Write};
 use std::path::Path;
 
+pub mod catalog_draft;
 pub mod catalog_files;
 mod ratchet;
 
@@ -608,7 +609,8 @@ fn next_steps(
     writeln!(output, "Start the portal with `seikika serve{arg}`.")
 }
 
-fn shell_path(path: &Path) -> String {
+/// `path` as the last argument of a command that a reader copies into a shell.
+pub(crate) fn shell_path(path: &Path) -> String {
     let text = path.to_string_lossy();
     if path == Path::new(".") {
         String::new()

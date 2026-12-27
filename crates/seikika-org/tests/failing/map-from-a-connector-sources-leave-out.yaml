@@ -1,0 +1,16 @@
+why: >-
+  A mapping rule sets tier from the CI connector, which the kind's sources
+  do not list, so nobody sees the value.
+patch:
+  /packages/catalog/manifest/kinds/0/map:
+    - from: git/project
+      id: "'service:' + record.path"
+      set: "{'path': record.path, 'tier': has(record.tier) ? record.tier : null}"
+    - from: ci/pipeline
+      id: "'service:' + record.project"
+      set: "{'tier': 'gold'}"
+expect:
+  - derive other map.unlisted-source
+  - derive platform map.unlisted-source
+  - derive root map.unlisted-source
+  - derive squad map.unlisted-source

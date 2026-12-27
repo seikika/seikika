@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"reflect"
 	"regexp"
 	"sort"
 	"time"
@@ -26,6 +27,14 @@ var commandID = regexp.MustCompile("^cmd_[A-Za-z0-9]+$")
 // Data contains the JSON fields consumed by the portal mapping.
 type Data map[string]any
 
+// Deleted stands in place of a record's Data when the source says that it deleted the item. The
+// portal removes the record at once, however many go. Pass this value itself and not a copy.
+var Deleted = Data{}
+
+func (d Data) deleted() bool {
+	return d != nil && reflect.ValueOf(d).Pointer() == reflect.ValueOf(Deleted).Pointer()
+}
+
 // Source registers a connector's name, implementation version and record readers.
 type Source struct {
 	Name, Version string
@@ -35,9 +44,10 @@ type Source struct {
 // RecordKind reads one complete kind and optionally implements targeted refresh.
 // Return a non-nil error on an incomplete read.
 type RecordKind struct {
-	// Scan calls emit for each record, propagating any error from emit.
+	// Scan calls emit for each record, or with Deleted, propagating any error from emit.
 	Scan func(ctx context.Context, emit func(string, Data) error) error
-	// Lookup returns nil data for a missing external ID. Leave nil for scan-only kinds.
+	// Lookup returns nil data for a missing external ID and Deleted for an item that the source
+	// reports as deleted. Leave nil for scan-only kinds.
 	Lookup func(ctx context.Context, id string) (Data, error)
 }
 
@@ -118,12 +128,13 @@ func Serve(src Source) error {
 		result := message{"type": "complete", "status": "succeeded", "counts": counts}
 		if err := handle(src, cmd, reply, counts); err != nil {
 			var detail *Error
+			result["status"] = "failed"
 			if errors.Is(err, context.DeadlineExceeded) {
-				detail = &Error{"deadline", "command deadline elapsed"}
+				result["status"] = "cancelled"
+				detail = &Error{"deadline_exceeded", "command deadline elapsed"}
 			} else if !errors.As(err, &detail) {
 				detail = &Error{"source", "source failed"}
 			}
-			result["status"] = "failed"
 			result["errors"] = []*Error{detail}
 		}
 		if err := reply(result); err != nil {
@@ -201,6 +212,13 @@ func handle(src Source, cmd map[string]json.RawMessage, reply writer, counts map
 		}
 		if !recordID.MatchString(id) || data == nil {
 			return &Error{"source", "invalid source record"}
+		}
+		if data.deleted() {
+			if err := reply(message{"type": "delete", "kind": kind, "externalId": id}); err != nil {
+				return err
+			}
+			counts["deletes"]++
+			return nil
 		}
 		if err := reply(message{"type": "record", "kind": kind, "externalId": id, "data": data}); err != nil {
 			return err

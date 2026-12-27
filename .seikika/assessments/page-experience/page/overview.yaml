@@ -1,88 +1,86 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:overview
 rubric: page-experience
-subjectHash: 632ad3b31722
+subjectHash: 54e2625e9dce
 rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
-assessor: {kind: agent, name: overview-reviewer, model: claude-opus-5-6}
-at: 2026-12-26T21:36:11Z
+assessor: {kind: agent, name: overview-reviewer-7, model: claude-opus-5-6}
+at: 2026-12-27T09:13:39Z
 verdicts:
   - criterion: answers-first
     revision: 1
     verdict: pass
     reason: >-
-      This is a second look at the same page, in the new build. At 1280 and at
-      390 pixels the first card still says that 60 of 107 things the reader's
-      teams own by name fail a rule, and when they were last read. Nothing
-      needs sideways scrolling to read it at 390 pixels.
+      Opened Home as maintainer at 1280x800 and 390x844 and waited for it to
+      settle. Before any scrolling both widths say "60 of 107 entities your
+      teams own by name fail a rule", what is in order, and how old the
+      reading is. The phone needs no sideways scrolling for it. The result for
+      the whole catalog starts on the second screen, and a link in the first
+      panel jumps to it.
     quotes:
-    - path: npm/ui/src/components/PortalHome.vue
-      line: 40
-      text: <PortalAttention :data="data" :owned="known"
+    - path: npm/ui/src/attention.ts
+      text: >-
+        your teams own by name ${failing.length === 1 ? "fails" : "fail"} a
+        rule`
   - criterion: honest-gaps
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      This is a second look at the same page, in the new build. I started my
-      own portal again and opened Home while 13 sources were unread. The
-      campaign cards now say "waiting for scorecards" or "not scored yet", so
-      that half is mended. The brief still says "Repository none" and "11
-      standards below bronze, including Design and reference docs", although
-      the documents had not been read. The settled page says bronze, with 10
-      of 13 standards at silver or above. The banner says that counts are
-      incomplete, but the brief states a level for what nobody has read. The
-      settled counts agree with the team page: 107 owned and 9,944 without an
-      owner.
-    suggestion: >-
-      In ReportBriefing.vue, use useReading as OverviewHero.vue does. While
-      sources are unread, count the standards without results as not read yet,
-      and do not name one of them as below the level.
+      Compared the totals on Home with the check map, the lists behind it and
+      two records, at both widths. Home and the map both say 534 failed, 145
+      not run, 173 not assessed, 2 waived and 12,695 passed of 13,549.
+      "Crates, reviewed by agents" now has 29 failed and 130 not assessed, and
+      "No doubts" on seikika-api is not assessed in the list and on its own
+      page. Home names the three line coverage scorecards that have no results
+      and says they are not counted. The portal had finished its first read,
+      so its wording for that time was not seen.
     quotes:
-      - path: npm/report-ui/src/views/ReportBriefing.vue
-        line: 82
-        text: "{{ plural(repo.holding.length,\"standard\") }} below {{ repo.next }}, including"
+    - path: npm/report-ui/src/views/ReportBriefing.vue
+      text: no results yet and
   - criterion: leads-somewhere
     revision: 1
     verdict: pass
-    reason: |-
-      This is a second look at the same page, in the new build. "Results for the whole catalog" works now: with the keyboard and with the mouse, at 1280 and at 390 pixels, it moved the page and the focus to the brief, and the next Tab reached its print button. The link about the 60 failing things moved to the table, the owner's name opened the team page, a row opened its scorecard, and Investigate opened the 41 failing items.
+    reason: >-
+      Followed the team, an owned item, a scorecard, campaigns, unrun checks
+      and the suggested investigation with the keyboard, and each opened a
+      page about that thing. The team page has Open an issue, and the three
+      scorecards without results are links. An item that fails here opens on
+      its Results tab, which reads 2/2 gold; its two failures and their fixes
+      are one tab further, under Quality. The list of unrun checks says only
+      "no data from connector runner", without a next step.
     quotes:
-    - path: npm/ui/src/components/PortalAttention.vue
-      line: 90
-      text: const results = document.querySelector<HTMLElement>(".hero, .briefing");
+    - path: npm/ui/src/components/PortalTeams.vue
+      text: A team’s page lists its members and everything it owns.
   - criterion: plain-words
     revision: 1
-    verdict: fail
-    reason: |-
-      This is a second look at the same page, in the new build. I read the first two screens again. One thing still has several names there: "60 of 107 things your teams own", "Your teams' entities", "107 owned entities", and then "one result per rule and item". Nothing on those screens says what an entity is. The brief's heading ends in "Snapshot #236.6ed2f7013a4c", an internal code with no date or explanation. The levels and the meta-standard columns are explained in place.
-    suggestion: >-
-      Choose one word for a thing in the catalog and use it in
-      PortalAttention.vue, PortalTeams.vue and ReportBriefing.vue. In the
-      heading of ReportBriefing.vue, give the time of the snapshot and keep
-      its id for a tooltip or the print brief.
+    verdict: pass
+    reason: >-
+      Read the first two screens at both widths. The headline, the panel What
+      your teams own, its row count and caption, the results and the search
+      box now all say "entities", as in "60 of 107 entities your teams own by
+      name", "10,063 entities that name no owner" and "107 owned entities",
+      and the word item is nowhere on the page. The order of the levels, what
+      None means and what a meta-standard column scores are each said in a
+      sentence. "Not run", "Not assessed" and "Waived" name different things,
+      and rows carry names, not ids.
     quotes:
-      - path: npm/ui/src/components/PortalTeams.vue
-        line: 134
-        text: >-
-          <SectionCard title="Your teams’ entities" heading="h2"
-          class="portal-teams">
-      - path: npm/report-ui/src/views/ReportBriefing.vue
-        line: 56
-        text: "· Snapshot #{{ data.snapshot }}</span>"
+    - {path: npm/ui/src/components/PortalTeams.vue, text: "' owned entities'"}
+    - path: npm/ui/src/attention.ts
+      text: '"entity" : "entities"} your teams own by name'
   - criterion: keeps-place
     revision: 1
     verdict: pass
     reason: >-
-      This is a second look at the same page, in the new build. I checked one
-      path again: I filtered the table to 8 of 107 rows, opened CI security
-      with the keyboard and went back. The filter and the focus on that row
-      returned. In the first look the inventory search, the update button and
-      Try again also kept the reader's input and focus. I did not repeat those
-      three.
+      With the keyboard, opened the link to the items without an owner twice,
+      the team and ten other links and went Back: once the page had loaded,
+      focus was on the same link in view. A condition typed into the table
+      filter, its one matching row and the focus on it survived opening that
+      row and going Back, at both widths. After "Newer data — update" focus
+      moved to the start of the content, as the button goes away. Once, while
+      the portal was slow, Back from the team ended at the first heading
+      instead.
     quotes:
-    - path: npm/ui/src/components/PortalTeams.vue
-      line: 24
-      text: const filters = keptInPlace<DataGridFilter[]>("teams", []);
+    - path: npm/report-ui/src/ReportApp.vue
+      text: if (patient && links.length < of) return false;
 summary: >-
-  Second look. The button to the whole catalog's results works now and
-  unread campaigns say so. The brief still puts unread standards below
-  bronze, and one thing still has several names.
+  Home answers at once in one vocabulary, its counts agree with the check
+  map and the records, and it returns the reader to the right link.

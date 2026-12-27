@@ -8,7 +8,7 @@ sidebar:
 Authentication identifies the caller. Authorization controls what that caller can see and do. Configure both before you expose a portal to a team.
 
 :::caution
-Development mode accepts the caller's claimed identity. Keep it on a loopback address and leave the off-loopback override unset on shared deployments. Shared authentication modes require an authorization model at startup. Set `SEIKIKA_ALLOW_UNRESTRICTED=1` only on a portal where every authenticated caller should have administrator access.
+Development mode accepts the caller's claimed identity. Keep it on a loopback address and leave `SEIKIKA_ALLOW_DEV_AUTH_OFF_LOOPBACK` unset on shared deployments. Shared authentication modes require an authorization model at startup. Set `SEIKIKA_ALLOW_UNRESTRICTED=1` only on a portal where every authenticated caller should have administrator access.
 :::
 
 ## Choose an authentication mode
@@ -19,13 +19,13 @@ Set `SEIKIKA_AUTH_MODE` explicitly for a shared portal. The default is `dev` on 
 |---|---|---|
 | `dev` | A development identity, such as CLI `--as alice` | A private loopback listener for fixture work |
 | `token` | A personal access token in an HTTP Bearer header or `SEIKIKA_TOKEN` for the CLI | A token tied to a user and a secure way to give it to that user |
-| `oidc` | An OpenID Connect (OIDC) token | `SEIKIKA_ISSUER`, `SEIKIKA_AUDIENCE`, `SEIKIKA_JWKS_URL` (an `https://` or `file:///` address), and optionally `SEIKIKA_SUBJECT_CLAIM`. From release 0.21, also `SEIKIKA_SUBJECT_EXTERNAL_ID` |
+| `oidc` | An OpenID Connect (OIDC) token, or a personal access token | `SEIKIKA_ISSUER`, `SEIKIKA_AUDIENCE`, `SEIKIKA_JWKS_URL` (an `https://` or `file:///` address), and optionally `SEIKIKA_SUBJECT_CLAIM`. From release 0.21, also `SEIKIKA_SUBJECT_EXTERNAL_ID`. Browser sign-in needs other settings |
 | `iap-google` | The signed assertion from Google Identity-Aware Proxy | The proxy and `SEIKIKA_AUDIENCE` |
 | `cloudflare-access` | The signed assertion from Cloudflare Access | `SEIKIKA_CF_TEAM_DOMAIN`, such as `https://acme.cloudflareaccess.com`, and `SEIKIKA_AUDIENCE` |
 
 The `oidc` mode accepts bearer tokens, for the API and agents. The Next edition also [signs people in from the browser](https://seikika.com/next/operators/browser-sign-in/) with the same provider, or with GitHub in the `github` mode.
 
-The default subject claim is `email`. Exactly one catalog User must have that email. Uppercase and lowercase ASCII letters count as the same, unless the catalog holds emails that differ only in case; then the claim must match one of them exactly. Missing and duplicate matches receive HTTP 403. Choose a trusted issuer that verifies email ownership. When an OIDC token carries `email_verified`, its value must be boolean true. A custom login claim must contain the exact bare login of an existing catalog User. For example, the claim for `user:alice` must be `alice`. From release 0.21, a claim that never changes can match an entry in a User's `externalIds` instead. [Match people when they sign in](https://seikika.com/next/operators/provisioning/#4-match-people-when-they-sign-in). Confirm the mapped portal identity with `GET /v1/me` before granting access. Keep the portal behind HTTPS and prevent clients from bypassing the access proxy. See the [authentication implementation](https://github.com/seikika/seikika/blob/main/crates/seikika-authz/src/authn.rs) for exact header names and token validation.
+The default subject claim is `email`. Exactly one catalog User must have that email. Uppercase and lowercase ASCII letters count as the same, unless the catalog holds emails that differ only in case; then the claim must match one of them exactly. Missing and duplicate matches receive HTTP 403. Choose a trusted issuer that verifies email ownership. When an OIDC token carries `email_verified`, its value must be boolean true. A token without it is accepted; in the Next edition, the portal logs a warning the first time. A custom login claim must contain the exact bare login of an existing catalog User. For example, the claim for `user:alice` must be `alice`. From release 0.21, a claim that never changes can match an entry in a User's `externalIds` instead. [Match people when they sign in](https://seikika.com/next/operators/provisioning/#4-match-people-when-they-sign-in). Confirm the mapped portal identity with `GET /v1/me` before granting access. Keep the portal behind HTTPS and prevent clients from bypassing the access proxy. See the [authentication implementation](https://github.com/seikika/seikika/blob/main/crates/seikika-authz/src/authn.rs) for exact header names and token validation.
 
 Apply authentication changes on every replica. Drain instances using the old issuer, audience, subject claim or static token configuration before relying on a revocation. These settings belong to the serving process and are separate from the catalog policy digest.
 
@@ -48,6 +48,8 @@ Use the exact ID that `/v1/me` shows as `user` for that person. In a portal buil
 1. Add `authz` to the manifest and supply an OpenFGA model and its relationships. OpenFGA checks access based on relationships between people, groups, and catalog entities. Use the [reference portal's model and tests](https://github.com/seikika/seikika/tree/main/examples/reference-portal/authz) as a starting point.
 2. Ensure the OpenFGA executable is available to the server. Set `SEIKIKA_OPENFGA_BIN` to its path when needed. The server starts OpenFGA and loads the model.
 3. Verify one allowed and one denied or redacted read as different callers. Check the scorecard details as well as the entity itself. A caller may be able to see a score while its evidence stays restricted.
+
+The Next edition also [lets a group read one restricted field](https://seikika.com/next/operators/restricted-fields/) without making its members administrators.
 
 ## Issue a personal access token
 
@@ -113,7 +115,7 @@ seikika token create --user division --label "Division parent reader" \
 
 A `report:read` token can make `GET` requests to `/v1/views/report` and `/v1/views/report/children/{key}`. Any other request, MCP included, gets HTTP 403 with the code `insufficient-scope`. After the token expires, every request gets HTTP 401 with the code `token-expired`. To check a new token, read the report with it (HTTP 200), then `/v1/views/home` (HTTP 403).
 
-A `read` token can make `GET` and `HEAD` requests to `/v1`, except connector commands, and ask for a refresh with `POST /v1/entities/{id}/refresh`. It can't ingest, run actions, use MCP or reach a surface. Those requests get HTTP 403 `insufficient-scope`. Surfaces get the same scope for each request they forward.
+A `read` token can make `GET` and `HEAD` requests to `/v1`, except connector commands, and ask for a refresh with `POST /v1/entities/{id}/refresh`. It can't ingest, run actions or use MCP. Those requests get HTTP 403 `insufficient-scope`. It also reaches the [surfaces](/operators/surfaces/) of the portal, which 0.19 refused. Surfaces get the same scope for each request they forward.
 
 Responses to an expiring token carry a `seikika-token-expires` header. The parent shows that time as `tokenExpires` on the source and adds a `warning` once expiry is seven days away. Issue a new token before then. Store it in the environment variable that the source's `token` field refers to. A portal without Postgres takes the same limits in `SEIKIKA_PATS`, for example `division=<token>;scope=report:read;expires=2027-03-01T00:00:00Z`. Make each token yourself as `tbx_` and a random value, such as `echo "tbx_$(openssl rand -hex 24)"`. A token that does not start with `tbx_` gets HTTP 401. Separate several entries with commas.
 
@@ -121,10 +123,20 @@ Keep [connector secrets](/operators/secrets/) separate from user credentials. Fo
 
 ## Roll out a shared policy on Postgres
 
-When deploying a changed manifest or OpenFGA model, authorize the new deployment to replace the policy currently serving the portal. From the active portal's `GET /v1/snapshot` response, copy the `manifest_hash` value. For a protected portal this digest covers the manifest and the parsed contents of its referenced OpenFGA model. A change to the model can change the digest even when its file name stays the same.
+A portal's policy is its manifest and its OpenFGA model. The database remembers each policy it has served, as a digest. In the Next edition, a policy that it never served takes over when you restart the portal with it. So to roll out a change, start the new instances, then retire the old ones. In 0.20 and earlier, each change needs the approval below.
 
-Set `SEIKIKA_REPLACES_POLICY` to the copied value on the new deployment and start its replicas. The first publisher installs the new permission revision and its tuples together. Check that the new deployment passes `/readyz`, that `GET /v1/snapshot` returns the expected new digest, and that a permitted and a denied operation give the expected results. Then retire the old replicas and remove the predecessor setting from your deployment configuration. A replica with a mismatched predecessor stays unready for protected reads.
+**A policy that was replaced returns only with your approval.** An old instance that restarts during a rollout therefore can't take the portal back. It answers HTTP 503 with the code `policy-not-approved`. Undoing an edit counts as a return too.
 
-An empty database has no predecessor. Replicas using the already active policy can also start without the setting. During the first upgrade from a release without a publication head, stop old publishers before starting the new release so only the new publisher writes the tuple set. To roll back a later policy change, repeat the procedure with the older manifest and model, using the digest from the **currently active** deployment as the predecessor.
+To go back to an earlier policy:
+
+1. Start an instance with the earlier manifest and model. Its log names the setting to use, such as `SEIKIKA_REPLACES_POLICY=984c47ff1643`. The value is the digest of the active policy, which `GET /v1/snapshot` gives as `manifest_hash`.
+2. Check that this is the policy you want to replace.
+3. Restart the instance with that setting, and remove it once the portal is ready.
+
+After each change, check that `/readyz` answers 200 and that `GET /v1/snapshot` has a new `manifest_hash`. Then try one operation that should be allowed and one that should not.
+
+**To approve every change,** also a new one, set `SEIKIKA_POLICY_CHANGES=approved` on all instances. A changed policy then waits for `SEIKIKA_REPLACES_POLICY` as well. Choose this where people deploy who should not change access unnoticed.
+
+During the first upgrade from a release without a publication head, stop the old instances before you start the new release.
 
 The database records the portal name and OpenFGA store on first startup. Retain that portal name when upgrading. To serve a renamed portal, provision a separate database.

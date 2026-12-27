@@ -731,6 +731,7 @@ These designs close the gaps found in the [red-team review](./red-team.md). Each
 | **Observability** | `seikika-telemetry` owns OTel/Prometheus bootstrap, `service.name`, the SemVer metric catalog and the `tracing` log bridge; `/metrics` scrape retained; S4S `maintainer-observability` ratchet (D01M81ADN8C10EA1Z1VNRY3A5JZ) | [observability.md](./design/observability.md) |
 | **Language statistics** | tokei, linked as a library into `seikika-connector-tokei`, counts code, comments and blanks per language and per operator-named directory. The `languages` package adds the counts to the core's `Language` and `Unit` entities (D01M92F2SKX621PH8DS7DBGBWTM, D01M9G7X9HH856F7EC2M41ZZ1SE). | [language-statistics.md](./design/language-statistics.md) |
 | **Service catalog** | Git declares services and environments. Cloudflare rollout history, opt-in Cron Trigger schedules and Grafana metric observations join by explicit runtime and telemetry identities (D01M8FXW9XRMTM2EPQZEZ49HH9F). | [service-catalog.md](./design/service-catalog.md) |
+| **Policy rollouts** | A changed manifest takes over a running portal without an approval, unless the database served it before (D01MATQ2K6AEKJG40KF302TC2YC) | [policy-rollouts.md](./design/policy-rollouts.md) |
 | **Browser sign-in** | One OpenID Connect provider or GitHub.com through the code flow, a revocable server-side session and CSRF checks, for portals without an identity-aware proxy (D01MAP487Y245V9DAXKZNEXCKNY) | [browser-sign-in.md](./design/browser-sign-in.md) |
 | **Kubernetes workloads** (built) | A read-only connector lists each cluster's workloads, and `kinds[].workloads` shows them on the entity they belong to, under that entity's permission. Backstage's Kubernetes annotations select them unchanged. Events, CPU, memory and logs are read when opened and never stored (D01MAP48TAJWBHMQ4JQ8W2V42N0, D01MAQJ18FJ068B95VXAW1ER76V) | [kubernetes-workloads.md](./design/kubernetes-workloads.md) |
 | **Integration evidence** | What GitHub, email, Slack and managed Kubernetes were tested against without an account, and what still needs the real service | [integration-evidence.md](./design/integration-evidence.md) |
@@ -815,7 +816,9 @@ each value (program, env or default). "Why is it doing that?" is answerable in o
   - **Instances:** a portal can run several instances that share Postgres. Snapshot publication and
     action runs are fenced by advisory locks, and connector control by a lease that one instance holds
     (D01MAP5TP17954JK72MGCES2FCJ). [`examples/high-availability`](../examples/high-availability/README.md)
-    has manifests for Docker Compose and Kubernetes.
+    has manifests for Docker Compose and Kubernetes. [`charts/seikika`](../charts/seikika/README.md) is the
+    supported way onto Kubernetes, published with each release (D01MAT8Z8RVY6F89SCWBMM8ZHZX), and
+    [`examples/linux-host`](../examples/linux-host/README.md) covers one host with systemd.
   - **Reference sizes:** *small*: 1 instance + Postgres. *Available*: 3 instances + a managed Postgres
     with failover. Larger sizes (a read replica, a split worker role) are not measured yet.
 - **Dependencies:**

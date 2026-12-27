@@ -87,6 +87,9 @@ pub struct Manifest {
     /// Conflicts found while folding `kind_extensions`; `validate` reports them.
     #[serde(skip)]
     pub extension_conflicts: Vec<crate::extend::Conflict>,
+    /// Where the folded parts of `kinds` are written ([`Manifest::written_at`]).
+    #[serde(skip)]
+    pub extension_places: Vec<(String, String)>,
     /// Locations from the loaded source, kept outside the canonical manifest.
     #[serde(skip)]
     pub field_origins: BTreeMap<(String, String), FieldOrigin>,
@@ -110,6 +113,31 @@ pub struct FieldOrigin {
 }
 
 impl Manifest {
+    /// Note on each field and scorecard the groups that `authz.readers` names for it.
+    fn name_readers(&mut self) {
+        for grant in self.authz.iter().flat_map(|a| &a.readers) {
+            for (kind, names) in &grant.fields {
+                let Some(kind) = self.kinds.iter_mut().find(|k| &k.name == kind) else {
+                    continue;
+                };
+                for name in names {
+                    if let Some(field) = kind.fields.get_mut(name) {
+                        field.readers.extend(grant.groups.iter().cloned());
+                    }
+                }
+            }
+            for (card, parts) in &grant.scorecards {
+                let Some(card) = self.scorecards.iter_mut().find(|c| &c.name == card) else {
+                    continue;
+                };
+                for part in parts {
+                    let readers = card.readers.entry(part.clone()).or_default();
+                    readers.extend(grant.groups.iter().cloned());
+                }
+            }
+        }
+    }
+
     /// A minimum level for new languages requires the reserved connector's inventory.
     pub fn requires_language_inventory(&self) -> bool {
         self.scorecards.iter().any(|card| {
@@ -125,10 +153,21 @@ impl Manifest {
         })
     }
 
+    /// The pointer to what the author wrote, for a pointer into a kind. An extension's fields,
+    /// relations and map rules are folded into the kind it extends, which is often another team's
+    /// file, so a mistake in one is reported under `kindExtensions`.
+    pub fn written_at(&self, path: &str) -> Option<String> {
+        self.extension_places.iter().find_map(|(folded, written)| {
+            let rest = path.strip_prefix(folded.as_str())?;
+            (rest.is_empty() || rest.starts_with('/')).then(|| format!("{written}{rest}"))
+        })
+    }
+
     /// Where kind `ki`'s map rule `ri` was written, for diagnostics, and whether it is an
     /// expansion of a wildcard rule after the first, whose expressions were already checked
     /// (D01M96RQE7Z3Y49AQTJZNDGBAZ7). A kind's own rule is at its authored index; a rule folded in
-    /// from an extension keeps its index in the folded list, as it always has.
+    /// from an extension keeps its index in the folded list, which [`Manifest::written_at`] turns
+    /// into its place in the extension.
     /// An index out of range is its own place and no repeat.
     pub fn map_rule_at(&self, ki: usize, ri: usize) -> (usize, bool) {
         match self.kinds.get(ki).and_then(|k| k.map.get(ri)) {
@@ -149,9 +188,11 @@ impl<'de> Deserialize<'de> for Manifest {
         let mut doc = Value::deserialize(d)?;
         // Before the fold, so an extension's sources are checked against its expanded rules.
         crate::entries::expand(&mut doc);
-        let conflicts = crate::extend::fold(&mut doc);
+        let folded = crate::extend::fold(&mut doc);
         let mut m = Manifest::deserialize(doc).map_err(serde::de::Error::custom)?;
-        m.extension_conflicts = conflicts;
+        m.extension_conflicts = folded.conflicts;
+        m.extension_places = folded.written;
+        m.name_readers();
         Ok(m)
     }
 }
@@ -585,6 +626,9 @@ pub struct Surface {
     /// `builtin:<name>` (`seikika-surface-<name>`, shipped with Seikika), a released executable
     /// (`github:owner/repo[/app]@version`), or a path inside the image.
     pub package: String,
+    /// The absolute path when `package` is a relative one, from the file that declares it.
+    #[serde(skip)]
+    pub resolved_package: Option<String>,
     /// Passed to the program as `SEIKIKA_SURFACE_CONFIG`, after `${env:…}` and `${secret:…}`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub config: Option<Value>,
@@ -984,6 +1028,9 @@ pub struct Field {
     pub to: Option<String>,
     pub items: Option<String>,
     pub facet: Option<String>,
+    /// Groups that may read it although its facet does not admit them, from `authz.readers`.
+    #[serde(skip)]
+    pub readers: Vec<String>,
     pub computed: Option<String>,
     /// Fixed relation sequence for this computation. Prefix inbound steps with a caret.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -1217,6 +1264,10 @@ pub struct Scorecard {
     /// `{newEntitiesAtLeast: <level>}`: ratchet policy for entities new since the baseline.
     pub ratchet: Option<Value>,
     pub facets: Option<Value>,
+    /// Groups that may read the `summary` or the `details` although its facet does not admit
+    /// them, from `authz.readers`.
+    #[serde(skip)]
+    pub readers: BTreeMap<String, Vec<String>>,
 }
 
 impl Scorecard {
@@ -1722,6 +1773,22 @@ pub struct Authz {
     #[serde(default)]
     pub tests: Vec<String>,
     pub tuples: Vec<TupleDerivation>,
+    /// Groups that may read parts of the catalog their facets keep from them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub readers: Vec<ReaderGrant>,
+}
+
+/// Lets the members of some groups read named restricted fields and scorecard parts, of the
+/// entities they may view, and nothing else.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct ReaderGrant {
+    pub groups: Vec<String>,
+    /// Field names by kind.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub fields: BTreeMap<String, Vec<String>>,
+    /// `summary` or `details`, by scorecard.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub scorecards: BTreeMap<String, Vec<String>>,
 }
 
 /// Static tuples or an expression that emits tuples for each entity of a kind.

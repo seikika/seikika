@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { kindFieldLabel } from "../src/lib/kind-display.ts";
+import { kindTitle } from "../src/lib/kind-title.ts";
 
 const kinds = {
   Language: {
@@ -26,4 +27,10 @@ test("a reserved action describes verification policy without implying a success
   const label = reserved => kindFieldLabel({ kinds: { Action: { reserved } } }, "Action", "verified");
   assert.equal(label(true), "Verification configured");
   assert.equal(label(false), "Verified");
+});
+
+test("a kind without a title reads as words, with its abbreviations whole", () => {
+  assert.equal(kindTitle({ kinds: {} }, "SFCheck"), "SF check");
+  assert.equal(kindTitle({ kinds: {} }, "SdlcLayer"), "SDLC layer");
+  assert.equal(kindTitle({ kinds: { SdlcLayer: { title: "Layer" } } }, "SdlcLayer"), "Layer");
 });

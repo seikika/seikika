@@ -16,3 +16,5 @@ npm/site/src/data/cli-catalog.fingerprint.json linguist-generated=true
 *.sql text eol=lf
 # Migrations are SQL, also where a guarded `DO` block looks like PL/pgSQL to a classifier.
 crates/seikika-store/migrations/*.sql linguist-language=SQL
+# Built by npm/scaffold-engine and drift-checked: `mise run check:scaffold-engine`.
+crates/seikika-scaffold/engine/** linguist-generated=true

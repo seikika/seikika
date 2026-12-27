@@ -3,7 +3,7 @@
 //! the caller's own headers, so MCP gets exactly the same authorization and facet shaping, then
 //! renders compact Markdown (`content`) next to the JSON (`structuredContent`).
 
-use crate::access::protect_extension_fields;
+use crate::access::{Guard, protect_extension_fields};
 use crate::routes::router;
 use crate::state::AppState;
 use axum::body::{Body, to_bytes};
@@ -59,12 +59,12 @@ fn read_tools() -> Vec<Value> {
              "after": {"type":"string","description":"Continue after this member ID"},
              "limit": {"type":"integer","minimum":1,"maximum":1000,"description":"Member IDs per page (default 100)"},
              "snapshot": {"type":"string","description":"Snapshot returned by the first request; restart when it changes"}}), &[])}),
-        json!({"name": "graph", "description": "Neighbours of an entity (relations, references, owner).", "annotations": {"readOnlyHint": true},
+        json!({"name": "graph", "description": "Neighbours of an entity (relations, references, owner). For a person, the teams that list them as a member.", "annotations": {"readOnlyHint": true},
          "inputSchema": input_schema(json!({"id": id,
              "relation": {"type": "string", "description": "Only edges with this relation name (default: all relations)"},
              "direction": {"enum": ["in", "out", "both"], "description": "Follow outgoing edges, incoming edges or both (default both)"},
              "depth": {"type": "integer", "description": "How many hops to follow, 1 to 3 (default 1)"}}), &["id"])}),
-        json!({"name": "owner_of", "description": "Who owns an entity, whether the claim is verified (CODEOWNERS), and how to fix it.",
+        json!({"name": "owner_of", "description": "Who owns an entity. Where CODEOWNERS files are read, also whether the claim is verified and how to fix it.",
          "annotations": {"readOnlyHint": true}, "inputSchema": input_schema(json!({"id": id}), &["id"])}),
         json!({"name": "entity_view", "description": "One entity as a page shows it: what it is, who owns it, where its source lives, its standings and the next step on each scorecard.",
          "annotations": {"readOnlyHint": true}, "inputSchema": input_schema(json!({"id": id}), &["id"])}),
@@ -308,15 +308,12 @@ async fn changes_since(
             };
             let [old, new] = [old, new].map(|e| {
                 let mut fields = e.fields.clone();
-                let visible = |facet: &str| access.allows_facet(caller.admin, Some(facet));
+                let visible = |guard: Guard<'_>| access.allows(&caller.reader, guard);
                 protect_extension_fields(&mut fields, &kind.fields, visible, |_| None);
                 fields
             });
             let changes = visible_changes(&old, &new, |field| {
-                access.allows_facet(
-                    caller.admin,
-                    kind.fields.get(field).and_then(|f| f.facet.as_deref()),
-                )
+                access.allows(&caller.reader, Guard::field(kind.fields.get(field)))
             });
             if changes.is_empty() {
                 continue;
@@ -476,6 +473,40 @@ async fn campaign_report_call(
     .await
 }
 
+/// Whether a connector did not do what the refresh asked for.
+fn command_failed(command: &Value) -> bool {
+    matches!(
+        command["status"].as_str(),
+        Some("failed" | "cancelled" | "timed_out")
+    )
+}
+
+fn refresh_failed(v: &Value) -> bool {
+    let mut commands = v["commands"].as_array().into_iter().flatten();
+    commands.any(command_failed)
+}
+
+/// What a refresh did to its entity, in a few words. Several connectors can take part, and
+/// another write can change the entity meanwhile.
+fn refresh_result(v: &Value) -> String {
+    let fields = v["changes"]["fields"].as_array();
+    let fields: Option<Vec<&str>> =
+        fields.map(|names| names.iter().filter_map(Value::as_str).collect());
+    let seen = match fields.as_deref() {
+        None => "what changed is not known".to_owned(),
+        Some([]) => "no field changed".to_owned(),
+        Some(names) => format!("changed {}", names.join(", ")),
+    };
+    let commands = v["commands"].as_array().map_or(&[][..], Vec::as_slice);
+    let failed = commands.iter().filter(|c| command_failed(c)).count();
+    match (failed, fields.as_deref()) {
+        (0, _) => seen,
+        (n, Some([])) if n == commands.len() => "not refreshed".to_owned(),
+        (n, _) if n == commands.len() => format!("not refreshed; {seen}"),
+        _ => format!("refreshed only in part; {seen}"),
+    }
+}
+
 /// Run one tool; returns (markdown, structured JSON, is_error).
 async fn run_tool(
     state: &Arc<AppState>,
@@ -534,14 +565,14 @@ async fn run_tool(
             call_rest(state, h, Method::GET, uri, None).await
         }
         "owner_of" => {
-            call_rest(
-                state,
-                h,
-                Method::GET,
-                format!("/v1/entities/{id}/explain?field=ownership"),
-                None,
-            )
-            .await
+            let uri = |field| format!("/v1/entities/{id}/explain?field={field}");
+            let verified = call_rest(state, h, Method::GET, uri("ownership"), None).await;
+            if verified.0 == StatusCode::NOT_FOUND {
+                // A kind without evidence from CODEOWNERS says who owns an entity in `owner`.
+                call_rest(state, h, Method::GET, uri("owner"), None).await
+            } else {
+                verified
+            }
         }
         "panels" => panels(state, h, &id, arg(a, "panel")).await,
         "workloads" => {
@@ -769,7 +800,8 @@ async fn run_tool(
         );
         return (msg, v, true);
     }
-    (markdown(name, a, &v), v, false)
+    let failed = name == "refresh_entity" && refresh_failed(&v);
+    (markdown(name, a, &v), v, failed)
 }
 
 fn write_run(s: &mut String, v: &Value) {
@@ -984,6 +1016,19 @@ fn markdown(name: &str, a: &Value, v: &Value) -> String {
             if s.is_empty() {
                 s.push_str("No visible neighbours.\n");
             }
+        }
+        "owner_of" if v["field"] == "owner" => {
+            let id = a["id"].as_str().unwrap_or_default();
+            let _ = match &v["value"] {
+                Value::Null => {
+                    writeln!(s, "**{id}**: no owner, because its `owner` field is empty.")
+                }
+                owner => writeln!(
+                    s,
+                    "**{id}**: {} — its `owner` field, which no CODEOWNERS file verifies.",
+                    show(owner)
+                ),
+            };
         }
         "owner_of" => {
             let au = &v["authority"];
@@ -1213,11 +1258,7 @@ fn markdown(name: &str, a: &Value, v: &Value) -> String {
                 s,
                 "`{}`: {} (snapshot {} → {})",
                 v["entity"].as_str().unwrap_or(""),
-                if fields.is_empty() {
-                    "no field changed".to_owned()
-                } else {
-                    format!("changed {}", fields.join(", "))
-                },
+                refresh_result(v),
                 ch["from"].as_str().unwrap_or("?"),
                 ch["to"].as_str().unwrap_or("?")
             );
@@ -1256,6 +1297,9 @@ fn markdown(name: &str, a: &Value, v: &Value) -> String {
                     c["status"].as_str().unwrap_or(""),
                     c["snapshot"].as_str().unwrap_or("pending")
                 );
+                for e in c["errors"].as_array().into_iter().flatten() {
+                    let _ = writeln!(s, "  - {}", e["message"].as_str().unwrap_or("no message"));
+                }
             }
         }
         "list_actions" => {
@@ -1270,6 +1314,11 @@ fn markdown(name: &str, a: &Value, v: &Value) -> String {
                     "- `{}`: {} ({ok})",
                     x["name"].as_str().unwrap_or(""),
                     x["description"].as_str().unwrap_or("")
+                );
+                let _ = writeln!(
+                    s,
+                    "  inputs: {}",
+                    seikika_exec::federation::schema_line(&x["inputs"])
                 );
             }
         }
@@ -1417,7 +1466,7 @@ pub async fn handle(
         return rpc_error(StatusCode::BAD_REQUEST, -32600, message);
     }
     // Every request needs an identity (same as REST).
-    if let Err(r) = state.caller(&headers).await {
+    if let Err(r) = state.person(&headers).await {
         return r;
     }
     let result = match msg.method.as_str().unwrap_or_default() {
@@ -1469,6 +1518,32 @@ mod refresh_diff_tests {
                 |name| name == "name",
             );
             assert_eq!(fields, expected);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_refresh_says_what_it_did_and_what_it_did_not() {
+        let (none, title) = (json!({"fields": []}), json!({"fields": ["title"]}));
+        for (statuses, changes, says) in [
+            (vec!["succeeded"], &none, "no field changed"),
+            (vec!["succeeded"], &title, "changed title"),
+            (vec!["succeeded"], &Value::Null, "what changed is not known"),
+            (vec!["failed", "timed_out"], &none, "not refreshed"),
+            (vec!["failed"], &title, "not refreshed; changed title"),
+            (
+                vec!["failed", "succeeded"],
+                &none,
+                "refreshed only in part; no field changed",
+            ),
+        ] {
+            let commands: Vec<Value> = statuses.iter().map(|s| json!({"status": s})).collect();
+            let v = json!({"commands": commands, "changes": changes});
+            assert_eq!(refresh_result(&v), says, "{v}");
         }
     }
 }

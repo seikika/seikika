@@ -1,0 +1,21 @@
+expect:
+  - form.subset /actions/0/inputs/allOf
+  - form.subset /actions/0/inputs/x-seikika-sections
+why: >-
+  Conditions and sections are lists. A single one without a list would be
+  ignored without a word.
+patch:
+  /actions:
+    - name: create-service
+      kind: Service
+      scope: create
+      description: Create a service from a template.
+      unverified: true
+      executor: {type: command, run: 'true'}
+      inputs:
+        type: object
+        properties: {provider: {type: string}}
+        allOf:
+          if: {required: [provider]}
+          then: {properties: {region: {type: string}}}
+        x-seikika-sections: {title: Hosting, inputs: [provider]}

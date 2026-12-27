@@ -18,6 +18,9 @@ const entityPath = computed(() => "/v1/entities/" + encodeURIComponent(props.id)
 const { result: detail, reload } = usePortalRequest(() => "/v1/views/entity/" + encodeURIComponent(props.id));
 const { result: explanation, reload: reloadExplanation } = usePortalRequest(() => entityPath.value + "/explain?field=ownership");
 const { result: documents, reload: reloadDocuments } = usePortalRequest(() => entityPath.value + "/docs");
+/** Requirements that somebody can raise a concern about. Most portals assign none, and the page would be empty. */
+const { result: assigned } = usePortalRequest(() => props.rated ? "/v1/rebellion" : null);
+const decidable = computed(() => assigned.value?.status === 200 && (assigned.value.body?.assignments as { binding: { scope: string } }[] ?? []).some(one => one.binding.scope === props.id));
 const pages = computed<{ path: string; title: string; format: string }[]>(() => documents.value?.status === 200 ? documents.value.body.items : []);
 const SHOWN = 6;
 const current = computed(() => detail.value?.status === 200 && detail.value.snapshot === String(props.snapshot) ? detail.value.body : null);
@@ -32,6 +35,12 @@ const read = ref<string>();
 watch(current, shown => {
   if (shown) read.value = ((shown.freshness ?? []) as { last_read?: string | null }[]).map(source => source.last_read).filter((at): at is string => Boolean(at)).sort().pop();
 }, { immediate: true });
+/** What the latest reads left out. The time beside it is then of the last one that worked. */
+const unread = computed(() => {
+  const problems = ((current.value?.freshness ?? []) as { problem?: string | null }[]).map(source => source.problem).filter(Boolean);
+  if (!problems.length) return null;
+  return problems.every(problem => problem === "partial") ? "The last read left something out, so this may be out of date." : "The last read failed, so this may be out of date.";
+});
 const clock = (at: number) => new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 const offline = computed(() => "The portal cannot be reached. This page shows the catalog as it was " + (props.loaded ? "at " + clock(props.loaded) : "when it last answered")
   + ". Documentation and live details are missing until it answers again.");
@@ -90,6 +99,8 @@ function retry() {
   reloadDocuments();
   refreshes.value++;
 }
+/** The catalog version that a refresh ended in, for whoever checks the page with a program. */
+const refreshedTo = ref<string>();
 let refreshController: AbortController | undefined;
 async function refresh() {
   if (running.value) return;
@@ -97,7 +108,7 @@ async function refresh() {
   const { signal } = refreshController;
   running.value = true;
   failed.value = false;
-  message.value = "Asking the connectors to re-read this entity…";
+  message.value = "Reading this again from its sources…";
   try {
     const request = await api(entityPath.value + "/refresh", { method: "POST", signal });
     if (request.status !== 202) throw new Error(request.body?.detail ?? "HTTP " + request.status);
@@ -107,12 +118,7 @@ async function refresh() {
       let command;
       for (let attempt = 0; attempt < 3; attempt++) {
         command = await api("/v1/commands/" + encodeURIComponent(id) + "?wait=30", { signal });
-        if (command.status === 503 && command.body?.code === "snapshot-not-ready" && attempt < 2) {
-          message.value = "Waiting for the updated snapshot…";
-          await new Promise(resolve => setTimeout(resolve, 250 * (attempt + 1)));
-          signal.throwIfAborted();
-          continue;
-        }
+        signal.throwIfAborted();
         if (command.status !== 200) throw new Error(command.body?.detail ?? "Could not check refresh status.");
         if (!["pending", "acked"].includes(command.body?.status)) break;
         message.value = "Refresh is still in progress…";
@@ -130,8 +136,9 @@ async function refresh() {
     }
     if (signal.aborted) return;
     emit("refreshed");
+    refreshedTo.value = snapshot ?? undefined;
     message.value = awaitingSnapshot ? "Read again. The page shows it once the portal has worked it in."
-      : snapshot ? "Refreshed at snapshot " + snapshot : "Refresh completed. Portal data is updating.";
+      : "Its sources were read again. If anything changed, this page shows it in a moment.";
   } catch (error) {
     if (!signal.aborted) {
       failed.value = true;
@@ -154,9 +161,10 @@ onUnmounted(() => refreshController?.abort());
     </div>
     <div class="portal-tools">
       <span v-if="read" class="sub">Read <time :datetime="read" :title="new Date(read).toLocaleString()">{{ ago(read) }}</time></span>
-      <a v-if="rated" :href="'#standard-decisions?entity=' + encodeURIComponent(id)">Review assigned standards</a>
-      <button type="button" class="sk-button" data-size="sm" :aria-disabled="running" :aria-busy="running" @click="refresh">Refresh</button>
-      <span class="sub" :class="{ 'portal-failure': failed }" role="status">{{ message }}</span>
+      <span v-if="unread" class="sub portal-failure" role="status">{{ unread }}</span>
+      <a v-if="decidable" :href="'#standard-decisions?entity=' + encodeURIComponent(id)">Review assigned standards</a>
+      <button v-if="current?.refreshable" type="button" class="sk-button" data-size="sm" :aria-disabled="running" :aria-busy="running" @click="refresh">Refresh</button>
+      <span class="sub" :class="{ 'portal-failure': failed }" role="status" :data-snapshot="refreshedTo">{{ message }}</span>
     </div>
     <SectionCard v-if="pages.length" title="Documentation" heading="h3">
       <ul>

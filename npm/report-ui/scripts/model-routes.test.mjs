@@ -56,3 +56,9 @@ test("a map has its own view on normal catalog and legacy model routes", () => {
   assert.deepEqual(parseHash(schema).query, { view: "map", focus: "Scorecard" });
   assert.deepEqual(parseHash("#catalog?collection=software&view=grid").query, { collection: "software", view: "grid" });
 });
+
+test("a name that every object has is a page that does not exist", () => {
+  for (const hash of ["#catalog/constructor", "#catalog/__proto__", "#entity/__proto__", "#constructor", "#rule/ready/toString"])
+    assert.equal(parseHash(hash).mode, "missing", hash);
+  assert.deepEqual(parseHash("#catalog/Component"), { mode: "catalog", kind: "Component", query: {} });
+});
