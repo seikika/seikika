@@ -13812,6 +13812,9 @@
       "command:assess-submit": {
         "level": "silver"
       },
+      "command:catalog-draft": {
+        "level": "silver"
+      },
       "command:connector-drive": {
         "level": "silver"
       },
