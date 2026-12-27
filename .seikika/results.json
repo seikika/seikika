@@ -503,6 +503,41 @@
           "910b1dc7"
         ]
       },
+      "crate:seikika-store": {
+        "tests-pass": [
+          "0961d5c6",
+          "16029959",
+          "16260836",
+          "1c441312",
+          "2392bffc",
+          "3d9e84a1",
+          "524e538b",
+          "635ef5b6",
+          "707d2a9d",
+          "734dbf78",
+          "7a565117",
+          "7cd6097f",
+          "8604932f",
+          "87c946ec",
+          "89afdece",
+          "8c558f79",
+          "9ffb77b1",
+          "a3e3cf34",
+          "a80c81e7",
+          "b0128ce8",
+          "b6273041",
+          "bc807326",
+          "bed933c9",
+          "c3c06a43",
+          "c896c818",
+          "dc7fa502",
+          "ddc93dec",
+          "e3c8e7d4",
+          "e598f29b",
+          "e835ea26",
+          "ec0b82cf"
+        ]
+      },
       "crate:seikika-surface-port": {
         "fully-documented": [
           "0b19bef5",
@@ -4088,10 +4123,12 @@
         ]
       },
       "crate:seikika-store": {
-        "level": "gold",
+        "failing": {
+          "tests-pass": 31
+        },
+        "level": "none",
         "unknown": [
-          "clippy-clean",
-          "tests-pass"
+          "clippy-clean"
         ]
       },
       "crate:seikika-surface": {
@@ -6159,6 +6196,9 @@
       "package:packages/tools/sonarqube": {
         "level": "gold"
       },
+      "package:packages/tools/tech-insights": {
+        "level": "gold"
+      },
       "package:packages/tools/tech-radar": {
         "level": "gold"
       }
@@ -6500,7 +6540,7 @@
       },
       "crate:seikika-derive": {
         "failing": {
-          "lines-covered": 288
+          "lines-covered": 278
         },
         "level": "bronze"
       },
@@ -6512,7 +6552,7 @@
       },
       "crate:seikika-model": {
         "failing": {
-          "lines-covered": 863
+          "lines-covered": 842
         },
         "level": "bronze"
       },
@@ -14383,6 +14423,12 @@
         ]
       },
       "mcp-tool:refresh_entity": {
+        "level": "silver",
+        "unknown": [
+          "contract-tested"
+        ]
+      },
+      "mcp-tool:result_history": {
         "level": "silver",
         "unknown": [
           "contract-tested"
