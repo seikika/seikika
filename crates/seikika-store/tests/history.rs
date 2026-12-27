@@ -23,7 +23,7 @@ async fn read(pg: &PgStore, portal: &str, since: &str, select: &Select<'_>) -> V
 }
 
 #[tokio::test]
-#[ignore = "needs SEIKIKA_TEST_DATABASE_URL, a disposable database"]
+#[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL"]
 async fn a_result_is_recorded_once_until_it_changes() {
     let url = std::env::var("SEIKIKA_TEST_DATABASE_URL").expect("a disposable Postgres");
     let pg = PgStore::connect(&url).await.unwrap();
