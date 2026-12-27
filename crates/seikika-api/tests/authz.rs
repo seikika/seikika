@@ -1614,6 +1614,12 @@ async fn run_fields_follow_the_same_role_boundary_on_rest_and_mcp() {
         .unwrap();
     assert_eq!(refused.status(), 403);
     assert!(!refused.text().await.unwrap().contains("group:security"));
+    // Someone who may see that the run exists may not cancel it; its requester may.
+    for (user, status) in [("erin", 403), ("bob", 200)] {
+        let cancel = client.post(format!("{endpoint}/cancel"));
+        let answer = cancel.header("x-seikika-user", user).send().await.unwrap();
+        assert_eq!(answer.status(), status, "{user}");
+    }
 }
 
 /// Relation conflict evidence can contain private connector record IDs. The operator can trace

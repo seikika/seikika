@@ -513,3 +513,50 @@ async fn tuples_another_release_installed_are_left_to_openfga() {
         .await;
     assert_eq!(status, 200);
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[ignore = "scripts/m3-acceptance.sh runs this against disposable PostgreSQL"]
+async fn an_instance_that_lags_answers_from_no_permissions_that_were_replaced() {
+    let url = std::env::var("SEIKIKA_TEST_DATABASE_URL").expect("M3 supplies its PostgreSQL URL");
+    assert!(openfga_available(), "this test needs OpenFGA");
+    let shared = Shared::start(&url).await;
+    let [ahead, behind] = &shared.portals;
+    ahead.write(&catalog()).await;
+    let first = shared.set_member(true).await;
+    for portal in &shared.portals {
+        let published = portal.state.wait_for(first, Duration::from_secs(20)).await;
+        published.expect("published");
+    }
+    // `behind` has decided that ann sees c0, and then hears of no other publication.
+    let (status, ..) = behind.get("/v1/entities/component:c0", "ann").await;
+    assert_eq!(status, 200);
+    behind.publisher.abort();
+    let revoked = shared.set_member(false).await;
+    let published = ahead.state.wait_for(revoked, Duration::from_secs(20)).await;
+    published.expect("published");
+    // Outside a read that is checked against the published snapshot, as in a write or a live read.
+    let ann = seikika_api::access::Caller {
+        user: "user:ann".into(),
+        subject: "ann".into(),
+        method: "dev",
+        admin: false,
+    };
+    let seen = behind.state.visibility(&ann, &["component:c0"]).await;
+    let seen = seen.expect("OpenFGA answers");
+    assert!(!seen[0].view, "decided from the replaced permissions");
+
+    // The same snapshot with other permissions, as after going to another policy and back.
+    let (status, ..) = ahead.get("/v1/entities/group:g0", "ann").await;
+    assert_eq!(status, 200);
+    ahead.publisher.abort();
+    let pg = PgStore::connect(&url).await.unwrap();
+    sqlx::query("UPDATE seikika.publication_head SET generation = generation + 1")
+        .execute(&pg.pool)
+        .await
+        .unwrap();
+    let (status, ..) = ahead.get("/v1/entities/group:g0", "ann").await;
+    assert_eq!(
+        status, 503,
+        "answered under a permission generation that ended"
+    );
+}

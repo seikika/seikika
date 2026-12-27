@@ -1596,6 +1596,22 @@ mod coherent_read_tests {
         assert_eq!(asked.load(Ordering::SeqCst), 2);
     }
 
+    #[tokio::test]
+    async fn a_permission_the_model_does_not_define_is_nobodys() {
+        let asked = Arc::new(AtomicUsize::new(0));
+        let state = portal(Allow(asked.clone()));
+        state.current.send_replace(Some(published("1.a")));
+        let caller = crate::access::Caller {
+            user: "user:ann".into(),
+            subject: "ann".into(),
+            method: "dev",
+            admin: true,
+        };
+        let allowed = state.allowed(&caller, "can_refresh", "service:a").await;
+        assert!(matches!(allowed, Ok(false)));
+        assert_eq!(asked.load(Ordering::SeqCst), 0);
+    }
+
     /// Reads that can cost as much as the catalog is large wait behind their caller's others.
     #[tokio::test(start_paused = true)]
     async fn a_search_takes_a_turn_of_its_caller() {
