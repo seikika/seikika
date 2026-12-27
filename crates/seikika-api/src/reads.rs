@@ -2,7 +2,7 @@
 //! graph neighbourhoods, explanations (field provenance, ownership evidence, rule outcomes),
 //! action input options, and the composite page views.
 
-use crate::access::{Caller, Visibility, score_facet};
+use crate::access::{Caller, Visibility, score_facet, shape_score};
 use crate::routes::{missing_entity, problem, read_entity};
 use crate::state::{AppState, Published};
 use axum::Json;
@@ -883,28 +883,15 @@ pub async fn view_scorecard(State(s): S, headers: HeaderMap, Path(name): Path<St
             format!("no scorecard {name}"),
         );
     };
-    let ids: Vec<&str> = p
-        .derived
-        .scores
-        .get(&name)
-        .map(|m| m.keys().map(String::as_str).collect())
-        .unwrap_or_default();
-    let vis = match s.visibility(&caller, &ids).await {
-        Ok(v) => v,
+    let rows = match visible_rows(&s, &p, &caller, &name).await {
+        Ok(rows) => rows,
         Err(r) => return r,
     };
     let mut by_level: BTreeMap<String, Vec<&str>> = BTreeMap::new();
     let mut fails: BTreeMap<String, usize> = BTreeMap::new();
-    for (id, v) in ids.iter().zip(vis) {
-        if !v.view {
-            continue;
-        }
-        let shaped = s.shape_scores(&p, &caller, id, v);
-        let card = &shaped[&name];
-        by_level
-            .entry(card["level"].as_str().unwrap_or("hidden").to_owned())
-            .or_default()
-            .push(id);
+    for (id, score, v) in rows {
+        let card = shape_score(&p.derived, &caller, id, v, sc, score);
+        by_level.entry(level_name(&card)).or_default().push(id);
         for (r, o) in card["rules"].as_object().into_iter().flatten() {
             if o["outcome"] == "fail" {
                 *fails.entry(r.clone()).or_default() += 1;
@@ -934,9 +921,10 @@ pub async fn scorecards(State(s): S, headers: HeaderMap) -> Response {
             Ok(r) => r,
             Err(r) => return r,
         };
-        let mut by_level: BTreeMap<String, usize> = BTreeMap::new();
-        for r in &rows {
-            *by_level.entry(level_name(&r.1)).or_default() += 1;
+        let mut by_level: BTreeMap<&str, usize> = BTreeMap::new();
+        for (_, score, vis) in rows {
+            let level = vis.score_level(caller.admin, sc, score).unwrap_or("hidden");
+            *by_level.entry(level).or_default() += 1;
         }
         out.push(crate::report::with_scorecard_target(&s.manifest, sc, json!({"name": sc.name, "kind": sc.kind, "owner": sc.owner, "levels": sc.levels,
                         "rules": sc.rules.iter().map(|r| json!({"name": r.name, "level": r.level})).collect::<Vec<_>>(),
@@ -1009,7 +997,8 @@ pub async fn scorecard_results(
     let want = q.outcome.as_deref().unwrap_or("fail");
     let mut out = Vec::new();
     let mut by_level: BTreeMap<String, usize> = BTreeMap::new();
-    for (id, card) in rows {
+    for (id, score, vis) in rows {
+        let card = shape_score(&p.derived, &caller, id, vis, sc, score);
         let level = level_name(&card);
         if q.level.as_deref().is_some_and(|l| l != level) {
             continue;
@@ -1183,29 +1172,19 @@ pub(crate) fn reads_campaign(
         })
 }
 
-/// The visible entities scored by `name`, with their shaped (facet-checked) scorecard.
-async fn visible_rows(
+/// Select one scorecard in entity ID order. Each reader shapes only the parts it uses.
+async fn visible_rows<'a>(
     s: &AppState,
-    p: &Published,
+    p: &'a Published,
     caller: &Caller,
     name: &str,
-) -> Result<Vec<(String, Value)>, Response> {
-    let ids: Vec<&str> = p
-        .derived
-        .scores
-        .get(name)
-        .map(|m| m.keys().map(String::as_str).collect())
-        .unwrap_or_default();
+) -> Result<impl Iterator<Item = (&'a str, &'a seikika_derive::Score, Visibility)>, Response> {
+    let rows = p.derived.scores.get(name).into_iter().flatten();
+    let ids: Vec<&str> = rows.clone().map(|(id, _)| id.as_str()).collect();
     let vis = s.visibility(caller, &ids).await?;
-    Ok(ids
-        .iter()
+    Ok(rows
         .zip(vis)
-        .filter(|(_, v)| v.view)
-        .filter_map(|(id, v)| {
-            let card = s.shape_scores(p, caller, id, v).remove(name)?;
-            Some((id.to_string(), card))
-        })
-        .collect())
+        .filter_map(|((id, score), v)| v.view.then_some((id.as_str(), score, v))))
 }
 
 fn level_name(card: &Value) -> String {
