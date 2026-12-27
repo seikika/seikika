@@ -1,13 +1,11 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-cli
 rubric: crate-design
-subjectHash: 56743026760d
+subjectHash: 5c108a59a59b
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor:
-  kind: agent
-  name: Claude Code 0.20.0 release assessor
-  model: claude-opus-5-6
+assessor: {kind: agent, name: Codex 0.20 startup review, model: GPT-6}
 contributors:
+  - Claude Code 0.20.0 release assessor
   - Codex release 0.5 assessor
   - Codex release crate and stage assessor
   - Codex
@@ -28,7 +26,7 @@ contributors:
   - Codex 0.17 release assessor
   - Codex 0.18 release assessor
   - Codex 0.18.1 release assessor
-at: 2026-12-27T09:21:08Z
+at: 2026-12-27T16:42:59Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
@@ -87,10 +85,10 @@ verdicts:
       it. So another engine would still mean an edit here.
     quotes:
     - path: crates/seikika-cli/src/server.rs
-      line: 581
+      line: 599
       text: 'let (store, pg): (Arc<dyn Store>, _) = match database_url {'
     - path: crates/seikika-cli/src/server.rs
-      line: 524
+      line: 542
       text: ) -> Result<Arc<dyn Store>, String> {
     - path: crates/seikika-cli/src/server.rs
       line: 344
@@ -99,36 +97,45 @@ verdicts:
     revision: 1
     verdict: fail
     reason: >-
-      Packages, datasets, the ratchet, approvals in a checkout and starting a
-      server have direct tests, many for refusals. The start of a shared
-      server has a gap. Without the openfga program such a server must refuse
-      to start, because it could not check permissions. On 2026-12-27 I made
-      it start anyway, as a development server does. It then served with token
-      sign-in and no authorization, and all 37 test programs of this crate
-      still passed. The security script removes the program only together with
-      the model, so it does not try this either. Two smaller checks of
-      settings also went unnoticed: SEIKIKA_SEED_ADMIN and
-      SEIKIKA_PUBLIC_REPOSITORIES with another sign-in than Cloudflare Access.
-      The code refuses all three today.
+      The new interruption test sends TERM with an OpenFGA stand-in present.
+      It checks a successful server exit, directory cleanup and child
+      termination. A missing executable exercises a different branch. The
+      smoke test still deletes the model first. In the #979 trial, allowing
+      token mode to start without the engine passed all 37 test programs. A
+      one-time release probe checks refusal, but the suite would still miss
+      loss of that guard. The earlier review also found gaps for
+      SEIKIKA_SEED_ADMIN and SEIKIKA_PUBLIC_REPOSITORIES with another sign-in
+      provider.
     suggestion: >-
       Start a portal that has a model in token mode with SEIKIKA_OPENFGA_BIN
       naming no program, and require exit code 2. Add both settings to the
       unit tests of server.rs.
     since: 2026-12-27
     quotes:
+    - path: crates/seikika-cli/tests/serve.rs
+      line: 136
+      text: fn a_signal_while_openfga_starts_leaves_neither_it_nor_its_directory() {
+    - path: crates/seikika-cli/tests/serve.rs
+      line: 178
+      text: >-
+        assert!(server.wait().unwrap().success(), "round {round}");
+        assert_eq!(left(), 0, "the directory outlived the server");
     - path: crates/seikika-cli/src/server.rs
-      line: 643
+      line: 656
+      text: match unless_stopped(&mut stop, start).await {
+    - path: crates/seikika-cli/src/server.rs
+      line: 664
       text: '} else if auth_mode == Mode::Dev {'
     - path: crates/seikika-cli/src/server.rs
-      line: 499
+      line: 517
       text: >-
         return Err("SEIKIKA_SEED_ADMIN requires a valid login in
         cloudflare-access mode".into());
     - path: crates/seikika-cli/src/server.rs
-      line: 1191
+      line: 1214
       text: fn explicit_dev_auth_off_loopback_needs_the_acknowledgement() {
     - path: crates/seikika-cli/tests/serve.rs
-      line: 277
+      line: 338
       text: fn a_shared_server_signs_only_with_the_key_it_is_given() {
     - path: crates/seikika-cli/tests/package_evidence.rs
       line: 224
@@ -143,5 +150,5 @@ verdicts:
       text: 'no_model = {**env, "SEIKIKA_OPENFGA_BIN": str(directory / "absent")}'
 summary: >-
   One binary with a wide but coherent set of commands and good tests for
-  refusals. No test notices a shared server that starts without its
-  authorization engine.
+  refusals. The maintained tests still miss a shared server starting
+  without its configured authorization engine.
