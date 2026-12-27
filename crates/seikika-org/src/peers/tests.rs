@@ -58,3 +58,51 @@ fn a_portal_in_no_group_is_alone_during_a_partition() {
         .is_err()
     );
 }
+
+#[test]
+fn lean_heartbeat_replay_controls_federation() {
+    type Case = ([u64; 2], (u64, bool));
+    let cases: Vec<Case> = serde_json::from_str(include_str!("heartbeat.json")).unwrap();
+    assert_eq!(cases.len(), 9);
+    for (beats, (expected, visible)) in cases {
+        // Reader a dropped c at 2. Relay b publishes two observations about c.
+        let mut n = net(&[("a", &["b", "c"]), ("b", &[]), ("c", &["a"])]);
+        n.up.remove("c");
+        n.dropped.get_mut("a").unwrap().insert("c".into(), 2);
+        for heartbeat in beats {
+            let mut entry = n.known["c"]["c"].clone();
+            entry.heartbeat = heartbeat;
+            n.known.get_mut("b").unwrap().insert("c".into(), entry);
+            n.step();
+        }
+        let latest = n.known["a"]
+            .get("c")
+            .map_or_else(|| n.dropped["a"]["c"], |e| e.heartbeat);
+        assert_eq!(
+            (latest, n.federated("a").contains("c")),
+            (expected, visible),
+            "{beats:?}"
+        );
+    }
+}
+
+#[test]
+fn lean_paths_match_every_three_peer_graph() {
+    type Case = (BTreeSet<(String, String)>, BTreeSet<String>);
+    let cases: Vec<Case> = serde_json::from_str(include_str!("federation.json")).unwrap();
+    let mut seen = BTreeSet::new();
+    for (edges, expected) in cases {
+        let mut links = BTreeMap::from(["a", "b", "c"].map(|k| (k.to_owned(), BTreeSet::new())));
+        for (a, b) in &edges {
+            assert!(a != b && links.contains_key(b));
+            links.get_mut(a).unwrap().insert(b.clone());
+        }
+        let mut n = Network::new(links);
+        // A publication can travel one edge per round, including through a relay.
+        n.step();
+        n.step();
+        assert_eq!(n.federated("a"), expected, "{edges:?}");
+        assert!(seen.insert(edges));
+    }
+    assert_eq!(seen.len(), 1 << 6);
+}

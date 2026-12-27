@@ -119,6 +119,11 @@ cargo mutants --cargo-arg=--locked --jobs 2 --test-workspace=false \
 """]
 tags = ["seikika:maintainer:test"]
 
+[tasks."test:mutation:lean"]
+description = "Replay seeded comparison faults and challenge Lean precedence with Lean 4.19.0"
+run = "python3 -B verification/assurance/ablation.py"
+tags = ["seikika:maintainer:test"]
+
 [tasks."test:mutation:js"]
 description = "Mutate report standings and grid summaries using Node tests"
 run = "pnpm exec stryker run stryker.config.mjs"
