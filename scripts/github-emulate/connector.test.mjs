@@ -183,7 +183,7 @@ test('a repository that GitHub refuses does not keep the others out', async () =
     return { status, headers: limited ? { 'x-ratelimit-remaining': '0' } : {}, body: { message: 'Refused' } };
   });
   try {
-    const command = { type: 'command', command: 'resync', command_id: 'all', kinds: ['repository', 'codeowners'] };
+    const command = { type: 'command', command: 'resync', command_id: 'cmd_all', kinds: ['repository', 'codeowners'] };
     const read = async () => (await exchange(command, { token }, server.url)).messages;
     const messages = await read();
     const active = `github:repo/${activeId}`;

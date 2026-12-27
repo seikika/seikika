@@ -142,7 +142,7 @@ pub fn without_effect(m: &Manifest, file: &str) -> Vec<Diagnostic> {
         if promoted.is_some() {
             paths.push((format!("/actions/{i}/mcp/promote"), "mcp.promote"));
         }
-        if names_a_widget(&action.inputs) {
+        if names_an_unknown_widget(&action.inputs) {
             paths.push((format!("/actions/{i}/inputs"), "x-seikika-widget"));
         }
     }
@@ -157,11 +157,14 @@ pub fn without_effect(m: &Manifest, file: &str) -> Vec<Diagnostic> {
         .collect()
 }
 
-/// Whether an input schema names a widget anywhere.
-fn names_a_widget(schema: &Value) -> bool {
+/// Whether an input schema names a widget anywhere that no form knows. `textarea` is known.
+fn names_an_unknown_widget(schema: &Value) -> bool {
     match schema {
-        Value::Object(o) => o.contains_key("x-seikika-widget") || o.values().any(names_a_widget),
-        Value::Array(items) => items.iter().any(names_a_widget),
+        Value::Object(o) => {
+            o.get("x-seikika-widget").is_some_and(|w| w != "textarea")
+                || o.values().any(names_an_unknown_widget)
+        }
+        Value::Array(items) => items.iter().any(names_an_unknown_widget),
         _ => false,
     }
 }
