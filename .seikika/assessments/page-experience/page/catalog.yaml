@@ -1,49 +1,59 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:catalog
 rubric: page-experience
-subjectHash: 4279e990d74d
+subjectHash: 0a545525a121
 rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
-assessor: {kind: agent, name: catalog-reviewer-7, model: claude-opus-5-6}
-at: 2026-12-27T07:45:05Z
+assessor:
+  kind: agent
+  name: Claude Code 0.21.0 release assessor
+  model: claude-opus-5-6
+contributors: [catalog-reviewer-7]
+at: 2026-12-27T20:45:44Z
 verdicts:
   - criterion: answers-first
     revision: 1
     verdict: pass
     reason: >-
-      Opened the catalog at both widths. The first screen gives 10,058
+      Opened the catalog at both widths. The first screen gives 10,705
       entities in 43 kinds and 7 groups, and the first kind, Crate, with its
-      count and real crates. At 1280 several kinds are in view; on the phone
-      the first four crates are, without sideways scrolling.
+      count and real crates. At 1280 several kinds are in view. At 390 the
+      first crates are, without sideways scrolling.
     quotes:
     - path: npm/report-ui/src/views/CatalogKinds.vue
+      line: 212
       text: "'Search kinds or entities'"
   - criterion: honest-gaps
     revision: 1
     verdict: pass
     reason: >-
-      The 10,058 entities are the number in the menu and on Home too. Cards
-      say how many entities they leave out, such as 34 more crates, and
-      scorecards say "42 with unrun checks". Kinds without a scorecard say
-      "not scored". The page does not say that four sources have delivered
-      nothing, which Operations does; none of the four adds a kind or an
-      entity. The portal had finished its first read, so the wording for that
-      time was seen in the source only.
+      The 10,705 entities are the number in the menu and on Home too. While
+      eight sources were still being read, a line at the top said that lists
+      and counts were incomplete. A level now says why it is not final: "24
+      bronze (not assessed)" and "10 gold (provisional)", where it used to say
+      only "not confirmed". The legend explains both words. Cards say how many
+      entities they leave out, such as 36 more crates. The page still does not
+      say that four sources have delivered nothing, which Operations does.
     quotes:
     - path: npm/report-ui/src/views/CatalogKinds.vue
-      text: '" with unrun checks"'
+      line: 121
+      text: part(hollow, "not assessed"), part(unrun, "provisional")
     - path: npm/report-ui/src/views/CatalogKinds.vue
-      text: No kind has been read yet. The list fills in by itself.
+      line: 208
+      text: 'striped: not assessed, so the level waits for a review'
+    - path: npm/ui/src/components/PortalApp.vue
+      line: 238
+      text: so lists and counts are incomplete. The page fills in by itself.
   - criterion: leads-somewhere
     revision: 1
     verdict: pass
     reason: >-
-      Followed a file, a "more" link and a kind in the grid with the keyboard,
-      and each opened its page. Levels link to the list of entities at that
-      level, and scorecards to their results. A kind that does not exist says
-      so and links to the overview and the catalog. A search without matches
-      only says "No kind or entity matches"; Escape clears it.
+      Followed "36 more", a crate, a scorecard and a file with the keyboard,
+      at both widths, and each opened its page. Levels link to the list of
+      entities at that level. A search without matches only says "No kind or
+      entity matches"; Escape clears it.
     quotes:
     - path: npm/report-ui/src/views/CatalogKinds.vue
+      line: 217
       text: No kind or entity matches.
   - criterion: plain-words
     revision: 1
@@ -51,25 +61,26 @@ verdicts:
     reason: >-
       Read the first two screens. Each kind has a plain name and a sentence
       about what it is, and "What the levels and colors mean" explains none,
-      bronze, silver and gold and the striped bars. The page says "entities"
-      throughout. Some sentences lean on names of tools, such as SARIF and
-      Linguist, and some are cut off on the card.
+      bronze, silver and gold, the striped bars and the dotted ones. The page
+      says "entities" throughout, now also in the note about the preview of
+      kinds.
     quotes:
     - path: npm/report-ui/src/views/CatalogKinds.vue
-      text: "'Search kinds or entities'"
+      line: 215
+      text: Levels show the lowest result for each entity.
   - criterion: keeps-place
     revision: 1
     verdict: pass
     reason: >-
-      Typed benchmark with the keyboard, opened a file and went Back at both
-      widths: the search, the result and focus on the same link were there,
-      and a reload kept the search. Back from a "more" link far down and from
-      the grid returned to the same link. After "Newer data — update" the
-      search was still in the address, and focus moved to the start of the
-      content.
+      Typed benchmark with the keyboard, opened a file from the results and
+      went Back, at both widths: the search was there and the focus was on the
+      same link in view, and a reload kept the search. Back from "36 more", a
+      scorecard and a crate returned to the same link. At 1280 the focused "36
+      more" stood just at the lower edge of the window.
     quotes:
     - path: npm/report-ui/src/views/CatalogKinds.vue
+      line: 212
       text: '@update:query="changed"'
 summary: >-
-  The catalog shows its kinds and real entries at once, its counts agree
-  with the menu and Home, and it keeps the reader's search and place.
+  The catalog shows its kinds and real entries at once, says why a level
+  is not final, and keeps the reader's search and place.

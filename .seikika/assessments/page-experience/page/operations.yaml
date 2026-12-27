@@ -1,103 +1,116 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:operations
 rubric: page-experience
-subjectHash: 8622e5c070f1
+subjectHash: acc4d34b8093
 rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
-assessor: {kind: agent, name: operations-reviewer-7, model: claude-opus-5-6}
-at: 2026-12-27T09:13:39Z
+assessor:
+  kind: agent
+  name: Claude Code 0.21.0 release assessor
+  model: claude-opus-5-6
+contributors: [operations-reviewer-7]
+at: 2026-12-27T20:45:44Z
 verdicts:
   - criterion: answers-first
     revision: 1
     verdict: pass
     reason: >-
-      At 1280x800 the first screen says "2 problems found", then names runner,
-      rust-coverage, py-coverage and js-coverage as having delivered nothing,
-      and says that some links lead to nothing. At 390x844 both problems fit
-      on the first screen too, with no sideways scrolling. The table of 26
-      connectors comes after the problems. A connector that fails (simulated)
-      moves to the top of the table and of the problems.
+      At both widths the first screen says "2 problems found", then names
+      runner, rust-coverage, py-coverage and js-coverage as having delivered
+      nothing, and says that some links lead to nothing. The table of 26
+      connectors comes after the problems. Nothing needs sideways scrolling.
     quotes:
     - path: npm/ui/src/components/PortalLiveView.vue
+      line: 353
       text: <SectionCard v-if="problemCount" title="Problems" heading="h3">
   - criterion: honest-gaps
     revision: 1
     verdict: pass
     reason: >-
-      Four connectors that never delivered are called a problem and carry the
-      mark "Nothing delivered". The page also says that 2,692 reviewed files,
-      5 languages, 2 units and 2 workflows were left out of the catalog, and
-      that it shows the first 200. With the answer changed in the browser to
-      say that four sources are still being read, the page says "No problems
-      found so far" and that what the catalog lacks is reported once they are
-      done. I did not see the portal really start. The four silent connectors
-      count as one problem, and nothing explains why the catalog has 27
-      declared connectors where this page has 26.
+      Opened the page while the portal was really starting: it said "8 sources
+      are still being read" and "No problems found so far". Settled, it calls
+      four connectors that never delivered a problem and marks them "Nothing
+      delivered". It also says that 2,801 reviewed files, 5 languages, 2 units
+      and 2 workflows were left out of the catalog, and that it shows the
+      first 200. A source that suddenly reports much less gets a section of
+      its own, which this portal gave no cause for.
     quotes:
     - path: npm/ui/src/components/PortalLiveView.vue
+      line: 352
       text: '"No problems found so far"'
     - path: npm/ui/src/components/PortalLiveView.vue
+      line: 135
       text: const LISTED = 200;
+    - path: npm/ui/src/components/PortalLiveView.vue
+      line: 149
+      text: >-
+        /** Records that a source no longer reports and that were kept, because
+        they are too many to trust it. */
   - criterion: leads-somewhere
     revision: 1
     verdict: pass
     reason: >-
       Each problem says what to do: the silent connectors point to connectors
-      in seikika.yaml, where I found them, and the broken links say to add
-      what is missing or correct the names. The one link in the problems,
-      Reviewed file, opens its catalog page. In the table 23 of the 26
-      connectors are links; I opened runner and reached its own page. The
-      names in the problem itself are not links, and seikika,
-      seikika-assessments and seikika-languages have no page. "Which ones, and
-      where" gives 3 examples of 14 broken links, and not the files that name
-      them.
+      in seikika.yaml, and the broken links say to add what is missing or
+      correct the names. In the table 23 of the 26 connectors are links, and
+      the one I followed opened its own page. "Which ones, and where" gives 3
+      examples of 15 broken links, the relation, and a term to search the
+      documentation for, but no link and not the files that name them.
+    suggestion: List all broken links, each with the entity that names it.
     quotes:
     - path: npm/ui/src/components/PortalLiveView.vue
+      line: 381
       text: >-
         <a v-if="connectorIds.has(connector.name)"
         :href="entityLink(connectorIds.get(connector.name)!)">
     - path: npm/ui/src/components/PortalLiveView.vue
+      line: 364
       text: >-
         something to read, under <code>connectors</code> in the portal’s
         <code>seikika.yaml</code>.
   - criterion: plain-words
-    since: 2026-12-27
     revision: 1
     verdict: fail
     reason: >-
-      The connector seikika no longer lists its declared connectors as
-      "Connector binary". But the first screen, at both widths, says "Some
-      items name others that are not in the catalog", while the search box
-      above it says "entities", as do the details of that problem and the
-      section on what was left out. So one thing has two names. With the lists
-      open, maintainer and seikika now both say "Connector", for the 16
-      programs that the menu calls "Connector binary" and for the connectors
-      that portals declare. Two different things so still have one name there,
-      and the first has another in the menu.
+      The first screen, at both widths, still says "Some items name others
+      that are not in the catalog", while the section on what was left out
+      says "entities". So one thing has two names. With the lists open,
+      maintainer and seikika both say "Connector", for the programs that the
+      menu calls "Connector binary" and for the connectors that portals
+      declare. Two different things so have one name there.
     suggestion: >-
       Say "entities" in all the sentences about problems, not only in the one
       about two kinds with one id. Name a record by the kind its connector
       makes: "Connector binary" for maintainer, and the title of the declared
       connectors for seikika.
+    since: 2026-12-27
     quotes:
     - path: npm/ui/src/diagnostics.ts
+      line: 3
       text: >-
         Some items name others that are not in the catalog, so those links are
         not shown.
     - path: npm/ui/src/components/PortalLiveView.vue
+      line: 390
       text: which entities of a kind exist
     - path: npm/ui/src/components/PortalLiveView.vue
+      line: 165
       text: if (known.has(record) && !known.get(record)) return words(record)
   - criterion: keeps-place
     revision: 1
     verdict: pass
-    reason: |-
-      With the keyboard I opened "Which ones, and where", followed its link and went Back: focus was on the same link and the list was still open. After a reload the three lists I had opened were open. With the service made to fail in the browser, Retry kept the focus while it failed, and when it answered the focus went to the page's content, so the next Tab reached the first control of the page. When newer data arrived, nothing moved until I pressed the update button, and the opened list stayed open.
+    reason: >-
+      With the keyboard I opened "Which ones, and where" and the lists of
+      reads of two connectors, at both widths, and each stayed open while
+      newer data arrived. At 390, Back from the page of a connector returned
+      to its link in view.
     quotes:
     - path: npm/ui/src/components/PortalLiveView.vue
+      line: 368
       text: <KeptDetails :name="code" summary="Which ones, and where">
     - path: npm/ui/src/components/PortalStatus.vue
+      line: 16
       text: onUnmounted(() => giveBack?.(props.next));
 summary: >-
-  Problems come first and say what to do, and connectors link to their
-  pages. The page calls the same things items and entities, and one name
-  in the lists of reads stands for two kinds.
+  Problems come first and say what to do, also while the portal is
+  starting. The page calls the same things items and entities, and one
+  name in the lists of reads stands for two kinds.

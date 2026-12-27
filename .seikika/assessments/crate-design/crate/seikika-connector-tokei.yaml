@@ -1,27 +1,28 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connector-tokei
 rubric: crate-design
-subjectHash: a3f51bb1bef5
+subjectHash: 7eea0c1b211b
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor:
   kind: agent
-  name: Claude Code 0.20.0 release assessor
+  name: Claude Code 0.21.0 release assessor
   model: claude-opus-5-6
 contributors:
   - claude-code
   - Codex v0.7.0 release assessor
   - Codex v0.10.0 release assessor
   - Codex v0.11.0 crate-design assessor
-at: 2026-12-27T07:36:29Z
+  - Claude Code 0.20.0 release assessor
+at: 2026-12-27T20:45:43Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
     verdict: pass
     reason: >-
       The crate docs describe language summaries, code-unit counts and
-      optional source-file counts. All three report source composition. The
-      source has not changed since the last review; the manifest only takes
-      globset from the workspace and adds a homepage.
+      optional source-file counts. All three report source composition. Since
+      the last review only the manifest changed: it takes ignore from the
+      workspace.
     quotes:
     - path: crates/seikika-connector-tokei/src/main.rs
       line: 1
@@ -62,10 +63,10 @@ verdicts:
     reason: >-
       Riskiest first: configuration that selects the wrong files, then counts
       and identities. src/tests.rs rejects invalid configuration, skips
-      excluded paths, checks per-unit counts, maps tokei names to Linguist
-      names and reports unknown IDs as not found. All 10 tests passed here. CI
-      runs the protocol conformance cards on the built binary. I found no test
-      for the inaccurate flag that marks a file that could not be read.
+      excluded paths, checks per-unit counts and reports unknown IDs as not
+      found. All tests passed here. CI runs the protocol conformance cards on
+      the built binary. I found no test for the inaccurate flag that marks a
+      file that could not be read.
     quotes:
     - path: crates/seikika-connector-tokei/src/tests.rs
       line: 166
@@ -76,9 +77,6 @@ verdicts:
     - path: crates/seikika-connector-tokei/src/tests.rs
       line: 93
       text: fn breaks_counts_down_by_unit() {
-    - path: crates/seikika-connector-tokei/src/tests.rs
-      line: 148
-      text: fn unknown_ids_are_not_found() {
     - path: .github/workflows/ci.yml
       line: 198
       text: >-
@@ -86,5 +84,4 @@ verdicts:
         target/debug/seikika-connector-tokei
 summary: >-
   A single-purpose connector binary that keeps tokei behind the connector
-  protocol, with direct tests for its configuration and counting paths and
-  conformance checks for its protocol in CI.
+  protocol, with direct tests for its configuration and counting paths.

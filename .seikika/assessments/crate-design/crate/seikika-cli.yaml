@@ -1,9 +1,12 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-cli
 rubric: crate-design
-subjectHash: 5c108a59a59b
+subjectHash: b1fda2e8c619
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex 0.20 startup review, model: GPT-6}
+assessor:
+  kind: agent
+  name: Claude Code 0.21.0 release assessor
+  model: claude-opus-5-6
 contributors:
   - Claude Code 0.20.0 release assessor
   - Codex release 0.5 assessor
@@ -26,7 +29,8 @@ contributors:
   - Codex 0.17 release assessor
   - Codex 0.18 release assessor
   - Codex 0.18.1 release assessor
-at: 2026-12-27T16:42:59Z
+  - Codex 0.20 startup review
+at: 2026-12-27T20:45:43Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
@@ -35,10 +39,11 @@ verdicts:
       The crate is the seikika binary, as its first line and the v1
       specification say. The commands parse options, load a portal, call the
       other crates and print. It also holds logic of its own that no other
-      crate has: packages and their lock file, the ratchet, portable datasets
-      and assessment planning. That is what a command line for these files
-      needs, and nothing else uses it. The first line is all the crate docs
-      say about how that is organised.
+      crate has: packages and their lock file, the ratchet, portable datasets,
+      assessment planning and, new, the check of catalog files before a merge
+      and a server in the background. That is what a command line for these
+      files needs, and nothing else uses it. The first line is all the crate
+      docs say about how that is organised.
     quotes:
     - path: crates/seikika-cli/src/main.rs
       line: 1
@@ -47,12 +52,7 @@ verdicts:
       line: 1
       text: >-
         //! `seikika run`: self-service actions without a server
-        (docs/design/federated-actions.md §6). In
-    - path: crates/seikika-cli/src/fixture_sets.rs
-      line: 11
-      text: >-
-        let sets = seikika_model::messages::fixture_sets(&local.root,
-        &local.manifest.tests)
+        (docs/design/federated-actions.md §6).
   - criterion: small-contract
     revision: 1
     verdict: pass
@@ -69,7 +69,7 @@ verdicts:
       line: 29
       text: pub(crate) mod portable;
     - path: crates/seikika-cli/src/main.rs
-      line: 48
+      line: 51
       text: >-
         For machine-readable command and MCP tool descriptions, run seikika
         describe.
@@ -85,70 +85,57 @@ verdicts:
       it. So another engine would still mean an edit here.
     quotes:
     - path: crates/seikika-cli/src/server.rs
-      line: 599
+      line: 642
       text: 'let (store, pg): (Arc<dyn Store>, _) = match database_url {'
     - path: crates/seikika-cli/src/server.rs
-      line: 542
-      text: ) -> Result<Arc<dyn Store>, String> {
-    - path: crates/seikika-cli/src/server.rs
-      line: 344
+      line: 378
       text: ) -> Result<Option<Arc<dyn seikika_authz::Authorizer>>, String> {
   - criterion: tests-match-risk
     revision: 1
     verdict: fail
     reason: >-
-      The new interruption test sends TERM with an OpenFGA stand-in present.
-      It checks a successful server exit, directory cleanup and child
-      termination. A missing executable exercises a different branch. The
-      smoke test still deletes the model first. In the #979 trial, allowing
-      token mode to start without the engine passed all 37 test programs. A
-      one-time release probe checks refusal, but the suite would still miss
-      loss of that guard. The earlier review also found gaps for
-      SEIKIKA_SEED_ADMIN and SEIKIKA_PUBLIC_REPOSITORIES with another sign-in
-      provider.
+      The gaps of the last review are closed. A shared portal without its
+      authorization engine, or with a setting that needs another sign-in, must
+      not start, and I saw that test fail for each of the three guards. I
+      removed 17 protections in all and ran nine test programs. Twelve losses
+      failed a test, half of them in the check of catalog files or the reading
+      of the lock file. Five did not. One matters: the server's adapter passes
+      on who holds a stored token, and nothing notices when it stops, so a
+      token would follow a login name again. The store and API tests cover
+      both sides of that line and not the line itself. The others are a lock
+      file that cannot be read, OpenFGA stores that disagree, named readers
+      with a model that has no members, and OpenFGA left behind by a killed
+      background server. Starting surfaces before the portal runs came later
+      and has a test for one that starts, one that refuses its settings and
+      one that is missing.
     suggestion: >-
-      Start a portal that has a model in token mode with SEIKIKA_OPENFGA_BIN
-      naming no program, and require exit code 2. Add both settings to the
-      unit tests of server.rs.
+      Serve a portal on Postgres, give a stored token a holder, let another
+      person take the login, and require that the token still answers as its
+      holder. A lock file without read permission is a short test beside the
+      one for a broken lock file.
     since: 2026-12-27
     quotes:
+    - path: crates/seikika-cli/tests/surface_check.rs
+      line: 43
+      text: fn a_surface_is_started_with_its_config_and_stopped() {
     - path: crates/seikika-cli/tests/serve.rs
-      line: 136
-      text: fn a_signal_while_openfga_starts_leaves_neither_it_nor_its_directory() {
-    - path: crates/seikika-cli/tests/serve.rs
-      line: 178
+      line: 402
+      text: a_shared_portal_without_what_protects_it_does_not_start
+    - path: crates/seikika-cli/tests/catalog_check.rs
+      line: 118
+      text: a_mistake_fails_with_its_file_and_reason
+    - path: crates/seikika-cli/src/server.rs
+      line: 119
+      text: 'holder: grant.holder_user.map(|user| Holder { user, ids }),'
+    - path: crates/seikika-cli/src/server.rs
+      line: 410
       text: >-
-        assert!(server.wait().unwrap().success(), "round {round}");
-        assert_eq!(left(), 0, "the directory outlived the server");
-    - path: crates/seikika-cli/src/server.rs
-      line: 656
-      text: match unless_stopped(&mut stop, start).await {
-    - path: crates/seikika-cli/src/server.rs
-      line: 664
-      text: '} else if auth_mode == Mode::Dev {'
-    - path: crates/seikika-cli/src/server.rs
-      line: 517
-      text: >-
-        return Err("SEIKIKA_SEED_ADMIN requires a valid login in
-        cloudflare-access mode".into());
-    - path: crates/seikika-cli/src/server.rs
-      line: 1214
-      text: fn explicit_dev_auth_off_loopback_needs_the_acknowledgement() {
-    - path: crates/seikika-cli/tests/serve.rs
-      line: 338
-      text: fn a_shared_server_signs_only_with_the_key_it_is_given() {
-    - path: crates/seikika-cli/tests/package_evidence.rs
-      line: 224
-      text: fn a_broken_named_suite_cannot_supply_package_credit() {
-    - path: crates/seikika-cli/tests/dataset_trust.rs
-      line: 280
-      text: >-
-        fn a_warm_cache_never_grants_authority_or_restores_a_revoked_publisher()
-        {
-    - path: scripts/security-smoke.py
-      line: 166
-      text: 'no_model = {**env, "SEIKIKA_OPENFGA_BIN": str(directory / "absent")}'
+        return Err("OpenFGA store binding disagrees with the installed tuple
+        view".into());
+    - path: crates/seikika-cli/src/detach.rs
+      line: 246
+      text: 'fn end_group(pid: Option<u32>) {'
 summary: >-
   One binary with a wide but coherent set of commands and good tests for
-  refusals. The maintained tests still miss a shared server starting
-  without its configured authorization engine.
+  refusals. The step that hands a stored token's holder to the server has
+  no test.

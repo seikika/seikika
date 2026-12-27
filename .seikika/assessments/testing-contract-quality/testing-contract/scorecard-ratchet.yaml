@@ -1,11 +1,11 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:scorecard-ratchet
 rubric: testing-contract-quality
-subjectHash: b9ef0ff5b2bd
+subjectHash: 69e5e5a58731
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
 assessor:
   kind: agent
-  name: Claude Code 0.20.0 release assessor
+  name: Claude Code 0.21.0 release assessor
   model: claude-opus-5-6
 contributors:
   - Codex release contract reviewer
@@ -24,7 +24,8 @@ contributors:
   - Codex v0.16.0 release assessor
   - Codex 0.16 operator release assessor
   - Codex 0.17 release assessor
-at: 2026-12-27T07:33:38Z
+  - Claude Code 0.20.0 release assessor
+at: 2026-12-27T20:45:44Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -33,26 +34,25 @@ verdicts:
       ratchet.rs accepts existing debt, then requires that --ci refuses
       growing evidence and a newly failing rule together. The advisory case
       must show its finding in Markdown and exit 0, and a skipped source must
-      leave one unknown rule even with --fail-on-unknown. A new case gives a
-      scorecard an expected inventory from the portal file and requires a
-      named gap for a missing, skipped or unknown subject and for an
-      unreadable roster.
+      leave one unknown rule even with --fail-on-unknown. An expected
+      inventory must name a missing, skipped or unknown subject and an
+      unreadable roster. Since the last review a run names every connector
+      that failed and not only the first. It still stops without a verdict,
+      and a unit test holds the message.
     quotes:
     - path: crates/seikika-cli/tests/ratchet.rs
       line: 225
-      text: "(\"quality\", \"thing:a\", \"documented evidence grew 1 \u2192 2\"\
-          ),"
+      text: ("quality", "thing:a", "documented evidence grew 1 → 2"),
     - path: crates/seikika-cli/tests/ratchet.rs
-      line: 493
-      text: "assert!(md.contains(\"passes-review \u2726: cites-nothing\"), \"{md}\"\
-          );"
-    - path: crates/seikika-cli/tests/ratchet.rs
-      line: 622
+      line: 590
       text: assert_eq!((code, v["unknownRules"].as_u64()), (0, Some(1)), "{v}");
     - path: crates/seikika-cli/tests/ratchet.rs
       line: 1369
-      text: fn portal_inventory_binds_an_included_card_and_feeds_the_same_report()
-        {
+      text: >-
+        fn portal_inventory_binds_an_included_card_and_feeds_the_same_report() {
+    - path: crates/seikika-cli/src/report.rs
+      line: 1934
+      text: fn every_connector_that_failed_is_named_at_once() {
   - criterion: meaningful-oracles
     revision: 2
     verdict: pass
@@ -60,9 +60,9 @@ verdicts:
       The expected messages, entities and record names are written in the
       test, and the baseline is compared as bytes on disk. An invalid roster
       makes coverage unknown, and an update must leave the file alone. A
-      complete roster does not hide a rule whose value is null, and the case
-      now requires the name of that subject. A writer that advances after
-      refusing, or a complete list taken for a pass, would fail.
+      complete roster does not hide a rule whose value is null. A writer that
+      advances after refusing, or a complete list taken for a pass, would
+      fail.
     quotes:
     - path: crates/seikika-cli/tests/ratchet.rs
       line: 236
@@ -81,10 +81,10 @@ verdicts:
     verdict: pass
     reason: >-
       Each case starts the built CLI on a portal in a temporary directory and
-      reads its exit status and verdict file, as CI does. A warning with exit
-      status 0 would fail the suite. All 22 tests passed on this version. The
-      records are fixtures, so a connector that returns less than its source
-      holds is noticed only where a scorecard has an expected inventory.
+      reads its exit status and verdict file, as CI does. All 22 tests passed
+      on this version. The records are fixtures, so a connector that returns
+      less than its source holds is noticed only where a scorecard has an
+      expected inventory.
     quotes:
     - path: crates/seikika-cli/tests/ratchet.rs
       line: 64
@@ -94,3 +94,6 @@ verdicts:
     - path: crates/seikika-cli/tests/ratchet.rs
       line: 121
       text: fn update_preserves_an_invalid_baseline() {
+summary: >-
+  A regression fails with the evidence that grew, and missing evidence
+  stays unknown. The tests run the built program as CI does.
