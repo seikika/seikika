@@ -1,0 +1,88 @@
+# A portal fails, slows down, or loses a source (Prometheus, Mimir). Tested by
+# tests/portal.test.yaml. Thresholds are a start: set them from your own baseline.
+groups:
+  - name: seikika.portal
+    rules:
+    - alert: SeikikaMetricsMissing
+      expr: absent(seikika_snapshot_lag_seconds)
+      for: 5m
+      labels: {severity: critical}
+      annotations:
+        summary: No Seikika portal reports metrics
+        description: >-
+          Nothing has been scraped for 5m. Open the portal from outside your
+          network to tell a portal that is down from a scrape that fails.
+    - alert: SeikikaRequestsFail
+      # Health checks fail on purpose while an instance starts.
+      expr: >-
+        sum by (job)
+        (rate(seikika_http_request_seconds_count{status=~"5..",route!~"/healthz|/readyz"}[5m]))
+        / sum by (job)
+        (rate(seikika_http_request_seconds_count{route!~"/healthz|/readyz"}[5m]))
+        > 0.02 and sum by (job)
+        (increase(seikika_http_request_seconds_count{status=~"5..",route!~"/healthz|/readyz"}[5m]))
+        > 5
+      for: 5m
+      labels: {severity: critical}
+      annotations:
+        summary: Seikika answers requests with server errors
+        description: >-
+          {{ $value | humanizePercentage }} of the requests failed in the last
+          5m. Group seikika_http_request_seconds_count by route and status, then
+          look for the same route in the portal's log.
+    - alert: SeikikaReadsSlow
+      # A connector's request for commands waits on purpose.
+      expr: >-
+        histogram_quantile(0.99, sum by (job, le)
+        (rate(seikika_http_request_seconds_bucket{method="GET",route!="/v1/connectors/{name}/commands"}[5m])))
+        > 1
+      for: 10m
+      labels: {severity: warning}
+      annotations:
+        summary: Seikika reads are slow
+        description: >-
+          One read in a hundred took {{ $value | humanizeDuration }} or longer
+          for 10m. Compare seikika_postgres_connections and
+          seikika_recompute_seconds with a healthy period.
+    - alert: SeikikaDatabaseConnectionsFull
+      expr: >-
+        min_over_time(seikika_postgres_connections{state="busy"}[5m]) >=
+        ignoring(state) (seikika_postgres_connections{state="limit"} > 0)
+      labels: {severity: warning}
+      annotations:
+        summary: Seikika has no free database connection
+        description: >-
+          Every connection of {{ $labels.instance }} was in use at each scrape
+          for 5m. Check that Postgres confirms commits: it holds them while a
+          synchronous standby is away.
+    - alert: SeikikaPublicationFails
+      expr: increase(seikika_publication_failures_total[10m]) > 2
+      for: 5m
+      labels: {severity: critical}
+      annotations:
+        summary: Seikika cannot publish the catalog
+        description: >-
+          {{ $labels.instance }} fails to compute or store snapshots. Readers
+          keep the last one. The portal's log has the reason.
+    - alert: SeikikaSourceFails
+      expr: max by (job, connector, kind) (seikika_connector_failed_reads) >= 3
+      for: 10m
+      labels: {severity: warning}
+      annotations:
+        summary: Seikika cannot read a source
+        description: >-
+          The last {{ $value }} reads of {{ $labels.kind }} by the connector
+          {{ $labels.connector }} failed. The catalog keeps what it read before.
+          GET /v1/connectors shows the error and the next try.
+    - alert: SeikikaSourceStale
+      expr: >-
+        min by (job, connector, kind) (seikika_connector_lag_seconds) > 2 * max
+        by (job, connector, kind) (seikika_connector_freshness_seconds > 0) + 60
+      for: 10m
+      labels: {severity: warning}
+      annotations:
+        summary: Seikika reads a source too seldom
+        description: >-
+          {{ $labels.kind }} was last read by the connector
+          {{ $labels.connector }} {{ $value | humanizeDuration }} ago, more than
+          twice its freshness policy. Check that the connector runs.

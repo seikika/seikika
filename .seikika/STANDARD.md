@@ -585,7 +585,7 @@ Scorecard `maintainer-page-intent` over `UiPage` entities, owned by group:mainta
 | `direct-example` | illustrated | measured | `entity.stories.size() > 0` | A reader should be able to open the relevant destination for review. | Provide a direct Storybook example using the shared report or portal helper. |
 | `review-journey` | mapped | measured | `entity.mapped.exists(s, s in entity.stories)` | Unlinked examples can escape a journey review. | Connect an example to a meaningful task and state in the review map. |
 
-## Page experience, reviewed by agents
+## Page use, judged by reviewers
 
 An agent that did not build the page uses it in Seikika's own portal and judges it against page-experience: no open finding is bronze, a current review is silver, and a clean, cited review with no doubts is gold. It advises rather than gates.
 

@@ -1,3 +1,4 @@
+import { reviewTitle } from "@seikika/ui/entity";
 import type { CatalogReport, Kind } from "../types";
 import { fieldValue } from "./kind-display";
 import { kindTitle } from "./kind-title";
@@ -15,11 +16,14 @@ export interface RelationGroup {
   field?: string;
 }
 
+/** `crate:api` as `api`, as the heading of its own page has it. The kind is shown beside the name. */
+const withoutKind = (id: string) => id.slice(id.indexOf(":") + 1) || id;
+
 export function relationshipPeerName(data: CatalogReport, id: string, source?: string): string {
   const observation = source ? data.entityObservations?.[id]?.find(entry => entry.source === source) : undefined;
   const overview = observation?.overview ?? data.entityOverview?.[id];
   const name = [overview?.title, overview?.displayName, overview?.name].find(value => typeof value === "string" && value.trim());
-  return typeof name === "string" ? name : observation?.original ?? data.entitySources?.[id]?.original ?? id;
+  return typeof name === "string" ? name : reviewTitle(id, data.entities?.[id]?.fields ?? {}, subject => relationshipPeerName(data, subject)) ?? withoutKind(observation?.original ?? data.entitySources?.[id]?.original ?? id);
 }
 
 /** Names a reference to a catalog entity, or nothing when the report holds no such entity. */

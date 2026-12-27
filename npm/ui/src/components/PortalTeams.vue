@@ -13,7 +13,7 @@ import SectionCard from "@seikika/ui/components/SectionCard.vue";
 import { ROLE, roleFromId, scorecardRole } from "@seikika/ui/standard-role";
 import type { ReportData } from "@seikika/astro-report/types";
 import { lifecycleTone, words } from "@seikika/ui/entity";
-import { fieldsOf, kindTitle, titleOf } from "../catalog";
+import { browsable, fieldsOf, kindTitle, titleOf } from "../catalog";
 import type { ApiResult } from "../api";
 import { lifecycleSummary } from "../attention";
 import PortalStatus from "./PortalStatus.vue";
@@ -72,7 +72,7 @@ const rows = computed<TeamRow[]>(() => (props.owned ?? []).map(entity => ({
   href: "#entity/" + encodeURIComponent(entity.id),
   kind: kindTitle(props.data, props.visibleEntities[entity.id] ?? ""),
   worst: worstLevel(entity.levels),
-  failing: entity.failing.length ? entity.failing.map(ruleTitle).join(", ") : "No failing rules",
+  failing: entity.failing.length ? entity.failing.map(name => "“" + ruleTitle(name) + "”").join(", ") : "Meets every rule",
   levels: Object.fromEntries(Object.entries(entity.levels).flatMap(([name, level]) => typeof level === "string" ? [[name, level]] : [])),
 })).sort((a, b) => levelRank(a.worst) - levelRank(b.worst) || kindOrder(a.id) - kindOrder(b.id) || a.title.localeCompare(b.title)));
 function cardLabel(name: string) {
@@ -86,10 +86,10 @@ const scorecards = computed(() => {
   for (const entity of props.owned ?? []) for (const name of Object.keys(entity.levels)) names.add(name);
   return [...names].sort((a, b) => (scorecardTitles.value[a] ?? a).localeCompare(scorecardTitles.value[b] ?? b));
 });
-const mixedScorecards = computed(() => {
-  const roles = scorecards.value.map(name => scorecardRole(props.data.scorecards[name]));
-  return roles.includes("standard") && roles.includes("meta");
-});
+const roles = computed(() => new Set(scorecards.value.map(name => scorecardRole(props.data.scorecards[name]))));
+/** What falls to the reader's teams because it names no owner. It is not in the table. */
+const byDefault = computed(() => teams.value.map(id => ({ id, count: Object.entries(props.data.views ?? {})
+  .filter(([entity, { owner }]) => browsable(props.data, props.visibleEntities[entity] ?? "") && owner?.owner === id && (owner.source === "kind" || owner.source === "portal")).length })).filter(({ count }) => count));
 const summary = computed(() => lifecycleSummary(props.data, rows.value.map(row => row.id)));
 const factColumns = computed(() => FACTS.filter(({ field }) => rows.value.some(row => row.facts[field])));
 const columns = computed<DataGridColumn<TeamRow>[]>(() => {
@@ -107,7 +107,7 @@ const columns = computed<DataGridColumn<TeamRow>[]>(() => {
       value: row => row.worst, sortValue: row => levelRank(row.worst), presentation: "level",
     },
     {
-      id: "failing", header: "Rules it fails", group: "Standing", size: 220, groupable: false,
+      id: "failing", header: "Does not meet", group: "Standing", size: 220, groupable: false,
       value: row => row.failing,
     },
   ];
@@ -132,7 +132,7 @@ const { grouping, columnOrder, columnVisibility, pinned, reset } = useGridView((
 
 <template>
   <SectionCard title="Your teams’ entities" heading="h2" class="portal-teams">
-    <p v-if="teams.length" class="sub">You are in <template v-for="(id, i) in teams" :key="id">{{ i ? ", " : "" }}<a :href="'#entity/' + encodeURIComponent(id)">{{ titleOf(data, id) }}</a></template>. A team’s page lists its members and everything it owns.</p>
+    <p v-if="teams.length" class="sub">You are in <template v-for="(id, i) in teams" :key="id">{{ i ? ", " : "" }}<a :href="'#entity/' + encodeURIComponent(id)">{{ titleOf(data, id) }}</a></template>. A team’s page lists its members and everything it owns.<template v-for="{ id, count } in byDefault" :key="id">{{ " " }}{{ titleOf(data, id) }} also {{ count === 1 ? "answers" : "answer" }} for <a href="#catalog">{{ count.toLocaleString() }} {{ count === 1 ? "thing" : "things" }}</a> that {{ count === 1 ? "names" : "name" }} no owner. {{ count === 1 ? "It is" : "They are" }} not in this list.</template></p>
     <PortalStatus v-if="!owned && result?.status !== 200" :result="result" loading="Loading your teams’ entities…" @retry="emit('retry')" />
     <p v-else-if="!owned" class="sub" role="status">The catalog changed while this page loaded. Loading the newer one…</p>
     <p v-else-if="!owned.length && reading" class="sub" role="status">Nothing your teams own has been read yet.</p>
@@ -153,14 +153,14 @@ const { grouping, columnOrder, columnVisibility, pinned, reset } = useGridView((
       </table>
     </template>
     <template v-else>
-      <p class="sub">Weakest level first. Hide scorecards you are not working on; this browser keeps that layout.</p>
-      <p v-if="mixedScorecards" class="sub">A column marked meta-standard scores a standard. Gold there means well-formed, not that the work passed. A column marked standard scores the work.</p>
+      <p class="sub">Weakest level first. None means that the first level is not reached yet. Hide scorecards you are not working on; this browser keeps that layout.</p>
+      <p v-if="roles.has('meta')" class="sub">A column marked meta-standard scores a standard itself. Gold there means well-formed, not that the work passed.<template v-if="roles.has('standard')"> A column marked standard scores the work.</template></p>
       <button type="button" class="portal-reset" @click="reset">Reset columns</button>
       <DataGrid v-model:filters="filters" v-model:grouping="grouping" v-model:column-order="columnOrder"
         v-model:column-visibility="columnVisibility" v-model:pinned="pinned"
         :columns="columns" :rows="rows" :row-key="row => row.id"
         :caption="rows.length + (rows.length === 1 ? ' owned entity' : ' owned entities')"
-        leaf-noun="entities" :initial-sort="[{ id: 'worst' }]" />
+        leaf-noun="entities" :initial-sort="[{ id: 'worst' }]" height="min(50vh, 22rem)" place="teams" />
     </template>
   </SectionCard>
 </template>

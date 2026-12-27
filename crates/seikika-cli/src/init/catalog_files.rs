@@ -279,6 +279,8 @@ pub fn create(path: &Path, options: &Options) -> Result<bool, Box<dyn std::error
         .replace("__NAME__", &options.name)
         .replace("__OWNER__", &json!(access.owner).to_string())
         .replace("__SEIKIKA__", &json!(version).to_string())
+        // The package of this release has the settings that this release's guides use.
+        .replace("__RELEASE__", env!("CARGO_PKG_VERSION"))
         .replace("__ROOT__", &json!(root).to_string())
         .replace("__PATHS__", &json!(found.paths).to_string())
         .replace("__ORG_FROM__", &json!(options.org_from).to_string())

@@ -127,7 +127,7 @@
    "Basic cG9ydGFsOmplbmtpbnMtY2FuYXJ5LXRva2Vu"
   ],
   "answers": {
-   "/job/shop/job/payments/api/json?tree=jobs%5Bname%2Curl%5D%2Cbuilds%5Bnumber%2Curl%2Cbuilding%2Cresult%2Ctimestamp%2Cduration%5D%7B0%2C10%7D": {
+   "/job/shop/job/payments/api/json?tree=jobs%5BdisplayName%2Curl%2ClastBuild%5Bnumber%2Curl%2Cbuilding%2Cresult%2Ctimestamp%2Cduration%5D%5D%7B0%2C100%7D%2Cbuilds%5Bnumber%2Curl%2Cbuilding%2Cresult%2Ctimestamp%2Cduration%5D%7B0%2C10%7D": {
     "_class": "hudson.model.FreeStyleProject",
     "builds": [
      {
@@ -156,6 +156,45 @@
       "result": "SUCCESS",
       "timestamp": 1798250159173,
       "url": "https://jenkins.acme.example/job/shop/job/payments/1/"
+     }
+    ]
+   },
+   "/job/shop/job/web/api/json?tree=jobs%5BdisplayName%2Curl%2ClastBuild%5Bnumber%2Curl%2Cbuilding%2Cresult%2Ctimestamp%2Cduration%5D%5D%7B0%2C100%7D%2Cbuilds%5Bnumber%2Curl%2Cbuilding%2Cresult%2Ctimestamp%2Cduration%5D%7B0%2C10%7D": {
+    "_class": "org.jenkinsci.plugins.workflow.multibranch.WorkflowMultiBranchProject",
+    "jobs": [
+     {
+      "_class": "org.jenkinsci.plugins.workflow.job.WorkflowJob",
+      "displayName": "docs",
+      "url": "http://jenkins.acme.example/job/shop/job/web/job/docs/",
+      "lastBuild": null
+     },
+     {
+      "_class": "org.jenkinsci.plugins.workflow.job.WorkflowJob",
+      "displayName": "main",
+      "url": "http://jenkins.acme.example/job/shop/job/web/job/main/",
+      "lastBuild": {
+       "_class": "hudson.model.FreeStyleBuild",
+       "building": false,
+       "duration": 20,
+       "number": 9,
+       "result": "SUCCESS",
+       "timestamp": 1798250171202,
+       "url": "http://jenkins.acme.example/job/shop/job/web/job/main/9/"
+      }
+     },
+     {
+      "_class": "org.jenkinsci.plugins.workflow.job.WorkflowJob",
+      "displayName": "refunds",
+      "url": "http://jenkins.acme.example/job/shop/job/web/job/refunds/",
+      "lastBuild": {
+       "_class": "hudson.model.FreeStyleBuild",
+       "building": false,
+       "duration": 20,
+       "number": 2,
+       "result": "FAILURE",
+       "timestamp": 1798250171202,
+       "url": "http://jenkins.acme.example/job/shop/job/web/job/refunds/2/"
+      }
      }
     ]
    }
@@ -479,7 +518,7 @@
     "more": false,
     "total": null
    },
-   "/incidents?limit=25&service_ids%5B%5D=PIJ90N7&sort_by=created_at%3Adesc&statuses%5B%5D=triggered&statuses%5B%5D=acknowledged": {
+   "/incidents?date_range=all&limit=100&service_ids%5B%5D=PIJ90N7&sort_by=created_at%3Adesc&statuses%5B%5D=triggered&statuses%5B%5D=acknowledged": {
     "incidents": [
      {
       "id": "PT4KHLK",
@@ -816,7 +855,7 @@
    "Bearer github-security-canary-token"
   ],
   "answers": {
-   "/repos/acme/payments/dependabot/alerts?per_page=20&state=open": [
+   "/repos/acme/payments/dependabot/alerts?per_page=100&severity=critical%2Chigh&state=open": [
     {
      "number": 12,
      "state": "open",
@@ -845,6 +884,35 @@
      }
     },
     {
+     "number": 3,
+     "state": "open",
+     "html_url": "https://github.com/acme/payments/security/dependabot/3",
+     "created_at": "2026-03-02T08:00:00Z",
+     "dependency": {
+      "package": {
+       "ecosystem": "npm",
+       "name": "left-pad"
+      },
+      "manifest_path": "package-lock.json",
+      "scope": "runtime"
+     },
+     "security_advisory": {
+      "ghsa_id": "GHSA-zzzz-zzzz-zzzz",
+      "cve_id": null,
+      "summary": "Padding runs what it is given",
+      "severity": "critical"
+     },
+     "security_vulnerability": {
+      "severity": "critical",
+      "vulnerable_version_range": "< 1.3.0",
+      "first_patched_version": {
+       "identifier": "1.3.0"
+      }
+     }
+    }
+   ],
+   "/repos/acme/payments/dependabot/alerts?per_page=100&severity=medium%2Clow&state=open": [
+    {
      "number": 9,
      "state": "open",
      "html_url": "https://github.com/acme/payments/security/dependabot/9",
@@ -870,7 +938,56 @@
      }
     }
    ],
-   "/repos/acme/payments/code-scanning/alerts?per_page=20&state=open": [
+   "/repos/acme/payments/code-scanning/alerts?per_page=100&severity=critical&state=open": [],
+   "/repos/acme/payments/code-scanning/alerts?per_page=100&severity=high&state=open": [
+    {
+     "number": 4,
+     "state": "open",
+     "html_url": "https://github.com/acme/payments/security/code-scanning/4",
+     "created_at": "2026-12-20T12:29:18Z",
+     "rule": {
+      "id": "js/zipslip",
+      "severity": "error",
+      "security_severity_level": "high",
+      "description": "Arbitrary file write during zip extraction"
+     },
+     "tool": {
+      "name": "CodeQL",
+      "version": "2.23.0"
+     },
+     "most_recent_instance": {
+      "ref": "refs/heads/main",
+      "location": {
+       "path": "src/import.ts",
+       "start_line": 17
+      }
+     }
+    }
+   ],
+   "/repos/acme/payments/code-scanning/alerts?per_page=100&state=open": [
+    {
+     "number": 7,
+     "state": "open",
+     "html_url": "https://github.com/acme/payments/security/code-scanning/7",
+     "created_at": "2026-12-24T09:00:00Z",
+     "rule": {
+      "id": "js/unused-local-variable",
+      "severity": "note",
+      "security_severity_level": null,
+      "description": "Unused variable"
+     },
+     "tool": {
+      "name": "CodeQL",
+      "version": "2.23.0"
+     },
+     "most_recent_instance": {
+      "ref": "refs/heads/main",
+      "location": {
+       "path": "src/import.ts",
+       "start_line": 17
+      }
+     }
+    },
     {
      "number": 4,
      "state": "open",

@@ -295,6 +295,30 @@ async fn the_credential_goes_to_no_other_host() {
 }
 
 #[tokio::test]
+async fn the_next_page_is_found_among_several_link_headers() {
+    let (tools, url) = started().await;
+    let mut config = sonarqube(&url);
+    config["kinds"]["project"]["next"] = json!({"link": true});
+    let page = |key: &str, links: &[(&str, &str)]| {
+        let links = links.iter().map(|(at, rel)| {
+            let link = format!("<{url}/sonarqube/api/projects{at}>; rel=\"{rel}\"");
+            ("link", link)
+        });
+        let body = json!({"projects": [{"key": key, "name": key}]});
+        (200, links.collect(), body.to_string())
+    };
+    let first = page("a", &[("", "self"), ("?after=a", "next")]);
+    tools.answer_with("/sonarqube/api/projects", first);
+    let last = page("b", &[("?after=a", "self")]);
+    tools.answer_with("/sonarqube/api/projects?after=a", last);
+    let (mut c, _) = Conn::start(&config).await;
+    let msgs = c.resync("project").await;
+    let ids = msgs.iter().filter_map(|m| m["externalId"].as_str());
+    let ids: Vec<_> = ids.collect();
+    assert_eq!(ids, ["project:a", "project:b"]);
+}
+
+#[tokio::test]
 async fn settings_that_cannot_work_are_refused_at_the_start() {
     let good = sonarqube("https://sonarqube.example");
     let edit = |at: &str, to: Value| {

@@ -538,10 +538,15 @@ function returnTo(y: number, from: unknown) {
     return reached && Boolean(link);
   };
   if (place()) return;
-  const observer = new ResizeObserver(() => { if (place()) stop(); });
+  const again = () => { if (place()) stop(); };
+  const observer = new ResizeObserver(again);
+  // A grid that scrolls by itself mounts the reader's row without the page growing.
+  const rows = new MutationObserver(again);
+  rows.observe(view, { childList: true, subtree: true });
   const timer = setTimeout(stop, 30_000);
   function stop() {
     observer.disconnect();
+    rows.disconnect();
     clearTimeout(timer);
     for (const name of LEAVES) window.removeEventListener(name, stop, true);
     stopReturning = undefined;

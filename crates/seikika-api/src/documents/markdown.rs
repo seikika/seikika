@@ -84,6 +84,11 @@ pub(super) fn page(text: &str, resolve: &Resolve<'_>) -> Page {
 
 fn parse(text: &str, resolve: &Resolve<'_>) -> Page {
     let (source, blocks) = rewrite_blocks(&text.replace(MARK, ""));
+    read(&source, blocks, resolve)
+}
+
+/// Read a page whose MkDocs blocks are rewritten as `blocks`.
+fn read(source: &str, blocks: Vec<Block>, resolve: &Resolve<'_>) -> Page {
     let options = Options::ENABLE_TABLES
         | Options::ENABLE_FOOTNOTES
         | Options::ENABLE_STRIKETHROUGH
@@ -100,7 +105,7 @@ fn parse(text: &str, resolve: &Resolve<'_>) -> Page {
         hidden_html: None,
         html: String::new(),
     };
-    for event in Parser::new_ext(&source, options) {
+    for event in Parser::new_ext(source, options) {
         builder.event(event);
     }
     builder.finish()
@@ -153,8 +158,12 @@ fn opening(line: &str) -> Option<Block> {
 /// Rewrite each such block, whose content is indented by four spaces, as a block quote that
 /// opens with its number, so one CommonMark parse reads the whole page: links defined at the end
 /// work inside blocks, and blocks nest.
+///
+/// The result is at most a few times as long as `text`. A line with content is indented at least as
+/// far as the blocks around it, but a blank one is not, so `spare` limits what blank lines may add.
 fn rewrite_blocks(text: &str) -> (String, Vec<Block>) {
     let mut out = String::with_capacity(text.len());
+    let mut spare = 2 * text.len();
     let mut blocks = Vec::new();
     // The indentation each open block's content has in the source, outermost first.
     let mut open: Vec<usize> = Vec::new();
@@ -169,6 +178,16 @@ fn rewrite_blocks(text: &str) -> (String, Vec<Block>) {
                 fence = None;
                 quote(&mut out, &open, "");
             }
+        }
+        if blank {
+            let before = out.len();
+            if spare > 0 {
+                quote(&mut out, &open, "");
+            } else {
+                out.push('\n');
+            }
+            spare = spare.saturating_sub(out.len() - before);
+            continue;
         }
         let taken = open.last().copied().unwrap_or(0).min(indent);
         let rest = &line[taken..];
@@ -495,7 +514,7 @@ impl Builder<'_> {
         node.kind = "admonition";
         node.props.insert("kind".into(), block.kind.clone().into());
         if let Some(title) = &block.title {
-            node.props.insert("title".into(), plain_text(title).into());
+            node.props.insert("title".into(), title_text(title).into());
         }
         if let Some(open) = block.open {
             node.props.insert("open".into(), open.into());
@@ -571,7 +590,17 @@ fn begins_with(text: &str, name: &str) -> bool {
 
 /// Markdown as the text a reader sees.
 pub(super) fn plain_text(text: &str) -> String {
-    let sections = parse(text, &|_| None).sections;
+    text_of(parse(text, &|_| None))
+}
+
+/// The text of a block's title. A title holds no blocks, whatever it looks like: reading one inside
+/// another would go as deep as an author likes.
+fn title_text(title: &str) -> String {
+    text_of(read(title, Vec::new(), &|_| None))
+}
+
+fn text_of(page: Page) -> String {
+    let sections = page.sections;
     let parts = sections.into_iter().flat_map(|s| [s.title, s.text]);
     parts
         .map(|part| part.trim().to_owned())
@@ -700,6 +729,11 @@ mod tests {
         let admonitions: String = (0..500)
             .map(|n| format!("{}!!! note\n\n", "    ".repeat(n)))
             .collect();
+        let wide = |n: usize| format!("{}!!! note\n{}", " ".repeat(n), "\n".repeat(n));
+        let titles = "!!! a \"".repeat(20_000) + &"\"".repeat(20_000);
+        let deep: String = (0..MAX_DEPTH)
+            .map(|n| format!("{}!!! note\n", "    ".repeat(n)))
+            .collect();
         let size = 1 << 18;
         let started = std::time::Instant::now();
         for text in [
@@ -712,7 +746,12 @@ mod tests {
             "<!--".repeat(size / 4),
             "# a\n".repeat(size / 4),
             admonitions,
+            wide(100_000),
+            deep + &"\n".repeat(size),
+            titles,
         ] {
+            let (source, _) = rewrite_blocks(&text);
+            assert!(source.len() <= 8 * text.len(), "{}", source.len());
             let page = page(&text, &|_| None);
             let deep = depth(&Value::Array(page.body));
             assert!(deep <= MAX_DEPTH + 1, "{deep}");

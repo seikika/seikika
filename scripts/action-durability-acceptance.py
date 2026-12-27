@@ -245,9 +245,10 @@ def check_failed_preparation(url, work, inputs, peers):
         failure.unlink(missing_ok=True)
 
 
-def check_lost_confirmation(url, work, sql):
-    """A confirmation is stored, but its connection breaks before the server learns of it."""
-    action, inputs = "/v1/actions/mark", {"entity": "repo:sample", "inputs": {}}
+def confirm_unheard(url, work, sql, action):
+    """Confirm `action` so that it is stored, but its connection breaks before the server learns
+    of it. Gives the run and what repeats the confirmation."""
+    action, inputs = "/v1/actions/" + action, {"entity": "repo:sample", "inputs": {}}
     effects = (work / "effects").read_text()
     known = set(sql("SELECT id FROM seikika.runs").split())
     body = {**inputs, "confirm_token": expect(url, action + "/previews", 200, inputs)["confirm_token"]}
@@ -267,16 +268,34 @@ def check_lost_confirmation(url, work, sql):
     finally:
         sql("ALTER SYSTEM RESET synchronous_standby_names")
         sql("SELECT pg_reload_conf()")
-    assert status == 503, (status, answer)
     [run] = set(sql("SELECT id FROM seikika.runs").split()) - known
+    assert status == 503 and run in answer["detail"], (status, answer, run)
+    return run, lambda: request(url, action + "/runs", body)
 
+
+def check_lost_confirmation(url, work, sql):
+    """A run whose confirmation got no answer is never started without another decision."""
     def ended():
-        doc = request(url, "/v1/runs/" + run)[1]
-        return doc if doc.get("state") == "failed" else None
+        doc = expect(url, "/v1/runs/" + run, 200)
+        return doc if doc["state"] not in ("confirmed", "running", "awaiting_approval") else None
 
-    assert "unknown" in wait(ended, "the stored run was not settled")["error"].lower()
-    assert request(url, action + "/runs", body)[0] == 409, "its token is spent"
+    effects = (work / "effects").read_text()
+    run, repeat = confirm_unheard(url, work, sql, "mark")
+    settled = wait(ended, "the stored run was not settled")
+    assert settled["state"] == "failed" and "unknown" in settled["error"].lower(), settled
+    status, answer = repeat()
+    assert status == 409 and run in answer["detail"], (status, answer)
     assert (work / "effects").read_text() == effects, "a run that was not accepted took effect"
+
+    # One that needs an approval can still be approved, and then runs once.
+    publish_reviewer(url, "user:bob")
+    run, repeat = confirm_unheard(url, work, sql, "reviewed-mark")
+    assert expect(url, "/v1/runs/" + run, 200)["state"] == "awaiting_approval"
+    assert repeat()[0] == 409, "its token is spent"
+    status, answer = request(url, f"/v1/runs/{run}/approvals", {}, user="bob")
+    assert status == 200, (status, answer)
+    settled = wait(ended, "the approved run did not end")
+    assert (work / "effects").read_text() == effects + run + "\n", settled
 
 
 def exercise(binary, database, work):

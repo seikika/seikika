@@ -2,13 +2,13 @@
 
 This portal is the finished state of [Move from Backstage to Seikika](https://seikika.com/operators/migrate-from-backstage/).
 It reads one Backstage through the [Backstage connector](../../crates/seikika-connector-backstage/README.md),
-keeps every reference in Backstage's `default` namespace, adds annotations, links and API
-definitions, and serves the catalog back through Backstage's own API. An OpenFGA model replaces
+keeps every reference in Backstage's `default` namespace, gives one annotation a field of its own,
+and serves the catalog back through Backstage's own API, under Backstage's references. An OpenFGA model replaces
 the permission policy.
 
 | File | Holds |
 | --- | --- |
-| [`seikika.yaml`](seikika.yaml) | The connector, the extra fields, the surface and the relationships for permissions |
+| [`seikika.yaml`](seikika.yaml) | The connector, the extra field, the surface and the relationships for permissions |
 | [`authz/model.fga`](authz/model.fga) | Who reads what. Everyone reads the catalog, and only owners and administrators read resources |
 | [`authz/model.fga.yaml`](authz/model.fga.yaml) | Tests of that policy, including membership of a parent group |
 | [`fixtures/`](fixtures/) | 52 records the connector read from a Backstage 1.58.0 app that served Backstage's sample catalog. Long API definitions are shortened |

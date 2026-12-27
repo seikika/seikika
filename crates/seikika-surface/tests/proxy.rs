@@ -51,10 +51,11 @@ async fn start() -> String {
         debounce: Duration::from_millis(20),
         ..Default::default()
     };
-    let authn = seikika_authz::authn::Authenticator::new(
-        seikika_authz::authn::AuthConfig::from_env(seikika_authz::authn::Mode::Dev),
-        None,
+    let mut auth = seikika_authz::authn::AuthConfig::from_env(seikika_authz::authn::Mode::Dev);
+    (auth.static_pats, auth.pat_limits, _) = seikika_authz::authn::parse_static_pats(
+        "deploys=tbx_reads;scope=read, parent=tbx_report;scope=report:read",
     );
+    let authn = seikika_authz::authn::Authenticator::new(auth, None);
     let state =
         seikika_api::app_state_with(m.unwrap(), &src.document, store, None, config, authn, None);
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -90,6 +91,36 @@ async fn echo(url: &str, path: &str) -> Value {
         .json()
         .await
         .unwrap()
+}
+
+#[tokio::test]
+async fn a_token_that_only_reads_may_use_a_surface() {
+    let url = start().await;
+    let client = reqwest::Client::new();
+    // POST too: Backstage's clients read many entities with one.
+    for method in [reqwest::Method::GET, reqwest::Method::POST] {
+        let answer = client
+            .request(method.clone(), format!("{url}/x/echo/entities"))
+            .bearer_auth("tbx_reads")
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(answer.status(), 200, "{method}");
+        let got: Value = answer.json().await.unwrap();
+        assert_eq!(got["user"], "user:deploys");
+        assert_eq!(got["writeRefused"]["code"], "insufficient-scope", "{got}");
+    }
+    let report = client
+        .get(format!("{url}/x/echo/entities"))
+        .bearer_auth("tbx_report")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        report.status(),
+        403,
+        "a report reader reads the report only"
+    );
 }
 
 #[tokio::test]

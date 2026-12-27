@@ -56,7 +56,7 @@ Leave `SEIKIKA_OIDC_CLIENT_SECRET` unset if the provider registered the portal a
 
 Use this setup if people should sign in with their GitHub.com accounts. It replaces the two sections above. GitHub Enterprise Server is not supported. Connect the identity provider behind it instead.
 
-A GitHub account proves who owns the account. It does not prove that the person still works for you, and your organization's single sign-on does not apply. The catalog decides who gets in, so remove people from the catalog when they leave.
+A GitHub account proves who owns the account. It does not prove that the person still works for you, and your organization's single sign-on does not apply. The catalog decides who gets in, so remove people from the catalog when they leave, and [revoke their access tokens](/operators/access/#list-and-revoke-tokens).
 
 1. In your GitHub organization's settings, open **Developer settings**, then **OAuth Apps**, and create an app. Set the authorization callback URL to `https://portal.example.com/auth/callback`. Copy the client ID and generate a client secret.
 2. Add each person's numeric account ID to their catalog `User`. The `externalIds` list must contain `github-id:` followed by the ID. To look up an ID, run:
@@ -106,7 +106,7 @@ The portal requests no scopes and reads only the account's profile. Register an 
 
 Signing out ends the session on every replica. It does not sign the person out of the identity provider, so the next sign-in may not ask for a password.
 
-Removing a person's `User` from the catalog blocks their requests after the next catalog update, even while their session is open. The provider cannot end a session itself.
+Removing a person's `User` from the catalog blocks their requests after the next catalog update, even while their session is open. A [personal access token](/operators/access/#list-and-revoke-tokens) issued under a name other than their email keeps working, so revoke those tokens too. The provider cannot end a session itself.
 
 To sign out one person now, delete their sessions in the portal's database. The subject is the claim value the provider sent, or the account's IDs with GitHub, such as `github-id:583231 github-node-id:MDQ6VXNlcjU4MzIzMQ==`.
 

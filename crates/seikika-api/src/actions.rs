@@ -35,11 +35,24 @@ fn unavailable(detail: String) -> Response {
     )
 }
 
-fn token_used() -> Response {
+/// `run` may be stored although nobody could say so.
+fn unconfirmed(detail: &str, run: &str) -> Response {
+    tracing::error!(error = %detail, run, "a run may not be stored");
+    problem(
+        StatusCode::SERVICE_UNAVAILABLE,
+        "run-store-unavailable",
+        format!(
+            "the portal could not confirm that this run was stored, and has not started it; look \
+             for {run} before you preview the action again"
+        ),
+    )
+}
+
+fn token_used(run: &str) -> Response {
     problem(
         StatusCode::CONFLICT,
         "token-used",
-        "this confirm token already started a run",
+        format!("this confirm token was already used for {run}"),
     )
 }
 
@@ -997,7 +1010,7 @@ async fn run_on(
     let run_id = seikika_exec::run::confirmation_run_id(&token);
     let mut lease = match storage::lease(s, &run_id).await {
         Ok(Some(lease)) => lease,
-        Ok(None) => return Ok(token_used()),
+        Ok(None) => return Ok(token_used(&run_id)),
         Err(e) => return Ok(unavailable(e)),
     };
     let mut run = p.new_run(
@@ -1017,8 +1030,8 @@ async fn run_on(
         .await
     {
         Ok(true) => storage::record_run(&run),
-        Ok(false) => return Ok(token_used()),
-        Err(e) => return Ok(unavailable(e)),
+        Ok(false) => return Ok(token_used(&run.id)),
+        Err(e) => return Ok(unconfirmed(&e, &run.id)),
     }
     if work == lifecycle::Work::Dispatch {
         start(s, p, run.clone(), None, lease);

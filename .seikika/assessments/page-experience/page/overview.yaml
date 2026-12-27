@@ -1,127 +1,88 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:overview
 rubric: page-experience
-subjectHash: 5e65a4c0588c
+subjectHash: 632ad3b31722
 rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
-assessor: {kind: agent, name: PAGE-REVIEWER, model: claude-opus-5-6}
-at: 2026-12-26T17:39:52Z
+assessor: {kind: agent, name: overview-reviewer, model: claude-opus-5-6}
+at: 2026-12-26T21:36:11Z
 verdicts:
   - criterion: answers-first
     revision: 1
     verdict: pass
     reason: >-
-      I opened the settled page at 1280 by 800 and 390 by 844 and did not
-      scroll. Both widths open with 'Needs your attention', '60 of 107
-      entities fail a rule' and the age of the last read, without sideways
-      scrolling. The desktop also shows the first row of the table. The wider
-      answer, 636 failed and 145 not run, starts below the first screen at
-      both widths, under the grid of 107 rows.
+      This is a second look at the same page, in the new build. At 1280 and at
+      390 pixels the first card still says that 60 of 107 things the reader's
+      teams own by name fail a rule, and when they were last read. Nothing
+      needs sideways scrolling to read it at 390 pixels.
     quotes:
-    - path: npm/ui/src/components/PortalAttention.vue
-      line: 94
-      text: >-
-        <SectionCard title="Needs your attention" heading="h2"
-        class="portal-attention">
-    - path: npm/ui/src/attention.ts
-      line: 88
-      text: 'detail: "The table below starts with them and names the rules."'
+    - path: npm/ui/src/components/PortalHome.vue
+      line: 40
+      text: <PortalAttention :data="data" :owned="known"
   - criterion: honest-gaps
     revision: 1
     verdict: fail
     reason: >-
-      While the portal was reading, the page said how many sources were left
-      and that counts were incomplete, and the attention card did not claim
-      that all was well. Once settled, the page lists 107 entities as what the
-      reader's teams own: 85 scorecards, 11 campaigns, 9 tracks and 2 portals.
-      The page of crate seikika-api names the same team as its owner and shows
-      8 failed checks, but no crate is in the 107 and the page does not say
-      so. The team's own page adds that it also answers for 11,532 things that
-      name no owner. This page never gives that number, so '60 of 107' reads
-      as everything that fails for the team.
+      This is a second look at the same page, in the new build. I started my
+      own portal again and opened Home while 13 sources were unread. The
+      campaign cards now say "waiting for scorecards" or "not scored yet", so
+      that half is mended. The brief still says "Repository none" and "11
+      standards below bronze, including Design and reference docs", although
+      the documents had not been read. The settled page says bronze, with 10
+      of 13 standards at silver or above. The banner says that counts are
+      incomplete, but the brief states a level for what nobody has read. The
+      settled counts agree with the team page: 107 owned and 9,944 without an
+      owner.
     suggestion: >-
-      In npm/ui/src/components/PortalTeams.vue, beside 'You are in', say how
-      many more things the team answers for because they name no owner, as the
-      team's page does, and link to them. Say the same in the attention card
-      when some of those fail.
+      In ReportBriefing.vue, use useReading as OverviewHero.vue does. While
+      sources are unread, count the standards without results as not read yet,
+      and do not name one of them as below the level.
     quotes:
-    - path: npm/ui/src/components/PortalTeams.vue
-      line: 135
-      text: A team’s page lists its members and everything it owns.
-    - path: npm/ui/src/components/PortalTeams.vue
-      line: 162
-      text: "' owned entities')"
+      - path: npm/report-ui/src/views/ReportBriefing.vue
+        line: 82
+        text: "{{ plural(repo.holding.length,\"standard\") }} below {{ repo.next }}, including"
   - criterion: leads-somewhere
     revision: 1
     verdict: pass
-    reason: >-
-      I followed the owner 'Seikika maintainers' to a page with links to open
-      an issue and report a vulnerability. I followed the row 'Agent
-      instruction files' to its scorecard, whose Quality tab names the two
-      failed rules, says how to improve them and links to the assessment. That
-      page opens on a Results tab that says 2 of 2 gold, so the reader has to
-      find the failure one tab further. The failed count and the card 'Most
-      failures' lead to lists of the failing items.
+    reason: |-
+      This is a second look at the same page, in the new build. "Results for the whole catalog" works now: with the keyboard and with the mouse, at 1280 and at 390 pixels, it moved the page and the focus to the brief, and the next Tab reached its print button. The link about the 60 failing things moved to the table, the owner's name opened the team page, a row opened its scorecard, and Investigate opened the 41 failing items.
     quotes:
-      - {path: npm/ui/src/components/PortalTeams.vue, line: 135, text: ":href=\"'#entity/' + encodeURIComponent(id)\">{{ titleOf(data, id) }}</a>"}
-      - path: npm/ui/src/components/PortalTeams.vue
-        line: 72
-        text: 'href: "#entity/" + encodeURIComponent(entity.id),'
+    - path: npm/ui/src/components/PortalAttention.vue
+      line: 90
+      text: const results = document.querySelector<HTMLElement>(".hero, .briefing");
   - criterion: plain-words
     revision: 1
     verdict: fail
-    reason: >-
-      I read the first two screens aloud. Under the heading 'Rules it fails'
-      the rows say 'No open findings, Passes review', which reads as good news
-      and means the opposite, because a rule's title states what should hold.
-      'Weakest level' then says 'None', which can be read as no weakness, and
-      nothing near the table says that levels run from none to gold. The
-      columns are marked 'meta-standard' without an explanation, and the
-      snapshot is shown as '#115.3b7887f22e35'.
+    reason: |-
+      This is a second look at the same page, in the new build. I read the first two screens again. One thing still has several names there: "60 of 107 things your teams own", "Your teams' entities", "107 owned entities", and then "one result per rule and item". Nothing on those screens says what an entity is. The brief's heading ends in "Snapshot #236.6ed2f7013a4c", an internal code with no date or explanation. The levels and the meta-standard columns are explained in place.
     suggestion: >-
-      In ruleTitle and the 'failing' column of
-      npm/ui/src/components/PortalTeams.vue, word a failure as a failure, for
-      example 'Fails: No open findings', or give each rule a title for when it
-      fails. Show 'No level yet' instead of 'None', and always explain
-      'meta-standard' above the table, not only when both roles are present.
+      Choose one word for a thing in the catalog and use it in
+      PortalAttention.vue, PortalTeams.vue and ReportBriefing.vue. In the
+      heading of ReportBriefing.vue, give the time of the snapshot and keep
+      its id for a tooltip or the print brief.
     quotes:
-    - path: npm/ui/src/components/PortalTeams.vue
-      line: 110
-      text: >-
-        id: "failing", header: "Rules it fails", group: "Standing", size: 220,
-        groupable: false,
-    - path: npm/ui/src/components/PortalTeams.vue
-      line: 75
-      text: >-
-        failing: entity.failing.length ? entity.failing.map(ruleTitle).join(",
-        ") : "No failing rules",
+      - path: npm/ui/src/components/PortalTeams.vue
+        line: 134
+        text: >-
+          <SectionCard title="Your teams’ entities" heading="h2"
+          class="portal-teams">
+      - path: npm/report-ui/src/views/ReportBriefing.vue
+        line: 56
+        text: "· Snapshot #{{ data.snapshot }}</span>"
   - criterion: keeps-place
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      On the settled portal I scrolled the table of 107 rows to 'Rust crates',
-      focused that link, pressed Enter and went Back. The table returned at
-      its first row and stayed there for more than 30 seconds. Focus was on
-      the heading 'Needs your attention', above the visible part of the page,
-      not on the row I had opened. With a row near the top, focus did return
-      to its link. On my own portal the catalog also changed underneath: after
-      Back the table was missing until the newer catalog arrived, and what was
-      below it moved up into view. The machine was heavily loaded, so that
-      wait may be the machine. The table keeps its filter, but not its scroll
-      position.
-    suggestion: >-
-      Keep the scroll position of .grid-scroll in npm/ui-kit/src/DataGrid.vue
-      with the history entry, as keptInPlace does for filters, and restore it
-      before focus is given back, so that the row that was opened is mounted.
-      Keep the last fitting rows in npm/ui/src/components/PortalHome.vue
-      across navigation.
+      This is a second look at the same page, in the new build. I checked one
+      path again: I filtered the table to 8 of 107 rows, opened CI security
+      with the keyboard and went back. The filter and the focus on that row
+      returned. In the first look the inventory search, the update button and
+      Try again also kept the reader's input and focus. I did not repeat those
+      three.
     quotes:
-    - path: npm/ui-kit/src/DataGrid.vue
-      line: 553
-      text: <div ref="scroller" class="grid-scroll" tabindex="0"
     - path: npm/ui/src/components/PortalTeams.vue
       line: 24
       text: const filters = keptInPlace<DataGridFilter[]>("teams", []);
 summary: >-
-  The first screen names what waits and says how old it is. It leaves out
-  the things a team answers for by default, words failures as good news,
-  and loses the reader's row in the table on Back.
+  Second look. The button to the whole catalog's results works now and
+  unread campaigns say so. The brief still puts unread standards below
+  bronze, and one thing still has several names.

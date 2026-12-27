@@ -69,7 +69,7 @@ const elsewhere = computed<Attention[]>(() => {
     detail: `${listed(broken.map(entity => entity.title))} ${broken.length === 1 ? "names" : "name"} what is not in the catalog.` }] : [];
 });
 const sources = computed<Attention[]>(() => props.operates && props.unreadable ? [{ key: "sources", label: props.unreadable === 1 ? "One source could not be read" : `${props.unreadable} sources could not be read`,
-  href: "#operations", tag: "Portal", tone: "danger", detail: "What they would add is missing from every page. Operations names each one and what went wrong." }] : []);
+  href: "#operations", tag: "Portal", tone: "danger", detail: props.unreadable === 1 ? "What it would add is missing from every page. Operations names it and says what went wrong." : "What they would add is missing from every page. Operations names each one and what went wrong." }] : []);
 const items = computed(() => [...sources.value, ...fromInbox(props.data, notices.value ?? [], pending.value, subjects), ...fromStandards(props.data, props.owned ?? []),
   ...fromCatalog(props.data, (props.owned ?? []).map(entity => entity.id)), ...elsewhere.value]);
 const all = ref(false);
@@ -85,6 +85,13 @@ function open(item: Attention, event: MouseEvent) {
   heading.tabIndex = -1;
   heading.scrollIntoView({ block: "start" });
   heading.focus({ preventScroll: true });
+}
+function toResults() {
+  const results = document.querySelector<HTMLElement>(".hero, .briefing");
+  if (!results) return;
+  results.tabIndex = -1;
+  results.scrollIntoView({ block: "start" });
+  results.focus({ preventScroll: true });
 }
 const good = computed(() => loading.value ? "" : listed(inOrder(props.data, props.owned ?? [])).replace(/^./, letter => letter.toUpperCase()));
 const approvers = (run: Waiting) => listed([...new Set((run.pending_approvers ?? []).flatMap(one => one.split("|")).map(one => titleOf(props.data, one.trim())))]);
@@ -104,6 +111,7 @@ const approvers = (run: Waiting) => listed([...new Set((run.pending_approvers ??
       <strong>Nothing right now.</strong> No request waits for your approval.
     </p>
     <p v-if="good" class="portal-attention-good"><span class="sk-badge" data-tone="success">In order</span> <span>{{ good }}.</span></p>
+    <p v-if="Object.keys(data.scorecards).length && !reading" class="sub">These are your teams’ own things. <button type="button" class="link" @click="toResults">Results for the whole catalog</button> are further down.</p>
     <p v-if="readAt" class="sub">What your teams own was last read from its sources <time :datetime="readAt" :title="readAt">{{ ago(readAt) }}</time>.</p>
     <p v-if="unread" class="sub" role="status">Your requests and messages could not be read, so some may be missing here. <button ref="again" type="button" class="sk-button" data-size="sm" @click="retry">Try again</button></p>
     <p v-if="older" class="sub" role="status">Only your newest {{ notices?.length }} messages were checked. An older one may still wait for you in <a href="#notifications?view=all">Notifications</a>.</p>

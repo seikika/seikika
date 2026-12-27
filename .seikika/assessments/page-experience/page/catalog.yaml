@@ -1,103 +1,87 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:catalog
 rubric: page-experience
-subjectHash: dc28848e0aac
+subjectHash: 3934ca534ad5
 rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
-assessor: {kind: agent, name: PAGE-REVIEWER, model: claude-opus-5-6}
-at: 2026-12-26T17:39:14Z
+assessor: {kind: agent, name: catalog-reviewer, model: claude-opus-5-6}
+at: 2026-12-26T21:42:18Z
 verdicts:
   - criterion: answers-first
     revision: 1
     verdict: pass
     reason: >-
-      At 1280 by 800 the settled first screen names 9,903 entities in 43
-      kinds, lists the kinds in the menu, and shows three kinds of the Code
-      group with their items. At 390 by 844 there is no sideways scrolling,
-      but the menu bars, search boxes and introduction fill about 710 of the
-      844 pixels. One kind, Crate, follows with its count of 42 and two of its
-      items, so the answer starts on the screen, near its foot.
+      Second look at the same page. At 1280 and 390 pixels, without scrolling,
+      it shows 9,944 entities in 43 kinds and the first members of the kinds.
+      At 390 the Crate card with two crates ends the first screen. Neither
+      width scrolls sideways.
     quotes:
-      - {path: npm/report-ui/src/views/CatalogKinds.vue, line: 209, text: "<h4 class=\"kcard-h\"><a :href=\"t.href\" :title=\"t.description ? t.description.replace(/`/g, '') : undefined\">{{ t.title }}</a><span class=\"kcard-n\">{{ t.members.matched !== t.ids ? fmt(t.members.matched) + \" of \" : \"\" }}{{ fmt(t.ids) }}</span></h4>"}
-      - path: npm/report-ui/src/views/CatalogView.vue
-        line: 146
-        text: >-
-          <CatalogKinds v-else-if="!selected" :key="side ?? 'all'" :data="data"
-          :summary="summary" :route="route" :groups="groups" :side="side"
-          :other="kindTotal - sideKinds" :scored="scored" :compared="compared" />
+    - path: npm/report-ui/src/views/CatalogKinds.vue
+      line: 218
+      text: >-
+        <ul v-if="t.members.list.length" class="kcard-m" :aria-label="t.title +
+        ' members'">
   - criterion: honest-gaps
     revision: 1
     verdict: pass
     reason: >-
-      I opened the page while my own portal was starting. A line above the
-      content said that the portal was still reading 14 of its sources and
-      that lists and counts are incomplete. The total grew from 145 to 1,267,
-      and at the same moment the overview gave the same 1,267 entities in 13
-      kinds. Each card says how many items it leaves out, such as '34 more',
-      and marks checks that did not run. Before the first kind arrived the
-      page said 'No kinds match' although nothing was typed. The line above it
-      kept that from reading as an answer.
-    suggestion: >-
-      Say that no kind has been read yet when the list is empty, the filter is
-      empty and sources are still being read. The CollectionView in
-      CatalogKinds.vue takes only a noun and so cannot tell the two cases
-      apart.
+      Second look at the same page. I had failed it because the Crate card and
+      Grid row counted unassessed crates as settled. Both now say "11 none ·
+      30 bronze (22 not confirmed) · 1 gold (not confirmed)", which agrees
+      with the Crate page: 11 none, 8 bronze, 22 bronze not assessed, 1 gold
+      provisional. While my own portal read its sources, a banner counted the
+      unread ones and the total grew from 0 to 9,944.
     quotes:
-      - {path: npm/report-ui/src/views/CatalogKinds.vue, line: 219, text: "<li v-if=\"t.members.more\" class=\"kcard-more\"><a :href=\"t.href\">{{ fmt(t.members.more) + \" more →\" }}</a></li>"}
-      - path: npm/report-ui/src/views/CatalogKinds.vue
-        line: 198
-        text: |-
-          <CollectionView v-model:layout="layout" :query="query" noun="kinds" :shown="view.shown" :total="view.total" :search-label="preview ? 'Search kinds or entities, scorecards and rules' : 'Search kinds or entities'" @update:query="changed">
+    - path: npm/report-ui/src/views/CatalogKinds.vue
+      line: 129
+      text: if (p.unrun || p.hollow) open[p.level] = (open[p.level] || 0) + p.n;
+    - path: npm/report-ui/src/views/CatalogKinds.vue
+      line: 151
+      text: '"not confirmed)" : ""), href: levelHref(l) })),'
   - criterion: leads-somewhere
     revision: 1
     verdict: pass
     reason: >-
-      I followed an item, .seikika/postgres/test_collect.py, and its page
-      opened. Following the kind Crate opened a list of all 42 with a level
-      for each. The counts of each level are links to the items at that level,
-      and each scorecard on a card is a link. The catalog page itself names no
-      owner. An item's page does.
+      Second look at the same page. "30 bronze (22 not confirmed)" opened the
+      Crate list with 30 of 42 rows, and a crate opened its own page. The page
+      names no owner.
     quotes:
-      - {path: npm/report-ui/src/views/CatalogKinds.vue, line: 216, text: "<a :href=\"m.href\" :title=\"m.label\">{{ m.label }}</a>"}
-      - {path: npm/report-ui/src/views/CatalogKinds.vue, line: 228, text: "<li v-for=\"s in t.standards\" :key=\"s.name\"><a :href=\"s.href\">{{ s.title }}</a><span>{{ s.summary }}</span></li>"}
+      - {path: npm/report-ui/src/views/CatalogKinds.vue, line: 231, text: "<a v-if=\"m.href\" :href=\"m.href\">{{ m.text }}</a>"}
   - criterion: plain-words
     revision: 1
     verdict: pass
     reason: >-
-      I read out the first two screens. Kinds have names such as Crate, Python
-      file and Shell script, and each card explains its kind in a sentence,
-      including Unit, which would not explain itself. Items go by file or
-      package name and not by catalog id. The colored dots are explained
-      behind 'What the levels and colors mean'.
+      Second look at the same page. Kinds have titles, each card says in a
+      sentence what its kind is, and members have names and not ids. "Not
+      confirmed" can be understood without the fold that explains the levels.
     quotes:
     - path: npm/report-ui/src/views/CatalogKinds.vue
-      line: 210
+      line: 217
       text: >-
         <small v-if="t.description" class="kcard-d"><RichText
         :text="firstSentence(t.description)" /></small>
     - path: npm/report-ui/src/views/CatalogKinds.vue
-      line: 190
+      line: 196
       text: <summary>What the levels and colors mean</summary>
   - criterion: keeps-place
     revision: 1
     verdict: pass
     reason: >-
-      With the keyboard I typed postgres into the filter, went seven stops on
-      to an item, opened it and went Back. The filter, the scroll position and
-      the focus on that item were all kept. Changing to Grid kept the filter
-      and the focus. I also pressed 'Newer data' with the filter set. The
-      update took about 23 seconds on a busy machine, the filter stayed, and
-      focus went to the content, so the next Tab reached the first link of the
-      page and not the menu.
+      Second look at the same page. With the keyboard I filtered by
+      "telemetry", opened a crate and went Back: the filter and the focus on
+      that crate were kept. Back from the bronze list returned the focus to
+      its link. I did not repeat the update of the catalog under a typed
+      filter, which kept both in my first look.
     quotes:
     - path: npm/report-ui/src/views/CatalogKinds.vue
-      line: 59
-      text: "function changed(value: string) {"
-    - path: npm/report-ui/src/views/CatalogKinds.vue
-      line: 57
+      line: 62
       text: >-
-        const layout = useListLayout(() => props.route, () => meta.value ?
-        "meta-kinds" : "kinds");
+        // The address keeps the search, so going back from an entity finds it
+        as it was.
+    - path: npm/report-ui/src/ReportApp.vue
+      line: 512
+      text: >-
+        /** Remembers the link that leaves the page too: a reader who comes back
+        goes on from there. */
 summary: >-
-  The catalog answers its question and keeps the reader's place. On a
-  phone the first kind starts near the foot of the first screen, and an
-  empty list during the first read says 'No kinds match'.
+  Second look: the count lines now say how many results are not confirmed,
+  so all five criteria pass.

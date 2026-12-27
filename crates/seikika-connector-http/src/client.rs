@@ -228,9 +228,10 @@ impl Api {
                 retry_after: header(RETRY_AFTER).and_then(|v| v.parse().ok()),
             });
         }
-        let next = header(LINK)
-            .and_then(next_link)
-            .and_then(|l| url.join(l).ok());
+        // A tool may send one `Link` header for each relation, as Okta does.
+        let links = response.headers().get_all(LINK).iter();
+        let mut links = links.filter_map(|v| v.to_str().ok());
+        let next = links.find_map(next_link).and_then(|l| url.join(l).ok());
         let mut body = Vec::new();
         let broken = |_| format!("{tool} broke off its answer to {path}");
         while let Some(chunk) = response.chunk().await.map_err(broken)? {

@@ -81,7 +81,7 @@ If a page is missing, look for `documents.no-entity` or `documents.error` under 
 
 - MkDocs plugins, themes, macros and snippets do not run. A page that needs one shows its source text.
 - HTML inside a page keeps its text and loses its layout. Scripts, frames and styles are dropped.
-- Every Markdown file in a decision folder shows, whatever its format. Images and links between files in a README or a decision record do not work.
+- Every Markdown file in a decision folder shows, whatever its format. Images and links between files in a README do not work.
 - An image on another site shows as a link, so opening a page tells no other site who reads it.
 - A page can have up to 1 MiB of text, an image 2 MiB and an API definition 3 MiB. The connector logs what it skips.
 - Each portal process keeps the documents in memory.
