@@ -3,6 +3,7 @@
 import json
 import re
 import subprocess
+import sys
 import tomllib
 from dataclasses import dataclass
 from html.parser import HTMLParser
@@ -198,6 +199,24 @@ def readme_links(markdown):
             )
 
 
+def readme_gap(item, url):
+    source = item.path.parent / item.instructions
+    links = list(readme_links(source.read_text())) if source.is_file() else []
+    if any(target == url for label, target in links):
+        return links, None
+    return links, f"link {source.relative_to(ROOT)} to {url}"
+
+
+def checkout_gaps(item, entry):
+    """What is missing before the documentation is built: metadata, the listing and the README link."""
+    url = SITE + entry["guide"]
+    gaps = metadata_gaps(item, url)
+    if item.url != entry["url"]:
+        gaps.append(f"expected distribution URL {item.url}")
+    gap = readme_gap(item, url)[1]
+    return [*gaps, gap] if gap else gaps
+
+
 def measure(item, entry, dist, release, revision):
     route = entry["guide"]
     if not re.fullmatch(r"/(?:[a-z0-9-]+/)+", route):
@@ -219,16 +238,15 @@ def measure(item, entry, dist, release, revision):
     metadata = metadata_gaps(item, url)
     if item.url != entry["url"]:
         metadata.append(f"expected distribution URL {item.url}")
-    source = item.path.parent / item.instructions
-    links = list(readme_links(source.read_text())) if source.is_file() else []
+    links, gap = readme_gap(item, url)
     outbound = []
     if (
         item.channel == "release"
         and f"[{entry['task']}]({url})" not in (ROOT / "scripts/release/apply.ts").read_text()
     ):
         outbound.append("restore the installation link in generated release notes")
-    if not any(target == url for label, target in links):
-        outbound.append(f"link {source.relative_to(ROOT)} to {url}")
+    if gap:
+        outbound.append(gap)
     page = dist / route[1:] / "index.html"
     guide = Guide(page.read_text()) if page.is_file() else Guide("")
     if guide.canonical != [SITE + route]:
@@ -257,12 +275,20 @@ def subjects():
     names = {item.name for item in items}
     if len(names) != len(items) or names != entries.keys():
         raise ValueError(
-            f"duplicate or mismatched public distributions: missing {names - entries.keys()}, stale {entries.keys() - names}"
+            "duplicate or mismatched public distributions in npm/site/src/data/distribution.json: "
+            f"missing {sorted(names - entries.keys())}, stale {sorted(entries.keys() - names)}"
         )
     return items, entries
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--checkout"]:
+        try:
+            items, entries = subjects()
+        except ValueError as error:
+            sys.exit(str(error))
+        found = [f"{item.name}: {gap}" for item in items for gap in checkout_gaps(item, entries[item.name])]
+        sys.exit("\n".join(found) or None)
     items, entries = subjects()
     release = json.loads((DIST / "docs-release.json").read_text())
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
