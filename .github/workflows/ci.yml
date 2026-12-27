@@ -205,6 +205,7 @@ jobs:
           INITECH_BACKSTAGE_URL: http://127.0.0.1:9
           KUBERNETES_URL: http://127.0.0.1:9
           SEIKIKA_SECRET_AZURE_DEVOPS_TOKEN: fixture
+          SEIKIKA_SECRET_BACKSTAGE_TOKEN: fixture
           SEIKIKA_SECRET_DATADOG_API_KEY: fixture
           SEIKIKA_SECRET_DATADOG_APPLICATION_KEY: fixture
           SEIKIKA_SECRET_GITHUB_SECURITY_TOKEN: fixture
@@ -218,7 +219,6 @@ jobs:
           SEIKIKA_SECRET_PAGERDUTY_TOKEN: fixture
           SEIKIKA_SECRET_SENTRY_TOKEN: fixture
           SEIKIKA_SECRET_SONARQUBE_TOKEN: fixture
-          SEIKIKA_SECRET_TECH_INSIGHTS_TOKEN: fixture
           GITLAB_URL: http://127.0.0.1:9
           GITLAB_GROUP: example
           GITLAB_TOKEN: fixture

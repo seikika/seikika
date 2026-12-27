@@ -261,3 +261,28 @@ fn a_portal_places_sections_on_the_page_of_a_kind_it_did_not_define() {
         "the message points at what the operator wrote: {found:?}"
     );
 }
+
+#[test]
+fn a_portal_chooses_the_template_of_a_kind_without_a_page() {
+    let mut doc = base();
+    doc["kinds"][0].as_object_mut().unwrap().remove("display");
+    let page = json!({"extends": "guide", "sections": [
+        {"id": "feedback", "question": "What do people say?", "blocks": [{"acme/feedback": {}}]},
+    ]});
+    doc["display"] = json!({"pages": {"Service": page.clone()}});
+    assert_eq!(errors(&doc), Vec::<String>::new());
+    let m: Manifest = serde_json::from_value(doc.clone()).unwrap();
+    let mut own = m.clone();
+    own.kinds[0].display = serde_json::from_value(json!({"page": page.clone()})).unwrap();
+    assert_eq!(
+        page::resolve(&m.kinds[0]).page["sections"],
+        page::resolve(&own.kinds[0]).page["sections"]
+    );
+
+    doc["display"]["pages"] = json!({"Nothing": page});
+    let found = errors(&doc);
+    assert!(
+        found.len() == 1 && found[0].starts_with("xref.display /display/pages/Nothing"),
+        "{found:?}"
+    );
+}
