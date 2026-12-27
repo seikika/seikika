@@ -1,13 +1,45 @@
 //! PostgreSQL isolation contracts. M2 runs these with its own disposable database.
 use seikika_store::{NativeValue, PgStore, Store, StoreError};
 use serde_json::json;
+use sqlx::Connection;
 use sqlx::postgres::{PgConnectOptions, PgPoolOptions};
 use std::time::Duration;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::time::{sleep, timeout};
 
+/// A database of this run, beside the one that `SEIKIKA_TEST_DATABASE_URL` names. It is made new,
+/// because rows of an earlier run fail these tests with duplicate keys. The role needs CREATEDB, and
+/// two runs at once need different names in the URL.
 fn database_url() -> String {
-    std::env::var("SEIKIKA_TEST_DATABASE_URL").expect("M2 supplies its disposable PostgreSQL URL")
+    static URL: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| {
+        let given = std::env::var("SEIKIKA_TEST_DATABASE_URL")
+            .expect("M2 supplies its disposable PostgreSQL URL");
+        // Tests call this inside their own runtime, which cannot wait for another one.
+        let made = std::thread::spawn(move || {
+            let runtime = tokio::runtime::Runtime::new().unwrap();
+            runtime.block_on(new_database(&given))
+        });
+        made.join()
+            .expect("a new database, which needs the CREATEDB right")
+    });
+    URL.clone()
+}
+
+async fn new_database(given: &str) -> String {
+    let (address, options) = given.split_once('?').unwrap_or((given, ""));
+    let (server, name) = address.rsplit_once('/').expect("a database name");
+    let name = format!("{name}_publication_tests");
+    let mut admin = sqlx::PgConnection::connect(given).await.unwrap();
+    for sql in [
+        format!("DROP DATABASE IF EXISTS \"{name}\" WITH (FORCE)"),
+        format!("CREATE DATABASE \"{name}\""),
+    ] {
+        sqlx::raw_sql(sqlx::AssertSqlSafe(sql))
+            .execute(&mut admin)
+            .await
+            .unwrap();
+    }
+    format!("{server}/{name}?{options}")
 }
 
 async fn writer(name: &str) -> PgStore {

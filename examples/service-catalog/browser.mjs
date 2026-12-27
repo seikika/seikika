@@ -6,7 +6,7 @@ const { chromium } = process.env.NODE_PATH
   : require("playwright");
 const [portal, grafana] = process.argv.slice(2);
 const browser = await chromium.launch({
-  ...(process.env.SEIKIKA_CHROMIUM ? { executablePath: process.env.SEIKIKA_CHROMIUM } : {}),
+  executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined,
   args: ["--no-sandbox"],
 });
 try {

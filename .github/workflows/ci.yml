@@ -80,6 +80,11 @@ jobs:
           mise run test:retro
       - name: ci-changes.py selects the jobs a pull request's files can affect
         run: mise run test:ci-changes
+      # Here and not in `ui`, which does not run for the browser scripts in examples/ and experiments/.
+      - name: >-
+          Browser scripts wait for the new page and use the browser the
+          environment names
+        run: mise run check:browser-waits
       - name: >-
           Every pinned tool version (CI downloads, dist, pnpm, Python
           requirements) agrees with mise.toml
@@ -1231,8 +1236,6 @@ jobs:
       - run: mise run check:coupling
       # Repeats part of the language coverage step, so that CI runs every task `mise run check` does.
       - run: mise run lint:js
-      - name: Find browser-test reads that can see the previous page
-        run: mise run check:browser-waits
       - name: Test the coupling and browser-wait checks and the design-audit server
         run: mise run test:check-scripts
       - run: mise run build:ui
