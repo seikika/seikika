@@ -67,12 +67,18 @@ records:
       Show what a change does to entities, scores, access and notifications
       before it merges.
     exitCriterion: A plan against the running portal's data is attached to the PR.
-    commands: [seikika plan --local]
-    checks: []
+    commands: [seikika plan --local, seikika plan --remote]
+    checks: [scripts/m2-acceptance.sh]
     references: [examples/reference-portal]
     docs: [docs/design/sdlc.md]
     status: partial
-    gaps: ["plan --remote (against live data) is designed for M6, not built"]
+    gaps:
+    - >-
+      plan --remote needs an administrator's token: there is no CI identity
+      and no action that attaches the plan to a pull request
+    - >-
+      the plan does not list notifications, and it compares the tuples that
+      the manifest writes, not the access model file
   - id: operator/preview
     layer: operator
     name: preview

@@ -21,6 +21,7 @@ mod meta;
 mod model;
 mod oci;
 mod package_evidence;
+mod plan;
 mod portal;
 mod rebellion;
 mod report;
@@ -105,20 +106,8 @@ enum Command {
         format: Format,
     },
     /// Show what a manifest change would do: two recomputes over the same inputs, then a diff.
-    Plan {
-        /// The portal with the changed manifest (the "after").
-        #[arg(default_value = ".")]
-        path: PathBuf,
-        /// Compare against this manifest file (the "before"); the portal's manifest is the "after".
-        #[arg(long)]
-        base: PathBuf,
-        /// Use the portal's fixtures (the only mode until M6 adds --remote).
-        #[arg(long, default_value_t = true)]
-        local: bool,
-        /// Output format: Markdown for PR comments, or JSON.
-        #[arg(long, value_enum, default_value_t = PlanFormat::Md)]
-        format: PlanFormat,
-    },
+    /// The inputs are the portal's fixtures, or with --remote the records of a running portal.
+    Plan(plan::Options),
     /// Run the server: snapshot loop + REST API. Uses Postgres when --database-url (or
     /// DATABASE_URL) is set, otherwise an in-memory store (optionally preloaded with fixtures).
     ///
@@ -992,9 +981,7 @@ fn main() -> ExitCode {
         Command::Catalog { command } => catalog(&command),
         Command::Validate { path, format, tree } => validate(&path, format, tree),
         Command::Test { path, format } => test(&path, format),
-        Command::Plan {
-            path, base, format, ..
-        } => plan(&path, &base, format),
+        Command::Plan(o) => plan::run(&o),
         Command::Derive { path, out } => derive(&path, out.as_deref()),
         Command::Resolve(o) => resolve::run(o).unwrap_or_else(fail),
         Command::Describe { what } => describe_command(what),
@@ -1246,33 +1233,6 @@ fn authz_failures(root: &std::path::Path, tests: &[String], format: Format) -> u
         }
     }
     authz_failed
-}
-
-fn plan(path: &std::path::Path, base: &std::path::Path, format: PlanFormat) -> ExitCode {
-    use seikika_derive::DerivedState;
-    let after = match portal::load(path) {
-        Ok(l) => l,
-        Err(e) => return fail(e),
-    };
-    let base_src = match seikika_model::load::load(base) {
-        Ok(s) => s,
-        Err(e) => return fail(e),
-    };
-    let before_m = match portal::manifest_from(&base_src) {
-        Ok(m) => m,
-        Err(e) => return fail(format!("base manifest is invalid:\n{e}")),
-    };
-    let snapshot = match seikika_store::load_fixtures(&after.root) {
-        Ok(s) => s.snapshot(),
-        Err(e) => return fail(e),
-    };
-    let before = seikika_derive::FullRecompute.recompute(&before_m, &snapshot);
-    let diff = seikika_derive::plan::diff(&before_m, &before, &after.manifest, &after.derived);
-    match format {
-        PlanFormat::Md => print!("{}", diff.markdown()),
-        PlanFormat::Json => println!("{}", serde_json::to_string_pretty(&diff).unwrap()),
-    }
-    ExitCode::SUCCESS
 }
 
 fn derive(path: &std::path::Path, out: Option<&std::path::Path>) -> ExitCode {

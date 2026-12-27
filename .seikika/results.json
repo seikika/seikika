@@ -2858,17 +2858,12 @@
         ]
       },
       "sdlc-stage:operator/plan": {
-        "automated": [
-          "b76d6b11"
-        ],
         "beyond-one-reference": [
           "6321bb81"
         ],
         "built": [
-          "e53a33b7"
-        ],
-        "has-exit-check": [
-          "7170b7eb"
+          "093101b5",
+          "5867bb75"
         ]
       },
       "sdlc-stage:operator/preview": {
@@ -14369,12 +14364,10 @@
       },
       "sdlc-stage:operator/plan": {
         "failing": {
-          "automated": 1,
           "beyond-one-reference": 1,
-          "built": 1,
-          "has-exit-check": 1
+          "built": 2
         },
-        "level": "none"
+        "level": "bronze"
       },
       "sdlc-stage:operator/preview": {
         "failing": {

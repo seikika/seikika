@@ -51,7 +51,7 @@ Use the exact ID that `/v1/me` shows as `user` for that person. In a portal buil
 
 **A rule under `authz.tuples` reads an entity's fields, not its relations.** To grant access through a relation, also keep the IDs of its targets in a field. If a rule fails for an entity, it grants nothing, and the entity can disappear for everyone, administrators included. `validate` does not notice. **Operations** and `seikika report` show the error, and in the Next edition so does the server's log.
 
-**Two places show more than the policy allows.** `GET /v1/ops/derived` gives administrators the whole catalog, also entities that `can_view` hides from them. A report that `seikika report` writes contains every entity, because a file cannot know its reader. Make someone an administrator, or publish a report, only if they may read everything.
+**Some answers show more than the policy allows.** `GET /v1/ops/derived` gives administrators the whole catalog, also entities that `can_view` hides from them. In the Next edition, so does a [plan against the running portal](/operators/portal/#3-compare-against-the-running-portal). A report that `seikika report` writes contains every entity, because a file cannot know its reader. Make someone an administrator, or publish a report, only if they may read everything.
 
 ### Let members own their team's page
 

@@ -11,7 +11,8 @@
 > | `seikika validate`, `seikika test` (expectations + `.fga.yaml`), `plan --local --base`, `derive` | ✅ |
 > | `seikika serve --fixtures` / `--database-url`, `push`, `token create`, `connector test` | ✅ |
 > | `seikika dev` (watch mode) | Not yet: rerun `test` / restart `serve` |
-> | `plan --remote` (§4), preview portals (§5), gates (§6), `build`, deploy, `verify`, rollback (§7) | M6 |
+> | `plan --remote` (§4) | Built for administrators: entities, fields, scorecard levels, tuples, options, actions and MCP tools. Open: a CI identity (GitHub OIDC), the pull request comment, and the other sections of §4 |
+> | Preview portals (§5), gates (§6), `build`, deploy, `verify`, rollback (§7) | M6 |
 > | GitHub Actions for the portal repo (§8) | M6 |
 
 > **Status 2026-11-20 (D34, G2):** the operator SDLC (plan, build, test, deploy, monitor) is now a **charter goal** and the main counterpoint to Port and Backstage. The default deploy target is one image on Cloud Run or equivalent (D33); `plan` is two full recomputes over one snapshot and a diff (D37).
@@ -65,7 +66,7 @@ seikika check                    # changed definitions only: manifest, CEL types
 seikika test --affected          # tests whose inputs changed, in parallel, with a content-addressed result cache
 seikika test --all               # everything, no cache (what CI runs on merge)
 seikika plan --local --base ./seikika.base.yaml  # compare with the base manifest over local fixtures
-seikika plan --remote prod       # remote plan (§4) using *your* identity; details redacted to your permissions
+seikika plan --remote URL        # remote plan (§4) as an administrator: the full difference, not redacted
 seikika preview up               # docker compose: the built image + Postgres + fixtures
 ```
 

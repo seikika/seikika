@@ -641,3 +641,68 @@ fn a_collection_can_be_paged_from_the_cli() {
     assert_eq!(second["collection"]["members"], json!(["workflow:release"]));
     assert!(second["next"].is_null());
 }
+
+/// The plan that a portal computes from its records is the one that the fixtures give, when it holds
+/// just those.
+#[test]
+fn a_remote_plan_is_the_local_one_over_the_portals_records() {
+    let reference = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/reference-portal");
+    let dir = tempfile::tempdir().unwrap();
+    let changed = dir.path().join("changed");
+    let copied = Command::new("cp")
+        .arg("-r")
+        .args([&reference, &changed])
+        .status();
+    assert!(copied.unwrap().success());
+    let file = changed.join("seikika.yaml");
+    let manifest = std::fs::read_to_string(&file).unwrap();
+    let edited = manifest.replace("'user:' + record.login", "'user:next-' + record.login");
+    assert_ne!(edited, manifest);
+    // It has expired, and only the checkout knows: the rule still fails in both plans.
+    let decision = "D01M7TCJ3280000000000000000";
+    let waiver = serde_json::json!([{"entity": "githubapp:snyk-security",
+        "scorecard": "app-approval", "rule": "permissions-match-snapshot",
+        "decision": decision, "reason": "trial", "expires": "2020-01-01"}]);
+    std::fs::write(&file, format!("{edited}\nwaivers: {waiver}\n")).unwrap();
+    let decisions = dir.path().join("docs/decisions");
+    std::fs::create_dir_all(&decisions).unwrap();
+    std::fs::write(decisions.join(format!("{decision}.md")), "# Trial\n").unwrap();
+
+    let addr = format!("127.0.0.1:{}", free_port());
+    let log = dir.path().join("log");
+    let mut server = Command::new(env!("CARGO_BIN_EXE_seikika"))
+        .args(["serve", reference.to_str().unwrap(), "--fixtures"])
+        .args(["--listen", &addr])
+        .env("SEIKIKA_STATE_DIR", dir.path().join("state"))
+        .env("SEIKIKA_OPENFGA_BIN", "/nonexistent")
+        .env("SEIKIKA_CONNECTORS", "off")
+        .env_remove("DATABASE_URL")
+        .stdout(Stdio::null())
+        .stderr(std::fs::File::create(&log).unwrap())
+        .spawn()
+        .unwrap();
+    wait_until_ready(&mut server, &addr, &log);
+    let plan = |args: &[&str]| {
+        let mut plan = Command::new(env!("CARGO_BIN_EXE_seikika"));
+        plan.arg("plan").arg(&changed).args(args);
+        plan.env_remove("SEIKIKA_TOKEN").env_remove("SEIKIKA_AS");
+        plan.output().unwrap()
+    };
+    let url = format!("http://{addr}");
+    let base = reference.join("seikika.yaml");
+    let local = plan(&["--base", base.to_str().unwrap(), "--format", "json"]);
+    let remote = plan(&["--remote", &url, "--as", "dave", "--format", "json"]);
+    let summary = plan(&["--remote", &url, "--as", "dave"]);
+    let refused = plan(&["--remote", &url]);
+    let _ = server.kill();
+    let _ = server.wait();
+
+    let text = |out: &[u8]| String::from_utf8_lossy(out).into_owned();
+    let said = text(&local.stdout);
+    assert!(said.contains("user:next-alice"), "{said}");
+    assert_eq!(text(&remote.stdout), said, "{}", text(&remote.stderr));
+    assert!(text(&summary.stdout).contains("- user:next-alice"));
+    assert!(text(&summary.stdout).contains(&format!("the records of {url}")));
+    assert_eq!(refused.status.code(), Some(2));
+    assert!(text(&refused.stderr).contains("401"));
+}

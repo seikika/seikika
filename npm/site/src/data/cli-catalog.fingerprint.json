@@ -1315,7 +1315,7 @@
     },
     {
       "name": "plan",
-      "about": "Show what a manifest change would do: two recomputes over the same inputs, then a diff",
+      "about": "Show what a manifest change would do: two recomputes over the same inputs, then a diff. The inputs are the portal's fixtures, or with --remote the records of a running portal",
       "mcpTool": null,
       "args": [
         {
@@ -1334,12 +1334,27 @@
           "positional": false
         },
         {
+          "name": "remote",
+          "long": "remote",
+          "positional": false
+        },
+        {
+          "name": "token",
+          "long": "token",
+          "positional": false
+        },
+        {
+          "name": "as_user",
+          "long": "as",
+          "positional": false
+        },
+        {
           "name": "format",
           "long": "format",
           "positional": false
         }
       ],
-      "usage": "seikika plan [OPTIONS] --base <BASE> [PATH]"
+      "usage": "seikika plan [OPTIONS] [PATH]"
     },
     {
       "name": "push",

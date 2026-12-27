@@ -231,6 +231,10 @@ resync 0 succeeded "$ADMIN"
 batch 1
 # Without OpenFGA, every caller of a development server is an administrator.
 [ -z "${SEIKIKA_OPENFGA_BIN:-}" ] || resync 2 "not a portal admin" ada@acme.example --accept-removals 59
+# The manifest is the running one, so a plan over the stored records finds nothing.
+"$SEIKIKA" plan "$FILES" --remote "$URL" --as "$ADMIN" >"$WORK/plan.txt"
+grep -qF "Compared over the records of $URL" "$WORK/plan.txt"
+grep -qx "No changes." "$WORK/plan.txt"
 resync 1 "--accept-removals 59" "$ADMIN"
 resync 1 "kept 59 of" "$ADMIN" --accept-removals 58
 [ "$(components)" = 60 ] || {

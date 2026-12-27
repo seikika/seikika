@@ -21,6 +21,7 @@ mod live;
 pub mod mcp;
 pub mod notifications;
 pub mod panels;
+mod plans;
 mod public_catalog;
 pub mod reads;
 mod rebellion;
@@ -109,6 +110,7 @@ pub fn app_state_with(
         not_started: Default::default(),
         outside: Default::default(),
         live: Default::default(),
+        planning: Default::default(),
         panel_answers: Default::default(),
         surfaces: Default::default(),
     });
