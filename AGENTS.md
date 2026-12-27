@@ -5,6 +5,22 @@ Use the [project charter](npm/site/src/content/docs/philosophy/index.md) to guid
 what matters, what the evidence establishes, and how a team can improve from its actual baseline.
 At first adoption, audit the team's existing software, checks, and review practice before choosing tools or targets.
 
+**Start with Rust and stay with it where practical.** This includes new maintainer tools,
+repository checks, tests, benchmarks and automation. Keep shell glue simple. Use existing
+Python tools as documented, but avoid adding Python scripts or inline Python for new logic.
+Keep ecosystem-specific code and independent reference implementations where they serve
+that purpose. Leave unrelated working code alone.
+
+- **Avoid new crates.** Extend the closest existing module or add a module, subcommand or
+  binary target in the same package. Create a crate only when you need an
+  [independent compilation, dependency or distribution boundary](docs/decisions/D01MA792GR2F8M6AVHR8VWVGR9D.md).
+- **Avoid new dependencies.** Check the standard library, project code and existing
+  dependencies first. Reuse workspace versions and enable only the features you need.
+  Add a dependency only when its capability, correctness or maintenance benefit justifies
+  the extra build and upkeep costs.
+- In the change summary, explain why you chose another language for new logic or why you
+  needed a new crate or direct dependency. For dependencies, summarize what they pull in.
+
 Our Phase 1 goal is to turn professional judgment into executable knowledge. When a review
 uncovers a failure, save the smallest example that exposes it and a healthy control. Reuse
 an existing tool or add a check for the part those examples let you decide. Keep the remaining
