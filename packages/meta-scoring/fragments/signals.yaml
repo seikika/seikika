@@ -173,6 +173,12 @@ kindExtensions:
     owner: ${param:owner}
     description: meta-scoring's signals about a rule, beyond the core's facts.
     fields:
+      boundaryGaps:
+        type: list
+        items: string
+        description: >-
+          Missing passing assertions on adjacent values of a direct integer
+          comparison.
       fixNamesPlace:
         type: boolean
         description: >-
@@ -197,6 +203,12 @@ kindExtensions:
           entity.evidence.loops > 0 || (entity.check.loops == 0 &&
           entity.check.nodes <= 8 && !entity.checkCel.matches('size[(][)] *==
           *0')))
+    map:
+    - from: seikika/rule
+      id: "'rule:' + record.card + '/' + record.name"
+      set: >-
+        {'boundaryGaps': has(record.boundaryGaps) ? record.boundaryGaps :
+        ['Boundary evidence unavailable. Update the describing CLI.']}
   - kind: Rubric
     namespace: meta
     owner: ${param:owner}

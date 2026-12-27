@@ -95,6 +95,7 @@ pub fn app_state_with(
         policy_refused: Default::default(),
         served: Default::default(),
         turns: Default::default(),
+        room: Default::default(),
         pruned: Default::default(),
         heads: Default::default(),
         changed: tokio::sync::Notify::new(),

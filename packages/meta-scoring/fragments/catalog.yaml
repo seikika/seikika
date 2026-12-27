@@ -193,6 +193,16 @@ scorecards:
         failures. A rule that accepts everything can pass tests that expect only
         successes. Assert both outcomes so either regression breaks a test
         (lesson L4).
+    - name: boundary-fixtures
+      level: gold
+      check: entity.meta.boundaryGaps.size() == 0
+      evidence: entity.meta.boundaryGaps
+      fix: >-
+        Add adjacent integer examples in fixtures/ and assert each rule outcome
+        in tests/. Run seikika test on the portal.
+      rationale: >-
+        Distant passing and failing examples can both survive a change to the
+        cutoff. Check the last accepted and first rejected values.
     - name: fix-names-a-place
       level: gold
       check: entity.meta.fixNamesPlace

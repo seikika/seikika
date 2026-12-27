@@ -273,7 +273,11 @@ pub fn problem(status: StatusCode, code: &str, detail: impl Into<String>) -> Res
 }
 
 pub(crate) fn with_snapshot(p: &Published, body: Value) -> Response {
-    let mut r = Json(body).into_response();
+    of_snapshot(p, Json(body).into_response())
+}
+
+/// Says that `r` was read from this snapshot.
+pub(crate) fn of_snapshot(p: &Published, mut r: Response) -> Response {
     if let Ok(v) = HeaderValue::from_str(&p.snapshot_id) {
         r.headers_mut().insert("x-seikika-snapshot", v);
     }
@@ -1600,7 +1604,12 @@ mod coherent_read_tests {
         let limit = state.config.filter_page;
         let mut costly = state.turns.start("user:ann", limit).await.unwrap();
         costly.ask(1_000_000);
-        costly.resume().await.unwrap();
+        // As many as she may have, all of them waiting for permissions.
+        let mut hers = Vec::new();
+        while let Ok(mut turn) = state.turns.start("user:ann", limit).await {
+            turn.ask(1);
+            hers.push(turn);
+        }
         for path in [
             "/v1/search?q=x",
             "/v1/docs",

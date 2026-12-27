@@ -38,7 +38,7 @@ The test runs approved and refused requests in scratch copies. Look for passing 
 
 ## Request an action in the portal
 
-In a portal with **Run history** under **Actions**, open **Actions** or use the action link on the target's catalog page. Choose an action from the list, fill in its form, and select **Preview action**. Check your answers, the requested changes, approvers, and verification condition before submitting. **Change answers** takes you back to the form, which keeps what you entered. Then get a fresh preview.
+In a portal with **Run history**, open **Create and request** or use the action link on the target's catalog page. Choose an action from the list, fill in its form, and select **Preview action**. Check your answers, the requested changes, approvers, and verification condition before submitting. **Change answers** takes you back to the form, which keeps what you entered. Then get a fresh preview.
 
 After submission, the page shows the steps from your request to the checked result, and who still has to approve it. It keeps itself up to date while it is open. Select **Open run details** for the full record. Use **Copy run link** to share the same record with an approver. **Run history** lets you return to it later. The detail shows the run's status and timeline. Recipients of a shared link see the fields their own account can access. When the portal checks a target condition, look for the observed snapshot under **Verification evidence**. If **Cancel run** is available, check the confirmation for what can continue in an external system.
 
@@ -48,7 +48,7 @@ If submission returns an uncertain result, check **Run history** for an admitted
 
 ## Request an action from the CLI
 
-1. Ask the portal operator which actions are available and which identities can request them. Use `seikika run` from a portal checkout to list its actions. For a served portal, add `--url` and authenticate on each call.
+1. Ask the portal operator which actions are available and which identities can request them. Use `seikika run` from a portal checkout to list its actions. For a served portal, add `--url` and authenticate on each call. If `SEIKIKA_URL` is set, the command uses that portal, so unset it to work with the checkout.
 2. Preview the selected action with `seikika run ACTION --entity ENTITY -i KEY=VALUE`. Replace the uppercase names with the action name, target entity ID, and required input. Read what the action would change, any blockers, and who must approve.
 3. Use the same command with `--confirm` and the preview's confirm token when you are ready to request the change. If you already submitted the request, check its run and the target's records before previewing again. A served portal accepts each token once.
 4. Save the run ID and check it with `seikika run --verify RUN_ID`. Use the same portal and authentication as the request.
@@ -56,9 +56,11 @@ If submission returns an uncertain result, check **Run history** for an admitted
 | State | What to check |
 |---|---|
 | `awaiting_approval` | Send the run ID and parent portal to an authorized approver. |
+| `confirmed`, `approved`, `running`, `executor_succeeded` or `verifying` | The portal is working on the run. Check it again. |
 | `proposed` or `dispatched` | Follow the review branch or workflow, then check the run again. |
 | `succeeded` | Seikika observed the required result, such as a commit on the target branch. |
 | `failed` or `unverified` | Read the run record and inspect the target before retrying. An effect may already have occurred. |
+| `timed_out` | The portal did not see the expected result before the deadline. Inspect the target before retrying. |
 | `rejected` or `cancelled` | Check the reason in the record before requesting another run. |
 
 ## Review an approval request

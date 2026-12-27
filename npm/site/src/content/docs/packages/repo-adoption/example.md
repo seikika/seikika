@@ -15,7 +15,7 @@ seikika test packages/repo-adoption/tests
 seikika report packages/repo-adoption/tests --fixtures -o html --out report.html
 ```
 
-Open `report.html` and select **Repository onboarding** under Scorecards.
+Open `report.html`, open **Meta-standard Scorecards** and select **Repository onboarding**.
 Only `portal:healthy` reaches gold. Compare it with `portal:partial`.
 Both have a current assessment. The second still needs evidence for component
 coverage, connector reuse, missing facts and regression feedback.

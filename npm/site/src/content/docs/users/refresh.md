@@ -42,6 +42,8 @@ Press **Ctrl+C** in the first terminal to stop the portal.
 
 Use your portal's URL and credentials. Refresh only the entity you need and compare the before and after snapshots. To check which connector supplied a field, use `seikika get ENTITY_ID -o json` and inspect `provenance`. Replace `ENTITY_ID` with the entity you are checking.
 
-If the refresh fails with `not-refreshable`, ask the operator whether a connector for this entity supports a targeted refresh and is registered. If you lack `can_refresh`, ask the operator to check the portal's [permissions](/operators/access/). A successful refresh can leave a field unchanged when the source has the same value.
+If the refresh fails with `not-refreshable`, the connector cannot read one entity on its own. That is always so in a portal that reads `catalog-info.yaml` files directly. Wait for its next read, or ask the operator whether a connector for this entity supports a targeted refresh and is registered. If you lack `can_refresh`, ask the operator to check the portal's [permissions](/operators/access/). A successful refresh can leave a field unchanged when the source has the same value.
+
+Check that each command says `succeeded`. A failed command also prints `no field changed` and exits with status 0. Use `-o json` and read `commands[].errors` for the reason. A refresh does not remove an entity that its source no longer has. The next full read does.
 
 See [snapshot reads](/users/api/#snapshots-and-errors) to make a later HTTP read wait for a particular snapshot.

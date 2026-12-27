@@ -12,7 +12,7 @@ use axum::response::{IntoResponse, Response};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 mod eligibility;
 
@@ -20,7 +20,7 @@ type S = State<Arc<AppState>>;
 
 /// A reference called `ownedBy` and the applied owner have the same wire
 /// name. Keep their origins distinct until each has passed authorization.
-#[derive(Eq, Ord, PartialEq, PartialOrd)]
+#[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub(crate) enum Relation {
     Declared(String),
     Field(String),
@@ -52,7 +52,31 @@ impl Relation {
     }
 }
 
-type Neighbors = BTreeMap<String, Vec<(Relation, String)>>;
+type Link = (Relation, String);
+type Neighbors<T = Link> = BTreeMap<String, Vec<T>>;
+
+/// The snapshot already stores incoming declared edges and outgoing fields.
+/// Invert each only if a reader needs the other direction.
+#[derive(Debug, Default)]
+pub(crate) struct RelationIndex {
+    // Many sources can share one declared (relation, target) pair.
+    declared_targets: OnceLock<Neighbors<Arc<Link>>>,
+    field_sources: OnceLock<Neighbors>,
+}
+
+fn matching<'a, T: std::borrow::Borrow<Link> + 'a>(
+    index: &'a Neighbors<T>,
+    id: &str,
+    relation: Option<&'a str>,
+) -> impl Iterator<Item = Link> + 'a {
+    index
+        .get(id)
+        .into_iter()
+        .flatten()
+        .map(|link| link.borrow())
+        .filter(move |(rel, _)| relation.is_none_or(|name| name == rel.name()))
+        .cloned()
+}
 
 /// Outgoing references of each entity: declared relations (inverse of inbound), then its `ref`
 /// fields and applied owner. Unauthorized: a caller sees them through [`visible_outgoing`] only.
@@ -62,18 +86,30 @@ fn outgoing_many(
     ids: &BTreeSet<&str>,
     relation: Option<&str>,
 ) -> Neighbors {
-    let links = |id: &str| {
-        let declared = p.by_field.declared_edges(&p.derived, id).iter();
-        let wanted = declared.filter(|(rel, _)| relation.is_none_or(|r| r == rel));
-        let mut links: Vec<_> = wanted
-            .map(|(rel, target)| (Relation::Declared(rel.clone()), target.clone()))
-            .collect();
+    let targets = p.by_field.relations.declared_targets.get_or_init(|| {
+        let mut index = Neighbors::<Arc<Link>>::new();
+        for (target, entity) in &p.derived.entities {
+            for (name, sources) in &entity.inbound {
+                if sources.is_empty() {
+                    continue;
+                }
+                let link = Arc::new((Relation::Declared(name.clone()), target.clone()));
+                for source in sources {
+                    index.entry(source.clone()).or_default().push(link.clone());
+                }
+            }
+        }
+        index
+    });
+    let mut out = Neighbors::new();
+    for &id in ids {
+        let links = out.entry(id.to_owned()).or_default();
+        links.extend(matching(targets, id, relation));
         if let Some(entity) = p.derived.entities.get(id) {
             links.extend(field_edges(s, p, entity, relation));
         }
-        links
-    };
-    ids.iter().map(|&id| (id.to_owned(), links(id))).collect()
+    }
+    out
 }
 
 /// The caller's visibility of each id, asked in batches.
@@ -142,6 +178,7 @@ pub(crate) enum Incoming {
 }
 
 /// Authorized neighbors keyed by the requested entity IDs.
+#[derive(Default)]
 pub(crate) struct Relations {
     pub(crate) outbound: Neighbors,
     pub(crate) inbound: Neighbors,
@@ -155,6 +192,9 @@ pub(crate) async fn readable_relations(
     ids: &BTreeSet<&str>,
     incoming: Incoming,
 ) -> Result<Relations, Response> {
+    if ids.is_empty() {
+        return Ok(Relations::default());
+    }
     let mut outbound = outgoing_many(s, p, ids, None);
     let mut inbound = incoming_many(s, p, ids, None, incoming);
     let ends = outbound
@@ -250,8 +290,8 @@ fn field_edges(
     out
 }
 
-/// Keep declared sources first for the capped entity view. Scan implicit references
-/// once across all sources, excluding implicit self-links only on the incoming side.
+/// Keep declared sources first for the capped entity view. Only the incoming
+/// direction excludes implicit self-links.
 fn incoming_many(
     s: &AppState,
     p: &Published,
@@ -278,14 +318,19 @@ fn incoming_many(
     if let Incoming::Declared = incoming_kind {
         return incoming;
     }
-    for (source, entity) in &p.derived.entities {
-        for (rel, target) in field_edges(s, p, entity, relation) {
-            if source != &target
-                && let Some(links) = incoming.get_mut(&target)
-            {
-                links.push((rel, source.clone()));
+    let sources = p.by_field.relations.field_sources.get_or_init(|| {
+        let mut index = Neighbors::new();
+        for (source, entity) in &p.derived.entities {
+            for (rel, target) in field_edges(s, p, entity, None) {
+                if source != &target {
+                    index.entry(target).or_default().push((rel, source.clone()));
+                }
             }
         }
+        index
+    });
+    for (id, links) in &mut incoming {
+        links.extend(matching(sources, id, relation));
     }
     incoming
 }
@@ -344,8 +389,8 @@ pub async fn graph(
 type GraphEdge = (String, Relation, String);
 type VisibleEdge<'a> = (&'a str, &'a str, &'a str);
 
-/// Expand one depth at a time so each requested direction scans the snapshot
-/// once per nonempty frontier, before the caller's visibility is applied.
+/// Expand a depth at a time using the snapshot's lookups. The caller's
+/// visibility and reachability are checked against these candidates.
 fn graph_candidates(
     s: &AppState,
     p: &Published,

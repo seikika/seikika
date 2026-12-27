@@ -1,0 +1,46 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:adoption-execution
+rubric: benchmark-claim-fit
+subjectHash: 46097fa4b7cb
+rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
+assessor: {kind: agent, name: Independent claim-fit reviewer, model: GPT-6}
+at: 2026-12-26T09:21:11Z
+verdicts:
+  - criterion: claim-task-alignment
+    revision: 1
+    verdict: pass
+    reason: >-
+      In experiments/adoption-execution/run.py, panel checks the starting
+      grade and edit can exclude a tracked source without changing its
+      assignment. The report can therefore expose a missing score. Compare
+      silver-full with gold-full to isolate approval. Gold-full versus bronze
+      changes both approval and enrollment. A synthetic pass can coexist with
+      sparse coverage, so these probes cannot establish the quality of real
+      reviews.
+  - criterion: grader-validity
+    revision: 1
+    verdict: pass
+    reason: >-
+      I reproduced all 13 decisions and the grader digest in
+      experiments/adoption-execution/controls.json. The exact missing ID earns
+      credit for an omission but missingOnly rejects that same signal for
+      growth. I also passed a skipped subject to omit-last and got no credit.
+      A fresh unknown on a clean addition counted as an alarm.
+  - criterion: fairness-and-replay
+    revision: 1
+    verdict: pass
+    reason: >-
+      I verified the four digests in
+      experiments/gradual-discovery/trees.sha256 and counted 269
+      primary-extension files. The open protocol at 0615f9ef uses a fresh copy
+      of the arm baseline for every edit. I knew the arm labels. Gold-one
+      deliberately enrolls one of the two omission targets, which prevents
+      estimating typical sparse coverage from these cases. Count membership
+      changes separately from physical rewrites or labor. I compared
+      experiments/adoption-execution/README.md with the frozen version. Only
+      the post-scoring verification section was added. Its command reproduced
+      the independent counts across all 288 cases.
+summary: >-
+  The design supports comparing automatic report feedback on these pinned
+  interventions. Recheck the claim if the target selection, grader or
+  enrollment policy changes.

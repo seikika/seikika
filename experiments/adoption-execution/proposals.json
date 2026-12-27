@@ -1,0 +1,102 @@
+[
+  {
+    "id": "adoption-execution",
+    "claim": "Automatic detection on the pinned changes at each starting grade and roster policy.",
+    "task": "Replay isolated source, scope and test edits against six configurations on four verified text trees.",
+    "artifact": "Raw failure keys, coverage identities, checklist levels and membership deltas in observations.json.",
+    "measurement": "Subtract baseline findings and match exact target keys. Count clean changes with any new finding.",
+    "unit": "One repository, intervention and configuration",
+    "threshold": "Gold-full recall >=90%, gain >=20 points over bronze and clean alarms <5%.",
+    "limits": [
+      "Open engineered probes and synthetic approvals. No field or labor inference."
+    ],
+    "sharedConditions": [
+      "Same source trees, standard, connector, review procedure, probes and grader."
+    ],
+    "heldOut": "Open deterministic probes. The grader is outside the temporary consumer.",
+    "controlRoles": {
+      "targetMiss": "wrong",
+      "invalidSuccess": "generic",
+      "positive": "hit"
+    },
+    "expected": {
+      "hit": true,
+      "wrong": false,
+      "generic": false,
+      "stale": false,
+      "clean": false,
+      "size": true,
+      "missingOnly": false,
+      "hidden": true,
+      "wrongLanguage": false,
+      "language": true,
+      "lostPin": true,
+      "unrelated": false,
+      "cleanAlert": true
+    },
+    "observations": {
+      "hit": {
+        "pointer": "/hit",
+        "equals": true
+      },
+      "wrong": {
+        "pointer": "/wrong",
+        "equals": true
+      },
+      "generic": {
+        "pointer": "/generic",
+        "equals": true
+      },
+      "stale": {
+        "pointer": "/stale",
+        "equals": true
+      },
+      "clean": {
+        "pointer": "/clean",
+        "equals": true
+      },
+      "size": {
+        "pointer": "/size",
+        "equals": true
+      },
+      "missingOnly": {
+        "pointer": "/missingOnly",
+        "equals": true
+      },
+      "hidden": {
+        "pointer": "/hidden",
+        "equals": true
+      },
+      "wrongLanguage": {
+        "pointer": "/wrongLanguage",
+        "equals": true
+      },
+      "language": {
+        "pointer": "/language",
+        "equals": true
+      },
+      "lostPin": {
+        "pointer": "/lostPin",
+        "equals": true
+      },
+      "unrelated": {
+        "pointer": "/unrelated",
+        "equals": true
+      },
+      "cleanAlert": {
+        "pointer": "/cleanAlert",
+        "equals": true
+      }
+    },
+    "graderFile": "experiments/adoption-execution/grade.py",
+    "benchmarkSource": "experiments/adoption-execution/grade.py",
+    "receipt": "experiments/adoption-execution/controls.json",
+    "replayCommand": "python3 -B experiments/adoption-execution/grade.py",
+    "replayFiles": [
+      "experiments/adoption-execution/README.md",
+      "experiments/adoption-validity/run.py",
+      "experiments/adoption-execution/run.py",
+      "experiments/adoption-execution/summary.py"
+    ]
+  }
+]

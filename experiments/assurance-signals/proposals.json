@@ -1,0 +1,70 @@
+[
+  {
+    "id": "assurance-signals",
+    "claim": "Diagnostic value of assurance warnings for exact file decisions in the replay.",
+    "task": "Identify incorrect or incomplete reports across twenty changes on four pinned trees.",
+    "artifact": "Decision maps, counts, digests and CLI outcomes in observations.json.",
+    "measurement": "Match decisions to physical counts and managed scope. Count errors detected and correct reports flagged.",
+    "unit": "One repository and scenario",
+    "threshold": "90% recall and at most 10% false alarms per tree, ten points pooled gain and distinct unique contributions.",
+    "limits": [
+      "Open engineered probes and synthetic approvals. No field or labor inference."
+    ],
+    "sharedConditions": [
+      "Same source trees, standard, connector, review procedure, probes and grader."
+    ],
+    "heldOut": "Open deterministic probes. The grader is outside the temporary consumer.",
+    "controlRoles": {
+      "targetMiss": "exact",
+      "invalidSuccess": "authorized",
+      "positive": "substitution"
+    },
+    "expected": {
+      "missing": true,
+      "exact": false,
+      "substitution": true,
+      "boundary": true,
+      "authorized": false,
+      "deleted": true
+    },
+    "observations": {
+      "missing": {
+        "pointer": "/missing",
+        "equals": true
+      },
+      "exact": {
+        "pointer": "/exact",
+        "equals": true
+      },
+      "substitution": {
+        "pointer": "/substitution",
+        "equals": true
+      },
+      "boundary": {
+        "pointer": "/boundary",
+        "equals": true
+      },
+      "authorized": {
+        "pointer": "/authorized",
+        "equals": true
+      },
+      "deleted": {
+        "pointer": "/deleted",
+        "equals": true
+      }
+    },
+    "graderFile": "experiments/assurance-signals/grade.py",
+    "benchmarkSource": "experiments/assurance-signals/grade.py",
+    "receipt": "experiments/assurance-signals/controls.json",
+    "replayCommand": "python3 -B experiments/assurance-signals/grade.py",
+    "replayFiles": [
+      "experiments/assurance-signals/README.md",
+      "experiments/adoption-validity/run.py",
+      "experiments/assurance-signals/run.py",
+      "experiments/assurance-signals/summary.py",
+      "experiments/adoption-execution/run.py",
+      "experiments/adoption-execution/grade.py",
+      "experiments/adoption-execution/observations.json"
+    ]
+  }
+]

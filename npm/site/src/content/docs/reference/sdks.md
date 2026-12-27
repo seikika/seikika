@@ -27,7 +27,7 @@ The SDK version controls the library in your executable. The `version` you pass 
 
 For the exact interface in an installed Python distribution, run `python -m pydoc seikika_connector` in its virtual environment. For JavaScript and TypeScript, open the declaration for the imported `serve` function in your editor. The package README for each published version includes its install commands, supported runtime, and examples. [Python on PyPI](https://pypi.org/project/seikika-connector/) · [JavaScript on npm](https://www.npmjs.com/package/@seikika/connector)
 
-Use a stable external ID with a source prefix, such as `inventory:alpha`. Keep record data representable as JSON. The command and record sizes, deadline rules, stdout framing and failure messages are specified in the [stdio protocol](/reference/connector-protocol/).
+Every external ID needs a prefix of lowercase letters, digits or hyphens, then a colon, such as `inventory:alpha`. The portal rejects other IDs. Keep each ID stable. Keep record data representable as JSON. The command and record sizes, deadline rules, stdout framing and failure messages are specified in the [stdio protocol](/reference/connector-protocol/).
 
 For another runtime, implement the [stdio protocol](/reference/connector-protocol/). For a remote HTTP connector, use the Rust SDK or implement its [remote transport](https://github.com/seikika/seikika/blob/v0.19.0/docs/design/connector-control.md).
 

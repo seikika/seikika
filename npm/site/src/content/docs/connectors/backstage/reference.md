@@ -35,7 +35,10 @@ backend:
           subject: seikika-catalog
         accessRestrictions:
           - plugin: catalog
+            permissionAttribute: {action: read}
 ```
+
+Without `permissionAttribute`, the token can also register and delete locations.
 
 If you narrow `accessRestrictions` by permission, keep `catalog.entity.read`. Backstage answers a token without it with an empty catalog, not an error, and the connector refuses an empty catalog unless `allowEmpty` is set.
 

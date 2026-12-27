@@ -20,7 +20,7 @@ From a Seikika source checkout, run the CLI against the packaged fixtures. Open 
 seikika report examples/repo-portal-starter --fixtures -o html --out workspace-report.html
 ```
 
-Open **Catalog → Doc → README.md**. Under **Docs with working links**, the **Links resolve** rule fails and lists `docs/runbook.md`. Compare it with `doc:docs/overview.md`, whose links resolve.
+Open **Catalog → Doc** and choose the entry whose ID is `doc:README.md`. Under **Docs with working links**, the **Links resolve** rule fails and lists `docs/runbook.md`. Compare it with `doc:docs/overview.md`, whose links resolve.
 
 ![Repair a missing runbook link in the Seikika fixture report for doc:README.md](/connectors/screens/workspace.png)
 

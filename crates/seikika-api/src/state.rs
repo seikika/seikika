@@ -124,8 +124,8 @@ const PRUNE_EVERY: u64 = 250;
 pub struct FieldIndex {
     /// Entity ids by the string value of one declared field of one kind.
     by_value: Mutex<HashMap<(String, String), Arc<IdsByValue>>>,
-    /// See [`FieldIndex::declared_edges`].
-    declared: OnceLock<HashMap<String, Vec<(String, String)>>>,
+    /// The relations that entities hold on each other, in the direction they are not stored in.
+    pub(crate) relations: crate::reads::RelationIndex,
     /// See [`FieldIndex::owned_by`].
     owned: OnceLock<IdsByValue>,
 }
@@ -157,26 +157,6 @@ impl FieldIndex {
             owned
         });
         owned.get(owner).map_or(&[], Vec::as_slice)
-    }
-
-    /// The `(relation, target)` of each declared relation `source` has, in target order. The
-    /// derived state holds them on the target, so finding them there reads every entity.
-    pub fn declared_edges(&self, derived: &Derived, source: &str) -> &[(String, String)] {
-        let edges = self.declared.get_or_init(|| {
-            let mut edges: HashMap<String, Vec<(String, String)>> = HashMap::new();
-            for (target, entity) in &derived.entities {
-                for (relation, sources) in &entity.inbound {
-                    for source in sources {
-                        edges
-                            .entry(source.clone())
-                            .or_default()
-                            .push((relation.clone(), target.clone()));
-                    }
-                }
-            }
-            edges
-        });
-        edges.get(source).map_or(&[], Vec::as_slice)
     }
 
     /// Ids in id order for each value of `field` across entities of `kind`.
@@ -225,6 +205,8 @@ pub struct AppState {
     pub(crate) behind_since: Mutex<Option<Instant>>,
     /// Whose filter runs next.
     pub(crate) turns: crate::turns::Turns,
+    /// Bounds the memory that long documents take (crate::documents).
+    pub(crate) room: crate::documents::Room,
     /// Whether this instance has served a snapshot.
     pub(crate) served: std::sync::atomic::AtomicBool,
     /// Whether the database serves a policy that this deployment may not replace.
@@ -536,11 +518,12 @@ impl AppState {
                     let seconds = policy.as_secs();
                     catalog::set_connector_freshness(&connector.name, kind, seconds);
                 }
-                let failed = self.hub.read(|h| {
+                let (failed, incomplete) = self.hub.read(|h| {
                     let failed = h.failed_read(&connector.name, kind);
-                    failed.map_or(0, |failed| failed.failures)
+                    failed.map_or((0, false), |f| (f.failures, f.incomplete()))
                 });
                 catalog::set_connector_failed_reads(&connector.name, kind, failed);
+                catalog::set_connector_incomplete_read(&connector.name, kind, incomplete);
             }
         }
         if let Some(pg) = &self.pg {

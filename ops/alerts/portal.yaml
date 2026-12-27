@@ -74,6 +74,18 @@ groups:
           The last {{ $value }} reads of {{ $labels.kind }} by the connector
           {{ $labels.connector }} failed. The catalog keeps what it read before.
           GET /v1/connectors shows the error and the next try.
+    - alert: SeikikaSourceIncomplete
+      expr: max by (job, connector, kind) (seikika_connector_incomplete_read) == 1
+      for: 10m
+      labels: {severity: warning}
+      annotations:
+        summary: Seikika leaves out part of a source
+        description: >-
+          The last read of {{ $labels.kind }} by the connector
+          {{ $labels.connector }} left something out, such as a file with an
+          error. The catalog keeps what that part declared before. If it
+          defines groups, someone removed from one keeps their access. GET
+          /v1/connectors shows the error.
     - alert: SeikikaSourceStale
       expr: >-
         min by (job, connector, kind) (seikika_connector_lag_seconds) > 2 * max

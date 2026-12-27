@@ -765,7 +765,7 @@ fn init_from_catalog_files_accepts_a_group_and_finds_other_file_names() {
     let manifest: Value = serde_norway::from_str(&text).unwrap();
     assert_eq!(
         manifest["connectors"][0]["config"]["paths"],
-        json!(["org.yaml"])
+        json!(["catalog-info.yaml", "org.yaml"])
     );
     let tuples = &manifest["authz"]["tuples"][0]["static"];
     assert_eq!(tuples[1]["user"], "group:default/ops/core # 1#member");

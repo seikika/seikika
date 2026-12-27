@@ -11,6 +11,26 @@ records:
     basis: measured
     check: crates/seikika-connector-git-files/src/backstage/tests.rs
     scope: [crates/seikika-connector-git-files/src/backstage.rs]
+  - id: broken-catalog-files-keep-their-entities
+    name: broken_catalog_files_keep_their_entities
+    decision: D01MATFDTW95SBHM7JP4XRVDN74
+    decisionDoc: docs/decisions/D01MATFDTW95SBHM7JP4XRVDN74.md
+    statement: >-
+      A Backstage catalog file that cannot be read keeps the entities it
+      declared, fails the read with its name, and stops no other file.
+    basis: measured
+    check: crates/seikika-connector-git-files/src/backstage/tests.rs
+    scope: [crates/seikika-connector-git-files/src/backstage.rs]
+  - id: catalog-files-survive-a-restart
+    name: catalog_files_survive_a_restart
+    decision: D01MAV06R7TGJ01ZZ9BJKTCR2Y2
+    decisionDoc: docs/decisions/D01MAV06R7TGJ01ZZ9BJKTCR2Y2.md
+    statement: >-
+      After a restart while a Backstage catalog file is broken, its entities
+      stay with their repository, and what other files remove goes away.
+    basis: measured
+    check: crates/seikika-connector-git-files/src/backstage/tests.rs
+    scope: [crates/seikika-connector-git-files/src/backstage/kept.rs]
   - id: catalog-files-init-never-picks-access
     name: catalog_files_init_never_picks_access
     decision: D01MAPQAEXD8QH27C5F1V53771M
