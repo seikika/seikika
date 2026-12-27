@@ -87,7 +87,8 @@ Elsewhere it is a `0600` file that is deleted once OpenFGA is up. The configurat
 each OpenFGA process a preshared key of its own, so a local process that finds its loopback port
 cannot read or rewrite the authorization model. Before the server sends that key it asks for proof
 that it reached OpenFGA: 32 random keys, of which only the configuration says which 16 are
-accepted. An answer counts only while the process still runs.
+accepted. An answer counts only while the process still runs. OpenFGA gets no temporary directory, so
+its HTTP side reaches its gRPC side through the port it holds, not through a socket file.
 That leaves OpenFGA's memory, which holds both: the server cannot make another program non-dumpable, and
 whether a same-user process may read it is the host's Yama setting, which an image cannot
 choose. Seikika's image can do something else: there the server's user may run OpenFGA but not

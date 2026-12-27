@@ -449,7 +449,7 @@ pub fn max_connections() -> u32 {
 /// same user and can read the environment of any process they share it with.
 fn openfga_env() -> impl Iterator<Item = (String, String)> {
     std::env::vars().filter(|(k, _)| {
-        ["PATH", "TZ", "TMPDIR", "SSL_CERT_FILE", "SSL_CERT_DIR"].contains(&k.as_str())
+        ["PATH", "TZ", "SSL_CERT_FILE", "SSL_CERT_DIR"].contains(&k.as_str())
             || (k.starts_with("OPENFGA_")
                 && !k.starts_with("OPENFGA_DATASTORE_URI")
                 && !k.starts_with("OPENFGA_AUTHN"))
@@ -544,7 +544,10 @@ impl ConfigDir {
         let mut c = Command::new(bin);
         c.current_dir(self.dir.path())
             .env_clear()
-            .envs(openfga_env());
+            .envs(openfga_env())
+            // It keeps a socket in the temporary directory, between its HTTP and its gRPC side.
+            // Where it cannot, it uses the gRPC port, which it holds for as long as it runs.
+            .env("TMPDIR", "/dev/null");
         if let Some(memory) = &self.memory {
             c.stdin(memory.try_clone()?);
         }
@@ -1165,7 +1168,8 @@ mod tests {
         let place = fga.place().unwrap();
         let pid = place.pid.unwrap();
         let environ = std::fs::read(format!("/proc/{pid}/environ")).unwrap();
-        let allowed: BTreeSet<String> = openfga_env().map(|(k, _)| k).collect();
+        let mut allowed: BTreeSet<String> = openfga_env().map(|(k, _)| k).collect();
+        allowed.insert("TMPDIR".into());
         for var in environ.split(|b| *b == 0).filter(|v| !v.is_empty()) {
             let key = String::from_utf8_lossy(var.split(|b| *b == b'=').next().unwrap());
             assert!(allowed.contains(key.as_ref()), "OpenFGA inherited {key}");
@@ -1180,6 +1184,8 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(anonymous.status(), 401, "OpenFGA answers only the server");
+        let sockets = std::fs::read_to_string("/proc/net/unix").unwrap();
+        assert!(!sockets.contains(&format!("openfga-{pid}-")), "{sockets}");
         let cwd = std::fs::read_link(format!("/proc/{pid}/cwd")).unwrap();
         assert!(!cwd.join("config.yaml").exists(), "{}", cwd.display());
     }
