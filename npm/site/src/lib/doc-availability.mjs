@@ -11,6 +11,7 @@ const capabilities = {
   'repository-templates': ['cli:0.20.0', 'connector:github'],
   'portal-notifications': ['cli:0.20.0'],
   'browser-sign-in': ['cli:0.20.0'],
+  'named-readers': ['cli:0.21.0'],
   'distributed-inputs': ['cli:0.15.0', 'connector:runner'],
   'several-instances': ['cli:0.20.0'],
   'portal-recovery': ['cli:0.20.0'],

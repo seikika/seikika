@@ -284,6 +284,9 @@ can't see and adds a redaction marker `{"redacted": true, "requires": "<relation
 inherits the most restrictive facet of the fields its CEL reads, unless the manifest declares
 `declassify` (D15).
 
+`authz.readers` names groups that may read given fields or scorecard parts besides those the facet admits
+(D01MAVGR827VKDRDBAX04BYE6CC). A member still needs `can_view` on the entity, and gains no other part of it.
+
 ### 6.6 Action runs
 
 Exactly as [action-runs.md](./design/action-runs.md) §2–§4: preview (Seikika layer always, executor
@@ -723,7 +726,7 @@ consumers receive the same evidence subject to the existing definition checks.
 | P3 | Precedence: a field's value always comes from the first listed source that has one; provenance names it |
 | P4 | Authority: no owner tuple exists for an `unverified` or `none` ownership |
 | P5 | No implicit deletes from scoped refreshes; resync deletes respect the safety valves |
-| P6 | Facets: no response contains a field the caller lacks the relation for |
+| P6 | Facets: no response contains a field the caller lacks the relation for, unless `authz.readers` names a group of theirs for it |
 | P7 | Revocation: a membership removal is enforced within 60 s |
 | P8 | Read-your-writes: a read with `min_snapshot` ≥ a command's result snapshot reflects it |
 | P9 | A run never reaches `succeeded` unless its postcondition held at a snapshot after the executor result |

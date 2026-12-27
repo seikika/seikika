@@ -7029,6 +7029,9 @@
       "site-page:npm/site/src/content/docs/operators/recover.md": {
         "level": "gold"
       },
+      "site-page:npm/site/src/content/docs/operators/restricted-fields.md": {
+        "level": "gold"
+      },
       "site-page:npm/site/src/content/docs/operators/secrets.md": {
         "level": "gold"
       },

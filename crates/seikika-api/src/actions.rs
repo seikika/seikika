@@ -1071,7 +1071,7 @@ async fn run_for_viewer(
     caller: &crate::access::Caller,
     run: &Run,
 ) -> Result<Value, Response> {
-    if caller.admin || caller.user == run.requested_by {
+    if caller.reader.admin || caller.user == run.requested_by {
         return Ok(run_doc(run));
     }
     let visibility = s.visibility(caller, &[&run.entity]).await?;
@@ -1119,7 +1119,7 @@ pub async fn list_runs(
         .filter(|(r, v)| v.view || r.requested_by == caller.user)
         .map(|(r, v)| {
             let mut doc = run_summary(r);
-            if caller.admin || r.requested_by == caller.user || v.details {
+            if caller.reader.admin || r.requested_by == caller.user || v.details {
                 doc["requested_by"] = json!(r.requested_by);
                 doc["pending_approvers"] = json!(r.pending_approvers());
             }
@@ -1180,7 +1180,7 @@ pub async fn get_run(
 }
 
 fn can_cancel(caller: &crate::access::Caller, run: &Run) -> bool {
-    run.requested_by == caller.user || caller.admin
+    run.requested_by == caller.user || caller.reader.admin
 }
 
 async fn can_review(s: &AppState, caller: &crate::access::Caller, run: &Run) -> bool {
@@ -1384,7 +1384,7 @@ async fn start_approved(
     };
     let requester = crate::access::Caller {
         user: run.requested_by.clone(),
-        admin: s.is_admin(&run.requested_by).await,
+        reader: s.reader(&run.requested_by).await,
         ..caller.clone()
     };
     let result = prepared(s, snapshot, &run.requested_by, &requester, &run.action, &rb).await;

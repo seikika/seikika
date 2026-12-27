@@ -49,6 +49,8 @@ Use the exact ID that `/v1/me` shows as `user` for that person. In a portal buil
 2. Ensure the OpenFGA executable is available to the server. Set `SEIKIKA_OPENFGA_BIN` to its path when needed. The server starts OpenFGA and loads the model.
 3. Verify one allowed and one denied or redacted read as different callers. Check the scorecard details as well as the entity itself. A caller may be able to see a score while its evidence stays restricted.
 
+The Next edition also [lets a group read one restricted field](https://seikika.com/next/operators/restricted-fields/) without making its members administrators.
+
 ## Issue a personal access token
 
 Use the same Postgres database as the portal. In a trusted operator shell, set `DATABASE_URL` to the portal's database. `token create` reads the connection URL from that variable.

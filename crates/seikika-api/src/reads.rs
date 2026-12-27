@@ -2,7 +2,7 @@
 //! graph neighbourhoods, explanations (field provenance, ownership evidence, rule outcomes),
 //! action input options, and the composite page views.
 
-use crate::access::{Caller, Visibility, score_facet, shape_score};
+use crate::access::{Caller, Guard, Reader, Visibility, shape_score};
 use crate::routes::{missing_entity, problem, read_entity};
 use crate::state::{AppState, Published};
 use axum::Json;
@@ -141,15 +141,14 @@ fn readable_edge(
     if !vis.get(target).is_some_and(|v| v.view) {
         return false;
     }
-    let facet = p
+    let field = p
         .derived
         .entities
         .get(source)
         .and_then(|e| s.manifest.kinds.iter().find(|k| k.name == e.kind))
-        .and_then(|k| k.fields.get(rel.source_field()))
-        .and_then(|f| f.facet.as_deref());
+        .and_then(|k| k.fields.get(rel.source_field()));
     vis.get(source)
-        .is_some_and(|v| v.allows_facet(caller.admin, facet))
+        .is_some_and(|v| v.allows(&caller.reader, Guard::field(field)))
 }
 
 /// Whether the caller may see who owns `id`, and so find it among what a team owns.
@@ -164,10 +163,9 @@ pub(crate) fn owner_is_visible(
     let Some(kind) = s.manifest.kinds.iter().find(|k| Some(&k.name) == kind) else {
         return false;
     };
-    ["owner", "ownership"].iter().all(|field| {
-        let facet = kind.fields.get(*field).and_then(|f| f.facet.as_deref());
-        vis.allows_facet(caller.admin, facet)
-    })
+    ["owner", "ownership"]
+        .iter()
+        .all(|field| vis.allows(&caller.reader, Guard::field(kind.fields.get(*field))))
 }
 
 /// Catalog reads and portable views show declared inbound relations. The
@@ -523,7 +521,14 @@ pub async fn explain(
         if let Some(t) = crate::connectors::source_confinement(&s, e.provenance.get(field)) {
             body["sourceConfinement"] = json!(t);
         }
-        if let Some(a) = &spec.authority {
+        // The evidence quotes the field, the claim and the rules, so it is for who may read all three.
+        let quoted = |a: &seikika_model::manifest::Authority| {
+            [field, &a.claim, &a.rules].iter().all(|name| {
+                let guard = Guard::field(kind.fields.get(*name));
+                read.visibility.allows(&read.caller.reader, guard)
+            })
+        };
+        if let Some(a) = spec.authority.as_ref().filter(|a| quoted(a)) {
             // Ownership evidence (D17): the claim, the CODEOWNERS rules for the path, and the rule.
             let owners = seikika_derive::codeowners_for(e.fields.get(&a.rules), &a.path);
             let status = e
@@ -762,7 +767,7 @@ pub async fn view_entity(State(s): S, headers: HeaderMap, Path(id): Path<String>
 }
 
 fn viewer(c: &Caller) -> Value {
-    json!({"user": c.user, "admin": c.admin, "method": c.method})
+    json!({"user": c.user, "admin": c.reader.admin, "method": c.method})
 }
 
 /// Selects the public catalog projection before loading the signed-in home view.
@@ -970,7 +975,9 @@ pub async fn scorecards(State(s): S, headers: HeaderMap) -> Response {
         };
         let mut by_level: BTreeMap<&str, usize> = BTreeMap::new();
         for (_, score, vis) in rows {
-            let level = vis.score_level(caller.admin, sc, score).unwrap_or("hidden");
+            let level = vis
+                .score_level(&caller.reader, sc, score)
+                .unwrap_or("hidden");
             *by_level.entry(level).or_default() += 1;
         }
         out.push(crate::report::with_scorecard_target(&s.manifest, sc, json!({"name": sc.name, "kind": sc.kind, "owner": sc.owner, "levels": sc.levels,
@@ -1147,7 +1154,7 @@ async fn campaign_row(
     let mut in_scope = 0usize;
     let mut entities = Vec::new();
     for (id, v) in ids.iter().zip(vis) {
-        if !reads_campaign(&s.manifest, c, v, caller.admin) {
+        if !reads_campaign(&s.manifest, c, v, &caller.reader) {
             continue;
         }
         in_scope += 1;
@@ -1203,7 +1210,7 @@ pub(crate) fn reads_campaign(
     manifest: &seikika_model::Manifest,
     campaign: &seikika_model::manifest::Campaign,
     visibility: Visibility,
-    admin: bool,
+    reader: &Reader,
 ) -> bool {
     visibility.view
         && campaign.includes.iter().all(|include| {
@@ -1212,9 +1219,9 @@ pub(crate) fn reads_campaign(
                 .iter()
                 .find(|card| card.name == include.scorecard)
                 .is_some_and(|card| {
-                    visibility.allows_facet(admin, Some(score_facet(card, "summary")))
+                    visibility.allows(reader, Guard::score(card, "summary"))
                         && (include.rules.is_empty()
-                            || visibility.allows_facet(admin, Some(score_facet(card, "details"))))
+                            || visibility.allows(reader, Guard::score(card, "details")))
                 })
         })
 }
@@ -1241,7 +1248,7 @@ fn level_name(card: &Value) -> String {
 /// `GET /v1/views/ops` — operator page: snapshot, connectors, pending commands, diagnostics.
 pub async fn view_ops(State(s): S, headers: HeaderMap) -> Response {
     match s.caller(&headers).await {
-        Ok(c) if c.admin => {}
+        Ok(c) if c.reader.admin => {}
         Ok(c) => {
             return problem(
                 StatusCode::FORBIDDEN,
