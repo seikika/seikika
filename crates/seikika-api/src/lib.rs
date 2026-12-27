@@ -151,6 +151,12 @@ pub async fn serve_until(
     match actions::restore(&state).await {
         Ok(0) => {}
         Ok(n) => tracing::info!(runs = n, "restored action runs"),
+        Err(e) if state.pg.is_none() => {
+            return Err(std::io::Error::other(format!(
+                "action runs: {e}, in {}; set SEIKIKA_STATE_DIR to a directory this server can write",
+                seikika_model::federation::state_dir().display()
+            )));
+        }
         Err(e) => return Err(std::io::Error::other(format!("action runs: {e}"))),
     }
     keep_running("action runs", &state, actions::runs_loop);

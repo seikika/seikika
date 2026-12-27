@@ -355,6 +355,13 @@ versions. Making the package public exposes its published versions and is perman
    DOCKER_CONFIG="$(mktemp -d)" docker manifest inspect ghcr.io/seikika/seikika:0.7.0
    ```
 
+The same run pushes and attests the Helm chart as `ghcr.io/<owner>/charts/seikika`. It is a package of its own, so
+its first version is private too. Repeat steps 1 and 2 for it, then check it without credentials:
+
+```bash
+HELM_REGISTRY_CONFIG="$(mktemp)" helm show chart oci://ghcr.io/seikika/charts/seikika --version X.Y.Z
+```
+
 When the organization keeps the package private, give approved teams and Actions repositories
 read access. For Docker outside Actions, use a classic personal access token with `read:packages`
 from an account that can read the package. [Authenticate to GHCR](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry#authenticating-to-the-container-registry)

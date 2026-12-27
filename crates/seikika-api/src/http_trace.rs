@@ -49,8 +49,44 @@ impl Drop for Measured {
     }
 }
 
+/// Whether the route is what a platform asks every second or two to see if the server works.
+fn is_probe(route: &str) -> bool {
+    matches!(route, "/healthz" | "/readyz")
+}
+
+/// Opens the request's span at one level. A level is part of the call site, so it cannot be a value.
+macro_rules! request_span {
+    ($level:ident, $method:expr, $path:expr) => {
+        tracing::span!(
+            tracing::Level::$level,
+            "http.server.request",
+            "http.request.method" = %$method,
+            "url.path" = %$path,
+            "http.response.status_code" = tracing::field::Empty,
+            "otel.status_code" = tracing::field::Empty,
+            "otel.kind" = "server",
+        )
+    };
+}
+
+/// Writes the line for a completed request at one level.
+macro_rules! request_completed {
+    ($level:ident, $status:expr, $method:expr, $path:expr) => {
+        tracing::event!(
+            tracing::Level::$level,
+            status = %$status.as_u16(),
+            trace_id = seikika_telemetry::current_trace_id().as_deref(),
+            "http.request.method" = %$method,
+            "url.path" = %$path,
+            "http request completed"
+        )
+    };
+}
+
 /// Axum middleware: one `http.server.request` span per request, with a correlated log line and
-/// a measurement in `/metrics`.
+/// a measurement in `/metrics`. A health probe has its span and line at debug level, and a probe
+/// that fails has its line at info: three instances on Kubernetes would otherwise write more lines
+/// about probes than about people. `RUST_LOG=info,seikika_api::http_trace=debug` shows them all.
 pub async fn layer(req: Request, next: Next) -> Response {
     let method = req.method().clone();
     let path = req
@@ -59,14 +95,12 @@ pub async fn layer(req: Request, next: Next) -> Response {
         .map(|route| route.as_str())
         .unwrap_or("<unmatched>")
         .to_owned();
-    let span = tracing::info_span!(
-        "http.server.request",
-        "http.request.method" = %method,
-        "url.path" = %path,
-        "http.response.status_code" = tracing::field::Empty,
-        "otel.status_code" = tracing::field::Empty,
-        "otel.kind" = "server",
-    );
+    let probe = is_probe(&path);
+    let span = if probe {
+        request_span!(DEBUG, method, path)
+    } else {
+        request_span!(INFO, method, path)
+    };
     let mut measured = Measured {
         began: std::time::Instant::now(),
         method: method.clone(),
@@ -83,14 +117,11 @@ pub async fn layer(req: Request, next: Next) -> Response {
         if status.is_server_error() {
             span.record("otel.status_code", "ERROR");
         }
-        let trace_id = seikika_telemetry::current_trace_id();
-        tracing::info!(
-            status = %status.as_u16(),
-            trace_id = trace_id.as_deref(),
-            "http.request.method" = %method,
-            "url.path" = %path,
-            "http request completed"
-        );
+        if probe && status.is_success() {
+            request_completed!(DEBUG, status, method, path);
+        } else {
+            request_completed!(INFO, status, method, path);
+        }
         response
     }
     .instrument(span)
@@ -208,5 +239,37 @@ mod tests {
 
     async fn panics() -> &'static str {
         panic!("on purpose")
+    }
+
+    #[tokio::test]
+    async fn a_health_probe_is_logged_when_it_fails_or_at_debug_level() {
+        use tracing_subscriber::filter::LevelFilter;
+        let cases = [
+            (200_u16, LevelFilter::INFO, 0),
+            (503, LevelFilter::INFO, 1),
+            (200, LevelFilter::DEBUG, 1),
+        ];
+        for (answer, level, lines) in cases {
+            let logs = Arc::new(Mutex::new(Vec::new()));
+            let capture = logs.clone();
+            let subscriber = tracing_subscriber::registry().with(level).with(
+                tracing_subscriber::fmt::layer()
+                    .json()
+                    .with_writer(move || LogWriter(capture.clone())),
+            );
+            let status = axum::http::StatusCode::from_u16(answer).unwrap();
+            let app = Router::new()
+                .route("/readyz", get(move || async move { status }))
+                .layer(middleware::from_fn(layer));
+            let probe = Request::builder().uri("/readyz").body(Body::empty());
+            let response = app
+                .oneshot(probe.unwrap())
+                .with_subscriber(subscriber)
+                .await
+                .unwrap();
+            assert_eq!(response.status(), status);
+            let output = String::from_utf8(logs.lock().unwrap().clone()).unwrap();
+            assert_eq!(output.lines().count(), lines, "{output}");
+        }
     }
 }
