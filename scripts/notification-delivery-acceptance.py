@@ -387,7 +387,9 @@ def main(binary, database):
             Receiver.hold.clear()
             for url in (first, second):
                 expect(202, call(url, "/v1/ingest", [notification("stop", ["user:dave"], entity=repo)]))
-            wait(lambda: posted("/events", "stop") and posted("/chat-credential", "stop"), "nothing was sent")
+            # A stopping instance starts no other message, so each must have been started.
+            wait(lambda: posted("/events", "stop") and posted("/chat-credential", "stop") and mailed("stop"),
+                 "nothing was sent")
             for _, proc in running:
                 proc.send_signal(signal.SIGTERM)
             time.sleep(1)

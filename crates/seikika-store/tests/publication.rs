@@ -930,3 +930,113 @@ async fn the_database_ends_a_transaction_that_does_not_go_on() {
     // The next transaction has a new connection.
     frozen.pool.begin().await.unwrap().commit().await.unwrap();
 }
+
+/// An instance holds a shared guard while it acts on permissions, so they must not change under it.
+#[tokio::test]
+#[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL"]
+async fn a_publication_waits_for_work_admitted_under_the_current_one() {
+    use seikika_store::Publication;
+    let db = PgStore::connect(&database_url()).await.unwrap();
+    sqlx::query("DELETE FROM seikika.publication_head")
+        .execute(&db.pool)
+        .await
+        .unwrap();
+    let summary = json!({});
+    let tuples = [tuple("user:guarded")];
+    let first = Publication {
+        snapshot_id: "901.guarded",
+        input_version: 901,
+        manifest_hash: "guarded",
+        previous_snapshot: None,
+        replaces_policy: None,
+        new_policy: None,
+        summary: &summary,
+        all: &tuples,
+        added: &tuples,
+        removed: &[],
+        full: true,
+    };
+    let head = db.publish(&first).await.unwrap().unwrap();
+    let guard = db.lock_publication(&head.snapshot_id, head.generation);
+    let guard = guard.await.unwrap().expect("nothing else is published");
+    let next = Publication {
+        snapshot_id: "902.guarded",
+        input_version: 902,
+        previous_snapshot: Some(&head),
+        ..first
+    };
+    let publisher = writer("publication-behind-guard").await;
+    let published = async {
+        let done = publisher.publish(&next).await.unwrap().unwrap();
+        assert_eq!(done.snapshot_id, "902.guarded");
+    };
+    let guarded = async {
+        timeout(Duration::from_secs(10), async {
+            while !waiting_for_lock(&db, "publication-behind-guard").await {
+                sleep(Duration::from_millis(10)).await;
+            }
+        })
+        .await
+        .expect("the publication must wait for the guard");
+        assert_eq!(db.published_snapshot().await.unwrap(), Some(head.clone()));
+        drop(guard);
+    };
+    tokio::join!(published, guarded);
+    // The next test starts from a database that has published nothing.
+    sqlx::raw_sql("DELETE FROM seikika.publication_head; DELETE FROM seikika.derived_tuples")
+        .execute(&db.pool)
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
+#[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL"]
+async fn ended_sessions_and_revoked_tokens_name_nobody() {
+    let db = PgStore::connect(&database_url()).await.unwrap();
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs();
+    let hour = 3600;
+    for (hash, until) in [("session-open", now + hour), ("session-ended", now - hour)] {
+        db.create_session(hash, "ann", until).await.unwrap();
+    }
+    // Only the next session stored removes the ended one, so its expiry alone must refuse it.
+    assert_eq!(db.session_subject("session-ended").await.unwrap(), None);
+    let open = db.session_subject("session-open").await.unwrap();
+    assert_eq!(open.as_deref(), Some("ann"));
+
+    db.create_token("token-revoked", "ann", None, None, None)
+        .await
+        .unwrap();
+    assert!(db.token_grant("token-revoked").await.unwrap().is_some());
+    assert!(db.revoke_token("token-revoked").await.unwrap());
+    assert_eq!(db.token_grant("token-revoked").await.unwrap(), None);
+}
+
+/// Migrations run again at every start, while other instances answer requests and a backup may read
+/// every table for as long as it takes.
+#[tokio::test]
+#[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL"]
+async fn an_instance_starts_while_a_backup_reads() {
+    let db = PgStore::connect(&database_url()).await.unwrap();
+    let mut reader = db.pool.begin().await.unwrap();
+    let tables: Vec<String> = sqlx::query_scalar(
+        "SELECT format('%I.%I', schemaname, tablename) FROM pg_tables WHERE schemaname = 'seikika'",
+    )
+    .fetch_all(&mut *reader)
+    .await
+    .unwrap();
+    assert!(tables.contains(&"seikika.raw_records".to_owned()));
+    sqlx::query(sqlx::AssertSqlSafe(format!(
+        "LOCK TABLE {} IN ACCESS SHARE MODE",
+        tables.join(", ")
+    )))
+    .execute(&mut *reader)
+    .await
+    .unwrap();
+    PgStore::connect(&database_url())
+        .await
+        .expect("a start must not wait for a reader");
+    reader.rollback().await.unwrap();
+}

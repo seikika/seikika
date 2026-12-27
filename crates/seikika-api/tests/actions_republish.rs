@@ -348,3 +348,16 @@ async fn a_run_requested_without_its_connector_is_not_approved_without_it() {
     };
     assert_eq!(stale["state"], "failed", "{stale}");
 }
+
+/// Without an authorization model nobody is known to be in a group, so nobody can approve for one.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_group_approves_nothing_where_no_model_says_who_is_in_it() {
+    let p = Portal::start(json!("['group:owners']")).await;
+    let body = json!({"entity": "thing:x", "confirm_token": p.token().await});
+    let (code, run) = p.post("ann", "/v1/actions/touch/runs", body).await;
+    assert_eq!((code, &run["state"]), (202, &json!("awaiting_approval")));
+    let path = format!("/v1/runs/{}/approvals", run["id"].as_str().unwrap());
+    let (code, refused) = p.post("bob", &path, json!({})).await;
+    assert_eq!((code, &refused["code"]), (403, &json!("not-an-approver")));
+    assert_eq!(p.effects(), 0);
+}
