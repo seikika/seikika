@@ -6,6 +6,7 @@
 //! `@backstage/plugin-scaffolder-backend-module-github` 0.9.
 
 use super::GitHub;
+use super::requests;
 use super::scaffold::{SoftwareTemplate, Stand, Stop};
 use super::templates::{self, MARKER, Tree, valid_name, valid_ref};
 use reqwest::Method;
@@ -35,6 +36,19 @@ pub struct Context<'a> {
     pub marker: Option<File>,
     /// The resource and operation of each confirmed effect, when the step is to be carried out.
     pub confirmed: Option<&'a BTreeSet<(String, String)>>,
+}
+
+impl Context<'_> {
+    /// Refuse an effect that the requester did not confirm.
+    pub fn confirm(&self, effect: &Value) -> Result<(), Stop> {
+        let key = |field: &str| effect[field].as_str().unwrap_or_default().to_owned();
+        let known = self
+            .confirmed
+            .is_some_and(|c| c.contains(&(key("resource"), key("operation"))));
+        known
+            .then_some(())
+            .ok_or_else(|| Stop::Failed(format!("{}: this was not in the preview", key("detail"))))
+    }
 }
 
 struct Act {
@@ -295,19 +309,25 @@ fn segment(text: &str) -> String {
 }
 
 /// What an effect does: the operations that the connector protocol has.
-enum Does {
+pub enum Does {
     Create,
     Update,
+    Delete,
     Grant,
 }
 
 fn effect(resource: String, operation: Does, after: Value, detail: String) -> Value {
+    effect_on(format!("github:{resource}"), operation, after, detail)
+}
+
+pub fn effect_on(resource: String, operation: Does, after: Value, detail: String) -> Value {
     let operation = match operation {
         Does::Create => "create",
         Does::Update => "update",
+        Does::Delete => "delete",
         Does::Grant => "grant",
     };
-    json!({"resource": format!("github:{resource}"), "operation": operation, "after": after, "detail": detail})
+    json!({"resource": resource, "operation": operation, "after": after, "detail": detail})
 }
 
 /// The requests and the effect of a step that only sends calls.
@@ -551,10 +571,10 @@ impl GitHub {
                 workflow,
                 reference,
             }) => {
-                let run = context.command["run_id"].as_str().unwrap_or("preview");
-                let inputs =
-                    json!({"action": action, "step": step, "input": operation.input.to_string()});
-                let after = json!({"ref": reference, "input": operation.input});
+                // Everyone who can read the repository sees a workflow's inputs.
+                let sent = context.template.without_secrets(&operation.input);
+                let inputs = json!({"action": action, "step": step, "input": sent.to_string()});
+                let after = json!({"ref": reference, "input": sent});
                 let body = json!({"ref": reference, "inputs": inputs});
                 let effect = effect(
                     format!("workflow-run/{repository}/{workflow}/{step}"),
@@ -563,11 +583,13 @@ impl GitHub {
                     format!("Start {workflow} in {repository} for {action}"),
                 );
                 let path = format!("/repos/{repository}/actions/workflows/{workflow}/dispatches");
-                let _ = run;
                 (
                     vec![calls(true, effect, vec![call(Method::POST, path, body)])],
                     vec![],
                 )
+            }
+            None if action == requests::REQUEST => {
+                return requests::request(context, operation, made, out.is_some()).await;
             }
             None if !publish::GITHUB.contains(&action.as_str()) => {
                 return blocked(format!(
@@ -590,22 +612,16 @@ impl GitHub {
                 made.effects.push(act.effect);
                 continue;
             };
-            let key = |field: &str| act.effect[field].as_str().unwrap_or_default().to_owned();
-            if !context
-                .confirmed
-                .is_some_and(|c| c.contains(&(key("resource"), key("operation"))))
-            {
-                let detail = key("detail");
-                return Err(Stop::Failed(format!(
-                    "{detail}: this was not in the preview"
-                )));
-            }
+            context.confirm(&act.effect)?;
             let slug = Target::parse(input.0).map(|t| t.slug()).unwrap_or_default();
             match self.act(&slug, act.todo, made, &mut outputs, out).await {
                 Ok(true) => made.effects.push(act.effect),
                 Ok(false) => {}
                 Err(e) if act.must => return Err(Stop::Failed(e)),
-                Err(e) => out.log("warn", &format!("skipped: {}: {e}", key("detail"))),
+                Err(e) => {
+                    let detail = act.effect["detail"].as_str().unwrap_or_default();
+                    out.log("warn", &format!("skipped: {detail}: {e}"));
+                }
             }
         }
         Ok(outputs)

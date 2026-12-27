@@ -142,6 +142,8 @@ pub struct Out {
     retry_after: Option<u64>,
     /// The action fields of the `complete`: effects, warnings, blockers, plan, outputs, tracks.
     result: serde_json::Map<String, Value>,
+    /// What [`Out::hide`] keeps out of the messages.
+    hidden: Vec<String>,
 }
 
 impl Out {
@@ -155,7 +157,54 @@ impl Out {
             features: None,
             retry_after: None,
             result: serde_json::Map::new(),
+            hidden: Vec::new(),
         }
+    }
+
+    /// Keeps `secret` out of this command's messages: logs, errors, effects, warnings, blockers
+    /// and outputs show `***` instead. A `plan` is returned to the connector as it was given, so
+    /// do not put a secret in it.
+    pub fn hide(&mut self, secret: &str) {
+        let quoted = json!(secret).to_string();
+        for form in [secret, quoted.trim_matches('"')] {
+            if !form.is_empty() && !self.hidden.iter().any(|h| h == form) {
+                self.hidden.push(form.to_owned());
+            }
+        }
+        // A secret may contain another one.
+        self.hidden.sort_by_key(|h| std::cmp::Reverse(h.len()));
+    }
+
+    fn hide_in(&self, value: &mut Value) {
+        match value {
+            Value::String(s) => {
+                for hidden in &self.hidden {
+                    if s.contains(hidden) {
+                        *s = s.replace(hidden, "***");
+                    }
+                }
+            }
+            Value::Array(items) => items.iter_mut().for_each(|i| self.hide_in(i)),
+            Value::Object(fields) => fields.values_mut().for_each(|v| self.hide_in(v)),
+            _ => {}
+        }
+    }
+
+    /// The messages as they may be sent.
+    fn cleared(&self, mut lines: Vec<Value>) -> Vec<Value> {
+        const TEXT: [&str; 6] = [
+            "message", "errors", "effects", "warnings", "blockers", "outputs",
+        ];
+        if !self.hidden.is_empty() {
+            for line in &mut lines {
+                for key in TEXT {
+                    if let Some(value) = line.get_mut(key) {
+                        self.hide_in(value);
+                    }
+                }
+            }
+        }
+        lines
     }
 
     /// Whether the portal's `welcome` listed `feature`, such as `progress`. Without a `welcome`,
@@ -487,7 +536,7 @@ impl Opened {
         let mut lines = vec![self.open.take()];
         lines.append(&mut self.out.lines);
         lines.push(outcome(&id, &self.out, result));
-        lines
+        self.out.cleared(lines)
     }
 }
 
@@ -631,7 +680,7 @@ async fn serve(
             Err(Interrupt::Deadline) => complete(&id, "cancelled", &out, Some(json!({"code": "deadline_exceeded", "message": "the command passed its deadline"}))),
             Err(Interrupt::Cancelled) => complete(&id, "cancelled", &out, Some(json!({"code": "cancelled", "message": "cancelled by Seikika"}))),
         });
-        emit.emit(lines).await;
+        emit.emit(out.cleared(lines)).await;
     }
 }
 

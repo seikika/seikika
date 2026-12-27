@@ -1,0 +1,302 @@
+//! The web requests of a Backstage template: `http:backstage:request` and `catalog:fetch`.
+//!
+//! In Backstage these go to a plugin or the proxy of the Backstage backend, with its access. Here an
+//! operator says where each path goes, under the template's `endpoints`, and nothing else is reachable:
+//! `{"/api/proxy/billing": {"url": "https://billing.example/api", "headers": {"Authorization": "..."}}}`.
+
+use super::scaffold::Stop;
+use super::steps::{Context, Does, Made, effect_on};
+use reqwest::header::{HeaderMap, HeaderName, HeaderValue};
+use reqwest::{Method, Url};
+use seikika_scaffold::Operation;
+use seikika_scaffold::run::Outputs;
+use serde_json::{Map, Value, json};
+use std::time::Duration;
+
+pub const REQUEST: &str = "http:backstage:request";
+const CATALOG: &str = "/catalog";
+const TIMEOUT: Duration = Duration::from_secs(30);
+const MAX_ANSWER: usize = 1024 * 1024;
+
+/// Where the paths under one prefix go, and what every request there carries.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Endpoint {
+    prefix: String,
+    url: Url,
+    headers: HeaderMap,
+}
+
+impl Endpoint {
+    /// What an answer could repeat, and nobody should see.
+    pub fn secrets(&self) -> impl Iterator<Item = &str> {
+        let values = self.headers.values().filter_map(|v| v.to_str().ok());
+        // `Bearer TOKEN`: the token alone is a secret too.
+        values.flat_map(|v| [v, v.rsplit(' ').next().unwrap_or(v)])
+    }
+}
+
+/// `/api/proxy/billing/`, `proxy/billing` and `/proxy/billing` are the same place in Backstage.
+fn normal(path: &str) -> String {
+    let path = path.trim_matches('/');
+    let path = path.strip_prefix("api/").unwrap_or(path);
+    format!("/{path}")
+}
+
+fn headers(at: &str, given: &Value) -> Result<HeaderMap, String> {
+    let mut headers = HeaderMap::new();
+    for (name, value) in given.as_object().into_iter().flatten() {
+        let text = match value {
+            Value::String(s) => s.clone(),
+            other => other.to_string(),
+        };
+        let name = HeaderName::try_from(name.as_str());
+        let mut text = HeaderValue::try_from(text)
+            .map_err(|_| format!("{at} has a value that a request cannot carry"))?;
+        text.set_sensitive(true);
+        headers.insert(name.map_err(|_| format!("{at} has an invalid name"))?, text);
+    }
+    Ok(headers)
+}
+
+pub fn endpoints(at: &str, given: &Map<String, Value>) -> Result<Vec<Endpoint>, String> {
+    let mut found = vec![];
+    for (path, entry) in given {
+        let at = format!("{at}.{path}");
+        let fields = entry.as_object().ok_or(format!("{at} must be an object"))?;
+        super::templates::only(&at, fields, &["url", "headers"])?;
+        let url = entry["url"].as_str().and_then(|u| Url::parse(u).ok());
+        let url = url.filter(|u| {
+            matches!(u.scheme(), "https" | "http") && u.query().is_none() && u.fragment().is_none()
+        });
+        found.push(Endpoint {
+            prefix: normal(path),
+            url: url.ok_or(format!(
+                "{at}.url must be an http or https address without a query"
+            ))?,
+            headers: headers(&format!("{at}.headers"), &entry["headers"])?,
+        });
+    }
+    // The longest prefix wins.
+    found.sort_by_key(|e| std::cmp::Reverse(e.prefix.len()));
+    Ok(found)
+}
+
+/// The endpoint that `path` belongs to, and the whole address.
+fn place<'a>(endpoints: &'a [Endpoint], path: &str) -> Result<(&'a Endpoint, Url), String> {
+    let (path, query) = path.split_once('?').unwrap_or((path, ""));
+    let path = normal(path);
+    let found = endpoints.iter().find_map(|e| {
+        let rest = path.strip_prefix(&e.prefix)?;
+        (rest.is_empty() || rest.starts_with('/')).then_some((e, rest))
+    });
+    let (endpoint, rest) = found.ok_or(format!(
+        "it calls {path} of the Backstage backend: say where that is under the template's `endpoints`"
+    ))?;
+    let base = endpoint.url.path().trim_end_matches('/').to_owned();
+    let mut url = endpoint.url.clone();
+    url.set_path(&format!("{base}{rest}"));
+    url.set_query((!query.is_empty()).then_some(query));
+    // The parser resolves `..`, also when it is encoded.
+    let inside = url.path().strip_prefix(&base);
+    if !inside.is_some_and(|r| r.is_empty() || r.starts_with('/')) {
+        return Err(format!("{path} leaves {}", endpoint.prefix));
+    }
+    Ok((endpoint, url))
+}
+
+/// Send a request and read its answer as Backstage's action does.
+async fn send(request: reqwest::RequestBuilder) -> Result<(u16, Value, Value), String> {
+    let failed = |e: reqwest::Error| e.without_url().to_string();
+    let mut answer = request.send().await.map_err(failed)?;
+    let code = answer.status().as_u16();
+    let headers: Map<String, Value> = answer
+        .headers()
+        .iter()
+        .map(|(name, value)| {
+            let value = String::from_utf8_lossy(value.as_bytes()).into_owned();
+            (name.to_string(), json!(value))
+        })
+        .collect();
+    let mut bytes = vec![];
+    while let Some(chunk) = answer.chunk().await.map_err(failed)? {
+        bytes.extend_from_slice(&chunk);
+        if bytes.len() > MAX_ANSWER {
+            return Err("the answer is larger than 1 MiB".into());
+        }
+    }
+    let kind = headers.get("content-type").and_then(Value::as_str);
+    let body = if kind.is_some_and(|k| k.contains("application/json")) && !bytes.is_empty() {
+        serde_json::from_slice(&bytes).map_err(|e| format!("the answer is not JSON: {e}"))?
+    } else {
+        json!({"message": String::from_utf8_lossy(&bytes)})
+    };
+    Ok((code, json!(headers), body))
+}
+
+fn client() -> Result<reqwest::Client, String> {
+    reqwest::Client::builder()
+        // A redirect could lead anywhere, with the headers.
+        .redirect(reqwest::redirect::Policy::none())
+        .timeout(TIMEOUT)
+        .build()
+        .map_err(|e| e.to_string())
+}
+
+/// `http:backstage:request`. A read is sent in a preview too, because later steps use its answer.
+/// Anything else is an effect, and a preview answers for it.
+pub async fn request(
+    context: &Context<'_>,
+    operation: &Operation,
+    made: &mut Made,
+    live: bool,
+) -> Result<Outputs, Stop> {
+    let input = &operation.input;
+    let blocked =
+        |why: String| Stop::Blocked(vec![format!("step {} ({REQUEST}): {why}", operation.step)]);
+    let path = input["path"]
+        .as_str()
+        .ok_or_else(|| blocked("it has no path".into()))?;
+    let (endpoint, mut url) = place(&context.template.endpoints, path).map_err(blocked)?;
+    for (name, value) in input["params"].as_object().into_iter().flatten() {
+        let value = value
+            .as_str()
+            .map_or_else(|| value.to_string(), str::to_owned);
+        url.query_pairs_mut().append_pair(name, &value);
+    }
+    let method = input["method"].as_str().unwrap_or("GET").to_uppercase();
+    let reads = matches!(method.as_str(), "GET" | "HEAD" | "OPTIONS");
+    let output = |(code, headers, body): (u16, Value, Value)| {
+        vec![
+            ("code".into(), json!(code)),
+            ("headers".into(), headers),
+            ("body".into(), body),
+        ]
+    };
+    let body = match &input["body"] {
+        Value::Null => None,
+        Value::String(text) => Some(text.clone()),
+        other => Some(other.to_string()),
+    };
+    if !reads {
+        let does = if method == "DELETE" {
+            Does::Delete
+        } else {
+            Does::Update
+        };
+        let mut shown = url.clone();
+        shown.set_query(None);
+        let effect = effect_on(
+            format!("http:{shown}#{}", operation.step),
+            does,
+            json!({"method": method, "body": input["body"]}),
+            format!("Send {method} {shown}"),
+        );
+        if live {
+            context.confirm(&effect)?;
+        }
+        made.effects.push(effect);
+        if !live {
+            return Ok(output((200, json!({}), json!({}))));
+        }
+    }
+    let mut carried = headers("headers", &input["headers"]).map_err(blocked)?;
+    if input["body"].is_object() && !carried.contains_key("content-type") {
+        carried.insert("content-type", HeaderValue::from_static("application/json"));
+    }
+    // What the operator set wins over the template, and a person's token stays out.
+    carried.extend(endpoint.headers.clone());
+    let method = Method::from_bytes(method.as_bytes())
+        .map_err(|_| blocked("its method is not valid".into()))?;
+    let mut request = client()?.request(method, url).headers(carried);
+    if let Some(body) = body.filter(|_| !reads) {
+        request = request.body(body);
+    }
+    let answer = send(request)
+        .await
+        .map_err(|e| Stop::Failed(format!("{path}: {e}")))?;
+    if answer.0 >= 400 && input["continueOnBadResponse"] != true {
+        return Err(Stop::Failed(format!("{path} answered HTTP {}", answer.0)));
+    }
+    Ok(output(answer))
+}
+
+/// `catalog:fetch`, from the Backstage-compatible catalog that `/api/catalog` leads to: null for an
+/// entity that it does not have.
+pub async fn entities(endpoints: &[Endpoint], references: &[String]) -> Result<Vec<Value>, Stop> {
+    let (endpoint, url) = place(endpoints, &format!("{CATALOG}/entities/by-refs"))
+        .map_err(|_| {
+            Stop::Blocked(vec![format!(
+                "the template reads {} from the catalog: name a Backstage-compatible catalog as /api/catalog under its `endpoints`",
+                references.join(", ")
+            )])
+        })?;
+    let request = client()?
+        .post(url)
+        .headers(endpoint.headers.clone())
+        .json(&json!({"entityRefs": references}));
+    let failed = |e: String| Stop::Failed(format!("the catalog: {e}"));
+    let (code, _, mut body) = send(request).await.map_err(failed)?;
+    if code != 200 {
+        return Err(failed(format!("HTTP {code}")));
+    }
+    match body["items"].take() {
+        Value::Array(items) if items.len() == references.len() => Ok(items),
+        _ => Err(failed("it did not answer for every entity".into())),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn table() -> Vec<Endpoint> {
+        let given = json!({
+            "/api/proxy/billing": {"url": "https://billing.example/v1/"},
+            "proxy/billing/admin": {"url": "http://admin.example"},
+        });
+        endpoints("endpoints", given.as_object().unwrap()).unwrap()
+    }
+
+    #[test]
+    fn a_path_goes_where_the_operator_said() {
+        let table = table();
+        for (path, url) in [
+            (
+                "/proxy/billing/plans?x=1",
+                "https://billing.example/v1/plans?x=1",
+            ),
+            ("api/proxy/billing", "https://billing.example/v1"),
+            ("/api/proxy/billing/admin/keys", "http://admin.example/keys"),
+        ] {
+            assert_eq!(place(&table, path).unwrap().1.as_str(), url, "{path}");
+        }
+    }
+
+    #[test]
+    fn no_other_place_is_reachable() {
+        let table = table();
+        for path in [
+            "/proxy/billings",
+            "/proxy/other",
+            "https://evil.example/",
+            "/proxy/billing/../../secret",
+            "/proxy/billing/%2e%2e/%2e%2e/secret",
+            "",
+        ] {
+            assert!(place(&table, path).is_err(), "{path}");
+        }
+        let escaped = place(&table, "/proxy/billing//evil.example/x").unwrap().1;
+        assert_eq!(escaped.host_str(), Some("billing.example"));
+    }
+
+    #[test]
+    fn an_endpoint_needs_a_plain_address() {
+        for url in ["file:///etc", "https://a.example/?q=1", "billing", ""] {
+            let given = json!({"/x": {"url": url}});
+            assert!(
+                endpoints("endpoints", given.as_object().unwrap()).is_err(),
+                "{url}"
+            );
+        }
+    }
+}

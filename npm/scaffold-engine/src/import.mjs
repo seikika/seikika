@@ -281,7 +281,8 @@ function* strings(value) {
 /** What the connector has to know to run the steps, and what it cannot run. */
 function settings(entity, { repository, ref, path, org, local, github, secrets, note }) {
   const out = { repository, ref, template: path };
-  const [sources, owners, actions] = [new Set(), new Set(), {}];
+  const [sources, owners, actions, endpoints] = [new Set(), new Set(), {}, {}];
+  const elsewhere = "https://FILL-IN.example";
   for (const step of entity.spec.steps) {
     const { action } = step;
     if (action.startsWith("fetch:")) {
@@ -297,6 +298,19 @@ function settings(entity, { repository, ref, path, org, local, github, secrets, 
         if (host !== "github.com") note("unsupported", step.id ?? action, `changes a repository on ${host}`);
         else if (owner && owner !== org) owners.add(owner);
       }
+    if (step.input?.copyWithoutRender) note("edit", step.id ?? action, "uses `copyWithoutRender`, which Backstage has removed and now ignores. Rename it to `copyWithoutTemplating`");
+    if (action === "http:backstage:request") {
+      const path = String(step.input?.path ?? "").replace(/^\/*(?:api\/)?/, "");
+      const place = /^(proxy\/[\w.-]+|(?!proxy\b)[\w.-]+)/.exec(path)?.[1] ?? "PATH";
+      endpoints[`/api/${place}`] = { url: elsewhere };
+      note("edit", step.id ?? action, `sends a request to /api/${place} of the Backstage backend. Under \`endpoints\`, say where that is, and the headers it needs`);
+      continue;
+    }
+    if (action === "catalog:fetch") {
+      endpoints["/api/catalog"] = { url: `${elsewhere}/api/catalog` };
+      note("edit", step.id ?? action, "reads the catalog. Under `endpoints`, name a catalog that answers as Backstage's does, such as Backstage or a portal with the Backstage API");
+      continue;
+    }
     if (local.includes(action) || github.includes(action)) {
       if (list(Object.keys(step.input?.secrets ?? {})).length) note("unsupported", step.id ?? action, `sets repository secrets with ${action}`);
       continue;
@@ -314,6 +328,7 @@ function settings(entity, { repository, ref, path, org, local, github, secrets, 
     out.owners = [...owners];
     note("edit", "owners", `changes repositories of ${[...owners].join(", ")}. The connector's access must reach them`);
   }
+  if (Object.keys(endpoints).length) out.endpoints = endpoints;
   if (Object.keys(actions).length) out.actions = actions;
   if (secrets.length) {
     out.secrets = Object.fromEntries(secrets.map((name) => [name, `\${secret:${name.toLowerCase().replaceAll("_", "-")}}`]));

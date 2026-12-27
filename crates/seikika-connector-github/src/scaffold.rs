@@ -10,6 +10,7 @@
 //! once more with those, compares the changes to the confirmed ones, and only then makes them.
 
 use super::GitHub;
+use super::requests::{self, Endpoint};
 use super::steps::{self, Made};
 use super::templates::{self, valid_name, valid_path, valid_ref};
 use base64::Engine as _;
@@ -45,6 +46,36 @@ pub struct SoftwareTemplate {
     pub actions: BTreeMap<String, Stand>,
     /// What `secrets.NAME` reads in a step.
     secrets: Map<String, Value>,
+    /// Where the web requests of its steps go.
+    pub endpoints: Vec<Endpoint>,
+}
+
+impl SoftwareTemplate {
+    /// Keep the values of the secrets out of what people see.
+    fn hide(&self, out: &mut Out) {
+        let own = self.secrets.values().filter_map(Value::as_str);
+        let carried = self.endpoints.iter().flat_map(Endpoint::secrets);
+        own.chain(carried).for_each(|s| out.hide(s));
+    }
+
+    /// `value` with `***` for each secret that the template was given.
+    pub fn without_secrets(&self, value: &Value) -> Value {
+        match value {
+            Value::String(text) => {
+                let secrets = self.secrets.values().filter_map(Value::as_str);
+                let hidden = secrets
+                    .filter(|s| !s.is_empty())
+                    .fold(text.clone(), |text, secret| text.replace(secret, "***"));
+                json!(hidden)
+            }
+            Value::Array(items) => items.iter().map(|i| self.without_secrets(i)).collect(),
+            Value::Object(fields) => fields
+                .iter()
+                .map(|(key, item)| (key.clone(), self.without_secrets(item)))
+                .collect(),
+            other => other.clone(),
+        }
+    }
 }
 
 /// What stands in for a template action that this connector does not know.
@@ -83,6 +114,7 @@ pub fn parse(action: &str, entry: &Value) -> Result<SoftwareTemplate, String> {
         "owners",
         "actions",
         "secrets",
+        "endpoints",
     ];
     templates::only(&at, fields, &known)?;
     let text = |key: &str, valid: &dyn Fn(&str) -> bool, what: &str| {
@@ -130,6 +162,7 @@ pub fn parse(action: &str, entry: &Value) -> Result<SoftwareTemplate, String> {
         owners: list("owners", &valid_name, "organizations")?,
         actions,
         secrets,
+        endpoints: requests::endpoints(&format!("{at}.endpoints"), &object("endpoints")?)?,
     })
 }
 
@@ -498,10 +531,8 @@ impl GitHub {
                     pass.run.tree(tree);
                 }
                 Need::Entities(references) => {
-                    return Err(Stop::Blocked(vec![format!(
-                        "the template reads {} from the catalog with catalog:fetch, which is not supported",
-                        references.join(", ")
-                    )]));
+                    let found = requests::entities(&t.endpoints, &references).await?;
+                    pass.run.entities(found);
                 }
                 Need::Operation(operation) => {
                     let marker = self.marked(action, t, &pass, &operation);
@@ -559,6 +590,7 @@ impl GitHub {
         command: &Value,
         out: &mut Out,
     ) -> Result<(), String> {
+        t.hide(out);
         let mut pins = Pins::of(action, command);
         let mut pass = match self.pass(action, t, command, &mut pins, None, None).await {
             Ok(pass) => pass,
@@ -591,6 +623,7 @@ impl GitHub {
         command: &Value,
         out: &mut Out,
     ) -> Result<(), String> {
+        t.hide(out);
         let plan = &command["plan"];
         let mut pins =
             Pins::previewed(action, command).ok_or("the run carries no previewed template")?;

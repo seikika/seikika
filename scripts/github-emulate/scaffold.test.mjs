@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { after, afterEach, before, beforeEach, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { createServer } from 'node:http';
 import { createEmulator } from 'emulate';
 import { forward, serve } from './contract.mjs';
 import { parseMessages } from './messages.mjs';
@@ -207,7 +208,7 @@ test('a preview says what stops a template', async () => {
   assert.match(await blockers(step('debug:log', { message: '${{ secrets.KEY }}' })), /reads secrets\.KEY/);
   assert.match(await blockers(step('debug:log', {}, { required: ['a'], properties: { a: { type: 'string' } } })), /"a" is a required property/);
   assert.match(await blockers(step('fs:delete', { files: ['../x'] })), /the template fails/);
-  assert.match(await blockers(step('catalog:fetch', { entityRef: 'component:a' })), /catalog:fetch/);
+  assert.match(await blockers(step('catalog:fetch', { entityRef: 'component:a' })), /name a Backstage-compatible catalog as \/api\/catalog/);
 });
 
 test('a step for another tool can start a workflow, or be left out', async () => {
@@ -266,5 +267,63 @@ test('a run makes only what was confirmed, and says what a failure leaves behind
   } finally {
     checked = real;
     await server.close();
+  }
+});
+
+test('a template calls the services that the operator named, and shows no secret', async () => {
+  const calls = [];
+  const service = createServer(async (request, response) => {
+    const body = Buffer.concat(await Array.fromAsync(request)).toString();
+    calls.push([request.method, request.url, request.headers.authorization, body]);
+    const answers = {
+      '/v1/plans?tier=gold': { plan: 'gold-1' },
+      '/v1/accounts': { id: 7, echoed: request.headers.authorization },
+      '/api/catalog/entities/by-refs': { items: [{ kind: 'Component', metadata: { name: 'ledger' }, spec: { owner: 'payments' } }] },
+    };
+    response.writeHead(request.url in answers ? 200 : 404, { 'content-type': 'application/json' });
+    response.end(JSON.stringify(answers[request.url] ?? {}));
+  });
+  await new Promise((ok) => service.listen(0, '127.0.0.1', ok));
+  const at = `http://127.0.0.1:${service.address().port}`;
+  const headers = { Authorization: 'Bearer hush-hush' };
+  const options = {
+    endpoints: { '/api/proxy/billing': { url: `${at}/v1`, headers }, '/api/catalog': { url: `${at}/api/catalog`, headers } },
+    secrets: { KEY: 'quiet"key' },
+  };
+  try {
+    const request = (id, input) => ({ id, action: 'http:backstage:request', input });
+    await publish({
+      parameters: {},
+      steps: [
+        { id: 'owner', action: 'catalog:fetch', input: { entityRef: 'component:ledger' } },
+        request('plan', { path: '/proxy/billing/plans', method: 'GET', params: { tier: 'gold' } }),
+        request('account', { path: '/api/proxy/billing/accounts', method: 'POST', body: {
+          plan: '${{ steps.plan.output.body.plan }}', owner: '${{ steps.owner.output.entity.spec.owner }}', key: '${{ secrets.KEY }}',
+        } }),
+        { id: 'say', action: 'debug:log', input: { message: 'the key is ${{ secrets.KEY }}' } },
+      ],
+      output: { text: [{ title: 'Account', content: '${{ steps.account.output.body.id }} ${{ steps.account.output.body.echoed }}' }] },
+    });
+    const preview = await act('preview', {}, {}, options);
+    assert.deepEqual(preview.effects, [{
+      resource: `http:${at}/v1/accounts#account`, operation: 'update', detail: `Send POST ${at}/v1/accounts`,
+      after: { method: 'POST', body: { plan: 'gold-1', owner: 'payments', key: '***' } },
+    }]);
+    assert.ok(calls.every(([method, url]) => method === 'GET' || url.endsWith('by-refs')), 'a preview only reads');
+    const run = await act('run', {}, { run_id: 'run_1', plan: preview.plan, confirmed_effects: preview.effects }, options);
+    assert.equal(run.status, 'succeeded', JSON.stringify(run));
+    assert.deepEqual(run.outputs.text[0].content, '7 ***');
+    assert.deepEqual(calls.filter(([method, url]) => method === 'POST' && url === '/v1/accounts'), [
+      ['POST', '/v1/accounts', 'Bearer hush-hush', '{"key":"quiet\\"key","owner":"payments","plan":"gold-1"}'],
+    ]);
+    for (const shown of [preview, run]) assert.doesNotMatch(JSON.stringify(shown), /hush|quiet/);
+    assert.ok(run.log.includes('the key is ***'), JSON.stringify(run.log));
+
+    await publish({ parameters: {}, steps: [request('missing', { path: '/proxy/billing/nothing', method: 'GET' })] });
+    assert.match((await act('preview', {}, {}, options)).blockers.join(), /answered HTTP 404/);
+    await publish({ parameters: {}, steps: [request('other', { path: '/proxy/other', method: 'GET' })] });
+    assert.match((await act('preview', {}, {}, options)).blockers.join(), /say where that is under the template's `endpoints`/);
+  } finally {
+    service.close();
   }
 });

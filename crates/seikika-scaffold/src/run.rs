@@ -698,6 +698,12 @@ impl Run {
             _ => return Err("templateFileExtension must be text or a flag".into()),
         };
         let raw = input.list("copyWithoutTemplating")?;
+        if !input.input["copyWithoutRender"].is_null() && raw.is_none() {
+            self.warnings.push(format!(
+                "step {}: copyWithoutRender does nothing since Backstage removed it, so every file is treated as a template: rename it to copyWithoutTemplating",
+                self.steps[self.at].id
+            ));
+        }
         if extension.is_some() && (raw.is_some() || input.input["cookiecutterCompat"] == true) {
             return Err("templateFileExtension cannot be used with copyWithoutTemplating or cookiecutterCompat".into());
         }

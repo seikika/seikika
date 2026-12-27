@@ -24,6 +24,7 @@
 //! Endpoints are from GitHub's REST description (github/rest-api-description). Listing another
 //! app's installation repositories needs a suitable user token (Q14).
 
+mod requests;
 mod runs;
 mod scaffold;
 mod steps;
