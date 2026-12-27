@@ -265,11 +265,23 @@ impl GitLab {
         Ok(group_data(g, &members, self.min_access))
     }
 
-    fn owns_active_project(&self, project: &Value) -> bool {
-        project["archived"] == false
-            && project["path_with_namespace"]
-                .as_str()
-                .is_some_and(|p| p.starts_with(&format!("{}/", self.group)))
+    /// Whether `path` is the configured group or below it. GitLab ignores case in paths.
+    fn within(&self, path: &Value) -> bool {
+        let path = path.as_str().unwrap_or_default();
+        let top = path.get(..self.group.len());
+        top.is_some_and(|top| top.eq_ignore_ascii_case(&self.group))
+            && matches!(path.as_bytes().get(self.group.len()), None | Some(b'/'))
+    }
+
+    /// Whether a full read would report `project`. The answer for one project names the groups it
+    /// is shared with; where it does not, only GitLab's list can tell.
+    fn lists(&self, project: &Value) -> bool {
+        let shared = || match project["shared_with_groups"].as_array() {
+            Some(groups) => groups.iter().any(|g| self.within(&g["group_full_path"])),
+            None => true,
+        };
+        project["archived"] != true
+            && (self.within(&project["path_with_namespace"]) || (!self.ci_lint && shared()))
     }
 
     async fn emit_projects(&self, top: &str, out: &mut Out) -> Result<(), String> {
@@ -378,8 +390,10 @@ impl GitLab {
                 for ext in ids {
                     let path = ext.strip_prefix("gitlab:group/").unwrap_or(ext);
                     match self.get(&format!("/groups/{}", encode(path))).await? {
-                        Some(g) => out.record("group", ext, self.group_record(&g).await?),
-                        None => out.not_found("group", ext),
+                        Some(g) if self.within(&g["full_path"]) => {
+                            out.record("group", ext, self.group_record(&g).await?)
+                        }
+                        _ => out.not_found("group", ext),
                     }
                 }
             }
@@ -388,11 +402,10 @@ impl GitLab {
                 for ext in ids {
                     let id = ext.rsplit('/').next().unwrap_or_default();
                     match self.get(&format!("/projects/{}", encode(id))).await? {
-                        Some(p) if !self.ci_lint || self.owns_active_project(&p) => {
+                        Some(p) if self.lists(&p) => {
                             out.record("project", ext, self.project_record(&p).await)
                         }
-                        Some(_) => out.not_found("project", ext),
-                        None => out.not_found("project", ext),
+                        _ => out.not_found("project", ext),
                     }
                 }
             }
@@ -639,6 +652,94 @@ mod tests {
                 .get("ciLint")
                 .is_none()
         );
+    }
+
+    /// Answers each path, and any other with 404. Returns its address.
+    async fn serve(answers: Vec<(&'static str, Value)>) -> String {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        tokio::spawn(async move {
+            while let Ok((mut stream, _)) = listener.accept().await {
+                let mut request = vec![0; 65_536];
+                let read = stream.read(&mut request).await.unwrap();
+                let request = String::from_utf8_lossy(&request[..read]).into_owned();
+                let path = request.split([' ', '?']).nth(1).unwrap();
+                let found = answers.iter().find(|(p, _)| *p == path);
+                let (status, body) = found.map_or((404, json!({})), |(_, b)| (200, b.clone()));
+                let body = body.to_string();
+                let length = body.len();
+                let head = format!("HTTP/1.1 {status} x\r\ncontent-length: {length}");
+                let answer = format!("{head}\r\nconnection: close\r\n\r\n{body}");
+                stream.write_all(answer.as_bytes()).await.unwrap();
+            }
+        });
+        url
+    }
+
+    #[tokio::test]
+    async fn a_refresh_reports_only_what_a_full_read_would() {
+        let project = |id: u64, path: &str, archived: bool, shared: Value| {
+            json!({"id": id, "path_with_namespace": path, "archived": archived,
+                "shared_with_groups": shared})
+        };
+        let with = |group: &str| json!([{"group_full_path": group}]);
+        let api = serve(vec![
+            ("/projects/1", project(1, "acme/team/api", false, json!([]))),
+            ("/projects/2", project(2, "acme/old", true, json!([]))),
+            ("/projects/3", project(3, "other/tool", false, json!([]))),
+            (
+                "/projects/4",
+                project(4, "acme-labs/x", false, with("acme-labs")),
+            ),
+            (
+                "/projects/5",
+                project(5, "other/shared", false, with("acme/team")),
+            ),
+            (
+                "/groups/acme%2Fteam",
+                json!({"full_path": "acme/team", "name": "Team"}),
+            ),
+            ("/groups/acme%2Fteam/members", json!([])),
+            (
+                "/groups/other",
+                json!({"full_path": "other", "name": "Other"}),
+            ),
+            ("/groups/other/members", json!([])),
+        ])
+        .await;
+        for (lint, listed) in [(false, vec![1, 5]), (true, vec![1])] {
+            // GitLab answers for `Acme` with the path as it was written first.
+            let config = json!({"group": "Acme", "apiUrl": api, "ciLint": lint});
+            let mut source = GitLab::from_config(&config, Some("t".into())).unwrap();
+            let projects: Vec<_> = (1..=6).map(|id| format!("gitlab:project/{id}")).collect();
+            let groups = ["acme/team", "other", "none"].map(|g| format!("gitlab:group/{g}"));
+            for (kind, asked, found) in [
+                (
+                    "project",
+                    &projects[..],
+                    listed.iter().map(|n| n - 1).collect(),
+                ),
+                ("group", &groups[..], vec![0]),
+            ] {
+                let ids: Vec<&str> = asked.iter().map(String::as_str).collect();
+                let welcome = json!({"features": ["open"]});
+                let mut work = seikika_connect::sdk::Opened::refresh(&welcome, kind, &ids).unwrap();
+                let command = json!({"command": "refresh", "kind": kind, "external_ids": ids});
+                let result = source.handle(&command, work.out()).await;
+                let sent = work.finish(result);
+                assert_eq!(sent.last().unwrap()["status"], "succeeded", "{sent:?}");
+                for (n, id) in ids.iter().enumerate() {
+                    let answer = sent.iter().find(|m| m["externalId"] == *id).unwrap();
+                    let expected = if found.contains(&n) {
+                        "record"
+                    } else {
+                        "not_found"
+                    };
+                    assert_eq!(answer["type"], expected, "{id}, ciLint {lint}");
+                }
+            }
+        }
     }
 
     #[test]
