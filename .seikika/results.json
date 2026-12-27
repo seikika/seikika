@@ -5656,6 +5656,9 @@
       "example:experiments/scorecard-mutations/README.md": {
         "level": "gold"
       },
+      "example:experiments/scorecard-mutations/ast/README.md": {
+        "level": "gold"
+      },
       "example:experiments/security-ab/README.md": {
         "level": "gold"
       },
@@ -6219,13 +6222,13 @@
       },
       "crate:seikika-derive": {
         "failing": {
-          "lines-covered": 288
+          "lines-covered": 243
         },
         "level": "bronze"
       },
       "crate:seikika-expr": {
         "failing": {
-          "lines-covered": 81
+          "lines-covered": 62
         },
         "level": "bronze"
       },
