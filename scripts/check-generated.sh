@@ -217,6 +217,7 @@ show_regressions() {
 }
 
 baseline=(report .seikika "${skip[@]}" --baseline .seikika/results.json)
+touch "$tmp/ratchet-started"
 if [ ! -d node_modules ]; then
   # The portal's Node jobs need the npm workspace; without it the report has no verdict (#447).
   stale+=("ratchet")
@@ -232,6 +233,8 @@ elif $write && cp .seikika/results.json "$tmp/before" && "$seikika" "${baseline[
       "$seikika" "${baseline[@]}" --ci >"$tmp/ratchet" 2>&1
   }; then
     echo "wrote   .seikika/results.json"
+    # A deleted file goes on purpose. A whole scorecard also goes when its tool reported nothing.
+    grep -E '^· changed .*: (removed$|now skipped)' "$tmp/update" | sed 's/^· changed/        no longer scored:/' || true
   else
     stale+=("ratchet")
     echo "FAIL    ratchet: $(grep '^baseline' "$tmp/ratchet" || tail -1 "$tmp/ratchet") (after updating .seikika/results.json)"
@@ -259,6 +262,11 @@ else
   if grep -qE 'mise is not on PATH|PyYAML is needed|^WARN  (WRONG|MISSING) +tool ' "$tmp/ratchet"; then
     ci_tool_setup_hint
   fi
+fi
+
+# scripts/rust_coverage.py touches this file when it does not measure.
+if [[ target/rust-coverage-reused -nt "$tmp/ratchet-started" ]]; then
+  echo "note    Rust line coverage is that of the last run: nothing its tests read has changed since"
 fi
 
 # The Python roster and the YAML check read only the files Git tracks, as CI's checkout holds only
