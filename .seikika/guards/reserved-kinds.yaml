@@ -76,7 +76,7 @@ records:
       A portal binds connectors only to Group and User; the core feeds the
       other reserved kinds.
     basis: measured
-    check: crates/seikika-model/tests/reserved.rs
+    check: crates/seikika-model/tests/cases.json
     scope: [crates/seikika-model/src/validate.rs]
   - id: reserved-kinds-pages-keep-questions
     name: pages-keep-questions
