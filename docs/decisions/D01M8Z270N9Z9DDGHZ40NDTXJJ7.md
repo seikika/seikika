@@ -5,6 +5,8 @@ decided: 2026-12-03T23:59:30Z
 
 # Federated entity pages read per-viewer v2 view keys, and a namespace's display belongs to its owner
 
+## Context and Problem Statement
+
 This builds §8 of [entity pages built from one view model](./D01M8YT5VTWYKZC6QMYJVC8XTW3.md) for the
 federation engine's output (`seikika-org`), and settles who may shape which part of a federated page.
 
@@ -13,6 +15,8 @@ that may be shared, aliased, distinct or colliding, with fields added by other t
 extensions. The v1 view model names one owner and one level, so such a page hid who reported what,
 who sets each bar, and what a team's namespace means. If any package could shape the whole page,
 an extension's owner could relabel another team's fields.
+
+## Decision Outcome
 
 **Decision.**
 
@@ -25,6 +29,8 @@ an extension's owner could relabel another team's fields.
 | Who may shape a namespace's card? | Its kind extension's owner, through `kindExtensions[].display` (`label` and up to eight `facts`, each one of the extension's own fields). `seikika validate` rejects a fact from another namespace or a prefixed path |
 | What may the viewing portal set? | A top-level `display` with `focus` (its namespace first) and `namespaces.order`/`hide`. It arranges cards; it does not relabel them. A hidden focus is rejected |
 | Which blocks show it? | `term-note`, `namespaces`, `facet`, `findings` and `sources`, in the `guide` template. Each requires its v2 key, so a lone portal's page does not change. `standings` says whether sources agree; `next-steps` names each scorecard's owner. A distinct or colliding term the viewer sees only one definition of reads as that portal's own kind |
+
+## More Information
 
 **Not decided here.** `freshness` (the scenarios have no clock), a `facets.<kind>` display key for
 an aliased source's fields, and version skew between sources, which affects more than the view

@@ -5,11 +5,15 @@ decided: 2026-12-25T06:00:00Z
 
 # Documents hang off catalog entities and share their permissions
 
+## Context and Problem Statement
+
 Backstage shows component documentation, API definitions and search over both. The
 [comparison](../../experiments/backstage-compare/RESULTS.md) recorded all three as gaps. This
 closes them.
 
 Owner: the maintainers, for the operator and user SDLC layers.
+
+## Decision Outcome
 
 1. **A kind declares its documents.** `kinds[].documents[]` maps a connector's records to pages,
    API definitions and images of an entity, with CEL, as `map` does for fields. Core has no
@@ -29,6 +33,8 @@ Owner: the maintainers, for the operator and user SDLC layers.
 6. **Documents are not fields.** Rules, scorecards, reports and federated publications do not read
    or carry them.
 
+## Considered Options
+
 Rejected:
 
 - Hosting the HTML that TechDocs builds. It needs a Python build, storage and a sanitizer whose
@@ -42,6 +48,8 @@ Rejected:
 - tantivy or Postgres full-text search. An in-process scan answered in about 40 ms over
   Backstage's own 779 pages, 22 MB of Markdown
   ([record](../research-log/2026-12-25-backstage-techdocs-in-a-portal.md)).
+
+## Confirmation
 
 Reopen when a portal's documents no longer fit in memory or searches pass 200 ms, or when teams
 that move from TechDocs depend on a plugin whose output matters.

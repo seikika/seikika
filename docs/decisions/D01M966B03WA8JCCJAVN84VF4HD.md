@@ -5,6 +5,8 @@ decided: 2026-12-06T17:27:30Z
 
 # An open-code-review package scores how OCR covers each language, and Rust gets a merged checklist
 
+## Decision Outcome
+
 **Seikika measures its AI reviewer's configuration as it measures code.** A standards package,
 `packages/open-code-review`, asks Open Code Review (OCR) how it would review each file tokei
 counts. It then scores each language and each project rule. Seikika includes the package as
@@ -46,6 +48,8 @@ checklist for shell. The research behind the practices is in
    example path, one per review outcome, such as `*.yaml (such as actions/report/action.yml)`.
    The ratchet compares evidence counts, so per-file evidence would turn every new file in a
    language without a project rule into a regression. A new kind of gap still counts as one.
+
+## Pros and Cons of the Options
 
 Rejected:
 - **Reusing the languages package's `Language` kind.** A portal that includes only this package

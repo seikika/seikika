@@ -5,10 +5,14 @@ decided: 2026-11-21T10:30:00Z
 
 # R3: fix the measured friction, then rerun the Seikika arm against a fixed bar
 
+## Context and Problem Statement
+
 **R3's second round failed as pre-registered ([experiments/standards-ab](../../experiments/standards-ab/README.md)):
 both arms were exact, and Seikika cost more in every phase. Phase 4 (reuse) did not test sharing,
 because no package could express the standards, and most of the extra cost was friction with a
 named fix. So R3 gets one rerun of the Seikika arm (B′) after those fixes, with its bar set now.**
+
+## Decision Outcome
 
 1. **Fixes first,** from the round's friction table:
    - a numeric ratchet: a rule's `measure`, compared instead of the evidence count (item 1);
@@ -28,6 +32,8 @@ named fix. So R3 gets one rerun of the Seikika arm (B′) after those fixes, wit
 3. **Bar:** B′'s total tokens over phases 1, 3, 4 and 5 below arm A's (445k), at equal correctness.
    **If B′ misses it, R3 fails for good:** ship standards as text
    ([repo-value.md](../design/repo-value.md) R3's stop condition).
+
+## More Information
 
 **Status:** in progress
 

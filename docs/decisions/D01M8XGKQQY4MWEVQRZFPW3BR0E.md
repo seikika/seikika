@@ -5,6 +5,8 @@ decided: 2026-12-03T18:00:00Z
 
 # A kind declares what readers see first, and grids follow the common column-menu conventions
 
+## Decision Outcome
+
 This builds on [one collection view per list](./D01M8X97VNP9RWQ2N9CD8XBG9RP.md).
 
 - **Display hints in the manifest.** A kind may declare `display`: a `summary` text field, up to
@@ -29,5 +31,7 @@ This builds on [one collection view per list](./D01M8X97VNP9RWQ2N9CD8XBG9RP.md).
 
 The explorer's cascade-select property filter (D01M8TTFW0T8VQJPAX7NJAGEJG2) stays for filtering
 across kinds; one filter model for both is open.
+
+## More Information
 
 See [kind display](../design/kind-display.md).

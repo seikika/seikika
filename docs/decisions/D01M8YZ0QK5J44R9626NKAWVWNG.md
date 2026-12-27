@@ -5,6 +5,8 @@ decided: 2026-12-03T23:59:00Z
 
 # Version 2 extension pages arrange the host's sections through native slots, and eject is a display subcommand
 
+## Context and Problem Statement
+
 This refines tier 3 of [entity pages built from one view model](./D01M8YT5VTWYKZC6QMYJVC8XTW3.md).
 
 **Problem.** The design sketched a version 2 page as a Vue component of `SkBlock`s, written by
@@ -13,6 +15,8 @@ way. An extension mounts into its own shadow root, often with its own copy of it
 cannot render the host's Vue block components or receive their styles. The Rust core, which writes
 MCP's Markdown, cannot run an extension's JavaScript. And `seikika display` already groups the
 commands that show how a kind's page is built.
+
+## Decision Outcome
 
 **Decision.**
 

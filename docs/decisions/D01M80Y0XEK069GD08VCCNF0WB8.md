@@ -5,6 +5,8 @@ decided: 2026-11-22T07:00:00Z
 
 # Prove value from both ends: bottom-up at the repository, top-down at the portal, then meet
 
+## Decision Outcome
+
 **Refines D01M7Y46VDDBK2SW6H96ZSG89MP. Federation is unpaused. Value is now proven from both ends
 at once:**
 - **Bottom-up:** Seikika installed at a leaf node, a single repository (repo portals, the box,
@@ -15,6 +17,8 @@ at once:**
 
 How the two meet, federation being the likely middle, is decided once both use cases are proven.
 
+## Decision Drivers
+
 1. **Why both:** the bottom-up evidence (repo portals on forks, the A/B tests) can't show what a
    platform team gets from a portal, and the top-down track can't show adoption one repository at a
    time. Each needs its own proof.
@@ -22,6 +26,8 @@ How the two meet, federation being the likely middle, is decided once both use c
    lands. This decision doesn't change it.
 3. **Working in parallel:** sessions say which end they work on. Shared contracts (the manifest,
    packages, the results format) change only through a decision, so both ends can rely on them.
+
+## More Information
 
 **Status:** ✅
 

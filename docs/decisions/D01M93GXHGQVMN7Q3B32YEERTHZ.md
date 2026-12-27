@@ -5,6 +5,8 @@ decided: 2026-12-05T16:34:40Z
 
 # Credentials stay out of the connector protocol; a connector stores the credentials it rotates
 
+## Context and Problem Statement
+
 This settles G6, which [D01M939Q54YMW25S35NCQ97VXP5](./D01M939Q54YMW25S35NCQ97VXP5.md) left
 undecided, and keeps [connector control](./D01M7V9MT880000000000000000.md) (D48),
 [D01M8174KFJCBKKG37B9SS8P9RF](./D01M8174KFJCBKKG37B9SS8P9RF.md) (secret backends) and
@@ -23,11 +25,15 @@ the operator's secret backend resolves `${secret:…}` and the portal hands the 
 config at start. Nothing writes back. Airbyte fills the gap with a protocol message
 (`CONTROL` / `CONNECTOR_CONFIG`) that the platform saves as the connector's new config.
 
+## Pros and Cons of the Options
+
 | Option | What it costs |
 |---|---|
 | A protocol message the portal saves (Airbyte's way) | The portal becomes a secret writer. It needs write rights on the secret manager (AWS `secretsmanager:PutSecretValue`, Azure *Key Vault Secrets Officer*, Vault `create` and `update`), which a reader role lacks. The write has to be durable before the old token stops working, or the account must be authorized again. Concurrent refreshes need a compare-and-set. The env backend cannot be written at all. Every message path (logs, quarantine, problem responses, conformance transcripts, the docs sandbox) would carry secrets. Airbyte's own sync listener only logs a failed save and carries on |
 | A side channel to the portal, outside the protocol | Keeps secrets out of protocol messages, but the portal is still the durable secret writer, with every other cost above |
 | The connector stores what it rotates | One narrowly scoped write role per connector that rotates, held by that connector. The portal stays read-only on secrets and holds no durable credential state |
+
+## Decision Outcome
 
 **Decision.**
 
@@ -41,6 +47,8 @@ config at start. Nothing writes back. Airbyte fills the gap with a protocol mess
 | What does an adapter do with Airbyte's `CONNECTOR_CONFIG`? | Saves it through the token store, never through the protocol |
 | When is this reopened? | If several connectors need to share one OAuth grant, so that a broker handing out short-lived access tokens pays for itself; or if operators cannot give a connector write access to a secret manager |
 
+## Consequences
+
 **Consequences.**
 
 - An in-image connector with a rotating credential needs a writable secret manager; the env backend
@@ -49,6 +57,8 @@ config at start. Nothing writes back. Airbyte fills the gap with a protocol mess
 - Q14's user-token route depends on the token store.
 - `crates/seikika-connect-core/tests/probes/compat.rs` fails if a message type or field name in
   the connector message schema mentions a credential, secret, token, password, auth or config.
+
+## Confirmation
 
 **Evidence.**
 

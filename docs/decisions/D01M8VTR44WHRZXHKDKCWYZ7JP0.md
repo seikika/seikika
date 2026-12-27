@@ -5,6 +5,8 @@ decided: 2026-12-02T16:54:00Z
 
 # Secrets stay in memory: no file backend
 
+## Decision Outcome
+
 Seikika resolves `${secret:…}` from `SEIKIKA_SECRET_<NAME>` environment variables and
 configured secret managers only. It reads no secret from a file. `SEIKIKA_SECRETS_DIR` and a
 configured `{type: file}` backend are refused, and `seikika serve` stops with the reason before
@@ -17,6 +19,8 @@ confines it from other processes' memory and environment
 was the one remaining path: every connector could open every file in it, including other
 connectors' credentials. Removing the file backend closes that path instead of adding file
 rules to each connector's Landlock domain, which would still leave the secrets on disk.
+
+## Consequences
 
 Operators on a platform that mounts secrets as files expose each one as an environment variable
 instead. Narrows [D01M8174KFJCBKKG37B9SS8P9RF](./D01M8174KFJCBKKG37B9SS8P9RF.md). See

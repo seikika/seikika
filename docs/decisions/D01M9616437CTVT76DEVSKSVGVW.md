@@ -5,6 +5,8 @@ decided: 2026-12-06T15:57:27Z
 
 # Code review checklists are compiled from the standards, and shell scripts get one
 
+## Decision Outcome
+
 **Open Code Review (OCR) reviews against the same scorecard and rubric that CI and agents use.**
 Each review checklist is compiled from those sources, so it cannot drift from them. Shell
 scripts are the first domain to get a checklist. Their tool-decided rules also run in the fast
@@ -37,6 +39,8 @@ local loop. The OCR internals behind this decision are recorded in
    `maintainer-shell` include, so the fast loop checks what the ratchet scores. ShellCheck's
    SC2314 flags a bare `!` in a Bats test that can never fail the test, so a tool catches it
    before review.
+
+## Pros and Cons of the Options
 
 Rejected:
 - **Merging with OCR's system rule.** The generic checklist spends the reviewer's attention on

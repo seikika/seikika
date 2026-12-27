@@ -5,6 +5,8 @@ decided: 2026-11-24T00:42:57Z
 
 # Graphify's value is not shown, not absent: the no-adoption verdict is restated, and a cost result can reopen it
 
+## Decision Outcome
+
 **Seikika for Seikika still doesn't carry Graphify, and Seikika still builds no code knowledge
 graph, but for narrower reasons than D01M84ZW6K2V9CV2SD644DE5M0S gave. For a strong agent with no
 turn cap, answering questions, Graphify didn't make answers more complete on any of three
@@ -15,6 +17,8 @@ cost of keeping a document graph current was never measured. A round that measur
 the decision.** This replaces the reasons in D01M84ZW6K2V9CV2SD644DE5M0S items 1–3; its items 4
 and 5 stand. The red team and its triage are [graphify-red-team.md](../graphify-red-team.md) and
 [graphify-red-team-response.md](../graphify-red-team-response.md).
+
+## Decision Drivers
 
 1. **What the evidence shows.**
 
@@ -54,6 +58,8 @@ and 5 stand. The red team and its triage are [graphify-red-team.md](../graphify-
    of the time. "Its questions (where is X, what calls it) are answered by `rg` in a call or two"
    is contradicted by graphify-monorepo-ab, where the baseline took a median of 56 calls for four
    such questions.
+
+## More Information
 
 **Status:** ✅
 

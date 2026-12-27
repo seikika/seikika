@@ -5,6 +5,8 @@ decided: 2026-12-25T05:23:09Z
 
 # The GitHub connector creates a repository from a versioned template
 
+## Context and Problem Statement
+
 This is about a tool: the `github` connector gains one action. It builds story S8 of
 [federated-actions.md](../design/federated-actions.md) on the action commands of
 [D01M93WWPNRQ4ZACJ7HX61CPY54](D01M93WWPNRQ4ZACJ7HX61CPY54.md). It was made in a coding session and
@@ -12,6 +14,8 @@ awaits the owner's review in the pull request.
 
 **Problem.** Backstage's software templates create a repository and register it in the catalog.
 Seikika had previews, approvals and verification, but nothing that created a repository.
+
+## Decision Outcome
 
 **Decision.**
 
@@ -24,6 +28,8 @@ Seikika had previews, approvals and verification, but nothing that created a rep
 | What does the action target? | The template, which is a catalog entity (`repository-template`). The postcondition is that the template lists the new repository at the confirmed commit |
 | What if a step fails after the repository exists? | The run fails and names the repository. The connector does not delete it |
 
+## Considered Options
+
 **Alternatives.**
 
 | Option | Why not |
@@ -32,9 +38,13 @@ Seikika had previews, approvals and verification, but nothing that created a rep
 | A `github-workflow` executor around cookiecutter or copier | It works today, but its preview cannot show the files, and each operator writes and secures the workflow |
 | A template engine with conditions and filters | More of Backstage's syntax, and a new dependency. Reopen when a real template needs it |
 
+## Consequences
+
 **Limits.** GitHub only. A template holds at most 200 files and 5 MiB. The marker is a claim: anyone
 who can push to the repository can edit it. Story S9, updating a repository to a newer template, is
 not built.
+
+## Confirmation
 
 **Evidence.** The [create-service example](../../examples/create-service/README.md) runs the request,
 approval, creation and catalog entry in `mise run acceptance:create-service`. The
