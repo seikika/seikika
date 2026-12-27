@@ -38,6 +38,8 @@ pub mod names {
     pub const CONNECTOR_FRESHNESS_SECONDS: &str = "seikika_connector_freshness_seconds";
     /// Reads that failed since the last successful one, by connector and kind.
     pub const CONNECTOR_FAILED_READS: &str = "seikika_connector_failed_reads";
+    /// Whether the last read of a kind left something out.
+    pub const CONNECTOR_INCOMPLETE_READ: &str = "seikika_connector_incomplete_read";
     /// Entities waiting for score recomputation.
     pub const SCORING_BACKLOG: &str = "seikika_scoring_backlog";
     /// Action runs, labelled by action and state.
@@ -66,6 +68,7 @@ pub mod names {
         CONNECTOR_LAG_SECONDS,
         CONNECTOR_FRESHNESS_SECONDS,
         CONNECTOR_FAILED_READS,
+        CONNECTOR_INCOMPLETE_READ,
         SCORING_BACKLOG,
         ACTION_RUNS_TOTAL,
         INDEX_FRESHNESS_SECONDS,
@@ -245,6 +248,15 @@ pub fn set_connector_failed_reads(connector: &str, kind: &str, failures: u32) {
         c.connector_failed_reads
             .with_label_values(&[connector, kind])
             .set(i64::from(failures));
+    }
+}
+
+/// Set whether the last read of a kind left something out, such as a file with an error.
+pub fn set_connector_incomplete_read(connector: &str, kind: &str, incomplete: bool) {
+    if let Some(c) = global() {
+        c.connector_incomplete_read
+            .with_label_values(&[connector, kind])
+            .set(i64::from(incomplete));
     }
 }
 

@@ -32,6 +32,7 @@ Scrape `/metrics` from inside your network. The portal serves it on its own addr
 | Is the catalog behind what the connectors sent? | `seikika_snapshot_lag_seconds`, which is 0 while nothing waits | `SeikikaSnapshotLagHigh` |
 | Why is it behind? | `seikika_publication_failures_total` | `SeikikaPublicationFails` |
 | Does a source not answer? | `seikika_connector_failed_reads` by `connector` and `kind` | `SeikikaSourceFails` |
+| Is part of a source left out, such as a file with an error? | `seikika_connector_incomplete_read` by `connector` and `kind`, which is 1 until a read is complete | `SeikikaSourceIncomplete` |
 | Is a source read too seldom? | `seikika_connector_lag_seconds` against `seikika_connector_freshness_seconds` | `SeikikaSourceStale` |
 | Do writes wait for a database connection? | `seikika_postgres_connections`: `busy` equal to `limit` | `SeikikaDatabaseConnectionsFull` |
 
@@ -46,7 +47,7 @@ A kind without a `freshness` policy is read once, when the portal starts. Its la
 3. If the source refused the read, check the credential, its permissions and the source's rate limit.
 4. If the connector shows as **Not registered**, search the server's log for its name. A secret that is not set can stop it.
 
-A failed read removes nothing. After a complete read, the portal removes the records that the source no longer reports. It keeps them if 90% or more of a kind's records would go, and logs `held resync deletes`. Check the source before you act on that line. If the records are gone from the source, the connector must send a [`delete` for each one](/reference/connector-protocol/#targeted-reads-and-failures). There is no command to accept a held removal.
+A failed read removes nothing. After a complete read, the portal removes the records that the source no longer reports. It keeps them if 90% or more of a kind's records would go, and logs `held resync deletes`. Check the source before you act on that line. If the records are gone from the source, the connector must send a [`delete` for each one](/reference/connector-protocol/#targeted-reads-and-failures). There is no command to accept a held removal. The built-in connectors that read files cannot send one, so [put the files back and delete a few at a time](https://seikika.com/next/operators/catalog-files/#when-something-does-not-arrive).
 
 The portal logs to standard error at the `info` level. Set `RUST_LOG=debug` for more, and `SEIKIKA_LOG_FORMAT=json` for one JSON object per line.
 
