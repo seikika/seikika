@@ -131,7 +131,9 @@ In a federated report, read active rejections against the number of observed cur
 
 ## Record an exception for one finding
 
-Use a **waiver** after your team accepts a specific rule failure on one entity. Add an entry under `waivers` with the `entity` ID, `scorecard`, `rule`, `decision`, `reason`, and `expires`, the last day it applies (`YYYY-MM-DD`). Use the decision ID as `decision`. Seikika checks for `../docs/decisions/DECISION_ID.md` relative to the manifest directory. To end the waiver when a file changes, add `until: [{file: PATH, sha256: HEX}]` with the file's SHA-256. `PATH` is also relative to the manifest directory, so a portal in `.seikika` reaches a file at the repository root with `../`.
+Use a **waiver** after your team accepts a specific rule failure on one entity. Add an entry under `waivers` with the `entity` ID, `scorecard`, `rule`, `decision`, `reason`, and `expires`, the last day it applies (`YYYY-MM-DD`). Use the decision ID as `decision`. Seikika checks for `../docs/decisions/DECISION_ID.md` relative to the manifest directory. To end the waiver when a file changes, add `until: [{file: PATH, sha256: HEX}]` with the file's SHA-256.
+
+Resolve each `until.file` from the directory that contains the manifest. For `.seikika/seikika.yaml`, the file `dist-workspace.toml` at the repository root is `../dist-workspace.toml`. From the checkout root, run `sha256sum dist-workspace.toml` (or `shasum -a 256 dist-workspace.toml` on macOS). Replace the example's 64 zeros with the first field of the output, keeping the quotes. Use your own decision, target and expiry date.
 
 ```yaml
 waivers:
@@ -141,7 +143,7 @@ waivers:
     decision: D01M8Z2FXGPT86NTKBEAVKGYMW1
     reason: The generated template's findings are reviewed and accepted until the next upgrade.
     expires: 2027-03-31
-    until: [{file: ../dist-workspace.toml, sha256: 0000000000000000000000000000000000000000000000000000000000000000}]
+    until: [{file: ../dist-workspace.toml, sha256: "0000000000000000000000000000000000000000000000000000000000000000"}]
 ```
 
 After its expiry, or once a pinned file changes, the waiver stops applying: the rule fails again and Seikika prints a `WARN waiver … no longer applies` line saying why.

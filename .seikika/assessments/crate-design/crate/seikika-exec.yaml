@@ -3,11 +3,9 @@ entity: crate:seikika-exec
 rubric: crate-design
 subjectHash: 614fd22e61cb
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor:
-  kind: agent
-  name: Claude Code 0.20.0 release assessor
-  model: claude-opus-5-6
+assessor: {kind: agent, name: Codex 0.20 evidence reconciliation, model: GPT-6}
 contributors:
+  - Claude Code 0.20.0 release assessor
   - cursor-assessor-24
   - Codex release crate and stage assessor
   - Codex v0.7.0 release assessor
@@ -16,7 +14,7 @@ contributors:
   - Codex v0.11.0 crate-design assessor
   - Codex v0.12.0 release assessor
   - Codex 0.18.1 release assessor
-at: 2026-12-27T07:36:30Z
+at: 2026-12-27T13:49:09Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
@@ -83,45 +81,44 @@ verdicts:
       line: 476
       text: 'seen: &dyn Fn(&str) -> bool,'
   - criterion: tests-match-risk
-    revision: 1
-    verdict: pass
+    verdict: unsure
     reason: >-
-      Riskiest first: running something nobody confirmed. Tests bind a token
-      to its preview, require another approver, fail a connector run with
-      unconfirmed effects and refuse a change that no longer matches its
-      preview. Federation: a hidden child's action reads as absent, a child
-      cannot redirect the parent's token, and a grant needs its key and
-      expires. Unreached connectors: two API tests make approval and dispatch
-      wait. All 60 unit tests and those API tests passed here. Limits:
-      src/executor/federated.rs has no unit test of its own.
-      scripts/m5-acceptance.sh exercises federated runs, and I did not run it.
+      Self-approval, stale verification and execution timeouts have direct
+      tests. The API also refuses approval before connector registration and
+      allows it afterwards. The new checkout path requires exclusive access
+      across fetch and reset. The model test acquires the lock itself and
+      would pass if sync_clone dropped the acquisition. I found no contention
+      test of that caller.
+    revision: 1
     quotes:
-    - path: crates/seikika-exec/src/run.rs
-      line: 646
-      text: fn tokens_confirm_only_the_preview_they_came_from() {
     - path: crates/seikika-exec/src/run.rs
       line: 694
       text: fn approvals_need_someone_other_than_the_requester() {
-    - path: crates/seikika-exec/src/executor/connector.rs
-      line: 495
+    - path: crates/seikika-exec/src/run.rs
+      line: 586
       text: >-
-        fn a_run_carries_the_plan_and_fails_on_effects_nobody_confirmed() {
-    - path: crates/seikika-exec/src/executor/change.rs
-      line: 743
-      text: >-
-        fn a_change_that_no_longer_matches_its_preview_lands_nothing() {
-    - path: crates/seikika-exec/src/federation.rs
-      line: 673
-      text: >-
-        fn an_action_of_a_hidden_child_is_one_that_does_not_exist() {
-    - path: crates/seikika-exec/src/federation.rs
-      line: 913
-      text: fn a_child_cannot_choose_where_the_parents_token_goes() {
-    - path: crates/seikika-exec/src/grant.rs
-      line: 170
-      text: fn a_grant_opens_only_with_its_key_and_before_it_expires() {
-    - path: crates/seikika-api/tests/actions_republish.rs
-      line: 286
-      text: >-
-        async fn a_run_waits_for_its_connector_and_for_a_preview_that_asked_it()
+        fn verification_distinguishes_a_new_effect_from_an_existing_condition()
         {
+    - path: crates/seikika-exec/src/executor/mod.rs
+      line: 635
+      text: async fn stops_an_action_that_outlives_its_budget() {
+    - path: crates/seikika-model/src/federation.rs
+      line: 365
+      text: fn one_holder_at_a_time_may_move_a_clone() {
+    - path: crates/seikika-exec/src/executor/federated.rs
+      line: 286
+      text: let _moving = seikika_model::federation::lock_clone(&dir)
+    - path: crates/seikika-exec/src/executor/federated.rs
+      line: 288
+      text: step(&["fetch", "-q", "origin", "--", b])?;
+    - path: crates/seikika-api/tests/actions_republish.rs
+      line: 270
+      text: (503, &json!("connector-unavailable"))
+    - path: crates/seikika-api/tests/actions_republish.rs
+      line: 281
+      text: assert_eq!(code, 200, "{approved}");
+    suggestion: >-
+      Hold the clone lock while a federated preview begins. Verify that it
+      cannot move that checkout until release and that an unrelated clone
+      remains usable.
+    since: 2026-12-27

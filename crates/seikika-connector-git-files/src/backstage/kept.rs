@@ -5,7 +5,7 @@
 //! know which repository holds what the file declared. The portal already stores one text per
 //! connector and returns it in `welcome`, so the last look goes there.
 
-use super::{Catalog, Config, Dead, Entity, Known, Look, State};
+use super::{Catalog, Claims, Config, Dead, Entity, Known, Look, State};
 use crate::GitFiles;
 use base64::Engine as _;
 use base64::prelude::BASE64_STANDARD;
@@ -41,6 +41,7 @@ struct Kept<'a> {
     v: u8,
     settings: Value,
     known: &'a Known,
+    claims: &'a Claims,
     entities: Option<Vec<(&'a str, &'a str, &'a Value)>>,
     org_known: bool,
     whole: bool,
@@ -50,13 +51,14 @@ struct Kept<'a> {
 
 /// The text to keep for `catalog`, without the entities if they make it too long, and empty if it
 /// still is. It is never left out: an old text could bring back people who have been removed since.
-pub fn keep(source: &GitFiles, config: &Config, catalog: &Catalog, known: &Known) -> String {
+pub fn keep(source: &GitFiles, config: &Config, catalog: &Catalog, state: &State) -> String {
     let entities = catalog.entities.iter();
     let entities = entities.map(|e| (e.repo.as_str(), e.path.as_str(), &e.doc));
     let mut kept = Kept {
         v: 1,
         settings: settings(source, config),
-        known,
+        known: &state.known,
+        claims: &state.claims,
         entities: Some(entities.collect()),
         org_known: catalog.org_known,
         whole: catalog.whole,
@@ -128,6 +130,8 @@ pub fn restore(source: &GitFiles, config: &Config, text: &str) -> Option<State> 
     let known: Known = serde_json::from_value(kept["known"].take()).ok()?;
     // Not in a text of 0.20.
     let dead = serde_json::from_value(kept["dead"].take()).unwrap_or_default();
+    // Not in a text of a connector that did not keep them, which then trusts fewer claims.
+    let claims = serde_json::from_value(kept["claims"].take()).unwrap_or_default();
     let last = (kept["settings"] == settings(source, config))
         .then(|| catalog(kept))
         .flatten();
@@ -137,7 +141,12 @@ pub fn restore(source: &GitFiles, config: &Config, text: &str) -> Option<State> 
         kept: String::new(),
         answered: BTreeSet::new(),
     });
-    Some(State { known, dead, last })
+    Some(State {
+        known,
+        claims,
+        dead,
+        last,
+    })
 }
 
 fn catalog(mut kept: Value) -> Option<Catalog> {

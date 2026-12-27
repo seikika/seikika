@@ -6,8 +6,7 @@ contract in [v1-spec.md](../v1-spec.md) §7.6. Planned here because it changes t
 
 > **Implementation status (M4 done; campaigns D01M7Y11G0YZT23W26Z9D3XW68Y):** the read pages (home, entity, scorecard, campaign, ops) over the
 > `/v1/views/*` endpoints, embedded in the binary with a strict CSP, with refresh and redaction
-> markers. **Not yet:** the `/v1/events` SSE stream (the UI polls `/v1/snapshot`), generated action
-> forms and approvals (M5), `@seikika/ui` and Storybook stories.
+> markers. **Not yet:** the `/v1/events` SSE stream (the UI polls `/v1/snapshot`).
 
 ---
 

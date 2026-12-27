@@ -81,7 +81,7 @@ fn refused(cfg: Value) -> String {
 async fn text_of(remote: &Remote, repo: &str, path: &str) -> Option<String> {
     let found = remote.file(repo, path, 1000).await;
     let found = found.unwrap_or_else(|e| match e {
-        ReadError::File(e) | ReadError::Source(e) => panic!("{e}"),
+        ReadError::File(e) | ReadError::Unread(e) | ReadError::Source(e) => panic!("{e}"),
     });
     found.map(|b| String::from_utf8(b.to_vec()).unwrap())
 }
@@ -89,7 +89,7 @@ async fn text_of(remote: &Remote, repo: &str, path: &str) -> Option<String> {
 async fn failure(remote: &Remote, repo: &str, path: &str) -> String {
     match remote.file(repo, path, 1000).await {
         Err(ReadError::Source(e)) => e,
-        Err(ReadError::File(e)) => panic!("only the file: {e}"),
+        Err(ReadError::File(e) | ReadError::Unread(e)) => panic!("only the file: {e}"),
         Ok(found) => panic!("read, or taken for missing: {found:?}"),
     }
 }

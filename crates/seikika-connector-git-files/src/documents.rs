@@ -16,7 +16,7 @@
 use crate::backstage::Known;
 use crate::hosts::Want;
 use crate::watch::Watch;
-use crate::{GitFiles, catalog_kind, yaml_documents, yaml_problem};
+use crate::{GitFiles, catalog_kind, escaped, yaml_documents};
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use seikika_connect::sdk::Out;
@@ -65,8 +65,10 @@ pub(crate) enum Content {
 
 /// Why a file could not be read.
 pub(crate) enum ReadError {
-    /// This file will never do: too large or not readable. The read goes on without it.
+    /// This file will not do: it is too large. The read goes on without it.
     File(String),
+    /// The file is there, and what it holds is not known. Its documents are kept.
+    Unread(String),
     /// The source did not answer. The read fails, or its documents would look deleted.
     Source(String),
 }
@@ -87,23 +89,13 @@ pub(crate) struct Files<'a> {
     /// Whether GitHub listed only part of the files.
     partial: bool,
     /// From GitHub: every file's blob id and size. Empty for a local checkout, read from disk.
-    blobs: BTreeMap<String, (String, u64)>,
+    blobs: Blobs,
 }
 
-impl<'a> Files<'a> {
-    /// The repository's files, with a warning when GitHub lists only part of them. A `host` is
-    /// asked for each folder instead.
-    async fn open(source: &'a GitFiles, repo: &str, out: &mut Out) -> Result<Self, String> {
-        let files = Self::known(source, repo).await?;
-        if files.partial {
-            out.log(
-                "warn",
-                &format!("{repo}: GitHub lists only part of its files; some documents are missing"),
-            );
-        }
-        Ok(files)
-    }
+/// Files by path, each with its blob id and size.
+type Blobs = BTreeMap<String, (String, u64)>;
 
+impl<'a> Files<'a> {
     /// The repository's files, all of them: a missing entity would look deleted.
     pub(crate) async fn list(source: &'a GitFiles, repo: &str) -> Result<Self, String> {
         let files = Self::known(source, repo).await?;
@@ -133,26 +125,8 @@ impl<'a> Files<'a> {
     pub(crate) async fn known(source: &'a GitFiles, repo: &str) -> Result<Self, String> {
         let mut blobs = BTreeMap::new();
         let mut partial = false;
-        if source.root.is_none()
-            && source.remote.is_none()
-            && let Some(tree) = source
-                .get(&format!(
-                    "/repos/{}/{repo}/git/trees/HEAD?recursive=1",
-                    source.org
-                ))
-                .await?
-        {
-            partial = tree["truncated"] == true;
-            for entry in tree["tree"].as_array().into_iter().flatten() {
-                // A symbolic link is also a blob; its content is a path, not a document.
-                if entry["type"] == "blob"
-                    && entry["mode"] != "120000"
-                    && let (Some(path), Some(sha)) = (entry["path"].as_str(), entry["sha"].as_str())
-                {
-                    let size = entry["size"].as_u64().unwrap_or(0);
-                    blobs.insert(path.to_owned(), (sha.to_owned(), size));
-                }
-            }
+        if source.root.is_none() && source.remote.is_none() {
+            (blobs, partial) = tree(source, repo, "HEAD").await?;
         }
         Ok(Files {
             source,
@@ -174,6 +148,7 @@ impl<'a> Files<'a> {
         }
         let mut paths = Vec::new();
         let mut problem = None;
+        let mut partial = self.partial;
         if let Some(root) = &self.source.root {
             let base = root.join(&self.repo);
             self.source.watch.saw_in(&base, &base.join(dir));
@@ -186,8 +161,16 @@ impl<'a> Files<'a> {
             problem = found.err().map(|e| format!("{}/{e}", self.repo));
         } else {
             let prefix = join(dir, "");
+            // A folder of a repository with too many files can still be listed by itself.
+            let mut own = BTreeMap::new();
+            if partial && !dir.is_empty() {
+                let at = format!("HEAD:{}", escaped(dir));
+                (own, partial) = tree(self.source, &self.repo, &at).await?;
+                own = own.into_iter().map(|(p, b)| (join(dir, &p), b)).collect();
+            }
+            let blobs = if own.is_empty() { &self.blobs } else { &own };
             paths.extend(
-                self.blobs
+                blobs
                     .keys()
                     .filter(|p| p.starts_with(&prefix) && !p[prefix.len()..].contains("/."))
                     .filter(|p| !p[prefix.len()..].starts_with('.'))
@@ -197,7 +180,7 @@ impl<'a> Files<'a> {
         paths.sort();
         Ok(Under {
             paths,
-            partial: self.partial,
+            partial,
             problem,
         })
     }
@@ -207,9 +190,13 @@ impl<'a> Files<'a> {
         if let Some(remote) = &self.source.remote {
             return match remote.file(&self.repo, path, MAX_PAGE).await {
                 Ok(found) => Ok(found.is_some()),
-                Err(ReadError::File(_)) => Ok(true),
+                Err(ReadError::File(_) | ReadError::Unread(_)) => Ok(true),
                 Err(ReadError::Source(e)) => Err(e),
             };
+        }
+        if self.partial && !self.has(path) {
+            let asked = self.source.contents(&self.repo, path).await?;
+            return Ok(asked.is_some());
         }
         Ok(self.has(path))
     }
@@ -240,7 +227,7 @@ impl<'a> Files<'a> {
             let meta = match std::fs::metadata(&file) {
                 Ok(meta) => meta,
                 Err(e) if is_absent(&e) => return Ok(None),
-                Err(e) => return Err(ReadError::File(format!("{path}: {e}"))),
+                Err(e) => return Err(ReadError::Unread(format!("{path}: {e}"))),
             };
             if !meta.is_file() || !inside(&base, &file) {
                 return Ok(None);
@@ -250,10 +237,19 @@ impl<'a> Files<'a> {
             }
             return std::fs::read(&file)
                 .map(Some)
-                .map_err(|e| ReadError::File(format!("{path}: {e}")));
+                .map_err(|e| ReadError::Unread(format!("{path}: {e}")));
         }
         let Some((sha, size)) = self.blobs.get(path) else {
-            return Ok(None);
+            if !self.partial {
+                return Ok(None);
+            }
+            // It may still be there. This way of asking says so for one file at a time.
+            let file = self.source.contents(&self.repo, path).await;
+            let bytes = file.map_err(ReadError::Source)?.map(|f| decoded(path, &f));
+            return match bytes.transpose()?.flatten() {
+                Some(bytes) if bytes.len() as u64 > limit => Err(too_large(bytes.len() as u64)),
+                bytes => Ok(bytes),
+            };
         };
         if *size > limit {
             return Err(too_large(*size));
@@ -266,32 +262,24 @@ impl<'a> Files<'a> {
             ))
             .await
             .map_err(ReadError::Source)?;
-        let Some(encoded) = blob.as_ref().and_then(|b| b["content"].as_str()) else {
-            return Ok(None);
-        };
-        // GitHub wraps base64 in lines.
-        BASE64
-            .decode(encoded.split_ascii_whitespace().collect::<String>())
-            .map(Some)
-            .map_err(|e| ReadError::Source(format!("{path}: {e}")))
+        blob.map_or(Ok(None), |blob| decoded(path, &blob))
     }
 
     pub(crate) async fn text(&self, path: &str, limit: u64) -> Result<Option<String>, ReadError> {
-        if self.partial && !self.has(path) {
-            // It may still be there. This way of asking says so for one file at a time.
-            let text = self.source.read(&self.repo, path).await;
-            let text = text.map_err(ReadError::Source)?;
-            return match text {
-                Some(text) if text.len() as u64 > limit => Err(ReadError::File(format!(
-                    "{path} has {} bytes, more than {limit}",
-                    text.len()
-                ))),
-                text => Ok(text),
-            };
-        }
         let bytes = self.read(path, limit).await?;
         Ok(bytes.map(|b| String::from_utf8_lossy(&b).into_owned()))
     }
+}
+
+/// The bytes of a `blob` or a file from GitHub, which wraps base64 in lines.
+fn decoded(path: &str, file: &Value) -> Result<Option<Vec<u8>>, ReadError> {
+    let Some(encoded) = file["content"].as_str() else {
+        return Ok(None);
+    };
+    BASE64
+        .decode(encoded.split_ascii_whitespace().collect::<String>())
+        .map(Some)
+        .map_err(|e| ReadError::Source(format!("{path}: {e}")))
 }
 
 /// Whether `file` is one of the repository's own files at `base`, once symbolic links are
@@ -394,6 +382,27 @@ fn holds(known: &Known, repo: &str, doc: &Value) -> bool {
     EntityRef::of(doc).and_then(|r| known.get(&r.canonical()).map(String::as_str)) == Some(repo)
 }
 
+/// The files of a tree on GitHub by path, each with its blob id and size, and whether there are
+/// more than GitHub lists.
+async fn tree(source: &GitFiles, repo: &str, at: &str) -> Result<(Blobs, bool), String> {
+    let url = format!("/repos/{}/{repo}/git/trees/{at}?recursive=1", source.org);
+    let Some(tree) = source.get(&url).await? else {
+        return Ok(Default::default());
+    };
+    let mut blobs = BTreeMap::new();
+    for entry in tree["tree"].as_array().into_iter().flatten() {
+        // A symbolic link is also a blob; its content is a path, not a document.
+        if entry["type"] == "blob"
+            && entry["mode"] != "120000"
+            && let (Some(path), Some(sha)) = (entry["path"].as_str(), entry["sha"].as_str())
+        {
+            let size = entry["size"].as_u64().unwrap_or(0);
+            blobs.insert(path.to_owned(), (sha.to_owned(), size));
+        }
+    }
+    Ok((blobs, tree["truncated"] == true))
+}
+
 /// Emit the documents of `repo`: all of them, or only the ids in `wanted`. Returns the ids sent.
 /// With `known`, only for the entities this repository holds, so a second repository that
 /// declares an entity cannot add pages to it.
@@ -407,8 +416,8 @@ pub async fn emit(
     let mut sent = BTreeSet::new();
     let mut files = None;
     for (path, text) in &source.catalog_files(repo, out).await? {
-        if let Some(e) = yaml_problem(text) {
-            source.broken(repo, path, &e, out);
+        if let Some(why) = source.problem(text) {
+            source.broken(repo, path, &why, out);
         }
         let docs = yaml_documents(text);
         let component = |doc: &&Value| catalog_kind(doc).as_deref() == Some("component");
@@ -427,7 +436,7 @@ pub async fn emit(
             }
             // List the repository's files once, and only when an entity has documents.
             if files.is_none() {
-                files = Some(Files::open(source, repo, out).await?);
+                files = Some(Files::known(source, repo).await?);
             }
             let files = files.as_ref().expect("opened above");
             let owner = source.doc_id(repo, path, &kind, &doc);
@@ -627,20 +636,16 @@ async fn decisions(
     Ok(())
 }
 
-/// The files under `dir`. What cannot be listed is reported, and nothing is removed. A `host` that
-/// lists only part of them gets a warning. For GitHub, [`Files::open`] gives it once for the
-/// repository.
+/// The files under `dir`. What cannot be listed is reported, and no document is removed.
 async fn folder(files: &Files<'_>, dir: &str, out: &mut Out) -> Result<Vec<String>, String> {
     let found = files.under(dir).await?;
     if let Some(why) = found.problem {
-        files.source.unread(&why, out);
+        files.source.unread_documents(&why, out);
     }
-    if found.partial && files.source.remote.is_some() {
-        let repo = &files.repo;
-        out.log(
-            "warn",
-            &format!("{repo}/{dir}: the host lists only part of its files; some are missing"),
-        );
+    if found.partial {
+        let (repo, lister) = (&files.repo, files.lister());
+        let why = format!("{repo}/{dir}: {lister} lists only part of this folder's files");
+        files.source.unread_documents(&why, out);
     }
     Ok(found.paths)
 }
@@ -722,6 +727,12 @@ async fn mkdocs(
             Ok(None) => continue,
             Err(ReadError::File(e)) => {
                 out.log("warn", &format!("{}: {e}", files.repo));
+                continue;
+            }
+            // It may name another folder than `docs`.
+            Err(ReadError::Unread(e)) => {
+                let why = format!("{}: {e}", files.repo);
+                files.source.unread_documents(&why, out);
                 continue;
             }
             Err(ReadError::Source(e)) => return Err(e),
@@ -929,6 +940,10 @@ async fn with_content(
         Ok(None) => out.log("warn", &format!("{}/{path}: no such file", files.repo)),
         Err(ReadError::Source(e)) => return Err(e),
         Err(ReadError::File(e)) => out.log("warn", &format!("{}: {e}; skipped", files.repo)),
+        Err(ReadError::Unread(e)) => {
+            let why = format!("{}: {e}", files.repo);
+            files.source.unread_documents(&why, out);
+        }
     }
     Ok(None)
 }
@@ -977,6 +992,7 @@ mod tests {
             told_skipped: false,
             told_without: BTreeSet::new(),
             unknown: false.into(),
+            unknown_documents: false.into(),
             root,
             watch: Watch::default(),
             api,
@@ -1265,6 +1281,9 @@ mod tests {
         let (records, logs) = read(&checkout.source(), None).await.unwrap();
         assert_eq!(paths(&records), ["index.md"]);
         assert!(logs[0].contains("docs/long.md"), "{logs:?}");
+        // It is left out on purpose, so the read is complete.
+        let read = resync(&mut checkout.source()).await;
+        assert_eq!(read, (vec!["index.md".into()], vec![]));
     }
 
     /// Answer each request from `answers` by path, or with 404.
@@ -1365,6 +1384,103 @@ mod tests {
         );
     }
 
+    /// The paths of the documents in a full read, and what it says it could not read. What it does
+    /// not say must be nothing when the read counts as complete.
+    async fn resync(source: &mut GitFiles) -> (Vec<String>, Vec<String>) {
+        use seikika_connect::sdk::{Opened, Source as _};
+        let kinds = ["component", KIND];
+        let mut opened = Opened::resync(&json!({"features": ["open"]}), &kinds).unwrap();
+        let command = json!({"command": "resync", "kinds": kinds});
+        let result = source.handle(&command, opened.out()).await;
+        let lines = opened.finish(result);
+        let of = |ty: &'static str| lines.iter().filter(move |m| m["type"] == ty);
+        let text = |v: &Value| v.as_str().unwrap().to_owned();
+        let errors = of("complete").flat_map(|m| m["errors"].as_array().cloned());
+        let unread: Vec<_> = errors.flatten().map(|e| text(&e["message"])).collect();
+        let closed: Vec<_> = of("snapshot_complete").map(|m| text(&m["kind"])).collect();
+        // Entities do not wait for documents.
+        assert!(closed.contains(&"component".into()), "{lines:?}");
+        assert_eq!(closed.contains(&KIND.into()), unread.is_empty());
+        let pages = of("record").filter(|m| m["kind"] == KIND);
+        (pages.map(|m| text(&m["data"]["path"])).collect(), unread)
+    }
+
+    #[tokio::test]
+    async fn from_github_a_folder_of_a_large_repository_is_listed_by_itself() {
+        let file = |text: &str| json!({"content": BASE64.encode(text)});
+        let answers = |truncated| {
+            let page = json!({"type": "blob", "mode": "100644", "path": "index.md", "sha": "a1"});
+            let folder = json!({"tree": [page], "truncated": truncated});
+            github(vec![
+                (
+                    "/orgs/acme/repos?per_page=100&page=1",
+                    200,
+                    json!([{"name": "web"}]),
+                ),
+                (
+                    "/repos/acme/web/contents/catalog-info.yaml",
+                    200,
+                    file(&component("dir:.")),
+                ),
+                (
+                    "/repos/acme/web/git/trees/HEAD?recursive=1",
+                    200,
+                    json!({"tree": [], "truncated": true}),
+                ),
+                (
+                    "/repos/acme/web/git/trees/HEAD:docs?recursive=1",
+                    200,
+                    folder,
+                ),
+                ("/repos/acme/web/contents/docs/index.md", 200, file("# Web")),
+                ("/repos/acme/web/contents/README.md", 200, file("# Read me")),
+            ])
+        };
+        let mut large = source(None, answers(false));
+        large.readmes = true;
+        let (pages, unread) = resync(&mut large).await;
+        assert_eq!(
+            (pages, unread),
+            (vec!["index.md".into(), README.into()], vec![])
+        );
+        // One folder with too many files.
+        let (pages, unread) = resync(&mut source(None, answers(true))).await;
+        assert_eq!(pages, ["index.md"]);
+        assert!(
+            unread[0].contains("web/docs: GitHub lists only part"),
+            "{unread:?}"
+        );
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_page_that_cannot_be_read_is_not_taken_for_deleted() {
+        use std::os::unix::fs::PermissionsExt;
+        let checkout = Checkout::new(
+            "unread",
+            &[
+                ("catalog-info.yaml", &component("dir:.")),
+                ("mkdocs.yml", "docs_dir: pages\n"),
+                ("pages/index.md", "# Web"),
+                ("pages/other.md", "# Other"),
+            ],
+        );
+        let mut source = checkout.source();
+        let whole = (vec!["index.md".into(), "other.md".into()], vec![]);
+        assert_eq!(resync(&mut source).await, whole);
+        for name in ["pages/other.md", "mkdocs.yml"] {
+            let file = checkout.0.join("web").join(name);
+            let mode = |mode| std::fs::set_permissions(&file, PermissionsExt::from_mode(mode));
+            mode(0o000).unwrap();
+            // The administrator may read every file.
+            let refused = std::fs::read(&file).is_err();
+            let (_, unread) = resync(&mut source).await;
+            mode(0o644).unwrap();
+            assert!(!refused || unread[0].contains(name), "{unread:?}");
+        }
+        assert_eq!(resync(&mut source).await, whole);
+    }
+
     #[tokio::test]
     async fn from_github_a_location_costs_no_other_repository_its_read() {
         let file = |text: &str| json!({"content": BASE64.encode(text)});
@@ -1379,6 +1495,11 @@ mod tests {
             ),
             (
                 "/repos/acme/web/git/trees/HEAD?recursive=1",
+                200,
+                json!({"tree": [], "truncated": true}),
+            ),
+            (
+                "/repos/acme/web/git/trees/HEAD:a?recursive=1",
                 200,
                 json!({"tree": [], "truncated": true}),
             ),

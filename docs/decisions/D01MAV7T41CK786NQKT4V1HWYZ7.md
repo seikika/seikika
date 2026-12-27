@@ -27,7 +27,8 @@ caller says who they are, so the key protects nothing further, and the practice 
 ## Consequences
 
 Without the variable the portal still serves its catalog and its own actions. Its children's actions that need its
-approval are blocked, and the preview and the log say what to set.
+approval are blocked. The startup log advises setting `federation.signingKey` when the setting is missing.
+If it names an unset variable, that warning does not appear. Check the variable in the server environment.
 
 A parent that relied on the kept key logs an error after an upgrade. Its operator creates a new key, sets the
 variable, replaces the old key in each child's `federation.acceptApprovalsFrom` and deletes the old file. The server
