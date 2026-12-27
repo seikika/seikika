@@ -311,7 +311,8 @@ publishing runs first to avoid duplicating an in-flight release.
 
 For manual recovery, run the **image rehearsal** workflow against the release commit before tagging. The automatic path calls it directly. It builds
 both Linux release archives with cargo-dist, verifies checksums, and builds the amd64 and
-arm64 images. It loads each architecture from the exported OCI archive, runs the CLI, checks its version, and starts OpenFGA and the bundled stdio connectors with networking disabled. The same
+arm64 images. It loads each architecture from the exported OCI archive, runs the CLI, checks its version, and starts OpenFGA and the bundled stdio connectors with networking disabled. It then deploys the amd64
+image over the latest release's image on one database and goes back, which must need no approval. The same
 archive staging script runs in the release workflow.
 
 Verify an artifact with `gh attestation verify <file> --repo <owner>/seikika`.

@@ -56,7 +56,8 @@ starts late, a restart of the host, an upgrade and a stop.
 ## What they do not show
 
 - The images hold programs compiled on this machine, on Ubuntu 24.04. The release's own image has Debian 12
-  under it. The `image rehearsal` workflow starts that one.
+  under it. The `image rehearsal` workflow starts that one, deploys it over the previous release's image on one
+  database, and goes back ([`image-rollback-acceptance.sh`](../../scripts/image-rollback-acceptance.sh)).
 - `upgrade` changes the image's label and nothing else. [`upgrade_policy.py`](../operations/upgrade_policy.py) covers
   going from one release to another.
 - No cloud's load balancer, certificate service, storage or managed Postgres takes part.
