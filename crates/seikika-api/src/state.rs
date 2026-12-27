@@ -66,10 +66,13 @@ pub struct Published {
     pub by_field: FieldIndex,
 }
 
-/// Entity ids by the string value of one declared field of one kind, built for a snapshot the
-/// first time a list filters on that field.
+/// Lazy field and relation lookups for one published snapshot. These contain
+/// catalog facts only. Every read still applies the caller's permissions.
 #[derive(Debug, Default)]
-pub struct FieldIndex(Mutex<HashMap<(String, String), Arc<IdsByValue>>>);
+pub struct FieldIndex {
+    values: Mutex<HashMap<(String, String), Arc<IdsByValue>>>,
+    pub(crate) relations: crate::reads::RelationIndex,
+}
 
 /// Entity ids, in id order, by a field's string value.
 pub type IdsByValue = HashMap<String, Vec<String>>;
@@ -83,7 +86,7 @@ impl FieldIndex {
         field: &str,
     ) -> Arc<HashMap<String, Vec<String>>> {
         let key = (kind.to_owned(), field.to_owned());
-        if let Some(ix) = self.0.lock().unwrap().get(&key) {
+        if let Some(ix) = self.values.lock().unwrap().get(&key) {
             return ix.clone();
         }
         let mut ix = IdsByValue::new();
@@ -93,7 +96,7 @@ impl FieldIndex {
             }
         }
         let ix = Arc::new(ix);
-        self.0.lock().unwrap().insert(key, ix.clone());
+        self.values.lock().unwrap().insert(key, ix.clone());
         ix
     }
 }
