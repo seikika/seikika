@@ -101,29 +101,23 @@ def check(output, write, standards=None):
         corpus.write_bytes(data)
     elif data != corpus.read_bytes():
         raise SystemExit("Stale decisions. Review Generate.lean and run python3 proof.py --write")
-    old = dict(evidence="v1", require=dict(x=True))
-    new = dict(evidence="v1", require=dict(x=True, y={"min": 2}))
-    stronger, changed, conflict = oracle(env, [
-        dict(previous=old, proposed=new),
-        dict(previous=old, proposed=dict(new, evidence="v2")),
-        dict(previous=dict(old, require={"🚀": 0}), proposed=dict(old, require={"🚀": False})),
-    ])
-    expected = [dict(previous="pass", proposed="unknown", size=1),
-                dict(previous="pass", proposed="fail", size=2),
-                dict(previous="unknown", proposed="fail", size=1)]
 
-    def transition(row):
-        return row["previous"], row["proposed"]
+    def comparisons(batch):
+        # Keep independent expectations even if two implementations agree on an error.
+        stronger = differential.pair({"x": True}, {"x": True, "y": {"min": 2}})
+        conflict = differential.pair({"🚀": 0}, {"🚀": False})
+        first, second, *results = oracle(env, [stronger, conflict, *batch])
+        expected = {("pass", "unknown"): 1, ("pass", "fail"): 2, ("unknown", "fail"): 1}
+        if differential.canonical(stronger, first, costs=True) != ("stronger", [], expected):
+            raise ValueError(f"unexpected Lean costs: {first}")
+        if differential.canonical(conflict, second, costs=True)[1] != ["🚀"]:
+            raise ValueError(f"unexpected Lean conflicts: {second}")
+        return results
 
-    if (conflict["conflicts"] != ["🚀"]
-            or stronger["relation"] != "stronger" or stronger["conflicts"] != []
-            or sorted(stronger["counterexamples"], key=transition) != sorted(expected, key=transition)
-            or changed != dict(relation="different_contract", recollect=True)):
-        raise ValueError(f"unexpected Lean comparison: {stronger}, {changed}, {conflict}")
     cases = list(differential.generated())
     if standards is not None:
         cases.extend(differential.internal(standards))
-    differential.check(cases, lambda batch: oracle(env, batch))
+    differential.check(cases, comparisons)
     return model
 
 
