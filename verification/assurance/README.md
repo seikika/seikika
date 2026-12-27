@@ -62,6 +62,12 @@ bodies and trusts the pinned Lean standard library. Review the definitions
 before updating the pin. A digest change calls for inspection even when the
 new definition has the same meaning.
 
+The portal also pins the operations in [the contract inventory](../contracts.json).
+When a binding changes, review each theorem against the behavior and limits,
+then inspect the named implementation and evidence. Only then copy the
+reported digest to `APPROVED_OPERATIONS`. This detects a change to the review
+decision. It cannot determine whether the reviewer chose a relevant theorem.
+
 ## Shadow policy amendments
 
 Python owns the amendment report and prior-policy decision. On pull requests,

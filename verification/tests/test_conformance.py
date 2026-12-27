@@ -20,6 +20,19 @@ class Conformance(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "definitions"):
                 score.require_proofs(b"claims", [], "0" * 64)
 
+    def test_rollback_requires_its_reviewed_theorems(self):
+        operations = score.inventory()
+        checked = {claim for row in operations.values() for claim in row["claims"]}
+        score.require_bindings(operations, checked)
+        rollback = operations["rollback"]
+        for change in (dict(claims=["Clause.disjoint"]), dict(claims=rollback["claims"][:-1]),
+                       dict(implementation=operations["compare"]["implementation"]),
+                       dict(behavior="Always succeeds.")):
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, "bindings"):
+                score.require_bindings({**operations, "rollback": {**rollback, **change}}, checked)
+        with self.assertRaisesRegex(ValueError, "rollback lacks"):
+            score.require_bindings(operations, checked - {"History.recovery"})
+
     def test_incomplete_or_substituted(self):
         cases = internal_cases()
         require_cases("internal", cases)
