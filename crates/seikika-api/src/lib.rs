@@ -103,6 +103,7 @@ pub fn app_state_with(
         report_publications,
         confinement: Default::default(),
         warnings: Default::default(),
+        not_started: Default::default(),
         outside: Default::default(),
         live: Default::default(),
         panel_answers: Default::default(),

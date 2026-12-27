@@ -25,3 +25,10 @@ test("a review is named after what it judged, and other items without their kind
   assert.equal(name("crate:web"), "Web shop");
   assert.equal(name("plain"), "plain");
 });
+
+test("either approver is named with or", async () => {
+  const { anyOf } = await import("../../ui-kit/src/entity.ts");
+  const names = { "user:bob": "Bob", "group:platform": "Platform" };
+  assert.equal(anyOf("bob|group:platform", id => names[id]), "Bob or Platform");
+  assert.equal(anyOf("user:bob|bob", id => names[id]), "Bob");
+});

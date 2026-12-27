@@ -8,7 +8,7 @@ const SAID: Record<string, { what: string; next: string }> = {
   "documents.duplicate": { what: "Two documents have the same address, so only one is shown.", next: "Give each its own path." },
   "documents.error": { what: "The rule that places documents failed for some of them.", next: "Correct the rule." },
   "compare.missing": { what: "A comparison names an item that is not in the catalog, so it has nothing to compare.", next: "Correct its name, or add the item." },
-  "entity.conflict": { what: "Two kinds claim the same item.", next: "Give the items of each kind their own ids." },
+  "entity.conflict": { what: "Two kinds claim the same entity.", next: "Give the entities of each kind their own ids." },
   "map.no-match": { what: "Some records fit none of the rules that make items out of them.", next: "Add a rule for them, or leave them out in one." },
   "map.unknown-field": { what: "A rule sets a field that its kind does not have.", next: "Declare the field, or correct its name." },
   "map.error": { what: "A rule that makes items out of records failed for some records.", next: "Correct the rule." },

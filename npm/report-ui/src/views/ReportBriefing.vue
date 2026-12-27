@@ -5,16 +5,19 @@ import { byRule, labels, mapHref, type Brief } from "../lib/briefing";
 import { campaignStanding } from "../lib/campaigns";
 import { hrefTo } from "../lib/nav";
 import { title } from "../lib/rings";
-import { ruleTitle } from "../lib/rules";
+import { isComparative, ruleTitle } from "../lib/rules";
 import EditionLabel from "./EditionLabel.vue";
 import ScopeSummary from "./ScopeSummary.vue";
 import OutcomeHighlights from "./OutcomeHighlights.vue";
 import { enc } from "../lib/href";
 import { share, type Summary } from "../lib/summary";
 import { fmt, plural } from "../lib/words";
+import { useReading, useWorkspace } from "../lib/workspace";
 import type { ReportData } from "../types";
 
 const props = defineProps<{ data: ReportData; brief: Brief; meta?: Brief["sum"]; scope?: string; repo: Summary["repo"]; full: boolean }>();
+const reading = useReading();
+const workspace = useWorkspace();
 const category = computed(() => props.brief.rows.every(row => scorecardRole(props.data.scorecards[row.name]) === "meta")
   ? "Meta-standards" : "Work standards");
 const campaignLine = computed(() => {
@@ -24,6 +27,13 @@ const campaignLine = computed(() => {
   const behind = states.filter(s => s === "off").length;
   const missing = states.filter(s => s === "empty").length;
   return [behind && behind + " behind target", missing && missing + " without a score"].filter(Boolean).join(" · ") || "All on target";
+});
+/** Scorecards that scored nothing are in no count here, which a reader would otherwise take for complete. */
+const silent = computed(() => {
+  if (props.scope !== undefined || reading()) return [];
+  const counted = new Set(props.brief.rows.map(row => row.name));
+  const meta = category.value === "Meta-standards";
+  return Object.entries(props.data.scorecards).filter(([name, card]) => !counted.has(name) && !isComparative(props.data, name) && (scorecardRole(card) === "meta") === meta).map(([name]) => name);
 });
 const priority = computed(() => props.brief.first);
 const nextCount = computed(() => {
@@ -53,7 +63,7 @@ function printBrief() { window.print(); }
   <section class="briefing" aria-label="Check outcomes">
     <div class="paper">{{ data.portal }} · Executive brief</div>
     <div class="strip">
-      <h2>{{ category }} <span v-if="data.snapshot != null">· Snapshot #{{ data.snapshot }}</span></h2>
+      <h2>{{ category }} <span v-if="data.snapshot != null && !workspace()">· Snapshot #{{ data.snapshot }}</span></h2>
       <button type="button" class="sk-button" data-size="sm" @click="printBrief">Print brief / PDF</button>
     </div>
     <EditionLabel />
@@ -67,26 +77,33 @@ function printBrief() { window.print(); }
         </div>
         <ScopeSummary :total="brief.sum.total" :counts="brief.sum" :states="brief.columns" :labels="labels"
           :link="k => mapHref({scope},undefined,k)" />
-        <p>One result per rule and item across {{ plural(brief.rows.length, 'scorecard') }}. Items marked skipped are excluded. <template v-if="brief.sum.unknown">“Not run” stays in the count because the check applies but its evidence is missing.</template></p>
+        <p>One result per rule and entity across {{ plural(brief.rows.length, 'scorecard') }}. Entities that a scorecard does not apply to are left out. <template v-if="brief.sum.unknown">“Not run” stays in the count because the check applies but its evidence is missing.</template></p>
+        <p v-if="silent.length">{{ plural(silent.length, "scorecard") }} {{ silent.length === 1 ? "has" : "have" }} no results yet and {{ silent.length === 1 ? "is" : "are" }} not counted:
+          <template v-for="(name, i) in silent.slice(0, 5)" :key="name">{{ i ? ", " : "" }}<a :href="hrefTo('scorecard/' + enc(name))">{{ title(data, name) }}</a></template>{{ silent.length > 5 ? " and " + (silent.length - 5) + " more" : "" }}.</p>
       </div>
       <div class="priority">
-        <template v-if="repo">
+        <template v-if="repo && reading()">
+          <h3>Repository</h3>
+          <p>Its level appears here once the sources have been read.</p>
+        </template>
+        <template v-else-if="repo">
           <h3>Repository · {{ repo.floor }}</h3>
-          <p v-if="repo.next && !full"><a :href="modeLink">{{ nextCount }} of {{ repo.constituents.length }} standards at {{ repo.next }} or above →</a></p>
-          <p>The lowest standard sets the level.
+          <p v-if="repo.next && !full"><a :href="modeLink">{{ nextCount }} of {{ repo.constituents.length }} scorecards of the repository at {{ repo.next }} or above →</a></p>
+          <p v-if="repo.ladder.length">Levels, lowest first: {{ repo.ladder.join(", ") }}.</p>
+          <p>The lowest of them sets the level.
             <template v-if="repo.next && capped.length">
               <a :href="hrefTo('scorecard/' + enc(capped[0].name))">{{ title(data,capped[0].name) }}</a>
               tops out at {{ repo.floor }}. Even a pass on every check here cannot unlock {{ repo.next }}.
             </template>
             <template v-else-if="repo.next">
-              {{ plural(repo.holding.length,"standard") }} below {{ repo.next }}, including
+              {{ plural(repo.holding.length,"scorecard") }} below {{ repo.next }}, including
               <a :href="hrefTo('scorecard/' + enc(repo.holding[0].name))">{{ title(data,repo.holding[0].name) }}</a>.
             </template>
           </p>
         </template>
         <h3 v-else>Where to start</h3>
         <p v-if="campaignLine"><a :href="hrefTo('campaigns')">{{ meta ? "Work campaigns" : "Active campaigns" }}</a> · {{ campaignLine }}</p>
-        <p v-if="focus"><a class="investigate" :href="mapHref({scope}, brief.lead.name, priority, focus[0])">{{ action[priority] }} “{{ ruleTitle(brief.lead.name, focus[0]) }}” · {{ plural(focus[1].length, 'item') }} →</a></p>
+        <p v-if="focus"><a class="investigate" :href="mapHref({scope}, brief.lead.name, priority, focus[0])">{{ action[priority] }} “{{ ruleTitle(brief.lead.name, focus[0]) }}” in {{ title(data, brief.lead.name) }} · {{ plural(focus[1].length, 'entity', 'entities') }} →</a></p>
       </div>
     </div>
     <div class="summary-highlights">
@@ -119,7 +136,7 @@ function printBrief() { window.print(); }
     </div>
     <div class="paper">
       <h3>Decision for this snapshot</h3>
-      <p>Start with {{ title(data, brief.lead.name) }}. {{ action[priority] }} the rule “{{ ruleTitle(brief.lead.name, focus[0]) }}” for {{ plural(focus[1].length, 'item') }}. Open the check map in {{ data.portal }} to inspect the evidence.</p>
+      <p>Start with {{ title(data, brief.lead.name) }}. {{ action[priority] }} the rule “{{ ruleTitle(brief.lead.name, focus[0]) }}” for {{ plural(focus[1].length, 'entity', 'entities') }}. Open the check map in {{ data.portal }} to inspect the evidence.</p>
       <p v-if="brief.sum.unknown || brief.sum.vacuous">Before sign-off, collect missing evidence.
         <template v-if="brief.sum.unknown">Run {{ plural(brief.sum.unknown, 'outstanding check') }}.</template>
         <template v-if="brief.sum.vacuous">{{ ' Complete ' }}{{ plural(brief.sum.vacuous, 'pending assessment') }}.</template>

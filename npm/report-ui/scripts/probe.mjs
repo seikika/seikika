@@ -290,7 +290,7 @@ const contracts = {
   },
   "hosted-portal--home-without-scorecards": async (page) => {
     const body = page.locator("#report-body");
-    await body.getByRole("heading", { name: "Your teams’ entities" }).waitFor();
+    await body.getByRole("heading", { name: "What your teams own" }).waitFor();
     assert.deepEqual(await body.locator("tbody a").allTextContents(), ["Importer", "Ledger"]);
     assert.equal(await body.getByText("No campaigns or scorecards", { exact: false }).count(), 0, "no verdict where nothing is rated");
     // The reader finds an entity by typing its name, with the keyboard alone.
@@ -448,6 +448,11 @@ const contracts = {
     assert.equal(await page.getByText("Unable to connect", { exact: true }).count(), 0);
     await page.getByRole("button", { name: "Retry" }).click();
     await page.getByRole("region", { name: "Search results" }).getByText("Checkout", { exact: true }).waitFor();
+  },
+  "hosted-portal--tokens-only": async (page) => {
+    const alert = page.getByRole("alert");
+    await alert.getByText("This portal cannot be opened in a browser yet", { exact: true }).waitFor();
+    assert.equal(await page.getByRole("link", { name: "Sign in", exact: true }).count(), 0);
   },
   "hosted-portal--session-expired": async (page) => {
     const alert = page.getByRole("alert");
@@ -647,14 +652,14 @@ const contracts = {
     assert.match(await branch.innerText(), /How to fix it/);
     assert.equal(await branch.locator("li").count(), 2);
     const release = branch.locator("li").filter({ hasText:"release.yaml" });
-    assert.match(await branch.innerText(), /2 of 11 items failed/);
+    assert.match(await branch.innerText(), /2 of 11 entities failed/);
     await release.getByRole("button",{name:"Share finding"}).click();
     const address = await page.getByLabel("View link").inputValue();
     const target = new URL(address, page.url());
     assert.match(target.hash, /entity=.*release.yaml&edition=[a-f0-9]{64}$/);
     await page.keyboard.press("Escape");
     await page.evaluate(hash => { location.hash = hash; }, target.hash);
-    const back = branch.getByRole("link",{name:/Back to all 2 items/});
+    const back = branch.getByRole("link",{name:/Back to all 2 entities/});
     await back.waitFor();
     assert.equal(await branch.locator("li").count(), 1);
     assert.match(await branch.locator("ul").innerText(), /release.yaml/);
@@ -725,7 +730,7 @@ const contracts = {
   },
   "pages-seikika-for-seikika--overview": async (page) => {
     await page.locator(".briefing").getByText("10,293 of 11,405").waitFor();
-    await page.getByText(/10 of 13 standards at silver or above/).waitFor();
+    await page.getByText(/10 of 13 scorecards of the repository at silver or above/).waitFor();
     await page.getByText(/meta-standard checks passed/).waitFor();
     // The inventory remains searchable below the brief: each kind names its first members, and a search narrows them.
     const body = page.locator("#report-body");
@@ -807,7 +812,7 @@ const contracts = {
     assert.ok(await body.locator(".lvchip-card").evaluateAll(links => links.every(link =>
       link.scrollWidth <= link.clientWidth + 1 && link.scrollHeight <= link.clientHeight + 1 &&
       getComputedStyle(link).textOverflow !== "ellipsis")), "Show complete scorecard names");
-    assert.match(await body.locator(".lvchips-total").first().innerText(), /Outside scope · Maintained language checks/);
+    assert.match(await body.locator(".lvchips-total").first().innerText(), /Not in scope · Maintained language checks/);
     for (const [i, passed] of [6, 1].entries()) {
       const chip = body.locator(".lvchip").nth(i);
       assert.equal(await chip.locator(".lvchip-top").innerText(), "Top level");

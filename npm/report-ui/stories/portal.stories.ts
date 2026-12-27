@@ -546,6 +546,8 @@ export const StillReadingEntity = {
 };
 export const Opening = story(entityRoute, report, 200, { neverAnswers: true });
 export const SignIn = story("overview", { title: "Authentication required" }, 401);
+/** No browser can sign in here, so no link says that one could. */
+export const TokensOnly = story("overview", { title: "unauthenticated", sign_in: null }, 401);
 export const Missing = story("entity/service%3Amissing");
 
 export const PublicCatalog = story("overview", {

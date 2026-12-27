@@ -65,8 +65,9 @@ kinds:
 scorecards:
   - name: health
     kind: Component
-    rationale: A component should carry a live lifecycle; a deprecated one still in the catalog is an
-      unfinished migration its owners must answer for.
+    rationale: >-
+      A component should carry a live lifecycle; a deprecated one still in the
+      catalog is an unfinished migration its owners must answer for.
     owner: group:g0
     levels: [bronze]
     rules:

@@ -663,6 +663,11 @@
           "825aff0c"
         ]
       },
+      "example:experiments/backstage-compare/round3-backstage/README.md": {
+        "says-how-to-check": [
+          "825aff0c"
+        ]
+      },
       "example:experiments/backstage-ux/template/content/README.md": {
         "cites-the-design": [
           "a1817f31"
@@ -4571,6 +4576,9 @@
       "doc:docs/audits/portal-and-backstage-2026-12-26.md": {
         "level": "silver"
       },
+      "doc:docs/audits/portal-and-backstage-2026-12-27.md": {
+        "level": "silver"
+      },
       "doc:docs/audits/portfolio-2026-12-13.md": {
         "level": "silver"
       },
@@ -5738,6 +5746,12 @@
       },
       "example:experiments/backstage-compare/README.md": {
         "level": "gold"
+      },
+      "example:experiments/backstage-compare/round3-backstage/README.md": {
+        "failing": {
+          "says-how-to-check": 1
+        },
+        "level": "bronze"
       },
       "example:experiments/backstage-compat/README.md": {
         "level": "gold"

@@ -115,7 +115,7 @@ watch(() => props.snapshot, (_, before) => {
         <p v-if="!entities.length && reading == null" class="sub" role="status">Loading documentation…</p>
         <p v-else-if="!entities.length && reading" class="sub" role="status">No documentation has been read yet. The list fills in by itself.</p>
         <p v-else-if="!entities.length" class="sub">No documentation is available to you. Portal operators add it with a kind's <code>documents</code> rules.</p>
-        <p v-if="entities.length" class="sub">The pages that the portal shows for each item. The <a href="#catalog">catalog</a> lists every item, also those without pages.</p>
+        <p v-if="entities.length" class="sub">The pages that the portal shows for each entity. The <a href="#catalog">catalog</a> lists every entity, also those without pages.</p>
         <template v-for="shelf in shelves" :key="shelf.kind">
           <h4>{{ shelf.title }} <small class="sub">{{ shelf.of > shelf.items.length ? `${shelf.items.length} of ${shelf.of.toLocaleString()} have pages` : shelf.items.length }}</small></h4>
           <ul class="docs-entities">

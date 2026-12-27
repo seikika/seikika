@@ -470,6 +470,11 @@ impl Authenticator {
         self.sign_in.as_ref()
     }
 
+    /// Whether a request needs a token of its own: no proxy adds one and no browser can sign in.
+    pub fn only_tokens(&self) -> bool {
+        self.config.mode == Mode::Token && self.sign_in.is_none()
+    }
+
     /// The session a request's cookie names, live or not.
     pub fn session_token(&self, header: impl Fn(&str) -> Option<String>) -> Option<String> {
         cookie(&header("cookie")?, self.sign_in()?.session_cookie())

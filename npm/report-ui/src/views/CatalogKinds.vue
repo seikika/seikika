@@ -115,6 +115,12 @@ function members(ids: string[], q: string, kindHit: boolean) {
   };
 }
 
+/** The words of the kind's own list, where each count leads. */
+function waitsFor({ unrun, hollow }: { unrun: number; hollow: number }, of: number) {
+  const part = (n: number, words: string) => n ? (n === of ? "" : fmt(n) + " ") + words : "";
+  const parts = [part(hollow, "not assessed"), part(unrun, "provisional")].filter(Boolean);
+  return parts.length ? " (" + parts.join(", ") + ")" : "";
+}
 function tile(k: string, group: Group, q = "") {
   const ids = idsOnSide(D.value, k, props.side);
   const scored = props.scored[k];
@@ -123,10 +129,12 @@ function tile(k: string, group: Group, q = "") {
   const parts = scored ? kindParts(props.summary, ids) : [];
   const byLevel: Record<string, number> = {};
   /** How many at a level still wait for a review or a check, so that the level may not hold. */
-  const open: Record<string, number> = {};
+  const open: Record<string, { unrun: number; hollow: number }> = {};
   for (const p of parts) if (p.level !== "unscored") {
     byLevel[p.level] = (byLevel[p.level] || 0) + p.n;
-    if (p.unrun || p.hollow) open[p.level] = (open[p.level] || 0) + p.n;
+    const waits = open[p.level] ??= { unrun: 0, hollow: 0 };
+    if (p.unrun) waits.unrun += p.n;
+    if (p.hollow) waits.hollow += p.n;
   }
   const weakest = Object.keys(byLevel).sort((a, b) => LADDER.indexOf(a) - LADDER.indexOf(b))[0];
   const title = kindTitle(D.value, k);
@@ -148,7 +156,7 @@ function tile(k: string, group: Group, q = "") {
     quiet: !scored && !props.compared[k],
     count: plural(ids.length, "entity", "entities") + scorecardSplit(D.value, k) + (scored ? (unscored ? " · " + fmt(unscored) + " not scored" : "") : props.compared[k] ? " · compared" : workspace() && !anyScored.value ? "" : " · not scored"),
     why: unscored * 10 > ids.length ? unscoredSentence(description) : null,
-    mix: Object.keys(byLevel).map(l => ({ text: fmt(byLevel[l]) + " " + ownLevel(D.value, k, l) + (open[l] ? " (" + (open[l] === byLevel[l] ? "" : fmt(open[l]) + " ") + "not confirmed)" : ""), href: levelHref(l) })),
+    mix: Object.keys(byLevel).map(l => ({ text: fmt(byLevel[l]) + " " + ownLevel(D.value, k, l) + waitsFor(open[l], byLevel[l]), href: levelHref(l) })),
     weakest: weakest ?? "",
     weakestSort: weakest ? LADDER.indexOf(weakest) : 99,
   };
@@ -197,14 +205,14 @@ const COLUMNS: DataGridColumn<Tile>[] = [
       <p>A scorecard has levels, from bronze through silver to gold, which is the best. None means that not even the first is reached. The bar under a kind shows each entity's lowest level across the scorecards that rate it. Some kinds name their levels themselves.</p>
       <div class="legend">
       <span v-for="l in LEGEND" :key="l"><span v-if="l === 'unscored'" class="dot unscored"></span><span v-else class="dot" :style="'background:' + fill(l)"></span>{{ l === "unscored" ? "not scored: out of every scorecard's scope, or none has run on it" : l }}</span>
-      <span v-if="states.includes('hollow')"><span class="dot hatch" :style="'--seg:' + fill('bronze')"></span>striped: waits for a review</span>
+      <span v-if="states.includes('hollow')"><span class="dot hatch" :style="'--seg:' + fill('bronze')"></span>striped: not assessed, so the level waits for a review</span>
       <span v-if="states.includes('unrun')"><span class="dot dots" :style="'--seg:' + fill('silver')"></span>◌ dotted: provisional, checks not run in this build</span>
       </div>
     </details>
     <CollectionView v-model:layout="layout" :query="query" noun="kinds" :shown="view.shown" :total="view.total" :search-label="preview ? 'Search kinds or entities, scorecards and rules' : 'Search kinds or entities'" @update:query="changed">
       <template v-if="preview" #notice>
         <ReportSearch v-if="query.trim()" :data="data" :query="query" />
-        <p v-else-if="layout === 'cards' && view.all.length > 3" class="sub">Preview of {{ plural(visible[0].tiles.length,'kind') }} · Levels show the lowest result for each item.</p>
+        <p v-else-if="layout === 'cards' && view.all.length > 3" class="sub">Preview of {{ plural(visible[0].tiles.length,'kind') }} · Levels show the lowest result for each entity.</p>
       </template>
       <template #empty><p class="sk-collection-empty">{{ reading() && !query.trim() && !view.total ? "No kind has been read yet. The list fills in by itself." : "No kind or entity matches." }}</p></template>
       <template #cards>
@@ -221,6 +229,7 @@ const COLUMNS: DataGridColumn<Tile>[] = [
                     :style="m.level ? { '--seg':fill(m.level), backgroundColor:m.state ? undefined : fill(m.level) } : undefined"
                     :title="m.level ? 'weakest level: ' + ownLevel(data, t.k, m.level) : 'not scored'"></span>
                   <a :href="m.href" :title="m.label">{{ m.label }}</a>
+                  <small v-if="m.level" :class="t.mix.length > 1 ? 'kcard-l' : 'sr'">{{ ownLevel(data, t.k, m.level) }}</small>
                   <span v-if="m.state" class="sr">{{ m.state === 'hollow' ? 'Not assessed' : 'Not run' }}</span>
                 </li>
                 <li v-if="t.members.more" class="kcard-more"><a :href="t.href">{{ fmt(t.members.more) + " more →" }}</a></li>
