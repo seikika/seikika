@@ -18,6 +18,8 @@ pub struct Caller {
     pub subject: String,
     pub method: &'static str,
     pub admin: bool,
+    /// What the caller's token is limited to, such as `read`. None for whatever the person may do.
+    pub scope: Option<&'static str>,
 }
 
 tokio::task_local! {
@@ -140,6 +142,7 @@ impl AppState {
             subject,
             method: id.method,
             admin,
+            scope: id.limits.scope.map(seikika_authz::authn::Scope::name),
         })
     }
 

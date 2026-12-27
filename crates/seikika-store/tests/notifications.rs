@@ -109,6 +109,14 @@ async fn muting(inbox: &Inbox) {
         ..reader("user:ann")
     };
     assert_eq!(inbox.read(&one).await, all[..1]);
+    let mut announced = put("m3", &["user:ann"], "m3");
+    announced.message["event"] = json!("announcement");
+    inbox.send(&[Change::Put(announced)]).await;
+    let announcements = Query {
+        event: Some("announcement".into()),
+        ..reader("user:ann")
+    };
+    assert_eq!(titles(&inbox.read(&announcements).await), ["m3"]);
     let quiet = Query {
         muted: after.muted,
         ..one

@@ -1,0 +1,57 @@
+---
+date: 2026-12-27
+---
+
+# A second look at what Backstage plugins read, and rebuilding one
+
+This is operator and user work, top-down. It continues
+[which plugins teams install](2026-12-26-which-backstage-plugins-teams-install-and-the-tools-behind-them.md).
+
+**Result.** The tool packages read the list, instance, label, query and pipeline forms of eight annotations. They showed
+nothing for them before. A fresh agent rebuilt Backstage's entity feedback plugin as a surface and a card, and was
+stopped once: nothing could place the card on the page of a kind that a package defines. That is possible now.
+
+## What teams use in the plugins
+
+Four agents read the code of the plugins that the first round had marked partial, their changelogs and their issues,
+and ran the build against stand-ins. No account with a vendor was used. The gaps they ranked first, and what was done:
+
+| Gap | Now |
+|---|---|
+| Jenkins lists and `eu:job`, SonarQube `eu/key`, Jira `eu/PAY`, Sentry `org/project` | Read. An operator's expressions have `split` |
+| Argo CD `app-selector` | One label. A selector of several terms is not read |
+| Jira components, labels and JQL | Read, JQL in a panel of its own |
+| Azure `build-definition` | Read. Both requests exist in Microsoft's description of the API |
+| GitHub runs of the default branch only | A panel of its own |
+| Two servers of one tool | A package can be included again with `suffix` and `instance` |
+| A decision's status and date | Beside the page in the list, and front matter above it |
+| A radar entry's earlier advice | In the entry's `history`, on its page |
+| Workloads on a Backstage Resource | Shown as a Component's are |
+| Facts of Tech Insights | The `tech-insights` package. Its routes were read in the plugin's backend, version 3.4.0 (Apache-2.0) |
+| A second page of a `with` request | Read when the request has `items` or `next` |
+| An announcement behind 100 unread notifications | Still the banner |
+
+Not done: SCIM `PATCH` after a restart, catalog files from GitLab, Azure DevOps and Bitbucket, reminders for a
+campaign, and the history of results.
+
+`scripts/tool-panels-acceptance.sh` serves the example portal and checks each form. The answers for Jira's query, Azure's
+list of pipelines and Tech Insights are written by hand.
+
+## Rebuilding a plugin
+
+An agent that had not seen this repository's code got the plugin's published source, a build and the guides, and was
+asked to give a team the same thing in Seikika. It is a trial of the guides, not a benchmark, and says nothing about
+how much work it is compared with Backstage.
+
+**Entity feedback** (`@backstage-community/plugin-entity-feedback`): people rate a component and write what is wrong,
+and its owners read the answers. The result works in Chromium for an owner, someone else and an administrator, and
+survives a restart. It is about 360 lines. What the agent met:
+
+| Met | Now |
+|---|---|
+| The card cannot be placed, because the Backstage package defines `Component` | `display.pages` in the portal's manifest |
+| A plain `fetch` in the card gets 401 in development mode | The card receives a `fetch` that is signed in |
+| The card cannot leave the page after it asked its backend | `hide()` |
+| Nothing says how a surface knows an owner | `caller.seesOwnerFacet` in `GET /v1/entities/{id}` |
+| A caller with a `read` token could change what the surface keeps | The surface receives `seikika-scope` |
+| Every entity page logs a 404 for an ownership claim it does not have | Asked for only when there is a claim |

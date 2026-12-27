@@ -5,7 +5,7 @@
 use cel::objects::{Key, Map};
 use cel::{Context, ExecutionError, Program, ResolveResult, Value};
 use std::collections::HashMap;
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 
 /// A value an expression reads or returns. Built from JSON; integers become CEL `int`, as in
 /// cel-python's `json_to_cel`.
@@ -129,8 +129,21 @@ impl Scope<'_> {
 /// [`crate::lazy_map`]).
 pub struct Lazy(pub(crate) Box<dyn cel::common::value::Val>);
 
+/// The functions that an expression in a manifest or a connector's settings may call: CEL's standard
+/// library and its strings extension (`split`, `replace`, `join`). A question that a caller sends has
+/// the standard library only ([`crate::question`]), because these functions can make values that grow.
+pub(crate) fn library() -> Context<'static, 'static> {
+    static LIBRARY: LazyLock<Arc<cel::Env>> = LazyLock::new(|| {
+        let mut env = cel::Env::stdlib();
+        env.add_extension(cel::extensions::strings)
+            .expect("the standard library declares none of its functions");
+        Arc::new(env)
+    });
+    Context::with_env(LIBRARY.clone())
+}
+
 thread_local! {
-    static ROOT: Context<'static, 'static> = Context::default();
+    static ROOT: Context<'static, 'static> = library();
 }
 
 /// Bind `vars` once (each is converted into CEL's runtime form here) in a child of a per-thread
@@ -159,8 +172,13 @@ pub fn with_vals<R>(
 
 /// A standard library plus caller functions over strings that return JSON, such as
 /// `seikika test`'s `entity(id)` and `score(card, id)`.
-#[derive(Default)]
 pub struct Env(Context<'static, 'static>);
+
+impl Default for Env {
+    fn default() -> Self {
+        Self(library())
+    }
+}
 
 type Fallible = Result<serde_json::Value, String>;
 

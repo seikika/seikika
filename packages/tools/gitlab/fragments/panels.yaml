@@ -1,5 +1,5 @@
 connectors:
-  - name: gitlab-panels
+  - name: gitlab-panels${param:suffix}
     package: builtin:http
     runtime: in-image
     config:
@@ -27,11 +27,11 @@ connectors:
     records: [gitlab-pipeline, gitlab-merge-request]
 
 panels:
-  - name: gitlab-pipelines
-    title: GitLab pipelines
+  - name: gitlab-pipelines${param:suffix}
+    title: GitLab pipelines${param:heading}
     kinds: ${param:kinds}
-    from: gitlab-panels/gitlab-pipeline
-    select: ${param:select}
+    from: gitlab-panels${param:suffix}/gitlab-pipeline
+    select: (${param:select})
     show: >-
       {'title': 'Pipeline ' + string(record.id), 'url': record.url, 'status':
       record.status, 'tone': record.status == 'success' ? 'success' :
@@ -40,11 +40,11 @@ panels:
       [['Branch', record.ref], ['Started by', record.source]]}
     empty: No pipeline has run
     facet: ${param:facet}
-  - name: gitlab-merge-requests
-    title: Open merge requests
+  - name: gitlab-merge-requests${param:suffix}
+    title: Open merge requests${param:heading}
     kinds: ${param:kinds}
-    from: gitlab-panels/gitlab-merge-request
-    select: ${param:select}
+    from: gitlab-panels${param:suffix}/gitlab-merge-request
+    select: (${param:select})
     show: >-
       {'title': '!' + string(record.number) + ' ' + record.title, 'url':
       record.url, 'status': record.draft ? 'draft' : 'open', 'tone':

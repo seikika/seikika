@@ -385,17 +385,30 @@ pub async fn unread(State(s): State<Arc<AppState>>, headers: HeaderMap) -> Respo
             muted: muted(&s, &caller).await?,
             ..addressed_to(&s, &caller, &p).await?
         };
-        Ok((
-            page(&s, &caller, &p, select, COUNT_LIMIT).await?,
-            caller.admin,
-        ))
+        let announced = Select {
+            event: Some(announce::ANNOUNCEMENT.into()),
+            ..select.clone()
+        };
+        let page = page(&s, &caller, &p, select, COUNT_LIMIT).await?;
+        let now = seikika_connect::hub::now();
+        let mut banner = page
+            .entries
+            .iter()
+            .find(|e| announce::current(e, now))
+            .cloned();
+        // The count stops at a limit, and an announcement can be older than all it counted.
+        if banner.is_none() && page.next.is_some() {
+            let older = self::page(&s, &caller, &p, announced, COUNT_LIMIT).await?;
+            banner = older
+                .entries
+                .into_iter()
+                .find(|e| announce::current(e, now));
+        }
+        Ok((page, banner, caller.admin))
     };
     match read.await {
-        Ok((page, admin)) => {
+        Ok((page, banner, admin)) => {
             let (unread, more) = (page.entries.len(), page.next.is_some());
-            let now = seikika_connect::hub::now();
-            let mut entries = page.entries.into_iter();
-            let banner = entries.find(|e| announce::current(e, now));
             let banner = banner.map(|e| document(e, &[]));
             private(
                 json!({"unread": unread, "more": more, "announcement": banner,

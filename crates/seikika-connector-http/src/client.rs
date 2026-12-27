@@ -1,7 +1,7 @@
 //! Reads from one API. It sends `GET` and nothing else, to one origin and base path, and follows
 //! no redirect.
 
-use crate::config::{Config, Get, Kind, Next};
+use crate::config::{Config, Get, Kind, List, Next, With};
 use crate::scope::Scope;
 use futures_util::StreamExt;
 use reqwest::header::{
@@ -256,8 +256,13 @@ impl Api {
             Some(key) => Scope::default().with("key", &json!(key)),
             None => Scope::default(),
         };
-        let Some(items) = self.pages(kind, &scope, key.is_some(), token).await? else {
-            return Ok(Found::Unknown);
+        let Some(items) = self.pages(&kind.list, &scope, token).await? else {
+            if key.is_some() {
+                return Ok(Found::Unknown);
+            }
+            // A list that does not exist is a wrong address.
+            let at = self.url(&kind.list.get, &scope)?;
+            return Err(format!("{} has nothing at {}", self.tool, at.path()).into());
         };
         let items = items
             .iter()
@@ -270,18 +275,16 @@ impl Api {
         Ok(Found::Items(out))
     }
 
-    /// The items of every page, at most `limit` of them. A full read that has more fails, because
-    /// a part taken for the whole would remove the rest.
+    /// The items of every page, or `None` when the tool has no such thing.
     async fn pages(
         &self,
-        kind: &Kind,
+        list: &List,
         scope: &Scope,
-        asked: bool,
         token: Option<&str>,
     ) -> Result<Option<Vec<Value>>, Failure> {
-        let first = self.url(&kind.get, scope)?;
+        let first = self.url(&list.get, scope)?;
         let mut number = 0;
-        let mut url = match &kind.next {
+        let mut url = match &list.next {
             Next::Page {
                 query, first: from, ..
             } => {
@@ -297,30 +300,30 @@ impl Api {
             if !seen.insert(url.to_string()) {
                 return Err(format!("{} sends the same page again", self.tool).into());
             }
-            let Some(answer) = self.send(url, &kind.get.unknown, token).await? else {
-                if asked && page == 0 {
+            let Some(answer) = self.send(url, &list.get.unknown, token).await? else {
+                if page == 0 {
                     return Ok(None);
                 }
                 // Some APIs answer so past the last numbered page. A page that the tool itself
-                // named must exist, and a list that does not is a wrong address.
-                let past_the_end = page > 0 && matches!(kind.next, Next::Page { .. });
-                if asked || past_the_end {
+                // named must exist.
+                let past_the_end = matches!(list.next, Next::Page { .. });
+                if list.part || past_the_end {
                     return Ok(Some(items));
                 }
                 return Err(format!("{} has nothing at {}", self.tool, first.path()).into());
             };
-            let found = self.items(kind, scope, &answer.body)?;
+            let found = self.items(list, scope, &answer.body)?;
             let empty = found.is_empty();
             items.extend(found);
-            if let Next::Page { step, .. } = &kind.next {
+            if let Next::Page { step, .. } = &list.next {
                 number += step;
             }
-            let next = self.next(kind, &first, number, answer, empty)?;
-            if asked && items.len() >= kind.limit {
-                items.truncate(kind.limit);
+            let next = self.next(list, &first, number, answer, empty)?;
+            if list.part && items.len() >= list.limit {
+                items.truncate(list.limit);
                 return Ok(Some(items));
             }
-            if items.len() > kind.limit {
+            if items.len() > list.limit {
                 break;
             }
             match next {
@@ -329,9 +332,9 @@ impl Api {
             }
         }
         Err(format!(
-            "{} has more than {} items at {}; raise the kind's `limit` or read fewer",
+            "{} has more than {} items at {}; raise its `limit` or read fewer",
             self.tool,
-            kind.limit,
+            list.limit,
             first.path()
         )
         .into())
@@ -340,13 +343,13 @@ impl Api {
     /// The address after a page, or `None` when it was the last. `number` is the next page's.
     fn next(
         &self,
-        kind: &Kind,
+        list: &List,
         first: &Url,
         number: usize,
         answer: Answer,
         empty: bool,
     ) -> Result<Option<Url>, Failure> {
-        Ok(match &kind.next {
+        Ok(match &list.next {
             Next::None => None,
             Next::Link => answer.next,
             Next::Page { query, .. } => (!empty).then(|| with(first, query, &number.to_string())),
@@ -362,8 +365,8 @@ impl Api {
         })
     }
 
-    fn items(&self, kind: &Kind, scope: &Scope, body: &Value) -> Result<Vec<Value>, Failure> {
-        let given = match &kind.items {
+    fn items(&self, list: &List, scope: &Scope, body: &Value) -> Result<Vec<Value>, Failure> {
+        let given = match &list.items {
             Some(items) => scope
                 .with("response", body)
                 .eval(items)
@@ -386,10 +389,15 @@ impl Api {
     ) -> Result<Item, Failure> {
         let scope = scope.with("item", item);
         let mut with = serde_json::Map::new();
-        for (name, get) in &kind.with {
-            let url = self.url(get, &scope)?;
-            let answer = self.send(url, &get.unknown, token).await?;
-            with.insert(name.clone(), answer.map_or(Value::Null, |a| a.body));
+        for (name, more) in &kind.with {
+            let given = match more {
+                With::Answer(get) => {
+                    let answer = self.send(self.url(get, &scope)?, &get.unknown, token);
+                    answer.await?.map(|a| a.body)
+                }
+                With::Items(list) => self.pages(list, &scope, token).await?.map(Value::Array),
+            };
+            with.insert(name.clone(), given.unwrap_or_default());
         }
         let scope = scope.with("with", &Value::Object(with));
         let eval = |name: &str, expr| scope.eval(expr).map_err(|e| self.wrong(name, &e));

@@ -319,6 +319,36 @@ async fn the_next_page_is_found_among_several_link_headers() {
 }
 
 #[tokio::test]
+async fn a_further_request_gives_the_items_of_every_page() {
+    let (tools, url) = started().await;
+    let mut config = sonarqube(&url);
+    config["kinds"]["project"]["with"] = json!({"members": {"path": "/api/members/{{ item.key }}",
+        "items": "response.users", "next": {"cursor": {"query": "from", "value": "response.next"}}}});
+    config["kinds"]["project"]["record"] = json!("{'members': with.members}");
+    let answer = |body: Value| (200, vec![], body.to_string());
+    tools.answer_with(
+        "/sonarqube/api/projects",
+        answer(json!({"projects": [{"key": "a"}, {"key": "b"}], "next": null})),
+    );
+    let members = "/sonarqube/api/members/a";
+    tools.answer_with(members, answer(json!({"users": ["ann"], "next": "2"})));
+    let second = answer(json!({"users": ["ben"], "next": null}));
+    tools.answer_with(&format!("{members}?from=2"), second);
+    let (mut c, _) = Conn::start(&config).await;
+    let msgs = c.resync("project").await;
+    let given: Vec<_> = msgs.iter().filter(|m| m["type"] == "record").collect();
+    let given: Vec<_> = given.iter().map(|m| &m["data"]["members"]).collect();
+    // The tool has nothing about `b`.
+    assert_eq!(given, [&json!(["ann", "ben"]), &Value::Null]);
+
+    // Without its second page the team would seem to have lost a member.
+    tools.answer_with(&format!("{members}?from=2"), (500, vec![], String::new()));
+    let msgs = c.resync("project").await;
+    failure(&msgs);
+    assert!(!msgs.iter().any(|m| m["type"] == "snapshot_complete"));
+}
+
+#[tokio::test]
 async fn settings_that_cannot_work_are_refused_at_the_start() {
     let good = sonarqube("https://sonarqube.example");
     let edit = |at: &str, to: Value| {

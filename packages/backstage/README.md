@@ -65,11 +65,11 @@ No Backstage running? The `git-files` connector's `backstage` setting sends the 
   repositories: add a `git-files` connector entry with `splitKinds` and `documents` set to `true`
   and `document` among its `records`, then set `techdocs` to the deployment that catalogs them.
   [Design](../../docs/design/documents.md)
-- A Component's `kubernetes` holds the workload selection from its `backstage.io/kubernetes-*`
+- The `kubernetes` of a Component or Resource holds the workload selection from its `backstage.io/kubernetes-*`
   annotations. With an entry of the `kubernetes` connector, its page shows those workloads to
   whoever may view it. Set `workloadsFacet` to `owner` or `operator` to show them to fewer people.
   Whoever edits a catalog file chooses what the annotations select. `workloadsNamespaces` fixes one
-  namespace for each component id in the portal, and a component it leaves out shows none.
+  namespace for each entity id in the portal, and an entity it leaves out shows none.
   `workloadsLogs` says who may also read their logs, and by default nobody can.
   [Design](../../docs/design/kubernetes-workloads.md)
 - `aliases` is your reviewed table of what two deployments catalogued under different ids. The ids

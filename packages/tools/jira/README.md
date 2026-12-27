@@ -14,6 +14,7 @@ include:
 ```
 
 3. Annotate a component with `jira/project-key`: the project’s key.
+   `jira/component` and `jira/label` narrow it, and `jira/all-issues-jql` adds a panel for a query.
 
 ```yaml
 metadata:

@@ -52,6 +52,8 @@ import { readBranding, useBrandingColors } from "./lib/branding";
 interface Props {
   /** Operator-selected catalog field and layout components, scoped to this app. */
   extensions?: CatalogExtensionSource;
+  /** Sends an extension's requests to the host's portal as the reader. */
+  extensionFetch?: typeof globalThis.fetch;
   /** Report snapshot and its configuration. */
   data: ReportData;
   /** Initial report route without the hash, defaulting to the browser location. */
@@ -93,7 +95,7 @@ function logoFailed(event: Event) {
   failedLogo.value = (event.currentTarget as HTMLImageElement).getAttribute("src") ?? "";
 }
 configureRouting(props.routing);
-const requestCatalogExtensions = provideCatalogRegistry(() => props.extensions);
+const requestCatalogExtensions = provideCatalogRegistry(() => props.extensions, props.extensionFetch);
 const hash = ref(props.initialRoute === undefined ? currentRoute() : "#" + props.initialRoute);
 const content = ref<HTMLElement>();
 const navigation = ref<HTMLElement>();

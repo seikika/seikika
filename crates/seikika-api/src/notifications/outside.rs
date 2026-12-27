@@ -365,6 +365,7 @@ async fn check(s: &AppState, pg: &PgStore, line: &Line, d: &Delivery) -> Checked
         user,
         method: "notification",
         admin: false,
+        scope: None,
     };
     let settings = match settings_of(s, &caller.user).await {
         Ok(settings) => settings,

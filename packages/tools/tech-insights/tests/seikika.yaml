@@ -1,0 +1,48 @@
+# The package over what the connector read for two components: one that every retriever knows, and
+# one that a retriever has not seen.
+apiVersion: seikika.com/v1alpha1
+portal:
+  name: tool-tech-insights-package
+  owner: group:maintainers
+  seikika: "0.1"
+include:
+  - package: ..
+    with:
+      url: https://backstage.example.com/api
+      retrievers: entityOwnershipFactRetriever, coverage
+      owner: group:default/platform
+connectors:
+  - name: catalog
+    package: builtin:git-files
+    runtime: in-image
+    config: {root: .}
+    records: [component]
+kinds:
+  - name: Component
+    identityFrom: [connector:catalog]
+    fields: {title: {type: string}}
+    sources: {default: [connector:catalog]}
+    map:
+    - from: catalog/component
+      id: "'component:' + record.name"
+      set: "{'title': record.name}"
+scorecards:
+  - name: production
+    title: Ready for production
+    kind: Component
+    owner: group:default/platform
+    rationale: The checks that this team had in Tech Insights.
+    levels: [bronze]
+    rules:
+    - name: group-owner
+      level: bronze
+      # {fact: hasGroupOwner, operator: equal, value: true}
+      check: >-
+        entity.techInsights.retrievers.entityOwnershipFactRetriever.facts.hasGroupOwner
+      fix: Name a group as the owner in catalog-info.yaml.
+    - name: covered
+      level: bronze
+      # {fact: coverage, operator: greaterThanInclusive, value: 70}
+      check: entity.techInsights.retrievers.coverage.facts.coverage >= 70
+      fix: Add tests until 70% of the lines are covered.
+tests: [facts.test.yaml]

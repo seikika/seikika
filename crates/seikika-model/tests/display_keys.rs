@@ -228,3 +228,36 @@ fn text_splits_into_literals_and_expressions() {
     assert_eq!(page::split("no braces"), vec![Ok("no braces")]);
     assert_eq!(page::split("open ${x"), vec![Ok("open ${x")]);
 }
+
+/// A package can define the kind, so its file is not the operator's to edit.
+#[test]
+fn a_portal_places_sections_on_the_page_of_a_kind_it_did_not_define() {
+    let mut doc = with_display(json!({"page": {"sections": [
+        {"id": "theirs", "question": "What did the package add?", "blocks": [{"note": {"text": "Hi"}}]},
+    ]}}));
+    doc["display"] = json!({"pages": {"Service": {"sections": [
+        {"id": "feedback", "after": "theirs", "question": "What do people say?",
+         "blocks": [{"acme/feedback": {}}]},
+        {"id": "theirs", "question": "What else?"},
+        {"id": "fields", "remove": true},
+    ]}}});
+    assert_eq!(errors(&doc), Vec::<String>::new());
+    let m: Manifest = serde_json::from_value(doc.clone()).unwrap();
+    let r = page::resolve(&m.kinds[0]);
+    let sections = r.page["sections"].as_array().unwrap();
+    let at = |id: &str| sections.iter().position(|s| s["id"] == id);
+    assert_eq!(at("feedback"), at("theirs").map(|i| i + 1));
+    assert_eq!(sections[at("theirs").unwrap()]["question"], "What else?");
+    assert_eq!(at("fields"), None);
+    // A manifest that was read and written again does not place them twice.
+    let again: Manifest = serde_json::from_value(serde_json::to_value(&m).unwrap()).unwrap();
+    assert_eq!(page::resolve(&again.kinds[0]).page, r.page);
+
+    doc["display"]["pages"]["Service"]["sections"][0]["after"] = json!("nowhere");
+    let found = errors(&doc);
+    assert!(
+        found.len() == 1
+            && found[0].starts_with("xref.display /display/pages/Service/sections/0/after"),
+        "the message points at what the operator wrote: {found:?}"
+    );
+}

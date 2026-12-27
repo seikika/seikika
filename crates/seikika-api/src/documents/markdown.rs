@@ -17,6 +17,24 @@ const MAX_DEPTH: usize = 48;
 /// page itself are removed first, so an author cannot write one.
 const MARK: char = '\u{E000}';
 
+/// How many values of front matter show, and how much of each.
+const MAX_PROPERTIES: usize = 20;
+const MAX_VALUE: usize = 300;
+/// How far into a page its status and date are looked for.
+const MAX_LINES: usize = 60;
+/// The words a decision's status starts with (MADR, Nygard and what teams add to them).
+const STATUSES: [&str; 9] = [
+    "accepted",
+    "approved",
+    "deprecated",
+    "draft",
+    "obsolete",
+    "proposed",
+    "rejected",
+    "replaced",
+    "superseded",
+];
+
 /// Where a relative link or image in a page leads.
 pub(super) enum Target {
     /// Another page of the same entity.
@@ -32,6 +50,8 @@ pub(super) type Resolve<'a> = dyn Fn(&str) -> Option<Target> + 'a;
 pub(super) struct Page {
     pub(super) body: Vec<Value>,
     pub(super) sections: Vec<Section>,
+    /// What its front matter says, as `{name, value}` with nodes for the value.
+    pub(super) properties: Vec<Value>,
 }
 
 /// The text under one heading. The first has no heading when the page opens with text.
@@ -43,19 +63,119 @@ pub(super) struct Section {
     pub(super) text: String,
 }
 
-/// A page's own title: its front matter's, else its first top-level heading.
-pub(super) fn title(text: &str) -> Option<String> {
+/// What a page says about itself, for the list of an entity's pages.
+#[derive(Debug, Default)]
+pub(super) struct About {
+    /// Its front matter's title, else its first top-level heading.
+    pub(super) title: Option<String>,
+    /// Whether a decision holds, such as `accepted` or `superseded by ADR-0002`.
+    pub(super) status: Option<String>,
+    pub(super) date: Option<String>,
+}
+
+pub(super) fn about(text: &str) -> About {
     let (front, body) = front_matter(text);
-    let given = front
-        .and_then(|f| serde_norway::from_str::<serde_norway::Value>(f).ok())
-        .and_then(|f| f.get("title")?.as_str().map(str::to_owned));
-    given.filter(|t| !t.is_empty()).or_else(|| {
-        parse(body, &|_| None)
-            .sections
-            .into_iter()
-            .find(|s| s.level == 1)
-            .map(|s| s.title)
-    })
+    let front = front.map(simple_values).unwrap_or_default();
+    let given = |name: &str| {
+        let mut values = front.iter();
+        let (_, value) = values.find(|(key, _)| key.eq_ignore_ascii_case(name))?;
+        Some(value.as_str()).filter(|v| !v.is_empty())
+    };
+    let shown = |name: &str| given(name).map(|value| cut(&plain_text(value)));
+    About {
+        title: given("title").map(str::to_owned).or_else(|| {
+            let sections = parse(body, &|_| None).sections;
+            sections.into_iter().find(|s| s.level == 1).map(|s| s.title)
+        }),
+        status: shown("status").or_else(|| written(body, "status")),
+        date: shown("date").or_else(|| written(body, "date")),
+    }
+}
+
+/// Front matter's simple values as a page shows them, each a list of nodes: a value can link to
+/// another page. Left out are the title, which stands above the page, and what tells a site
+/// generator how to draw it.
+fn properties(front: &str, resolve: &Resolve<'_>) -> Vec<Value> {
+    let shown = simple_values(front).into_iter().filter(|(name, value)| {
+        !value.trim().is_empty() && !matches!(name.as_str(), "title" | "hide" | "template" | "icon")
+    });
+    shown
+        .take(MAX_PROPERTIES)
+        .map(
+            |(name, value)| json!({"name": cut(&name), "value": parse(&cut(&value), resolve).body}),
+        )
+        .collect()
+}
+
+/// The strings, numbers and lists of them in front matter, in its order. A page whose front matter
+/// cannot be read shows without it.
+fn simple_values(front: &str) -> Vec<(String, String)> {
+    use serde_norway::Value::{Bool, Mapping, Number, Sequence, String as Text};
+    fn one(value: &serde_norway::Value) -> Option<String> {
+        match value {
+            Text(text) => Some(text.clone()),
+            Number(number) => Some(number.to_string()),
+            Bool(flag) => Some(flag.to_string()),
+            _ => None,
+        }
+    }
+    let Ok(Mapping(front)) = serde_norway::from_str(front) else {
+        return Vec::new();
+    };
+    let value = |value: &serde_norway::Value| match value {
+        Sequence(list) => {
+            let list: Option<Vec<String>> = list.iter().map(one).collect();
+            Some(list?.join(", "))
+        }
+        other => one(other),
+    };
+    let given = front.iter();
+    given
+        .filter_map(|(name, held)| Some((name.as_str()?.to_owned(), value(held)?)))
+        .collect()
+}
+
+/// A decision's status or date where it has no front matter: a line `* Status: accepted` before the
+/// second heading, as MADR 2 has it, or the first line under a heading `Status`. A status counts
+/// only when it starts with a word that decisions use, because other pages have such a line too.
+fn written(body: &str, name: &str) -> Option<String> {
+    let bare = |line: &str| {
+        line.trim_matches(['*', '-', '_', ' ', '\t', '\r'])
+            .to_owned()
+    };
+    let mut headings = 0;
+    let mut under = false;
+    for line in body.lines().take(MAX_LINES) {
+        if let Some(heading) = line.strip_prefix('#') {
+            headings += 1;
+            under = headings > 1 && heading.trim_matches(['#', ' ']).eq_ignore_ascii_case(name);
+            continue;
+        }
+        let line = bare(line);
+        let value = match line.split_once(':') {
+            _ if under && !line.is_empty() => line,
+            Some((key, value)) if headings < 2 && bare(key).eq_ignore_ascii_case(name) => {
+                bare(value)
+            }
+            _ => continue,
+        };
+        let value = plain_text(&value);
+        let known = if name == "date" {
+            let day = value.get(..10).unwrap_or_default();
+            day.len() == 10 && day.split('-').map(str::len).eq([4, 2, 2])
+        } else {
+            let word = value.split_whitespace().next().unwrap_or_default();
+            let word = word.trim_end_matches([',', '.', ';']).to_lowercase();
+            STATUSES.contains(&word.as_str())
+        };
+        return known.then(|| cut(&value));
+    }
+    None
+}
+
+/// The first characters of a value that is shown beside a page.
+fn cut(text: &str) -> String {
+    text.chars().take(MAX_VALUE).collect()
 }
 
 /// YAML between `---` lines at the very start, and the rest.
@@ -79,7 +199,10 @@ fn front_matter(text: &str) -> (Option<&str>, &str) {
 
 /// Read a page.
 pub(super) fn page(text: &str, resolve: &Resolve<'_>) -> Page {
-    parse(front_matter(text).1, resolve)
+    let (front, body) = front_matter(text);
+    let mut page = parse(body, resolve);
+    page.properties = front.map_or_else(Vec::new, |front| properties(front, resolve));
+    page
 }
 
 fn parse(text: &str, resolve: &Resolve<'_>) -> Page {
@@ -542,6 +665,7 @@ impl Builder<'_> {
         self.sections
             .retain(|s| s.level > 0 || !s.text.trim().is_empty());
         Page {
+            properties: Vec::new(),
             body: self.stack.remove(0).children,
             sections: self.sections,
         }
@@ -649,6 +773,10 @@ pub(super) fn slug(title: &str) -> String {
 mod tests {
     use super::*;
 
+    fn title(text: &str) -> Option<String> {
+        about(text).title
+    }
+
     fn nodes(text: &str) -> Vec<Value> {
         page(text, &|to| match to {
             "other.md" => Some(Target::Page("other.md".into())),
@@ -672,6 +800,67 @@ mod tests {
             }
             _ => {}
         }
+    }
+
+    #[test]
+    fn a_decision_says_whether_it_holds() {
+        let of = |text: &str| {
+            let about = about(text);
+            (about.status, about.date)
+        };
+        let some = |status: &str, date: &str| (Some(status.to_owned()), Some(date.to_owned()));
+        // MADR 3 and later, MADR 2, and Nygard's form.
+        assert_eq!(
+            of("---\nstatus: superseded by [ADR-2](0002-b.md)\ndate: 2026-02-01\n---\n# A\n"),
+            some("superseded by ADR-2", "2026-02-01")
+        );
+        assert_eq!(
+            of("# A\n\n* Status: accepted\n* Date: 2026-02-01\n\n## Context\n"),
+            some("accepted", "2026-02-01")
+        );
+        assert_eq!(
+            of("# A\n\n**Date:** 2026-02-01\n\n## Status\n\nDeprecated, use B.\n"),
+            some("Deprecated, use B.", "2026-02-01")
+        );
+        // Another page's status is its own affair.
+        assert_eq!(
+            of("# API\n\n## Status\n\nSee the dashboard.\n"),
+            (None, None)
+        );
+        assert_eq!(
+            of("# API\n\nText\n\n## Fields\n\nStatus: accepted\n"),
+            (None, None)
+        );
+        assert_eq!(of("---\nstatus: [\n---\n# A\n"), (None, None));
+        // A title is text already.
+        assert_eq!(
+            title("---\ntitle: 1. Start here\n---\n").as_deref(),
+            Some("1. Start here")
+        );
+    }
+
+    #[test]
+    fn front_matter_shows_as_text_and_links() {
+        let front = "---\ntitle: A\nhide: [toc]\nstatus: superseded by [B](other.md)\ndeciders: [Ann, Ben]\n\
+                     order: 3\nnested: {a: 1}\nbad: <b onclick=x>[z](javascript:alert(1))</b>\n---\n# A\n";
+        let page = page(front, &|to| {
+            (to == "other.md").then(|| Target::Page("other.md".into()))
+        });
+        let names: Vec<&str> = page
+            .properties
+            .iter()
+            .map(|p| p["name"].as_str().unwrap())
+            .collect();
+        assert_eq!(names, ["status", "deciders", "order", "bad"]);
+        let all = Value::Array(page.properties.clone()).to_string();
+        assert!(
+            all.contains(r#""page":"other.md""#) && all.contains("Ann, Ben"),
+            "{all}"
+        );
+        assert!(
+            !all.contains("onclick") && !all.contains("javascript"),
+            "{all}"
+        );
     }
 
     #[test]

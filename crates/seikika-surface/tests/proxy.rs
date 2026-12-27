@@ -84,6 +84,7 @@ async fn echo(url: &str, path: &str) -> Value {
         .header("cookie", "portal-session=secret")
         .header("seikika-user", "user:root")
         .header("seikika-surface-key", "guess")
+        .header("seikika-scope", "read")
         .header("accept", "application/json")
         .send()
         .await
@@ -108,6 +109,7 @@ async fn a_token_that_only_reads_may_use_a_surface() {
         assert_eq!(answer.status(), 200, "{method}");
         let got: Value = answer.json().await.unwrap();
         assert_eq!(got["user"], "user:deploys");
+        assert_eq!(got["scope"], "read", "a surface may keep data of its own");
         assert_eq!(got["writeRefused"]["code"], "insufficient-scope", "{got}");
     }
     let report = client
@@ -139,6 +141,7 @@ async fn a_surface_gets_the_request_and_a_credential_that_reads_as_the_caller() 
     // Core's view of the caller, not the caller's claim.
     assert_eq!(got["user"], "user:ada");
     assert_eq!(got["me"]["user"], "user:ada", "{got}");
+    assert_eq!(got["scope"], Value::Null, "a session has no limit: {got}");
     // The credential reads; it does not write.
     assert_eq!(
         got["writeRefused"],

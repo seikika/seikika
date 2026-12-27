@@ -11,12 +11,12 @@ import { documentHref } from "../document-nodes";
 import { ago, type MissingReference } from "../catalog";
 import SignInLink from "./SignInLink.vue";
 
-const props = defineProps<{ id: string; snapshot?: string | number | null; missing?: MissingReference[]; rated?: boolean; loaded?: number }>();
+const props = defineProps<{ id: string; snapshot?: string | number | null; missing?: MissingReference[]; rated?: boolean; loaded?: number; claims?: boolean }>();
 const emit = defineEmits<{ refreshed: [] }>();
 const api = usePortalApi();
 const entityPath = computed(() => "/v1/entities/" + encodeURIComponent(props.id));
 const { result: detail, reload } = usePortalRequest(() => "/v1/views/entity/" + encodeURIComponent(props.id));
-const { result: explanation, reload: reloadExplanation } = usePortalRequest(() => entityPath.value + "/explain?field=ownership");
+const { result: explanation, reload: reloadExplanation } = usePortalRequest(() => props.claims ? entityPath.value + "/explain?field=ownership" : null);
 const { result: documents, reload: reloadDocuments } = usePortalRequest(() => entityPath.value + "/docs");
 const pages = computed<{ path: string; title: string; format: string }[]>(() => documents.value?.status === 200 ? documents.value.body.items : []);
 const SHOWN = 6;

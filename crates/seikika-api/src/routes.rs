@@ -913,6 +913,9 @@ async fn get_entity(
     )
     .await?;
     body["snapshot"] = json!(read.snapshot.snapshot_id);
+    // For a program that keeps data of its own about the entity, and shows it to the owners only.
+    body["caller"] = json!({"seesOwnerFacet":
+        read.visibility.allows_facet(read.caller.admin, Some("owner"))});
     Ok(with_snapshot(&read.snapshot, body))
 }
 

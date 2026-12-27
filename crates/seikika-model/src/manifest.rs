@@ -149,7 +149,8 @@ impl<'de> Deserialize<'de> for Manifest {
         let mut doc = Value::deserialize(d)?;
         // Before the fold, so an extension's sources are checked against its expanded rules.
         crate::entries::expand(&mut doc);
-        let conflicts = crate::extend::fold(&mut doc);
+        let mut conflicts = crate::extend::fold(&mut doc);
+        conflicts.extend(crate::page::arrange(&mut doc));
         let mut m = Manifest::deserialize(doc).map_err(serde::de::Error::custom)?;
         m.extension_conflicts = conflicts;
         Ok(m)
@@ -198,8 +199,8 @@ pub struct ExtensionDisplay {
     pub facts: Vec<DisplayFact>,
 }
 
-/// The viewing portal's arrangement of federated pages: it orders and hides what other owners
-/// define, and never redefines it (entity-pages.md §8.2).
+/// The viewing portal's arrangement of pages: it orders and hides what other owners define, and
+/// places sections on their kinds' pages. It never redefines their fields (entity-pages.md §8.2).
 #[derive(Debug, Clone, Default, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct PortalDisplay {
@@ -209,6 +210,10 @@ pub struct PortalDisplay {
     /// The order of namespace cards, and the namespaces left out.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub namespaces: Option<NamespaceOrder>,
+    /// Sections this portal adds to or changes on a kind's page, by kind, whoever defines the kind.
+    /// Already folded into `kinds`, and not serialized, so a serialized manifest never folds twice.
+    #[serde(default, skip_serializing)]
+    pub pages: BTreeMap<String, Value>,
 }
 
 /// `display.namespaces`: namespace cards in this order, then the rest; `hide` leaves some out.

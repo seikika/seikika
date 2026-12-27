@@ -31,15 +31,26 @@ export interface ApiResult {
 
 export type PortalApi = (path: string, init?: RequestInit) => Promise<ApiResult>;
 
-export function portalClient(): PortalApi {
+/** The browser's `fetch`, signed in as the reader and for this portal only: what it adds to a
+ * request must reach no other site. The portal's own components use it too. */
+export function portalFetch(): typeof globalThis.fetch {
   const user = devUser();
+  return async (input, init) => {
+    const request = new Request(input, init);
+    if (new URL(request.url).origin !== location.origin) throw new TypeError(`${request.url} is not in this portal`);
+    if (user) request.headers.set("x-seikika-user", user);
+    const csrf = csrfToken();
+    if (csrf && !["GET", "HEAD"].includes(request.method)) request.headers.set("x-seikika-csrf", csrf);
+    return fetch(request);
+  };
+}
+
+export function portalClient(): PortalApi {
+  const ask = portalFetch();
   return async (path, init = {}) => {
     const headers = new Headers(init.headers);
-    if (user) headers.set("x-seikika-user", user);
-    const csrf = csrfToken();
-    if (csrf && !["GET", "HEAD"].includes((init.method ?? "GET").toUpperCase())) headers.set("x-seikika-csrf", csrf);
     if (init.body) headers.set("content-type", "application/json");
-    const response = await fetch(path, { ...init, headers });
+    const response = await ask(path, { ...init, headers });
     const body = await response.json().catch(() => null);
     return {
       status: response.status, body,

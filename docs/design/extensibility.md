@@ -124,6 +124,9 @@ Custom behaviour uses the **first tier that can express it**:
   - Harder to debug.
   - An extra build step.
 
+A manifest's CEL has the standard library and the `cel` crate's string extension: `charAt`, `format`, `indexOf`, `join`,
+`lastIndexOf`, `replace`, `reverse`, `split`, `substring` and `trim`. A `where` from an API caller has the standard library only (D01MATS2MY6RMZR32PYWJZN1V5K).
+
 **Rule of thumb:** CEL by default; WASM only when a real programming language is needed; never either
 for I/O.
 

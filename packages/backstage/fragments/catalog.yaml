@@ -475,6 +475,23 @@ kinds:
         type: object
         description: >-
           metadata.annotations, which say where other tools know the entity.
+      kubernetes:
+        type: object
+        description: >-
+          Where the resource runs, from its backstage.io/kubernetes-* annotations:
+          a label selector, and optionally one namespace and one cluster. Empty
+          for a resource with neither backstage.io/kubernetes-id nor
+          backstage.io/kubernetes-label-selector.
+    workloads:
+      from: '*/kubernetes-workload'
+      select: >-
+        !has(entity.kubernetes) ? null :
+        size(policy.backstageWorkloadsNamespaces) == 0 ? entity.kubernetes :
+        entity.id in policy.backstageWorkloadsNamespaces ? {'selector':
+        entity.kubernetes.selector, 'cluster': entity.kubernetes.cluster,
+        'namespace': policy.backstageWorkloadsNamespaces[entity.id]} : null
+      facet: ${param:workloadsFacet}
+      logs: ${param:workloadsLogs}
     relations: {dependsOn: {to: [Component, Resource, API, System], many: true}}
     sources: {default: [connector:*]}
     map:
@@ -485,7 +502,18 @@ kinds:
       set: >-
         {'backstage': has(record.extra) ? record.extra : null, 'annotations':
         has(record.metadata.annotations) ? record.metadata.annotations : {},
-        'title': has(record.metadata.title) ? record.metadata.title :
+        'kubernetes': [has(record.metadata.annotations) ?
+        record.metadata.annotations : {}].map(a, [[
+        'backstage.io/kubernetes-label-selector' in a ?
+        a['backstage.io/kubernetes-label-selector'] : '',
+        'backstage.io/kubernetes-id' in a && a['backstage.io/kubernetes-id'] !=
+        '' ? 'backstage.io/kubernetes-id=' + a['backstage.io/kubernetes-id'] :
+        ''].filter(s, s != '')].map(s, size(s) == 0 ? null : {'selector': s[0],
+        'namespace': 'backstage.io/kubernetes-namespace' in a ?
+        a['backstage.io/kubernetes-namespace'] : null, 'cluster':
+        'backstage.io/kubernetes-cluster' in a ?
+        a['backstage.io/kubernetes-cluster'] : null})[0])[0], 'title':
+        has(record.metadata.title) ? record.metadata.title :
         record.metadata.name, 'description': has(record.metadata.description) ?
         record.metadata.description : null, 'links': has(record.metadata.links)
         ? record.metadata.links.filter(l, has(l.url)).map(l, {'title':

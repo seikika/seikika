@@ -1,5 +1,5 @@
 connectors:
-  - name: github-security-panels
+  - name: github-security-panels${param:suffix}
     package: builtin:http
     runtime: in-image
     config:
@@ -55,11 +55,11 @@ connectors:
     records: [dependabot-alert, code-scanning-alert]
 
 panels:
-  - name: dependabot-alerts
-    title: Vulnerable dependencies
+  - name: dependabot-alerts${param:suffix}
+    title: Vulnerable dependencies${param:heading}
     kinds: ${param:kinds}
-    from: github-security-panels/dependabot-alert
-    select: ${param:select}
+    from: github-security-panels${param:suffix}/dependabot-alert
+    select: (${param:select})
     show: >-
       {'title': record.title, 'url': record.url, 'status': record.severity,
       'tone': record.severity in ['critical', 'high'] ? 'danger' : 'warning',
@@ -68,11 +68,11 @@ panels:
     empty: No open Dependabot alerts
     team: true
     facet: ${param:facet}
-  - name: code-scanning-alerts
-    title: Code scanning
+  - name: code-scanning-alerts${param:suffix}
+    title: Code scanning${param:heading}
     kinds: ${param:kinds}
-    from: github-security-panels/code-scanning-alert
-    select: ${param:select}
+    from: github-security-panels${param:suffix}/code-scanning-alert
+    select: (${param:select})
     show: >-
       {'title': record.title, 'url': record.url, 'status': record.severity,
       'tone': record.severity in ['critical', 'high', 'error'] ? 'danger' :

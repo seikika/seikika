@@ -85,9 +85,11 @@ A request to `/x/<name>/<path>` is handled by core:
    id, the `read` scope and a 90-second ceiling (the request timeout and a margin). It is revoked when the response body ends or is
    dropped, whichever comes first.
 3. **Forward** `<path>` and the query with the surface key in `seikika-surface-key`, the caller in
-   `seikika-user`, the mount in `x-forwarded-prefix` and `Authorization: Bearer tbs_…`. Core drops
+   `seikika-user`, the mount in `x-forwarded-prefix` and `Authorization: Bearer tbs_…`.
+   When the caller's token is limited, `seikika-scope` names its scope, such as `read` (D01MATS2NYFCHPM0EMMPC1A7NGC).
+   A surface that keeps data of its own decides with it whether the caller may change that. Core drops
    the caller's `authorization`, `cookie`, identity-proxy assertions, `x-seikika-user`,
-   `x-seikika-connector` and hop-by-hop headers, and replaces the three surface headers if the
+   `x-seikika-connector` and hop-by-hop headers, and replaces the surface headers if the
    caller sent them. Bodies are limited to 1 MiB (413); a request times out after
    60 seconds.
 4. **Return** the answer with `content-security-policy: sandbox; default-src 'none'` and
@@ -104,7 +106,8 @@ The `read` scope allows `GET` and `HEAD` on `/v1/*`, except connector commands, 
 /v1/entities/{id}/refresh`. Everything else is 403 `insufficient-scope`, so a surface cannot ingest,
 run an action, mint tokens or read `/x/*`. A personal access token with the `read` scope may also call
 `/x/*` with any method: the surface acts for it with a credential of the same scope, so it still
-changes nothing in the portal, and a program that reads needs no wider token. Core accepts the credential in every sign-in mode, dev
+changes nothing in the portal, and a program that reads needs no wider token. To show something to an
+entity's owners only, a surface reads `caller.seesOwnerFacet` in `GET /v1/entities/{id}` with its credential. Core accepts the credential in every sign-in mode, dev
 included, and resolves it to the caller's `user:` id directly.
 
 ### 3.3 What crosses the boundary, by test

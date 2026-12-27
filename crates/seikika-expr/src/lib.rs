@@ -257,11 +257,29 @@ mod tests {
     fn undeclared_functions_are_reported() {
         assert_eq!(
             check(
-                "entity.xs.join(',') == 'a' && size(entity.xs) > 0",
+                "semver(entity.version) == 'a' && size(entity.xs) > 0",
                 Site::Scorecard
             ),
-            Err(CelIssue::UndeclaredFunctions(vec!["join".into()]))
+            Err(CelIssue::UndeclaredFunctions(vec!["semver".into()]))
         );
+    }
+
+    #[test]
+    fn a_manifest_takes_a_string_apart_and_a_caller_does_not() {
+        let entity = ExprValue::from_json(&serde_json::json!({"job": "main:a, b"}));
+        let source = "entity.job.split(':')[1].split(',').map(j, j.trim().replace('b', 'c'))";
+        assert_eq!(check(source, Site::Options), Ok(()));
+        let jobs = with_vars(&[("entity", &entity)], |scope| {
+            Expr::compile(source)
+                .unwrap()
+                .eval_in(scope)
+                .unwrap()
+                .to_json()
+        });
+        assert_eq!(jobs, Ok(serde_json::json!(["a", "c"])));
+        // These functions can make values that grow, so a filter in a request has none of them.
+        let question = question::Question::compile("entity.job.split(':').size() == 2").unwrap();
+        assert!(question.eval(&[("entity", &entity)]).is_err());
     }
 
     #[test]

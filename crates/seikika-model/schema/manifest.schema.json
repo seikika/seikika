@@ -135,7 +135,7 @@
     "display": {
       "type": "object",
       "additionalProperties": false,
-      "description": "How this portal arranges federated entity pages. It orders and hides what other owners define and never redefines it (entity-pages.md §8.2).",
+      "description": "How this portal arranges entity pages. It orders and hides what other owners define, and places sections on the pages of their kinds. It never redefines their fields (entity-pages.md §8.2).",
       "properties": {
         "focus": {"$ref": "#/$defs/fieldName", "description": "The namespace this portal is about: its card comes first."},
         "namespaces": {
@@ -144,6 +144,20 @@
           "properties": {
             "order": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/fieldName"}, "description": "Namespace cards in this order, then the rest."},
             "hide": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/fieldName"}, "description": "Namespaces whose cards are left out."}
+          }
+        },
+        "pages": {
+          "type": "object",
+          "description": "Sections this portal places on the page of a kind, by the kind's name, whoever defines the kind. Each entry patches the page as the kind's own `display.page` does, after it.",
+          "propertyNames": {"$ref": "#/$defs/kindName"},
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["sections"],
+            "properties": {
+              "extends": {"type": "string", "description": "The page template to start from, in place of the kind's."},
+              "sections": {"type": "array", "minItems": 1, "items": {"type": "object"}, "description": "Sections by id: a new one goes `after:` another, an existing one gets the keys set here, and `remove: true` drops it."}
+            }
           }
         }
       }

@@ -18,6 +18,7 @@ connectors:
 ```
 
 3. Annotate a component with `argocd/app-name`: the application’s name.
+   `argocd/app-selector` takes one label of its applications instead, as `name=value`.
 
 ```yaml
 metadata:

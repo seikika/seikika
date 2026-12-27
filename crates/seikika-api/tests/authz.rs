@@ -491,6 +491,17 @@ async fn facets_actions_and_revocation() {
     let (_, r) = get(&format!("{url}/v1/entities/user:alice"), "dave").await;
     assert_eq!(r["fields"]["email"], "alice@acme.example");
 
+    // A program that keeps data of its own asks whether the caller is among the owners.
+    for (who, entity, sees) in [
+        ("bob", "repository:checkout-web", true),
+        ("dave", "repository:checkout-web", true),
+        ("erin", "repository:checkout-web", false),
+        ("alice", "repository:ledger", false),
+    ] {
+        let (_, r) = get(&format!("{url}/v1/entities/{entity}"), who).await;
+        assert_eq!(r["caller"]["seesOwnerFacet"], sees, "{who} {entity}");
+    }
+
     // Unverified ownership confers nothing: alice can't see ledger's details; dave (admin) can.
     let (_, r) = get(
         &format!("{url}/v1/entities/repository:ledger/scorecards"),
@@ -2334,6 +2345,11 @@ async fn an_announcement_reaches_everyone_and_only_an_administrator_makes_one() 
             .replace("portal:acme", &format!("portal:{portal}"));
         doc["authz"]["tuples"] = serde_json::from_str(&tuples).unwrap();
         doc["portal"]["name"] = json!(portal);
+        for c in doc["connectors"].as_array_mut().unwrap() {
+            if c["name"] == "idp" {
+                c["notify"] = json!(true);
+            }
+        }
     };
     let Some((url, _state)) = start_with_state(None, rename).await else {
         return;
@@ -2383,6 +2399,25 @@ async fn an_announcement_reaches_everyone_and_only_an_administrator_makes_one() 
     call(reqwest::Method::POST, read, "erin", marks).await;
     assert_eq!(get(&unread, "erin").await.1["announcement"], Value::Null);
     assert_ne!(get(&unread, "bob").await.1["announcement"], Value::Null);
+
+    // It stays the banner, however much has come in after it.
+    let many: Vec<Value> = (0..101)
+        .map(|n| {
+            json!({"type": "notification", "id": format!("n{n}"), "title": "Later",
+                "entity": "repository:checkout-web", "to": ["everyone"]})
+        })
+        .collect();
+    let sent = reqwest::Client::new()
+        .post(format!("{url}/v1/ingest"))
+        .header("x-seikika-connector", "idp")
+        .json(&many)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(sent.status(), 202);
+    let (_, seen) = get(&unread, "bob").await;
+    assert_eq!(seen["more"], true, "{seen}");
+    assert_eq!(seen["announcement"]["title"], "Releases stop on Friday");
 
     let path = format!("/v1/announcements/{}", made["id"].as_str().unwrap());
     let withdraw = |user| call(reqwest::Method::DELETE, path.clone(), user, json!({}));
