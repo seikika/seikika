@@ -53,10 +53,6 @@ pub async fn layer(req: Request, next: Next) -> Response {
         if status.is_server_error() {
             span.record("otel.status_code", "ERROR");
         }
-        // Probes come every few seconds and hide what else the log says. `/metrics` counts them.
-        if matches!(path.as_str(), "/healthz" | "/readyz") {
-            return response;
-        }
         let trace_id = seikika_telemetry::current_trace_id();
         tracing::info!(
             status = %status.as_u16(),
@@ -98,30 +94,6 @@ mod tests {
         fn flush(&mut self) -> std::io::Result<()> {
             Ok(())
         }
-    }
-
-    #[tokio::test]
-    async fn a_health_probe_leaves_no_line_in_the_log() {
-        let logs = Arc::new(Mutex::new(Vec::new()));
-        let capture = logs.clone();
-        let subscriber = tracing_subscriber::registry()
-            .with(tracing_subscriber::fmt::layer().with_writer(move || LogWriter(capture.clone())));
-        let app = Router::new()
-            .route("/readyz", get(|| async { "ready" }))
-            .route("/v1/me", get(|| async { "me" }))
-            .layer(middleware::from_fn(layer));
-        async {
-            for path in ["/readyz", "/v1/me"] {
-                let request = Request::builder().uri(path).body(Body::empty()).unwrap();
-                let response = app.clone().oneshot(request).await.unwrap();
-                assert_eq!(response.status().as_u16(), 200);
-            }
-        }
-        .with_subscriber(subscriber)
-        .await;
-        let output = String::from_utf8(logs.lock().unwrap().clone()).unwrap();
-        assert!(output.contains("/v1/me"), "{output}");
-        assert!(!output.contains("/readyz"), "{output}");
     }
 
     #[tokio::test]

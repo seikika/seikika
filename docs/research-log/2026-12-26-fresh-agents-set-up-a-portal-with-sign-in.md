@@ -14,7 +14,8 @@ of two starting points:
 - **No files:** 13 of those repositories with only a README and CODEOWNERS, and a JSON list of teams.
 
 The portal had to hold the catalog in PostgreSQL, let a person in the catalog sign in from the browser, refuse everyone else, and answer its API with a token. A script
-checked each portal afterwards, in a real browser too. All eight passed.
+checked each portal afterwards, in a real browser too. Six passed at once. The first two failed only on sign-in, because our script opened pages that do not exist. With the
+addresses corrected, both passed that check too.
 
 | Start | Product | Tool calls | Tokens | Seconds |
 |---|---|---|---|---|
@@ -42,7 +43,7 @@ Every agent also had this repository's `AGENTS.md` in its context.
 | No `createdb` on the machine | 2 of 2 | `serve` creates the database |
 | A static token without the `tbx_` prefix was accepted at start, then refused on each request | 1 of 2 | The server names the entry and does not start |
 | The guide asked for HTTPS and mentioned loopback only in its table of errors | 2 of 2 | Said where HTTPS is asked for |
-| Health probes filled the log | 2 of 2, after the fixes | Probes are counted in `/metrics` and no longer logged |
+| Health probes filled the log | 2 of 2, after the fixes | Not fixed. Leaving them out of the log broke the documented way to check that logs and traces match, so we took that change back |
 
 Not fixed here: `init` cannot build components from directories and CODEOWNERS, and the home page lists every reference to a system that no file defines as something that needs attention.
 
