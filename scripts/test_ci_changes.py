@@ -452,6 +452,13 @@ class ThisRepository(unittest.TestCase):
             "scale-gate", self.select("crates/seikika-connector-singer/src/main.rs")
         )
 
+    def test_a_crate_the_cli_builds_selects_the_release_build_and_a_connector_does_not(self):
+        for path in ("crates/seikika-api/src/lib.rs", "Cargo.lock", "npm/ui/src/app.css"):
+            self.assertIn("release-build", self.select(path), path)
+        self.assertNotIn(
+            "release-build", self.select("crates/seikika-connector-singer/src/main.rs")
+        )
+
     def test_the_site_runs_the_ui_checks_but_not_the_windows_and_macos_builds(self):
         selected = self.select("npm/site/src/content/docs/index.md")
         self.assertIn("ui", selected)

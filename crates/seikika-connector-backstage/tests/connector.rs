@@ -290,6 +290,35 @@ async fn a_refresh_gives_the_logins_a_resync_gives() {
 }
 
 #[tokio::test]
+async fn an_api_that_backstage_lacks_is_named_by_its_consumer() {
+    let mut catalog = Catalog::seeded();
+    let id = "acme:component:default/payments";
+    let payments = catalog
+        .entities
+        .iter_mut()
+        .find(|e| e["kind"] == "Component" && e["metadata"]["name"] == "payments")
+        .unwrap();
+    payments["relations"] = json!([
+        {"type": "consumesApi", "targetRef": "api:default/identity"},
+        {"type": "consumesApi", "targetRef": "api:default/vault"},
+        {"type": "dependsOn", "targetRef": "resource:default/gone"},
+    ]);
+    let (_, url) = mock::serve(catalog).await;
+    let (mut c, _) = Conn::start(config(&url)).await;
+    let missing = json!({"consumesApi": ["api:default/vault"]});
+    // The API is there or not whether the read asks for components, for all kinds or for one id.
+    for messages in [
+        c.resync().await.0,
+        c.resync_kinds(&["backstage-component"]).await.0,
+        c.refresh("backstage-component", &[id]).await.0,
+    ] {
+        let records = of_type(&messages, "record");
+        let of = |id: &str| records.iter().find(|m| m["externalId"] == id).unwrap();
+        assert_eq!(of(id)["data"]["extra"]["missing"], missing);
+    }
+}
+
+#[tokio::test]
 async fn only_the_kinds_asked_for_are_read() {
     let (state, url) = mock::serve(Catalog::seeded()).await;
     let (mut c, _) = Conn::start(config(&url)).await;

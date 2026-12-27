@@ -16,7 +16,8 @@ records.
 With `backstage` in place of `splitKinds`, it sends the records the
 [Backstage connector](../seikika-connector-backstage/README.md) sends, groups and users
 included, with no Backstage running. Groups and users count only from the repositories
-`orgFrom` names.
+`orgFrom` names. A file with an error keeps the entities it declared before, and
+the failed read names it.
 [Build a portal from catalog files](https://seikika.com/next/operators/catalog-files/)
 
 With `documents` also enabled, it reads the TechDocs folder and the API definition that a

@@ -29,7 +29,7 @@ Compare the other languages in the same fixture:
 
 | Language | Result | Why |
 | --- | --- | --- |
-| sh | standardized | Reviewed with a merged project checklist |
+| Shell | standardized | Reviewed with a merged project checklist |
 | TypeScript | checklisted | OCR's TypeScript checklist applies, but no project rule does |
 | Vue | reviewed | Only OCR's generic checklist applies |
 | Go | reviewed | The project rule replaces OCR's Go checklist |

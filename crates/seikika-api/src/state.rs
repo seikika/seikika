@@ -112,8 +112,8 @@ const PRUNE_EVERY: u64 = 250;
 pub struct FieldIndex {
     /// Entity ids by the string value of one declared field of one kind.
     by_value: Mutex<HashMap<(String, String), Arc<IdsByValue>>>,
-    /// See [`FieldIndex::declared_edges`].
-    declared: OnceLock<HashMap<String, Vec<(String, String)>>>,
+    /// The relations that entities hold on each other, in the direction they are not stored in.
+    pub(crate) relations: crate::reads::RelationIndex,
     /// See [`FieldIndex::owned_by`].
     owned: OnceLock<IdsByValue>,
 }
@@ -145,26 +145,6 @@ impl FieldIndex {
             owned
         });
         owned.get(owner).map_or(&[], Vec::as_slice)
-    }
-
-    /// The `(relation, target)` of each declared relation `source` has, in target order. The
-    /// derived state holds them on the target, so finding them there reads every entity.
-    pub fn declared_edges(&self, derived: &Derived, source: &str) -> &[(String, String)] {
-        let edges = self.declared.get_or_init(|| {
-            let mut edges: HashMap<String, Vec<(String, String)>> = HashMap::new();
-            for (target, entity) in &derived.entities {
-                for (relation, sources) in &entity.inbound {
-                    for source in sources {
-                        edges
-                            .entry(source.clone())
-                            .or_default()
-                            .push((relation.clone(), target.clone()));
-                    }
-                }
-            }
-            edges
-        });
-        edges.get(source).map_or(&[], Vec::as_slice)
     }
 
     /// Ids in id order for each value of `field` across entities of `kind`.

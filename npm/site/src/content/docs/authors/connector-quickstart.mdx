@@ -27,7 +27,7 @@ and a portal manifest from the same release.
   'extensions/connectors/node/starter/connector.mjs',
 ]}>
 
-If your project already has the Python or Node SDK with its starter command, generate a working reader and a matching portal
+If your project already has the Python or Node SDK (`pip install seikika-connector` or `npm install @seikika/connector`) with its starter command, generate a working reader and a matching portal
 manifest in a **new** directory. For the Python command, activate the project's virtual environment.
 For Node, run the command in the project where you installed the dependency. Choose the commands for your language.
 
@@ -233,7 +233,7 @@ seikika validate portal
 seikika connector test --name example --portal portal -- ./bin/seikika-connector-example
 ```
 
-Expect validation to pass. With the 0.19.0 CLI, the last line of the connector test reads `example: 17 passed, 0 failed`. The test launches the program itself. It checks registration, a complete scan, and how the connector handles a refresh for a missing ID.
+Expect validation to pass. With the 0.19.0 CLI, the last line of the connector test reads `example: 17 passed, 0 failed`. The test launches the program itself. The line `invalid JSON frame` is expected, because the test sends a broken line on purpose. It checks registration, a complete scan, and how the connector handles a refresh for a missing ID.
 
 ## Read the mapped entity
 
@@ -256,7 +256,7 @@ Press Ctrl+C in the first terminal to stop the portal. To clean up, close the tu
 
 ## Connect your own source
 
-Replace the fixture scan with a read of every upstream page. Keep each item's external ID stable across runs. Return a missing value from lookup only when the upstream confirms the item is absent. If reading a page fails, raise or return an error. A completed scan lets the portal remove records missing from that scan. Bound each upstream request with a timeout and keep tokens out of diagnostics. [Worked Grafana readers in all three SDKs](https://github.com/seikika/seikika/tree/v0.19.0/extensions/connectors#read-a-grafana-dashboard) · [Configure connector secrets](/authors/secrets/)
+Replace the fixture scan with a read of every upstream page. Keep each item's external ID stable across runs. Return a missing value from lookup only when the upstream confirms the item is absent. If reading a page fails, raise or return an error. A completed scan lets the portal remove records missing from that scan. A lookup that finds nothing does not remove the entity. Set `freshness: {example-item: 15m}` on the connector in the manifest, or the portal scans once when it starts. If a scan would remove 90% or more of a kind's records, the portal keeps them and logs `held resync deletes`. Bound each upstream request with a timeout and keep tokens out of diagnostics. [Worked Grafana readers in all three SDKs](https://github.com/seikika/seikika/tree/v0.19.0/extensions/connectors#read-a-grafana-dashboard) · [Configure connector secrets](/authors/secrets/)
 
 Give the operator your executable, any interpreter and SDK files it needs, the manifest mapping, and the CLI versions you tested. Install them in the portal runtime and run the same `connector test` against its CLI before enabling collection. To qualify a new SDK, run the shared wire cases as well. [SDKs and examples](/reference/sdks/) · [Conformance suite](https://github.com/seikika/seikika/tree/v0.19.0/extensions/connectors#run-conformance-and-integration-checks)
 

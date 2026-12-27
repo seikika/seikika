@@ -231,6 +231,24 @@ fn missing_ref(id: &str, kinds: &[&str], deployment: Option<&str>) -> Option<Str
     Some(own.unwrap_or_else(|| ref_for(id, kind)).key())
 }
 
+/// An entity's relations to APIs that its Backstage names and does not have.
+fn missing_apis(item: &Value, deployment: &str) -> Vec<(String, String)> {
+    let from = text(&item["fields"]["backstageRef"]).and_then(|r| r.split_once(':'));
+    if from.is_none_or(|(d, _)| d != deployment) {
+        return Vec::new();
+    }
+    let missing = &item["fields"]["backstage"]["missing"];
+    ["consumesApi", "providesApi"]
+        .into_iter()
+        .flat_map(|relation| {
+            strings(&missing[relation])
+                .into_iter()
+                .filter_map(EntityRef::parse)
+                .map(move |r| (relation.to_owned(), r.key()))
+        })
+        .collect()
+}
+
 /// One entity's searchable values: each dotted path, lowercased, to its values, original case
 /// kept for facets. Backstage builds the same table to filter, order and count.
 type Search = HashMap<String, Vec<(String, String)>>;
@@ -262,7 +280,13 @@ impl View {
         let key_of = |id: &str| refs.get(id).map(EntityRef::key);
         let any_key =
             |id: &str, kinds: &[&str]| key_of(id).or_else(|| missing_ref(id, kinds, deployment));
-        let relations = relations_between(&items, &key_of, &any_key);
+        let mut relations = relations_between(&items, &key_of, &any_key);
+        if let Some(deployment) = deployment {
+            for item in &items {
+                let own = relations.entry(item["id"].as_str().unwrap_or_default().to_owned());
+                own.or_default().extend(missing_apis(item, deployment));
+            }
+        }
         let none = BTreeSet::new();
         // How each entity's name is written, by ref.
         let names: HashMap<String, &EntityRef> = refs.values().map(|r| (r.key(), r)).collect();
@@ -1407,6 +1431,40 @@ mod tests {
         let v = build(json!({"owner": "name"}), None);
         assert_eq!(found(&v, "spec.owner=team"), 1);
         assert_eq!(found(&v, "spec.owner=group:default-shop/team"), 1);
+    }
+
+    #[test]
+    fn an_api_that_backstage_lacks_keeps_its_consumers() {
+        let build = |deployment: Option<&str>| {
+            let cart = item(
+                "component:cart",
+                "Component",
+                json!({"title": "Cart", "backstageRef": "default:component:default/cart",
+                    "backstage": {"metadata": {"name": "cart"}, "spec": {},
+                        "references": {"consumesApis": "name"},
+                        "missing": {"consumesApi": ["api:default/vault"]}}}),
+                json!({"consumesApi": ["api:pay"]}),
+            );
+            let pay = item("api:pay", "API", json!({"title": "Pay"}), json!({}));
+            View::build(&[cart, pay], "1", "p", deployment)
+        };
+        let v = build(Some("default"));
+        let cart = entity(&v, "component:cart");
+        assert_eq!(cart["spec"]["consumesApis"], json!(["pay", "vault"]));
+        assert_eq!(
+            cart["relations"],
+            json!([{"type": "consumesApi", "targetRef": "api:default/pay"},
+                {"type": "consumesApi", "targetRef": "api:default/vault"}])
+        );
+        let users = Filter::parse(["relations.consumesApi=api:default/vault"]);
+        assert_eq!(v.matching(&users).len(), 1);
+        assert!(
+            v.by_ref("api:vault").is_none(),
+            "the API itself is not there"
+        );
+        // Another deployment's name would mean nothing here.
+        let v = build(None);
+        assert_eq!(v.matching(&users).len(), 0);
     }
 
     #[test]

@@ -1096,6 +1096,12 @@ description = "Check the setup action rejects a release archive with a mismatche
 run = "bash scripts/test-action-install.sh"
 tags = ["seikika:maintainer:release"]
 
+[tasks."check:release-build"]
+description = "Build the CLI with optimizations, which can fail where the debug build passes (without LTO, so faster than a release)"
+env = { CARGO_PROFILE_RELEASE_LTO = "off", CARGO_PROFILE_RELEASE_CODEGEN_UNITS = "16" }
+run = "cargo build --release --locked -p seikika-cli"
+tags = ["seikika:maintainer:test"]
+
 [tasks."check:scale"]
 description = "Compare one full recompute's instruction counts with the committed baseline (needs Valgrind)"
 run = "python3 scripts/scale-gate.py"

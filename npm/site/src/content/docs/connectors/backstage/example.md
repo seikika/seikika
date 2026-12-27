@@ -41,7 +41,7 @@ The next action belongs to Initech’s team: set `spec.system` in the component�
 
 ## Read three Backstages live
 
-The acceptance script starts three copies of the connector tests’ stand-in Backstage, one per company, and reads them through the connector. It also runs the conformance kit and stops Globex to show an outage. Build the workspace first with `cargo build`. It needs `jq`.
+The acceptance script starts three copies of the connector tests’ stand-in Backstage, one per company, and reads them through the connector. It also runs the conformance kit and stops Globex to show an outage. Build the workspace first with `cargo build`. It needs bash 4, `curl`, `jq` and `python3`.
 
 ```sh
 scripts/backstage-acceptance.sh
@@ -53,6 +53,6 @@ Success ends with this line:
 ok: 19 entities from three deployments; {"bronze":3,"silver":3}
 ```
 
-The script checks that the live read scores the same as the fixture and holds exactly the 19 expected entities, so the aliased duplicates merged. With Globex stopped, `seikika report` fails with `Backstage globex entity list: could not connect`, and the same report with `--skip globex` lists Acme’s and Initech’s entities alone. To read your own deployments, set each entry’s `url`, token secret and `uiUrl`. The script covers `seikika report`. It does not show how a served portal keeps the last snapshot of a deployment that is down.
+The script checks that the live read scores the same as the fixture and holds exactly the 19 expected entities, so the aliased duplicates merged. With Globex stopped, `seikika report` fails with `Backstage globex entity list: could not connect`, and the same report with `--skip globex` lists Acme’s and Initech’s entities alone. To read your own deployments, set each entry’s `url`, token secret and `uiUrl`. The script covers `seikika report` and one read of a served portal through Backstage's Catalog API. It does not show how a served portal keeps the last snapshot of a deployment that is down.
 
 [Acceptance script](https://github.com/seikika/seikika/blob/main/scripts/backstage-acceptance.sh) · [Connector overview](/connectors/backstage/)

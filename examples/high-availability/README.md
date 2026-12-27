@@ -4,7 +4,7 @@ Three instances of one portal share a Postgres database. All of them serve the c
 
 Use the example to rehearse a crash and an upgrade before you deploy your own portal. It reads two catalog files from this directory, so it needs no account.
 
-You need Docker with Compose 2.24 or later, `curl`, `jq` and `openssl`. You also need a Seikika release later than 0.18, because earlier releases run connectors on one instance only.
+You need Docker with Compose 2.24 or later, `curl`, `jq` and `openssl`. You also need a Seikika release later than 0.19, because earlier releases run connectors on one instance only.
 
 ## Start three instances
 
