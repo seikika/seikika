@@ -3121,6 +3121,9 @@
         },
         "level": "bronze"
       },
+      "benchmark:scorecard-mutations": {
+        "level": "gold"
+      },
       "benchmark:security-ab": {
         "failing": {
           "sound-method": 1
@@ -5173,6 +5176,9 @@
       "doc:experiments/routine-ci/README.md": {
         "level": "silver"
       },
+      "doc:experiments/scorecard-mutations/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/security-ab/README.md": {
         "level": "silver"
       },
@@ -5645,6 +5651,9 @@
         "level": "gold"
       },
       "example:experiments/routine-ci/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/scorecard-mutations/README.md": {
         "level": "gold"
       },
       "example:experiments/security-ab/README.md": {

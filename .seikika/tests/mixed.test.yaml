@@ -1,0 +1,77 @@
+name: Independent conditions
+fixtureSet: mixed
+assert:
+  - name: skill:plugins/demo/long one-level-deep fail
+    expect: >-
+      score('maintainer-skill',
+      'skill:plugins/demo/long').rules['one-level-deep'] == 'fail'
+  - name: skill:plugins/demo/long within-body-budget fail
+    expect: >-
+      score('maintainer-skill',
+      'skill:plugins/demo/long').rules['within-body-budget'] == 'fail'
+  - name: skill:plugins/demo/deep one-level-deep fail
+    expect: >-
+      score('maintainer-skill',
+      'skill:plugins/demo/deep').rules['one-level-deep'] == 'fail'
+  - name: skill:plugins/demo/deep within-body-budget fail
+    expect: >-
+      score('maintainer-skill',
+      'skill:plugins/demo/deep').rules['within-body-budget'] == 'fail'
+  - name: skill:plugins/demo/deep third-person fail
+    expect: >-
+      score('maintainer-skill',
+      'skill:plugins/demo/deep').rules['third-person'] == 'fail'
+  - name: portal:seikika charter-adopted fail
+    expect: >-
+      score('meta-voice', 'portal:seikika').rules['charter-adopted'] == 'fail'
+  - name: agent-doc:agents/demo/focused/AGENTS.md single-source pass
+    expect: >-
+      score('maintainer-agent-doc',
+      'agent-doc:agents/demo/focused/AGENTS.md').rules['single-source'] ==
+      'pass'
+  - name: connector:crates/demo/generic described fail
+    expect: >-
+      score('maintainer-connector',
+      'connector:crates/demo/generic').rules['described'] == 'fail'
+  - name: connector:crates/demo/generic names-its-kinds pass
+    expect: >-
+      score('maintainer-connector',
+      'connector:crates/demo/generic').rules['names-its-kinds'] == 'pass'
+  - name: connector:crates/demo/undocumented described fail
+    expect: >-
+      score('maintainer-connector',
+      'connector:crates/demo/undocumented').rules['described'] == 'fail'
+  - name: observability:demo-focused otlp-export-tested fail
+    expect: >-
+      score('maintainer-observability',
+      'observability:demo-focused').rules['otlp-export-tested'] == 'fail'
+  - name: sdlc-stage:demo-done/plan documented fail
+    expect: >-
+      score('sdlc-stage', 'sdlc-stage:demo-done/plan').rules['documented'] ==
+      'fail'
+  - name: sdlc-stage:demo-done/plan built fail
+    expect: >-
+      score('sdlc-stage', 'sdlc-stage:demo-done/plan').rules['built'] ==
+      'fail'
+  - name: field:demo/Tiny.long computed-readable fail
+    expect: >-
+      score('meta-field', 'field:demo/Tiny.long').rules['computed-readable']
+      == 'fail'
+  - name: field:demo/Tiny.nested computed-readable fail
+    expect: >-
+      score('meta-field', 'field:demo/Tiny.nested').rules['computed-readable']
+      == 'fail'
+  - name: >-
+      workflow:.github/workflows/write.yml no-write-tokens-on-risky-triggers
+      pass
+    expect: >-
+      score('maintainer-ci-security',
+      'workflow:.github/workflows/write.yml').rules['no-write-tokens-on-risky-triggers']
+      == 'pass'
+  - name: >-
+      workflow:.github/workflows/risky.yml no-write-tokens-on-risky-triggers
+      pass
+    expect: >-
+      score('maintainer-ci-security',
+      'workflow:.github/workflows/risky.yml').rules['no-write-tokens-on-risky-triggers']
+      == 'pass'

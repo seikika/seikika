@@ -1100,3 +1100,5 @@ tests:
   - tests/handoff.test.yaml
   - tests/edges.test.yaml
   - tests/release.test.yaml
+  - tests/outcomes.test.yaml
+  - tests/mixed.test.yaml
