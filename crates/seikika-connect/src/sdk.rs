@@ -372,7 +372,7 @@ impl Out {
     /// The command still completes, as `partial` instead of `succeeded`. Return an error from
     /// [`Source::handle`] instead when nothing useful was read.
     pub fn error(&mut self, code: &str, message: &str, external_id: Option<&str>) {
-        let mut e = json!({"code": code, "message": brief(message)});
+        let mut e = json!({"code": code, "message": self.shown(message)});
         if let Some(id) = external_id {
             e["externalId"] = json!(id);
         }
@@ -1137,6 +1137,70 @@ mod tests {
             assert!(!shown.contains(part), "{part}");
         }
         assert!(shown.contains(r#"***, \"***\""#), "{shown}");
+    }
+
+    #[test]
+    fn a_hidden_secret_is_in_nothing_that_an_action_reports() {
+        let mut out = Out::new(Some("cmd_1".into()));
+        out.hide("s3cret");
+        out.hide("4711");
+        out.effect(json!({"resource": "app:s3cret", "operation": "rotate"}));
+        out.warning("s3cret expires");
+        out.blocker("s3cret was refused");
+        out.output("deep", json!({"list": ["a", "is s3cret"], "number": 4711}));
+        // Cut after the third letter of the secret.
+        out.error(
+            "upstream",
+            &format!("{}s3cret", "x".repeat(MAX_TEXT - 3)),
+            None,
+        );
+        let done = outcome("cmd_1", &out, Ok(()));
+        let sent = out.cleared(vec![done]).remove(0);
+        assert_eq!(sent["effects"][0]["resource"], "app:***");
+        assert_eq!(sent["warnings"], json!(["*** expires"]));
+        assert_eq!(sent["blockers"], json!(["*** was refused"]));
+        let deep = json!({"list": ["a", "is ***"], "number": "***"});
+        assert_eq!(sent["outputs"]["deep"], deep);
+        let error = sent["errors"][0]["message"].as_str().unwrap();
+        assert!(!error.contains("s3c"), "{}", &error[MAX_TEXT - 9..]);
+    }
+
+    /// Whoever pushes takes an answer for the portal having the messages.
+    #[tokio::test]
+    async fn a_refused_push_is_an_error_and_ends_the_batch() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        for status in ["401 Unauthorized", "422 Unprocessable", "503 Unavailable"] {
+            let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let url = format!("http://{}", listener.local_addr().unwrap());
+            let requests = tokio::spawn(async move {
+                let mut answered = 0;
+                while let Ok(Ok((mut sock, _))) =
+                    tokio::time::timeout(Duration::from_millis(500), listener.accept()).await
+                {
+                    answered += 1;
+                    let body = r#"{"detail":"no"}"#;
+                    let answer = format!(
+                        "HTTP/1.1 {status}\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                        body.len()
+                    );
+                    sock.write_all(answer.as_bytes()).await.unwrap();
+                    // Until the sender closes, or it would see a reset instead of the answer.
+                    let mut rest = vec![0; 65_536];
+                    while sock.read(&mut rest).await.is_ok_and(|n| n > 0) {}
+                }
+                answered
+            });
+            // Two requests' worth.
+            let data = json!({"text": "x".repeat(MAX_BATCH - 100)});
+            let record = |id: &str| json!({"type": "record", "kind": "item", "externalId": id, "data": data});
+            let sent = push(&url, "c", None, vec![record("item:1"), record("item:2")]).await;
+            let error = sent.unwrap_err();
+            assert!(
+                error.contains(&status[..3]) && error.contains("no"),
+                "{error}"
+            );
+            assert_eq!(requests.await.unwrap(), 1, "the rest is not sent");
+        }
     }
 
     #[test]

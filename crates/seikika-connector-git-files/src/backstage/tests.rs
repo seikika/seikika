@@ -1576,6 +1576,29 @@ async fn a_new_portal_shows_what_can_be_read_and_lets_nobody_keep_a_disputed_cla
     }
 }
 
+/// Two repositories declare one name, and at that very look another file of its holder is broken.
+#[tokio::test]
+async fn a_disputed_name_is_not_kept_for_a_repository_that_breaks_again() {
+    let (first, other) = ("first/catalog-info.yaml", "other/catalog-info.yaml");
+    let index = "kind: Location\nspec: {target: ./more.yaml}\n---\n";
+    let setting = json!({"deployment": "acme"});
+    let checkouts = Checkouts::new(
+        "disputed-broken",
+        &[(first, "kind: [\n"), (other, &component("pay", "other"))],
+    );
+    let mut source = started(&checkouts, &setting);
+    let sent = resync(&mut source, COMPONENTS).await;
+    assert_eq!(sent.names(), ["pay"]);
+    checkouts.write(first, &component("pay", "first"));
+    checkouts.write(other, &[index, &component("pay", "other")].concat());
+    checkouts.write("other/more.yaml", "kind: [\n");
+    let sent = resync(&mut source, COMPONENTS).await;
+    assert_eq!(sent.names(), [""; 0], "{sent:?}");
+    checkouts.write("other/more.yaml", &component("more", "other"));
+    let sent = resync(&mut source, COMPONENTS).await;
+    assert_eq!(sent.names(), ["more"], "{sent:?}");
+}
+
 #[tokio::test]
 async fn a_file_that_breaks_later_keeps_its_say_on_new_names_only() {
     let first = "first/catalog-info.yaml";

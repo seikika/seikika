@@ -742,6 +742,40 @@ mod tests {
         }
     }
 
+    /// A template that cannot be found fails the read: leaving it out would remove its record.
+    #[tokio::test]
+    async fn a_template_is_reported_with_its_commit_or_fails_the_read() {
+        let commit = "/projects/acme%2Ftemplates/repository/commits/main";
+        let api = serve(vec![(commit, json!({"id": "c0ffee"}))]).await;
+        for (reference, status) in [("main", "succeeded"), ("gone", "failed")] {
+            let template =
+                json!({"repository": "acme/templates", "ref": reference, "template": "t.yaml"});
+            let config = json!({"group": "acme", "apiUrl": api, "kinds": [],
+                "templates": {"create": template}});
+            let error = GitLab::from_config(&config, None).err().unwrap();
+            assert_eq!(error, "templates need a GitLab token");
+            let mut source = GitLab::from_config(&config, Some("t".into())).unwrap();
+            let id = "gitlab:template/create";
+            let welcome = json!({"features": ["open"]});
+            let mut work =
+                seikika_connect::sdk::Opened::refresh(&welcome, TEMPLATE, &[id]).unwrap();
+            let command = json!({"command": "refresh", "kind": TEMPLATE, "external_ids": [id]});
+            let result = source.handle(&command, work.out()).await;
+            let sent = work.finish(result);
+            assert_eq!(sent.last().unwrap()["status"], status, "{sent:?}");
+            let record = sent.iter().find(|m| m["externalId"] == id);
+            let found = (reference == "main").then_some("c0ffee");
+            assert_eq!(record.and_then(|r| r["data"]["commit"].as_str()), found);
+
+            for command in ["preview", "run"] {
+                let command = json!({"command": command, "action": "destroy"});
+                let mut work = seikika_connect::sdk::Opened::resync(&welcome, &[TEMPLATE]).unwrap();
+                let error = source.handle(&command, work.out()).await.unwrap_err();
+                assert_eq!(error, r#"unknown action "destroy""#);
+            }
+        }
+    }
+
     #[test]
     fn projects_keep_the_immediate_namespace_at_any_depth() {
         let project =
