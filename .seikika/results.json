@@ -7595,6 +7595,9 @@
       "task:mise:check:alerts": {
         "level": "gold"
       },
+      "task:mise:check:all": {
+        "level": "gold"
+      },
       "task:mise:check:amendments": {
         "level": "gold"
       },
