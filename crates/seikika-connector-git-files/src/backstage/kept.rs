@@ -5,7 +5,7 @@
 //! know which repository holds what the file declared. The portal already stores one text per
 //! connector and returns it in `welcome`, so the last look goes there.
 
-use super::{Catalog, Config, Entity, Known, Look, State};
+use super::{Catalog, Config, Dead, Entity, Known, Look, State};
 use crate::GitFiles;
 use base64::Engine as _;
 use base64::prelude::BASE64_STANDARD;
@@ -41,6 +41,7 @@ struct Kept<'a> {
     org_known: bool,
     whole: bool,
     indexes: &'a BTreeSet<(String, String)>,
+    dead: &'a Dead,
 }
 
 /// The text to keep for `catalog`, without the entities if they make it too long, and empty if it
@@ -56,6 +57,7 @@ pub fn keep(source: &GitFiles, config: &Config, catalog: &Catalog, known: &Known
         org_known: catalog.org_known,
         whole: catalog.whole,
         indexes: &catalog.indexes,
+        dead: &catalog.dead,
     };
     pack(&kept)
         .or_else(|| {
@@ -120,6 +122,8 @@ fn unpack(text: &str) -> Option<Value> {
 pub fn restore(source: &GitFiles, config: &Config, text: &str) -> Option<State> {
     let mut kept = unpack(text)?;
     let known: Known = serde_json::from_value(kept["known"].take()).ok()?;
+    // Not in a text of 0.20.
+    let dead = serde_json::from_value(kept["dead"].take()).unwrap_or_default();
     let last = (kept["settings"] == settings(source, config))
         .then(|| catalog(kept))
         .flatten();
@@ -129,7 +133,7 @@ pub fn restore(source: &GitFiles, config: &Config, text: &str) -> Option<State> 
         kept: String::new(),
         answered: BTreeSet::new(),
     });
-    Some(State { known, last })
+    Some(State { known, dead, last })
 }
 
 fn catalog(mut kept: Value) -> Option<Catalog> {
