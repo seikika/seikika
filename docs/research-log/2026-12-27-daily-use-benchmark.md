@@ -1,9 +1,12 @@
 # Daily-use benchmark: an engineering org on Seikika vs Backstage over simulated weeks
 
-*2026-12-27. Lived-experience benchmark, reported not scored. Effort-branch build (head 762276a7,
-reports `seikika 0.19.0`) vs the round-4 Backstage install (v1.58.0). Harness:
+*2026-12-27. Lived-experience benchmark, reported not scored. Effort-branch build
+(head **939ef1b4**, the 0.20.0 candidate, reports `seikika 0.19.0`) vs the round-4 Backstage install
+(v1.58.0). The deterministic browser/API channel and the two MCP-friction probes were run on
+939ef1b4; the agent channel ran on the prior effort head 762276a7 (both report 0.19.0), and both
+frictions were re-confirmed on 939ef1b4 by direct probe. Harness:
 `experiments/backstage-compare/dailyuse_*.py` + `portal-dailyuse/`. Raw data:
-`/mnt/project-files/backstage-effort/dailyuse/`.*
+`/mnt/project-files/backstage-effort/dailyuse-939/` (939ef1b4) and `.../dailyuse/` (762276a7 + agents).*
 
 ## What this measures
 
@@ -39,16 +42,17 @@ engineer, security reviewer (23 tasks/week). **Every answer is computed from the
 
 | | correctness | median latency | p95 latency | effort (calls) |
 |---|---|---|---|---|
-| **Seikika** | **88/88** | **1.1 ms** | 3.9 ms | 120 |
-| **Backstage** | **88/88** | 2.85 ms | 10.6 ms | 120 |
+| **Seikika** | **88/88** | **1.0 ms** | 3.2 ms | 120 |
+| **Backstage** | **88/88** | 2.7 ms | 8.9 ms | 120 |
 
 Both answer every catalog question correctly across the reorg, the churn and the access change —
 including the deliberately retired components (both return HTTP 404 for a deleted entity) and the
 deliberate orphan c59 (both faithfully report its dangling `g11` owner, and both can list it as an
 orphan by cross-checking the group list). **Effort is tied at 120 calls** once each question is
-answered the product's natural way. **Seikika is ~2.6× faster per read** (median 1.1 vs 2.85 ms;
-p95 3.9 vs 10.6), consistent in every role — a compiled Rust server with a per-snapshot decision
-cache against a Node server doing per-request DB work.
+answered the product's natural way. **Seikika is ~2.6× faster per read** (median 1.0 vs 2.7 ms;
+p95 3.2 vs 8.9), consistent in every role — a compiled Rust server with a per-snapshot decision
+cache against a Node server doing per-request DB work. (The prior effort head 762276a7 measured the
+same within noise: 1.1 vs 2.85 ms, p95 3.9 vs 10.6.)
 
 ### Agent channel — five role A/B pairs on the churned week 2
 
@@ -107,8 +111,9 @@ places Seikika cost an agent extra calls are the frictions below.
 - Surfaces differ by product on purpose: Seikika agent = MCP (its headline agent feature), Backstage
   agent = catalog REST API (its agents' real surface today). Stated so the comparison is read for what
   it is.
-- Reported, not scored. Build is effort head 762276a7; it does not move `.seikika/comparisons/` or the
-  ratchet. The scored confirming run still waits for the first release containing PR #833.
+- Reported, not scored. Build of record is effort head 939ef1b4 (the 0.20.0 candidate); it does not
+  move `.seikika/comparisons/` or the ratchet. The scored confirming run still waits for the first
+  release containing PR #833.
 
 ## Faults filed
 

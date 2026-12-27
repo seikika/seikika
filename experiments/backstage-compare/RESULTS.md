@@ -143,7 +143,8 @@ feels to run Seikika over time beside Backstage. These are not scored rules.
   (`upgrade.py`). Failure drills and sustained-load soak are with the self-use thread.
 
 - **Daily use over simulated weeks** ([dailyuse.py](./dailyuse.py) +
-  [dailyuse_agent.py](./dailyuse_agent.py), effort head 762276a7,
+  [dailyuse_agent.py](./dailyuse_agent.py), effort head 939ef1b4 (the 0.20.0 candidate; agent channel
+  on the prior head 762276a7, frictions re-confirmed on 939ef1b4),
   [research log](../../docs/research-log/2026-12-27-daily-use-benchmark.md)): one engineering org
   evolved over four weekly snapshots (a reorg that dissolves a team and leaves one orphan, a churn week
   that retires and adds services, an access-change week), with five roles (new joiner, service owner,
@@ -152,7 +153,7 @@ feels to run Seikika over time beside Backstage. These are not scored rules.
   correctness the two are even through every change — 88/88 each on the browser/API channel across all
   four weeks, 22/22 each on the agent channel (week 2), including retired components (both 404) and the
   deliberate orphan (both report the dangling owner).** The differences: **Seikika answers reads ~2.6×
-  faster** (median 1.1 ms vs 2.85 ms; p95 3.9 vs 10.6), consistent in every role, with effort tied at
+  faster** (median 1.0 ms vs 2.7 ms; p95 3.2 vs 8.9), consistent in every role, with effort tied at
   120 calls. A fresh **agent** completes every role on both surfaces (Seikika MCP's 27 tools; Backstage
   catalog REST); Seikika's one `query` answers estate-wide aggregation in fewer calls. **Published
   losses (Seikika agent surface):** the obvious `owner_of` MCP tool returns a misleading
