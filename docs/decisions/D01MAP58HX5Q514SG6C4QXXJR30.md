@@ -27,7 +27,7 @@ A connector sends a `notification` message through ingest once the manifest sets
 
 **Evidence.** [One contract test](../../crates/seikika-store/tests/notifications.rs) runs against the
 file and Postgres. The [durability acceptance](../../scripts/action-durability-acceptance.py) sends
-to two instances at once. The [authorization test](../../crates/seikika-api/tests/authz.rs) covers
+to two instances at once. The [authorization test](../../crates/seikika-serve/tests/authz.rs) covers
 people who may not view the entity and people who lose access. The
 [guard](../../.seikika/guards/notifications.yaml) names them.
 

@@ -759,14 +759,18 @@ impl AppState {
         self.served.store(true, Ordering::Relaxed);
         // While changes keep coming, this instance is never up to date, but it does keep up.
         self.set_behind(false);
-        // Now, or the first read after a large change waits for it.
+        self.prepare_reads(published);
+        Attempt::Published
+    }
+
+    /// Let the capabilities prepare now, or the first read after a large change waits for it.
+    fn prepare_reads(&self, published: Arc<Published>) {
         let capabilities = self.config.capabilities.clone();
         tokio::task::spawn_blocking(move || {
             for capability in &capabilities {
                 capability.prepare(&published);
             }
         });
-        Attempt::Published
     }
 
     async fn initial_publication(&self) -> Option<PublicationHead> {

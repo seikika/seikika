@@ -33,7 +33,7 @@ verdicts:
   - criterion: small-contract
     verdict: fail
     reason: >-
-      crates/seikika-cli/src/server.rs passes its bootstrap transaction to
+      crates/seikika-serve/src/server.rs passes its bootstrap transaction to
       tuple_view_store and install_tuple_view_on, then binds the selected
       OpenFGA store ID. Both functions expose sqlx::PgConnection in
       crates/seikika-authz/src/openfga.rs.
@@ -43,7 +43,7 @@ verdicts:
     since: 2026-12-05
     revision: 1
     quotes:
-    - path: crates/seikika-cli/src/server.rs
+    - path: crates/seikika-serve/src/server.rs
       line: 210
       text: let existing = seikika_authz::openfga::tuple_view_store(&mut tx).await?;
     - path: crates/seikika-authz/src/openfga.rs
@@ -57,7 +57,7 @@ verdicts:
   - criterion: replaceable-defaults
     verdict: fail
     reason: >-
-      Request checks use Authorizer, but crates/seikika-cli/src/server.rs
+      Request checks use Authorizer, but crates/seikika-serve/src/server.rs
       constructs OpenFga with start_bound and coordinates its store ID with
       PgStore inside the same bootstrap transaction. Replacing the engine
       would change that consumer.
@@ -67,10 +67,10 @@ verdicts:
     since: 2026-12-05
     revision: 1
     quotes:
-    - path: crates/seikika-cli/src/server.rs
+    - path: crates/seikika-serve/src/server.rs
       line: 218
       text: let fga = seikika_authz::OpenFga::start_bound(
-    - path: crates/seikika-cli/src/server.rs
+    - path: crates/seikika-serve/src/server.rs
       line: 384
       text: >-
         seikika_authz::openfga::install_tuple_view_on(&mut tx,

@@ -23,7 +23,7 @@ verdicts:
     verdict: fail
     reason: >-
       crates/seikika-store/src/pg.rs exposes PgPool on PgStore.
-      crates/seikika-cli/src/server.rs also obtains a SQLx transaction from
+      crates/seikika-serve/src/server.rs also obtains a SQLx transaction from
       authz_bootstrap and uses it to coordinate tuple-view installation and
       the stored binding.
     suggestion: >-

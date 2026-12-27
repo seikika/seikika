@@ -14,7 +14,7 @@ verdicts:
     verdict: fail
     reason: >-
       The exit in .seikika/sdlc/stages/user.yaml is a typed client generated
-      from the portal OpenAPI. crates/seikika-api/tests/mcp.rs checks MCP
+      from the portal OpenAPI. crates/seikika-serve/tests/mcp.rs checks MCP
       calls rather than a generated client's compilation.
     suggestion: >-
       Generate an OpenAPI client from a live fixture and compile a consumer
@@ -53,7 +53,7 @@ verdicts:
   - criterion: fast-feedback
     verdict: fail
     reason: >-
-      crates/seikika-api/tests/mcp.rs exercises runtime calls. The typed
+      crates/seikika-serve/tests/mcp.rs exercises runtime calls. The typed
       contract and generated clients in docs/design/user-sdlc.md are still
       listed as planned, and the stage has no measured local gate for a
       generated client.

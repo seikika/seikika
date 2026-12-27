@@ -26,19 +26,19 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      The unit tests in crates/seikika-cli/src/server.rs cover the loopback
+      The unit tests in crates/seikika-serve/src/server.rs cover the loopback
       default, PORT and the acknowledgement for development mode.
       crates/seikika-api/tests/anonymous.rs reads every route from the source
       and requires a refusal, apart from a named list of open ones. An email
       from a provider now matches the catalog in any ASCII case, which could
-      join two people. crates/seikika-api/tests/authz.rs covers two users
+      join two people. crates/seikika-serve/tests/authz.rs covers two users
       whose emails differ only in case, a third spelling that fits both, a
       duplicate, and a Unicode letter that lowercases to an ASCII one.
       crates/seikika-api/tests/signin.rs covers forged provider answers and a
       planted session, and crates/seikika-authz/tests/authn.rs covers issuer
       and audience.
     quotes:
-    - path: crates/seikika-cli/src/server.rs
+    - path: crates/seikika-serve/src/server.rs
       line: 1098
       text: fn explicit_dev_auth_off_loopback_needs_the_acknowledgement() {
     - path: crates/seikika-api/tests/anonymous.rs
@@ -53,13 +53,13 @@ verdicts:
     - path: crates/seikika-authz/tests/authn.rs
       line: 242
       text: for field in ["issuer", "audience", "iss", "aud"] {
-    - path: crates/seikika-api/tests/authz.rs
+    - path: crates/seikika-serve/tests/authz.rs
       line: 1291
       text: async fn email_identity_requires_one_exact_catalog_mapping() {
-    - path: crates/seikika-api/tests/authz.rs
+    - path: crates/seikika-serve/tests/authz.rs
       line: 1323
       text: assert_eq!(get(&me, "ALICE@acme.example").await.0, 403);
-    - path: crates/seikika-api/tests/authz.rs
+    - path: crates/seikika-serve/tests/authz.rs
       line: 1389
       text: '"\u{212a}im@acme.example",'
   - criterion: meaningful-oracles
@@ -88,7 +88,7 @@ verdicts:
     - path: crates/seikika-api/tests/anonymous.rs
       line: 151
       text: 'wrong.push(format!("{route}: no method was refused"));'
-    - path: crates/seikika-api/tests/authz.rs
+    - path: crates/seikika-serve/tests/authz.rs
       line: 1306
       text: assert_eq!(caller["subject"], "alice@acme.example");
   - criterion: reliable-execution

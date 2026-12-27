@@ -132,16 +132,16 @@ verdicts:
   - criterion: replaceable-defaults
     verdict: pass
     reason: >-
-      In crates/seikika-cli/src/server.rs the binary selects memory or
+      In crates/seikika-serve/src/server.rs the binary selects memory or
       PostgreSQL and supplies a concrete PostgreSQL handle to the server. The
       portable plan stays independent of these choices behind the Store and
       Authorizer interfaces.
     revision: 1
     quotes:
-    - path: crates/seikika-cli/src/server.rs
+    - path: crates/seikika-serve/src/server.rs
       line: 416
       text: 'let (store, pg): (Arc<dyn Store>, _) = match database_url {'
-    - path: crates/seikika-cli/src/server.rs
+    - path: crates/seikika-serve/src/server.rs
       line: 187
       text: ) -> Result<Option<Arc<dyn seikika_authz::Authorizer>>, String> {
   - criterion: tests-match-risk
@@ -168,7 +168,7 @@ verdicts:
     - path: crates/seikika-cli/tests/package_evidence.rs
       line: 224
       text: fn a_broken_named_suite_cannot_supply_package_credit() {
-    - path: crates/seikika-cli/src/server.rs
+    - path: crates/seikika-serve/src/server.rs
       line: 821
       text: fn explicit_dev_auth_off_loopback_needs_the_acknowledgement() {
     - path: crates/seikika-cli/src/report/portable/codec/tests.rs

@@ -43,6 +43,7 @@ pub struct Visibility {
 }
 
 impl Visibility {
+    /// Whether a part of the entity that only this `facet` may see is shown.
     pub fn allows_facet(self, admin: bool, facet: Option<&str>) -> bool {
         self.view
             && match facet {

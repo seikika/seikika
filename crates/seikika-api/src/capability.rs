@@ -190,6 +190,7 @@ pub struct Rest<'a> {
 }
 
 impl Rest<'_> {
+    /// The status and body of a read of `uri`.
     pub async fn get(&self, uri: String) -> (StatusCode, Value) {
         crate::mcp::call_rest(self.state, self.headers, Method::GET, uri, None).await
     }

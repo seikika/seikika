@@ -110,14 +110,14 @@ verdicts:
   - criterion: tests-match-risk
     verdict: pass
     reason: >-
-      The MCP fixture in crates/seikika-api/tests/mcp.rs checks readOnlyHint
+      The MCP fixture in crates/seikika-serve/tests/mcp.rs checks readOnlyHint
       against the write set. With SEIKIKA_TEST_CLI set it compares CLI JSON to
       the fixture's protocol results. That catches disagreement across
       transports. It adds to the existing snapshot, redaction, cancellation
       and divergence checks. The host still exposes storage and planning
       details to callers. The two-hop field in
-      crates/seikika-api/tests/authz.rs runs against OpenFGA. Alice receives a
-      redacted field without the other repository name. Dave can see the
+      crates/seikika-serve/tests/authz.rs runs against OpenFGA. Alice receives
+      a redacted field without the other repository name. Dave can see the
       related repository. This tests access to an operator field. It does not
       establish permission checks at every hop. Three restricted-catalog tests
       passed with OpenFGA required. Comparing a hidden target with a missing
@@ -131,10 +131,10 @@ verdicts:
       mid-path hop with a readable descendant remains unproven by those cases.
     revision: 1
     quotes:
-    - path: crates/seikika-api/tests/mcp.rs
+    - path: crates/seikika-serve/tests/mcp.rs
       line: 198
       text: assert_eq!(cli_json(url, args).await, *expected, "{args:?}");
-    - path: crates/seikika-api/tests/mcp.rs
+    - path: crates/seikika-serve/tests/mcp.rs
       line: 245
       text: assert_eq!(t["annotations"]["readOnlyHint"], !writes, "{t}");
     - path: crates/seikika-api/src/report/collections.rs
@@ -152,13 +152,13 @@ verdicts:
     - path: crates/seikika-derive/src/incremental/tests.rs
       line: 308
       text: fn verification_serves_reference_and_quarantines_divergence() {
-    - path: crates/seikika-api/tests/authz.rs
+    - path: crates/seikika-serve/tests/authz.rs
       line: 1434
       text: assert_eq!(limited["fields"]["sharedInstalls"]["redacted"], true);
-    - path: crates/seikika-api/tests/authz.rs
+    - path: crates/seikika-serve/tests/authz.rs
       line: 1438
       text: .contains("checkout-web")
-    - path: crates/seikika-api/tests/authz.rs
+    - path: crates/seikika-serve/tests/authz.rs
       line: 1446
       text: .contains(&json!("repository:checkout-web"))
     - path: crates/seikika-api/tests/restricted_catalog.rs
@@ -185,18 +185,18 @@ verdicts:
     - path: crates/seikika-api/tests/api.rs
       line: 790
       text: assert_eq!(graph["edges"], serde_json::json!(edges), "{query}");
-    - path: crates/seikika-api/tests/authz.rs
+    - path: crates/seikika-serve/tests/authz.rs
       line: 1398
       text: >-
         for (root, direction) in [("payments-api", "out"), ("checkout-web",
         "in")] {
-    - path: crates/seikika-api/tests/authz.rs
+    - path: crates/seikika-serve/tests/authz.rs
       line: 1400
       text: '"{url}/v1/entities/repository:{root}/graph?relation=internal.peer&direction={direction}&depth=3"'
-    - path: crates/seikika-api/tests/authz.rs
+    - path: crates/seikika-serve/tests/authz.rs
       line: 1405
       text: assert_eq!(limited["edges"], json!([]));
-    - path: crates/seikika-api/tests/authz.rs
+    - path: crates/seikika-serve/tests/authz.rs
       line: 1409
       text: >-
         assert_eq!(operator["edges"].as_array().unwrap().len(), 1,

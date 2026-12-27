@@ -271,6 +271,7 @@ pub fn problem(status: StatusCode, code: &str, detail: impl Into<String>) -> Res
     r
 }
 
+/// `body`, and which snapshot it was read from.
 pub fn with_snapshot(p: &Published, body: Value) -> Response {
     let mut r = Json(body).into_response();
     if let Ok(v) = HeaderValue::from_str(&p.snapshot_id) {

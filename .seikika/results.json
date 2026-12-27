@@ -291,12 +291,7 @@
         ]
       },
       "crate:seikika-cli": {
-        "short-functions": [
-          "82010ee1",
-          "bc9af17c"
-        ],
         "simple-functions": [
-          "1af67094",
           "63aa588b",
           "a2a1dd02"
         ]
@@ -501,6 +496,15 @@
         "simple-functions": [
           "56dae37a",
           "910b1dc7"
+        ]
+      },
+      "crate:seikika-serve": {
+        "short-functions": [
+          "82010ee1",
+          "bc9af17c"
+        ],
+        "simple-functions": [
+          "1af67094"
         ]
       },
       "crate:seikika-surface-port": {
@@ -3798,10 +3802,16 @@
           "tests-pass"
         ]
       },
+      "crate:seikika-capabilities": {
+        "level": "gold",
+        "unknown": [
+          "clippy-clean",
+          "tests-pass"
+        ]
+      },
       "crate:seikika-cli": {
         "failing": {
-          "short-functions": 2,
-          "simple-functions": 3
+          "simple-functions": 2
         },
         "level": "silver",
         "unknown": [
@@ -4080,6 +4090,17 @@
           "tests-pass"
         ]
       },
+      "crate:seikika-serve": {
+        "failing": {
+          "short-functions": 2,
+          "simple-functions": 1
+        },
+        "level": "silver",
+        "unknown": [
+          "clippy-clean",
+          "tests-pass"
+        ]
+      },
       "crate:seikika-standards-wasm": {
         "level": "gold",
         "unknown": [
@@ -4290,9 +4311,6 @@
         "level": "gold"
       },
       "dependency:cargo:toml": {
-        "level": "gold"
-      },
-      "dependency:cargo:toml_edit": {
         "level": "gold"
       },
       "dependency:cargo:tower": {

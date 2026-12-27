@@ -341,9 +341,9 @@ scorecards:
       check: entity.checkedCalls > 0
       evidence: "['no checked direct tools/call result for ' + entity.name]"
       fix: >-
-        Send a direct tools/call request in crates/seikika-serve/tests/mcp.rs and
-        assert the expected structuredContent against the fixture. Run `python3
-        scripts/user-contracts.py` with the built CLI on PATH.
+        Send a direct tools/call request in crates/seikika-serve/tests/mcp.rs
+        and assert the expected structuredContent against the fixture. Run
+        `python3 scripts/user-contracts.py` with the built CLI on PATH.
       rationale: >-
         A script can mention a tool without calling it. Only a successful direct
         response in a passing contract suite earns credit. A CLI call or an

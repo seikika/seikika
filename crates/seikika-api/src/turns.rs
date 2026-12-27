@@ -87,6 +87,7 @@ impl Default for Turns {
 pub struct TooMany;
 
 impl TooMany {
+    /// Tells the caller to ask again later.
     pub fn answer(self) -> Response {
         let mut response = crate::routes::problem(
             StatusCode::TOO_MANY_REQUESTS,
