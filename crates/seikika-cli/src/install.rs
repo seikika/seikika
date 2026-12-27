@@ -731,7 +731,9 @@ fn doctor_surfaces(m: &seikika_model::Manifest) -> usize {
             println!("ok      surface {name} ({package})");
         } else {
             missing += 1;
-            println!("MISSING surface {name} ({package}): {bin} not found; a relative path starts where you run this command");
+            println!(
+                "MISSING surface {name} ({package}): {bin} not found; a relative path starts where you run this command"
+            );
         }
     }
     missing

@@ -14,8 +14,8 @@ use axum::extract::{Path, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
 use seikika_connect::Request;
-use seikika_connect::core::reconcile::Plan;
 use seikika_connect::core::hub::held::HeldRemoval;
+use seikika_connect::core::reconcile::Plan;
 use seikika_connect::hub::{DEFAULT_TIMEOUT_MS, Snapshot, now_ms, rfc3339};
 use seikika_model::manifest::Connector;
 use serde::Deserialize;
@@ -187,7 +187,9 @@ mod tests {
         if answer.status() != StatusCode::ACCEPTED {
             return Err(answer.status());
         }
-        let body = axum::body::to_bytes(answer.into_body(), 4096).await.unwrap();
+        let body = axum::body::to_bytes(answer.into_body(), 4096)
+            .await
+            .unwrap();
         let body: Value = serde_json::from_slice(&body).unwrap();
         Ok(body["command"].as_str().unwrap().to_owned())
     }
@@ -218,9 +220,16 @@ mod tests {
         let first = s.hub.enqueue(read);
         assert_eq!(answer(&s, &first, 2).await, 20, "18 of 20 are too many");
         let shown = github(&s);
-        assert_eq!((&shown["missing"], &shown["acceptable"]), (&json!(18), &json!(true)));
+        assert_eq!(
+            (&shown["missing"], &shown["acceptable"]),
+            (&json!(18), &json!(true))
+        );
 
-        assert_eq!(accepted(&s, 20).await, Err(StatusCode::CONFLICT), "not what was seen");
+        assert_eq!(
+            accepted(&s, 20).await,
+            Err(StatusCode::CONFLICT),
+            "not what was seen"
+        );
         // The source answers with nothing at all this time: that is more than was accepted.
         let again = accepted(&s, 18).await.unwrap();
         assert_eq!(answer(&s, &again, 0).await, 20);

@@ -36,9 +36,9 @@ const count = (n: number) => n.toLocaleString();
 
 <template>
   <strong>{{ source }}</strong> no longer reports {{ count(removal.missing) }} of {{ count(removal.existing) }} <code>{{ kind }}</code> records. The catalog still shows them.
-  <span class="sub">Found {{ ago(removal.at) }}. Kept because {{ removal.reason }}. Check first that the source is complete.
-    <template v-if="!removal.acceptable">They go once {{ source }} sends a complete list without errors, or deletes them one by one.</template></span>
+  <span class="sub">Found {{ ago(removal.at) }}. <template v-if="removal.acceptable">A source that loses nearly everything at once is often broken, so check it first.</template>
+    <template v-else>They stay because {{ removal.reason }}. They go once {{ source }} sends a complete list without errors, or deletes them one by one.</template></span>
   <p v-if="problem" class="portal-failure" role="alert">{{ problem }}</p>
   <p v-if="said" class="sub" role="status">{{ said }}</p>
-  <button v-if="removal.acceptable" type="button" :disabled="busy" @click="accept">{{ busy ? "Reading again…" : removal.missing === 1 ? "Remove it" : "Remove these " + count(removal.missing) }}</button>
+  <p v-if="removal.acceptable"><button type="button" :disabled="busy" @click="accept">{{ busy ? "Reading again…" : removal.missing === 1 ? "Remove it" : "Remove these " + count(removal.missing) }}</button></p>
 </template>
