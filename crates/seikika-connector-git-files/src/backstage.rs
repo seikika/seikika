@@ -409,18 +409,13 @@ async fn read(
     for repo in &repos {
         let trusted = config.org_from.contains(repo);
         let descriptors = Descriptors::read(source, repo).await?;
+        found.note(repo, &descriptors);
         let org_problems =
             found.collect(repo, descriptors, trusted.then_some(last), &mut broken, out);
         org_said.extend_from_slice(org_problems.said());
     }
     let mut org_problem = org_said.first().cloned();
-    let why = broken.why();
-    for why in &why {
-        out.log(
-            "warn",
-            &format!("{why}; what it declared before stays until it is repaired"),
-        );
-    }
+    let why = broken.tell(out);
     if last.is_none_or(|l| l.without != found.without) {
         tell_without(&found.without, repos.len(), &source.paths, out);
     }
@@ -492,6 +487,18 @@ impl Broken {
         self.why.entry(repo.to_owned()).or_default().push(why);
     }
 
+    /// Log what could not be read, and return it.
+    fn tell(&self, out: &mut Out) -> Vec<String> {
+        let why = self.why();
+        for why in &why {
+            out.log(
+                "warn",
+                &format!("{why}; what it declared before stays until it is repaired"),
+            );
+        }
+        why
+    }
+
     /// Why, with each repository's first problem ahead of anyone's second.
     fn why(&self) -> Vec<String> {
         let each = self.why.values().flat_map(|p| p.said().iter().enumerate());
@@ -546,6 +553,13 @@ struct Found {
 }
 
 impl Found {
+    /// Remember a repository that has none of the files in `paths`.
+    fn note(&mut self, repo: &str, descriptors: &Descriptors) {
+        if descriptors.files.is_empty() && descriptors.unread.is_empty() {
+            self.without.insert(repo.to_owned());
+        }
+    }
+
     /// Sort what one repository's files declare, and return what is wrong with its groups and
     /// users. Only an organization repository has any, and comes with what the `last` look found.
     fn collect(
@@ -556,9 +570,6 @@ impl Found {
         broken: &mut Broken,
         out: &mut Out,
     ) -> Problems {
-        if descriptors.files.is_empty() && descriptors.unread.is_empty() {
-            self.without.insert(repo.to_owned());
-        }
         for problem in &descriptors.outside {
             out.log("warn", problem);
         }
