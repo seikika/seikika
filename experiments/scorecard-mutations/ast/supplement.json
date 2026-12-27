@@ -1,0 +1,145 @@
+{
+  "health-campaign/closed-on-time/edge@root.1.1": {
+    "failures": {},
+    "status": "survived"
+  },
+  "maintainer-action-deps/pinned-everywhere/edge@root.0": {
+    "failures": {},
+    "status": "survived"
+  },
+  "maintainer-ci-reliability/fail-rate-under-10/edge@root.0": {
+    "failures": {},
+    "status": "survived"
+  },
+  "maintainer-ci-security/actionlint-clean/edge@root.1": {
+    "failures": {},
+    "status": "survived"
+  },
+  "maintainer-package-contract/examples-match-contract/edge@root.0": {
+    "failures": {
+      "1": "evaluated to Bool(false)",
+      "8": "evaluated to Bool(false)"
+    },
+    "status": "unrelated"
+  },
+  "maintainer-review-languages/reviewable/edge@root.0": {
+    "failures": {
+      "15": "evaluated to Bool(false)"
+    },
+    "status": "unrelated"
+  },
+  "maintainer-review-rules/readable/edge@root.1": {
+    "failures": {},
+    "status": "survived"
+  },
+  "maintainer-task-runner-tasks/described/drop-left@root": {
+    "failures": {
+      "0": "evaluated to Bool(false)"
+    },
+    "status": "unrelated"
+  },
+  "maintainer-task-runner-tasks/described/drop-right@root": {
+    "failures": {
+      "0": "evaluated to Bool(false)"
+    },
+    "status": "unrelated"
+  },
+  "maintainer-task-runner-tasks/inputs-declared/edge@root.1": {
+    "failures": {
+      "7": "evaluated to Bool(false)"
+    },
+    "status": "unrelated"
+  },
+  "maintainer-task-runner/docs-name-tasks/edge@root.0": {
+    "failures": {
+      "14": "evaluated to Bool(false)"
+    },
+    "status": "unrelated"
+  },
+  "maintainer-task-runner/runner-pinned/drop-left@root": {
+    "failures": {},
+    "status": "survived"
+  },
+  "maintainer-task-runner/runner-pinned/drop-right@root": {
+    "failures": {},
+    "status": "survived"
+  },
+  "meta-campaign/bounded/edge@root.1.0": {
+    "failures": {},
+    "status": "survived"
+  },
+  "meta-connector/has-fixtures/edge@root.0": {
+    "failures": {},
+    "status": "survived"
+  },
+  "meta-field/computed-readable/edge@root.0": {
+    "failures": {},
+    "status": "survived"
+  },
+  "meta-language/has-standards/edge@root.1": {
+    "failures": {
+      "104": "evaluated to Bool(false)",
+      "105": "evaluated to Bool(false)"
+    },
+    "status": "killed"
+  },
+  "meta-rubric/exercised/edge@root.0.0": {
+    "failures": {
+      "102": "evaluated to Bool(false)",
+      "11": "evaluated to Bool(false)",
+      "77": "evaluated to Bool(false)"
+    },
+    "status": "killed"
+  },
+  "meta-rule/both-outcomes-on-fixtures/edge@root.0": {
+    "failures": {},
+    "status": "survived"
+  },
+  "meta-scorecard/every-level-has-rules/edge@root.3.1.1": {
+    "failures": {
+      "55": "No such key: every-level-has-rules"
+    },
+    "status": "invalid"
+  },
+  "meta-voice/charter-adopted/edge@root.1": {
+    "failures": {
+      "40": "evaluated to Bool(false)",
+      "41": "evaluated to Bool(false)",
+      "42": "evaluated to Bool(false)",
+      "43": "evaluated to Bool(false)",
+      "94": "evaluated to Bool(false)"
+    },
+    "status": "killed"
+  },
+  "meta-waiver/bounded/edge@root.2.0": {
+    "failures": {},
+    "status": "survived"
+  },
+  "repo-adoption/assigned-files/edge@root.0": {
+    "failures": {
+      "4": "evaluated to Bool(false)"
+    },
+    "status": "killed"
+  },
+  "review-portal/passes-review/edge@root.0.1": {
+    "failures": {
+      "32": "evaluated to Bool(false)"
+    },
+    "status": "killed"
+  },
+  "review-rubric/no-doubts/edge@root.1": {
+    "failures": {
+      "29": "evaluated to Bool(false)",
+      "6": "evaluated to Bool(false)"
+    },
+    "status": "killed"
+  },
+  "review-scorecard/no-doubts/edge@root.1": {
+    "failures": {
+      "0": "evaluated to Bool(false)",
+      "66": "evaluated to Bool(false)",
+      "67": "evaluated to Bool(false)"
+    },
+    "status": "killed"
+  }
+}

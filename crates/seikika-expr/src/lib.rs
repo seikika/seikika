@@ -9,6 +9,7 @@
 //!   bound once per entity with [`with_vars`], and extra functions through [`Env`].
 //! - **Lazy lists** ([`lazy`]): `inbound.<relation>` converts only the elements an expression
 //!   visits.
+//! - **Mutation testing** ([`mutation`]): deterministic, single-edit variants of Boolean checks.
 //! - **Analysis** ([`analysis`]): node count, depth, loop nesting and the fields an expression
 //!   reads, for the meta standards' readability rules, and the field equalities a list filter
 //!   requires, which the API narrows candidates by.
@@ -20,6 +21,7 @@ pub mod analysis;
 pub mod eval;
 pub mod known;
 pub mod lazy;
+pub mod mutation;
 
 pub use eval::{Env, Expr, ExprValue, Lazy, Scope, with_vals, with_vars};
 pub use lazy::lazy_map;
