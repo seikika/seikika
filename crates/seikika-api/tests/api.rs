@@ -4,7 +4,7 @@
 use seikika_store::SharedMem;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 fn portal() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/reference-portal")
@@ -18,11 +18,18 @@ async fn start_at(root: &Path) -> String {
     start_with_config(root, seikika_api::Config::default()).await
 }
 
-async fn start_with_config(root: &Path, mut config: seikika_api::Config) -> String {
+async fn start_with_config(root: &Path, config: seikika_api::Config) -> String {
+    start_on(root, config, Arc::new(SharedMem::default())).await
+}
+
+async fn start_on(
+    root: &Path,
+    mut config: seikika_api::Config,
+    store: Arc<dyn seikika_store::Store>,
+) -> String {
     let src = seikika_model::load::load(root).unwrap();
     let (m, errors) = seikika_model::validate_manifest(&src.document, "seikika.yaml");
     assert!(errors.is_empty());
-    let store = Arc::new(SharedMem(Mutex::new(seikika_store::MemStore::new())));
     config.debounce = std::time::Duration::from_millis(20);
     let mode = seikika_authz::authn::Mode::parse(&config.auth_mode).unwrap();
     let authn = seikika_authz::authn::Authenticator::new(
@@ -1145,4 +1152,61 @@ async fn a_remote_connector_keeps_a_memory_that_only_it_can_read() {
     ] {
         assert_eq!(read(header, value).await.unwrap().status(), 401, "{value}");
     }
+}
+
+/// A store that only does what every store must.
+struct Plain(SharedMem);
+
+#[async_trait::async_trait]
+impl seikika_store::Store for Plain {
+    async fn ingest(
+        &self,
+        connector: &str,
+        batch: &[Value],
+    ) -> Result<u64, seikika_store::StoreError> {
+        self.0.ingest(connector, batch).await
+    }
+    async fn put_native(
+        &self,
+        values: Vec<seikika_store::NativeValue>,
+    ) -> Result<u64, seikika_store::StoreError> {
+        self.0.put_native(values).await
+    }
+    async fn input_version(&self) -> Result<u64, seikika_store::StoreError> {
+        self.0.input_version().await
+    }
+    async fn snapshot(&self) -> Result<seikika_store::InputSnapshot, seikika_store::StoreError> {
+        self.0.snapshot().await
+    }
+}
+
+/// A connector that is offered a memory keeps nothing itself, so it would lose all it knows.
+#[tokio::test]
+async fn a_store_that_keeps_no_memory_offers_and_takes_none() {
+    let plain = Arc::new(Plain(SharedMem::default()));
+    let url = start_on(&portal(), seikika_api::Config::default(), plain).await;
+    let push = async |batch: Value| {
+        let c = reqwest::Client::new();
+        let sent = c
+            .post(format!("{url}/v1/ingest"))
+            .header("x-seikika-connector", "idp")
+            .json(&batch);
+        let answer = sent.send().await.unwrap();
+        (answer.status().as_u16(), answer.json().await.unwrap())
+    };
+    let (_, answer): (u16, Value) =
+        push(serde_json::json!([{"type": "register", "connector": "idp",
+        "version": "0.1.0", "instance": "i-1", "capabilities": {}}]))
+        .await;
+    let features = answer["welcome"]["features"].as_array().unwrap();
+    assert!(!features.iter().any(|f| f == "memory"), "{answer}");
+    let (status, answer) = push(
+        serde_json::json!([{"type": "record", "kind": "connector-memory",
+        "externalId": "idp:x", "data": {}, "if_version": 0}]),
+    )
+    .await;
+    assert!(
+        answer.to_string().contains("no-memory"),
+        "{status} {answer}"
+    );
 }

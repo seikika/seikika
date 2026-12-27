@@ -219,6 +219,16 @@ async fn every_request_needs_the_token_whatever_it_asks_for() {
     }
 }
 
+#[tokio::test]
+async fn a_request_that_is_too_large_is_refused_and_changes_nothing() {
+    let t = Test::new().await;
+    let named = |size: usize| json!({"userName": "ada", "x-padding": "x".repeat(size)});
+    let (status, answer) = t.send("POST", "Users", named(32 << 20)).await;
+    assert_eq!(status, 413, "{answer}");
+    // The name is still free.
+    assert_eq!(t.send("POST", "Users", named(1 << 20)).await.0, 201);
+}
+
 #[tokio::test(start_paused = true)]
 async fn an_unread_directory_answers_try_again_rather_than_not_found() {
     let app = Arc::new(App {

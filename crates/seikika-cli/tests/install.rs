@@ -310,13 +310,14 @@ tools:
 
     // A lock that cannot be read has pins that nobody can check, so it is not taken for an empty one.
     let good = std::fs::read_to_string(portal.join("seikika.lock")).unwrap();
-    for damaged in [&format!("<<<<<<< HEAD\n{good}"), "", "[]"] {
+    let conflict = format!("<<<<<<< HEAD\n{good}");
+    // The last one is not even text.
+    for damaged in [conflict.as_bytes(), b"", b"[]", b"\xff"] {
         std::fs::write(portal.join("seikika.lock"), damaged).unwrap();
         let o = seikika(&["install", p], &env);
         assert_eq!(o.status.code(), Some(2), "{}", text(&o));
         assert!(text(&o).contains("seikika.lock: "), "{}", text(&o));
-        let kept = std::fs::read_to_string(portal.join("seikika.lock")).unwrap();
-        assert_eq!(kept, *damaged);
+        assert_eq!(std::fs::read(portal.join("seikika.lock")).unwrap(), damaged);
     }
     std::fs::write(portal.join("seikika.lock"), good).unwrap();
 

@@ -641,6 +641,45 @@ mod process_budget_tests {
         );
     }
 
+    /// The requester learns the status only, and whoever runs the portal reads the rest in its log.
+    #[test]
+    fn what_a_failed_command_said_is_in_the_log_alone() {
+        const ALONE: &str = "SEIKIKA_TEST_FAILED_COMMAND";
+        let name = "executor::process_budget_tests::what_a_failed_command_said_is_in_the_log_alone";
+        if std::env::var_os(ALONE).is_none() {
+            let test = Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", name, "--nocapture"])
+                .env(ALONE, "1")
+                .output()
+                .unwrap();
+            let log = String::from_utf8_lossy(&test.stderr);
+            assert!(test.status.success(), "{log}");
+            assert!(log.contains("action restart (run): line 21"), "{log}");
+            assert!(log.contains("(run): line 2\n"), "{log}");
+            assert!(!log.contains("(run): line 1\n"), "the last 20: {log}");
+            return;
+        }
+        let ctx = Context {
+            run_id: None,
+            portal: "demo".into(),
+            action: "restart".into(),
+            action_version: "sha256:1".into(),
+            entity: json!({"id": "service:api"}),
+            inputs: Map::new(),
+            actor: "user:ana".into(),
+            approved_by: vec![],
+            related: Map::new(),
+            grant: None,
+            cwd: std::env::temp_dir(),
+            plan: None,
+            idempotent: false,
+        };
+        let script = "for n in $(seq 21); do echo line $n >&2; done; exit 3";
+        let argv = ["sh", "-c", script].map(str::to_owned);
+        let out = spawn(&argv, &ctx, "run", &ctx.cwd, &[]).unwrap();
+        assert_eq!(out.failure(), "command exited with status 3");
+    }
+
     #[tokio::test]
     async fn stops_an_action_that_outlives_its_budget() {
         let cmd = command("sleep", &["2"]);

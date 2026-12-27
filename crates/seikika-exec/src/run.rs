@@ -539,6 +539,21 @@ mod tests {
         }
     }
 
+    /// Only a run whose host seemed to be gone may get its outcome afterwards.
+    #[test]
+    fn a_run_that_failed_for_a_reason_was_not_interrupted() {
+        let at = "2026-01-01T00:00:00Z";
+        let mut lost = run();
+        lost.state = "running".into();
+        assert!(!lost.was_interrupted(), "it still runs");
+        assert!(lost.interrupted(at, false));
+        assert!(lost.was_interrupted());
+        let mut failed = run();
+        failed.state = "running".into();
+        failed.fail_at(at, "command exited with status 1");
+        assert!(!failed.was_interrupted());
+    }
+
     #[test]
     fn a_refresh_scope_is_ids_or_an_equality_selector() {
         use seikika_model::manifest::Refresh;

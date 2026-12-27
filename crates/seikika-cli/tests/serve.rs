@@ -287,6 +287,50 @@ fn a_detached_server_answers_once_started_and_is_gone_once_stopped() {
     let _ = std::fs::remove_dir_all(&state);
 }
 
+/// OpenFGA would keep its database connections if it outlived the server.
+#[test]
+fn a_detached_server_that_is_killed_takes_openfga_with_it() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = tempfile::tempdir().unwrap();
+    let (bin, ids) = (dir.path().join("openfga"), dir.path().join("ids"));
+    let never_healthy = format!(
+        "#!/bin/sh\n[ \"$1\" = run ] || exit 0\necho $PPID $$ >'{0}.new'\nmv '{0}.new' '{0}'\nexec sleep 60\n",
+        ids.display()
+    );
+    std::fs::write(&bin, never_healthy).unwrap();
+    std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let portal = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/reference-portal");
+    let addr = format!("127.0.0.1:{}", free_port());
+    let mut start = Command::new(env!("CARGO_BIN_EXE_seikika"))
+        .args(["serve", portal.to_str().unwrap(), "--detach"])
+        .args(["--listen", &addr])
+        .env("SEIKIKA_OPENFGA_BIN", &bin)
+        .env("SEIKIKA_CONNECTORS", "off")
+        .env("SEIKIKA_STATE_DIR", dir.path().join("state"))
+        .env_remove("DATABASE_URL")
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .unwrap();
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while !ids.exists() {
+        assert!(Instant::now() < deadline, "OpenFGA was not started");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    let ids = std::fs::read_to_string(&ids).unwrap();
+    let (server, openfga) = ids.trim().split_once(' ').unwrap();
+    let killed = Command::new("kill").args(["-9", server]).status();
+    assert!(killed.unwrap().success());
+    assert!(!start.wait().unwrap().success(), "it never answered");
+    let running = format!("/proc/{openfga}/cmdline");
+    // A process that ended but was not reaped yet has no command line.
+    let runs = || std::fs::read_to_string(&running).is_ok_and(|line| !line.is_empty());
+    while runs() {
+        assert!(Instant::now() < deadline, "OpenFGA outlived the server");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
+
 /// A connector that takes a second for its first read, and fails it for the kind `broken`.
 const SLOW: &str = r#"#!/bin/sh
 printf '%s\n' '{"type":"register","connector":"slow","version":"1","instance":"t","capabilities":{"resync":["thing","broken"]}}'
