@@ -94,6 +94,19 @@ in [integration-evidence.md](../../docs/design/integration-evidence.md): integra
 against independent software (Emulate, Postfix/Dovecot, Mattermost, k3s, Keycloak), not real services.
 Full write-up: [research log](../../docs/research-log/2026-12-26-backstage-comparison-effort-head-72b2424d.md).
 
+### Rerun on 0.20.0 main vs the effort head (8190bc6c / 13ea6eed, 2026-12-27)
+
+Full reads + memory + two-instance comparison on **main @`8190bc6c`** (0.20.0's code, the #833
+merge) and the **effort head @`13ea6eed`**, beside the same Backstage install. **No regression on
+the effort branch:** every 10k three-run-median delta against 0.20.0 main is under the 10% parity
+line (warm get −1.8%, warm list −4.3%, cold get −3.5%, cold list +1.5%, loaded RSS +1.2%). The
+**two-instance ratio is unchanged**: identical 91% two-instance/one-instance get ratio on both builds
+(single-run dips did not survive medians). Both Seikika builds still dominate Backstage: 10k warm
+get ~46k vs 2.9k rps, cold get ~30k vs 3.3k, loaded RSS ~216 MB vs 686 MB, ready <1 s vs 3.7 s.
+Full write-up:
+[research log](../../docs/research-log/2026-12-27-performance-comparison-0-20-0-main-vs-effort-branch-vs-backstage.md);
+raw JSON in `/mnt/project-files/backstage-effort/perf-0.20-vs-effort/`.
+
 ### Lifecycle benchmarks (lived experience, reported-not-gated)
 
 Beyond the scored factors, a growing set of operator-lifecycle runs on effort-branch builds — how it
@@ -269,7 +282,15 @@ feels to run Seikika over time beside Backstage. These are not scored rules.
   extract + restart. H2 (shorter Seikika loop) holds with that caveat; **H3 (Backstage edge on
   granularity) confirmed**. Counterpoint: Seikika gates individual fields, finer than Backstage's
   whole-entity gate — granular on different axes. Seikika arm run + verified firsthand; Backstage arm
-  edit + build verified, full OIDC sign-in verification not executed. Reported, not scored.
+  edit + build verified, full OIDC sign-in verification not executed. **Rerun on PR 973 (commit
+  `2675b1a6`) — gap CLOSED.** PR 973 adds `authz.readers` (named groups read a restricted field/scorecard
+  part without admin). Verified firsthand: the on-call group now reads exactly `apiSuppliers` with 403 on
+  ops/connectors/refresh and no other field leaked — the admin over-grant is gone. Backstage re-verified
+  with **full OIDC sign-in** (edsger reads all 9, ada only her 3, mallory denied); "exactly read" on
+  Backstage requires scoping the grant to `catalog.entity.read` by name (the naive
+  `isResourcePermission('catalog-entity')` over-grants refresh/delete — caught and fixed). Both now grant
+  exactly read; Seikika's `authz.readers` is declaratively read-scoped (it cannot name a write or a refresh), so Seikika no longer falls short and is arguably safer on this axis. Reported, not
+  scored.
 - **Daily use Round 5 — operator integrations & recovery (operator SDLC)**
   ([research log](../../docs/research-log/2026-12-27-daily-use-benchmark-round-5.md),
   `DAILYUSE-ROUND5.md` pre-registered; commit `d8ca5f3a`). **T1 (add an integration the portal lacks) —

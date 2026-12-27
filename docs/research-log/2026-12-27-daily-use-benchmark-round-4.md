@@ -174,4 +174,28 @@ fully runtime-verified; the Backstage grant is confirmed by code).
   and per-group; Seikika per-field. Neither dominates; for *this* task (a custom read-only group on
   detail fields) Backstage is cleaner.
 
+### Rerun on PR 973 (commit `2675b1a6`) — the gap is closed, both sides verified
+
+The sign-in/permissions thread shipped **PR 973** (`authz.readers`: named groups may read a restricted
+field or scorecard part **without** becoming administrators). Reran Task 1 on it with Backstage's full
+OIDC sign-in executed. Evidence:
+`/mnt/project-files/backstage-effort/lifecycle/round4/t1-rerun-pr973.json`.
+
+- **Seikika (PR 973, verified firsthand).** Config `authz.readers: [{groups:[group:default/oncall],
+  fields:{Component:[apiSuppliers]}}]`; `validate` clean. The on-call member `edsger` reads
+  `apiSuppliers` but gets **403 on `/v1/views/ops`, `/v1/connectors`, and refresh**, with no other field
+  leaked — **exactly the granted field, nothing more**. `ada` (admin) unchanged; `ken` (unrelated) still
+  redacted. Declaratively read-scoped; `validate` refuses bad grants. The Round-4 admin over-grant is
+  gone.
+- **Backstage (full OIDC sign-in executed).** `edsger` (on-call) reads **all 9**; `ada` (owner, not
+  on-call) only her **3**; `mallory` (outsider) denied. **"Exactly read" caveat:** the grant must be
+  scoped to the read permission **by name** — the naive `isResourcePermission(request.permission,
+  'catalog-entity')` matches every catalog-entity permission (read **and** refresh/delete), silently
+  granting write. I caught that and re-scoped to `request.permission.name === 'catalog.entity.read'`.
+
+**Updated verdict:** PR 973 **closes** the Round-4 Task-1 gap — both now grant a custom group exactly
+read. Seikika's `authz.readers` is **declaratively** read-scoped (it cannot name a write or a refresh, and `validate` checks it); Backstage's code policy can express the same but the operator must scope to the read
+permission by name or it leaks write/refresh. Seikika no longer falls short here, and is arguably
+**safer** on this axis.
+
 Reported, not scored.
