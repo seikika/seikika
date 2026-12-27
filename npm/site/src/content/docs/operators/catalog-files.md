@@ -152,7 +152,7 @@ In this setup, nobody can [refresh](/users/refresh/) one entity, because an enti
 
 The portal sees what is on disk, so something must update the checkouts. A portal that reads GitHub shows the change within the `freshness` interval, plus the time of one read.
 
-**A file with an error keeps the entities it declared before,** and every other file goes on updating. A `Location` that names a file which does not exist, such as a misspelled one, also keeps what its repository declared before. The log names the file. An administrator can also ask the portal which files it cannot read. Set `ADMIN_TOKEN` to the token of one, which can have `--scope read`:
+**A file with an error keeps the entities it declared before,** and every other file goes on updating. A `Location` that names a file which does not exist, such as a misspelled one, also keeps what its repository declared before. The log names each file. An administrator can also ask the portal, which names the first one. Set `ADMIN_TOKEN` to the token of one, which can have `--scope read`:
 
 ```sh
 curl -s -H "Authorization: Bearer $ADMIN_TOKEN" http://127.0.0.1:8080/v1/connectors |
@@ -178,7 +178,8 @@ Without Postgres, every restart reads everything as if for the first time. Anoth
 | The log says `no such file` for a file that a `Location` names | The name has a mistake, or somebody removed the file. Correct or remove the target. Until then the read counts as incomplete, and the entities of the file stay, as in Backstage |
 | `… is declared more than once in …; the last one is used` | One file declares the entity twice. Backstage uses the last one too. Between two files of one repository Seikika uses the first path, which can differ from Backstage |
 | `backstage.orgFrom` names a repository `which is not among the repositories read` | Someone removed or renamed the repository, so all groups and users stay as they were. Take it off `orgFrom` before you remove it |
-| An API's definition is missing, or `unknown` in the compatible API | Its `$text` names a URL, a missing file or one over 3 MiB. Save the text as a smaller file in the same repository |
+| An API's definition is missing, or `unknown` in the compatible API | Its `$text` names a URL, a missing file or one over 3 MiB. Save the text as a smaller file in the same repository. For one over the limit, remove spaces, examples or `x-` keys that its readers do not need |
+| The log says `a Location needs a`, or that a kind `names files as a Location does` | A word in the `Location` is misspelled, such as `tagets`. Correct it. Until then the entities it named stay |
 | The log says `duplicate entry with key` | A key is written twice. The cause is often a missing `---` between two entities. Backstage refuses such a file too |
 | An entity stops changing, and the log says `what it declared before stays until it is repaired` | Its file has an error, which the same line names. Correct the file |
 | The log says `groups and users stay as they were until this is fixed` | The file it names has an error, or two files declare the same group or user. Seikika keeps the last good membership until you fix it, so **someone you removed keeps access until then**. To cut it off at once, run `seikika token revoke --user EMAIL`, and disable a person who signs in with a browser at your identity provider. Other kinds go on updating |

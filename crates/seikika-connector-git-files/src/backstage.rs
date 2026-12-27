@@ -465,12 +465,8 @@ async fn read(
     }
     broken.absent(dead, out);
     let held = broken.held(last, &found.declared);
-    // A file that named others, or names the wrong ones, says nothing of people unless one of them
-    // is gone with it.
-    if org_said.is_empty()
-        && let Some(person) = held.iter().find(|e| is_org(&e.reference.kind))
-    {
-        org_said.extend(broken.why.get(&person.repo).and_then(Problems::first));
+    if org_said.is_empty() {
+        org_said.extend(broken.lost_person(&held));
     }
     let mut org_problem = org_said.first().cloned();
     let why = broken.why();
@@ -561,6 +557,13 @@ impl Broken {
         let new = self.absent.keys().filter(|place| !dead.contains(*place));
         let lost = new.map(|(repo, _)| repo).filter(|repo| gone.contains(repo));
         self.lost.extend(lost.cloned());
+    }
+
+    /// Why nobody can be sure of groups and users. A file that named others, or names the wrong
+    /// ones, says nothing of people unless one of them is gone with it.
+    fn lost_person(&self, held: &[Entity]) -> Option<String> {
+        let person = held.iter().find(|e| is_org(&e.reference.kind))?;
+        self.why.get(&person.repo).and_then(Problems::first)
     }
 
     /// Sort the files that are not there. In a repository that lost something, its entities stay.

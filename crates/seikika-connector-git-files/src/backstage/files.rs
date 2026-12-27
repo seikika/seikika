@@ -1,7 +1,7 @@
 //! Which files of a repository are descriptors: those `paths` names or matches, and those their
 //! `Location` entities add.
 
-use super::{Catalog, Dead, documents};
+use super::{Catalog, DEFAULT_KINDS, Dead, documents};
 use crate::GitFiles;
 use crate::documents::{Files, ReadError, parent, within};
 use globset::{GlobBuilder, GlobMatcher};
@@ -76,7 +76,8 @@ pub struct Descriptors {
     pub problems: Problems,
     /// Files that exist and could not be read, with the reason.
     pub unread: BTreeMap<String, String>,
-    /// Paths that a `Location` names and that do not exist, with the reason.
+    /// Paths that a `Location` names and that do not exist, and files whose `Location` names
+    /// nothing, with the reason.
     pub missing: BTreeMap<String, String>,
     /// Whether a `Location` names a file that is `missing` now, was not before, and may stand for
     /// one that was read before.
@@ -258,13 +259,18 @@ impl Descriptors {
     /// reported and not followed: a repository cannot add another one's files to the catalog.
     fn locate(&mut self, repo: &str, path: &str, text: &str) {
         for doc in documents(text).into_iter().flatten() {
-            if doc["kind"] != "Location" {
-                continue;
+            let targets = match targets(&doc) {
+                Ok(targets) => targets,
+                Err(e) => {
+                    let why = format!("{repo}/{path}: {e}");
+                    self.missing.insert(path.to_owned(), why);
+                    continue;
+                }
+            };
+            if doc["kind"] == "Location" {
+                self.indexes.insert(path.to_owned());
             }
-            self.indexes.insert(path.to_owned());
-            let one = doc["spec"]["target"].as_str();
-            let many = doc["spec"]["targets"].as_array().into_iter().flatten();
-            for target in one.into_iter().chain(many.filter_map(Value::as_str)) {
+            for target in targets {
                 match within(parent(path), target).filter(|_| !target.contains("://")) {
                     Some(target) => self.wanted.push((target, path.to_owned())),
                     None => self.outside.push(format!(
@@ -275,6 +281,28 @@ impl Descriptors {
             }
         }
     }
+}
+
+/// The files a `Location` names. Another entity names none, and one that looks like a `Location`
+/// is an error, because all it named would look deleted.
+fn targets(doc: &Value) -> Result<Vec<&str>, String> {
+    let (one, many) = (&doc["spec"]["target"], &doc["spec"]["targets"]);
+    let kind = doc["kind"].as_str().unwrap_or_default();
+    if kind != "Location" {
+        return match DEFAULT_KINDS.contains(&kind) || (one.is_null() && many.is_null()) {
+            true => Ok(Vec::new()),
+            false => Err(format!(
+                "kind {kind:?} is not read, but names files as a Location does"
+            )),
+        };
+    }
+    let list = many.as_array().map(Vec::as_slice).unwrap_or_default();
+    let named: Vec<&str> = list.iter().chain([one]).filter_map(Value::as_str).collect();
+    let given = list.len() + usize::from(!one.is_null());
+    if named.len() < given || (one.is_null() && !many.is_array()) {
+        return Err("a Location needs a `target` or a list of `targets`, each a text".into());
+    }
+    Ok(named)
 }
 
 #[cfg(test)]

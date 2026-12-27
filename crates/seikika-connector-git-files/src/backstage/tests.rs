@@ -582,6 +582,21 @@ async fn a_misspelled_target_gives_what_its_file_declared_to_nobody() {
         "{sent:?}"
     );
 
+    // One that names nothing at all is no different.
+    checkouts.write("shop/cart.yaml", &component("cart", "ops"));
+    for (right, wrong) in [
+        ("spec: {", "spec: targets #"),
+        ("targets:", "tagets:"),
+        ("spec: {", "metadata: {"),
+        ("kind: Location", "kind: Locaton"),
+        ("./cart.yaml", "{file: ./cart.yaml}"),
+    ] {
+        checkouts.write("shop/catalog-info.yaml", &index.replace(right, wrong));
+        let sent = resync(&mut source, COMPONENTS).await;
+        assert_eq!((cart(&sent), sent.closed.len()), ("ops".into(), 1));
+        assert!(sent.reasons.join("\n").contains("Location"), "{sent:?}");
+    }
+
     // Corrected, while the other repository still claims it.
     checkouts.write("shop/cart.yaml", &component("cart", "web"));
     checkouts.write("shop/catalog-info.yaml", &index);

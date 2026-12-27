@@ -37,7 +37,7 @@ every 5 seconds). It kept the entity for 90 seconds, both when the name was miss
 
 1. Each entity carries `backstage.io/managed-by-location` with its file, as in Backstage.
 2. The last of several declarations in one file counts. Between files of one repository the first path still does.
-3. A name without a file makes the read `partial`, and the alert for incomplete reads fires. What the repository
+3. A name without a file, or a `Location` without a usable name, makes the read `partial`, and the alert for incomplete reads fires. What the repository
    declared before in files that nothing names now stays, with its repository, until the name is corrected or removed.
    A name that led nowhere from the start, and took nothing with it, holds up no removal.
 4. When a file that named others is broken, the connector reads the files that were known through it. It holds up
@@ -57,7 +57,8 @@ repair broken files before an upgrade.
 Connector and hub tests cover each point. The connector before and after read 13 public catalogs, as
 published and after the week. Apart from the new annotation, records differ only where one file declares an entity
 twice. Writing the kept text as a stream took 0.2 seconds and 3 MiB of memory for 50,000 made-up components, where a
-copy took 0.6 seconds and 370 MiB. [Agents and results](../../experiments/backstage-answer-key/README.md)
+copy took 0.6 seconds and 370 MiB. Six more
+agents tried these builds, and all six would keep Backstage off, with conditions. [Agents and results](../../experiments/backstage-answer-key/README.md)
 
 Reopen when a connector resumes from `previous_state`, or when a name without a file is left on purpose and its
 alert is noise.

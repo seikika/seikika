@@ -44,7 +44,7 @@ its owner's to publish.
 valid in Backstage. These still get lost without a request noticing: annotations and labels of people, the letter
 case of emails, and `spec.dependencyOf`, whose relation stays.
 
-## Twenty-three readers
+## Twenty-nine readers
 
 Fresh agents migrated a catalog with only the guide. Each finished steps 1 to 7. The last two had catalogs that no
 earlier reader had seen.
@@ -134,13 +134,51 @@ What they agreed on:
 Repaired after this round: the missing `---`
 ([D01MAV06R7TGJ01ZZ9BJKTCR2Y2](../../docs/decisions/D01MAV06R7TGJ01ZZ9BJKTCR2Y2.md) came with it), removals after a
 restart, two declarations in one file, a broken `Location`, a `Location` that names a missing file, and entities that
-did not name their file ([D01MAV1A5M723MZV7TT1DCC5ERW](../../docs/decisions/D01MAV1A5M723MZV7TT1DCC5ERW.md)). Each has a test. No reader
-has tried them yet. A broken file with groups or people still keeps membership as it was, by design.
+did not name their file ([D01MAV1A5M723MZV7TT1DCC5ERW](../../docs/decisions/D01MAV1A5M723MZV7TT1DCC5ERW.md)). Each has a test, and readers 24 to 29
+tried them. A broken file with groups or people still keeps membership as it was, by design.
+
+**Readers 24 to 29** tried those repairs on six of the ten catalogs, two at a time. None knew of the earlier results.
+The week now held more mistakes: a missing `---`, an entity declared twice, a broken component file, a broken
+`Location` and one with a misspelled file name. Then came a bad day. While a file was broken, somebody left, another
+repository declared the broken file's component as its own, and the portal was restarted. Readers 26 and 27 began on
+the code of 0.20.0 and upgraded on that day.
+
+**All six would keep Backstage off, all with conditions.** Readers 26 and 27 would not on 0.20.0, because there a
+misspelled name removes entities and only the log says so.
+
+| Reader | Catalog of | Build | What came closest to a no |
+|---|---|---|---|
+| 24 | 14 | 7ded2387 | Mistakes that only the log shows |
+| 25 | 20 | 7ded2387 | A misspelled `Location` target: another repository took the component and kept it after the correction |
+| 26 | 18 | cbf8170d, then 7ded2387 | As reader 25 |
+| 27 | 17 | cbf8170d, then 7ded2387 | As reader 25 |
+| 28 | 16 | 2cc45259 | `targets` without its colon removed 271 of 558 entities, with no message |
+| 29 | 19 | 2cc45259 | Mistakes that only the log shows |
+
+| What the first ten named | Now |
+|---|---|
+| A broken `Location` freezes the files it names | Gone in all six: edits of those files arrived |
+| An upgrade or a restart while a file is broken | Gone: no owner changed, a removed person stayed out, and removals arrived |
+| Backstage uses the other of two declarations in one file | Gone. Between two files of one repository the choice still differs, for 4 of 5 entities of reader 28 |
+| An entity does not name its file | Gone in Seikika's own API. The compatible API still names the portal |
+| A name without a file shows only in the log | Gone: it raises the alert |
+| **Conditions that stay, for all six** | Check files before a merge. Alert on incomplete and failed reads, and on some lines of the log. Revoke a leaver's token as well. Protect the repository with the people. Keep the checkouts current. Run under a service manager, with backups |
+
+So the repairs removed complaints, and not one of the most frequent conditions.
+
+**The misspelled `Location` was repaired after readers 24 to 27.** Reader 29 tried it: the component stayed and an edit
+of its file arrived. The case of reader 28 was repaired after that and has a test, and no reader has tried it. On a
+served portal, 0.20.0 gave the component to the other repository for good. The repaired build kept it with its owner
+over the claim, a restart, a change of settings and the correction. An older portal that already gave an entity away
+does not take it back.
+
+Open after this round: duplicates, a misspelled kind and held removals raise no alert, and an owner that does not exist
+is not mentioned at all.
 
 ## Limits
 
 - Descriptors with a remote `$text` or URL target were not fetched, so those entities are missing on both sides.
-- The largest compared catalog has 307 entities, and most have few people. Readers 14 to 23 were agents of one model.
+- The largest compared catalog has 307 entities, and most have few people. Readers 14 to 29 were agents of one model.
   They added invented people to most catalogs, read local checkouts, and spent minutes, not a week. The larger entities were not timed.
 - The Backstages ran without a permission policy, and the comparison reads as an administrator.
 - Requests come from templates, not from recorded traffic. Readers were agents, whose context held this repository's
