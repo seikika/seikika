@@ -474,14 +474,37 @@ async fn campaign_report_call(
 }
 
 /// Whether a connector did not do what the refresh asked for.
+fn command_failed(command: &Value) -> bool {
+    matches!(
+        command["status"].as_str(),
+        Some("failed" | "cancelled" | "timed_out")
+    )
+}
+
 fn refresh_failed(v: &Value) -> bool {
     let mut commands = v["commands"].as_array().into_iter().flatten();
-    commands.any(|c| {
-        matches!(
-            c["status"].as_str(),
-            Some("failed" | "cancelled" | "timed_out")
-        )
-    })
+    commands.any(command_failed)
+}
+
+/// What a refresh did to its entity, in a few words. Several connectors can take part, and
+/// another write can change the entity meanwhile.
+fn refresh_result(v: &Value) -> String {
+    let fields = v["changes"]["fields"].as_array();
+    let fields: Option<Vec<&str>> =
+        fields.map(|names| names.iter().filter_map(Value::as_str).collect());
+    let seen = match fields.as_deref() {
+        None => "what changed is not known".to_owned(),
+        Some([]) => "no field changed".to_owned(),
+        Some(names) => format!("changed {}", names.join(", ")),
+    };
+    let commands = v["commands"].as_array().map_or(&[][..], Vec::as_slice);
+    let failed = commands.iter().filter(|c| command_failed(c)).count();
+    match (failed, fields.as_deref()) {
+        (0, _) => seen,
+        (n, Some([])) if n == commands.len() => "not refreshed".to_owned(),
+        (n, _) if n == commands.len() => format!("not refreshed; {seen}"),
+        _ => format!("refreshed only in part; {seen}"),
+    }
 }
 
 /// Run one tool; returns (markdown, structured JSON, is_error).
@@ -1235,13 +1258,7 @@ fn markdown(name: &str, a: &Value, v: &Value) -> String {
                 s,
                 "`{}`: {} (snapshot {} → {})",
                 v["entity"].as_str().unwrap_or(""),
-                if fields.is_empty() && refresh_failed(v) {
-                    "not refreshed".to_owned()
-                } else if fields.is_empty() {
-                    "no field changed".to_owned()
-                } else {
-                    format!("changed {}", fields.join(", "))
-                },
+                refresh_result(v),
                 ch["from"].as_str().unwrap_or("?"),
                 ch["to"].as_str().unwrap_or("?")
             );
@@ -1449,7 +1466,7 @@ pub async fn handle(
         return rpc_error(StatusCode::BAD_REQUEST, -32600, message);
     }
     // Every request needs an identity (same as REST).
-    if let Err(r) = state.caller(&headers).await {
+    if let Err(r) = state.person(&headers).await {
         return r;
     }
     let result = match msg.method.as_str().unwrap_or_default() {
@@ -1501,6 +1518,32 @@ mod refresh_diff_tests {
                 |name| name == "name",
             );
             assert_eq!(fields, expected);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_refresh_says_what_it_did_and_what_it_did_not() {
+        let (none, title) = (json!({"fields": []}), json!({"fields": ["title"]}));
+        for (statuses, changes, says) in [
+            (vec!["succeeded"], &none, "no field changed"),
+            (vec!["succeeded"], &title, "changed title"),
+            (vec!["succeeded"], &Value::Null, "what changed is not known"),
+            (vec!["failed", "timed_out"], &none, "not refreshed"),
+            (vec!["failed"], &title, "not refreshed; changed title"),
+            (
+                vec!["failed", "succeeded"],
+                &none,
+                "refreshed only in part; no field changed",
+            ),
+        ] {
+            let commands: Vec<Value> = statuses.iter().map(|s| json!({"status": s})).collect();
+            let v = json!({"commands": commands, "changes": changes});
+            assert_eq!(refresh_result(&v), says, "{v}");
         }
     }
 }

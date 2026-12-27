@@ -12,7 +12,16 @@ use seikika_model::manifest::{Field, Scorecard};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeSet;
 
-/// An authenticated caller, mapped to a catalog user.
+/// Who sent a request, mapped to a catalog user. Knowing it asks for no permission.
+#[derive(Debug, Clone)]
+pub(crate) struct Person {
+    /// `user:<login>`
+    pub user: String,
+    pub subject: String,
+    pub method: &'static str,
+}
+
+/// An authenticated caller, and what they may read by who they are.
 #[derive(Debug, Clone)]
 pub struct Caller {
     /// `user:<login>`
@@ -121,9 +130,27 @@ impl Visibility {
 }
 
 impl AppState {
+    /// The [`Self::person`] who sent the request, with what they may read by who they are. While
+    /// permissions cannot be checked this refuses, so a request that needs only the person asks
+    /// for that.
+    pub async fn caller(&self, headers: &HeaderMap) -> Result<Caller, Response> {
+        let Person {
+            user,
+            subject,
+            method,
+        } = self.person(headers).await?;
+        let reader = self.reader(&user).await?;
+        Ok(Caller {
+            user,
+            subject,
+            method,
+            reader,
+        })
+    }
+
     /// Authenticate the request and map the subject to a `user:` entity (by email for email
     /// subjects, else by login).
-    pub async fn caller(&self, headers: &HeaderMap) -> Result<Caller, Response> {
+    pub(crate) async fn person(&self, headers: &HeaderMap) -> Result<Person, Response> {
         let get = |name: &str| crate::signin::header(headers, name);
         let id = match self.authn.authenticate(get).await {
             Ok(id) => id,
@@ -168,14 +195,15 @@ impl AppState {
         {
             return Err(crate::signin::forged());
         }
-        self.caller_for_identity(id).await
+        self.person_for_identity(&id)
     }
 
     /// Resolve an authenticated identity and enforce the portal's access configuration.
-    pub(crate) async fn caller_for_identity(
+    #[allow(clippy::result_large_err)]
+    pub(crate) fn person_for_identity(
         &self,
-        id: seikika_authz::authn::Identity,
-    ) -> Result<Caller, Response> {
+        id: &seikika_authz::authn::Identity,
+    ) -> Result<Person, Response> {
         if !crate::scope::permits(&id.limits) {
             let scope = id.limits.scope.map_or("", |s| s.name());
             return Err(problem(
@@ -195,19 +223,17 @@ impl AppState {
                 "shared access requires an authorization model",
             ));
         }
-        let (user, subject) = self.user_for(&id).ok_or_else(|| {
+        let (user, subject) = self.user_for(id).ok_or_else(|| {
             problem(
                 StatusCode::FORBIDDEN,
                 "identity-unmapped",
                 "the authenticated subject needs one matching catalog identity",
             )
         })?;
-        let reader = self.reader(&user).await?;
-        Ok(Caller {
+        Ok(Person {
             user,
             subject,
             method: id.method,
-            reader,
         })
     }
 

@@ -280,7 +280,7 @@ async fn finish(
         method: "session",
         limits: Limits::default(),
     };
-    if let Err(refusal) = s.caller_for_identity(id).await {
+    if let Err(refusal) = s.person_for_identity(&id) {
         if refusal.status() != StatusCode::FORBIDDEN {
             return Err(failed(&SignInError::Unavailable(
                 "the portal could not look the person up".into(),
