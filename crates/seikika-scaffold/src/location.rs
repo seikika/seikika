@@ -8,6 +8,7 @@ pub struct Location {
     /// `https://github.com`, with a port when it has one.
     pub origin: String,
     pub host: String,
+    /// An account, or a path of groups.
     pub owner: String,
     pub repository: String,
     /// The branch, tag or commit. `None` is the default branch.
@@ -17,7 +18,8 @@ pub struct Location {
 }
 
 impl Location {
-    /// Read `https://host/owner/repository[/tree|blob|raw|edit/ref[/path]]`.
+    /// Read `https://host/owner/repository[/tree|blob|raw|edit/ref[/path]]`. The owner can be a path
+    /// of groups, as in GitLab.
     pub fn parse(url: &str) -> Result<Location, String> {
         let bad = || format!("{url} does not name a repository, or a file or directory in one");
         let parsed = Url::parse(url).map_err(|_| bad())?;
@@ -31,15 +33,21 @@ impl Location {
                 parts.push(part);
             }
         }
-        let mut parts = parts.into_iter();
-        let (Some(owner), Some(repository)) = (parts.next(), parts.next()) else {
+        // GitLab puts `/-/` after the name, which can be a path of groups there.
+        let form = |part: &String| ["tree", "blob", "raw", "edit"].contains(&part.as_str());
+        let named = parts.iter().skip(2).position(|p| p == "-" || form(p));
+        let mut rest = parts.split_off(named.map_or(parts.len(), |at| at + 2));
+        if rest.first().is_some_and(|part| part == "-") {
+            rest.remove(0);
+        }
+        let (Some(repository), false) = (parts.pop(), parts.is_empty()) else {
             return Err(bad());
         };
-        let (reference, path) = match parts.next().as_deref() {
+        let owner = parts.join("/");
+        let mut rest = rest.into_iter();
+        let (reference, path) = match rest.next() {
             None => (None, String::new()),
-            Some("tree" | "blob" | "raw" | "edit") => {
-                (parts.next(), parts.collect::<Vec<_>>().join("/"))
-            }
+            Some(part) if form(&part) => (rest.next(), rest.collect::<Vec<_>>().join("/")),
             Some(_) => return Err(bad()),
         };
         let host = parsed[url::Position::BeforeHost..url::Position::AfterPort].to_owned();
@@ -160,11 +168,18 @@ mod tests {
             ("ghe.acme.dev:8443", "t")
         );
         assert_eq!(root.reference, None);
+        let nested = "https://gitlab.com/a/b/c/-/blob/main/x/y.yaml?ref_type=heads";
+        let nested = Location::parse(nested).unwrap();
+        assert_eq!(
+            (nested.slug().as_str(), nested.path.as_str()),
+            ("a/b/c", "x/y.yaml")
+        );
+        assert_eq!(nested.reference.as_deref(), Some("main"));
         for bad in [
             "https://github.com/acme",
             "file:///etc/passwd",
             "https://u:p@github.com/a/b",
-            "https://github.com/a/b/issues/1",
+            "https://gitlab.com/a/b/-/issues/1",
         ] {
             assert!(Location::parse(bad).is_err(), "{bad}");
         }

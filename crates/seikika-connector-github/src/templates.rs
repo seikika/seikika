@@ -13,12 +13,14 @@
 //! the values. The `generated-repository` record reads it back, so the catalog knows which version
 //! of the template each repository came from.
 
-use super::scaffold::{self, SoftwareTemplate};
 use super::{GitHub, wants};
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use reqwest::Method;
 use seikika_connect::sdk::Out;
+use seikika_templates::{
+    MARKER, Runner, SoftwareTemplate, only, trailers, valid_name, valid_path, valid_ref, valid_slug,
+};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 use std::time::Duration;
@@ -27,8 +29,6 @@ use std::time::Duration;
 pub const TEMPLATE: &str = "repository-template";
 /// The record kind of a repository that carries [`MARKER`].
 pub const GENERATED: &str = "generated-repository";
-/// The file that records where a repository came from.
-pub const MARKER: &str = ".seikika-template.json";
 /// Each file is one request, and a preview has 60 seconds.
 const MAX_FILES: usize = 200;
 const MAX_BYTES: u64 = 5 * 1024 * 1024;
@@ -64,7 +64,7 @@ pub fn parse(config: &Value) -> Result<(Templates, SoftwareTemplates), String> {
     let (mut created, mut run) = (Templates::new(), SoftwareTemplates::new());
     for (action, entry) in entries {
         if entry.get("template").is_some() {
-            run.insert(action.clone(), scaffold::parse(action, entry)?);
+            run.insert(action.clone(), seikika_templates::parse(action, entry, "github")?);
         } else {
             created.insert(action.clone(), template(action, entry)?);
         }
@@ -127,49 +127,6 @@ fn template(action: &str, entry: &Value) -> Result<Template, String> {
         visibility,
         team,
     })
-}
-
-/// Refuse a setting that has no meaning here.
-pub fn only(at: &str, fields: &Map<String, Value>, known: &[&str]) -> Result<(), String> {
-    match fields.keys().find(|k| !known.contains(&k.as_str())) {
-        Some(k) => Err(format!(
-            "{at} has no field {k} (fields: {})",
-            known.join(", ")
-        )),
-        None => Ok(()),
-    }
-}
-
-/// A name GitHub accepts for an account or repository, safe as one URL path segment.
-pub fn valid_name(name: &str) -> bool {
-    (1..=100).contains(&name.len())
-        && name
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b))
-        && ![".", ".."].contains(&name)
-        && !name.to_ascii_lowercase().ends_with(".git")
-}
-
-/// `owner/name`.
-pub fn valid_slug(slug: &str) -> bool {
-    slug.split_once('/')
-        .is_some_and(|(owner, name)| valid_name(owner) && valid_name(name))
-}
-
-/// A ref that is safe in a URL path. Git allows more; a template tag has no need for it.
-pub fn valid_ref(reference: &str) -> bool {
-    valid_path(reference)
-        && reference
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b"-_./+".contains(&b))
-}
-
-/// A relative path Git can hold, with no segment that leaves the repository or enters `.git`.
-pub fn valid_path(path: &str) -> bool {
-    !path.contains(['\\', '\0', '\n', '\r'])
-        && path.split('/').all(|segment| {
-            !["", ".", ".."].contains(&segment) && !segment.eq_ignore_ascii_case(".git")
-        })
 }
 
 /// One file of the new repository.
@@ -311,19 +268,6 @@ fn effects(org: &str, t: &Template, p: &Planned) -> Vec<Value> {
     effects
 }
 
-/// The trailers that a `change` action's commit carries.
-pub fn trailers(command: &Value) -> String {
-    let clean = |v: &Value| {
-        let text = v.as_str().unwrap_or("unknown");
-        text.replace(|c: char| c.is_control(), " ")
-    };
-    format!(
-        "Seikika-Run: {}\nRequested-By: {}\n",
-        clean(&command["run_id"]),
-        clean(&command["identity"]["principal"])
-    )
-}
-
 /// The files of a Git tree: for each path its mode and content, or `None` to delete it.
 pub type Tree<'a> = Vec<(&'a str, Option<(&'a str, &'a [u8])>)>;
 
@@ -355,6 +299,11 @@ fn generated_record(repository: &Value, text: &str) -> Option<Value> {
 }
 
 impl GitHub {
+    /// Runs the Backstage templates that this connector can read.
+    fn runner(&self) -> Runner<'_> {
+        Runner { hosts: vec![self] }
+    }
+
     /// Send a write, or a read whose status matters. GitHub's own message explains a refusal.
     pub(super) async fn api(
         &self,
@@ -408,7 +357,7 @@ impl GitHub {
 
     /// The commit a branch, tag or commit names, or `None` when the repository or the ref is
     /// missing. GitHub answers 404 for the first and 422 for the second.
-    pub(super) async fn commit(
+    pub(super) async fn commit_of(
         &self,
         repository: &str,
         reference: &str,
@@ -452,7 +401,7 @@ impl GitHub {
             },
         };
         let wanted = commit.unwrap_or(&t.reference);
-        let Some(sha) = self.commit(&t.repository, wanted).await? else {
+        let Some(sha) = self.commit_of(&t.repository, wanted).await? else {
             return Err(Stop::Blocked(vec![format!(
                 "the template {}@{wanted} was not found, or the connector cannot read it",
                 t.repository
@@ -590,7 +539,7 @@ impl GitHub {
     ) -> Result<(), String> {
         let action = command["action"].as_str().unwrap_or("");
         if let Some(t) = self.scaffolds.get(action) {
-            return self.preview_scaffold(action, t, command, out).await;
+            return self.runner().preview(action, t, command, out).await;
         }
         let (action, t) = self.template(command)?;
         let planned = match self.planned(action, t, command, None).await {
@@ -615,7 +564,7 @@ impl GitHub {
     pub(super) async fn run_create(&self, command: &Value, out: &mut Out) -> Result<(), String> {
         let action = command["action"].as_str().unwrap_or("");
         if let Some(t) = self.scaffolds.get(action) {
-            return self.run_scaffold(action, t, command, out).await;
+            return self.runner().run(action, t, command, out).await;
         }
         let (action, t) = self.template(command)?;
         let plan = &command["plan"];
@@ -788,7 +737,7 @@ impl GitHub {
             if !wants(ids, &id) {
                 continue;
             }
-            let commit = self.commit(repository, reference).await?;
+            let commit = self.commit_of(repository, reference).await?;
             data["commit"] = json!(commit.ok_or_else(|| {
                 format!("the template {repository}@{reference} was not found")
             })?);

@@ -174,16 +174,16 @@ pub struct Answers {
     pub secrets: Vec<String>,
 }
 
-/// Complete `values`. A repository picker takes a bare name, which `host` and `owner` complete, and
-/// an entity picker takes a reference without its namespace.
+/// Complete `values`. A repository picker takes a bare name, which the first of `hosts` that the
+/// picker allows completes with its address and owner. An entity picker takes a reference without
+/// its namespace.
 pub fn answers(
     text: &str,
     doc: Option<usize>,
     values: &Value,
-    host: &str,
-    owner: &str,
+    hosts: &[(String, String)],
 ) -> Result<Answers, String> {
-    let asked = json!({"text": text, "doc": doc, "values": values, "host": host, "owner": owner});
+    let asked = json!({"text": text, "doc": doc, "values": values, "hosts": hosts});
     engine()?.call("answers", &asked)
 }
 

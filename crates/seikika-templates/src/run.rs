@@ -1,34 +1,32 @@
-//! Run a Backstage software template as a previewed and approved action.
+//! One run of a template, or its preview.
 //!
 //! An entry of `templates` with a `template` field names a Backstage template file, which stays as it
 //! is: `{"repository": "acme/software-templates", "ref": "main", "template": "node/template.yaml"}`.
 //! `seikika-scaffold` runs its steps in memory. This module reads what they fetch, and carries out
-//! what they publish (`steps`).
+//! what they publish ([`crate::Host`]).
 //!
 //! A preview goes through the whole template with predicted outputs, and lists every change. Its plan
 //! pins the commits that were read, the clock and the random choices. A run goes through the template
 //! once more with those, compares the changes to the confirmed ones, and only then makes them.
 
-use super::GitHub;
-use super::requests::{self, Endpoint};
-use super::steps::{self, Made};
-use super::templates::{self, valid_name, valid_path, valid_ref};
-use base64::Engine as _;
-use base64::engine::general_purpose::STANDARD as BASE64;
+use crate::requests::{self, Endpoint};
+use crate::step::{Context, Made, blocked};
+use crate::{gitlab, Entry, Host, Listing, only, valid_group, valid_name, valid_path, valid_ref};
 use futures_util::stream::{self, StreamExt, TryStreamExt};
 use seikika_connect::sdk::{Hidden, Out};
 use seikika_scaffold::location::{self, Location};
-use seikika_scaffold::run::{self, Answers};
-use seikika_scaffold::{File, Need, Operation, Options, Run, Tree, workspace};
+use seikika_scaffold::run::{self, Answers, Outputs};
+use seikika_scaffold::{File, Need, Operation, Options, Run, Tree};
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 /// The limits of one template run.
 const MAX_FILES: usize = 1000;
 const MAX_BYTES: u64 = 20 * 1024 * 1024;
-/// How many files are read from GitHub at once.
+/// How many files are read from a source host at once.
 const AT_ONCE: usize = 8;
 /// A run has ten minutes, and needs some of them for its requests.
 const MAX_WAIT: Duration = Duration::from_secs(300);
@@ -82,6 +80,18 @@ pub enum Stand {
         workflow: String,
         reference: String,
     },
+    /// The step starts a GitLab pipeline with its input.
+    Pipeline { project: String, reference: String },
+}
+
+impl Stand {
+    /// The kind of host that starts it.
+    fn kind(&self) -> &'static str {
+        match self {
+            Stand::Pipeline { .. } => "gitlab",
+            Stand::Workflow { .. } | Stand::Skip => "github",
+        }
+    }
 }
 
 /// Why the template cannot run: something to fix, or a failed request.
@@ -105,8 +115,8 @@ impl From<String> for Stop {
     }
 }
 
-/// Read one entry of `templates` in the settings.
-pub fn parse(action: &str, entry: &Value) -> Result<SoftwareTemplate, String> {
+/// Read one entry of `templates` in the settings of a connector for this `kind` of host.
+pub fn parse(action: &str, entry: &Value, kind: &str) -> Result<SoftwareTemplate, String> {
     let at = format!("templates.{action}");
     let fields = entry.as_object().ok_or(format!("{at} must be an object"))?;
     let known = [
@@ -119,7 +129,7 @@ pub fn parse(action: &str, entry: &Value) -> Result<SoftwareTemplate, String> {
         "secrets",
         "endpoints",
     ];
-    templates::only(&at, fields, &known)?;
+    only(&at, fields, &known)?;
     let text = |key: &str, valid: &dyn Fn(&str) -> bool, what: &str| {
         let found = entry[key].as_str().filter(|s| valid(s));
         found
@@ -140,15 +150,20 @@ pub fn parse(action: &str, entry: &Value) -> Result<SoftwareTemplate, String> {
         Value::Object(m) => Ok(m.clone()),
         _ => Err(format!("{at}.{key} must be an object")),
     };
+    let nested = |s: &str| s.contains('/') && valid_group(s);
     let source = |s: &str| {
-        s.split_once('/')
-            .is_some_and(|(owner, name)| valid_name(owner) && (name == "*" || valid_name(name)))
+        s.rsplit_once('/')
+            .is_some_and(|(owner, name)| valid_group(owner) && (name == "*" || valid_name(name)))
+    };
+    let (repository, slug): (&dyn Fn(&str) -> bool, _) = match kind {
+        "gitlab" => (&nested, "be the path of a project, such as group/name"),
+        _ => (&crate::valid_slug, "be owner/name"),
     };
     let actions = object("actions")?
         .iter()
         .map(|(name, stand)| {
             let stand = stand_in(stand).ok_or(format!(
-                "{at}.actions.{name} must be \"skip\" or {{\"workflow\": \"owner/repository/.github/workflows/file.yml@ref\"}}"
+                "{at}.actions.{name} must be \"skip\", {{\"workflow\": \"owner/repository/.github/workflows/file.yml@ref\"}} or {{\"pipeline\": \"group/project@ref\"}}"
             ))?;
             Ok((name.clone(), stand))
         })
@@ -158,11 +173,11 @@ pub fn parse(action: &str, entry: &Value) -> Result<SoftwareTemplate, String> {
         return Err(format!("{at}.secrets.{name} must be a string"));
     }
     Ok(SoftwareTemplate {
-        repository: text("repository", &templates::valid_slug, "be owner/name")?,
+        repository: text("repository", repository, slug)?,
         reference: text("ref", &valid_ref, "name a branch, tag or commit")?,
         file: text("template", &valid_path, "be the path of a template file")?,
         sources: list("sources", &source, "repositories as owner/name or owner/*")?,
-        owners: list("owners", &valid_name, "organizations")?,
+        owners: list("owners", &valid_group, "organizations or groups")?,
         actions,
         secrets,
         endpoints: requests::endpoints(&format!("{at}.endpoints"), &object("endpoints")?)?,
@@ -174,9 +189,17 @@ fn stand_in(value: &Value) -> Option<Stand> {
         return Some(Stand::Skip);
     }
     let fields = value.as_object().filter(|m| m.len() == 1)?;
+    if let Some(at) = fields.get("pipeline") {
+        let (project, reference) = at.as_str()?.rsplit_once('@')?;
+        let ok = project.contains('/') && valid_group(project) && valid_ref(reference);
+        return ok.then(|| Stand::Pipeline {
+            project: project.into(),
+            reference: reference.into(),
+        });
+    }
     let (path, reference) = fields.get("workflow")?.as_str()?.rsplit_once('@')?;
     let (repository, workflow) = path.split_once("/.github/workflows/")?;
-    let ok = templates::valid_slug(repository) && valid_name(workflow) && valid_ref(reference);
+    let ok = crate::valid_slug(repository) && valid_name(workflow) && valid_ref(reference);
     ok.then(|| Stand::Workflow {
         repository: repository.into(),
         workflow: workflow.into(),
@@ -231,9 +254,6 @@ impl Pins {
     }
 }
 
-/// The listing of a repository at a commit.
-type Listing = BTreeMap<String, Value>;
-
 /// Reads of the source host that one run repeats.
 #[derive(Default)]
 struct Read {
@@ -285,17 +305,125 @@ fn invalid(answers: &Answers) -> Result<Vec<String>, String> {
     Ok(found)
 }
 
-impl GitHub {
-    /// The host in the addresses that people see.
-    pub(super) fn web(&self) -> String {
-        match self.api.strip_suffix("/api/v3") {
-            Some(origin) => origin.rsplit('/').next().unwrap_or_default().to_owned(),
-            None => "github.com".into(),
+/// Runs templates that are read from the first of `hosts`. Their steps can also read from and
+/// publish to the others.
+pub struct Runner<'a> {
+    pub hosts: Vec<&'a dyn Host>,
+}
+
+/// Whether `slug` is one of `allowed`, or in an account or group of it that ends in `/*`.
+fn within(allowed: &[&str], slug: &str) -> bool {
+    let slug = slug.to_lowercase();
+    allowed.iter().any(|one| {
+        let one = one.to_lowercase();
+        match one.strip_suffix('*') {
+            Some(owner) => slug.starts_with(owner),
+            None => slug == one,
+        }
+    })
+}
+
+fn too_much() -> String {
+    format!(
+        "the template reads too much: the limit is {MAX_FILES} files and {} MiB",
+        MAX_BYTES / 1024 / 1024
+    )
+}
+
+impl Runner<'_> {
+    fn home(&self) -> &dyn Host {
+        self.hosts[0]
+    }
+
+    fn is_home(&self, host: &dyn Host) -> bool {
+        host.kind() == self.home().kind()
+    }
+
+    fn host(&self, web: &str) -> Option<&dyn Host> {
+        self.hosts.iter().find(|h| h.web() == web).copied()
+    }
+
+    fn webs(&self) -> String {
+        let webs: Vec<String> = self.hosts.iter().map(|h| h.web()).collect();
+        webs.join(" or ")
+    }
+
+    /// What an operator writes before the name of a repository in a host that templates are not
+    /// read from.
+    fn prefix(&self, host: &dyn Host) -> String {
+        match self.is_home(host) {
+            true => String::new(),
+            false => format!("{}/", host.web()),
         }
     }
 
-    async fn pinned(&self, pins: &mut Pins, slug: &str, at: &str) -> Result<String, Stop> {
-        let key = format!("{slug}@{at}");
+    /// The entries of a list of repositories that are about `host`.
+    fn allowed<'t>(&self, list: &'t [String], host: &dyn Host) -> Vec<&'t str> {
+        let prefix = self.prefix(host);
+        list.iter()
+            .filter_map(|one| one.strip_prefix(prefix.as_str()))
+            .collect()
+    }
+
+    /// Carry out a step in the host that has its action, or what stands in for it.
+    async fn operate(
+        &self,
+        context: &Context<'_>,
+        operation: &Operation,
+        made: &mut Made,
+        out: Option<&mut Out>,
+    ) -> Result<Outputs, Stop> {
+        let Operation { step, action, .. } = operation;
+        let hosts = self.hosts.iter();
+        match context.template.actions.get(action) {
+            Some(Stand::Skip) => {
+                made.warnings.push(format!(
+                    "step {step} does nothing here: {action} is skipped"
+                ));
+                return Ok(vec![]);
+            }
+            Some(stand) => {
+                let Some(host) = hosts.into_iter().find(|h| h.kind() == stand.kind()) else {
+                    return blocked(format!(
+                        "{action} is mapped to something in {}, which this connector has no access to",
+                        stand.kind()
+                    ));
+                };
+                return host.stand_in(context, operation, stand, made, out).await;
+            }
+            None => {}
+        }
+        if action == requests::REQUEST {
+            return requests::request(context, operation, made, out).await;
+        }
+        let Some(host) = hosts.into_iter().find(|h| h.runs(action)) else {
+            return blocked(match gitlab::ACTIONS.contains(&action.as_str()) {
+                true => format!(
+                    "step {step} uses {action}: give the connector access to GitLab under `gitlab`"
+                ),
+                false => format!(
+                    "step {step} uses {action}, which this connector does not run. Under the template's `actions`, map it to a workflow, or to \"skip\""
+                ),
+            });
+        };
+        let done = host.operate(context, operation, made, out).await;
+        done.map_err(|stop| match stop {
+            Stop::Blocked(why) => {
+                let why = why.iter().map(|w| format!("step {step} ({action}): {w}"));
+                Stop::Blocked(why.collect())
+            }
+            failed => failed,
+        })
+    }
+
+    async fn pinned(
+        &self,
+        pins: &mut Pins,
+        host: &dyn Host,
+        slug: &str,
+        at: &str,
+    ) -> Result<String, Stop> {
+        let key = format!("{}{slug}@{at}", self.prefix(host));
         if let Some(commit) = pins.commits.get(&key) {
             return Ok(commit.clone());
         }
@@ -305,7 +433,7 @@ impl GitHub {
         if !valid_ref(at) {
             return Err(Stop::Blocked(vec![format!("{key} does not name a ref")]));
         }
-        let commit = self.commit(slug, at).await?.ok_or_else(|| {
+        let commit = host.commit(slug, at).await?.ok_or_else(|| {
             Stop::Blocked(vec![format!(
                 "{key} was not found, or the connector cannot read it"
             )])
@@ -314,7 +442,7 @@ impl GitHub {
         Ok(commit)
     }
 
-    /// The files at an address in this GitHub: a directory, or the file itself under an empty path.
+    /// The files at an address in a source host: a directory, or the file itself under an empty path.
     async fn fetch(
         &self,
         t: &SoftwareTemplate,
@@ -323,35 +451,34 @@ impl GitHub {
         address: &str,
         directory: bool,
     ) -> Result<Tree, Stop> {
-        let blocked = |message: String| Stop::Blocked(vec![message]);
-        let at = Location::parse(address).map_err(blocked)?;
+        let at = Location::parse(address).or_else(blocked)?;
         let slug = at.slug();
-        if at.host != self.web() || !templates::valid_slug(&slug) {
-            return Err(blocked(format!(
+        let host = self.host(&at.host).filter(|host| host.names(&slug));
+        let Some(host) = host else {
+            return blocked(format!(
                 "the template reads {address}, which is not in {}",
-                self.web()
-            )));
-        }
-        let allowed = slug.eq_ignore_ascii_case(&t.repository)
-            || t.sources.iter().any(|s| match s.strip_suffix("/*") {
-                Some(owner) => at.owner.eq_ignore_ascii_case(owner),
-                None => slug.eq_ignore_ascii_case(s),
-            });
+                self.webs()
+            ));
+        };
+        let home = self.is_home(host);
+        let allowed = (home && slug.eq_ignore_ascii_case(&t.repository))
+            || within(&self.allowed(&t.sources, host), &slug);
         if !allowed {
-            return Err(blocked(format!(
-                "the template reads {slug}: add it to the template's `sources` to allow that"
-            )));
+            return blocked(format!(
+                "the template reads {slug}: add {}{slug} to the template's `sources` to allow that",
+                self.prefix(host)
+            ));
         }
         let reference = at.reference.as_deref().unwrap_or("HEAD");
-        let commit = self.pinned(pins, &slug, reference).await?;
-        let key = format!("{slug}@{commit}");
+        let commit = self.pinned(pins, host, &slug, reference).await?;
+        let key = format!("{}{slug}@{commit}", self.prefix(host));
         if !read.listings.contains_key(&key) {
-            let listing = self.listing(&slug, &commit).await?;
+            let listing = host.listing(&slug, &commit).await?;
             read.listings.insert(key.clone(), listing);
         }
         let path = at.path.trim_end_matches('/');
         let inside = format!("{path}/");
-        let entries: Vec<(String, Value)> = read.listings[&key]
+        let entries: Vec<(String, Entry)> = read.listings[&key]
             .iter()
             .filter_map(|(found, entry)| {
                 let inner = match directory {
@@ -365,56 +492,38 @@ impl GitHub {
         read.files += entries.len();
         read.bytes += entries
             .iter()
-            .filter_map(|(_, entry)| entry["size"].as_u64())
+            .filter_map(|(_, entry)| entry.size)
             .sum::<u64>();
         if read.files > MAX_FILES || read.bytes > MAX_BYTES {
-            return Err(blocked(format!(
-                "the template reads too much: the limit is {MAX_FILES} files and {} MiB",
-                MAX_BYTES / 1024 / 1024
-            )));
+            return blocked(too_much());
         }
         let slug = &slug;
-        stream::iter(entries)
+        let left = MAX_BYTES - read.bytes;
+        let unknown = AtomicU64::new(0);
+        let unknown = &unknown;
+        let tree = stream::iter(entries)
             .map(|(path, entry)| async move {
-                let content = self.blob(slug, entry["sha"].as_str().unwrap_or("")).await?;
-                let file = match entry["mode"].as_str() {
-                    Some("120000") => File::Link(String::from_utf8_lossy(&content).into_owned()),
+                let content = host.blob(slug, &entry, MAX_BYTES).await?;
+                if entry.size.is_none() {
+                    let size = content.len() as u64;
+                    if unknown.fetch_add(size, Ordering::Relaxed) + size > left {
+                        return blocked(too_much());
+                    }
+                }
+                let file = match entry.mode.as_str() {
+                    "120000" => File::Link(String::from_utf8_lossy(&content).into_owned()),
                     mode => File::Regular {
                         content,
-                        executable: mode == Some("100755"),
+                        executable: mode == "100755",
                     },
                 };
                 Ok::<_, Stop>((path, file))
             })
             .buffered(AT_ONCE)
             .try_collect()
-            .await
-    }
-
-    async fn listing(&self, slug: &str, commit: &str) -> Result<Listing, Stop> {
-        let path = format!("/repos/{slug}/git/trees/{commit}?recursive=1");
-        let listing = self.get(&path).await?;
-        let listing = listing.ok_or_else(|| format!("{slug} has no tree at {commit}"))?;
-        if listing["truncated"] == true {
-            return Err(Stop::Blocked(vec![format!(
-                "{slug} holds too many files to read"
-            )]));
-        }
-        Ok(listing["tree"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter(|entry| entry["type"] == "blob")
-            .filter_map(|entry| Some((entry["path"].as_str()?.to_owned(), entry.clone())))
-            .collect())
-    }
-
-    async fn blob(&self, slug: &str, sha: &str) -> Result<Vec<u8>, String> {
-        let found = self.get(&format!("/repos/{slug}/git/blobs/{sha}")).await?;
-        let found = found.ok_or_else(|| format!("{slug} has no file {sha}"))?;
-        let encoded = found["content"].as_str().unwrap_or_default();
-        let encoded: String = encoded.split_ascii_whitespace().collect();
-        BASE64.decode(encoded).map_err(|e| format!("{sha}: {e}"))
+            .await?;
+        read.bytes += unknown.load(Ordering::Relaxed);
+        Ok(tree)
     }
 
     /// The template file with what it includes, its commit, and the address it was read from.
@@ -424,26 +533,21 @@ impl GitHub {
         pins: &mut Pins,
         read: &mut Read,
     ) -> Result<(String, String, String), Stop> {
-        let commit = self.pinned(pins, &t.repository, &t.reference).await?;
+        let commit = self.pinned(pins, self.home(), &t.repository, &t.reference).await?;
         // Everything it reads beside itself is read at the same commit.
         let pin = format!("{}@{commit}", t.repository);
         pins.commits.insert(pin, commit.clone());
-        let address = format!(
-            "https://{}/{}/blob/{commit}/{}",
-            self.web(),
-            t.repository,
-            t.file
-        );
+        let address = self.home().address(&t.repository, &commit, &t.file);
         let mut text = self.text(t, pins, read, &address).await?;
-        let blocked = |e: String| Stop::Blocked(vec![format!("{}: {e}", t.file)]);
-        let included = run::includes(&text, None).map_err(blocked)?;
+        let bad = |e: String| Stop::Blocked(vec![format!("{}: {e}", t.file)]);
+        let included = run::includes(&text, None).map_err(bad)?;
         if !included.is_empty() {
             let mut files = BTreeMap::new();
             for written in included {
-                let at = location::resolve(&written, &address).map_err(blocked)?;
+                let at = location::resolve(&written, &address).map_err(bad)?;
                 files.insert(written, self.text(t, pins, read, &at).await?);
             }
-            text = run::include(&text, None, &files).map_err(blocked)?;
+            text = run::include(&text, None, &files).map_err(bad)?;
         }
         Ok((text, commit, address))
     }
@@ -459,7 +563,7 @@ impl GitHub {
             Some(File::Regular { content, .. }) => {
                 Ok(String::from_utf8_lossy(&content).into_owned())
             }
-            _ => Err(Stop::Blocked(vec![format!("there is no file {address}")])),
+            _ => blocked(format!("there is no file {address}")),
         }
     }
 
@@ -515,16 +619,17 @@ impl GitHub {
                     .map(|found| pass.run.entities(found)),
                 Need::Operation(operation) => {
                     let marker = self.marked(action, t, &pass, &operation);
-                    let context = steps::Context {
+                    let context = Context {
                         template: t,
                         command,
+                        home: self.home().kind(),
                         marker,
                         confirmed,
                     };
                     let act = out.as_deref_mut();
-                    self.operate(&context, &operation, &mut pass.made, act)
-                        .await
-                        .map(|outputs| pass.run.done(outputs))
+                    let made = &mut pass.made;
+                    let outputs = self.operate(&context, &operation, made, act).await;
+                    outputs.map(|outputs| pass.run.done(outputs))
                 }
             };
             match supplied {
@@ -546,10 +651,12 @@ impl GitHub {
         read: &mut Read,
     ) -> Result<Pass, Stop> {
         let (text, commit, address) = self.software_template(t, pins, read).await?;
-        let blocked = |e: String| Stop::Blocked(vec![e]);
-        let answers = run::answers(&text, None, &command["inputs"], &self.web(), &self.org);
-        let answers = answers.map_err(blocked)?;
-        let mut problems = invalid(&answers).map_err(blocked)?;
+        let bad = |e: String| Stop::Blocked(vec![e]);
+        let hosts = self.hosts.iter();
+        let hosts: Vec<_> = hosts.map(|h| (h.web(), h.account().to_owned())).collect();
+        let answers = run::answers(&text, None, &command["inputs"], &hosts);
+        let answers = answers.map_err(bad)?;
+        let mut problems = invalid(&answers).map_err(bad)?;
         problems.extend(
             answers
                 .secrets
@@ -573,11 +680,15 @@ impl GitHub {
             secrets: Value::Object(t.secrets.clone()),
             environment: None,
             task: pins.task.clone(),
-            hosts: BTreeMap::from([(self.web(), "github".to_owned())]),
+            hosts: self
+                .hosts
+                .iter()
+                .map(|h| (h.web(), h.kind().to_owned()))
+                .collect(),
             seed: pins.seed,
             now: pins.now,
         };
-        let run = Run::start(&text, None, options).map_err(blocked)?;
+        let run = Run::start(&text, None, options).map_err(bad)?;
         Ok(Pass {
             text,
             run,
@@ -595,11 +706,7 @@ impl GitHub {
         pass: &Pass,
         operation: &Operation,
     ) -> Option<File> {
-        matches!(
-            operation.action.as_str(),
-            "publish:github" | "github:repo:push"
-        )
-        .then(|| {
+        self.hosts.iter().any(|h| h.fills(&operation.action)).then(|| {
             let body = json!({
                 "template": {"name": action, "repository": t.repository, "ref": t.reference,
                              "path": t.file, "commit": pass.commit},
@@ -609,7 +716,8 @@ impl GitHub {
         })
     }
 
-    pub(super) async fn preview_scaffold(
+    /// List every change that the template would make, or what stops it.
+    pub async fn preview(
         &self,
         action: &str,
         t: &SoftwareTemplate,
@@ -654,7 +762,8 @@ impl GitHub {
         Ok(())
     }
 
-    pub(super) async fn run_scaffold(
+    /// Make the changes that a preview showed.
+    pub async fn run(
         &self,
         action: &str,
         t: &SoftwareTemplate,
@@ -688,10 +797,9 @@ impl GitHub {
             .await;
         let pass = pass.map_err(|stop| nothing(stop.message()))?;
         if let Some(repository) = pass.made.repositories.first() {
-            out.output("repository", repository["full_name"].clone());
-            out.output("url", repository["html_url"].clone());
-            let id = templates::generated_id(&repository["id"]);
-            out.output("generatedId", json!(id));
+            out.output("repository", json!(repository.slug));
+            out.output("url", json!(repository.url));
+            out.output("generatedId", json!(repository.generated_id()));
         }
         out.output("templateCommit", json!(pass.commit));
         match pass.run.outcome() {
@@ -714,10 +822,5 @@ impl GitHub {
                 ))
             }
         }
-    }
-
-    /// Whether a path of the workspace can be a file in a repository.
-    pub(super) fn sendable(path: &str) -> bool {
-        valid_path(path) && !workspace::holds_git(path)
     }
 }

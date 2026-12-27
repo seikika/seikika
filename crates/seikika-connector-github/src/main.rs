@@ -19,14 +19,12 @@
 //!   from a template, with the template commit and values it records
 //!
 //! Actions: each name in `templates` creates a repository from a template repository (`templates`),
-//! or runs a Backstage software template (`scaffold`, `steps`).
+//! or runs a Backstage software template (`seikika-templates`, `steps`).
 //!
 //! Endpoints are from GitHub's REST description (github/rest-api-description). Listing another
 //! app's installation repositories needs a suitable user token (Q14).
 
-mod requests;
 mod runs;
-mod scaffold;
 mod steps;
 mod templates;
 

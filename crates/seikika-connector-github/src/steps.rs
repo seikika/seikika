@@ -6,163 +6,26 @@
 //! `@backstage/plugin-scaffolder-backend-module-github` 0.9.
 
 use super::GitHub;
-use super::requests;
-use super::scaffold::{SoftwareTemplate, Stand, Stop};
-use super::templates::{self, MARKER, Tree, valid_name, valid_ref};
+use super::templates::Tree;
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD as BASE64;
+use futures_util::future::BoxFuture;
 use reqwest::Method;
 use seikika_connect::sdk::Out;
 use seikika_scaffold::publish::{self, Files, Target};
 use seikika_scaffold::run::Outputs;
 use seikika_scaffold::{Change, File, Operation};
 use serde_json::{Map, Value, json};
-use sha2::{Digest, Sha256};
-use std::collections::{BTreeMap, BTreeSet};
+use seikika_templates::step::{
+    self, Context, Doer, Does, Input, Made, Repository, blocked, body, carry_out, described,
+    effect_on, segment, sendable, set, short,
+};
+use seikika_templates::{
+    Entry, Host, Listing, MARKER, Stand, Stop, trailers, valid_name, valid_ref, valid_slug,
+};
+use std::collections::BTreeSet;
 
-/// What the steps of one pass have done so far, or would do.
-#[derive(Default)]
-pub struct Made {
-    pub effects: Vec<Value>,
-    pub warnings: Vec<String>,
-    /// GitHub's answer for each repository that was created.
-    pub repositories: Vec<Value>,
-    /// The default branch of each repository that this template creates.
-    branches: BTreeMap<String, String>,
-    /// The branches that pull requests of this pass pushed, as `owner/name branch`.
-    pushed: BTreeSet<String>,
-    /// The steps that sent a web request whose answer a preview does not know.
-    pub asked: BTreeSet<String>,
-    /// What GitHub answered in place of what the preview predicted, such as a commit.
-    answered: Vec<(Value, Value)>,
-    /// Whether the change in progress has altered something already.
-    begun: bool,
-}
-
-impl Made {
-    /// A change that was made. It is reported at once: a run that is cut off still says so.
-    pub fn record(&mut self, effect: Value, out: &mut Out) {
-        out.effect(effect.clone());
-        self.effects.push(effect);
-    }
-
-    /// Keep what GitHub answered in place of what the preview predicted.
-    fn learn(&mut self, predicted: &Outputs, outputs: &Outputs) {
-        for (name, real) in outputs {
-            let shown = predicted.iter().find(|(found, _)| found == name);
-            if let Some((_, shown)) = shown.filter(|(_, shown)| shown != real) {
-                self.answered.push((real.clone(), shown.clone()));
-            }
-        }
-    }
-}
-
-/// What a step's changes depend on besides the step.
-pub struct Context<'a> {
-    pub template: &'a SoftwareTemplate,
-    pub command: &'a Value,
-    /// The record of origin that a new repository carries.
-    pub marker: Option<File>,
-    /// The confirmed effects, when the step is to be carried out.
-    pub confirmed: Option<&'a [Value]>,
-}
-
-impl Context<'_> {
-    /// Refuse an effect that the requester did not confirm. It may differ from the confirmed one
-    /// only where GitHub's answer took the place of a predicted one.
-    pub fn confirm(&self, effect: &Value, files: Option<&Files>, made: &Made) -> Result<(), Stop> {
-        let confirmed = self.confirmed.unwrap_or_default();
-        // A number such as 7 can also stand in a file by chance, so try without them first.
-        let known = [false, true].into_iter().any(|numbers| {
-            let predicted = Predicted::of(&made.answered, numbers);
-            let mut effect = predicted.value(effect);
-            if let Some(files) = files {
-                let described = described(&predicted.files(files));
-                for (key, value) in described.as_object().into_iter().flatten() {
-                    effect["after"][key] = value.clone();
-                }
-            }
-            let same = |c: &Value| {
-                ["resource", "operation", "after"]
-                    .iter()
-                    .all(|key| c[key] == effect[key])
-            };
-            confirmed.iter().any(same)
-        });
-        let detail = effect["detail"].as_str().unwrap_or_default();
-        known
-            .then_some(())
-            .ok_or_else(|| Stop::Failed(format!("{detail}: this is not what the preview showed")))
-    }
-}
-
-/// Text with GitHub's answers turned back into what the preview predicted.
-struct Predicted(Vec<(String, String)>);
-
-impl Predicted {
-    fn of(answered: &[(Value, Value)], numbers: bool) -> Predicted {
-        let text = |v: &Value| v.as_str().map_or_else(|| v.to_string(), str::to_owned);
-        let mut pairs: Vec<(String, String)> = answered
-            .iter()
-            .filter(|(real, _)| numbers || real.is_string())
-            .map(|(real, predicted)| (text(real), text(predicted)))
-            .filter(|(real, _)| !real.is_empty())
-            .collect();
-        // An address holds the number of what it leads to.
-        pairs.sort_by_key(|(real, _)| std::cmp::Reverse(real.len()));
-        Predicted(pairs)
-    }
-
-    fn text(&self, text: &str) -> String {
-        let back = |text: String, (real, predicted): &(String, String)| {
-            text.replace(real.as_str(), predicted)
-        };
-        self.0.iter().fold(text.to_owned(), back)
-    }
-
-    fn value(&self, value: &Value) -> Value {
-        match value {
-            Value::String(s) => json!(self.text(s)),
-            Value::Number(n) => {
-                let n = n.to_string();
-                let back = self.0.iter().find(|(real, _)| *real == n);
-                back.and_then(|(_, predicted)| serde_json::from_str(predicted).ok())
-                    .unwrap_or_else(|| value.clone())
-            }
-            Value::Array(items) => items.iter().map(|i| self.value(i)).collect(),
-            Value::Object(fields) => fields
-                .iter()
-                .map(|(key, item)| (key.clone(), self.value(item)))
-                .collect(),
-            other => other.clone(),
-        }
-    }
-
-    fn files(&self, files: &Files) -> Files {
-        let back = |change: &Change| match change {
-            Change::Write(File::Regular {
-                content,
-                executable,
-            }) => match std::str::from_utf8(content) {
-                Ok(text) => Change::Write(File::Regular {
-                    content: self.text(text).into_bytes(),
-                    executable: *executable,
-                }),
-                Err(_) => change.clone(),
-            },
-            other => other.clone(),
-        };
-        files
-            .iter()
-            .map(|(path, change)| (self.text(path), back(change)))
-            .collect()
-    }
-}
-
-struct Act {
-    effect: Value,
-    /// Backstage goes on when some settings fail, such as branch protection on a free plan.
-    must: bool,
-    todo: Todo,
-}
+type Act = step::Act<Todo>;
 
 enum Todo {
     Create(Value),
@@ -339,102 +202,8 @@ fn knows(action: &str, input: &str) -> bool {
     }
 }
 
-fn blocked<T>(why: String) -> Result<T, Stop> {
-    Err(Stop::Blocked(vec![why]))
-}
-
-/// The rendered input of a step, with the reading that GitHub's module does.
-struct Input<'a>(&'a Value);
-
-impl<'a> Input<'a> {
-    fn text(&self, key: &str) -> Option<&'a str> {
-        self.0[key].as_str().filter(|s| !s.is_empty())
-    }
-
-    fn need(&self, key: &str) -> Result<&'a str, Stop> {
-        self.text(key)
-            .ok_or_else(|| Stop::Blocked(vec![format!("the step needs {key}")]))
-    }
-
-    fn flag(&self, key: &str, otherwise: bool) -> bool {
-        self.0[key].as_bool().unwrap_or(otherwise)
-    }
-
-    fn or(&self, key: &str, otherwise: Value) -> Value {
-        match &self.0[key] {
-            Value::Null => otherwise,
-            value => value.clone(),
-        }
-    }
-
-    fn texts(&self, key: &str) -> Vec<&'a str> {
-        let items = self.0[key].as_array().into_iter().flatten();
-        items.filter_map(Value::as_str).collect()
-    }
-
-    fn pairs(&self, key: &str) -> impl Iterator<Item = (&'a String, &'a Value)> {
-        self.0[key].as_object().into_iter().flatten()
-    }
-
-    fn author(&self) -> Option<Value> {
-        let (name, email) = (self.text("gitAuthorName"), self.text("gitAuthorEmail"));
-        (name.is_some() || email.is_some()).then(|| {
-            json!({"name": name.unwrap_or("Scaffolder"),
-                   "email": email.unwrap_or("scaffolder@backstage.io")})
-        })
-    }
-
-    /// The branch that a repository's first commit goes to.
-    fn branch(&self) -> &'a str {
-        self.text("defaultBranch").unwrap_or("main")
-    }
-}
-
-/// An object without its nulls, which GitHub reads as a value to set.
-fn body(fields: Value) -> Value {
-    match fields {
-        Value::Object(m) => m.into_iter().filter(|(_, v)| !v.is_null()).collect(),
-        other => other,
-    }
-}
-
-/// The name in an entity reference or a login.
-fn short(name: &str) -> &str {
-    name.rsplit([':', '/']).next().unwrap_or(name)
-}
-
-/// One path segment of a URL.
-fn segment(text: &str) -> String {
-    let safe = |b: u8| b.is_ascii_alphanumeric() || b"-_.~".contains(&b);
-    text.bytes()
-        .map(|b| match safe(b) {
-            true => char::from(b).to_string(),
-            false => format!("%{b:02X}"),
-        })
-        .collect()
-}
-
-/// What an effect does: the operations that the connector protocol has.
-pub enum Does {
-    Create,
-    Update,
-    Delete,
-    Grant,
-}
-
 fn effect(resource: String, operation: Does, after: Value, detail: String) -> Value {
     effect_on(format!("github:{resource}"), operation, after, detail)
-}
-
-/// One change, as a requester confirms it.
-pub fn effect_on(resource: String, operation: Does, after: Value, detail: String) -> Value {
-    let operation = match operation {
-        Does::Create => "create",
-        Does::Update => "update",
-        Does::Delete => "delete",
-        Does::Grant => "grant",
-    };
-    json!({"resource": resource, "operation": operation, "after": after, "detail": detail})
 }
 
 /// The requests and the effect of a step that only sends calls.
@@ -451,37 +220,6 @@ fn call(method: Method, path: String, body: Value) -> Call {
         body,
         returns,
     }
-}
-
-/// The paths of a change, and a hash of all of it for the comparison with the preview.
-fn described(files: &Files) -> Value {
-    let mut hash = Sha256::new();
-    for (path, change) in files {
-        hash.update(path);
-        match change {
-            Change::Write(File::Link(to)) => hash.update(format!("\0link\0{to}\0")),
-            Change::Write(File::Regular {
-                content,
-                executable,
-            }) => {
-                hash.update(format!("\0{executable}\0{}\0", content.len()));
-                hash.update(content);
-            }
-            Change::Delete => hash.update("\0delete\0"),
-        }
-    }
-    let of = |deleted: bool| {
-        let matching = files
-            .iter()
-            .filter(move |(_, c)| (**c == Change::Delete) == deleted);
-        matching.map(|(path, _)| path).collect::<Vec<_>>()
-    };
-    let hash: String = hash.finalize().iter().map(|b| format!("{b:02x}")).collect();
-    let mut after = json!({"files": of(false), "sha256": hash});
-    if !of(true).is_empty() {
-        after["deleted"] = json!(of(true));
-    }
-    after
 }
 
 fn protection(input: &Input<'_>, slug: &str, branch: &str) -> Act {
@@ -744,116 +482,168 @@ fn creation(input: &Input<'_>, at: &Target, slug: &str) -> Act {
     }
 }
 
-impl GitHub {
-    /// Collect what a step changes, and with `out` carry it out. Returns the step's outputs.
-    pub(super) async fn operate(
-        &self,
-        context: &Context<'_>,
-        operation: &Operation,
-        made: &mut Made,
-        mut out: Option<&mut Out>,
-    ) -> Result<Outputs, Stop> {
-        let Operation { step, action, .. } = operation;
-        let input = Input(&operation.input);
-        let named = |stop: Stop| match stop {
-            Stop::Blocked(why) => {
-                let why = why.iter().map(|w| format!("step {step} ({action}): {w}"));
-                Stop::Blocked(why.collect())
-            }
-            failed => failed,
-        };
-        let stand = context.template.actions.get(action);
-        let (acts, mut outputs) = match stand {
-            Some(Stand::Skip) => {
-                made.warnings.push(format!(
-                    "step {step} does nothing here: {action} is skipped"
-                ));
-                return Ok(vec![]);
-            }
-            Some(Stand::Workflow {
-                repository,
-                workflow,
-                reference,
-            }) => {
-                let started = [repository.as_str(), workflow, reference];
-                (vec![workflow_run(context, operation, started)], vec![])
-            }
-            None if action == requests::REQUEST => {
-                return requests::request(context, operation, made, out).await;
-            }
-            None if !publish::GITHUB.contains(&action.as_str()) => {
-                return blocked(format!(
-                    "step {step} uses {action}, which this connector does not run. Under the template's `actions`, map it to a workflow, or to \"skip\""
-                ));
-            }
-            None => {
-                let target = self.target(context, &input).map_err(named)?;
-                self.noted(action, &input, made).map_err(named)?;
-                let acts = self.acts(context, operation, &target, made).await;
-                let outputs = publish::predict(action, input.0).map_err(Stop::Failed)?;
-                (acts.map_err(named)?, outputs)
-            }
-        };
-        for act in &acts {
-            if let Todo::PullRequest(asked) = &act.todo {
-                set(&mut outputs, "targetBranchName", json!(asked.base));
-            }
-        }
-        let predicted = outputs.clone();
-        for act in acts {
-            let Some(out) = out.as_deref_mut() else {
-                made.effects.push(act.effect);
-                continue;
-            };
-            let slug = Target::parse(input.0).map(|t| t.slug()).unwrap_or_default();
-            self.carry_out(context, &slug, act, made, &mut outputs, out)
-                .await?;
-        }
-        if out.is_some() {
-            made.learn(&predicted, &outputs);
-        }
-        Ok(outputs)
-    }
+/// A step that changes one repository.
+struct Step<'a> {
+    github: &'a GitHub,
+    slug: String,
+}
 
-    /// Make one confirmed change, and record it, also when only a part of it was made.
-    async fn carry_out(
-        &self,
-        context: &Context<'_>,
-        slug: &str,
-        act: Act,
-        made: &mut Made,
-        outputs: &mut Outputs,
-        out: &mut Out,
-    ) -> Result<(), Stop> {
-        let files = match &act.todo {
+impl Doer<Todo> for Step<'_> {
+    fn files<'a>(&self, todo: &'a Todo) -> Option<&'a Files> {
+        match todo {
             Todo::Commit(commit) => Some(&commit.files),
             Todo::PullRequest(asked) => Some(&asked.commit.files),
             Todo::Create(_) | Todo::Calls(_) => None,
-        };
-        context.confirm(&act.effect, files, made)?;
-        made.begun = false;
-        let e = match self.act(slug, act.todo, made, outputs, out).await {
-            Ok(true) => {
-                made.record(act.effect, out);
-                return Ok(());
-            }
-            Ok(false) => return Ok(()),
-            Err(e) => e,
-        };
-        let detail = act.effect["detail"].as_str().unwrap_or_default().to_owned();
-        if made.begun {
-            let mut effect = act.effect;
-            effect["detail"] = json!(format!("{detail} (only a part of it)"));
-            made.record(effect, out);
         }
-        if act.must {
-            return Err(Stop::Failed(e));
-        }
-        let left = if made.begun { "unfinished" } else { "skipped" };
-        out.log("warn", &format!("{left}: {detail}: {e}"));
-        Ok(())
     }
 
+    async fn act(
+        &self,
+        todo: Todo,
+        made: &mut Made,
+        outputs: &mut Outputs,
+        out: &mut Out,
+    ) -> Result<bool, String> {
+        self.github.act(&self.slug, todo, made, outputs, out).await
+    }
+}
+
+impl Host for GitHub {
+    fn kind(&self) -> &'static str {
+        "github"
+    }
+
+    fn web(&self) -> String {
+        match self.api.strip_suffix("/api/v3") {
+            Some(origin) => origin.rsplit('/').next().unwrap_or_default().to_owned(),
+            None => "github.com".into(),
+        }
+    }
+
+    fn account(&self) -> &str {
+        &self.org
+    }
+
+    fn names(&self, slug: &str) -> bool {
+        valid_slug(slug)
+    }
+
+    fn address(&self, slug: &str, reference: &str, path: &str) -> String {
+        format!("https://{}/{slug}/blob/{reference}/{path}", self.web())
+    }
+
+    fn commit<'a>(
+        &'a self,
+        slug: &'a str,
+        reference: &'a str,
+    ) -> BoxFuture<'a, Result<Option<String>, String>> {
+        Box::pin(self.commit_of(slug, reference))
+    }
+
+    fn listing<'a>(
+        &'a self,
+        slug: &'a str,
+        commit: &'a str,
+    ) -> BoxFuture<'a, Result<Listing, Stop>> {
+        Box::pin(async move {
+            let path = format!("/repos/{slug}/git/trees/{commit}?recursive=1");
+            let listing = self.get(&path).await?;
+            let listing = listing.ok_or_else(|| format!("{slug} has no tree at {commit}"))?;
+            if listing["truncated"] == true {
+                return blocked(format!("{slug} holds too many files to read"));
+            }
+            let text = |v: &Value| v.as_str().unwrap_or_default().to_owned();
+            let entries = listing["tree"].as_array().into_iter().flatten();
+            Ok(entries
+                .filter(|entry| entry["type"] == "blob")
+                .map(|entry| {
+                    let found = Entry {
+                        id: text(&entry["sha"]),
+                        mode: text(&entry["mode"]),
+                        size: entry["size"].as_u64(),
+                    };
+                    (text(&entry["path"]), found)
+                })
+                .collect())
+        })
+    }
+
+    fn blob<'a>(
+        &'a self,
+        slug: &'a str,
+        entry: &'a Entry,
+        _limit: u64,
+    ) -> BoxFuture<'a, Result<Vec<u8>, String>> {
+        Box::pin(async move {
+            let sha = &entry.id;
+            let found = self.get(&format!("/repos/{slug}/git/blobs/{sha}")).await?;
+            let found = found.ok_or_else(|| format!("{slug} has no file {sha}"))?;
+            let encoded = found["content"].as_str().unwrap_or_default();
+            let encoded: String = encoded.split_ascii_whitespace().collect();
+            BASE64.decode(encoded).map_err(|e| format!("{sha}: {e}"))
+        })
+    }
+
+    fn runs(&self, action: &str) -> bool {
+        publish::GITHUB.contains(&action)
+    }
+
+    fn fills(&self, action: &str) -> bool {
+        ["publish:github", "github:repo:push"].contains(&action)
+    }
+
+    fn operate<'a>(
+        &'a self,
+        context: &'a Context<'a>,
+        operation: &'a Operation,
+        made: &'a mut Made,
+        out: Option<&'a mut Out>,
+    ) -> BoxFuture<'a, Result<Outputs, Stop>> {
+        Box::pin(async move {
+            let input = Input(&operation.input);
+            let target = self.target(context, &input)?;
+            self.noted(&operation.action, &input, made)?;
+            let acts = self.acts(context, operation, &target, made).await?;
+            let outputs = publish::predict(&operation.action, input.0);
+            let mut outputs = outputs.map_err(Stop::Failed)?;
+            for act in &acts {
+                if let Todo::PullRequest(asked) = &act.todo {
+                    set(&mut outputs, "targetBranchName", json!(asked.base));
+                }
+            }
+            let slug = target.slug();
+            let step = Step { github: self, slug };
+            carry_out(&step, context, acts, outputs, made, out).await
+        })
+    }
+
+    fn stand_in<'a>(
+        &'a self,
+        context: &'a Context<'a>,
+        operation: &'a Operation,
+        started: &'a Stand,
+        made: &'a mut Made,
+        out: Option<&'a mut Out>,
+    ) -> BoxFuture<'a, Result<Outputs, Stop>> {
+        Box::pin(async move {
+            let Stand::Workflow {
+                repository,
+                workflow,
+                reference,
+            } = started
+            else {
+                return Ok(vec![]);
+            };
+            let started = [repository.as_str(), workflow, reference];
+            let acts = vec![workflow_run(context, operation, started)];
+            let slug = repository.clone();
+            let step = Step { github: self, slug };
+            carry_out(&step, context, acts, vec![], made, out).await
+        })
+    }
+}
+
+impl GitHub {
     /// The repository that a step changes, if the operator lets this template change it.
     fn target(&self, context: &Context<'_>, input: &Input<'_>) -> Result<Target, Stop> {
         let target = Target::parse(input.0).map_err(|e| Stop::Blocked(vec![e]))?;
@@ -870,18 +660,7 @@ impl GitHub {
                 target.slug()
             ));
         }
-        let owners = context.template.owners.iter().chain([&self.org]);
-        if !owners
-            .into_iter()
-            .any(|o| o.eq_ignore_ascii_case(&target.owner))
-        {
-            return blocked(format!(
-                "it changes {}, and only {} is allowed: add {} to the template's `owners` to allow that",
-                target.slug(),
-                self.org,
-                target.owner
-            ));
-        }
+        context.may_change(self, &target.owner, &target.slug())?;
         Ok(target)
     }
 
@@ -1066,7 +845,7 @@ impl GitHub {
             effect: effect(format!("contents/{slug}"), Does::Create, after, detail),
             must: true,
             todo: Todo::Commit(Commit {
-                message: format!("{said}\n\n{}", templates::trailers(context.command)),
+                message: format!("{said}\n\n{}", trailers(context.command)),
                 author: input.author(),
                 branch: branch.clone(),
                 files,
@@ -1132,7 +911,7 @@ impl GitHub {
             todo: Todo::PullRequest(Box::new(PullRequest {
                 commit: Commit {
                     branch: branch.to_owned(),
-                    message: format!("{said}\n\n{}", templates::trailers(context.command)),
+                    message: format!("{said}\n\n{}", trailers(context.command)),
                     author: input.author(),
                     files,
                 },
@@ -1245,7 +1024,14 @@ impl GitHub {
                 if let Some(address) = created["clone_url"].as_str() {
                     set(outputs, "remoteUrl", json!(address));
                 }
-                made.repositories.push(created);
+                let text = |key: &str| created[key].as_str().unwrap_or_default().to_owned();
+                made.repositories.push(Repository {
+                    kind: "github",
+                    id: created["id"].clone(),
+                    slug: text("full_name"),
+                    url: text("html_url"),
+                    default_branch: created["default_branch"].as_str().map(str::to_owned),
+                });
             }
             Todo::Commit(commit) => {
                 let sent = self.commit_first(slug, &commit, made).await?;
@@ -1291,11 +1077,8 @@ impl GitHub {
     ) -> Result<String, String> {
         let git = format!("/repos/{slug}/git");
         let created = made.repositories.iter();
-        let created = created.rev().find(|r| {
-            let name = r["full_name"].as_str().unwrap_or_default();
-            name.eq_ignore_ascii_case(slug)
-        });
-        let there = created.and_then(|r| r["default_branch"].as_str());
+        let created = created.rev().find(|r| r.slug.eq_ignore_ascii_case(slug));
+        let there = created.and_then(|r| r.default_branch.as_deref());
         let there = there.unwrap_or("main");
         let initial = self.initial_commit(&git, there).await?;
         // No base: the template replaces the README of the initial commit.
@@ -1441,22 +1224,6 @@ impl GitHub {
                 out.log("warn", &format!("the pull request is open, but {e}"));
             }
         }
-    }
-}
-
-fn set(outputs: &mut Outputs, name: &str, value: Value) {
-    match outputs.iter_mut().find(|(found, _)| found == name) {
-        Some((_, there)) => *there = value,
-        None => outputs.push((name.to_owned(), value)),
-    }
-}
-
-/// The files of a step, if a repository can hold them.
-fn sendable(operation: &Operation) -> Result<Files, Stop> {
-    let files = operation.files.clone().unwrap_or_default();
-    match files.keys().find(|path| !GitHub::sendable(path)) {
-        Some(path) => blocked(format!("{path:?} cannot be a file in a repository")),
-        None => Ok(files),
     }
 }
 

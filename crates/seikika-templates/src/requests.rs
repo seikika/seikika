@@ -4,8 +4,8 @@
 //! operator says where each path goes, under the template's `endpoints`, and nothing else is reachable:
 //! `{"/api/proxy/billing": {"url": "https://billing.example/api", "headers": {"Authorization": "..."}}}`.
 
-use super::scaffold::Stop;
-use super::steps::{Context, Does, Made, effect_on};
+use crate::run::Stop;
+use crate::step::{Context, Does, Made, effect_on};
 use reqwest::header::{HeaderMap, HeaderName, HeaderValue};
 use reqwest::{Method, Url};
 use seikika_connect::sdk::Out;
@@ -90,7 +90,7 @@ pub fn endpoints(at: &str, given: &Map<String, Value>) -> Result<Vec<Endpoint>, 
     for (path, entry) in given {
         let at = format!("{at}.{path}");
         let fields = entry.as_object().ok_or(format!("{at} must be an object"))?;
-        super::templates::only(&at, fields, &["url", "headers"])?;
+        crate::only(&at, fields, &["url", "headers"])?;
         let url = entry["url"].as_str().and_then(|u| Url::parse(u).ok());
         let url = url.filter(|u| {
             matches!(u.scheme(), "https" | "http") && u.query().is_none() && u.fragment().is_none()

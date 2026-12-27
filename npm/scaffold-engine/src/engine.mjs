@@ -40,6 +40,10 @@ globalThis.Date = class Date extends HostDate {
   }
 };
 
+// The YAML library warns about odd input there, and nobody reads it here.
+const quiet = () => {};
+globalThis.console = { log: quiet, info: quiet, warn: quiet, error: quiet, debug: quiet };
+
 const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 
 function get(object, path) {
@@ -296,8 +300,9 @@ function answered(field, value, where) {
   if (isObject(value) && isObject(field.properties)) return completed([field], value, where);
   if (typeof value !== "string" || !value) return value;
   if (REPOSITORY_FIELDS.has(field["ui:field"]) && !value.includes("?")) {
-    const owner = options.allowedOwners?.length === 1 ? options.allowedOwners[0] : where.owner;
-    return `${where.host}?owner=${encodeURIComponent(owner)}&repo=${encodeURIComponent(value)}`;
+    const [host, account] = where.find(([host]) => options.allowedHosts?.includes(host)) ?? where[0];
+    const owner = options.allowedOwners?.length === 1 ? options.allowedOwners[0] : account;
+    return `${host}?owner=${encodeURIComponent(owner)}&repo=${encodeURIComponent(value)}`;
   }
   // An imported form takes a list of objects as YAML text.
   if (["array", "object"].includes(field.type ?? (field.items ? "array" : field.properties ? "object" : undefined))) {
@@ -360,10 +365,10 @@ const calls = {
   names: ({ text }) => yaml.parseAllDocuments(text, { merge: false }).filter((d) => !d.errors.length).map((d) => d.toJSON()).filter((e) => e?.kind === "Template").map((e) => String(e.metadata?.name)),
   include: ({ text, doc, files }) => JSON.stringify(included(template(text, doc), (loader, address) => LOADERS[loader](files[address]))),
   /** What the page of Backstage would send for the answers of a Seikika action's form. */
-  answers({ text, doc, values, host, owner }) {
+  answers({ text, doc, values, hosts }) {
     const { parameters, steps } = template(text, doc).spec;
     const sections = [parameters ?? []].flat().filter(isObject);
-    return { sections: sections.filter((s) => !("when" in s)).map(withoutSecrets), parameters: JSON.stringify(completed(sections, values, { host, owner })), secrets: [...secretNames(steps)] };
+    return { sections: sections.filter((s) => !("when" in s)).map(withoutSecrets), parameters: JSON.stringify(completed(sections, values, hosts)), secrets: [...secretNames(steps)] };
   },
   /** The action, settings and notes for each template, and the manifest that holds them. */
   import({ templates, options }) {
