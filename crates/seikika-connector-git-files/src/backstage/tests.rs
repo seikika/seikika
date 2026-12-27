@@ -243,6 +243,7 @@ async fn a_problem_in_an_organization_file_keeps_the_last_membership() {
     let mut source = checkouts.source(setting.clone());
     for (bad, said) in [
         (format!("{good}\nkind: [\n"), "not valid YAML"),
+        (good.replacen("---\n", "", 1), "duplicate entry"),
         (format!("{good}{}", user("ana", "admins")), "is declared in"),
         (
             good.replace("memberOf: [platform]", ""),
@@ -612,6 +613,40 @@ async fn an_entry_backstage_would_refuse_is_left_out_with_the_reason() {
     ] {
         assert!(logs.contains(said), "{said}: {logs}");
     }
+}
+
+#[tokio::test]
+async fn a_missing_separator_does_not_replace_the_first_entity() {
+    let cart = component("cart", "x");
+    let checkouts = Checkouts::new(
+        "separator",
+        &[
+            ("web/catalog-info.yaml", &cart),
+            ("api/catalog-info.yaml", &component("api", "x")),
+        ],
+    );
+    let mut source = checkouts.source(json!({"deployment": "acme"}));
+    let first = resync(&mut source, COMPONENTS).await;
+    assert_eq!(first.names(), ["api", "cart"]);
+    // Without the `---`, the second entity's keys repeat the first one's.
+    let joined = [cart.replace("---\n", ""), component("till", "x")].concat();
+    checkouts.write("web/catalog-info.yaml", &joined);
+    let sent = resync(&mut source, COMPONENTS).await;
+    assert_eq!(sent.records, first.records);
+    let logs = sent.logs.join("\n");
+    for said in [
+        "web/catalog-info.yaml: not valid YAML",
+        "duplicate entry",
+        "`---`",
+    ] {
+        assert!(logs.contains(said), "{said}: {logs}");
+    }
+    checkouts.write(
+        "web/catalog-info.yaml",
+        &[cart, component("till", "x")].concat(),
+    );
+    let sent = resync(&mut source, COMPONENTS).await;
+    assert_eq!(sent.names(), ["api", "cart", "till"]);
 }
 
 #[cfg(unix)]

@@ -730,12 +730,22 @@ fn some(names: &BTreeSet<String>) -> String {
 }
 
 /// The YAML documents of a file. Reading stops at the first one that is not YAML.
+///
+/// A key written twice is an error, as in YAML itself and in Backstage. The JSON value would keep
+/// the last one, so two entities without a `---` between them would read as the second, and the
+/// first would be removed.
 fn documents(text: &str) -> Vec<Result<Value, String>> {
     let mut found = Vec::new();
-    for doc in serde_norway::Deserializer::from_str(text) {
+    let strict = serde_norway::Deserializer::from_str(text);
+    for (doc, strict) in serde_norway::Deserializer::from_str(text).zip(strict) {
         match Value::deserialize(doc) {
             Ok(Value::Null) => {}
-            Ok(doc) => found.push(Ok(doc)),
+            Ok(doc) => found.push(match serde_norway::Value::deserialize(strict) {
+                Ok(_) => Ok(doc),
+                Err(e) => Err(format!(
+                    "not valid YAML: {e}. A `---` may be missing between two entities"
+                )),
+            }),
             Err(e) => {
                 found.push(Err(format!("not valid YAML: {e}")));
                 break;
