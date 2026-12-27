@@ -7,7 +7,8 @@ use axum::http::{HeaderMap, StatusCode};
 use axum::response::Response;
 use seikika_authz::authn::AuthError;
 use seikika_authz::fga_dsl;
-use seikika_derive::Derived;
+use seikika_derive::{Derived, Score};
+use seikika_model::manifest::Scorecard;
 use serde_json::{Map, Value, json};
 
 /// An authenticated caller, mapped to a catalog user.
@@ -49,9 +50,20 @@ impl Visibility {
                 Some(_) => self.details,
             }
     }
+
+    /// A restricted summary counts as hidden, including for skipped trait subjects.
+    pub(crate) fn score_level<'a>(
+        self,
+        admin: bool,
+        sc: &Scorecard,
+        score: &'a Score,
+    ) -> Option<&'a str> {
+        self.allows_facet(admin, Some(score_facet(sc, "summary")))
+            .then_some(score.level.as_str())
+    }
 }
 
-pub(crate) fn score_facet<'a>(card: &'a seikika_model::manifest::Scorecard, part: &str) -> &'a str {
+pub(crate) fn score_facet<'a>(card: &'a Scorecard, part: &str) -> &'a str {
     card.facet(part)
 }
 
@@ -508,66 +520,68 @@ impl AppState {
         id: &str,
         vis: Visibility,
     ) -> serde_json::Map<String, Value> {
-        let mut out = serde_json::Map::new();
-        for sc in &self.manifest.scorecards {
-            let Some(score) = p.derived.scores.get(&sc.name).and_then(|m| m.get(id)) else {
-                continue;
-            };
-            let summary = score_facet(sc, "summary");
-            let show_summary = vis.allows_facet(caller.admin, Some(summary));
-            let level = if show_summary {
-                json!(score.level)
-            } else {
-                redacted(
-                    &p.derived,
-                    id,
-                    if summary == "operator" {
-                        "admin"
-                    } else {
-                        "can_view_details"
-                    },
-                )
-            };
-            let mut card = json!({"level": level});
-            if sc.target_trait.is_some() && !show_summary {
-                // An empty rules map on skipped subjects would reveal a protected applicability
-                // decision through the presence of the rules key.
-                out.insert(sc.name.clone(), card);
-                continue;
-            }
-            if let Some(rules) = &score.rules {
-                let details = score_facet(sc, "details");
-                card["rules"] = if vis.allows_facet(caller.admin, Some(details)) {
-                    let fixes: serde_json::Map<String, Value> = sc
-                        .rules
-                        .iter()
-                        .filter_map(|r| r.fix.as_ref().map(|f| (r.name.clone(), json!(f))))
-                        .collect();
-                    let detailed: serde_json::Map<String, Value> = rules
-                        .iter()
-                        .map(|(name, outcome)| {
-                            let mut o = json!({"outcome": outcome, "fix": if outcome == "pass" { Value::Null } else { fixes.get(name).cloned().unwrap_or(Value::Null) }});
-                            if let Some(ev) = score.evidence.get(name) {
-                                o["evidence"] = ev.clone();
-                            }
-                            (name.clone(), o)
-                        })
-                        .collect();
-                    Value::Object(detailed)
-                } else {
-                    redacted(
-                        &p.derived,
-                        id,
-                        if details == "operator" {
-                            "admin"
-                        } else {
-                            "can_view_details"
-                        },
-                    )
-                };
-            }
-            out.insert(sc.name.clone(), card);
-        }
-        out
+        self.manifest
+            .scorecards
+            .iter()
+            .filter_map(|sc| {
+                let score = p.derived.scores.get(&sc.name)?.get(id)?;
+                Some((
+                    sc.name.clone(),
+                    shape_score(&p.derived, caller, id, vis, sc, score),
+                ))
+            })
+            .collect()
     }
+}
+
+/// Shape one already selected score using the same policy as the entity response.
+pub(crate) fn shape_score(
+    derived: &Derived,
+    caller: &Caller,
+    id: &str,
+    vis: Visibility,
+    sc: &Scorecard,
+    score: &Score,
+) -> Value {
+    let hidden = |part| {
+        let needs = facet_needs(Some(score_facet(sc, part))).unwrap_or("can_view_details");
+        redacted(derived, id, needs)
+    };
+    let level = vis.score_level(caller.admin, sc, score);
+    let mut card = json!({"level": level.map_or_else(|| hidden("summary"), Value::from)});
+    // The presence of rules would disclose a protected trait's applicability.
+    if sc.target_trait.is_some() && level.is_none() {
+        return card;
+    }
+    let Some(rules) = &score.rules else {
+        return card;
+    };
+    if !vis.allows_facet(caller.admin, Some(score_facet(sc, "details"))) {
+        card["rules"] = hidden("details");
+        return card;
+    }
+
+    let fixes: std::collections::BTreeMap<_, _> = sc
+        .rules
+        .iter()
+        .filter_map(|r| r.fix.as_ref().map(|fix| (&r.name, fix)))
+        .collect();
+    card["rules"] = Value::Object(
+        rules
+            .iter()
+            .map(|(name, outcome)| {
+                let fix = if outcome == "pass" {
+                    None
+                } else {
+                    fixes.get(name)
+                };
+                let mut item = json!({"outcome": outcome, "fix": fix});
+                if let Some(evidence) = score.evidence.get(name) {
+                    item["evidence"] = evidence.clone();
+                }
+                (name.clone(), item)
+            })
+            .collect(),
+    );
+    card
 }
