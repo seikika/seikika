@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from 'node:test';
-import { introducedIn, miseConfig, platforms, releaseProvides, requirements, stableRelease, starterTools } from '../src/lib/doc-availability.mjs';
+import { introducedIn, inventoryFile, miseConfig, platforms, readInventory, releaseProvides, requirements, stableRelease, starterTools } from '../src/lib/doc-availability.mjs';
 import { checkStableEdition, releasedBinaries, withinRateLimit } from './docs-release-inventory.mjs';
 import { prepareNextOutput } from "./prepare-next-output.mjs";
 
@@ -23,6 +23,21 @@ test('promo eligibility requires both Port executables and the package in the sa
   }
   assert.deepEqual(requirements('compare/port', ['port-federation']), ['port-federation']);
   assert.throws(() => requirements('new-guide', ['porrt-federation']), /Unknown documentation capability/);
+});
+
+test('builds read a refreshed inventory first and fall back to a newer tracked one', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'seikika-inventory-'));
+  t.after(() => rm(directory, { recursive: true }));
+  const refreshed = join(directory, 'published-releases.json');
+  const tracked = inventoryFile(refreshed);
+  assert.match(tracked, /src[\\/]data[\\/]published-releases\.json$/);
+  const inventory = readInventory(tracked);
+  await writeFile(refreshed, JSON.stringify(inventory));
+  assert.equal(inventoryFile(refreshed), refreshed);
+  const { version } = stableRelease(inventory);
+  const older = inventory.releases.filter(release => release.version !== version);
+  await writeFile(refreshed, JSON.stringify({ ...inventory, releases: older }));
+  assert.equal(inventoryFile(refreshed), tracked);
 });
 
 test('Stable selects a complete starter release in numeric version order', () => {
