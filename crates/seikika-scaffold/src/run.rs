@@ -1,5 +1,5 @@
 //! A template run, one step at a time. The run computes and never reaches out: when a step needs a
-//! file from a source host, or changes something outside, [`Run::next`] returns what it needs and the
+//! file from a source host, or changes something outside, [`Run::need`] returns what it needs and the
 //! caller answers. A preview answers with predictions, and the confirmed run with what happened, so
 //! both follow the same steps.
 
@@ -344,7 +344,7 @@ impl Run {
     }
 
     /// Continue until something is needed from outside, or the run has ended.
-    pub fn next(&mut self) -> Need {
+    pub fn need(&mut self) -> Need {
         while self.at < self.steps.len() {
             match self.advance() {
                 Ok(Some(need)) => return need,

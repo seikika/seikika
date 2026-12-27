@@ -859,16 +859,16 @@ pub(crate) fn told(name: &str, log: &Value) {
 }
 
 async fn ingest_batch(s: &Arc<AppState>, name: &str, messages: Vec<Value>) -> io::Result<()> {
-    if !messages.is_empty() {
-        if let Err(refusal) = ingest_messages(s, name, messages).await {
-            let status = refusal.status();
-            let body = axum::body::to_bytes(refusal.into_body(), 16 * 1024).await;
-            let body: Value = serde_json::from_slice(&body.unwrap_or_default()).unwrap_or_default();
-            return Err(io::Error::other(format!(
-                "connector batch rejected ({status}): {}",
-                body["detail"].as_str().unwrap_or("no reason given")
-            )));
-        }
+    if !messages.is_empty()
+        && let Err(refusal) = ingest_messages(s, name, messages).await
+    {
+        let status = refusal.status();
+        let body = axum::body::to_bytes(refusal.into_body(), 16 * 1024).await;
+        let body: Value = serde_json::from_slice(&body.unwrap_or_default()).unwrap_or_default();
+        return Err(io::Error::other(format!(
+            "connector batch rejected ({status}): {}",
+            body["detail"].as_str().unwrap_or("no reason given")
+        )));
     }
     Ok(())
 }

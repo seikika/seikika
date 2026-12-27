@@ -232,7 +232,7 @@ impl Arm {
         let mut sent = vec![];
         let mut unsupported = std::collections::BTreeSet::new();
         loop {
-            match run.next() {
+            match run.need() {
                 Need::Finished => break,
                 Need::Wait(_) => {}
                 Need::Directory(url) => {

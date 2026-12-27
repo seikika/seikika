@@ -508,7 +508,7 @@ impl GitHub {
         };
         let mut logged = 0;
         loop {
-            let need = pass.run.next();
+            let need = pass.run.need();
             if let Some(out) = out.as_deref_mut() {
                 for line in &pass.run.log[logged..] {
                     out.log("info", line);
@@ -579,7 +579,7 @@ impl GitHub {
                              "path": t.file, "commit": pass.commit},
                 "values": pass.values,
             });
-            File::text(&format!("{body:#}\n"))
+            File::text(format!("{body:#}\n"))
         })
     }
 
