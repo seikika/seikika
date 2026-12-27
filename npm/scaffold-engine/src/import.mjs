@@ -1,0 +1,390 @@
+// Turn a Backstage template into a Seikika action: the form, the connector's settings, and what a person
+// has to look at. The template itself is not changed and still runs in Backstage.
+//
+// The form is written in the JSON Schema that every Seikika form can show (docs/design/minimal-ui.md §4).
+
+import * as yaml from "yaml";
+
+const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
+const list = (value) => (value === undefined || value === null ? [] : [value].flat());
+const SCALARS = new Set(["string", "integer", "number", "boolean"]);
+const FORMATS = new Set(["email", "uri", "date", "date-time", "time", "hostname", "ipv4", "ipv6", "uuid"]);
+const COPIED = ["title", "description", "examples", "minLength", "maxLength", "pattern", "minimum", "maximum", "minItems", "maxItems", "uniqueItems"];
+const NAME = "^[A-Za-z0-9._-]{1,100}$";
+const REPOSITORY = new Set(["RepoUrlPicker", "RepoBranchPicker"]);
+const PICKERS = { OwnerPicker: ["Group", "User"], MyGroupsPicker: ["Group"], EntityPicker: [], OwnedEntityPicker: [], MultiEntityPicker: [] };
+const PLAIN = new Set([undefined, "EntityNamePicker", "EntityTagsPicker"]);
+
+const typeOf = (value) => (typeof value === "number" ? (Number.isInteger(value) ? "integer" : "number") : typeof value);
+const fits = (value, type) => (type === "number" ? typeof value === "number" : typeOf(value) === type);
+
+/** The kinds that an entity picker offers, from its catalog filters. */
+function pickedKinds(options) {
+  const filters = list(options.catalogFilter ?? options.allowedKinds?.map((kind) => ({ kind })));
+  return [...new Set(filters.flatMap((filter) => list(filter?.kind)).filter((kind) => typeof kind === "string"))];
+}
+
+class Form {
+  constructor({ org, kinds, note }) {
+    this.org = org;
+    this.kinds = new Map(kinds.map((kind) => [kind.toLowerCase(), kind]));
+    this.note = note;
+    this.properties = {};
+    this.required = new Set();
+    this.rules = [];
+    this.sections = [];
+    this.hidden = new Set();
+  }
+
+  /** One field, or undefined when the form leaves it out. */
+  field(name, source, depth = 0) {
+    const options = isObject(source["ui:options"]) ? source["ui:options"] : {};
+    const picker = source["ui:field"];
+    const widget = source["ui:widget"] ?? options.widget;
+    if (widget === "hidden" || picker === "hidden") {
+      if (source.default === undefined && source.const === undefined) this.note("note", name, "is hidden in Backstage and has no default, so the template gets no value for it");
+      this.hidden.add(name);
+      return undefined;
+    }
+    if (picker === "Secret" || widget === "password") {
+      this.note("edit", name, "asks for a secret, which a Seikika form never does. Store the secret for the connector, and set it under the template's `secrets`");
+      this.hidden.add(name);
+      return undefined;
+    }
+    let type = Array.isArray(source.type) ? source.type.find((t) => t !== "null") : source.type;
+    if (type === "null") return undefined;
+    const choices = [source.oneOf, source.anyOf].find((c) => Array.isArray(c) && c.length && c.every((o) => isObject(o) && ("const" in o || o.enum?.length === 1)));
+    let values = source.enum ?? choices?.map((o) => o.const ?? o.enum[0]);
+    let labels = source.enumNames ?? source["ui:enumNames"] ?? options.enumNames ?? (choices?.some((o) => o.title) ? choices.map((o) => String(o.title ?? o.const)) : undefined);
+    type ??= isObject(source.properties) ? "object" : source.items ? "array" : values?.length ? typeOf(values[0]) : source.default !== undefined && source.default !== null ? typeOf(source.default) : "string";
+    if (type === "object" && Array.isArray(source.default)) type = "array";
+    const out = { type };
+    for (const key of COPIED) if (source[key] !== undefined && source[key] !== null) out[key] = source[key];
+    for (const key of ["title", "description"]) if (key in out) out[key] = String(out[key]);
+    const help = source["ui:help"] ?? options.help;
+    if (typeof help === "string") out.description = out.description ? `${out.description.trimEnd()} ${help}` : help;
+    if (FORMATS.has(source.format)) out.format = source.format;
+    const placeholder = source["ui:placeholder"] ?? options.placeholder;
+    if (typeof placeholder === "string" && placeholder) out["x-seikika-placeholder"] = placeholder;
+    if (widget === "textarea" && type === "string") out["x-seikika-widget"] = "textarea";
+    if (values) {
+      if (labels && labels.length !== values.length) labels = undefined;
+      const kept = values.map((value, at) => [value, labels?.[at]]).filter(([value]) => fits(value, type));
+      if (kept.length) {
+        out.enum = kept.map(([value]) => value);
+        if (labels) out.enumNames = kept.map(([, label]) => String(label));
+      } else if (values.length) this.note("edit", name, `offers choices that are not of its type, ${type}`);
+    }
+    if (type === "object") {
+      if (!isObject(source.properties) || depth > 0) return this.asYaml(name, out, "an object");
+      out.properties = {};
+      for (const [inner, field] of Object.entries(source.properties)) {
+        const made = isObject(field) ? this.field(`${name}.${inner}`, field, depth + 1) : undefined;
+        if (made) out.properties[inner] = made;
+      }
+      const required = list(source.required).filter((inner) => inner in out.properties);
+      if (required.length) out.required = required;
+      if (["dependencies", "allOf", "oneOf", "if"].some((key) => key in source)) this.note("edit", name, "has conditions between its own fields, which are always shown here");
+      return out;
+    }
+    if (type === "array") {
+      const items = isObject(source.items) ? source.items : { type: "string" };
+      const item = this.field(`${name}[]`, { ...items, ...(picker && { "ui:field": picker, "ui:options": options }) }, depth);
+      if (!item || !SCALARS.has(item.type)) return this.asYaml(name, out, "a list of objects");
+      delete item.title;
+      delete item.description;
+      delete item["x-seikika-widget"];
+      out.items = item;
+    } else if (!SCALARS.has(type)) {
+      this.note("edit", name, `has the type ${type}, which became text`);
+      out.type = "string";
+    } else this.picker(name, out, picker, options);
+    if (source.default !== undefined && source.default !== null && source.default !== "") {
+      const good = type === "array" ? Array.isArray(source.default) && source.default.every((v) => fits(v, out.items.type)) : fits(source.default, out.type) && (!out.enum || out.enum.includes(source.default));
+      if (good) {
+        if (!Array.isArray(source.default) || source.default.length) out.default = source.default;
+      } else this.note("edit", name, `has a default that is not one of its values: ${JSON.stringify(source.default)}`);
+    }
+    return out;
+  }
+
+  /** The template gets the list or object that a person writes here as YAML. */
+  asYaml(name, field, what) {
+    this.note("edit", name, `is ${what}, so people type it as YAML. Consider separate inputs`);
+    const { title, description } = field;
+    return { type: "string", ...(title && { title }), description: `${description ? `${description.trimEnd()} ` : ""}Write ${what} in YAML.`, "x-seikika-widget": "textarea" };
+  }
+
+  picker(name, out, picker, options) {
+    if (REPOSITORY.has(picker)) {
+      out.pattern ??= NAME;
+      delete out.format;
+      const owners = list(options.allowedOwners).filter((owner) => typeof owner === "string");
+      const owner = owners.length === 1 ? owners[0] : this.org;
+      out.description = `${out.description ? `${out.description.trimEnd()} ` : ""}The repository's name in ${owner}.`;
+      const names = list(options.allowedRepos).filter((repo) => typeof repo === "string");
+      if (names.length) out.enum = names;
+      if (owners.length > 1) this.note("edit", name, `lets people choose between ${owners.join(", ")}. A name goes to ${this.org}`);
+      const hosts = list(options.allowedHosts).filter((host) => typeof host === "string");
+      if (hosts.length && !hosts.includes("github.com")) this.note("unsupported", name, `is for ${hosts.join(", ")}`);
+      if (options.requestUserCredentials) this.note("note", name, "asks for the person's own GitHub access in Backstage. Here the connector's access is used, and the run records who asked");
+    } else if (picker in PICKERS) {
+      const wanted = pickedKinds(options).length ? pickedKinds(options) : PICKERS[picker];
+      const kinds = wanted.map((kind) => this.kinds.get(kind.toLowerCase())).filter(Boolean);
+      if (kinds.length) out["x-seikika-entities"] = kinds;
+      else this.note("note", name, `picks a catalog entity${wanted.length ? ` (${wanted.join(", ")})` : ""}. People type its reference, such as group:platform, until the portal has that kind`);
+    } else if (!PLAIN.has(picker)) this.note("edit", name, `uses the custom field ${picker}, which became a plain ${out.enum ? "choice" : out.type} field`);
+  }
+
+  /** A condition in the subset that a form can decide, or undefined. */
+  condition(source) {
+    if (!isObject(source)) return undefined;
+    const out = {};
+    const required = new Set(list(source.required));
+    for (const [name, test] of Object.entries(source.properties ?? {})) {
+      const negated = isObject(test?.not);
+      const inner = negated ? test.not : test;
+      let made = "const" in (inner ?? {}) ? { const: inner.const } : Array.isArray(inner?.enum) ? { enum: inner.enum } : undefined;
+      if (!made && !negated && inner?.minLength === 1) made = { not: { const: "" } };
+      if (!made || this.hidden.has(name)) return undefined;
+      (out.properties ??= {})[name] = negated ? { not: made } : made;
+      // JSON Schema passes a comparison when the input is missing. A form should not.
+      required.add(name);
+    }
+    if ([...required].some((name) => this.hidden.has(name))) return undefined;
+    if (required.size) out.required = [...required];
+    for (const key of ["allOf", "anyOf"]) {
+      if (!Array.isArray(source[key])) continue;
+      out[key] = source[key].map((part) => this.condition(part));
+      if (out[key].includes(undefined)) return undefined;
+    }
+    if (source.not) {
+      out.not = this.condition(source.not);
+      if (!out.not) return undefined;
+    }
+    return Object.keys(out).length ? out : undefined;
+  }
+
+  /** Fields that apply under `when`, or always when it is undefined. */
+  part(schema, when, names) {
+    const [properties, tests] = [{}, []];
+    for (const [name, field] of Object.entries(schema.properties ?? {})) {
+      if (!isObject(field)) continue;
+      const compared = Object.keys(field).length <= 2 && ("const" in field || "enum" in field) && !field.type && !field.title;
+      if (compared && (name in this.properties || when)) {
+        tests.push(name);
+        continue;
+      }
+      const made = this.field(name, field);
+      if (!made) continue;
+      if (when) properties[name] = made;
+      else if (name in this.properties) this.note("note", name, "is on two pages of the form. The first is kept");
+      else this.properties[name] = made;
+      names.add(name);
+    }
+    const required = list(schema.required).filter((name) => typeof name === "string" && !this.hidden.has(name) && !tests.includes(name));
+    if (!when) for (const name of required) this.required.add(name);
+    else if (Object.keys(properties).length || required.length)
+      this.rules.push({ if: when, then: { ...(Object.keys(properties).length && { properties }), ...(required.length && { required }) } });
+    this.conditions(schema, when, names);
+  }
+
+  conditions(schema, when, names) {
+    const under = (more) => (when ? { allOf: [when, more] } : more);
+    const always = (part, why) => {
+      this.note("edit", Object.keys(part.properties ?? {}).join(", ") || "the form", `${why}, so these fields are always shown here`);
+      this.part({ ...part, required: [] }, when, names);
+    };
+    const rules = [schema, ...list(schema.allOf)].filter(isObject);
+    for (const rule of rules) {
+      if (rule !== schema && !rule.if && (rule.properties || rule.required)) this.part(rule, when, names);
+      if (!isObject(rule.if)) continue;
+      const test = this.condition(rule.if);
+      if (!test) {
+        for (const part of [rule.then, rule.else]) if (isObject(part)) always(part, "a condition compares more than fixed values");
+        continue;
+      }
+      if (isObject(rule.then)) this.part(rule.then, under(test), names);
+      if (isObject(rule.else)) this.part(rule.else, under({ not: test }), names);
+    }
+    for (const [name, needs] of Object.entries(schema.dependencies ?? {})) {
+      if (this.hidden.has(name)) {
+        for (const part of [needs, ...list(needs?.oneOf)]) if (isObject(part) && part.properties) always(part, `they depend on ${name}, which is hidden`);
+        continue;
+      }
+      if (Array.isArray(needs)) this.part({ required: needs }, under({ required: [name] }), names);
+      if (!isObject(needs)) continue;
+      const { oneOf, anyOf, ...rest } = needs;
+      if (rest.properties || rest.required) this.part(rest, under({ required: [name] }), names);
+      for (const branch of list(oneOf ?? anyOf)) {
+        if (!isObject(branch)) continue;
+        const { [name]: chosen, ...others } = branch.properties ?? {};
+        const test = isObject(chosen) ? this.condition({ properties: { [name]: chosen } }) : { required: [name] };
+        if (test) this.part({ ...branch, properties: others }, under(test), names);
+        else always({ ...branch, properties: others }, `they depend on ${name} in a way that a form cannot decide`);
+      }
+    }
+    for (const key of ["oneOf", "anyOf"]) for (const part of list(schema[key])) if (isObject(part) && part.properties) always(part, `the form offers alternatives with \`${key}\``);
+  }
+
+  section(schema) {
+    const names = new Set();
+    this.part(schema, undefined, names);
+    const placed = new Set(this.sections.flatMap((s) => s.inputs));
+    const inputs = [...names].filter((name) => !placed.has(name));
+    if (inputs.length) this.sections.push({ title: String(schema.title ?? "Details"), ...(typeof schema.description === "string" && { description: schema.description }), inputs });
+    if (schema.when !== undefined) this.note("edit", String(schema.title ?? "a page"), "is a page that Backstage shows under a condition (`when`). It is always shown here");
+  }
+
+  inputs() {
+    const known = new Set([...Object.keys(this.properties), ...this.rules.flatMap((r) => Object.keys(r.then.properties ?? {}))]);
+    const named = (node) => [...Object.keys(node.properties ?? {}), ...(node.required ?? []), ...[node.allOf, node.anyOf, node.not].flat().filter(Boolean).flatMap(named)];
+    const rules = [];
+    for (const rule of this.rules) {
+      const required = rule.then.required?.filter((name) => known.has(name));
+      const then = { ...rule.then, ...(required && { required }) };
+      if (required && !required.length) delete then.required;
+      if (named(rule.if).every((name) => known.has(name)) && Object.keys(then).length) rules.push({ if: rule.if, then });
+      else if (then.properties) {
+        this.note("edit", Object.keys(then.properties).join(", "), "depends on a field that the form does not have, so it is always shown here");
+        for (const [name, field] of Object.entries(then.properties)) this.properties[name] ??= field;
+      }
+    }
+    const required = [...this.required].filter((name) => name in this.properties);
+    return {
+      type: "object",
+      ...(required.length && { required }),
+      properties: this.properties,
+      ...(rules.length && { allOf: rules }),
+      ...(this.sections.length > 1 && { "x-seikika-sections": this.sections }),
+    };
+  }
+}
+
+/** Every step's strings, and the repositories and owners that they name. */
+function* strings(value) {
+  if (typeof value === "string") yield value;
+  else if (Array.isArray(value)) for (const item of value) yield* strings(item);
+  else if (isObject(value)) for (const item of Object.values(value)) yield* strings(item);
+}
+
+/** What the connector has to know to run the steps, and what it cannot run. */
+function settings(entity, { repository, ref, path, org, local, github, secrets, note }) {
+  const out = { repository, ref, template: path };
+  const [sources, owners, actions] = [new Set(), new Set(), {}];
+  for (const step of entity.spec.steps) {
+    const { action } = step;
+    if (action.startsWith("fetch:")) {
+      const url = step.input?.url;
+      const at = typeof url === "string" ? /^https?:\/\/([^/]+)\/([^/]+)\/([^/?#]+)/.exec(url) : undefined;
+      if (at && at[0].includes("${{")) note("edit", step.id ?? action, `reads ${url}. List the repositories it may read under the template's \`sources\``);
+      else if (at && at[1] !== "github.com") note("unsupported", step.id ?? action, `reads from ${at[1]}`);
+      else if (at && `${at[2]}/${at[3]}` !== repository) sources.add(`${at[2]}/${at[3]}`);
+    }
+    if (github.includes(action))
+      for (const [, host, query] of String(step.input?.repoUrl ?? "").matchAll(/^([^?$]+)\?(.*)$/g)) {
+        const owner = /(?:^|&)owner=([A-Za-z0-9_.-]+)(?:&|$)/.exec(query)?.[1];
+        if (host !== "github.com") note("unsupported", step.id ?? action, `changes a repository on ${host}`);
+        else if (owner && owner !== org) owners.add(owner);
+      }
+    if (local.includes(action) || github.includes(action)) {
+      if (list(Object.keys(step.input?.secrets ?? {})).length) note("unsupported", step.id ?? action, `sets repository secrets with ${action}`);
+      continue;
+    }
+    if (action === "notification:send") {
+      actions[action] = "skip";
+      note("note", step.id ?? action, "sends a Backstage notification. Seikika tells people how their run ended, so the step is skipped");
+    } else {
+      if (!(action in actions)) note("unsupported", step.id ?? action, `uses ${action}. Map it to a workflow that does the same, or to "skip"`);
+      actions[action] = { workflow: `${org}/REPOSITORY/.github/workflows/WORKFLOW.yml@main` };
+    }
+  }
+  if (sources.size) out.sources = [...sources];
+  if (owners.size) {
+    out.owners = [...owners];
+    note("edit", "owners", `changes repositories of ${[...owners].join(", ")}. The connector's access must reach them`);
+  }
+  if (Object.keys(actions).length) out.actions = actions;
+  if (secrets.length) {
+    out.secrets = Object.fromEntries(secrets.map((name) => [name, `\${secret:${name.toLowerCase().replaceAll("_", "-")}}`]));
+    note("edit", "secrets", `reads ${secrets.join(", ")}. Store each one for the connector`);
+  }
+  for (const text of strings(entity.spec))
+    if (/\buser\.entity\.(?!metadata\.name\b)/.test(text)) {
+      note("edit", "user.entity", "reads the person's entity from Backstage's catalog. Here only their name is known");
+      break;
+    }
+  return out;
+}
+
+const slug = (text) => text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^[^a-z]+|-+$/g, "") || "template";
+
+/** One template: its action, its entry under the connector's `templates`, and the notes. */
+export function importOne(entity, options) {
+  const notes = [];
+  const note = (level, at, message) => {
+    if (!notes.some((n) => n.at === at && n.message === message)) notes.push({ level, at, message });
+  };
+  const form = new Form({ org: options.org, kinds: options.kinds, note });
+  for (const section of list(entity.spec.parameters)) if (isObject(section)) form.section(section);
+  const template = settings(entity, { ...options, note });
+  const name = slug(entity.metadata.name);
+  const creates = entity.spec.steps.some((step) => ["publish:github", "github:repo:push"].includes(step.action));
+  const description = [entity.metadata.title, entity.metadata.description].filter((s) => typeof s === "string" && s.trim()).map((s) => s.trim().replace(/\s+/g, " ").replace(/\.$/, "")).join(". ");
+  const action = {
+    name,
+    kind: options.templateKind,
+    scope: "create",
+    description: `${description || entity.metadata.name}.`,
+    inputs: form.inputs(),
+    executor: { type: "connector", connector: options.connector, identity: "service" },
+    ...(creates
+      ? { expect: { postcondition: "has(outputs.repository)", refresh: [{ connector: options.connector, kind: "generated-repository", ids: "[outputs.generatedId]" }], within: "5m" } }
+      : { unverified: true }),
+    annotations: { destructive: false, idempotent: false, openWorld: true },
+  };
+  const worst = ["unsupported", "edit"].find((level) => notes.some((n) => n.level === level));
+  return { name, template, action, notes, status: worst ?? "unchanged" };
+}
+
+const KINDS = [
+  {
+    name: "SoftwareTemplate",
+    fields: { title: { type: "string" }, repository: { type: "string" }, version: { type: "string" }, commit: { type: "string" } },
+    map: [{ from: "github/repository-template", id: "'template:' + record.name", set: "{'title': record.name, 'repository': record.repository, 'version': record.ref, 'commit': record.commit}" }],
+  },
+  {
+    name: "GeneratedRepository",
+    fields: { title: { type: "string" }, repository: { type: "string" }, url: { type: "string" }, templateVersion: { type: "string" }, templateCommit: { type: "string" } },
+    relations: { template: { to: "SoftwareTemplate" } },
+    map: [{
+      from: "github/generated-repository", id: "'repository:' + record.name",
+      set: "{'title': record.name, 'repository': record.path, 'url': record.web_url, 'templateVersion': record.template.ref, 'templateCommit': record.template.commit}",
+      relations: { template: "['template:' + record.template.name]" },
+    }],
+  },
+];
+
+/** The manifest for the imported templates: a whole portal, or what an existing one needs besides. */
+export function manifest(imported, { org, connector, portal }) {
+  const templates = Object.fromEntries(imported.map(({ name, template }) => [name, template]));
+  const records = ["repository-template", "generated-repository"];
+  const kinds = KINDS.map((kind) => ({
+    name: kind.name, identityFrom: [`connector:${connector}`], fields: kind.fields, ...(kind.relations && { relations: kind.relations }),
+    sources: { default: [`connector:${connector}`] }, map: kind.map.map((m) => ({ ...m, from: m.from.replace(/^github\//, `${connector}/`) })),
+  }));
+  const actions = imported.map(({ action }) => action);
+  const out = portal
+    ? { connectors: [{ name: connector, config: { templates }, records }], ...(portal.templateKind ? {} : { kinds }), actions }
+    : {
+      apiVersion: "seikika.com/v1alpha1",
+      portal: { name: "software-templates", title: "Software templates", owner: "group:platform", seikika: "0.1" },
+      connectors: [{
+        name: connector, package: "builtin:github", runtime: "in-image",
+        config: { org, token: "${secret:github-token}", inventory: false, templates },
+        records, refresh: Object.fromEntries(records.map((r) => [r, ["external_ids"]])), freshness: Object.fromEntries(records.map((r) => [r, "15m"])),
+      }],
+      kinds, actions,
+    };
+  return yaml.stringify(out, { lineWidth: 100, aliasDuplicateObjects: false });
+}

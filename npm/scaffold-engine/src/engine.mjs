@@ -8,6 +8,7 @@ import { createTemplateRenderer } from "nunjitsu";
 import picomatch from "picomatch/posix.js";
 import * as yaml from "yaml";
 import jsonata from "jsonata";
+import { importOne, manifest } from "./import.mjs";
 
 /** Host name → the kind of source host it is, as the operator configured it. */
 let hosts = {};
@@ -273,6 +274,14 @@ function answered(field, value, where) {
     const owner = options.allowedOwners?.length === 1 ? options.allowedOwners[0] : where.owner;
     return `${where.host}?owner=${encodeURIComponent(owner)}&repo=${encodeURIComponent(value)}`;
   }
+  // An imported form takes a list of objects as YAML text.
+  if (["array", "object"].includes(field.type)) {
+    try {
+      return yaml.parse(value);
+    } catch {
+      return value;
+    }
+  }
   if (ENTITY_FIELDS.has(field["ui:field"])) return value.replace(/^([^:/]+):([^:/]+)$/, "$1:default/$2");
   return value;
 }
@@ -324,6 +333,18 @@ const calls = {
     const { parameters, steps } = template(text, doc).spec;
     const sections = [parameters ?? []].flat().filter(isObject);
     return { sections: sections.filter((s) => !("when" in s)), parameters: JSON.stringify(completed(sections, values, { host, owner })), secrets: [...secretNames(steps)] };
+  },
+  /** The action, settings and notes for each template, and the manifest that holds them. */
+  import({ templates, options }) {
+    const imported = [];
+    for (const { text, path } of templates) {
+      const entity = template(text);
+      const one = importOne(entity, { ...options, path, secrets: [...secretNames(entity.spec.steps)] });
+      const same = imported.filter((other) => other.name === one.name || other.name.startsWith(`${one.name}-`)).length;
+      if (same) one.name = one.action.name = `${one.name}-${same + 1}`;
+      imported.push(one);
+    }
+    return { manifest: manifest(imported, options), templates: imported.map(({ name, notes, status }, at) => ({ name, path: templates[at].path, status, notes })) };
   },
   start({ text, doc, parameters, user, secrets, environment, task }) {
     const entity = template(text, doc);

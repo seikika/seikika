@@ -10,6 +10,40 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
+/// The actions that [`Run`] carries out itself.
+pub const LOCAL: [&str; 30] = [
+    "fetch:template",
+    "fetch:template:file",
+    "fetch:plain",
+    "fetch:plain:file",
+    "workspace:template",
+    "workspace:template:file",
+    "debug:log",
+    "debug:wait",
+    "catalog:write",
+    "catalog:register",
+    "catalog:register-multiple",
+    "catalog:fetch",
+    "fs:delete",
+    "fs:rename",
+    "fs:readdir",
+    "fs:read",
+    "fs:exists",
+    "fs:append",
+    "roadiehq:utils:sleep",
+    "roadiehq:utils:fs:write",
+    "roadiehq:utils:fs:append",
+    "roadiehq:utils:fs:parse",
+    "roadiehq:utils:fs:replace",
+    "roadiehq:utils:serialize:yaml",
+    "roadiehq:utils:serialize:json",
+    "roadiehq:utils:jsonata",
+    "roadiehq:utils:jsonata:yaml:transform",
+    "roadiehq:utils:jsonata:json:transform",
+    "roadiehq:utils:json:merge",
+    "roadiehq:utils:merge",
+];
+
 /// Where the workspace seems to be, for the actions that return an absolute path.
 pub const ROOT: &str = "/scaffold-workspace";
 
@@ -51,6 +85,63 @@ pub fn include(
         "include",
         &json!({"text": text, "doc": doc, "files": files}),
     )
+}
+
+/// Which templates to bring to Seikika, and where they will run.
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Import {
+    /// `owner/name` of the repository that holds the templates, and the ref to run them from.
+    pub repository: String,
+    #[serde(rename = "ref")]
+    pub reference: String,
+    /// The organization that new repositories go to.
+    pub org: String,
+    pub connector: String,
+    /// The kind of the action's target.
+    pub template_kind: String,
+    /// The portal's kinds, for the inputs that pick an entity.
+    pub kinds: Vec<String>,
+    /// `{"templateKind"}` of the portal that the result is for, or null for a new portal.
+    pub portal: Value,
+}
+
+/// What came of [`import`].
+#[derive(Debug, Deserialize, serde::Serialize)]
+pub struct Imported {
+    /// YAML: a portal manifest, or the parts that an existing portal needs.
+    pub manifest: String,
+    pub templates: Vec<ImportedTemplate>,
+}
+
+#[derive(Debug, Deserialize, serde::Serialize)]
+pub struct ImportedTemplate {
+    pub name: String,
+    pub path: String,
+    /// `unchanged`, `edit` or `unsupported`: the worst level among the notes.
+    pub status: String,
+    pub notes: Vec<Note>,
+}
+
+/// Something that a person should look at.
+#[derive(Debug, Deserialize, serde::Serialize)]
+pub struct Note {
+    /// `unsupported`, `edit` or `note`.
+    pub level: String,
+    pub at: String,
+    pub message: String,
+}
+
+/// Write the actions and connector settings for templates, given as their paths and texts.
+pub fn import(templates: &[(String, String)], options: &Import) -> Result<Imported, String> {
+    let mut options = json!(options);
+    options["local"] = json!(LOCAL);
+    options["github"] = json!(publish::GITHUB);
+    let templates: Vec<Value> = templates
+        .iter()
+        .map(|(path, text)| json!({"path": path, "text": text}))
+        .collect();
+    engine()?.call("import", &json!({"templates": templates, "options": options}))
 }
 
 /// The answers to a template's form, as Backstage's own page would send them.

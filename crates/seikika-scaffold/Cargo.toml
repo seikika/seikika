@@ -20,6 +20,7 @@ url.workspace = true
 workspace = true
 
 [dev-dependencies]
+seikika-model.workspace = true
 serde_json = { workspace = true, features = ["raw_value"] }
 sha2.workspace = true
 tar.workspace = true
