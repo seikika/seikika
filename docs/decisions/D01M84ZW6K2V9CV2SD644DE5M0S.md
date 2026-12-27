@@ -5,12 +5,16 @@ decided: 2026-11-23T20:10:00Z
 
 # Seikika for Seikika doesn't adopt Graphify, and the context lake doesn't build a code knowledge graph
 
+## Decision Outcome
+
 **Seikika for Seikika doesn't carry Graphify or any other code-graph tool, and Seikika doesn't build
 or ingest a code knowledge graph. Code intelligence stays federated, as the context lake already
 designs it ([context-lake.md](../design/context-lake.md) §5.5). The expansion the evidence points to
 is pushing declared facts that grep can't recover into an agent's context. That is the context-pack
 work already in the context lake's phasing, and it waits for its own benchmark.** The survey and the
 reasoning are in [knowledge-graphs.md](../design/knowledge-graphs.md).
+
+## Pros and Cons of the Options
 
 1. **The four options.**
 

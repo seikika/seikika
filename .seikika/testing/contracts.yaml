@@ -181,6 +181,7 @@
     reads none from a file and refuses to start when one is mounted.
   specification: docs/design/security-operations.md#product-security
   implementation:
+  - crates/seikika-api/src/actions.rs
   - crates/seikika-api/src/connectors.rs
   - crates/seikika-api/src/lib.rs
   - crates/seikika-authz/src/openfga.rs
@@ -190,6 +191,7 @@
   - crates/seikika-secrets/src/config.rs
   tests:
   - crates/seikika-api/src/confine.rs
+  - crates/seikika-authz/src/openfga.rs
   - crates/seikika-cli/src/install.rs
   - crates/seikika-cli/tests/serve.rs
   - crates/seikika-secrets/src/config.rs

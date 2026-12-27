@@ -5,6 +5,8 @@ decided: 2026-12-06T05:21:53Z
 
 # The ratchet baseline stores no skipped-only entities
 
+## Decision Outcome
+
 **`seikika report --update` no longer writes an entity whose row is only `{"level": "skipped"}`,
 in any scorecard. An entity missing from the baseline that is skipped now is no change. A
 baseline that still holds such rows is not stale for them, and `--update` drops them.** Every
@@ -12,6 +14,8 @@ pull request here adds a research log entry, and `maintainer-docs` skips researc
 each open branch added a line to `.seikika/results.json` next to the other branches' lines, and
 whichever merged second hit a conflict: each one costs a merge of main, a rerun of `--update` and a
 full CI run. This repository's baseline held 637 such rows, 506 of them in `maintainer-docs`.
+
+## Confirmation
 
 - **Measured.** Over the 45 most recent merged pull requests, 27 pairs were open at the same time
   and both changed the baseline. Merged three ways as written, 23 of those pairs conflict. Without

@@ -5,12 +5,16 @@ decided: 2026-12-06T12:00:00Z
 
 # Rubrics ask for judgement, not for predictions a run could settle
 
+## Decision Outcome
+
 **A rubric criterion that asks an assessor to predict what running something would show, when that
 run can be made, fails `rubric-quality/needs-judgement` (revision 2). Examples are whether a command
 works, whether a test passes, whether an agent following the steps reaches the outcome, whether a
 router picks a skill, and whether an eval fails without the subject. The replacement is the run:
 its result is reported as a fact, and a rule checks the fact. Thought experiments stay where no run
 can be made, or where the question is about meaning, intent or adequacy.**
+
+## Decision Drivers
 
 1. **Why: round 2 of checklist triage.** Three model tiers, two batch sizes and two blind
    adjudicators read 23 skill-quality items

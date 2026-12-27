@@ -5,6 +5,8 @@ decided: 2026-12-05T14:06:53Z
 
 # Durable workflows are out of core Seikika
 
+## Context and Problem Statement
+
 This supersedes [D22](./D01M7TCJ32D0000000000000000.md) and [D39](./D01M7V8P2VP0000000000000000.md),
 and the provision of [D01M8BGQBN0PZ6PE5389FT1W400](./D01M8BGQBN0PZ6PE5389FT1W400.md) that adds a
 `seikika-durable` crate with its implementation: there is no such crate. It narrows
@@ -31,6 +33,8 @@ instances sharing one database. A durable step engine would be a second runtime 
 job executors already do. It is scope creep in core, and the connector protocol does not need it
 either.
 
+## Decision Outcome
+
 **Decision.**
 
 | Question | Answer |
@@ -49,6 +53,8 @@ and the freshness loop re-derive background work, and fall back to a full resync
 lost. Nothing in the [connector protocol](../design/connector-control.md) depends on durability:
 delivery is at least once, with stable command ids and idempotent handling.
 
+## Pros and Cons of the Options
+
 **Rejected.**
 
 | Option | Why not |
@@ -56,6 +62,8 @@ delivery is at least once, with stable command ids and idempotent handling.
 | Keep D39 and build `Durable` on [experiments/durable-schema](../../experiments/durable-schema/README.md) | A second runtime in the box that no caller needs; executors already own durability |
 | Adopt the DBOS Rust SDK (Q4) | The same objection, plus a pre-production dependency |
 | Persist connector commands in Postgres now | The protocol does not need it. If multi-instance connector control is needed later, commands can be stored as plain state, not as workflows |
+
+## Consequences
 
 **Consequences.**
 

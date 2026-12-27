@@ -10,9 +10,11 @@ random part; a new id uses 80 bits from ``secrets``.
 from __future__ import annotations
 
 import argparse
+import re
 import secrets
 import sys
 import time
+from pathlib import Path
 
 ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
 _INDEX = {c: i for i, c in enumerate(ALPHABET)}
@@ -89,21 +91,64 @@ def self_test() -> None:
         raise SystemExit(f"same-millisecond ids were not independent: {a} {b}")
 
 
+ROOT = Path(__file__).resolve().parents[1]
+DECISIONS = ROOT / "docs/decisions"
+
+
+def records():
+    for path in sorted(DECISIONS.glob("D*.md"), reverse=True):
+        text = path.read_text(encoding="utf-8")
+        sections = re.split(r"^## ", text, flags=re.MULTILINE)
+        outcomes = [part for part in sections[1:] if part.startswith("Decision Outcome\n")]
+        if len(outcomes) != 1 or not outcomes[0].split("\n", 1)[1].strip():
+            raise SystemExit(f"{path}: expected one nonempty ## Decision Outcome")
+        title = re.search(r"^# (.+)$", sections[0], re.MULTILINE)
+        if not title:
+            raise SystemExit(f"{path}: missing title")
+        date = re.search(r"^decided: (\d{4}-\d{2}-\d{2})", sections[0], re.MULTILINE)
+        yield path, title[1], date[1] if date else "unknown", [s.splitlines()[0] for s in sections[1:]]
+
+
+def decision_index():
+    """Render Markdown for the repository root. Only the index needs PyYAML."""
+    import yaml
+
+    reviews = {}
+    for file in sorted((ROOT / ".seikika/dispositions").glob("*.yaml")):
+        for item in yaml.safe_load(file.read_text(encoding="utf-8"))["records"]:
+            target, = item["scope"]
+            link = f"[{item['basis']}]({target})"
+            reviews.setdefault(item["decision"], []).append(f"{item['name']} — {link}")
+    print("# Decisions by date\n")
+    print("Sections describe the record. A disposition applies only to its named scope.\n")
+    for path, title, date, sections in records():
+        status = ", ".join(reviews.get(path.stem, ["no recorded disposition"]))
+        print(f"- {date} [{path.stem}]({path.relative_to(ROOT).as_posix()}) {title}")
+        print(f"  — {status}. Sections — {', '.join(sections)}.")
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--self-test", action="store_true", help="check the ULID vector and exit"
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--index", action="store_true", help="print the decision index as Markdown")
+    mode.add_argument(
+        "--self-test", action="store_true", help="check the ULID vector and decision outcomes"
     )
     args = parser.parse_args(argv)
+    if args.index:
+        decision_index()
+        return 0
     if args.self_test:
         self_test()
+        if not list(records()):
+            raise SystemExit("empty decision log")
         print("ok")
         return 0
     decision = new_id()
     print(decision)
     # stderr, so `id=$(python3 scripts/decision-id.py)` still captures only the id.
     print(
-        f"next: write docs/decisions/{decision}.md with owner, alternatives, evidence and reopen trigger. "
+        f"next: write docs/decisions/{decision}.md using the MADR template in docs/decisions/README.md. "
         "Cite a clause, successor or context in .seikika/dispositions/ or a specific breach in .seikika/guards/.",
         file=sys.stderr,
     )

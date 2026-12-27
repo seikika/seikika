@@ -5,6 +5,8 @@ decided: 2026-12-04T22:03:00Z
 
 # Group, User and Action are reserved: ownership and access primitives
 
+## Context and Problem Statement
+
 This names three of the [reserved kinds](./D01M91JBXQ58ZQ5ECCKPE4DJB9W.md). It builds on [ReBAC with
 OpenFGA](./D01M7TCJ31Y0000000000000000.md) (D7), [owners are teams](./D01M7TCJ3220000000000000000.md)
 (D11), [ownership counts only when CODEOWNERS backs it](./D01M7TCJ3280000000000000000.md) (D17),
@@ -17,6 +19,8 @@ portal's own. Five example portals declared `Group` and `User` with different fi
 portal with authorization hand-wrote the same membership tuples. The org structures the federation
 examples model (hierarchies, matrices, guilds, Team Topologies, holacracy circles) could not be
 expressed by a flat `Group` with a member list. Actions had no entity: the UI invented their ids.
+
+## Decision Outcome
 
 **Decision.**
 

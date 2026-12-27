@@ -5,6 +5,8 @@ decided: 2026-12-03T22:00:00Z
 
 # Organizations change by protocol, and federate without a root
 
+## Decision Outcome
+
 Seikika needs no consensus: a portal is the only writer of its own data. It needs safe changes to
 configuration: who reads whom, which standards each portal runs, and which words portals share.
 These rules borrow the answers from consensus systems.
@@ -30,10 +32,14 @@ These rules borrow the answers from consensus systems.
 5. **Every state is checked for five invariants:** valid, rooted, governed, two-versions and
    accepted.
 
+## Confirmation
+
 The prototypes (`seikika_org::evolve`, `seikika_org::peers`) and the evolution simulator in the
 docs exist. The product changes are proposals, ranked in the design §6: `plan --tree` for
 changes, key-addressed sources, `federation.peers`, two versions served together with acceptance
 by adoption, an impact preview for standards, and pairwise terms.
+
+## More Information
 
 See [federation evolution](../design/federation-evolution.md). Extends
 [enterprise federation](./D01M8W1HS7H5R80QYAAWY2MXASE.md) and

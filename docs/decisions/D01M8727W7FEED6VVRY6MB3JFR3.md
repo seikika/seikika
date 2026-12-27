@@ -5,6 +5,8 @@ decided: 2026-11-24T23:00:00Z
 
 # Who serverless approvals are for, and groups in a checkout
 
+## Decision Outcome
+
 **Extends D01M86WAVQQXYF9DFHCP3G035MA.** That decision was motivated only by the actions DX
 Benchmark, which makes it a fit risk. The benchmark's fit audit
 ([FIT-AUDIT.md](../../experiments/actions-ab/results/FIT-AUDIT.md)) asked for the outside use to
@@ -36,9 +38,13 @@ needed a server.
    portal, so a case's `members` (`group:release: [user:dave]`) stands in for it; groups the
    child's own model resolves count as well.
 
+## Pros and Cons of the Options
+
 Rejected: OpenFGA as a co-process for every `--approve` in a checkout (it adds a binary to
 the no-server path for a check the tuples settle exactly in the common case), and group members
 listed under `federation` (a second way to declare membership beside the authorization model).
+
+## More Information
 
 Owning docs: [federated-actions.md](../design/federated-actions.md) §5.3 (T6), the `add-action`
 and `test` skills, [examples/federated-actions](../../examples/federated-actions/README.md),

@@ -5,6 +5,8 @@ decided: 2026-12-27T00:50:00Z
 
 # A catalog file that cannot be read keeps what it declared
 
+## Context and Problem Statement
+
 This is operator work, top-down, about a tool: the Git files connector's `backstage` setting. It replaces point 2 of
 [D01MAP68YNBTJ933PX2Z8JJNF41](D01MAP68YNBTJ933PX2Z8JJNF41.md) in part. It was decided in a coding session and awaits
 the owner's review in the pull request.
@@ -13,6 +15,8 @@ the owner's review in the pull request.
 edits. Both decided not to keep it, for one reason. A typo in a component's file made its entities disappear, with
 HTTP 404 and no failed read. A typo in the repository that holds the groups stopped every entity that a person owns.
 Backstage keeps the last good version of a broken file.
+
+## Decision Outcome
 
 **Decision.**
 
@@ -31,6 +35,8 @@ The cost: after a restart, removed entities stay until the broken file is repair
 the wait before the next one grows to at most 10 minutes. Removals of groups and users wait only for the files that
 may define them. A person removed from a group still keeps access until the file with the error is fixed.
 
+## Considered Options
+
 **Alternatives.** Leaving the read incomplete, with explicit deletes, was built first. The portal counts such a read as
 failed and waits longer after each, so one typo would have slowed every repository that is read from GitHub. Failing the whole read keeps everything and lets one file stop all updates. Storing the files'
 last good text would remove the cost after a restart, and adds a store to a connector that has none. A warning alone
@@ -38,6 +44,8 @@ leaves clients without the entity.
 
 Point 4 first held for every broken file in an `orgFrom` repository. An agent whose catalog is one repository found
 that a typo in a component kept a removed person's token working.
+
+## Confirmation
 
 **Evidence.** The connector's tests cover each point. On a served portal with a public catalog of 80 entities, two
 files were broken, one component was edited and another removed, and the portal was restarted. No other entity was lost

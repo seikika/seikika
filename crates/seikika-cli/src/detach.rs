@@ -236,8 +236,12 @@ fn ready(
 
 /// Print what else to know about the server that just started: the key that children pin, and any
 /// connector that has not read its entities yet.
-fn notes(m: &seikika_model::Manifest, addr: &str, reading: u64) {
-    if let Some(k) = seikika_api::actions::approval_key_for(m) {
+fn notes(m: &seikika_model::Manifest, listen: &str, reading: u64) {
+    let addr = reach(listen);
+    // The server has started, so it accepted its mode.
+    let mode = std::env::var("SEIKIKA_AUTH_MODE").ok();
+    let mode = crate::server::auth_mode(listen, mode.as_deref(), true).unwrap_or_default();
+    if let Some(k) = seikika_api::actions::served_approval_key(m, &mode) {
         println!(
             "approval key: {k} (children pin `{{portal: {}, key: {k}}}` in federation.acceptApprovalsFrom)",
             m.portal.name
@@ -318,7 +322,7 @@ pub fn start(
         child.id(),
         log_file.display()
     );
-    notes(&m, &addr, reading);
+    notes(&m, listen, reading);
     if in_memory {
         println!("run records: {}/<run id>.json", dir.join("runs").display());
     }

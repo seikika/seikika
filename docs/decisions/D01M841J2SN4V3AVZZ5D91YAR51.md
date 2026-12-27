@@ -5,6 +5,8 @@ decided: 2026-11-23T11:10:00Z
 
 # A ratchet check prints its verdict, and the baseline remembers which evidence it has seen
 
+## Decision Outcome
+
 **`seikika report --baseline` (and `--against`) without `-o` or `--out` is a gate. It now prints
 only the verdict, on stdout, not every scorecard followed by the verdict on stderr. The baseline
 also records a key for each evidence item of each failing rule, in an `evidence` section beside
@@ -13,6 +15,8 @@ counts the ones already in the baseline. It no longer shows the first ten items 
 list.** This closes root-causes C1 ([root-causes.md](../design/root-causes.md)), friction #4 of
 [box-ab](../../experiments/box-ab/README.md), and the results spec's "fingerprints per finding"
 row ([results-spec.md](../design/results-spec.md)).
+
+## Decision Drivers
 
 1. **Why.** The [gate-repair-ab](../../experiments/gate-repair-ab/README.md) benchmark, round 1,
    timed agents repairing a pull request that the gate rejects. In every Seikika run the first gate

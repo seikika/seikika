@@ -5,10 +5,14 @@ decided: 2026-11-25T01:49:12Z
 
 # Connector confinement is a setting: `best-effort` by default, `required` to refuse unconfined connectors
 
+## Decision Outcome
+
 **`SEIKIKA_CONNECTOR_CONFINEMENT` says what `seikika serve` does when it cannot put an in-image
 connector in its own Landlock domain. `best-effort`, the default, starts the connector unconfined
 and makes that visible. `required` refuses to start it.** Where Landlock is available, nothing
 changes: every in-image connector is confined either way.
+
+## Decision Drivers
 
 1. **Why a setting, and why not fail closed by default.** Landlock is a kernel feature, and the
    host chooses it. A sandboxed container runtime such as gVisor, or a seccomp profile without the
@@ -39,6 +43,8 @@ changes: every in-image connector is confined either way.
 4. **Uses outside this repository.** Deployments that set nothing behave as before, except that
    they now show any unconfined connectors. Deployments whose host has Landlock can set
    `required`, so that a later change of host can't drop the isolation without saying so.
+
+## More Information
 
 **Status:** ✅
 

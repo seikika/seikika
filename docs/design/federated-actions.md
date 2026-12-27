@@ -166,9 +166,12 @@ connector over clones it keeps under the state directory, the `Portal` kind,
 `federation.portals` and `runners.local.portals`. A served parent reads its children again
 before it lists, previews or runs an action, and brings a child's clone to its origin branch
 before the child previews or runs, so a key a child has just pinned and pushed counts on the next
-request. Without `federation.signingKey`, a parent keeps its own key at
-`<state>/served/<portal>/signing-key`, served or not, and returns it as `approval_key`; `seikika
-run` in its checkout, or with `--url <server>`, prints the line to pin. A child that can't be read is listed as `unreadable` with its
+request. A served parent signs with the key in the variable that `federation.signingKey` names, and
+returns its public half as `approval_key`. Without it, `seikika run` in a checkout and a server in
+`dev` mode keep a key at `<state>/served/<portal>/signing-key`, and any other server passes no
+approvals on
+([D01MAV7T41CK786NQKT4V1HWYZ7](../decisions/D01MAV7T41CK786NQKT4V1HWYZ7.md)).
+`seikika run` in its checkout, or with `--url <server>`, prints the line to pin. A child that can't be read is listed as `unreadable` with its
 error. In a child, an action on `kind: Portal` targets the repository's own portal, with no kind
 to declare.
 

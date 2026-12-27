@@ -5,6 +5,8 @@ decided: 2026-12-04T22:02:00Z
 
 # Meta-standards are a recommended package: the core measures, packages judge
 
+## Context and Problem Statement
+
 This follows from [reserved kinds](./D01M91JBXQ58ZQ5ECCKPE4DJB9W.md) and changes what
 `packages/meta-scoring` holds. It keeps [scorecards are scored too](./D01M7W0J8YR0000000000000000.md)
 (D71). The design is [reserved-kinds.md](../design/reserved-kinds.md) §4.
@@ -12,6 +14,8 @@ This follows from [reserved kinds](./D01M91JBXQ58ZQ5ECCKPE4DJB9W.md) and changes
 **Problem.** `meta-scoring` mixed three things: the reserved kinds' declarations, the connectors
 that fed them, and its opinions of what a good scorecard, rule or rubric is. A team that disagreed
 with the opinions could not fork them without also forking what a scorecard is.
+
+## Decision Outcome
 
 **Decision.**
 

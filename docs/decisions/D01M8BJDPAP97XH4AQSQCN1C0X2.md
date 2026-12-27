@@ -5,6 +5,8 @@ decided: 2026-11-26T09:19:11Z
 
 # Use mise for maintainer tools and operator installs
 
+## Decision Outcome
+
 Maintainers install the checkout's tools with mise. Keep the Rust version and components in
 `rust-toolchain.toml`, use the Node and Python series from CI, and align the CLI tool pins with
 the checks that use them. Keep application dependencies in the existing lockfiles.

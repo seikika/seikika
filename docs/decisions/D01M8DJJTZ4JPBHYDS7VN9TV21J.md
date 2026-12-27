@@ -5,6 +5,8 @@ decided: 2026-11-27T04:00:29Z
 
 # Check maintained shell scripts with ShellCheck, shfmt and Bats
 
+## Decision Outcome
+
 Use ShellCheck warnings and errors and shfmt with two-space indentation and indented
 case arms as the shell source gate. Use Bats for behavior tests with local fixtures
 and substitutes for external commands. New behavior and bug fixes need a Bats
