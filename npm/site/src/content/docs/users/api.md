@@ -55,15 +55,15 @@ For connector and operator endpoints, see the [HTTP router](https://github.com/s
 | `POST /v1/runs/{id}/verify` | Check the run again for the expected result. |
 | `POST /v1/runs/{id}/approvals` | Submit `decision` with `approve` or `reject` and an optional `note`. **Without `decision`, the portal records an approval.** This route requires an eligible person signed in through the portal's interactive authentication. |
 
-Send `Content-Type: application/json` with each `POST`. In `curl` 7.82 or later, `--json` does that. This example previews the action from the [practice repository](/users/actions/#try-action-tests-without-changing-a-real-repository):
+Send `Content-Type: application/json` with each `POST`. In `curl` 7.82 or later, `--json` does that. This example previews the action from the [practice repository](/users/actions/#try-action-tests-without-changing-a-real-repository). In that directory, start it with `seikika serve .seikika --listen 127.0.0.1:8080`. It has no sign-in, so the request names a practice identity.
 
 ```bash
-BODY='{"entity":"portal:service","inputs":{"contact":"conduct@example.com"}}'
-curl -sS -H "Authorization: Bearer $SEIKIKA_TOKEN" --json "$BODY" \
-  "$SEIKIKA_URL/v1/actions/add-code-of-conduct/previews"
+BODY='{"entity":"portal:minimal-repo","inputs":{"contact":"conduct@example.com"}}'
+curl -sS -H 'x-seikika-user: ann' --json "$BODY" \
+  http://127.0.0.1:8080/v1/actions/add-code-of-conduct/previews
 ```
 
-Send the same body and the `confirm_token` to `/runs`. The token is null when the preview lists a blocker.
+On a shared portal, send your token in the `Authorization` header instead. Send the same body and the `confirm_token` to `/runs`. The token is null when the preview lists a blocker.
 
 A preview request can return blockers. Review them before requesting a run. Read the run's `state` to tell whether it is waiting on an approval, a Git merge, or a workflow. The [action guide](/users/actions/) describes each state and how to follow it.
 

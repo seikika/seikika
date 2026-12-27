@@ -57,6 +57,8 @@ assert:
     expect: entity('team:payments').title == 'Payments'
 ```
 
+A test or a rule reads an entity's fields, not its relations. To check a relation, also store it as a field, such as `parentId`.
+
 Run `seikika validate` on a portal that includes your package to check its fragments and parameter values. If the rules need a tool, declare its version and run `seikika doctor` in the consuming portal.
 
 ## Share the package and pin it

@@ -42,7 +42,7 @@ The repository has [alert rules for Prometheus](https://github.com/seikika/seiki
 3. If the source refused the read, check the credential, its permissions and the source's rate limit.
 4. If the connector shows as **Not registered**, search the server's log for its name. A secret that is not set can stop it.
 
-A failed read removes nothing. After a complete read, the portal removes the records that the source no longer reports. It keeps them if 90% or more of a kind's records would go, and logs `held resync deletes`. Check the source before you act on that line.
+A failed read removes nothing. After a complete read, the portal removes the records that the source no longer reports. It keeps them if 90% or more of a kind's records would go, and logs `held resync deletes`. Check the source before you act on that line. If the records are gone from the source, the connector must send a [`delete` for each one](/reference/connector-protocol/#targeted-reads-and-failures). There is no command to accept a held removal.
 
 The portal logs to standard error at the `info` level. Set `RUST_LOG=debug` for more, and `SEIKIKA_LOG_FORMAT=json` for one JSON object per line.
 

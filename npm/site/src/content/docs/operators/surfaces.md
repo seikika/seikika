@@ -62,7 +62,7 @@ A surface is any program that reads four variables, listens on a loopback port a
 | `SEIKIKA_SURFACE_KEY` | A key that the server sends with every request |
 | `SEIKIKA_API_URL` | Where to read `/v1` |
 
-**Refuse a request whose `seikika-surface-key` header differs from `SEIKIKA_SURFACE_KEY`.** Without this check, any program on the machine can call the surface. Read `/v1` with the request's own `authorization` header, which acts as the caller. The caller's ID is in `seikika-user`.
+**Refuse a request whose `seikika-surface-key` header differs from `SEIKIKA_SURFACE_KEY`.** Without this check, any program on the machine can call the surface. Read `/v1` with the request's own `authorization` header, which acts as the caller. The caller's ID is in `seikika-user`. The server removes `/x/<name>` from the path. The program does not get the portal's other environment variables, so pass each setting through `config`.
 
 In Rust, the [`seikika-surface` crate](https://github.com/seikika/seikika/tree/main/crates/seikika-surface) does this and reads `/v1` as the caller. The [surfaces design](https://github.com/seikika/seikika/blob/main/docs/design/surfaces.md) describes the protocol and the request headers.
 
@@ -80,4 +80,4 @@ A surface can also be a small service of your own, such as the backend of a Back
 | `scheduler`, `cache` | Nothing. Do it in your program |
 | `logger` | Print to standard error. The lines appear in the server's log |
 
-A surface cannot write to the catalog, run an action, redirect, or serve a page with scripts. A request is limited to 1 MiB and an answer to 60 seconds. If you need any of these, run a separate service.
+A surface cannot write to the catalog, run an action, or serve a page with scripts. The server removes the `Location` header, so redirects do not work. A request is limited to 1 MiB and an answer to 60 seconds. If you need any of these, run a separate service.

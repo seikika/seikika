@@ -77,6 +77,27 @@ kinds:
 
 If a mapping expression fails for a record, the portal leaves that entity out. `seikika validate` and the server's log do not show the failure. Run `seikika report PATH_TO_PORTAL` to see it, as a line that starts with `WARN kinds[Team].map[0]`.
 
+## Fill one kind from two connectors
+
+`identityFrom` lists the connectors whose records create an entity. `sources` lists the connectors that may set its fields, in order of preference. `default` applies to every field, and `fields` to the ones you name. **A value from a connector that is not listed is dropped without a message.**
+
+```yaml
+kinds:
+  - name: Team
+    identityFrom: [connector:directory]
+    fields: {title: {type: string}, oncall: {type: string}}
+    sources:
+      default: [connector:directory]
+      fields: {oncall: [connector:pager]}
+    map:
+      - from: directory/team
+        id: "'team:' + record.slug"
+        set: "{'title': record.name}"
+      - from: pager/rota
+        id: "'team:' + record.team"
+        set: "{'oncall': record.oncall}"
+```
+
 ## Look up the rest
 
 Consult the [manifest JSON Schema](https://github.com/seikika/seikika/blob/main/crates/seikika-model/schema/manifest.schema.json) for required fields, allowed values, and nested properties. The schema also accepts `ui.bundles` and an action's `mcp.promote`, which have no effect yet. To change the portal's pages, [add your own component](/authors/portal-components/). Run `seikika validate` for schema checks, cross-references, and Common Expression Language (CEL) expressions. Use `seikika describe portal PATH_TO_PORTAL` to inspect the loaded kinds, fields, and rules as records.

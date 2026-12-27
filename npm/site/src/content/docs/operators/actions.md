@@ -38,6 +38,20 @@ actions:
 
 Each approval entry needs an approval. A user entry names one person. A group entry needs an eligible member of that group. A nested list such as the one above needs one member of that list. The requester cannot approve. An access token cannot approve either, so a portal in `token` mode has nobody who can. A shared parent resolves group membership using its authorization model.
 
+This holds for every executor except a `change` with `land: propose`, which is the default. **There, merging the proposed branch is the approval, and Seikika does not check who merged it.** The requester can merge their own change if the repository lets them. Protect the base branch and require a review from the approving team, for example with a `CODEOWNERS` rule. To have Seikika collect the approvals, use `land: push`.
+
+Write `inputs` even for an action that takes none, as `inputs: {type: object, properties: {}}`.
+
+### Say who may request it
+
+In a portal with an [authorization model](/operators/access/#configure-permissions), a person needs the `can_run_actions` relation on the target. Without it, everyone gets HTTP 403, administrators included. Define it on each type that has actions. A portal that `seikika init` made from catalog files has it from release 0.20. In an older one, add this line to `type component` in `authz/model.fga`:
+
+```text
+    define can_run_actions: owner or member from owner or admin from portal
+```
+
+To use another relation for one action, set the action's `permission` to its name. Then [roll out the change](/operators/access/#roll-out-a-shared-policy-on-postgres).
+
 ## Choose an executor and a verification method
 
 | Goal | Configuration |
@@ -48,7 +62,7 @@ Each approval entry needs an approval. A user entry names one person. A group en
 | Create a repository from a template | In the Next edition, use the GitHub connector's `templates` setting. Follow [Create a service from a template](https://seikika.com/next/operators/create-service/). |
 | Run a command or dispatch a workflow | Use `command`, `github-workflow`, `gitlab-pipeline` or `webhook`. Set `expect.postcondition` to a check that demonstrates the effect. |
 
-Keep a repository change's effects inside its worktree. Seikika previews a `change` by running its command in a scratch worktree, then showing the diff. A side effect outside that worktree can happen during preview. Put access credentials in the executor's environment through the configured secret mechanism. Use the least access needed for the target.
+Keep a repository change's effects inside its worktree. Seikika previews a `change` by running its command in a scratch worktree, then showing the diff. A side effect outside that worktree can happen during preview. A `change` or `command` starts with a cleared environment. To pass it a credential, set the variable on the server and list its name in the executor, such as `secrets: [DEPLOY_TOKEN]`. Use the least access needed for the target. A `command` runs in the directory where you started `seikika`.
 
 ### Say how a command is checked
 
@@ -64,9 +78,9 @@ A command must declare how its effect is checked. Conditions are CEL expressions
       within: 1m
 ```
 
-`refresh` asks the connector to read the target again before the check. `within` is required. If nothing can observe the effect, write `unverified: true` in place of `expect`. Every run then finishes as `unverified`.
+`refresh` asks the connector to read the target again before the check. Its `kind` is a record kind from the connector's `records`. Leave `refresh` out if the connector cannot read one entity, as in a portal that reads `catalog-info.yaml` files. `seikika validate` tells you. `within` is required. Without `refresh`, make it longer than the portal needs to notice the change. If nothing can observe the effect, write `unverified: true` in place of `expect`. Every run then finishes as `unverified`.
 
-A command receives each input as `SEIKIKA_INPUT_` and its name, all inputs as JSON in `SEIKIKA_INPUTS`, and the requester in `SEIKIKA_ACTOR`. If you set `preview: true` on it, the command also runs for the preview. Check `SEIKIKA_PHASE` there and change nothing when it is `preview`.
+A command receives each input as `SEIKIKA_INPUT_` and its name, all inputs as JSON in `SEIKIKA_INPUTS`, the target in `SEIKIKA_ENTITY`, the run in `SEIKIKA_RUN_ID`, and the requester in `SEIKIKA_ACTOR`. If you set `preview: true` on it, the command also runs for the preview. Check `SEIKIKA_PHASE` there and change nothing when it is `preview`.
 
 `succeeded` means Seikika observed the expected result. A completed command with no postcondition, or with a condition that was already true, can finish as `unverified`. See the [executor and action schema](https://github.com/seikika/seikika/blob/main/crates/seikika-model/schema/manifest.schema.json) for all executor types and options.
 
@@ -81,7 +95,7 @@ An action runs one executor. It has no list of steps, conditions between steps o
 | Calls one internal service | `webhook`. Seikika checks only the response status, so add a postcondition |
 | Is a short command on the portal's server | `command`. The program must be installed there |
 
-`inputs` accepts text, numbers, yes or no, lists and one level of objects, with `pattern`, `enum`, limits and defaults. `seikika validate` refuses `oneOf`, `anyOf`, `if` and `$ref`. There are no forms with several pages and no custom form fields. In place of `OwnerPicker` or `EntityPicker`, use `enumFrom` with an expression that gives the choices.
+`inputs` accepts text, numbers, yes or no, lists and one level of objects, with `pattern`, `enum`, limits and defaults. `seikika validate` refuses `oneOf`, `anyOf`, `if` and `$ref`. There are no forms with several pages and no custom form fields. There is no picker over the whole catalog, such as `OwnerPicker` or `EntityPicker`. `enumFrom` gives the choices from an expression over the action's target, as `entity`, and `policy`. For example, `"['group:web', 'group:payments']"` offers two groups. To let people choose any entity of a kind, make that kind the action's `kind`, so that they choose the target.
 
 ## Test allowed and refused requests
 
@@ -92,9 +106,15 @@ seikika validate .seikika
 seikika test .seikika
 ```
 
-Expect five passing cases. They check who may approve, what happens with invalid input, what happens when a precondition blocks a run, and how a run fails when the origin rejects its push. The approved case checks the exact file on the scratch base. `seikika test` uses scratch repositories and leaves the real origin alone. Connectors still read your real checkout during a test, so a test cannot meet a postcondition about a file that a `command` changes. Check that case in a local portal.
+Expect five passing cases. They check who may approve, what happens with invalid input, what happens when a precondition blocks a run, and how a run fails when the origin rejects its push. The approved case checks the exact file on the scratch base. For a `change`, `seikika test` uses scratch repositories and leaves the real origin alone.
+
+**For a `command`, the test runs the command for real.** Anything it does outside the scratch copy happens, such as a call to a service or an edit to a file by its absolute path. For such an action, test only the requests that are refused, or point the command at a test system. Connectors still read your real checkout during a test, so a test cannot meet a postcondition about a file that a `command` changes. Check that case in a local portal.
 
 List each test file under `tests` in the manifest, for example `tests: [tests/add-code-of-conduct.test.yaml]`. If `seikika test` prints `0 passed, 0 failed`, no file is listed.
+
+The portal must be in a Git repository. If you made it with `seikika init`, run `git init` in it first.
+
+For a `change` that proposes a branch, expect `state: proposed`. `files` reads the base branch, so it cannot check the proposed content, and approval cases do not apply. Preview the action to see its diff.
 
 When you add an action, include a case that checks the expected effect and cases for its most likely refusals. Start from the [example test file](https://github.com/seikika/seikika/blob/main/examples/federated-actions/minimal-repo/.seikika/tests/add-code-of-conduct.test.yaml). For a group approval case, add `members: {'group:platform': ['user:bob']}` to the case, so that the test knows who belongs to the group.
 

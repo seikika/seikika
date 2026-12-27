@@ -69,7 +69,7 @@ curl --fail-with-body "$PORTAL_URL/v1/ingest" \
 
 The portal answers `202`. The owners of `service:checkout` see the message in their inbox. The portal also answers `202` when the catalog has no such entity, group or user, and then nobody sees the message. Use the ID that `GET /v1/entities` returns, such as `component:default/payments`.
 
-- To address other people, set `to` to a list of `user:ID`, `group:ID`, `owner` or `everyone`.
+- To address other people, set `to` to a list of `user:ID`, `group:ID`, `owner` or `everyone`. Every message needs an `entity`, also with `to`.
 - To update a message, send the same `id` with new text. It becomes unread again. Sending an identical message changes nothing, so a retry is safe.
 - To take a message back, send `{"type": "notification", "id": "incident-4413", "withdrawn": true}`.
 
@@ -94,7 +94,9 @@ notifications:
     password: ${secret:mail-password}
 ```
 
-Run `seikika validate .` and deploy. For a server that uses STARTTLS, write `smtp://` instead of `smtps://`.
+Run `seikika validate .` and deploy. A new mail or webhook channel sends only what arrives after it has started, so wait a minute before you send a test message.
+
+For a server that uses STARTTLS, write `smtp://` instead of `smtps://`. For a mail server on the portal's own machine, such as `smtp://127.0.0.1:25`, the portal does not use encryption. If you set `username`, that server must accept a password without it.
 
 The portal signs in to the mail server with the user name and password. It cannot use OAuth. Google Workspace accepts an [app password](https://knowledge.workspace.google.com/admin/gmail/send-email-from-a-printer-scanner-or-app). Microsoft has announced the [end of password sign-in for SMTP](https://techcommunity.microsoft.com/blog/exchange/updated-exchange-online-smtp-auth-basic-authentication-deprecation-timeline/4489835) in Exchange Online, so with Microsoft 365 use a mail relay that accepts a password.
 

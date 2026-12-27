@@ -39,7 +39,51 @@ export default [{
 }] satisfies CatalogExtension[];
 ```
 
-Return `false` from `mount` to use the standard view for a value that you do not handle. For a framework, copy the small adapters from the [worked example](https://github.com/seikika/seikika/tree/main/examples/catalog-ui-extensions), which has a component in each one.
+`mount` runs at once and gets an `AbortSignal` as its third argument. Remove listeners and unmount your framework when it aborts. Return `false` from `mount` to use the standard view for a value that you do not handle. For a framework, copy the small adapters from the [worked example](https://github.com/seikika/seikika/tree/main/examples/catalog-ui-extensions), which has a component in each one.
+
+## Add a card
+
+A Backstage card is a `block`. This one shows a link from the entity's `runbook` field:
+
+```ts
+import type { CatalogExtension } from "@seikika/astro-report/extensions";
+
+export default [{
+  apiVersion: 2, id: "acme/runbook", target: "block", kind: "Component",
+  requires: ["fields.runbook"],
+  mount(element, props) {
+    const link = document.createElement("a");
+    link.href = String(props.fields.runbook);
+    link.textContent = String(props.params.label);
+    element.append(link);
+  },
+}] satisfies CatalogExtension[];
+```
+
+Place it in the kind's page by its `id`, with its `params`. `after` names the section it follows. `seikika display show Component --resolved` prints the sections that the page has.
+
+```yaml
+kinds:
+  - name: Component
+    display:
+      page:
+        sections:
+          - id: runbook
+            after: what
+            question: How do I operate it?
+            blocks:
+              - acme/runbook: {label: Open the runbook}
+```
+
+## Read from your own backend
+
+A component can ask a [surface](/operators/surfaces/#run-your-own-backend-as-a-surface) of the same portal. The browser sends the reader's sign-in with the request.
+
+```ts
+const answer = await fetch(`/x/notes/entities/${encodeURIComponent(props.entityId)}`, { signal });
+```
+
+To change something with a `POST`, repeat the value of the `__Host-seikika-csrf` cookie in the `x-seikika-csrf` header.
 
 ## Build it into the portal
 

@@ -48,7 +48,7 @@ If submission returns an uncertain result, check **Run history** for an admitted
 
 ## Request an action from the CLI
 
-1. Ask the portal operator which actions are available and which identities can request them. Use `seikika run` from a portal checkout to list its actions. For a served portal, add `--url` and authenticate on each call.
+1. Ask the portal operator which actions are available and which identities can request them. Use `seikika run` from a portal checkout to list its actions. For a served portal, add `--url` and authenticate on each call. If `SEIKIKA_URL` is set, the command uses that portal, so unset it to work with the checkout.
 2. Preview the selected action with `seikika run ACTION --entity ENTITY -i KEY=VALUE`. Replace the uppercase names with the action name, target entity ID, and required input. Read what the action would change, any blockers, and who must approve.
 3. Use the same command with `--confirm` and the preview's confirm token when you are ready to request the change. If you already submitted the request, check its run and the target's records before previewing again. A served portal accepts each token once.
 4. Save the run ID and check it with `seikika run --verify RUN_ID`. Use the same portal and authentication as the request.

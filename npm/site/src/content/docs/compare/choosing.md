@@ -33,7 +33,7 @@ Other work stays the same. You run a service with Postgres, connect your identit
 
 ## Has every integration been used with the real service?
 
-No. Several were tested only against stand-ins that replay the service's documented answers. The [table of evidence](https://github.com/seikika/seikika/blob/main/docs/design/integration-evidence.md) says which. Try the ones you depend on early in your pilot.
+No. Most were tested only against stand-ins or other people's software, not the vendor's own service. The [table of evidence](https://github.com/seikika/seikika/blob/main/docs/design/integration-evidence.md) says which. Try the ones you depend on early in your pilot.
 
 ## What about our own plugins?
 
@@ -43,4 +43,4 @@ Seikika loads no Backstage plugins. [Decide what to build for each one](/operato
 
 If your catalog is `catalog-info.yaml` files, Seikika never changes them, and Backstage can read the same files. The [Backstage API](/connectors/backstage/surface/) also serves the whole catalog as Backstage entities.
 
-The manifest, scorecards and actions are Seikika's own formats, and you would write them again. The permission model is a standard OpenFGA file. You also lose run records and values that people changed in the portal, unless you export them from Postgres.
+The manifest, scorecards, actions, and the connectors, surfaces and components you wrote are made for Seikika. You would write them again. The permission model is a standard OpenFGA file. You also lose run records and values that people changed in the portal, unless you export them from Postgres.

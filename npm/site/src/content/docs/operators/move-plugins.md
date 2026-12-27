@@ -14,12 +14,15 @@ Seikika does not load Backstage plugins. There is no compatibility layer for `cr
 | A different arrangement of a kind's page | The kind's `display` in the manifest, or a component | None, or as above |
 | A full page with its own address | Not supported. Run it as a separate web app that reads the [HTTP API](/users/api/), and link to it | Your app |
 | A backend with its own API and database | A [surface](/operators/surfaces/#run-your-own-backend-as-a-surface), or a separate service | Any language |
+| A card that needs that backend | A [component](/authors/portal-components/#read-from-your-own-backend) that asks the surface | React, Vue, Svelte or plain TypeScript |
 | A custom scaffolder action or template form | An [action](/operators/actions/#replace-a-backstage-scaffolder-action-or-form) | A script or a CI workflow |
 | An entity provider | A [connector](/authors/connectors/#replace-a-backstage-entity-provider) | Python, Node, Go, Rust or any other language |
 | A processor | Usually a [mapping in the manifest](/authors/connectors/#replace-a-backstage-processor) | Usually none |
 | A scheduled task | A connector with a `freshness` interval, if the task collects data. Seikika has no general scheduler | Depends on the task |
 
 A panel sends `GET` requests only, so it cannot read a GraphQL API. A scorecard cannot use what a panel shows, because the portal asks the tool only when someone opens the page. To score a value, store it with a connector.
+
+To show a card for some components only, use the panel's `kinds` and `select`, or return `false` from a component's `mount`. Seikika does not move the rows of your plugin's database. Keep that database and give its address to the surface.
 
 ## Order the work
 

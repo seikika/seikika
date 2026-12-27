@@ -43,6 +43,8 @@ authz:
         - {user: "user:grace", relation: admin, object: "portal:acme"}
 ```
 
+Use the exact ID that `/v1/me` shows as `user` for that person. In a portal built from Backstage catalog files it holds the email, such as `user:grace@acme.example`. `seikika validate` does not check that the person exists. After the change, `/v1/me` shows `"admin":true`.
+
 One portal has one catalog and one set of administrators. It has no tenants. For separate administrators or data, run one portal with its own database for each unit. [Join their reports in a parent](/concepts/federation/)
 
 1. Add `authz` to the manifest and supply an OpenFGA model and its relationships. OpenFGA checks access based on relationships between people, groups, and catalog entities. Use the [reference portal's model and tests](https://github.com/seikika/seikika/tree/main/examples/reference-portal/authz) as a starting point.

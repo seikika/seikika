@@ -67,7 +67,13 @@ This transcript asks for two records, one of which no longer exists. The first l
 {"type":"complete","command_id":"cmd_2","status":"succeeded"}
 ```
 
-A `not_found` does not remove the entity from the catalog. Only a completed full scan does.
+A `not_found` does not remove the entity from the catalog. A completed full scan that omits the record does, and so does a `delete` message:
+
+```json
+{"type":"delete","command_id":"cmd_1","kind":"example-item","externalId":"example:gone"}
+```
+
+If a scan omits 90% or more of a kind's records, and the kind had more than one, the portal keeps them and logs `held resync deletes`. Send a `delete` for each record that no longer exists. The portal does not hold those.
 
 | Situation | What to send |
 | --- | --- |

@@ -146,7 +146,7 @@ curl -s -H "Authorization: Bearer $SEIKIKA_TOKEN" \
   "http://127.0.0.1:8080/v1/entities/component:default%2FYOUR-COMPONENT" | jq .fields.lifecycle
 ```
 
-The commands `seikika get` and `seikika owner` need a token without `--scope`, such as one for a person. Set `SEIKIKA_URL` if the portal is not at `http://127.0.0.1:8080`.
+The command `seikika get` needs a token without `--scope`, such as one for a person. It shows the owner too. `seikika owner` does not work in this setup, because it explains ownership from `CODEOWNERS` files. Set `SEIKIKA_URL` if the portal is not at `http://127.0.0.1:8080`.
 
 In this setup, nobody can [refresh](/users/refresh/) one entity, because an entity's relations come from all the files together. The request fails with `not-refreshable`.
 
@@ -161,6 +161,7 @@ The portal sees what is on disk, so something must update the checkouts. A porta
 | Groups and users stop changing, and the log says `groups and users stay as they were` | A file that defines them has an error, or two files declare the same group or user. The log names the files. Seikika keeps the last good membership until you fix it, so **someone you removed keeps access until then** |
 | `… is declared in …, so it is left out` | Two repositories declare the same entity. Its owner may have access, so Seikika does not guess. Remove one of them. A running portal keeps the one it already had |
 | A component disappeared | Its file has an error, such as invalid YAML or no `spec.owner`. **Seikika leaves the component out until the file is fixed.** The log names the file. **Operations** lists the five newest warnings of each connector |
+| Components you deleted are still there | A read that would remove 90% or more of a kind is held, which a small trial catalog meets easily. [Why the portal keeps them](/operators/observability/#fix-a-connector-that-fails-or-falls-behind) |
 | `kinds not read` | The connector reads the seven kinds in `records`. It skips others, such as `Template` |
 | An API without a definition | `$text` must name a file in the same repository. Seikika does not fetch URLs |
 | `"redacted":true` in place of a value | The token's person is not an administrator. Check `/v1/me`, then the `admin` line in `authz` |
@@ -178,7 +179,7 @@ seikika serve portal --stop
 SEIKIKA_REPLACES_POLICY=$OLD seikika serve portal --listen 127.0.0.1:8080 --detach
 ```
 
-If you stopped the portal first, start it without the variable. It does not become ready, and its log prints the digest as `active_policy`. Stop it, then start it again with that value. With several instances, [roll out the change](/operators/access/#roll-out-a-shared-policy-on-postgres) beside the running ones.
+If you stopped the portal first, start it without the variable. With `--detach`, the command waits a minute, then fails and prints the digest as `active_policy`. The portal still runs, so stop it, then start it again with that value. With several instances, [roll out the change](/operators/access/#roll-out-a-shared-policy-on-postgres) beside the running ones.
 
 ## Check a file before it is merged
 
