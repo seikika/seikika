@@ -142,6 +142,27 @@ feels to run Seikika over time beside Backstage. These are not scored rules.
   (one version installed); its rollback is forward Knex migrations with ~1.5 manual steps per release
   (`upgrade.py`). Failure drills and sustained-load soak are with the self-use thread.
 
+- **Daily use over simulated weeks** ([dailyuse.py](./dailyuse.py) +
+  [dailyuse_agent.py](./dailyuse_agent.py), effort head 762276a7,
+  [research log](../../docs/research-log/2026-12-27-daily-use-benchmark.md)): one engineering org
+  evolved over four weekly snapshots (a reorg that dissolves a team and leaves one orphan, a churn week
+  that retires and adds services, an access-change week), with five roles (new joiner, service owner,
+  on-call, platform engineer, security reviewer) asking realistic questions each week. Answers are
+  computed from the org model, so the grader never trusts a product to describe itself. **On
+  correctness the two are even through every change — 88/88 each on the browser/API channel across all
+  four weeks, 22/22 each on the agent channel (week 2), including retired components (both 404) and the
+  deliberate orphan (both report the dangling owner).** The differences: **Seikika answers reads ~2.6×
+  faster** (median 1.1 ms vs 2.85 ms; p95 3.9 vs 10.6), consistent in every role, with effort tied at
+  120 calls. A fresh **agent** completes every role on both surfaces (Seikika MCP's 27 tools; Backstage
+  catalog REST); Seikika's one `query` answers estate-wide aggregation in fewer calls. **Published
+  losses (Seikika agent surface):** the obvious `owner_of` MCP tool returns a misleading
+  `not-found (404): Component has no field ownership` for a component owned via the standard `owner`
+  ref (it answers CODEOWNERS evidence, a different thing), so an agent must fall back to `get`/`query`;
+  and the `User` entity does not surface `memberOf`, so "which teams is this person on" needs a
+  group-side reverse query where Backstage reads it from the user directly. Both small, both filed as
+  faults. Per-user authorization is not compared here (both channels use a full-access token; the
+  bench Backstage has no per-user policy); that A/B is a Round-2 item. Reported, not scored.
+
 ## Verdict
 
 **The factor verdict is unchanged from round 3: Seikika is ahead of Backstage on seven of the eight
