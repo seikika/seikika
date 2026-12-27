@@ -5,6 +5,8 @@ decided: 2026-12-18T03:52:00Z
 
 # Require evidence for hearings, campaign closure and review scope
 
+## Decision Outcome
+
 Maintainers own this decision across the maintainer SDLC. The
 [internal inventory](../../.seikika/obligations/README.md) found an empty
 objection journal, campaigns still open after meeting their targets and
@@ -26,6 +28,8 @@ An isolated illustration may share example checks when its owner or
 consuming test establishes the boundary. A language-wide exemption would
 also remove coverage for shipped files in that language. See the
 [review checklist](../../.opencodereview/rules/maintained-languages.md).
+
+## More Information
 
 Reopen when a rehearsal earns gold, a closed campaign masks a regression,
 a review misses a shipped file or confidential input could identify a

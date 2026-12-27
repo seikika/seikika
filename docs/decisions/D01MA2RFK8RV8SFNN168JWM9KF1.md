@@ -5,6 +5,8 @@ decided: 2026-12-17T19:43:00Z
 
 # Ratchet Vale findings by file and audience
 
+## Decision Outcome
+
 Maintainers adopt [three writing profiles](../design/writing.md) in the maintainer SDLC.
 The [earlier decision](D01M99YZSS9ZJTVZBBAVVTZEQ1J.md) kept a short filler list
 in the site connector and identified Vale for rules that need exceptions. Keep that
@@ -20,6 +22,8 @@ with [finding identity](../design/ratchets.md) so a replacement cannot hide
 behind the same count. Require clean new files. CI also blocks every Vale error.
 The [trial](../research-log/2026-12-17-vale-writing-profiles.md) records the debt
 and the counterexamples. Reviewers judge the evidence and reader outcome.
+
+## More Information
 
 Reopen when a rule loses context, a new audience needs different guidance or
 a same-count replacement escapes review. The [profile guard](../../.seikika/guards/site-pages.yaml)

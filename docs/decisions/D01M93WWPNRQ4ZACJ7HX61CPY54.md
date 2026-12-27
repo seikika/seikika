@@ -5,6 +5,8 @@ decided: 2026-12-05T20:40:00Z
 
 # Actions are commands on the connector protocol, and executor protocol v1 is deleted
 
+## Context and Problem Statement
+
 This is about the box: how Seikika carries an action to the tool that performs it. It changes
 [action-runs.md](../design/action-runs.md) §5 and [connector-control.md](../design/connector-control.md),
 and supersedes the executor message contract of v1-spec §7.5. It keeps the credentials rule of
@@ -25,6 +27,8 @@ beside the connector protocol, for the `in-image` and `http` executors:
 - The tool that changes a system usually also reads it. The reference portal gave the same GitHub
   App key to two processes, and the action's check refreshed the connector it duplicated.
 
+## Decision Outcome
+
 **Decision.** One tool both syncs and acts, on one session.
 
 | Question | Answer |
@@ -42,6 +46,8 @@ beside the connector protocol, for the `in-image` and `http` executors:
 | Kit | `seikika connector test` previews each action that declares `preview: true` and requires that it reports no records, and requires that a `run` of an unlisted action fails without acting. It never runs a listed action |
 | What stays | `command`, `change`, `github-workflow`, `gitlab-pipeline`, `webhook` and federated runs. A `webhook` POSTs the same `run` command body |
 
+## Pros and Cons of the Options
+
 **Alternatives.**
 
 | Option | Verdict |
@@ -50,6 +56,8 @@ beside the connector protocol, for the `in-image` and `http` executors:
 | Unify, and keep `in-image` and `http` working through an adapter until 1.0 | Recommended first. The owner chose deletion: no tool outside this repository speaks v1, so the adapter would protect nobody |
 | **Unify and delete v1 now** | **Chosen.** Breaking for a manifest that names `in-image` or `http`. `seikika validate` names the replacement |
 | Keep a `status` command for runs that carry on | Simpler to build, but it is one message only actions use. A tracked record reuses refresh, the cache and the catalog |
+
+## Consequences
 
 **Consequences.**
 
@@ -60,6 +68,8 @@ beside the connector protocol, for the `in-image` and `http` executors:
 - The Rust SDK, the sandbox JavaScript runtime and the conformance kit speak actions. The Node,
   Python and Go pull SDKs do not yet. Their connectors read only.
 - The reference portal's two golden conversations are one: `protocol/install-approved-app.ndjson`.
+
+## Confirmation
 
 **Evidence.**
 

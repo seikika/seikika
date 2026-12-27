@@ -5,6 +5,8 @@ decided: 2026-12-08T07:38:35Z
 
 # A package can be installed from any OCI registry with the machine's container credentials
 
+## Decision Outcome
+
 **This amends [D89](D01M7WVNEYS0000000000000000.md). A package has a second identity besides a git
 path: `oci://HOST/REPOSITORY:TAG` or `@sha256:…`. `seikika install` pulls it from any OCI
 registry. The package is either a layer of type `application/vnd.seikika.package.layer.v0.tar+gzip`
@@ -45,6 +47,8 @@ It is the box, distributing.
 8. **Rejected for now: signature verification.** Cosign and Notation signatures differ by
    registry, and so does referrers support (GHCR and GitLab have no referrers API). The lock's hash
    is trusted on first use, like D89's git pins.
+
+## More Information
 
 **Status:** ✅
 

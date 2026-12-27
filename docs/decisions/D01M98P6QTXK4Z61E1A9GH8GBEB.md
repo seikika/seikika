@@ -5,6 +5,8 @@ decided: 2026-12-07T16:44:04Z
 
 # Schema contracts are a core storage capability, checked in CI
 
+## Decision Outcome
+
 **When clients of different versions share a database, the schema is a contract. Seikika
 declares one in a `schema-contract.yaml` file: an append-only list of migrations, each with the
 oldest writer and reader level it still serves, and the relations clients rely on, tables for
@@ -27,6 +29,8 @@ must raise a level. Adapters such as the DX example are built on it, not beside 
    well, but none states which client levels a change keeps serving, and each is another tool in
    every adapter's runtime. The ledger here is small and its format is part of the contract.
 5. **Rejected: keep the contract per adapter.** See 2.
+
+## More Information
 
 **Status:** ✅ Built for Postgres. `PgStore` declares its migrations as a contract and CI checks it,
 but does not keep the ledger at start-up yet. The guarantees that rely on Postgres (views that

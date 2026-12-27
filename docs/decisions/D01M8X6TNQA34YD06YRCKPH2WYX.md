@@ -5,6 +5,8 @@ decided: 2026-12-03T06:00:00Z
 
 # Report addresses: hash by default, paths where the host serves them
 
+## Decision Outcome
+
 A report route is the report's own address, such as `catalog/Crate` or `scorecards?role=meta`.
 Where it sits in the URL depends on the host:
 
@@ -25,6 +27,8 @@ works through `popstate`. An older `#route` link opens at its path address, and 
 
 The report reads and writes addresses through one module, `npm/report-ui/src/lib/nav.ts`, so no
 view builds a `#` link itself. The site's report uses path mode; every other host keeps hash mode.
+
+## More Information
 
 See [frontend](../design/frontend.md#current-architecture) and
 [the package README](../../npm/report-ui/README.md).

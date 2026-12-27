@@ -5,6 +5,8 @@ decided: 2026-12-02T19:20:00Z
 
 # One kind, many owners; words declared where catalogs meet
 
+## Decision Outcome
+
 A kind has one owner, recorded as `kinds[].owner`. Other teams add fields to it with
 `kindExtensions`, each under a namespace it owns. The fields fold into the kind as
 `<namespace>.<field>`, CEL reads them as `entity.<namespace>.<field>`, and every entity of the kind
@@ -24,6 +26,8 @@ ancestor's own declaration overrides it. A merged word must merge safely: one ty
 field, one owner per namespace, and one type per published field across the versions in use.
 `validate --tree` reports these findings and fails on errors.
 
+## Pros and Cons of the Options
+
 The alternatives were global kind names (two teams can't use one word for two things), automatic
 merging by name (a UI kit's buttons become deployables) and owner-qualified kind names everywhere
 (every scorecard and query names a team). Namespaced fields follow Apollo Federation's rule that
@@ -31,8 +35,12 @@ one subgraph owns a field. Declared terms follow Backstage's namespaced entity r
 domain-driven design practice of mapping bounded contexts at their boundary. Breaking-change
 detection follows schema registries' compatibility checks.
 
+## Consequences
+
 Organization scenarios in `examples/enterprise-federation/orgs/` test this model, run by the
 `seikika-org` crate, replayed through the CLI, and compiled to WebAssembly for the site's
 federation playground.
+
+## More Information
 
 See [enterprise federation](../design/enterprise-federation.md).

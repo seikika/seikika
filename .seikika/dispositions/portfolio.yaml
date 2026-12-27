@@ -25,3 +25,11 @@ records:
       The operator trial found no additional completed task with the command
       catalog.
     scope: [docs/decisions/D01MA6CSPPSJNZ92ZAD4ZVK55NR.md]
+  - id: madr-history
+    name: Preserve the original decision through the MADR migration
+    decision: D01MAV4TT4P8YSHQ2VRVW8CTHET
+    decisionDoc: docs/decisions/D01MAV4TT4P8YSHQ2VRVW8CTHET.md
+    statement: Keep the original text recoverable when adding headings.
+    basis: standard
+    reason: The decision standard requires preservation of earlier editions.
+    scope: [verification/standards/decision-guard.yaml]

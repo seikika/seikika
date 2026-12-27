@@ -5,6 +5,8 @@ decided: 2026-12-05T14:00:00Z
 
 # Findings have stable ids and owners, and close only by a fresh pass
 
+## Context and Problem Statement
+
 This adopts the finding lifecycle of the [clean-room assessment design](../clean-room-assessments.md).
 It builds on [criteria carry revisions](./D01M92BWVFY8EDK7BBMXPY80K1G.md), on
 [waivers that end](./D01M8Z2FXGPT86NTKBEAVKGYMW1.md) and on
@@ -14,6 +16,8 @@ It builds on [criteria carry revisions](./D01M92BWVFY8EDK7BBMXPY80K1G.md), on
 **Problem.** A fail verdict was a line in an assessment file. Nothing named it apart from the file,
 nothing said who should act on it, and editing the verdict to `pass` closed it as surely as fixing
 the subject did. Campaigns could count subjects with open findings, not the findings themselves.
+
+## Decision Outcome
 
 **Decision.**
 

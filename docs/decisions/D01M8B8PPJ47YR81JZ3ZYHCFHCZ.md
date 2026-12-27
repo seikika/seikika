@@ -5,6 +5,8 @@ decided: 2026-11-26T06:29:59Z
 
 # Name the project Seikika
 
+## Decision Outcome
+
 Seikika is the project name and `seikika` is its shared identifier. The name comes from the
 Japanese computing term for normalization, which describes how the portal brings records from
 different tools into a common catalog.

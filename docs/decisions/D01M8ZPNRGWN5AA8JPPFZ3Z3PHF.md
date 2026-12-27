@@ -5,6 +5,8 @@ decided: 2026-12-04T04:58:19Z
 
 # The report home leads with the inventory, provisionally
 
+## Decision Outcome
+
 **The Overview now opens with the work's kinds, before the status.** Readers new to a portal, or to
 the repositories it covers, first want the breadth: what kinds of thing exist, and what a few of
 them are. The standards are about those things, so they attach to the kinds. The fleet-health
@@ -30,8 +32,12 @@ adds no model concept:
 - no cross-kind facet for what a standard is about (security, testing, docs);
 - no declared nesting of one kind under another (fields under kinds, assessments under rubrics).
 
+## Confirmation
+
 Both were prototyped and are left for when readers have used the inventory. The long-term
 direction is likely personal: a home assembled from many cards and views.
+
+## Pros and Cons of the Options
 
 **Alternatives prototyped on this repository's and the acquisition scenario's reports:**
 
@@ -42,5 +48,7 @@ direction is likely personal: a home assembled from many cards and views.
 | A table of portals with a header scope picker | Only for federations; the header scope picker is likely later |
 | Kinds × concerns matrix | Too sparse for the information it carries |
 | A directory of every member name in columns | Dense, but names alone say too little; its column flow is what the cards adopted |
+
+## More Information
 
 Amends [report-ux.md](../design/report-ux.md) §1 and §6.
