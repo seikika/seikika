@@ -72,7 +72,19 @@ The time result covers a new installation, and includes the checks that each age
 
 We wrote both guides, and we changed Seikika after each of the first three rounds because of what they showed. The rounds had different conditions, so do not read a change between them as an improvement.
 
-One model did every setup, on one catalog in Backstage's own format. The test covered the catalog API, not the web interface or browser sign-in. Read the method and limits of [round 1](https://github.com/seikika/seikika/blob/main/experiments/setup-ab/RESULTS.md), [round 2](https://github.com/seikika/seikika/blob/main/experiments/setup-ab-2/RESULTS.md), [round 3](https://github.com/seikika/seikika/blob/main/experiments/setup-ab-3/RESULTS.md) and [round 4](https://github.com/seikika/seikika/blob/main/experiments/setup-ab-4/RESULTS.md).
+One model did every setup in these four rounds, on one catalog in Backstage's own format. They covered the catalog API, not the web interface or browser sign-in. Read the method and limits of [round 1](https://github.com/seikika/seikika/blob/main/experiments/setup-ab/RESULTS.md), [round 2](https://github.com/seikika/seikika/blob/main/experiments/setup-ab-2/RESULTS.md), [round 3](https://github.com/seikika/seikika/blob/main/experiments/setup-ab-3/RESULTS.md) and [round 4](https://github.com/seikika/seikika/blob/main/experiments/setup-ab-4/RESULTS.md).
+
+### A later test with browser sign-in
+
+**A second task, on another catalog, gave one win for Seikika and five inconclusive tests.** The portals needed browser sign-in, an API token and PostgreSQL. Agents started either from existing catalog files or from repositories that had none. All 24 scored portals passed, six per product and start.
+
+| Median per agent | From catalog files: Seikika | From catalog files: Backstage | Without catalog files: Seikika | Without catalog files: Backstage |
+|---|---|---|---|---|
+| Tool calls | 10 | 10.5 | 7.5 | 9 |
+| Tokens | 88,875 | 93,019 | 74,663 | 77,222 |
+| Time | **154 s** | 720 s | 112 s | 212 s |
+
+Seikika was again an unreleased build whose connectors came from a stand-in on the same machine. **Much of the difference in time came from the guide that we wrote for Backstage.** It warns that one catalog file with an error stops updates from every repository, and gives no way around that. Five of the six Backstage agents wrote a module for it, which our checks did not ask for. An independent agent estimates that Backstage would have taken about 362 seconds without that work. Seikika would still win by that estimate, but not by the strictest one. Read the [results and limits](https://github.com/seikika/seikika/blob/main/experiments/setup-signin-ab/RESULTS.md).
 
 ## Read the product benchmarks
 

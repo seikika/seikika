@@ -3,7 +3,7 @@
 **Question:** how long does a fresh coding agent need to set up a developer portal with browser sign-in, an API token and
 PostgreSQL, with a development build of Seikika and with Backstage 1.58.0, when each product's documentation holds an equally complete guide?
 
-**Status: frozen 2026-12-27, before the first scored run.**
+**Status: complete. [Results](RESULTS.md), [adjudication](ADJUDICATION.md).** The rest of this page is as it was frozen on 2026-12-27, before the first scored run.
 
 The four earlier rounds ([1](../setup-ab/RESULTS.md), [2](../setup-ab-2/RESULTS.md), [3](../setup-ab-3/RESULTS.md), [4](../setup-ab-4/RESULTS.md)) used one catalog and had
 no sign-in. **Over their twelve tests Seikika lost seven, won one, and four were inconclusive.** They stay as published. The last one ruled out a fifth round on that task and
