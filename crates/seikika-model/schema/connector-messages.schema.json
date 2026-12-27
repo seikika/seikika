@@ -156,7 +156,8 @@
         "protocol": {"enum": ["v1"]},
         "seikika": {"type": "string", "description": "The portal's version."},
         "features": {"type": "array", "items": {"type": "string"}, "description": "What this portal accepts beyond the v1 baseline: `open`, `connector_state`, `retry`, `progress`, `actions`, `notifications` when the manifest lets this connector send them and, over HTTP, `batch_sequence`. Later portals add names."},
-        "state": {"type": "string", "description": "The connector-wide cursor Seikika last kept for this connector (`state` without `kind`), if any."}
+        "state": {"type": "string", "description": "The connector-wide cursor Seikika last kept for this connector (`state` without `kind`), if any."},
+        "previous_state": {"type": "string", "description": "That cursor as it was before this connector's declaration or, for a program that ships with Seikika, its version changed. Seikika makes every read a full one then, so it is no place to resume. It tells a connector what it knew, until it reports a new cursor."}
       }
     },
     "open": {

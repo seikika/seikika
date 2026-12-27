@@ -39,6 +39,8 @@ pub struct ConnectorState {
     unread: BTreeSet<String>,
     cursors: BTreeMap<String, String>,
     cursor: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    previous_cursor: Option<String>,
     batches: BTreeMap<String, u64>,
     rate: Option<Rate>,
     failed_reads: BTreeMap<String, FailedRead>,
@@ -164,6 +166,7 @@ impl HubCore {
             unread: self.unread.get(connector).cloned().unwrap_or_default(),
             cursors: of(&self.cursors, connector),
             cursor: self.connector_state.get(connector).cloned(),
+            previous_cursor: self.previous_state.get(connector).cloned(),
             batches: of(&self.batches, connector)
                 .into_iter()
                 .map(|(instance, (last, _))| (instance, last))
@@ -232,6 +235,7 @@ impl HubCore {
         put(&mut self.opened, connector, Some(s.opened));
         put(&mut self.unread, connector, Some(s.unread));
         put(&mut self.connector_state, connector, s.cursor);
+        put(&mut self.previous_state, connector, s.previous_cursor);
         put(&mut self.rates, connector, s.rate);
         replace(&mut self.last_read, connector, s.last_read);
         replace(&mut self.tried, connector, s.tried);
@@ -343,7 +347,9 @@ impl HubCore {
         unread.extend(rescan.iter().cloned());
         if changed {
             unread.extend(kinds.iter().cloned());
-            self.connector_state.remove(connector);
+            if let Some(state) = self.connector_state.remove(connector) {
+                self.previous_state.insert(connector.to_owned(), state);
+            }
             self.cursors.retain(|(c, _), _| c != connector);
             self.failed_reads.retain(|(c, _), _| c != connector);
         }
@@ -683,6 +689,24 @@ mod tests {
         hub.define("github", "v2", &kinds, &[]);
         assert!(hub.needs_read("github", "repository"));
         assert_eq!(hub.cursor("github", "repository"), None);
+    }
+
+    #[test]
+    fn a_changed_definition_hands_the_connector_its_earlier_cursor_until_it_has_a_new_one() {
+        let mut hub = registered("github");
+        hub.define("github", "v1", &[], &[]);
+        hub.keep_cursor("github", None, "old".into());
+        assert_eq!(hub.welcome("github", "1")["state"], "old");
+        for version in ["v2", "v3"] {
+            hub.define("github", version, &[], &[]);
+            let welcome = hub.welcome("github", "1");
+            assert_eq!(welcome["previous_state"], "old");
+            assert!(welcome.get("state").is_none(), "not a place to resume");
+        }
+        hub.keep_cursor("github", None, "new".into());
+        let welcome = hub.welcome("github", "1");
+        assert_eq!(welcome["state"], "new");
+        assert!(welcome.get("previous_state").is_none());
     }
 
     #[test]

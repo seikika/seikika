@@ -1,7 +1,7 @@
 //! Which files of a repository are descriptors: those `paths` names or matches, and those their
 //! `Location` entities add.
 
-use super::documents;
+use super::{Catalog, documents};
 use crate::GitFiles;
 use crate::documents::{Files, ReadError, parent, within};
 use globset::{GlobBuilder, GlobMatcher};
@@ -113,6 +113,46 @@ impl Descriptors {
             found.follow(repo, &files).await?;
         }
         Ok(found)
+    }
+
+    /// Read the files that entities were in `before`, when a file that named others cannot be read
+    /// now. One that is gone too may have been taken out on purpose or not, so nothing is said.
+    pub(super) async fn read_again(
+        &mut self,
+        source: &GitFiles,
+        repo: &str,
+        before: &Catalog,
+    ) -> Result<(), String> {
+        if !self.lost_an_index(repo, before) {
+            return Ok(());
+        }
+        let files = Files::known(source, repo).await?;
+        // A path is plain text here, whatever pattern matched it. What these files name is not
+        // followed: `before` has it.
+        for path in before
+            .entities
+            .iter()
+            .filter(|e| e.repo == repo)
+            .map(|e| &e.path)
+        {
+            if !self.files.contains_key(path) && !self.unread.contains_key(path) {
+                let text = files.text(path, MAX_DESCRIPTOR).await;
+                self.add(repo, path, text)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Whether a file that named others `before` cannot be read now.
+    fn lost_an_index(&self, repo: &str, before: &Catalog) -> bool {
+        let mut indexes = before.indexes.iter().filter(|(r, _)| r == repo);
+        indexes.any(|(_, path)| {
+            self.unread.contains_key(path)
+                || self
+                    .files
+                    .get(path)
+                    .is_some_and(|text| documents(text).iter().any(Result::is_err))
+        })
     }
 
     /// Read the wanted paths, and those the files among them add.

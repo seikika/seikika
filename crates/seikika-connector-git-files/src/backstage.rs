@@ -160,6 +160,9 @@ struct Catalog {
     whole: bool,
     /// Files and entries that could not be read, and why.
     broken: Vec<String>,
+    /// Files that a `Location` names and that do not exist, and the like. It hides nothing that is
+    /// there, but a name with a mistake would otherwise go unnoticed.
+    missing: Vec<String>,
     /// The repositories with such a file or entry.
     broken_repos: BTreeSet<String>,
     /// The files that name others, as (repository, path), and the broken ones that did.
@@ -239,7 +242,7 @@ pub async fn resync(
         look(source, config, state, out).await?;
     }
     let last = state.last.as_mut().expect("looked above");
-    emit(config, &last.catalog, &kinds, out)?;
+    emit(source, config, &last.catalog, &kinds, out)?;
     // With each command, because the portal keeps none from one that fails.
     out.connector_state(&last.kept);
     last.answered.extend(kinds);
@@ -253,6 +256,7 @@ pub async fn resync(
 /// the read `partial`: it shows as failed, and the next one comes as soon as after a good one. An
 /// export, which has no `welcome` and keeps nothing, gets what could be read.
 fn emit(
+    source: &GitFiles,
     config: &Config,
     catalog: &Catalog,
     kinds: &BTreeSet<String>,
@@ -260,7 +264,7 @@ fn emit(
 ) -> Result<(), String> {
     let serving = out.has("open");
     let org_known = catalog.org_known && (serving || catalog.org_problem.is_none());
-    let (records, unsent) = records(config, catalog, kinds, org_known, out);
+    let (records, unsent) = records(source, config, catalog, kinds, org_known, out);
     if let Some(problem) = &catalog.org_problem
         && !org_known
         && (kinds.iter().all(|k| is_org(k)) || (!serving && lacks_org(kinds, unsent)))
@@ -288,6 +292,7 @@ fn emit(
 /// The records of `kinds`, as (kind, id, data), and how many entities have to wait until the
 /// groups and users are known.
 fn records(
+    source: &GitFiles,
     config: &Config,
     catalog: &Catalog,
     kinds: &BTreeSet<String>,
@@ -323,6 +328,12 @@ fn records(
             .map(|(relation, target)| json!({"type": relation, "targetRef": target}))
             .collect();
         doc["metadata"]["namespace"] = entity.reference.namespace.clone().into();
+        // Where a running Backstage says it too, so that whoever sees the entity can find its file.
+        let annotations = &mut doc["metadata"]["annotations"];
+        if annotations.is_object() || annotations.is_null() {
+            let location = source.location(&entity.repo, &entity.path);
+            annotations["backstage.io/managed-by-location"] = location.into();
+        }
         if let Some((id, mut data)) =
             model::record(&config.deployment, &doc, config.ui.as_deref(), &logins)
         {
@@ -344,7 +355,13 @@ fn lacks_org(kinds: &BTreeSet<String>, unsent: usize) -> bool {
 fn report(catalog: &Catalog, unsent: usize, kinds: &BTreeSet<String>, out: &mut Out) {
     let org = catalog.org_problem.iter();
     let org = org.filter(|_| lacks_org(kinds, unsent));
-    for problem in catalog.broken.iter().take(SHOWN).chain(org) {
+    for problem in catalog
+        .broken
+        .iter()
+        .chain(&catalog.missing)
+        .take(SHOWN)
+        .chain(org)
+    {
         out.error("source", problem, None);
     }
     if unsent > 0 {
@@ -409,6 +426,14 @@ async fn look(
     Ok(())
 }
 
+/// What is wrong when a repository that `orgFrom` names is not there.
+fn absent_org(config: &Config, repos: &[String]) -> Option<String> {
+    let absent = config.org_from.iter().find(|r| !repos.contains(r))?;
+    Some(format!(
+        "`backstage.orgFrom` names {absent}, which is not among the repositories read"
+    ))
+}
+
 /// Read every repository's descriptor files. What a broken file declared comes from the `last` look.
 async fn read(
     source: &GitFiles,
@@ -418,20 +443,15 @@ async fn read(
     out: &mut Out,
 ) -> Result<Catalog, String> {
     let repos = source.repos().await?;
-    let mut org_said: Vec<String> = config
-        .org_from
-        .iter()
-        .find(|r| !repos.contains(r))
-        .map(|missing| {
-            format!("`backstage.orgFrom` names {missing}, which is not among the repositories read")
-        })
-        .into_iter()
-        .collect();
+    let mut org_said: Vec<String> = absent_org(config, &repos).into_iter().collect();
     let mut found = Found::default();
     let mut broken = Broken::default();
     for repo in &repos {
         let trusted = config.org_from.contains(repo);
-        let descriptors = Descriptors::read(source, repo).await?;
+        let mut descriptors = Descriptors::read(source, repo).await?;
+        if let Some(last) = last {
+            descriptors.read_again(source, repo, last).await?;
+        }
         let org_problems =
             found.collect(repo, descriptors, trusted.then_some(last), &mut broken, out);
         org_said.extend_from_slice(org_problems.said());
@@ -486,6 +506,7 @@ async fn read(
         org_problem,
         whole: why.is_empty() || last.is_some_and(|l| l.whole),
         broken: why,
+        missing: broken.missing,
         broken_repos: broken.why.into_keys().collect(),
         indexes: broken.indexes,
     })
@@ -501,6 +522,8 @@ struct Broken {
     entries: BTreeSet<(String, String)>,
     /// The files that were read.
     read: BTreeSet<(String, String)>,
+    /// What is named and not there. Its entities are gone, unlike those of a broken file.
+    missing: Vec<String>,
     /// The files that name others, now or before they broke.
     indexes: BTreeSet<(String, String)>,
 }
@@ -610,6 +633,7 @@ impl Found {
         }
         for problem in others.said() {
             out.log("warn", problem);
+            broken.missing.push(problem.clone());
         }
         let named = descriptors.indexes.into_iter();
         broken
@@ -733,11 +757,16 @@ fn settle(
             continue;
         }
         if same.len() > 1 {
-            let places = same
+            let places: BTreeSet<String> = same
                 .iter()
                 .map(|e| format!("{}/{}", e.repo, e.path))
                 .collect();
-            let what = format!("{key} is declared in {}", some(&places));
+            let times = if places.len() == 1 {
+                " more than once"
+            } else {
+                ""
+            };
+            let what = format!("{key} is declared{times} in {}", some(&places));
             if is_org(&same[0].reference.kind) {
                 org_problem.get_or_insert(what);
                 continue;
@@ -748,7 +777,7 @@ fn settle(
             } else {
                 known.get(&key).cloned()
             };
-            let Some(kept) = same.into_iter().find(|e| Some(&e.repo) == holder.as_ref()) else {
+            let Some(kept) = holder.and_then(|repo| pick(same, &repo)) else {
                 out.log(
                     "error",
                     &format!("{what}, so it is left out until only one repository declares it"),
@@ -757,7 +786,10 @@ fn settle(
             };
             out.log(
                 "warn",
-                &format!("{what}; {}/{} is used", kept.repo, kept.path),
+                &match times {
+                    "" => format!("{what}; {}/{} is used", kept.repo, kept.path),
+                    _ => format!("{what}; the last one is used"),
+                },
             );
             settled.push(kept);
         } else {
@@ -765,6 +797,15 @@ fn settle(
         }
     }
     settled
+}
+
+/// The declaration to use of those in `repo`: the last one of its first file, because the last one
+/// of a file is what Backstage uses too.
+fn pick(same: Vec<Entity>, repo: &str) -> Option<Entity> {
+    let mut same: Vec<Entity> = same.into_iter().filter(|e| e.repo == repo).collect();
+    let first = same.first()?.path.clone();
+    let last = same.iter().rposition(|e| e.path == first)?;
+    Some(same.swap_remove(last))
 }
 
 /// The first few names, and how many more there are.

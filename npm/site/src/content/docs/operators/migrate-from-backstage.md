@@ -184,11 +184,13 @@ If the second request fails with `surface-unavailable`, wait a few seconds and r
 | `< group:… childOf …`, `parentOf` and `spec.children` | Two groups list the same child and Seikika keeps one of them, or the child does not exist |
 | `< user:… exists`, and changed `memberOf` and `hasMember` lines | People with the same email are one person in Seikika, with the groups of all of them. **If one of them is an administrator, all of them are.** Give each their own email |
 | `> group:… spec.children` or `spec.members` | The other end says it: a child names this group as its parent, or a person lists it. Backstage has those only as relations |
-| `< … spec.dependencyOf` | Only the relation arrives, not the key |
+| `< … spec.dependencyOf` | Only the relation arrives, not the key. The other end can gain `spec.dependsOn` |
+| `< system:… spec.dependsOn`, `spec.system` | Backstage defines no such key for a System, and makes no relation from it |
+| `< group:… hasMember …` and `spec.members` | The member has no User entity. Import your people first |
 | `< user:… metadata.labels` or `metadata.annotations` | Seikika does not keep these for people |
 | Two lines that differ in uppercase and lowercase | Emails are stored in lowercase. A reference is written like the name of the entity, or in lowercase if that is missing |
 
-Entities of a kind that you did not list under `records` are missing too. A reference under a key that Backstage does not define for the kind, such as `system` on a System, can be dropped.
+Entities of a kind that you did not list under `records` are missing too. The comparison skips empty lists: a component's `providesApis: []` is left out in Seikika, so check clients that expect a list.
 
 **Next, check the references,** because the owners decide in step 5 who gets access. Save this as `missing.jq`:
 
@@ -468,12 +470,13 @@ After step 7, people no longer need Backstage's frontend. Seikika still reads th
 
    | Part | What to change |
    |---|---|
-   | `surfaces` | Nothing. Without it, moved clients get HTTP 404 with the code `unknown-surface` |
+   | `surfaces` | `origin`, to the new portal's name. Without the entry, moved clients get HTTP 404 with the code `unknown-surface` |
    | `kindExtensions` from step 4 | `from: backstage/backstage-component` becomes `from: catalog/backstage-component`, the name of the new connector |
-   | `authz` and the policy from step 5 | The portal's name in `portal:acme` |
+   | `authz` and the policy from step 5 | The portal's name in `portal:acme`. `init` wrote an `authz` block too. Keep its model if yours has no other rules, and add your grants and tests |
    | The grants of your clients from step 7 | The same. Then create their tokens again, because tokens stay with their database |
 
-4. Correct what the log of the new portal names. Two repositories that declare one entity are the most common case: Backstage picks one and Seikika uses neither.
+4. Correct what the log of the new portal names. When two repositories declare one entity, Backstage picks one and Seikika uses neither. When one repository declares it twice, Seikika uses one of them, which may not be Backstage's choice.
+5. Save each API definition that comes from a URL as a file beside its descriptor, and name it with `$text`. Do this while Backstage still serves them. Without it, the compatible API answers `unknown` as the definition.
 
 **Get groups and users from your identity provider.** The [SCIM connector](/connectors/scim/reference/) receives them. It accepts full updates with PUT and refuses PATCH, which many providers send by default. Check yours first.
 
