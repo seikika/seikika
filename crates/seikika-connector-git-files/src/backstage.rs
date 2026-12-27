@@ -186,6 +186,24 @@ impl Catalog {
             || self.indexes.contains(&(repo.to_owned(), path.to_owned()))
             || org.any(|e| e.repo == repo && e.path == path)
     }
+
+    /// The entity that `doc` was when its kind was last written right. A kind that is not read is
+    /// skipped, so with a letter wrong the entity would look deleted.
+    fn mistyped(&self, repo: &str, path: &str, doc: &Value) -> Option<String> {
+        let kind = doc["kind"].as_str().unwrap_or_default();
+        if DEFAULT_KINDS.contains(&kind) || kind == "Location" || !doc.is_object() {
+            return None;
+        }
+        let same = |e: &&Entity| {
+            let mut now = doc.clone();
+            now["kind"] = e.reference.kind.as_str().into();
+            (e.repo.as_str(), e.path.as_str()) == (repo, path)
+                && (kind.is_empty() || is_near(kind, &e.reference.kind))
+                && EntityRef::of(&now).is_some_and(|r| r.canonical() == e.reference.canonical())
+        };
+        let entity = self.entities.iter().find(same)?;
+        Some(entity.reference.canonical())
+    }
 }
 
 /// The last look at the files, and the kinds it has answered.
@@ -442,8 +460,7 @@ async fn read(
         let trusted = config.org_from.contains(repo);
         let descriptors = Descriptors::read(source, repo).await?;
         found.note(repo, &descriptors);
-        let org_problems =
-            found.collect(repo, descriptors, trusted.then_some(last), &mut broken, out);
+        let org_problems = found.collect(repo, descriptors, trusted, last, &mut broken, out);
         org_said.extend_from_slice(org_problems.said());
     }
     let mut org_problem = org_said.first().cloned();
@@ -609,12 +626,13 @@ impl Found {
     }
 
     /// Sort what one repository's files declare, and return what is wrong with its groups and
-    /// users. Only an organization repository has any, and comes with what the `last` look found.
+    /// users. Only a `trusted` repository has any. `last` is what the last look found.
     fn collect(
         &mut self,
         repo: &str,
         descriptors: Descriptors,
-        org: Option<Option<&Catalog>>,
+        trusted: bool,
+        last: Option<&Catalog>,
         broken: &mut Broken,
         out: &mut Out,
     ) -> Problems {
@@ -623,14 +641,9 @@ impl Found {
         }
         // What an organization repository gets wrong could take people out of their groups, so
         // it leaves groups and users as they were. An entry of another kind says nothing of them.
-        let trusted = org.is_some();
-        let org_file = |path: &str| org.is_some_and(|l| l.is_none_or(|l| l.org_file(repo, path)));
+        let org_file = |path: &str| trusted && last.is_none_or(|l| l.org_file(repo, path));
         let mut org_problems = Problems::default();
         let mut others = Problems::default();
-        match trusted {
-            true => org_problems = descriptors.problems,
-            false => others = descriptors.problems,
-        }
         for (path, why) in descriptors.missing {
             match org_file(&path) {
                 true => org_problems.push(why),
@@ -644,8 +657,9 @@ impl Found {
         broken
             .indexes
             .extend(named.map(|path| (repo.to_owned(), path)));
+        let cut = trusted && descriptors.is_cut;
         for (path, why) in descriptors.unread {
-            if org_file(&path) {
+            if cut || org_file(&path) {
                 org_problems.push(why.clone());
             }
             broken.file(repo, &path, why);
@@ -665,7 +679,21 @@ impl Found {
                     }
                 };
                 let kind = doc["kind"].as_str().unwrap_or_default().to_owned();
-                let reference = EntityRef::of(&doc).map(|r| r.canonical());
+                if let Some(old) = last.and_then(|l| l.mistyped(repo, path, &doc)) {
+                    let why = format!(
+                        "{repo}/{path}: {kind:?} is not a kind that is read, and {old} was declared here"
+                    );
+                    if is_org(old.split(':').next().unwrap_or_default()) {
+                        org_problems.push(why);
+                    } else {
+                        broken.entry(repo, path, Some(old), why);
+                    }
+                    continue;
+                }
+                // A name that is not valid says nothing of the entity that had another one.
+                let reference = EntityRef::of(&doc)
+                    .filter(has_valid_name)
+                    .map(|r| r.canonical());
                 if let Err(e) = self.sort(repo, path, trusted, doc) {
                     let why = format!("{repo}/{path}: {e}");
                     if is_org(&kind) {
@@ -860,7 +888,7 @@ fn check(doc: &Value) -> Result<EntityRef, String> {
     // Backstage also refuses a name over 63 characters. It says nothing about the entity, so a
     // component Backstage never showed can appear here.
     let reference = EntityRef::of(doc)
-        .filter(|r| [&r.name, &r.namespace].into_iter().all(|n| is_name(n)))
+        .filter(has_valid_name)
         .ok_or_else(|| format!("{what} has no valid name and namespace"))?;
     let required: &[&str] = match kind {
         "Component" => &["type", "lifecycle", "owner"],
@@ -880,6 +908,28 @@ fn check(doc: &Value) -> Result<EntityRef, String> {
         Some(field) => Err(format!("{what} has no spec.{field}")),
         None => Ok(reference),
     }
+}
+
+fn has_valid_name(reference: &EntityRef) -> bool {
+    is_name(&reference.name) && is_name(&reference.namespace)
+}
+
+/// Whether `kind` is `read` with one or two letters wrong, left out, added or swapped.
+fn is_near(kind: &str, read: &str) -> bool {
+    let (kind, read): (Vec<char>, Vec<char>) = (kind.chars().collect(), read.chars().collect());
+    if kind.len().abs_diff(read.len()) > 2 {
+        return false;
+    }
+    let mut row: Vec<usize> = (0..=read.len()).collect();
+    for (i, a) in kind.iter().enumerate() {
+        let mut before = std::mem::replace(&mut row[0], i + 1);
+        for (j, b) in read.iter().enumerate() {
+            let change = before + usize::from(!a.eq_ignore_ascii_case(b));
+            before = row[j + 1];
+            row[j + 1] = change.min(before + 1).min(row[j] + 1);
+        }
+    }
+    row[read.len()] <= 2
 }
 
 /// Letters and digits, with `-`, `_` and `.` between them.

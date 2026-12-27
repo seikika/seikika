@@ -294,6 +294,24 @@ async fn a_problem_in_an_organization_file_keeps_the_last_membership() {
     assert!(sent.failed.unwrap().contains("names org"));
 }
 
+#[tokio::test]
+async fn a_slip_in_an_organization_file_keeps_the_last_membership() {
+    let good = [group("platform"), user("ana", "platform")].concat();
+    let checkouts = Checkouts::new("org-slip", &[("org/catalog-info.yaml", &good)]);
+    let mut source = checkouts.source(json!({"deployment": "acme", "orgFrom": ["org"]}));
+    assert_eq!(resync(&mut source, ORG).await.records.len(), 2);
+    for bad in [
+        good.replace("kind: Group", "kind: Gruop"),
+        good.replace("kind: User\n", ""),
+        format!("{good}kind: Location\nspec: {{target: 'teams/{{x'}}\n"),
+    ] {
+        checkouts.write("org/catalog-info.yaml", &bad);
+        let sent = resync(&mut source, ORG).await;
+        assert_eq!(sent.records.len(), 2, "{bad}: {sent:?}");
+        assert!(!sent.reasons.is_empty(), "{bad}: {sent:?}");
+    }
+}
+
 const ALL: &[&str] = &["backstage-component", "backstage-group", "backstage-user"];
 
 impl Sent {
@@ -402,6 +420,74 @@ async fn a_refused_entry_keeps_its_last_version_and_holds_up_no_membership() {
     let sent = resync(&mut checkouts.source(setting), ALL).await;
     assert_eq!(sent.names(), ["web", "bo"]);
     assert_eq!(sent.closed, ["backstage-group", "backstage-user"]);
+}
+
+#[tokio::test]
+async fn a_slip_in_a_kind_a_name_or_a_pattern_removes_nothing() {
+    let index = "kind: Location\nspec: {target: 'more/*.yaml'}\n";
+    let good = [
+        component("web", "web"),
+        component("api", "web"),
+        index.into(),
+    ]
+    .concat();
+    let checkouts = Checkouts::new(
+        "slips",
+        &[
+            ("web/catalog-info.yaml", &good),
+            ("web/more/job.yaml", &component("job", "web")),
+        ],
+    );
+    let setting = json!({"deployment": "acme"});
+    let mut source = checkouts.source(setting.clone());
+    let mut sent = resync(&mut source, COMPONENTS).await;
+    assert_eq!(sent.names(), ["api", "job", "web"]);
+    for (right, wrong) in [
+        ("kind: Component", "kind: Componet"),
+        ("kind: Component", "kind: component"),
+        ("kind: Component\n", ""),
+        ("name: web", "name: web service"),
+        ("more/*.yaml", "more/{*.yaml"),
+    ] {
+        checkouts.write("web/catalog-info.yaml", &good.replacen(right, wrong, 1));
+        // Also when the portal has restarted meanwhile.
+        for mut source in [restarted(&checkouts, &setting, &sent), source] {
+            let sent = resync(&mut source, COMPONENTS).await;
+            assert_eq!(sent.names(), ["api", "job", "web"], "{wrong}: {sent:?}");
+            assert!(!sent.reasons.is_empty(), "{wrong}");
+        }
+        checkouts.write("web/catalog-info.yaml", &good);
+        source = checkouts.source(setting.clone());
+        sent = resync(&mut source, COMPONENTS).await;
+        assert!(sent.reasons.is_empty(), "{sent:?}");
+    }
+    // Another kind is no slip, and a component that was renamed is gone.
+    let other = good.replacen("kind: Component", "kind: Template", 1);
+    checkouts.write(
+        "web/catalog-info.yaml",
+        &other.replace("name: api", "name: apis"),
+    );
+    let sent = resync(&mut source, COMPONENTS).await;
+    assert_eq!(sent.names(), ["apis", "job"]);
+    assert_eq!((sent.closed.len(), sent.reasons.len()), (1, 0));
+}
+
+#[tokio::test]
+async fn a_broken_file_keeps_the_documents_of_its_entities() {
+    let api = "apiVersion: backstage.io/v1alpha1\nkind: API\nmetadata: {name: pay}\nspec: {type: \
+               openapi, lifecycle: production, owner: web, definition: 'openapi: 3.1.0'}\n";
+    let checkouts = Checkouts::new("documents", &[("web/catalog-info.yaml", api)]);
+    let config = json!({"org": "acme", "root": checkouts.0, "documents": true,
+                        "backstage": {"deployment": "acme"}});
+    let mut source = GitFiles::from_config(&config).unwrap();
+    let sent = resync(&mut source, &["document"]).await;
+    assert_eq!((sent.records.len(), sent.closed.len()), (1, 1), "{sent:?}");
+    checkouts.write("web/catalog-info.yaml", &format!("kind: [\n---\n{api}"));
+    let sent = resync(&mut source, &["document"]).await;
+    assert!(
+        sent.closed.is_empty() && !sent.reasons.is_empty(),
+        "{sent:?}"
+    );
 }
 
 #[tokio::test]

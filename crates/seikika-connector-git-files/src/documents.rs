@@ -15,7 +15,7 @@
 
 use crate::backstage::Known;
 use crate::watch::Watch;
-use crate::{GitFiles, catalog_kind, yaml_documents};
+use crate::{GitFiles, catalog_kind, yaml_documents, yaml_problem};
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use seikika_connect::sdk::Out;
@@ -323,6 +323,9 @@ pub async fn emit(
     let mut sent = BTreeSet::new();
     let mut files = None;
     for (path, text) in &source.catalog_files(repo, out).await? {
+        if let Some(e) = yaml_problem(text) {
+            source.broken(repo, path, &e, out);
+        }
         let docs = yaml_documents(text);
         let component = |doc: &&Value| catalog_kind(doc).as_deref() == Some("component");
         // Beside a file that declares several components, a README is about none in particular.
@@ -834,6 +837,7 @@ mod tests {
             state: Default::default(),
             told_skipped: false,
             told_without: BTreeSet::new(),
+            unknown: false.into(),
             root,
             watch: Watch::default(),
             api,
@@ -1250,8 +1254,10 @@ mod tests {
         let found = found.unwrap();
         let read: Vec<_> = found.files.keys().map(String::as_str).collect();
         assert_eq!(read, ["b.yaml", "catalog-info.yaml"]);
-        let said = found.problems.said().join("\n");
+        // What it named before is not known to be gone.
+        let said = &found.unread["a/*.yaml"];
         assert!(said.contains("a/*.yaml is not followed"), "{said}");
+        assert!(found.indexes.contains("a/*.yaml") && found.is_cut);
         assert_eq!(found.missing["gone.yaml"], "web/gone.yaml: no such file");
 
         // A pattern of the operator's is another matter.

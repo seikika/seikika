@@ -68,9 +68,10 @@ impl Problems {
 pub struct Descriptors {
     /// Each file's text, by its path in the repository.
     pub files: BTreeMap<String, String>,
-    pub problems: Problems,
-    /// Files that exist and could not be read, with the reason.
+    /// Files that exist and could not be read, and targets that are not followed, with the reason.
     pub unread: BTreeMap<String, String>,
+    /// Whether a target is not followed, so that nobody knows which files are left out.
+    pub is_cut: bool,
     /// Paths that a `Location` names and that do not exist, with the reason.
     pub missing: BTreeMap<String, String>,
     /// The files that hold a `Location`.
@@ -123,9 +124,8 @@ impl Descriptors {
                 continue;
             }
             if asked.len() > MAX_FILES {
-                self.problems.push(format!(
-                    "{repo}: only {MAX_FILES} Location targets are followed"
-                ));
+                let why = format!("{repo}: only {MAX_FILES} Location targets are followed");
+                self.cut(&target, why);
                 return Ok(());
             }
             for path in self.matching(repo, files, &target) {
@@ -133,9 +133,8 @@ impl Descriptors {
                     continue;
                 }
                 if self.files.len() >= MAX_FILES {
-                    self.problems.push(format!(
-                        "{repo}: only {MAX_FILES} descriptor files are read"
-                    ));
+                    let why = format!("{repo}: only {MAX_FILES} descriptor files are read");
+                    self.cut(&target, why);
                     return Ok(());
                 }
                 let text = files.text(&path, MAX_DESCRIPTOR).await;
@@ -148,16 +147,25 @@ impl Descriptors {
         Ok(())
     }
 
+    /// Give up on a target. What it led to before is not known to be gone, so it counts as a file
+    /// that names others and cannot be read.
+    fn cut(&mut self, target: &str, why: String) {
+        self.indexes.insert(target.to_owned());
+        self.unread.insert(target.to_owned(), why);
+        self.is_cut = true;
+    }
+
     /// The paths a target stands for: itself, or the files a pattern matches.
     fn matching(&mut self, repo: &str, files: &Files<'_>, target: &str) -> Vec<String> {
         let Some(first) = target.find(GLOB) else {
             return vec![target.to_owned()];
         };
         if files.is_partial() {
-            self.problems.push(format!(
+            let why = format!(
                 "{repo}: GitHub lists only part of its files, so the Location target {target} is \
                  not followed; name each file"
-            ));
+            );
+            self.cut(target, why);
             return Vec::new();
         }
         match glob(target) {
@@ -167,7 +175,7 @@ impl Descriptors {
                 paths
             }
             Err(e) => {
-                self.problems.push(format!("{repo}: {e}"));
+                self.cut(target, format!("{repo}: {e}"));
                 Vec::new()
             }
         }
@@ -241,9 +249,10 @@ mod tests {
         assert_eq!(found.files.len(), 2);
         // Skipped and not absent, so what it declared before is not taken for deleted.
         assert!(found.unread["c"].contains("64 MiB"));
+        let mut problems = Problems::default();
         for _ in 0..2 * MAX_PROBLEMS {
-            found.problems.push("again".into());
+            problems.push("again".into());
         }
-        assert_eq!(found.problems.said().len(), MAX_PROBLEMS + 1);
+        assert_eq!(problems.said().len(), MAX_PROBLEMS + 1);
     }
 }
