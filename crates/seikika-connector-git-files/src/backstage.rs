@@ -442,16 +442,8 @@ async fn read(
         org_said.extend_from_slice(org_problems.said());
     }
     let mut org_problem = org_said.first().cloned();
-    let why = broken.why();
-    let whole = why.is_empty() || last.is_some_and(|l| l.whole);
-    let effect = if whole {
-        "what it declared before stays until it is repaired"
-    } else {
-        "repair the catalog before accepting new claims from other repositories"
-    };
-    for why in &why {
-        out.log("warn", &format!("{why}; {effect}"));
-    }
+    let whole = broken.why.is_empty() || last.is_some_and(|l| l.whole);
+    let why = broken.report(whole, out);
     if found.declared.is_empty() && org_problem.is_none() {
         return Err(format!(
             "no Backstage entities found in {} repositories; check `org`, `root`, `paths` and what \
@@ -460,25 +452,10 @@ async fn read(
         ));
     }
     found.tell(out);
-    if let Some(last) = last {
-        let named = last.indexes.intersection(&broken.files);
-        broken.indexes.extend(named.cloned());
-    }
     let held = broken.held(last, &found.declared);
     let names = broken.unreadable(last, known, &held, &found.declared);
     let mut entities = settle(found.declared, known, &names, &mut org_problem, out);
-    // A partial upsert can change access even without snapshot_complete. Decide before
-    // computing relations, learning document holders or saving the cursor for another kind.
-    if out.has("open") && (!why.is_empty() || !broken.missing.is_empty()) {
-        let before = entities.len();
-        entities.retain(|entity| broken.can_confirm(entity, known, whole));
-        if entities.len() < before {
-            out.log(
-                "warn",
-                "new catalog entries are waiting for other repositories to be readable",
-            );
-        }
-    }
+    broken.retain_confirmed(&mut entities, known, whole, out);
     if org_said.is_empty() {
         org_said.extend(org_problem.clone());
     }
@@ -531,6 +508,28 @@ struct Broken {
 }
 
 impl Broken {
+    /// A partial upsert can change access even without snapshot_complete. Decide before
+    /// computing relations, learning document holders or saving the cursor for another kind.
+    fn retain_confirmed(
+        &self,
+        entities: &mut Vec<Entity>,
+        known: &Known,
+        whole: bool,
+        out: &mut Out,
+    ) {
+        if !out.has("open") || (self.why.is_empty() && self.missing.is_empty()) {
+            return;
+        }
+        let before = entities.len();
+        entities.retain(|entity| self.can_confirm(entity, known, whole));
+        if entities.len() < before {
+            out.log(
+                "warn",
+                "new catalog entries are waiting for other repositories to be readable",
+            );
+        }
+    }
+
     /// A file we never read might declare any name. Trust an established holder or a
     /// declaration with no unreadable *other* repository. Membership has its own trust
     /// boundary and must still reflect removals when unrelated files break.
@@ -553,12 +552,22 @@ impl Broken {
         self.why.entry(repo.to_owned()).or_default().push(why);
     }
 
-    /// Why, with each repository's first problem ahead of anyone's second.
-    fn why(&self) -> Vec<String> {
+    /// Log the effect on holders and return each repository's first problem ahead of anyone's second.
+    fn report(&self, whole: bool, out: &mut Out) -> Vec<String> {
+        let effect = if whole {
+            "what it declared before stays until it is repaired"
+        } else {
+            "repair the catalog before accepting new claims from other repositories"
+        };
         let each = self.why.values().flat_map(|p| p.said().iter().enumerate());
         let mut why: Vec<_> = each.collect();
         why.sort_by_key(|(nth, _)| *nth);
-        why.into_iter().map(|(_, said)| said.clone()).collect()
+        why.into_iter()
+            .map(|(_, said)| {
+                out.log("warn", &format!("{said}; {effect}"));
+                said.clone()
+            })
+            .collect()
     }
 
     /// An entry that Backstage would refuse. Without a name it could be any entity of its file.
@@ -593,7 +602,11 @@ impl Broken {
 
     /// The entities last read from what is broken now, and not declared by their repository
     /// elsewhere. A broken file can also have named the files that others were in.
-    fn held(&self, last: Option<&Catalog>, declared: &[Entity]) -> Vec<Entity> {
+    fn held(&mut self, last: Option<&Catalog>, declared: &[Entity]) -> Vec<Entity> {
+        if let Some(last) = last {
+            let named = last.indexes.intersection(&self.files);
+            self.indexes.extend(named.cloned());
+        }
         let declared: BTreeSet<(&str, String)> = by_repo(declared).collect();
         let indexes = self.files.intersection(&self.indexes);
         let repos: BTreeSet<&str> = indexes

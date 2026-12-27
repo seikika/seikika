@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connector-git-files
 rubric: crate-design
-subjectHash: 70339822cf0d
+subjectHash: 68537c2e91d8
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor:
   kind: agent
@@ -12,16 +12,17 @@ contributors:
   - Codex release crate and stage assessor
   - Codex v0.7.0 release assessor
   - Codex 0.20 connector and telemetry reviewer
-at: 2026-12-27T12:19:00Z
+at: 2026-12-27T12:24:48Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
     verdict: pass
     reason: >-
       Git Files reads repository descriptors and linked documentation.
-      Choosing which repository can supply each record belongs in that job.
-      The connector checks claims before deriving relations or remembering the
-      next set of holders. The portal decides who may read a field.
+      Selecting the repository that can supply each record belongs in that
+      job. The connector restores earlier file references, resolves competing
+      declarations and filters unconfirmed claims before computing relations
+      or saving holders. The portal decides who may read a field.
     quotes:
     - path: crates/seikika-connector-git-files/src/main.rs
       line: 11
@@ -52,11 +53,27 @@ verdicts:
         //! `seikika-connector-backstage` reads from a running Backstage, groups and users included
         //! ([`backstage`]).
     - path: crates/seikika-connector-git-files/src/backstage.rs
-      line: 472
+      line: 455
       text: |-
-        if out.has("open") && (!why.is_empty() || !broken.missing.is_empty()) {
+        let held = broken.held(last, &found.declared);
+        let names = broken.unreadable(last, known, &held, &found.declared);
+        let mut entities = settle(found.declared, known, &names, &mut org_problem, out);
+        broken.retain_confirmed(&mut entities, known, whole, out);
+    - path: crates/seikika-connector-git-files/src/backstage.rs
+      line: 520
+      text: |-
+        if !out.has("open") || (self.why.is_empty() && self.missing.is_empty()) {
+        return;
+        }
         let before = entities.len();
-        entities.retain(|entity| broken.can_confirm(entity, known, whole));
+        entities.retain(|entity| self.can_confirm(entity, known, whole));
+    - path: crates/seikika-connector-git-files/src/backstage.rs
+      line: 606
+      text: |-
+        if let Some(last) = last {
+        let named = last.indexes.intersection(&self.files);
+        self.indexes.extend(named.cloned());
+        }
   - criterion: small-contract
     revision: 1
     verdict: pass
@@ -120,7 +137,7 @@ verdicts:
       line: 25
       text: use seikika_connect::sdk::{Out, Source, run_stdio};
     - path: crates/seikika-connector-git-files/src/backstage.rs
-      line: 843
+      line: 856
       text: Ok(doc) => found.push(match serde_norway::Value::deserialize(strict) {
   - criterion: tests-match-risk
     revision: 1
