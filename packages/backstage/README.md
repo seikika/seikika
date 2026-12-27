@@ -44,7 +44,7 @@ No Backstage running? The `git-files` connector's `backstage` setting sends the 
   `backstageRef` and `backstageLink`. Components and APIs add `type`, `lifecycle` and `system`;
   resources add `type`, `system` and `dependsOn`; a system adds `domain`; a domain adds `subdomainOf`; a component adds
   `subcomponentOf`, `dependsOn` and the
-  `providesApi` and `consumesApi` relations, and an API lists its `providers` and `consumers`.
+  `providesApi` and `consumesApi` relations, and an API lists its `providers` and `consumers`. Those two lists hold every component, so only an administrator reads them.
 - Every kind keeps the whole descriptor. `annotations` has the annotations, and `backstage` has the
   rest of `metadata` and `spec`. `backstage.references` says how the descriptor spells its
   references, such as `name` or `kind:name`, and never what they name. `backstage.missing` names the

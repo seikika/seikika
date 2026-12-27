@@ -44,7 +44,7 @@ Replace instances one at a time, and wait for each new one to be ready. Two case
 
 | Upgrade | What to do |
 |---|---|
-| The first one from release 0.18 or earlier | Stop the old instance before you start the new ones. The old release does not check which instance runs the connectors |
+| The first one from release 0.19 or earlier | Stop the old instance before you start the new ones. The old release does not check which instance runs the connectors |
 | One that goes back to an earlier manifest or access model | Set `SEIKIKA_REPLACES_POLICY` on the new instances. In 0.20 and earlier, any change needs it. [Roll out a shared policy](/operators/access/#roll-out-a-shared-policy-on-postgres) |
 
 With a changed manifest, the old instances stop being ready as soon as the first new one is. Readers can see HTTP 503 until the load balancer notices.

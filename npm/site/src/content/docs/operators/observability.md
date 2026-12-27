@@ -32,6 +32,7 @@ Scrape `/metrics` from inside your network. The portal serves it on its own addr
 | Is the catalog behind what the connectors sent? | `seikika_snapshot_lag_seconds`, which is 0 while nothing waits | `SeikikaSnapshotLagHigh` |
 | Why is it behind? | `seikika_publication_failures_total` | `SeikikaPublicationFails` |
 | Does a source not answer? | `seikika_connector_failed_reads` by `connector` and `kind` | `SeikikaSourceFails` |
+| Is part of a source left out, such as a file with an error? | `seikika_connector_incomplete_read` by `connector` and `kind`, which is 1 until a read is complete | `SeikikaSourceIncomplete` |
 | Is a source read too seldom? | `seikika_connector_lag_seconds` against `seikika_connector_freshness_seconds` | `SeikikaSourceStale` |
 | Do writes wait for a database connection? | `seikika_postgres_connections`: `busy` equal to `limit` | `SeikikaDatabaseConnectionsFull` |
 

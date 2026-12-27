@@ -68,7 +68,7 @@ def audit(output, env):
 def oracle(env, pairs):
     request = "".join(json.dumps(pair, ensure_ascii=False) + "\n" for pair in pairs)
     result = subprocess.run(["lean", "-DwarningAsError=true", "--run", "OracleMain.lean"],
-                            env=env, input=request, encoding="utf-8", stdout=subprocess.PIPE,
+                            env=env, cwd=Path(__file__).resolve().parent, input=request, encoding="utf-8", stdout=subprocess.PIPE,
                             timeout=120)
     if result.returncode:
         raise ValueError(f"Lean comparison failed: {result.stdout[-1000:]}")
@@ -101,29 +101,23 @@ def check(output, write, standards=None):
         corpus.write_bytes(data)
     elif data != corpus.read_bytes():
         raise SystemExit("Stale decisions. Review Generate.lean and run python3 proof.py --write")
-    old = dict(evidence="v1", require=dict(x=True))
-    new = dict(evidence="v1", require=dict(x=True, y={"min": 2}))
-    stronger, changed, conflict = oracle(env, [
-        dict(previous=old, proposed=new),
-        dict(previous=old, proposed=dict(new, evidence="v2")),
-        dict(previous=dict(old, require={"🚀": 0}), proposed=dict(old, require={"🚀": False})),
-    ])
-    expected = [dict(previous="pass", proposed="unknown", size=1),
-                dict(previous="pass", proposed="fail", size=2),
-                dict(previous="unknown", proposed="fail", size=1)]
 
-    def transition(row):
-        return row["previous"], row["proposed"]
+    def comparisons(batch):
+        # Keep independent expectations even if two implementations agree on an error.
+        stronger = differential.pair({"x": True}, {"x": True, "y": {"min": 2}})
+        conflict = differential.pair({"🚀": 0}, {"🚀": False})
+        first, second, *results = oracle(env, [stronger, conflict, *batch])
+        expected = {("pass", "unknown"): 1, ("pass", "fail"): 2, ("unknown", "fail"): 1}
+        if differential.canonical(stronger, first, costs=True) != ("stronger", [], expected):
+            raise ValueError(f"unexpected Lean costs: {first}")
+        if differential.canonical(conflict, second, costs=True)[1] != ["🚀"]:
+            raise ValueError(f"unexpected Lean conflicts: {second}")
+        return results
 
-    if (conflict["conflicts"] != ["🚀"]
-            or stronger["relation"] != "stronger" or stronger["conflicts"] != []
-            or sorted(stronger["counterexamples"], key=transition) != sorted(expected, key=transition)
-            or changed != dict(relation="different_contract", recollect=True)):
-        raise ValueError(f"unexpected Lean comparison: {stronger}, {changed}, {conflict}")
     cases = list(differential.generated())
     if standards is not None:
         cases.extend(differential.internal(standards))
-    differential.check(cases, lambda batch: oracle(env, batch))
+    differential.check(cases, comparisons)
     return model
 
 
@@ -134,4 +128,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as folder:
         digest = check(Path(folder), args.write, args.standards)
-    print(json.dumps(dict(required=len(CLAIMS), checked=CLAIMS, model_sha256=digest)))
+        vectors = subprocess.check_output(["lean", "-DwarningAsError=true", "--run", "Correspondence.lean"],
+                                          env=dict(os.environ, LEAN_PATH=folder))
+    print(json.dumps(dict(required=len(CLAIMS), checked=CLAIMS, model_sha256=digest,
+                          correspondence=json.loads(vectors))))

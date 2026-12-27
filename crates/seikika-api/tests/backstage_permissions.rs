@@ -17,6 +17,7 @@ const RESTRICTED: &str = "component:acme/fraud-rules";
 const RESOURCE: &str = "resource:acme/payments-db";
 const COMPONENT: &str = "component:acme/payments";
 const SYSTEM: &str = "system:acme/commerce";
+const API: &str = "api:acme/payments"; // which the restricted component provides
 
 fn example() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/backstage-permissions")
@@ -298,6 +299,10 @@ async fn what_the_policy_hides_is_named_nowhere() {
         format!("/v1/entities/{}/graph", enc(SYSTEM)),
         format!("/v1/entities/{}/graph", enc("group:acme/payments")),
         format!("/v1/views/entity/{}", enc(SYSTEM)),
+        format!("/v1/entities/{}", enc(API)),
+        format!("/v1/entities/{}/view", enc(API)),
+        format!("/v1/entities/{}/graph", enc(API)),
+        format!("/v1/views/entity/{}", enc(API)),
         "/v1/views/home".to_owned(),
         "/v1/views/report".to_owned(),
         "/v1/docs".to_owned(),
@@ -310,6 +315,17 @@ async fn what_the_policy_hides_is_named_nowhere() {
             assert!(!body.to_lowercase().contains(name), "{uri} names {name}");
         }
     }
+    // An API's own lists hold the ids of components whatever the reader may see, so only an
+    // administrator reads them. The relations name those that the reader may see.
+    let uri = format!("/v1/entities/{}", enc(API));
+    let (_, body) = get(&s, SAM, &uri).await;
+    let api: Value = serde_json::from_str(&body).unwrap();
+    for field in ["providers", "consumers"] {
+        assert_eq!(api["fields"][field]["redacted"], true, "{field}: {body}");
+    }
+    let (_, body) = get(&s, ADA, &uri).await;
+    let api: Value = serde_json::from_str(&body).unwrap();
+    assert_eq!(api["fields"]["providers"], json!([RESTRICTED]), "{body}");
 }
 
 #[test]

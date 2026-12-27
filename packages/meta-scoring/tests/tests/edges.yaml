@@ -1,0 +1,40 @@
+name: Integer policy boundaries
+fixtureSet: edges
+assert:
+  - name: meta-scorecard concise-title at 32
+    expect: >-
+      score('meta-scorecard', 'scorecard:demo/compact').rules['concise-title']
+      == 'pass'
+  - name: meta-scorecard concise-title at 33
+    expect: >-
+      score('meta-scorecard',
+      'scorecard:demo/everything').rules['concise-title'] == 'fail'
+  - name: meta-scorecard short-levels at 7
+    expect: >-
+      score('meta-scorecard', 'scorecard:demo/compact').rules['short-levels']
+      == 'pass'
+  - name: meta-scorecard short-levels at 8
+    expect: >-
+      score('meta-scorecard',
+      'scorecard:demo/everything').rules['short-levels'] == 'fail'
+  - name: meta-kind fields-within-budget at 30
+    expect: >-
+      score('meta-kind', 'kind:demo/Lean').rules['fields-within-budget'] ==
+      'pass'
+  - name: meta-kind fields-within-budget at 31
+    expect: >-
+      score('meta-kind', 'kind:demo/Kitchen').rules['fields-within-budget'] ==
+      'fail'
+  - name: meta-field populated-in-fixtures at 1
+    expect: >-
+      score('meta-field',
+      'field:seikika/Crate.codeLines').rules['populated-in-fixtures'] ==
+      'pass'
+  - name: meta-portal within-budget at 1000
+    expect: >-
+      score('meta-portal', 'portal:demo-unscored').rules['within-budget'] ==
+      'pass'
+  - name: meta-portal within-budget at 1001
+    expect: >-
+      score('meta-portal', 'portal:demo-costly').rules['within-budget'] ==
+      'fail'

@@ -639,6 +639,15 @@ impl Source for GitFiles {
         json!({"refresh": refresh, "resync": kinds, "max_concurrency": 1})
     }
 
+    fn welcome(&mut self, welcome: &Value) {
+        // One that has read the files knows more than the portal kept of it.
+        if let (Some(config), Some(kept)) = (&self.backstage, welcome["state"].as_str())
+            && self.state.is_new()
+        {
+            self.state = backstage::State::restore(self, config, kept);
+        }
+    }
+
     async fn handle(&mut self, cmd: &Value, out: &mut Out) -> Result<(), String> {
         let names = |key: &str| -> Vec<String> {
             let given = cmd[key].as_array().into_iter().flatten();

@@ -31,7 +31,8 @@ impl FailedRead {
         self.at_ms + (FIRST_RETRY_MS << doublings).min(LONGEST_RETRY_MS)
     }
 
-    fn incomplete(&self) -> bool {
+    /// Whether the read arrived in part, such as when one of its files has an error.
+    pub fn incomplete(&self) -> bool {
         self.status == Status::Partial
     }
 }
@@ -315,6 +316,8 @@ mod tests {
         let mut hub = registered();
         let r = hub.freshness_request("github", "repository", 60, "1m", T);
         read(&mut hub, r.unwrap(), "partial", T);
+        let failed = hub.failed_read("github", "repository").unwrap();
+        assert!(failed.incomplete() && failed.failures == 0);
         let fresh = |now| hub.freshness_request("github", "repository", 60, "1m", now);
         assert!(fresh(T + 60_000).is_none());
         assert!(fresh(T + 61_000).is_some());

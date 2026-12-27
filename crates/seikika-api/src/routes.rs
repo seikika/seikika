@@ -329,7 +329,11 @@ async fn problems_only(req: axum::extract::Request, next: axum::middleware::Next
 }
 
 pub(crate) fn with_snapshot(p: &Published, body: Value) -> Response {
-    let mut r = Json(body).into_response();
+    of_snapshot(p, Json(body).into_response())
+}
+
+/// Says that `r` was read from this snapshot.
+pub(crate) fn of_snapshot(p: &Published, mut r: Response) -> Response {
     if let Ok(v) = HeaderValue::from_str(&p.snapshot_id) {
         r.headers_mut().insert("x-seikika-snapshot", v);
     }

@@ -222,6 +222,7 @@
     "maintainer-python:scripts/test_starter_portal.py",
     "maintainer-python:scripts/user-contracts.py",
     "maintainer-python:scripts/validate-parity.py",
+    "maintainer-python:verification/assurance/ablation.py",
     "maintainer-python:verification/assurance/check.py",
     "maintainer-python:verification/assurance/score.py",
     "maintainer-python:verification/assurance/shadow.py",
@@ -262,5 +263,14 @@
     "maintainer-python:verification/trial/replay.py",
     "maintainer-python:verification/trial/reuse.py",
     "maintainer-python:verification/trial/transfer.py"
-  ]
+  ],
+  "tracked": {
+    "prefix": "maintainer-python:",
+    "include": [
+      "**/*.py"
+    ],
+    "exclude": [
+      "experiments/**"
+    ]
+  }
 }
