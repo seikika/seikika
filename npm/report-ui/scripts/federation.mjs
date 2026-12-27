@@ -308,7 +308,7 @@ try {
     await handoff.getByRole("link", { name: "review-workflow · portal:alpha" }).click();
     await handoff.getByText("Run metadata", { exact: true }).waitFor();
     await handoff.getByRole("link", { name: "Available actions" }).click();
-    await handoff.getByRole("link", { name: "All actions", exact: true }).waitFor();
+    await handoff.getByRole("link", { name: "Actions for everything", exact: true }).waitFor();
     assert.equal(new URLSearchParams(new URL(handoff.url()).hash.split("?")[1]).get("entity"), scope);
   } finally { await handoff.close(); }
   await checkPortalActionRuns(browser, binary);

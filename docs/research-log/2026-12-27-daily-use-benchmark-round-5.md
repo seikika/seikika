@@ -1,3 +1,7 @@
+---
+date: 2026-12-27
+---
+
 # Daily-use Round 5 — operator integrations & recovery (operator SDLC)
 
 Reported, not scored. Pre-registration: `experiments/backstage-compare/DAILYUSE-ROUND5.md` (committed

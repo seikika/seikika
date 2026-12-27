@@ -1,3 +1,7 @@
+---
+date: 2026-12-27
+---
+
 # Daily-use benchmark: an engineering org on Seikika vs Backstage over simulated weeks
 
 *2026-12-27. Lived-experience benchmark, reported not scored. Effort-branch build

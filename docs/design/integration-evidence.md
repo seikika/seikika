@@ -1,6 +1,6 @@
 # Integration evidence
 
-*Status: current on 2026-12-26. About the box: what its connections to hosted services were tested
+*Status: current on 2026-12-27. About the box: what its connections to hosted services were tested
 against.*
 
 Nobody working on these integrations had an account at GitHub.com for the purpose, at Slack, at a mail
@@ -21,6 +21,9 @@ that the table names. Guides and comparisons must claim no more than this table.
 | GKE sign-in | The request equals the one `google-auth` sends for the scopes of `gke-gcloud-auth-plugin` | The same run, which compares both requests | Everything after the request: no part of this run can judge a Google token |
 | Tool panels for Sentry and Azure DevOps | The unchanged Sentry package shows errors that Sentry's own SDK sent. Azure DevOps answers all three requests about a public project | [tool-panels](../../experiments/tool-panels/run.sh): GlitchTip, which copies Sentry's API, and `dev.azure.com`. Each vendor's API description has every request and field | Sentry itself, and a private Azure DevOps organization with an open pull request |
 | Tool panels for Jira, PagerDuty, Datadog and GitHub's security alerts | Each request and field is one that the vendor describes. For Jira, a widely used client sends the same search and accepts the stand-in's answer | The same script, with the vendors' API descriptions and `jira.js` | Any answer from an account |
+| Catalog files and documents from GitLab | On a real server, entities and documents equal those of local checkouts. Pushes, removals, renames, archives, tokens with too little access or revoked, GitLab's own request limit, a private certificate and a path prefix behave as the guide says. A public project on GitLab.com equals its clone | GitLab CE 19.6.1 with the [connector](../../experiments/real-integrations/code-hosts/gitlab.py), and with a [portal](../../experiments/real-integrations/code-hosts/portal.py) that moves from checkouts to GitLab | A token on GitLab.com, its limits, and an older GitLab |
+| Catalog files and documents from Azure DevOps Services and Bitbucket Cloud | Every file of a small public repository on each service equals its clone, read without a token, at one commit and then at the next | [public.sh](../../experiments/real-integrations/code-hosts/public.sh) against `dev.azure.com` and `api.bitbucket.org`. Private repositories, tokens, Entra sign-in and limits ran only against stand-ins written from the vendors' documentation | Any answer to a token |
+| Catalog files from Azure DevOps Server and Bitbucket Data Center | Requests and answers as documented | Stand-ins only, in the same tests. Bitbucket Data Center was not run: Atlassian publishes its time-limited licenses for testing Marketplace apps, and this use was unclear | Everything |
 
 ## What the tests found
 

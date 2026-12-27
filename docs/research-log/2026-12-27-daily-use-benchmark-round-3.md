@@ -1,3 +1,7 @@
+---
+date: 2026-12-27
+---
+
 # Daily-use benchmark, Round 3: a fair Backstage setup, then the access / browser / change reruns
 
 **Date:** 2026-12-27
