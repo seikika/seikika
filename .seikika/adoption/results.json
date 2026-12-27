@@ -248,6 +248,9 @@
       },
       "crate:crates/seikika-telemetry/Cargo.toml": {
         "level": "gold"
+      },
+      "crate:crates/seikika-templates/Cargo.toml": {
+        "level": "gold"
       }
     }
   }

@@ -155,7 +155,7 @@ fn remote(address: &str) -> Option<(String, String)> {
     let path = path.trim_start_matches(|c: char| c.is_ascii_digit() && address.contains("://"));
     let path = path.trim_start_matches('/').trim_end_matches('/');
     let path = path.strip_suffix(".git").unwrap_or(path);
-    is_slug(path, true).then(|| (host.to_owned(), path.to_owned()))
+    (!host.is_empty() && is_slug(path, true)).then(|| (host.to_owned(), path.to_owned()))
 }
 
 /// `owner/name`. In GitLab the owner can be a path of groups.

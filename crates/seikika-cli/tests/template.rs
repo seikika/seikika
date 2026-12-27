@@ -278,10 +278,14 @@ fn a_template_that_publishes_to_gitea_and_deploys_brings_their_settings() {
         - {action: 'cnoe:kubernetes:apply', input: {namespaced: true, manifestPath: a.yaml}}\n";
     let one = " [{action: 'debug:log', input: {message: hi}}]\n";
     let text = template("deploy", form).replace(one, &format!("\n{steps}"));
-    std::fs::write(root.path().join("job/template.yaml"), text).expect("write");
+    std::fs::write(root.path().join("job/template.yaml"), &text).expect("write");
+    let other = text.replace("gitea.example:8443", "other.example");
+    std::fs::create_dir(root.path().join("later")).expect("a directory");
+    std::fs::write(root.path().join("later/template.yaml"), other).expect("write");
     let (code, manifest, report) = import(root.path(), &[]);
     assert_eq!(code, Some(1), "{report}");
     for line in [
+        "publishes to other.example, and the connector has access to one Gitea, gitea.example:8443",
         "edit: gitea: publishes to gitea.example:8443",
         "changes Argo CD Main. Under `argocd`",
         "changes the cluster main. Under `kubernetes`",

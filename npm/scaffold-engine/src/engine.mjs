@@ -8,7 +8,7 @@ import { createTemplateRenderer } from "nunjitsu";
 import picomatch from "picomatch/posix.js";
 import * as yaml from "yaml";
 import jsonata from "jsonata";
-import { fixed, importOne, manifest, seeded, stored } from "./import.mjs";
+import { fixed, importOne, manifest, NAMES, seeded, stored } from "./import.mjs";
 
 /** Host name → the kind of source host it is, as the operator configured it. */
 let hosts = {};
