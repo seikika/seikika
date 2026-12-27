@@ -12,7 +12,7 @@ import BasisKey from "../components/BasisKey.vue";
 import LevelBadge from "../components/LevelBadge.vue";
 import StandingChip from "../components/StandingChip.vue";
 import { basisOf } from "../lib/basis";
-import { entityScores } from "../lib/entity-scores";
+import { entityScores, scoredNothing } from "../lib/entity-scores";
 import { enc } from "../lib/href";
 import { hrefTo } from "../lib/nav";
 import { levelSpread } from "../lib/peers";
@@ -69,7 +69,7 @@ const groups = computed(() => {
     { key: "meta", title: "Meta-standards", rows: rated.value.filter(r => r.role === "meta") },
   ].filter(g => g.rows.length);
 });
-const skipped = computed(() => rows.value.filter(r => r.standing.state === "skipped"));
+const skipped = computed(() => rows.value.filter(r => r.standing.state === "skipped" && !scoredNothing(props.data, r.name)));
 const sentence = computed(() => standingSentence(rows.value.map(r => r.standing), n => title(props.data, n)));
 const vacuous = (r: Row) => r.standing.reason === "review" ? "unjudged" as const : "unrun" as const;
 </script>
@@ -104,8 +104,8 @@ const vacuous = (r: Row) => r.standing.reason === "review" ? "unjudged" as const
         <div v-for="c in comparisons" :key="c.name" class="rc-row rc-compare"><a :href="hrefTo('compare/' + enc(c.name))">{{ title(data, c.name) }}</a> <StandingChip :standing="c.standing" :text="c.chip" /><span class="sub">{{ c.sub }}</span></div>
       </template>
     </div>
-    <p v-if="m.total.all" class="sub rc-legend"><span><b class="o-pass" aria-hidden="true">✓</b> passes</span><span><b class="o-fail" aria-hidden="true">✕</b> fails</span><span><b class="o-unrun" aria-hidden="true">?</b> didn't run</span><span><b class="o-review" aria-hidden="true">◇</b> awaiting review</span><span v-if="skipped.length" class="rc-skipped">Not in scope: <template v-for="(r, i) in skipped" :key="r.name">{{ i ? ", " : "" }}<a :href="hrefTo('scorecard/' + enc(r.name))">{{ title(data, r.name) }}</a></template></span></p>
-    <p v-else-if="skipped.length" class="sub rc-skipped">Not in scope: <template v-for="(r, i) in skipped" :key="r.name">{{ i ? ", " : "" }}<a :href="hrefTo('scorecard/' + enc(r.name))">{{ title(data, r.name) }}</a></template></p>
+    <p v-if="m.total.all" class="sub rc-legend"><span><b class="o-pass" aria-hidden="true">✓</b> passes</span><span><b class="o-fail" aria-hidden="true">✕</b> fails</span><span><b class="o-unrun" aria-hidden="true">?</b> didn't run</span><span><b class="o-review" aria-hidden="true">◇</b> awaiting review</span><span v-if="skipped.length" class="rc-skipped">Outside scope: <template v-for="(r, i) in skipped" :key="r.name">{{ i ? ", " : "" }}<a :href="hrefTo('scorecard/' + enc(r.name))">{{ title(data, r.name) }}</a></template></span></p>
+    <p v-else-if="skipped.length" class="sub rc-skipped">Outside scope: <template v-for="(r, i) in skipped" :key="r.name">{{ i ? ", " : "" }}<a :href="hrefTo('scorecard/' + enc(r.name))">{{ title(data, r.name) }}</a></template></p>
     <details v-if="m.total.all" class="rc-basis"><summary>Tool-checked or agent-judged?</summary><BasisKey :counts="m.bases" noun="check" /></details>
   </template>
   <div v-else class="empty">No scorecard results to display.</div>

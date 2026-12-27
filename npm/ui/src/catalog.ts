@@ -1,5 +1,5 @@
 import type { ReportData } from "@seikika/astro-report/types";
-import { principalLabel, reviewTitle } from "@seikika/ui/entity";
+import { kindWords, principalLabel, reviewTitle } from "@seikika/ui/entity";
 import { kindRole } from "@seikika/ui/standard-role";
 
 const text = (value: unknown) => typeof value === "string" && value.trim() ? value.trim() : undefined;
@@ -23,8 +23,7 @@ export function titleOf(data: ReportData, id: string): string {
 
 /** A kind as the portal titles it, or its name in words while the report has not arrived. */
 export function kindTitle(data: ReportData | null | undefined, kind: string): string {
-  return data?.kinds?.[kind]?.title ?? kind.replace(/([a-z])([A-Z])/g, (_, a: string, b: string) => a + " " + b.toLowerCase())
-    .replace(/\b(api|cli|json|mcp|sdlc|ui|url)\b/gi, word => word.toUpperCase());
+  return data?.kinds?.[kind]?.title ?? kindWords(kind);
 }
 
 /** Whoever owns an entity by its own fields. The core names a kind's or the portal's owner when nobody is named. */

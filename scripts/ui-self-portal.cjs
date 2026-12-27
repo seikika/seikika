@@ -115,6 +115,25 @@ async function backFindsTheRow(context) {
     .catch(() => assert.fail(`Home: Back does not return to ${middle}`));
 }
 
+/** Search results stay narrowed to a kind, and a link that the page has twice gets the focus where it was. */
+async function backFindsTheSameLink(context) {
+  const page = await context.newPage();
+  await open(page, "search?q=manifest");
+  const kind = page.getByRole("group", { name: "Show results of one kind" }).getByRole("button").nth(1);
+  await kind.press("Enter", { timeout: PATIENCE });
+  await page.locator(".portal-list a").first().press("Enter");
+  await page.waitForFunction(() => document.activeElement?.matches("h2"), null, { timeout: PATIENCE });
+  await page.goBack();
+  await page.waitForFunction(() => document.querySelector(".portal-narrow button:nth-child(2)")?.getAttribute("aria-pressed") === "true", null, { timeout: PATIENCE })
+    .catch(() => assert.fail("Search: Back forgets the kind that the results were narrowed to"));
+  await open(page, "overview");
+  await page.locator('.portal-teams a[href="#catalog"]').press("Enter", { timeout: PATIENCE });
+  await page.waitForFunction(() => document.activeElement?.matches("h2"), null, { timeout: PATIENCE });
+  await page.goBack();
+  await page.waitForFunction(() => document.activeElement?.closest(".portal-teams") && document.activeElement.getAttribute("href") === "#catalog", null, { timeout: PATIENCE })
+    .catch(() => assert.fail("Home: Back goes to another link with the same address"));
+}
+
 /** Links that stay on the page bring the reader to the section they name, and the focus with them. */
 async function linksWithinAPageLand(context) {
   const page = await context.newPage();
@@ -149,6 +168,8 @@ async function failuresAreNamed(context) {
   const page = await context.newPage();
   await open(page, "operations");
   const problems = await page.locator(".ops-list").first().innerText().catch(() => "");
+  await page.locator('a[href^="#entity/connector"]').first().waitFor({ timeout: PATIENCE })
+    .catch(() => assert.fail("Operations links no connector to its page"));
   for (const { name, failed_reads: failed } of connectors) {
     if (Object.keys(failed).length) assert.ok(problems.includes(`${name} could not be read`), `Operations does not say that ${name} failed`);
   }
@@ -169,6 +190,7 @@ async function failuresAreNamed(context) {
       await backKeepsThePlace(context);
       await failuresAreNamed(context);
       await backFindsTheRow(context);
+      await backFindsTheSameLink(context);
       await linksWithinAPageLand(context);
     }
     await context.close();

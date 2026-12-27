@@ -27,6 +27,7 @@ import { ROLE, roleForEntity, type StandardRole } from "@seikika/ui/standard-rol
 import type { Json, PortalApi } from "../api";
 import { listed } from "../attention";
 import { PortalRequestError, usePortalApi, usePortalRequest } from "../requests";
+import { keptInPlace } from "@seikika/ui/place";
 import { ago, allMatches, answersFor, brokenEntities, browsable, fieldsOf, kindTitle, rank, titleOf } from "../catalog";
 import { explain } from "../diagnostics";
 import PortalDocSearch from "./PortalDocSearch.vue";
@@ -145,7 +146,12 @@ const warned = computed(() => search.value ? [] : connectors.value.filter(source
 const failing = computed(() => search.value ? [] : connectors.value.filter(source => failures(source).length));
 /** The kind whose items a connector's records make, as the catalog calls it. Records are named by what stands before the colon of an item's id. */
 const recordKinds = computed(() => new Map(Object.entries(props.projected?.catalog ?? {}).flatMap(([kind, ids]) => ids.length ? [[ids[0].slice(0, ids[0].indexOf(":")), kindTitle(props.projected, kind)]] : [])));
-const recordTitle = (record: string) => recordKinds.value.get(record) ?? words(record).replace(/^./, letter => letter.toUpperCase());
+function recordTitle(record: string) {
+  const kind = record.split("-").map(word => word.charAt(0).toUpperCase() + word.slice(1)).join("");
+  return recordKinds.value.get(record) ?? kindTitle(props.projected, kind);
+}
+/** A connector's own page. Its id can name the portal that declares it. */
+const connectorIds = computed(() => new Map(Object.values(props.projected?.catalog ?? {}).flat().filter(id => id.startsWith("connector:")).map(id => [id.slice(id.search(/[:/][^:/]*$/) + 1), id])));
 /** A connector's reads in one line. The oldest one says how old its data can be. */
 function reads(record: Record<string, Json>) {
   const times = Object.values(record);
@@ -259,7 +265,7 @@ const foundKinds = computed(() => {
   for (const row of searchRows.value) counts.set(row.kind, (counts.get(row.kind) ?? 0) + 1);
   return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 });
-const onlyKind = ref("");
+const onlyKind = keptInPlace("search kind", "");
 watch(() => props.query, () => { onlyKind.value = ""; });
 const listedRows = computed(() => searchRows.value.filter(row => !onlyKind.value || row.kind === onlyKind.value));
 /** Two rows that read the same are told apart by their id. */
@@ -354,7 +360,7 @@ const searchColumns = computed<DataGridColumn<SearchRow>[]>(() => {
           <thead><tr><th>Connector</th><th>Last full read</th><th>Runs</th><th>Registered</th></tr></thead>
           <tbody>
             <tr v-for="connector in connectors" :key="connector.name">
-              <td><strong><a v-if="known('connector:' + connector.name)" :href="entityLink('connector:' + connector.name)">{{ connector.name }}</a><template v-else>{{ connector.name }}</template></strong> <span v-if="connector.not_started" class="sk-badge" data-tone="danger">Not started</span><span v-else-if="failures(connector).length" class="sk-badge" data-tone="danger">Could not be read</span><span v-else-if="connector.warnings?.length" class="sk-badge" data-tone="warning">Warning</span><span v-else-if="silent.includes(connector)" class="sk-badge" data-tone="warning">Nothing delivered</span></td>
+              <td><strong><a v-if="connectorIds.has(connector.name)" :href="entityLink(connectorIds.get(connector.name)!)">{{ connector.name }}</a><template v-else>{{ connector.name }}</template></strong> <span v-if="connector.not_started" class="sk-badge" data-tone="danger">Not started</span><span v-else-if="failures(connector).length" class="sk-badge" data-tone="danger">Could not be read</span><span v-else-if="connector.warnings?.length" class="sk-badge" data-tone="warning">Warning</span><span v-else-if="silent.includes(connector)" class="sk-badge" data-tone="warning">Nothing delivered</span></td>
               <td data-label="Last full read"><span v-if="!entries(connector.last_read).length" class="sub">No reads recorded</span><KeptDetails v-else :name="'reads ' + connector.name" :summary="reads(connector.last_read)"><div v-for="[kind, time] in entries(connector.last_read)" :key="kind" :title="kind">{{ recordTitle(kind) }} · <time v-if="time" :datetime="String(time)" :title="String(time)">{{ ago(String(time)) }}</time><template v-else>never</template></div></KeptDetails></td>
               <td data-label="Runs">{{ connector.runtime === "in-image" ? "with the portal" : connector.runtime === "remote" ? "on its own" : connector.runtime }}</td><td data-label="Registered">{{ connector.registered ? ago(connector.registered) : 'Not registered' }}</td>
             </tr>

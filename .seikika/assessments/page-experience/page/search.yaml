@@ -1,81 +1,41 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:search
 rubric: page-experience
-subjectHash: bf8cb41e0d46
-rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
-assessor: {kind: agent, name: search-reviewer, model: claude-opus-5-6}
-at: 2026-12-27T00:55:12Z
+subjectHash: "0ccb435d8acc"
+rubricHash: "f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb"
+assessor: {kind: agent, name: search-reviewer-7, model: claude-opus-5-6}
+at: "2026-12-27T06:48:46Z"
 verdicts:
   - criterion: answers-first
     revision: 1
     verdict: pass
-    reason: >-
-      This is a second look at the same page after it changed. I searched
-      openfga at both widths and portal at 1280. Results with name, kind and
-      owner start on the first screen, and at 390 pixels nothing scrolls
-      sideways. One weakness remains: for portal, three tasks such as
-      test:portal come before Portal manifest reference.
+    reason: "Searched seikika-api and manifest at both widths. The crate seikika-api is the first of 116 matches and manifest.schema.json the first of 49, both in sight before scrolling, with their kind. While typing, a list under the box offers the same matches with their kind."
     quotes:
-    - path: npm/ui/src/components/PortalLiveView.vue
-      line: 219
-      text: // Whoever types a whole name wants that thing, whatever it is.
+      - {path: "npm/ui/src/components/PortalLiveView.vue", text: "<a :href=\"row.href\">{{ row.label }}</a>"}
   - criterion: honest-gaps
     revision: 1
     verdict: pass
-    reason: >-
-      This is a second look at the same page after it changed. While my own
-      portal was reading, seikika-api gave 2 results and said that no
-      documentation read so far matched, under a notice with the number of
-      unread sources. Once settled, a cut list says so, such as the best 50 of
-      99 matches. When I answered both requests with a 503, each section said
-      the service was unavailable and offered Retry.
+    reason: "A search with more matches than it shows says \"The best 50 of 116 matches. Add a word to narrow them\", and the documentation below has its own count. A name that does not exist says that nothing matches, separately for entities and for documentation. With requests held back it said \"Searching entities…\" and with failing requests it gave an error with Retry, not an empty list. The portal had finished its first read, so the wording for sources still being read was seen in the source only."
     quotes:
-    - path: npm/ui/src/components/PortalLiveView.vue
-      line: 284
-      text: Nothing that has been read so far matches
-    - path: npm/ui/src/components/PortalDocSearch.vue
-      line: 27
-      text: No documentation read so far matches
+      - {path: "npm/ui/src/components/PortalLiveView.vue", text: "The best ${items.length} of ${matches.length.toLocaleString()} matches. Add a word to narrow them"}
+      - {path: "npm/ui/src/components/PortalLiveView.vue", text: "Nothing that has been read so far matches"}
   - criterion: leads-somewhere
     revision: 1
     verdict: pass
-    reason: >-
-      This is a second look at the same page after it changed. I opened
-      results at both widths and each opened its page. The owner beside each
-      result links to the page of Seikika maintainers. Retry after a failed
-      request brought the results.
+    reason: "Opened a result, an owner and a documentation result with the keyboard, and each led to its page. The owner page has Open an issue. A search without matches suggests other words and links to the catalog."
     quotes:
-      - {path: "npm/ui/src/components/PortalLiveView.vue", line: 297, text: "<a v-if=\"typeof row.ownerValue === 'string' && known(row.ownerValue)\" :href=\"entityLink(row.ownerValue)\">{{ row.owner }}</a>"}
+      - {path: "npm/ui/src/components/PortalLiveView.vue", text: "Try fewer or other words, or <a href=\"#catalog\">browse the catalog</a>."}
   - criterion: plain-words
     revision: 1
     verdict: pass
-    reason: >-
-      This is a second look at the same page after it changed. I read the
-      results for openfga, portal and a misspelled name. The headings are
-      Results, Name, Kind, Owner, and Documentation and APIs. Results are
-      listed by name. Two that are both called OpenFGA portal each add what
-      their kind means and their catalog id below the name, so the id is not
-      the name.
+    reason: "Read the first two screens of both searches. Results carry names and a kind in words. Where three results are all called seikika-api, each also shows its id and one sentence about its kind, which tells the crate, the module and the unit apart. Kinds such as \"Reviewed file\" and \"Testing contract\" say little alone, and get their sentence only when names repeat."
     quotes:
-    - path: npm/ui/src/components/PortalLiveView.vue
-      line: 251
-      text: /** Two rows that read the same are told apart by their id. */
+      - {path: "npm/ui/src/components/PortalLiveView.vue", text: "/** Two rows that read the same are told apart by their id. */"}
   - criterion: keeps-place
     revision: 1
-    verdict: pass
-    reason: >-
-      This is a second look at the same page after it changed. With the
-      keyboard I opened the 31st result for openfga and went back, at both
-      widths. Focus and scroll returned to that result. After a failed read,
-      Retry moved focus to the content and the next Tab reached the first
-      result. Pressing a key while slow results load again cancels the return,
-      as the source shows; the results were quick this time.
+    verdict: fail
+    reason: "Searched manifest, chose \"Doc 14\" with the keyboard, opened the third of these results and went Back, at both widths. The filter was gone: \"All 49\" was selected again. Focus was on the opened result, but that row is now 1,027 pixels down at 1280x800 and 1,397 at 390x844, below the visible screen. A reload loses the filter too, as it is not in the address. The search words are kept, and an update of the data kept the filter."
+    suggestion: "Keep the chosen kind in the address, as the catalog does with its search."
     quotes:
-    - path: npm/report-ui/src/ReportApp.vue
-      line: 525
-      text: >-
-        * Back to where the reader was on this page. A list may still be
-        loading, so this tries again as the
-summary: >-
-  Search finds an item by its name, says what it left out or has not read,
-  and returns the reader to the result they opened.
+      - {path: "npm/ui/src/components/PortalLiveView.vue", text: "const onlyKind = ref(\"\");"}
+summary: "Search finds a thing by name at once and says what it leaves out. The filter by kind is lost on Back and on a reload."

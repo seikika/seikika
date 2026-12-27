@@ -24,6 +24,11 @@ export function noReviewYet(rule: { basis?: string } | null | undefined, items: 
   });
 }
 
+/** Whether a scorecard has scored nothing at all. Its source may never have delivered, so no item is outside it either. */
+export function scoredNothing(D: ReportData, name: string): boolean {
+  return Object.values(D.scores?.[name] ?? {}).every(score => score.level === "skipped");
+}
+
 /** The words for an outcome: a check that did not run, or a judged rule with no assessment, is not a failure. */
 export function outcomeText(o: string, absent: boolean): string {
   if (o === "unknown" || (o === "fail" && absent)) return o === "unknown" ? "didn't run" : "awaiting review";

@@ -1,117 +1,46 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:entity
 rubric: page-experience
-subjectHash: 79f87a8039f4
-rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
-assessor: {kind: agent, name: entity-reviewer, model: claude-opus-5-6}
-at: 2026-12-27T00:44:38Z
+subjectHash: "eaa9a0343c83"
+rubricHash: "f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb"
+assessor: {kind: agent, name: entity-reviewer-7, model: claude-opus-5-6}
+at: "2026-12-27T06:48:46Z"
 verdicts:
   - criterion: answers-first
     revision: 1
     verdict: pass
-    reason: >-
-      This is a second look at the same page, on a newer build. I opened a
-      crate, a finding, an assessment, a lifecycle stage, a scorecard and an
-      application page at 1280 and 390 pixels. The crate, the finding and the
-      stage show the name, the checks, the levels and the owner near the top,
-      and no page needed sideways scrolling. On the finding, what the reviewer
-      found still comes below a definition of the word finding, after the
-      first screen at both widths.
+    reason: "Opened seikika-api and the scorecard Agent instruction files at both widths. The first screen gives the name, what it is, the count of failed, unrun and passed checks, the level on each scorecard and the owner. On the phone the owner is at the lower edge of the first screen, and nothing needs sideways scrolling."
     quotes:
-      - path: npm/report-ui/src/views/ItemChecks.vue
-        line: 40
-        text: "<summary>{{ plural(checks.length,\"check\") }} on this record · {{ outcomes.join(' · ') }}</summary>"
-      - path: npm/report-ui/src/views/EntityLevelChips.vue
-        line: 35
-        text: >-
-          if (line.unrun) return { ...base, level: "not scored", word:
-          "unconfirmed", state: "unrun", top: false, note: line.words +
-          (line.failSentence ? " " + line.failSentence : "") };
+      - {path: "npm/report-ui/src/views/ItemChecks.vue", text: "on this record · {{ outcomes.join("}
   - criterion: honest-gaps
     revision: 1
-    verdict: pass
-    reason: >-
-      This is a second look at the same page, on a newer build. The crate
-      still says that 2 checks were not run, shows Unconfirmed instead of
-      bronze and names line coverage as not recorded. An id that does not
-      exist says Not found. When the catalog had moved on, the pages said so
-      and offered an update. I did not open a portal that was still reading
-      this time; at the first look the page said Not read yet, and the source
-      still holds that message.
+    verdict: fail
+    reason: "On seikika-api the page gives two results for the same checks. The line at the top says 8 failed and lists \"Failed · No doubts\" and \"Failed · Passes review\". Further down, the scorecard Crates, reviewed by agents shows both as \"awaiting review\", so 6 failed and 2 wait. The page also puts Rust crate line coverage \"Outside scope\", as it is for all 42 crates, while Operations says the source rust-coverage has delivered nothing; \"Not recorded in this snapshot: Line coverage\" does not give that reason."
+    suggestion: "Use one classification for both lists, and say that the coverage source has delivered nothing."
     quotes:
-      - path: npm/report-ui/src/components/NotFound.vue
-        line: 12
-        text: "<p v-if=\"reading()\" class=\"lede\" role=\"status\">{{ message + \" The portal is still reading its sources, so it may come. This page then opens by itself.\" }}</p>"
-      - path: npm/report-ui/src/entity-page/blocks/NextStepsBlock.vue
-        line: 71
-        text: "<template v-if=\"s.state === 'unrun'\">Run {{ s.rules.length === 1 ? \"the check\" : \"the \" + s.rules.length + \" checks\" }} that didn't run in this build, then <code>seikika report</code> again. The level holds only if {{ s.rules.leng"
+      - {path: "npm/report-ui/src/views/ItemChecks.vue", text: "const state = classify(result,pending,card.rules?.[rule]);"}
+      - {path: "npm/report-ui/src/lib/standing.ts", text: "review: \"awaiting review\""}
+      - {path: "npm/report-ui/src/views/EntityLevelChips.vue", text: "Outside scope · "}
   - criterion: leads-somewhere
     revision: 1
-    verdict: pass
-    reason: >-
-      This is a second look at the same page, on a newer build. The owner's
-      page links to Open an issue. The crate lists what to run or change for
-      each check that holds its next level, and the finding quotes a suggested
-      change and links to its subject, its assessment and its source file. One
-      rule stands in the way is still said of a scorecard on which the crate
-      fails all 4 rules, because it speaks of the next level only.
+    verdict: fail
+    reason: "The owner opens a team page with Open an issue, Source goes to the repository, and failed checks give a fix. But \"Review assigned standards\", on the first screen at 1280 beside Refresh, ends at \"No visible standard assignments match this scope\" for the crate, a module, a doc and a scorecard, and so does the page without a filter. That reads as if no standard applied to a record with 16 checks, and it sends the reader to a \"portal operator\" without a name or link."
+    suggestion: "Show the link only where there are assignments, or let the empty page name the scorecards that rate the record and link to the owner."
     quotes:
-      - path: npm/report-ui/src/entity-page/blocks/NextStepsBlock.vue
-        line: 71
-        text: "<template v-if=\"s.state === 'unrun'\">Run {{ s.rules.length === 1 ? \"the check\" : \"the \" + s.rules.length + \" checks\" }} that didn't run in this build, then <code>seikika report</code> again. The level holds only if {{ s.rules.leng"
-      - path: npm/ui/src/components/PortalEntityTools.vue
-        line: 157
-        text: >-
-          <a v-if="rated" :href="'#standard-decisions?entity=' +
-          encodeURIComponent(id)">Review assigned standards</a>
+      - {path: "npm/ui/src/components/PortalEntityTools.vue", text: "Review assigned standards</a>"}
+      - {path: "npm/ui/src/components/PortalDecisions.vue", text: "No visible standard assignments match this scope. Ask your portal operator how to raise a concern about this requirement."}
   - criterion: plain-words
     revision: 1
     verdict: fail
-    reason: >-
-      This is a second look at the same page, on a newer build. Most of the
-      earlier finding is gone: the list beside a finding now reads adopt:
-      agent can complete, the breadcrumb repeats the heading, and the list of
-      lifecycle stages tells build, maintainer/build from build, user/build.
-      One part remains on the first screen of a finding at both widths:
-      Criterion shows the code replaceable-defaults, while the heading above
-      it says replaceable defaults and the assessment calls the criterion
-      Replaceable defaults.
-    suggestion: >-
-      The facts list in packages/meta-scoring/fragments/findings.yaml puts the
-      raw criterion under the heading, and factText in
-      npm/report-ui/src/lib/kind-display.ts prints it unchanged. Show the
-      criterion as the assessment page does, Replaceable defaults, and keep
-      the code for Every field.
+    reason: "The thing on the page has two names: \"16 checks on this record\" and \"Open record\", but \"Asking the connectors to re-read this entity\" and \"Entity connections\". The scorecard page has \"Filter entities (2)\" and \"Results for Agent doc records\" on one screen. The same state is \"Outside scope\" at the top and \"Not in scope\" below. After Refresh the page answers \"Refreshed at snapshot 273.16a3b8f876d9\", an internal id where a reader expects to hear whether anything changed."
+    suggestion: "Choose one word for the thing and one for the scope, and say \"Read again just now\"."
     quotes:
-    - path: packages/meta-scoring/fragments/findings.yaml
-      line: 18
-      text: "facts: [subject, criterion, verdict, since]"
-    - path: npm/report-ui/src/lib/kind-display.ts
-      line: 146
-      text: >-
-        export function factText(field: ShownField, raw: unknown, name?: (id:
-        string) => string | undefined): string {
+      - {path: "npm/report-ui/src/views/ItemChecks.vue", text: "on this record"}
+      - {path: "npm/ui/src/components/PortalEntityTools.vue", text: "\"Refreshed at snapshot \" + snapshot"}
   - criterion: keeps-place
     revision: 1
     verdict: pass
-    reason: >-
-      This is a second look at the same page, on a newer build. With the
-      keyboard I filtered the list of crates by model and opened a result:
-      focus went to the new heading. Back returned focus to the same entry,
-      and the filter still held model. I did not get to see Update portal data
-      for details run to its end, because the button did not appear during
-      this try.
+    reason: "With the keyboard, opened the owner, the language profile, the unit and the assessment and went Back: focus returned to the same link in view each time. The filter of the side list kept its text through opening a crate and Back. Refresh kept focus on its button while it ran and after. After \"Newer data — update\" the typed filter was still there and focus moved to the start of the content, as the button goes away."
     quotes:
-    - path: npm/ui/src/components/PortalEntityTools.vue
-      line: 71
-      text: >-
-        // The button goes away once the details are there. The focus stays with
-        them, not at the top of the page.
-    - path: npm/report-ui/src/views/KindRoster.vue
-      line: 121
-      text: >-
-        <input v-model="query" type="search" :placeholder="'Filter ' + plural"
-        autocomplete="off" /></label>
-summary: >-
-  Second look. Lists and breadcrumbs now use readable names. A finding
-  still shows its criterion as a code.
+      - {path: "npm/ui/src/components/PortalEntityTools.vue", text: ":aria-disabled=\"running\" :aria-busy=\"running\" @click=\"refresh\">Refresh</button>"}
+summary: "A record shows its owner, checks and evidence quickly and keeps the reader's place. It counts two checks as failed that it elsewhere shows as awaiting review, offers a link that ends at an empty page, and uses two names for the same thing."

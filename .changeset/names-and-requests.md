@@ -19,3 +19,8 @@ Names where codes stood
 - Search suggestions start with components, say what each one does, and hold at most three of one kind while other kinds match. The number of suggestions is spoken. Results can be narrowed to one kind.
 - Search no longer names an owner for a team or a person that has none.
 - Enter on a section of the menu that is already open goes into the page.
+- Back in Search keeps the kind that the results were narrowed to, and in Notifications the item that was opened. A page that links twice to the same address gets the focus on the link that was used.
+- A review that nobody has done yet says "Not assessed" in the list of checks. It said "Failed" there and "awaiting review" below.
+- The results name the scorecards that have no results yet and say what is left out of the count. An entity's page keeps them apart from scorecards that do not cover it, which are now "Outside scope" everywhere.
+- Refreshing an entity says what happened in place of a snapshot number, and "Review assigned standards" shows only where there is something to decide.
+- `@seikika/ui/entity` exports `kindWords`, which says a kind's name the way every page does.

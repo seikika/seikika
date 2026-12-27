@@ -64,7 +64,14 @@ function refresh() {
 }
 /** How far the reader had gone, so that going back shows the same rows. */
 const depth = keptInPlace("notifications", 0);
-watch(() => props.all, () => { items.value = []; next.value = null; problem.value = ""; stuck.value = false; depth.value = 0; });
+/** What was opened from this list. The server calls it read, and Back would find it gone from the unread ones. */
+const opened = keptInPlace<Notification[]>("opened notifications", []);
+/** Before the link is followed, so that the list's own place in the history keeps it. */
+function open(n: Notification) {
+  if (!props.all && !opened.value.some(one => one.id === n.id)) opened.value = [...opened.value, { ...n, read: true }];
+  void mark(n, true);
+}
+watch(() => props.all, () => { opened.value = []; items.value = []; next.value = null; problem.value = ""; stuck.value = false; depth.value = 0; });
 watch(() => props.tick, reload);
 /** Requests that wait for this reader's approval, read or not: somebody is stuck until one is given, and then it goes. */
 const approvals = usePortalRequest(() => props.settings || props.announce ? null : "/v1/notifications?limit=200",
@@ -100,7 +107,8 @@ watch(result, (response) => {
   const first = items.value.length === 0;
   // What was read here stays in place until the reader leaves. What is gone from the server goes.
   const kept = items.value.filter((n) => !fresh.some((f) => f.id === n.id) && (n.read || n.revision < oldest));
-  items.value = [...fresh, ...kept].sort((a, b) => b.revision - a.revision);
+  const back = opened.value.filter(n => ![...fresh, ...kept].some(held => held.id === n.id));
+  items.value = [...fresh, ...kept, ...back].sort((a, b) => b.revision - a.revision);
   if (first) {
     next.value = response.body.next;
     void deeper();
@@ -252,7 +260,7 @@ async function older() {
           <div>
             <h3>
               <span v-if="urgent(n)" class="portal-inbox-severity">{{ urgent(n) }}</span>
-              <a v-if="n.run" :href="runHref(n)" @click="mark(n, true)">{{ titled(n) }}</a>
+              <a v-if="n.run" :href="runHref(n)" @click="open(n)">{{ titled(n) }}</a>
               <span v-else>{{ n.title }}</span>
             </h3>
             <p v-if="n.body" class="portal-inbox-body">{{ n.body }}</p>

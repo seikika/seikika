@@ -1,126 +1,44 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:overview
 rubric: page-experience
-subjectHash: 8d37b3b494e9
-rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
-assessor: {kind: agent, name: overview-reviewer, model: claude-opus-5-6}
-at: 2026-12-27T00:44:38Z
+subjectHash: "df84ef76c523"
+rubricHash: "f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb"
+assessor: {kind: agent, name: overview-reviewer-7, model: claude-opus-5-6}
+at: "2026-12-27T06:48:46Z"
 verdicts:
   - criterion: answers-first
     revision: 1
     verdict: pass
-    reason: >-
-      This is a second look at the same page, on a newer build. At 1280 and
-      390 pixels, before scrolling, the first card said that 60 of 107 items
-      the teams own by name fail a rule and when that was last read. The phone
-      page was 390 pixels wide and needed no sideways scroll. The results for
-      the whole catalog, 641 failed of 13,403 checks, are still more than a
-      screen further down, and a button in the first card leads to them.
+    reason: "Opened Home as maintainer at 1280x800 and 390x844 and waited for it to settle. Before any scrolling both widths say \"60 of 107 items your teams own by name fail a rule\", say what is in order, and give the age of the reading. The phone needs no sideways scrolling for it. The whole-catalog result, 94% of checks passed, is on the second screen at 1280, and a link in the first panel jumps to it."
     quotes:
-    - path: npm/ui/src/components/PortalAttention.vue
-      line: 102
-      text: >-
-        <SectionCard title="Needs your attention" heading="h2"
-        class="portal-attention">
-    - path: npm/ui/src/attention.ts
-      line: 88
-      text: >-
-        label: `${failing.length} of ${owned.length} ${owned.length === 1 ?
-        "item" : "items"} your teams own by name ${failing.length === 1 ?
-        "fails" : "fail"} a rule`,
+      - {path: "npm/ui/src/attention.ts", text: "your teams own by name ${failing.length === 1 ? \"fails\" : \"fail\"} a rule`"}
   - criterion: honest-gaps
     revision: 1
-    verdict: pass
-    reason: >-
-      This is a second look at the same page, on a newer build. Home and the
-      team page both gave 107 owned items. The results card counts 145 checks
-      not run and 59 not assessed apart from the passed ones and says why they
-      stay in the total. I did not start a portal that was still reading this
-      time. At the first look the page then counted the unread sources and
-      said that lists and counts were incomplete, and the source still holds
-      that message.
+    verdict: fail
+    reason: "Home says 94% of checks passed \"across 52 scorecards\", while the side menu on the same page counts 55 and nothing explains the difference. The check map behind the number lists 52 rows; the three it lacks are the line coverage scorecards for Rust, Python and JavaScript. Operations says that rust-coverage, py-coverage, js-coverage and runner have delivered nothing so far, and Home does not mention any of them. \"Not run\" covers the checks of runner only, so the snapshot looks more complete than it is."
+    suggestion: "Beside the total, say that 3 of 55 scorecards have no results because their sources delivered nothing, name them and link to Operations."
     quotes:
-      - path: npm/ui/src/components/PortalApp.vue
-        line: 231
-        text: "<p v-if=\"reading && !guest\" class=\"portal-reading\" role=\"status\">This portal is still reading {{ reading === 1 ? \"one of its sources\" : reading + \" of its sources\" }}, so lists and counts are incomplete. The page fills in by itsel"
-      - path: npm/report-ui/src/views/ReportBriefing.vue
-        line: 105
-        text: >-
-          <p>Largest counts by scorecard. Each fraction uses all its applicable
-          checks. High volume can include low-severity findings.
+      - {path: "npm/report-ui/src/views/ReportBriefing.vue", text: "One result per rule and item across {{ plural(brief.rows.length, 'scorecard') }}. Items marked skipped are excluded."}
   - criterion: leads-somewhere
     revision: 1
     verdict: pass
-    reason: >-
-      This is a second look at the same page, on a newer build. The owner
-      opened the page of Seikika maintainers, which links to Open an issue,
-      and Investigate opened the 41 items with the reason for each. Agent
-      instruction files, which the table marks None, still opens on a Results
-      tab that shows gold, with its 2 failures on the Quality tab beside it,
-      and the rule names in the table are still plain text.
+    reason: "Followed the team, an owned item, a failed count, a scorecard, campaigns and the suggested investigation with the keyboard, and each opened a page about that thing. The team page has Open an issue. An item that fails here opens on its Results tab, which reads 2/2 gold; its two failures and how to fix them are one tab further, under Quality."
     quotes:
-      - path: npm/ui/src/components/PortalTeams.vue
-        line: 135
-        text: "<p v-if=\"teams.length\" class=\"sub\">You are in <template v-for=\"(id, i) in teams\" :key=\"id\">{{ i ? \", \" : \"\" }}<a :href=\"'#entity/' + encodeURIComponent(id)\">{{ titleOf(data, id) }}</a></template>. A team’s page lists its members a"
-      - path: npm/report-ui/src/views/ReportBriefing.vue
-        line: 50
-        text: >-
-          fail: "Investigate", unknown: "Run", vacuous: "Assess", waived: "Review
-          the exception for", pass: "Inspect",
+      - {path: "npm/ui/src/components/PortalTeams.vue", text: "A team’s page lists its members and everything it owns."}
   - criterion: plain-words
+    since: "2026-12-27"
     revision: 1
     verdict: fail
-    reason: >-
-      This is a second look at the same page, on a newer build. Two parts of
-      the earlier finding are gone: the results card now says 10 of 13
-      scorecards of the repository, and its heading no longer shows a snapshot
-      id. Two parts remain on the first two screens. The menu calls this page
-      Home while the selected tab on it says Overview, so one page has two
-      names. The link Investigate “Assessed”, 41 items does not say that the
-      items are crates or that their review is missing or out of date.
-    suggestion: >-
-      In npm/report-ui/src/views/ReportBriefing.vue name the scorecard in the
-      Investigate link, such as Crates, reviewed by agents: 41 items not
-      assessed. In npm/report-ui/src/ReportApp.vue give the page and its tab
-      one name, or name the tab after what it holds, such as Results.
+    reason: "One thing has two names. The search box offers \"entities\", the panels under it speak of \"items\", and the link \"9,990 items\" opens a page headed \"9,990 entities\". The second screen gives the repository as \"bronze\" and speaks of \"silver or above\", but Home never says what the levels are or how they are ordered; only the catalog has that explanation. \"Items marked skipped are excluded\" names a mark that nothing on the page shows."
+    suggestion: "Use one word for a catalog entry on every page, and put the catalog's explanation of the levels beside the first level on Home."
     quotes:
-    - path: npm/report-ui/src/ReportApp.vue
-      line: 350
-      text: >-
-        { label: "Portal", tabs: [{ id: "overview", label: "Home" },
-        ...hosted("portal"), props.pending ? { ...catalog, count: undefined } :
-        catalog] },
-    - path: npm/report-ui/src/ReportApp.vue
-      line: 357
-      text: >-
-        { label: "Report", tabs: [{ id: "overview", label: "Overview" },
-        catalog] },
-    - path: npm/report-ui/src/views/ReportBriefing.vue
-      line: 50
-      text: >-
-        fail: "Investigate", unknown: "Run", vacuous: "Assess", waived: "Review
-        the exception for", pass: "Inspect",
+      - {path: "npm/ui/src/components/PortalSearch.vue", text: "'Search entities, docs and APIs'"}
+      - {path: "npm/ui/src/components/PortalTeams.vue", text: "None means that the first level is not reached yet."}
   - criterion: keeps-place
     revision: 1
-    verdict: pass
-    reason: >-
-      This is a second look at the same page, on a newer build. With the
-      keyboard I added a filter condition and typed Agent, which left 9 of 107
-      rows. Opening a row and going back returned the filter, the scroll
-      position and the focus on that row. Back from Investigate returned focus
-      to that link. I did not press the update button on this page again; at
-      the first look it kept the typed text and moved focus to the start of
-      the content.
+    verdict: fail
+    reason: "With the keyboard, opened the link \"9,990 items\" in What your teams own and went Back, at both widths and repeatedly. Focus landed on another link, \"Browse inventory\", 1,349 pixels further down at 1280 and 2,175 at 390, out of sight, and the next Tab scrolled the page there. The return takes the first link to the same address that is on the page while the panel above is still loading, and then stops looking. Other links returned to their place, and an update of the data kept typed text."
+    suggestion: "Wait until as many links to the address are there as before, or until loading ends, before settling for another one."
     quotes:
-    - path: npm/ui/src/components/PortalTeams.vue
-      line: 24
-      text: const filters = keptInPlace<DataGridFilter[]>("teams", []);
-    - path: npm/ui/src/components/PortalApp.vue
-      line: 121
-      text: >-
-        // The button that was pressed is gone, so the reader goes on in the
-        page.
-summary: >-
-  Second look. The scorecard wording and the snapshot id are fixed. The
-  page still has two names, and the Investigate link does not say what it
-  is about.
+      - {path: "npm/report-ui/src/ReportApp.vue", text: "const link = links.length === of && links[nth] ? links[nth] : links.sort((a, b) => distance(a) - distance(b))[0];"}
+summary: "Home answers at once at both widths and its links lead on. Three scorecards without results are left out of the total unsaid, entries have two names, and Back can put focus on another link."

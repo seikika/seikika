@@ -20,9 +20,11 @@ const checks = computed(() => Object.entries(props.data.scorecards).flatMap(([na
   const role = scorecardRole(card) ?? undefined;
   return Object.entries(score.rules ?? {}).flatMap(([rule,result]) => {
     const pending = listed || noReviewYet(card.rules?.[rule], evidenceItems(score, rule));
-    const state = classify(result,pending,card.rules?.[rule]);
-    if (!state) return [];
-    const href = mapHref({scope:props.scope,role},name,state,rule,1,props.id);
+    const listedAs = classify(result,pending,card.rules?.[rule]);
+    if (!listedAs) return [];
+    // The scorecards on this page call a review that nobody has done "awaiting review", not a failure.
+    const state = listedAs === "fail" && noReviewYet(card.rules?.[rule], evidenceItems(score, rule)) ? "vacuous" : listedAs;
+    const href = mapHref({scope:props.scope,role},name,listedAs,rule,1,props.id);
     return [{href,state,name,rule}];
   });
 }).sort((a,b) => buckets.indexOf(a.state)-buckets.indexOf(b.state)));
@@ -37,7 +39,7 @@ const single = computed(() => props.compact && checks.value.length === 1 ? check
 <template>
   <a v-if="allowed && single" class="single" :href="single.href">{{ labels[single.state] }} · {{ ruleTitle(single.name,single.rule) }}</a>
   <details v-else-if="allowed" class="item-checks" :open="open" @toggle="open = ($event.target as HTMLDetailsElement).open">
-    <summary>{{ plural(checks.length,"check") }} on this record · {{ outcomes.join(' · ') }}</summary>
+    <summary>{{ plural(checks.length,"check") }} · {{ outcomes.join(' · ') }}</summary>
     <a v-for="c in checks" :key="c.href" :href="c.href">
       <strong>{{ labels[c.state] }} · {{ ruleTitle(c.name,c.rule) }}</strong>
       <span>{{ title(data,c.name) }} →</span>

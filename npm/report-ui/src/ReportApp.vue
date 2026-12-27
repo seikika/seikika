@@ -533,6 +533,8 @@ function returnTo(y: number, from: unknown) {
   stopReturning?.();
   const view = content.value;
   if (!view) return;
+  // Part of the page can still be loading, and its links with it. Another link to the same address waits its turn.
+  let patient = true;
   const place = () => {
     const reached = document.documentElement.scrollHeight - innerHeight >= y;
     scrollTo(0, y);
@@ -542,6 +544,7 @@ function returnTo(y: number, from: unknown) {
     // The page can link twice to the same address. With as many links as before, it is the same one.
     const { nth, of } = history.state ?? {};
     const link = links.length === of && links[nth] ? links[nth] : links.sort((a, b) => distance(a) - distance(b))[0];
+    if (patient && links.length < of) return false;
     if (reached) link?.focus({ preventScroll: true });
     return reached && Boolean(link);
   };
@@ -552,10 +555,12 @@ function returnTo(y: number, from: unknown) {
   const rows = new MutationObserver(again);
   rows.observe(view, { childList: true, subtree: true });
   const timer = setTimeout(stop, 30_000);
+  const settle = setTimeout(() => { patient = false; again(); }, 3_000);
   function stop() {
     observer.disconnect();
     rows.disconnect();
     clearTimeout(timer);
+    clearTimeout(settle);
     for (const name of LEAVES) window.removeEventListener(name, stop, true);
     stopReturning = undefined;
   }
@@ -779,7 +784,7 @@ onUnmounted(() => {
       <footer>
         <details>
           <summary>Advanced tools</summary>
-          <p>Include scorecards and rules as records in the catalog.</p>
+          <p>Include scorecards and rules as entities in the catalog.</p>
           <button type="button" class="sk-button" @click="explore(false)">{{ exploreLabel }}</button>
           <a :href="hrefTo((hash.slice(1).split('?')[0] || 'overview') + '?view=classic')">Original report layout</a>
         </details>

@@ -121,6 +121,18 @@ export function words(name: string): string {
   return name.replace(/[._-]+/g, " ").replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2").toLowerCase();
 }
 
+const ACRONYMS: Record<string, string> = { Api: "API", Cli: "CLI", Json: "JSON", Mcp: "MCP", Sdlc: "SDLC", Ui: "UI", Url: "URL" };
+
+/** A kind without a title of its own as a reader says it: `SdlcLayer` is "SDLC layer". */
+export function kindWords(name: string): string {
+  const parts = name.match(/OpenSSF|[A-Z]{2,}(?![a-z])|[A-Z][a-z0-9]*|[a-z0-9]+/g) ?? [name];
+  return parts.map((word, index) => {
+    if (Object.hasOwn(ACRONYMS, word)) return ACRONYMS[word];
+    if (word === "OpenSSF" || /^[A-Z]{2,}$/.test(word)) return word;
+    return index ? word.toLowerCase() : word;
+  }).join(" ");
+}
+
 /** An assessment or a finding has no name of its own, so it is called after what it judged: "Crate design of seikika-api". */
 export function reviewTitle(id: string, fields: Record<string, unknown>, titleOf: (id: string) => string): string | undefined {
   const { rubric, criterion } = fields;

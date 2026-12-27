@@ -1,129 +1,90 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:operations
 rubric: page-experience
-subjectHash: bf8cb41e0d46
+subjectHash: 0ccb435d8acc
 rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
-assessor: {kind: agent, name: operations-reviewer, model: claude-opus-5-6}
-at: 2026-12-27T01:01:49Z
+assessor: {kind: agent, name: operations-reviewer-7, model: claude-opus-5-6}
+at: 2026-12-27T06:26:25Z
 verdicts:
   - criterion: answers-first
     revision: 1
     verdict: pass
     reason: >-
-      This is a second look at the same page. At 1280 and 390 pixels, without
-      scrolling, the page showed 2 problems found and what they are. On the
-      example portal without secrets both widths showed 5 problems and why
-      argocd did not start. Neither width needed sideways scrolling.
+      At 1280x800 the first screen says "2 problems found", then names runner,
+      rust-coverage, py-coverage and js-coverage as having delivered nothing,
+      and says that some links lead to nothing. At 390x844 both problems fit
+      on the first screen too, with no sideways scrolling. The table of 26
+      connectors comes after the problems. A connector that fails (simulated)
+      moves to the top of the table and of the problems.
     quotes:
     - path: npm/ui/src/components/PortalLiveView.vue
-      line: 311
-      text: >-
-        problemCount + (problemCount === 1 ? " problem" : " problems") + "
-        found"
-    - path: npm/ui/src/components/PortalLiveView.vue
-      line: 312
       text: <SectionCard v-if="problemCount" title="Problems" heading="h3">
   - criterion: honest-gaps
     revision: 1
     verdict: pass
     reason: >-
-      This is a second look at the same page, and both causes of the earlier
-      fail are gone. On the example portal without secrets Home says 14
-      sources could not be read, and Operations marks 2 as not read and 12 as
-      not started. I opened the page during two real server starts: it listed
-      the connectors, said how many sources were still being read and kept
-      filling in. The real starts did not give the early 503, so I mocked it
-      three times: the page said that the portal is starting and showed the
-      connectors by itself after about six seconds. One flaw is left. Until
-      the count of unread sources arrives, the page can say 'No problems
-      found' and then '2 problems found'. That took about 20 milliseconds
-      here, and lasted while I held that answer back.
-    suggestion: >-
-      In PortalLiveView.vue line 311, use filling instead of reading, so that
-      the all-clear waits until the count of unread sources is known.
+      Four connectors that never delivered are called a problem and carry the
+      mark "Nothing delivered". The page also says that 2,665 reviewed files,
+      5 languages, 2 units and 2 workflows were left out of the catalog, and
+      that it shows the first 200. With the answer changed in the browser to
+      say that four sources are still being read, the page says "No problems
+      found so far" and that what the catalog lacks is reported once they are
+      done. I did not see the portal really start. The four silent connectors
+      count as one problem, and nothing explains why the catalog has 27
+      declared connectors where this page has 26.
     quotes:
-      - path: crates/seikika-api/src/connectors.rs
-        line: 564
-        text: s.not_started.lock().unwrap().contains_key(&c.name)
-      - path: npm/ui/src/requests.ts
-        line: 60
-        text: >-
-          if ((options.retryUnavailable || response.body?.title === "starting") &&
-          response.status === 503 && !retain) {
-      - path: npm/ui/src/components/PortalStatus.vue
-        line: 28
-        text: >-
-          <p v-if="starting" class="sub" role="status" aria-busy="true">The portal
-          is starting. This fills in by itself. <progress aria-label="Starting"
-          /></p>
-      - path: npm/ui/src/components/PortalLiveView.vue
-        line: 310
-        text: "<p v-if=\"reading\" class=\"sub\" role=\"status\">{{ reading }} {{ reading === 1 ? \"source is\" : \"sources are\" }} still being read. What the catalog lacks is reported here once they are done.</p>"
+    - path: npm/ui/src/components/PortalLiveView.vue
+      text: '"No problems found so far"'
+    - path: npm/ui/src/components/PortalLiveView.vue
+      text: const LISTED = 200;
   - criterion: leads-somewhere
     revision: 1
     verdict: pass
-    reason: >-
-      This is a second look at the same page. The kind in the broken-links
-      problem opened its catalog page, and the link in the first line moved
-      focus to what was left out. Each connector that did not start names its
-      settings under connectors, or a secret, as the place to correct.
-      Connector names are still plain text although each has a page, and the
-      missing secret is still not named.
-    suggestion: >-
-      In PortalLiveView.vue lines 315, 317 and 339, link the connector's name
-      to its page. Name the secret that is not set, as seikika doctor does.
+    reason: |-
+      Each problem says what to do: the silent connectors point to connectors in seikika.yaml, where I found them, and the broken links say to add what is missing or correct the names. The one link in the problems, Reviewed file, opens its catalog page. Two things are weak but do not end nowhere. No connector's name is a link, although runner has a page at connector:seikika/runner, because the page looks for connector:runner. "Which ones, and where" gives 3 examples of 13 broken links, and not the files that name them.
     quotes:
-      - path: npm/ui/src/components/PortalLiveView.vue
-        line: 315
-        text: "Correct {{ sources.length === 1 ? \"its\" : \"their\" }} settings under <code>connectors</code>, or a secret that is not set where the portal runs."
-      - path: npm/ui/src/components/PortalLiveView.vue
-        line: 327
-        text: "It concerns items of the kind <a :href=\"'#catalog/' + encodeURIComponent(one.kind)\">{{ kindTitle(projected, one.kind) }}</a>."
+    - path: npm/ui/src/components/PortalLiveView.vue
+      text: <a v-if="known('connector:' + connector.name)"
+    - path: npm/ui/src/components/PortalLiveView.vue
+      text: >-
+        something to read, under <code>connectors</code> in the portal’s
+        <code>seikika.yaml</code>.
   - criterion: plain-words
+    since: 2026-12-27
     revision: 1
     verdict: fail
     reason: >-
-      This is a second look at the same page. The message during a start is
-      now plain: 'The portal is starting. This fills in by itself.' The record
-      codes remain. On the example portal a failing connector 'Affects
-      backstage-api, backstage-component, backstage-domain' and more, on the
-      first two screens. On the settled portal the opened row of workspace
-      lists package-json, while the menu beside it calls the same thing
-      Package JSON.
+      The headings and problems read well, but the lists of kinds under Last
+      full read use other names than the menu beside them. Opening the first
+      connector, workspace, shows "Sdlc layer" where the menu says "SDLC
+      layer", and "Team" where it says "Group". Under maintainer-openssf the
+      kind is the broken word "Open sSFCheck", which the menu calls "OpenSSF
+      check". Others read "Cli calls", "Mcp calls" and "Ui page" (the menu has
+      "Application page"). One thing has two names, and one name is no word at
+      all.
     suggestion: >-
-      In PortalLiveView.vue lines 318 and 340, show the title of the kind that
-      the records make, with the code beside it.
+      Give every record kind the title the catalog gives it: map the record to
+      its kind by the portal's own rules, not by the prefix of the first id.
+      Add OpenSSF to the words that keep their capitals, or give that kind a
+      title, and write CLI, MCP, SDLC and UI in capitals in recordTitle too.
     quotes:
-      - path: npm/ui/src/components/PortalLiveView.vue
-        line: 318
-        text: "Affects {{ item.kinds.join(\", \") }}."
-      - path: npm/ui/src/components/PortalLiveView.vue
-        line: 340
-        text: "<div v-for=\"[kind, time] in entries(connector.last_read)\" :key=\"kind\">{{ kind }}"
+    - path: npm/ui/src/components/PortalLiveView.vue
+      text: >-
+        const recordTitle = (record: string) => recordKinds.value.get(record) ??
+        words(record).replace(/^./, letter => letter.toUpperCase());
+    - path: npm/ui/src/catalog.ts
+      text: return data?.kinds?.[kind]?.title ?? kind.replace(/([a-z])([A-Z])/g
   - criterion: keeps-place
     revision: 1
     verdict: pass
-    reason: >-
-      This is a second look at the same page. With the keyboard alone I opened
-      'Which ones, and where', followed its link and pressed Back: the fold
-      was open, the scroll position was the same and focus was on the link. On
-      a mocked 503 focus stayed on Retry when it failed again, and when it
-      worked the next Tab reached the first link of the page. An opened
-      connector row is still closed after Back, which costs one press.
-    suggestion: >-
-      In PortalLiveView.vue line 340, use KeptDetails for the rows of
-      connectors too.
+    reason: |-
+      With the keyboard I opened "Which ones, and where", followed its link and went Back: focus was on the same link and the list was still open. After a reload the three lists I had opened were open. With the service made to fail in the browser, Retry kept the focus while it failed, and when it answered the focus went to the page's content, so the next Tab reached the first control of the page. When newer data arrived, nothing moved until I pressed the update button, and the opened list stayed open.
     quotes:
     - path: npm/ui/src/components/PortalLiveView.vue
-      line: 326
       text: <KeptDetails :name="code" summary="Which ones, and where">
     - path: npm/ui/src/components/PortalStatus.vue
-      line: 43
-      text: >-
-        <button v-if="result.status !== 401 && result.status !== 403 &&
-        !(missing && result.status === 404)" ref="again" type="button"
-        class="sk-button" @click="retry">Retry</button>
+      text: onUnmounted(() => giveBack?.(props.next));
 summary: >-
-  Second look at the same page. A page opened during a restart now waits
-  and fills in by itself, and Home counts the same 14 connectors as this
-  page. The page still shows record codes where the catalog has names.
+  Problems come first and say what to do. The kinds under each connector
+  have other names than in the menu, and one is garbled (Open sSFCheck).
+  Connector names should link to the pages they have.

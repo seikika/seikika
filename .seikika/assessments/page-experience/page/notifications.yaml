@@ -1,111 +1,90 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:notifications
 rubric: page-experience
-subjectHash: 91918bdf9690
+subjectHash: 9c12c5d1fd71
 rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
-assessor: {kind: agent, name: notifications-reviewer, model: claude-opus-5-6}
-at: 2026-12-27T01:06:41Z
+assessor: {kind: agent, name: notifications-reviewer-7, model: claude-opus-5-6}
+at: 2026-12-27T06:26:25Z
 verdicts:
   - criterion: answers-first
     revision: 1
     verdict: pass
     reason: >-
-      This is a second look at the same page. The settled portal had no
-      messages, so the first screen said 'Nothing unread' with a link to all
-      of them. In my own portal I sent announcements, which appeared on the
-      first screen. I then answered the inbox request with a realistic body:
-      at 1280 and 390 pixels the request that waits for approval came first,
-      although it was the oldest, and a critical message followed on the same
-      screen. Nothing needed sideways scrolling.
+      The maintainer has no notifications, and at both widths the first screen
+      says "Nothing unread" with a link to all of them. All says "Nothing yet"
+      and what will come here. With invented messages put in by the browser, a
+      request that waits for approval comes first at 1280, under Waiting for
+      your approval, then the rest from new to old.
     quotes:
-      - path: npm/ui/src/components/PortalNotifications.vue
-        line: 237
-        text: <h3 class="portal-inbox-group">Waiting for your approval</h3>
-      - path: npm/ui/src/components/PortalNotifications.vue
-        line: 273
-        text: "Nothing {{ waiting.length ? \"else is \" : \"\" }}unread."
+    - path: npm/ui/src/components/PortalNotifications.vue
+      text: <h3 class="portal-inbox-group">Waiting for your approval</h3>
+    - path: npm/ui/src/components/PortalNotifications.vue
+      text: unread. <a href="#notifications?view=all">Show all notifications</a>
   - criterion: honest-gaps
     revision: 1
     verdict: pass
     reason: >-
-      This is a second look at the same page. While my portal was reading, the
-      page kept the notice that lists are incomplete. With mocked failures it
-      said 'The list could not be updated, so newer notifications may be
-      missing', and separately that requests waiting for approval could not be
-      checked. When older messages did not load it said so beside the button.
-      The count in the menu, 2, matched the two unread rows.
+      The portal's own count is 0 and the page says nothing is unread. When I
+      made the service fail, the page said it was unavailable and offered
+      Retry, and did not say that nothing is unread. A list that goes on has
+      Show older. With sources said to be still read, a line at the top says
+      that lists are incomplete. By its source the page also says when
+      approvals could not be checked, which I did not see.
     quotes:
     - path: npm/ui/src/components/PortalNotifications.vue
-      line: 234
-      text: The list could not be updated, so newer notifications may be missing.
-    - path: npm/ui/src/components/PortalNotifications.vue
-      line: 235
       text: Requests that wait for your approval could not be checked.
+    - path: npm/ui/src/components/PortalNotifications.vue
+      text: The list could not be updated, so newer notifications may be missing.
   - criterion: leads-somewhere
     revision: 1
     verdict: pass
     reason: >-
-      This is a second look at the same page. I followed the owner of an
-      announcement, Seikika maintainers, to a page with 'Open an issue' and
-      'Report a vulnerability'. With a mocked inbox, a failed run's title led
-      to the address of that run, a request for approval has the same link,
-      and a connector's message has a link that names the site it opens. This
-      portal has no actions, so I could not open a real run behind those
-      links.
+      In the real portal the only item is the link to all notifications, and
+      it works. With invented messages, the request to approve and the failed
+      run each open the run's address, the item named opens its catalog page,
+      and a message from a tool has a link named after the site it opens. An
+      announcement names who sent it and links to their team. I could not see
+      a real run open, because the portal has none.
     quotes:
       - path: npm/ui/src/components/PortalNotifications.vue
-        line: 253
-        text: "<a v-if=\"n.run\" :href=\"runHref(n)\" @click=\"mark(n, true)\">{{ titled(n) }}</a>"
-      - path: npm/ui/src/components/PortalNotifications.vue
-        line: 241
-        text: "<h4><a :href=\"runHref(n)\">{{ titled(n) }}</a></h4>"
-      - path: npm/ui/src/components/PortalNotifications.vue
-        line: 259
-        text: "of <a :href=\"entityHref(n.entity)\">{{ titleOf(data, n.entity) }}</a>"
+        text: "const runHref = (n: Notification) =>"
+      - {path: npm/ui/src/components/PortalNotifications.vue, text: ">Open on {{ host(n.link)?.name }}</a>"}
   - criterion: plain-words
     revision: 1
     verdict: pass
     reason: >-
-      This is a second look at the same page. I read out all four views.
-      Unread, All, Settings, Announce, Mark as read, Take back and Mute say
-      what they do. A mocked 'create-crate on crate:crates/seikika-api needs
-      your approval' was shown as 'Create crate on crates/seikika-api needs
-      your approval', without the ids. An approval does not say who asked or
-      what about, so two requests for one action look alike, but no word on
-      the page needs knowledge of the source.
-    suggestion: >-
-      In PortalNotifications.vue line 242, say who asked and what the request
-      is about, as Home does.
+      I read Unread, All, Settings, Announce, Nothing unread, Muted senders
+      and the form for an announcement, and each says what it does. The form
+      says that everyone who can sign in sees the message on each page until
+      they dismiss it. A run is named in words, for example "Refresh on
+      seikika-cli failed", not by its id. Announcement, Take back and Mute
+      with the sender's name are clear.
     quotes:
     - path: npm/ui/src/components/PortalNotifications.vue
-      line: 242
-      text: Nothing happens until it is approved or rejected.
-    - path: npm/ui/src/components/PortalNotifications.vue
-      line: 267
-      text: '"Take back for everyone?" : "Take back"'
+      text: >-
+        Nothing yet. You will see approvals that wait on you, how your own runs
+        ended, and messages from connected systems.
   - criterion: keeps-place
     revision: 1
-    verdict: pass
+    verdict: fail
     reason: >-
-      This is a second look at the same page. With the keyboard alone I marked
-      one message and all messages, took one back, muted a sender, loaded
-      older ones and pressed Try again, with the requests failing and then
-      working. Focus stayed on the control, went to the next row, or went to
-      the heading when the button was gone, and never to the top of the
-      document. A failed change left the row as it was. A message that arrived
-      while I was far down the list left the focused button in the same spot
-      on screen. An unsent announcement was still there after I opened
-      Settings and went back.
+      Most controls keep the place: Mark as read, Show older, Take back and
+      Mute left the focus on the row or the next one, and an unsent
+      announcement was still there after Back. Opening a run from Unread does
+      not. With 20 invented runs I opened the 13th with Enter and went Back.
+      Opening it had marked it as read, so it was gone from the list, and the
+      focus was on the title, 581 pixels above the screen at 1280 and 1,405 on
+      a phone. The next Tab jumped to the top of the page, so a keyboard
+      reader who works through the list starts again after each one.
+    suggestion: >-
+      On Back, keep the run that was just opened in the Unread list, shown as
+      read, as Mark as read already does until the reader leaves. Or else put
+      the focus on the row that took its place.
     quotes:
-    - path: npm/ui/src/components/PortalNotifications.vue
-      line: 187
-      text: void giveBack(() => rowAt(at) ?? heading.value);
-    - path: npm/ui/src/components/PortalNotifications.vue
-      line: 213
-      text: >-
-        if ([document.body, more.value].includes(document.activeElement as
-        HTMLElement)) (rowAt(from) ?? heading.value)?.focus();
+      - {path: npm/ui/src/components/PortalNotifications.vue, text: "<a v-if=\"n.run\" :href=\"runHref(n)\" @click=\"mark(n, true)\">{{ titled(n) }}</a>"}
+      - path: npm/report-ui/src/ReportApp.vue
+        text: "if (reached) link?.focus({ preventScroll: true });"
 summary: >-
-  Second look at the same page. Notifications puts what waits on the
-  reader first, says when a list could not be read, and keeps the reader's
-  place. An approval does not say who asked or for what, which Home does.
+  An empty inbox is honest and clear, and a full one, tried with invented
+  messages, puts approvals first. Going Back from a run opened under
+  Unread loses the keyboard reader's place.
