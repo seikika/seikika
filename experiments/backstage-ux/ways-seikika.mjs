@@ -66,8 +66,8 @@ const hear = async (h, text, result) => {
 };
 const after = (h, words) => words.test(h.said()) || "never said";
 export const reader = {
-  D1: async (h) => { await hear(h, "payment", /Payments API/); await h.key("Tab"); return after(h, /Payments API/); },
-  D2: async (h) => { await hear(h, "payments", /Payments API/); await h.until("Down", /lifecycle/i, 60); await h.key("Down", 3); await h.until("k", /runbook/i, 40); return after(h, /runbook/i); },
+  D1: async (h) => { await hear(h, "payment", /Payments API Component/); await h.key("Tab"); return after(h, /Payments API/); },
+  D2: async (h) => { await hear(h, "payments", /Payments API Component/); await h.until("Down", /lifecycle/i, 60); await h.until("Down", /runbook/i, 40); return after(h, /runbook/i); },
   D4: async (h) => { await hear(h, "refund", /Create a refund/); await h.until("Down", /It was created|201/i, 90); },
   D6: async (h) => {
     await h.key("ctrl+Home"); await h.until("Tab", /^Home|Home page tab/i); await h.key("Down", 2); await h.key("Enter"); await h.wait(2000);
@@ -77,6 +77,6 @@ export const reader = {
     await h.until("Tab", /preview/i); await h.key("Enter"); await h.wait(1500);
     if (!/Service name/i.test(h.last())) await h.until("shift+Tab", /Service name/i);
   },
-  L2: async (h) => { await h.key("ctrl+Home"); await h.until("k", /^Payments/i, 60); await h.key("Enter"); await h.wait(2500); await h.until("Down", /Part of|Parent/i, 60); await h.key("Down", 2); await h.until("Down", /Marek/i, 90); },
+  L2: async (h) => { await h.key("ctrl+Home"); await h.until("k", /Payments link/i, 60); await h.key("Enter"); await h.wait(2500); await h.until("Down", /Part of|Parent/i, 60); await h.key("Down", 2); await h.until("Down", /Marek/i, 90); },
   O1: async (h) => { await hear(h, "legacy", /Legacy importer/); await h.until("Down", /not in the catalog/i, 60); await h.key("Down", 3); },
 };

@@ -63,6 +63,28 @@ export const tasks = {
     await h.click("Create", h.page.getByRole("button", { name: "Create", exact: true }));
     await h.page.waitForTimeout(3000);
   },
+  // The template of #950's example, which the README registers beside the first one.
+  D7: async (h) => {
+    const { page } = h, next = (name) => page.getByRole("button", { name, exact: true });
+    await h.click("Create", side(page, "Create"));
+    await h.click("Choose on Node.js service", page.locator("article, .MuiCard-root").filter({ hasText: "Create a Node.js service" }).last().getByRole("button", { name: /choose/i }).last());
+    await h.type("Service name", page.getByLabel(/Service name/), "gift-cards");
+    await h.type("Description", page.getByLabel(/^Description/), "Sells and checks gift cards.");
+    await h.click("Owner", page.getByLabel(/^Owner/));
+    await h.click("Checkout", page.getByRole("option", { name: "Checkout" }));
+    await h.click("Database", page.getByLabel(/Database/));
+    await h.click("PostgreSQL", page.getByRole("option", { name: "PostgreSQL" }));
+    for (const [i, table] of ["cards", "payments"].entries()) {
+      await h.click("Add item", page.getByRole("button", { name: /add/i }).last());
+      await h.type(`table ${i + 1}`, page.locator('input[type="text"]').last(), table);
+    }
+    await h.page.screenshot({ path: process.argv[3] + "/task-D7-form.jpg", type: "jpeg", quality: 82, fullPage: true });
+    await h.click("Next", next("Next"));
+    await h.type("Repository", page.getByLabel(/^Repository/).last(), "gift-cards");
+    await h.key("Tab");
+    await h.click("Review", next("Review"));
+    return page.getByText("Sells and checks gift cards.").isVisible();
+  },
   L1: async (h) => { await find(h, "payments team", /^Payments$/); await h.page.getByText("Ownership", { exact: true }).scrollIntoViewIfNeeded(); },
   L2: async (h) => { await find(h, "payments team", /^Payments$/); await h.page.getByText(/Payments members/).scrollIntoViewIfNeeded(); return h.page.getByText("Marek Nowak").first().isVisible(); },
   L3: async (h) => { return h.page.getByText("experimental").first().isVisible() && await h.page.getByText("deprecated").first().isVisible(); },

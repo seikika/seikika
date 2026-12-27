@@ -600,6 +600,14 @@ function selectAction(id: string) {
 function selectTab(event: MouseEvent, tab: Tab) {
   const path = tab.path ?? tab.id;
   tabFocus = event.currentTarget === document.activeElement;
+  // The arrow keys already opened the page, so whoever presses Enter on its tab wants to go into it.
+  if (event.detail === 0 && tab.id === active.value && tabFocus) {
+    const heading = content.value?.querySelector<HTMLElement>("h2") ?? content.value;
+    if (heading && heading.tabIndex < 0) heading.tabIndex = -1;
+    heading?.focus();
+    tabFocus = false;
+    return;
+  }
   // Arrow keys keep the tab strip open. Activating a tab returns the space to the report.
   if (sectionsButton.value?.getClientRects().length) {
     tabFocus = false;

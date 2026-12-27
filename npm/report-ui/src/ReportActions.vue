@@ -129,6 +129,8 @@ watch([() => action.value?.catalogId ?? action.value?.name, () => props.entity],
   const same = action.value?.entities.find(id => words(entityLabel(props.data, id)) === words(action.value!.name));
   if (!props.entity && same) target.value = same;
 }, { immediate: true });
+/** Asking which template it is about, for an action that has its name, is a question with one right answer. */
+const ownTarget = computed(() => workspace() && words(entityLabel(props.data, target.value)) === words(action.value?.name ?? ""));
 const submitLabel = computed(() => {
   if (approval.value?.by_review) return "Open review proposal";
   if (approval.value?.required) return "Submit for approval";
@@ -403,7 +405,7 @@ async function checkRun() {
         </RunProgress>
         <form v-else ref="form" novalidate @submit.prevent="submit(false)">
           <fieldset :disabled="busy" class="report-action-fields">
-          <label v-if="!entity && action.entities.length && (action.entities.length > 1 || !workspace())" class="report-field">{{ workspace() ? kindTitle(data, action.kind) : "Target" }}
+          <label v-if="!entity && action.entities.length && (action.entities.length > 1 || !workspace()) && !ownTarget" class="report-field">{{ workspace() ? kindTitle(data, action.kind) : "Target" }}
             <select v-model="target">
               <option v-for="id in action.entities" :key="id" :value="id">{{ label(id) }}</option>
             </select>

@@ -31,9 +31,9 @@ export const keyboard = {
 };
 
 const find = async (h, text, href) => {
-  await h.tap("Search in the bar at the bottom", h.page.locator("[data-testid=mobile-sidebar-root], nav, body").last().locator("button[aria-label=Search], a[aria-label=Search]").locator("visible=true").last());
-  await h.type("search", h.page.getByRole("dialog").getByRole("textbox"), text);
-  await h.tap("the result", h.page.getByRole("dialog").locator(`a[href*="${href}"]`).first());
+  await h.tap("Search in the bar at the bottom", h.page.locator("a.MuiBottomNavigationAction-root").first());
+  await h.type("search", h.page.getByRole("textbox").first(), text);
+  await h.tap("the result", h.page.locator("li, article").locator(`a[href*="${href}"]`).first());
 };
 export const phone = {
   D1: (h) => find(h, "payment", page("component", "payments-api")),
@@ -62,16 +62,16 @@ export const phone = {
 };
 
 // By ear: a reader presses the key for the next button, link, heading or field, and stops at words they know.
-const hear = async (h, text, result) => {
+const hear = async (h, text, result, href) => {
   await h.key("ctrl+Home"); await h.until("b", /search/i); await h.key("Enter"); await h.wait(1500);
   await h.type(text); await h.wait(2000);
-  await h.until("Tab", result); await h.key("Enter"); await h.wait(4000);
+  await h.until("Tab", result, 60, href); await h.key("Enter"); await h.wait(4000);
 };
 const after = (h, words) => words.test(h.said()) || "never said";
 export const reader = {
-  D1: async (h) => { await hear(h, "payment", /Payments API/); await h.key("ctrl+Home"); await h.until("h", /Payments API/); },
-  D2: async (h) => { await hear(h, "payments", /Payments API.*Takes card|Payments API/); await h.key("ctrl+Home"); await h.until("Down", /lifecycle/i, 90); await h.key("Down", 3); await h.until("k", /runbook/i, 40); return after(h, /runbook/i); },
-  D4: async (h) => { await hear(h, "refunds", /Refunds API/); await h.key("ctrl+Home"); await h.until("b", /Create a refund/i); await h.key("Enter"); await h.wait(1000); await h.until("Down", /It was created|201/i, 90); },
+  D1: async (h) => { await hear(h, "payment", /Payments API/, page("component", "payments-api")); await h.key("ctrl+Home"); await h.until("h", /Payments API/); },
+  D2: async (h) => { await hear(h, "payments", /Payments API/, page("component", "payments-api")); await h.key("ctrl+Home"); await h.until("Down", /lifecycle/i, 90); await h.until("Down", /runbook/i, 60); return after(h, /runbook/i); },
+  D4: async (h) => { await hear(h, "refunds", /Refunds API/); await h.key("ctrl+Home"); await h.until("b", /Create a refund/i); await h.key("space"); await h.wait(2500); await h.until("Down", /It was created|201/i, 60); },
   D6: async (h) => {
     await h.key("ctrl+Home"); await h.until("k", /^Create|Create link/i); await h.key("Enter"); await h.wait(3000);
     await h.until("b", /choose/i); await h.key("Enter"); await h.wait(3000);

@@ -3,6 +3,8 @@
 const after = Boolean(process.env.SEIKIKA_AFTER);
 export const base = process.env.SEIKIKA_URL ?? "http://127.0.0.1:8080";
 const signedOut = process.env.SEIKIKA_SIGNED_OUT_URL ?? "http://127.0.0.1:8081";
+// Where a screen reader starts: Orca opens the address itself.
+export const reader = "/?as=ada@acme.example";
 export async function enter(page) { await page.goto(base + "/?as=ada@acme.example"); await page.waitForTimeout(800); }
 const at = (hash) => "/?as=ada@acme.example" + hash;
 const entity = (id) => at("#entity/" + encodeURIComponent(id));
@@ -62,6 +64,24 @@ export const tasks = {
     await h.click("Preview", h.page.getByRole("button", { name: /Preview/ }));
     await h.page.screenshot({ path: process.argv[3] + "/task-D6-review.jpg", type: "jpeg", quality: 82 });
     await h.click("Submit", h.page.getByRole("button", { name: /Submit|Confirm/ }).first());
+  },
+  // The template of #950's example, which `seikika template import` added to the portal.
+  D7: async (h) => {
+    const { page } = h;
+    await h.click("Create and request", page.getByRole("tab", { name: /^Create and request/ }));
+    await h.choose("Action", main(page).locator("select").first(), "Node service");
+    await h.type("Service name", page.getByLabel(/^Service name/), "gift-cards");
+    await h.type("Description", page.getByLabel(/^Description/), "Sells and checks gift cards.");
+    await h.type("Owner", page.getByLabel(/^Owner/), "Checkout");
+    // The browser draws these suggestions itself, so this script fills in what choosing one does.
+    await h.click("the suggestion Checkout", page.getByLabel(/^Owner/));
+    await page.getByLabel(/^Owner/).fill("group:default/checkout");
+    await h.choose("Database", page.getByLabel(/^Database/), "PostgreSQL");
+    await h.type("Tables", page.getByLabel(/^Tables/), "cards\npayments");
+    await h.type("Repository", page.getByLabel(/^Repository/), "gift-cards");
+    await page.screenshot({ path: process.argv[3] + "/task-D7-form.jpg", type: "jpeg", quality: 82, fullPage: true });
+    await h.click("Preview", page.getByRole("button", { name: /Preview/ }));
+    return main(page).getByText("Create the private repository acme/gift-cards").isVisible();
   },
   L1: async (h) => {
     if (after) { await h.click("Payments", main(h.page).getByRole("link", { name: "Payments", exact: true }).first()); return true; }

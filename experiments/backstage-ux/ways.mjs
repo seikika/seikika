@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 // Records tasks done with the keyboard alone, by touch on a phone, or with the Orca screen reader.
 //   node ways.mjs seikika|backstage keyboard|phone|reader OUT [TASK...]
-// `reader` needs ORCA_HEAR, the path of a driver with `start({ url, width, height })` that sends real keys to
-// Orca and Chromium and returns what is spoken (README.md, "Round 6"). Writes OUT/<way>.json, OUT/<way>-<task>.txt
+// `reader` sends real keys to Orca and Chromium with orca/hear.mjs, and records what is spoken. Writes OUT/<way>.json, OUT/<way>-<task>.txt
 // and one picture for each step of a phone task.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -139,7 +138,7 @@ async function phone(id, route) {
 }
 
 async function reader(id, route) {
-  const { start } = await import(process.env.ORCA_HEAR);
+  const { start } = await import("./orca/hear.mjs");
   const sr = await start({ url: base + (readerHome ?? "/"), width: 1280, height: 900 });
   let presses = 0, typed = 0, done;
   const said = () => sr.heard().map((one) => one.text).join("\n");
@@ -147,12 +146,13 @@ async function reader(id, route) {
     page: sr.page, said, last: () => sr.heard().slice(-3).map((one) => one.text).join(" "), wait: (ms) => sr.wait(ms),
     async key(key, times = 1) { for (let i = 0; i < times; i++) { await sr.press(key); presses++; } },
     async type(text) { await sr.type(text); typed += text.length; },
-    /** Press a key until Orca says something that matches. */
-    async until(key, words, limit = 60) {
+    /** Press a key until Orca says something that matches. `href` settles which of several with the same words is meant. */
+    async until(key, words, limit = 60, href = "") {
       for (let i = 0; i < limit; i++) {
         const from = sr.heard().length;
         await sr.press(key); presses++;
-        if (words.test(sr.heard().slice(from).map((one) => one.text).join(" "))) return;
+        if (!words.test(sr.heard().slice(from).map((one) => one.text).join(" "))) continue;
+        if (!href || (await sr.page.evaluate(() => document.activeElement?.getAttribute("href") ?? "")).includes(href)) return;
       }
       throw new Error(`${key} x${limit} never said ${words}`);
     },
