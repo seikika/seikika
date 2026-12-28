@@ -102,7 +102,7 @@ A requester can type any text into a field with suggestions. The portal does not
 | Propose a repository change for review | Use `executor.type: change` with `land: propose`, the default. Seikika pushes a review branch and checks whether the commit reaches the base. |
 | Land an approved change directly | Use `land: push` when the destination allows the push. The preview shows the proposed file edits. The run checks the commit and its changed files on the base. |
 | Have a connector carry out the change | Use `executor: {type: connector, connector: NAME}`. The connector lists the action in its registration's `capabilities.actions` and receives `preview` and `run` commands on its session. |
-| Create a repository from a template | In the Next edition, use the GitHub connector's `templates` setting. Follow [Create a service from a template](https://seikika.com/next/operators/create-service/). |
+| Create a repository from a template | From 0.20, use the GitHub connector's `templates` setting. Follow [Create a service from a template](/operators/create-service/). |
 | Run a command or dispatch a workflow | Use `command`, `github-workflow`, `gitlab-pipeline` or `webhook`. Set `expect.postcondition` to a check that demonstrates the effect. |
 
 **A `change` edits the Git checkout that contains the directory where you started `seikika`, not the repository of the target.** In the Next edition, the preview names the repository. In 0.20 it names only the branch. Start the server inside the checkout that the action changes, for example with `cd portal` and then `seikika serve .`. To change each component's own repository, declare the action there and [federate it](/operators/federate-actions/).
