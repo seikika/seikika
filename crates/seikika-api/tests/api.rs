@@ -564,9 +564,11 @@ async fn numbered_batches_apply_once_and_in_order_over_http() {
     let first: Value = r.json().await.unwrap();
     assert_eq!(first["welcome"]["type"], "welcome", "{first}");
 
+    assert_eq!(first["input_version"], 0, "registration is control only");
     let r = post("2", thing("a")).await.unwrap();
     assert!(r.status().is_success(), "{}", r.status());
     let applied: Value = r.json().await.unwrap();
+    assert_eq!(applied["input_version"], 1);
     let r: Value = post("2", thing("b")).await.unwrap().json().await.unwrap();
     assert_eq!(r["duplicate"], true, "{r}");
     let r: Value = post("1", register).await.unwrap().json().await.unwrap();
@@ -574,6 +576,20 @@ async fn numbered_batches_apply_once_and_in_order_over_http() {
         r["welcome"]["type"], "welcome",
         "a resent registration still gets its welcome: {r}"
     );
+
+    let control: Value = c
+        .post(format!("{url}/v1/ingest"))
+        .header("x-seikika-connector", "things")
+        .json(&serde_json::json!([{"type":"log","level":"info","message":"still running"}]))
+        .send()
+        .await
+        .unwrap()
+        .error_for_status()
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(control["input_version"], applied["input_version"]);
 
     let r = post("4", thing("c")).await.unwrap();
     assert_eq!(r.status(), 409);

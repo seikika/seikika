@@ -2,6 +2,7 @@
   "format": "seikika-pr-policy/v1",
   "owner": "group:maintainers",
   "checks": {
+    "local-plan": ["cargo", "test", "-q", "-p", "seikika-cli", "--test", "input_bundles", "local_plan_cannot_request_remote_inputs"],
     "acceptance-diagnostics": ["python3", "scripts/assessment-probes.py", "acceptance"],
     "onboarding": ["python3", "scripts/assessment-probes.py", "onboarding"],
     "module-coupling": ["node", "scripts/check-coupling.test.mjs"],
@@ -13,6 +14,28 @@
     "sdk-docs": ["python3", "scripts/assessment-probes.py", "sdk"]
   },
   "routes": [
+    {
+      "id": "remote-plan-readers",
+      "subject": "Full remote plans published to pull requests",
+      "paths": ["crates/seikika-cli/src/main.rs", "crates/seikika-cli/src/*plan*", "crates/seikika-derive/src/plan*", "crates/seikika-api/src/*plan*", "actions/*", ".github/workflows/*", "scripts/*plan*", "docs/design/sdlc.md"],
+      "owner": "group:maintainers",
+      "risk": "high",
+      "checks": ["local-plan"],
+      "criteria": {
+        "remote-plan-readers": "Does the change keep plans local or establish that the privileged portal repository limits every copy of a full remote plan to authorized readers? Trace PRs including forks, logs and artifacts. Require evidence of repository access and a denied outsider before publication."
+      }
+    },
+    {
+      "id": "connector-distinct-decisions",
+      "subject": "Supported decisions in connector guides",
+      "paths": ["npm/site/src/data/connectors.ts", "npm/site/src/content/docs/connectors/*", "docs/design/connector-field-guides.md"],
+      "owner": "group:maintainers",
+      "risk": "medium",
+      "checks": [],
+      "criteria": {
+        "connector-distinct-decisions": "For each changed connector, can a reader make at least two different decisions using evidence from the linked sources? Identify the action and evidence for each. Reject paraphrases, settings and consecutive steps in one task."
+      }
+    },
     {
       "id": "module-coupling",
       "subject": "Module boundaries. Check for dependency cycles and exercise a different deployment to expose hard-coded demo data.",

@@ -295,3 +295,35 @@ fn strip_nulls(v: serde_json::Value) -> serde_json::Value {
         other => other,
     }
 }
+
+#[test]
+fn competing_repository_claims_freeze_until_resolved() {
+    let (m, mut snap) = reference();
+    let id = "repository:payments-api";
+    let claim = snap
+        .records
+        .iter()
+        .find(|r| r.kind == "catalog-info" && r.data["repo"] == "payments-api")
+        .unwrap()
+        .clone();
+    let mut other = claim.clone();
+    other.external_id = "git:acme/other/catalog-info.yaml".into();
+    other.data["content"]["spec"]["owner"] = serde_json::json!("group:checkout");
+    snap.records.push(other);
+    for _ in 0..2 {
+        let derived = FullRecompute.recompute(&m, &snap);
+        let fields = &derived.entities[id].fields;
+        assert_eq!(
+            fields["ownership"],
+            serde_json::json!({"status":"unverified"})
+        );
+        assert!(!fields.contains_key("ownerClaim"));
+        snap.records.reverse();
+    }
+    snap.records.pop();
+    let restored = FullRecompute.recompute(&m, &snap);
+    assert_eq!(
+        restored.entities[id].fields["ownership"]["owner"],
+        "group:payments"
+    );
+}

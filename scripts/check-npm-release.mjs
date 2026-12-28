@@ -18,6 +18,9 @@ function packedTarball(directory, name) {
 function checkProvenance(npm, installed) {
   const audit = JSON.parse(npm("audit", "signatures", "--json", "--include-attestations"));
   for (const [name, version] of Object.entries(installed)) {
+    // Provenance identifies the build. npm records the identity that published it separately.
+    const publisher = JSON.parse(npm("view", `${name}@${version}`, "_npmUser.trustedPublisher", "--json"));
+    assert.equal(publisher?.id, "github", `npm publisher for ${name}@${version}`);
     const entry = audit.verified.find(pkg => pkg.name === name && pkg.version === version);
     const provenance = entry?.attestationBundles?.find(bundle => bundle.predicateType === provenanceType);
     assert(provenance, `Missing verified npm provenance for ${name}@${version}`);
@@ -97,6 +100,7 @@ export default defineConfig({
 });
 `);
   writeFileSync(join(work, "src/pages/index.astro"), `---
+import "@seikika/ui/tokens.css";
 import "@seikika/ui/theme.css";
 import * as entity from "@seikika/ui/entity";
 import PageHeader from "@seikika/ui/components/PageHeader.vue";
