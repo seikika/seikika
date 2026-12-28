@@ -4,9 +4,16 @@
 use serde_json::Value;
 use std::fmt::Write;
 
-fn string(out: &mut String, s: &str) {
+fn string(out: &mut String, mut s: &str) {
     out.push('"');
-    for c in s.chars() {
+    loop {
+        // Nearly every string needs no escape, so what needs none is copied whole.
+        let plain = |b: u8| matches!(b, 0x20..=0x7f) && b != b'"' && b != b'\\';
+        let end = s.bytes().position(|b| !plain(b)).unwrap_or(s.len());
+        out.push_str(&s[..end]);
+        let mut rest = s[end..].chars();
+        let Some(c) = rest.next() else { break };
+        s = rest.as_str();
         match c {
             '"' => out.push_str("\\\""),
             '\\' => out.push_str("\\\\"),
@@ -15,13 +22,12 @@ fn string(out: &mut String, s: &str) {
             '\t' => out.push_str("\\t"),
             '\u{8}' => out.push_str("\\b"),
             '\u{c}' => out.push_str("\\f"),
-            c if (c as u32) < 0x20 || (c as u32) > 0x7f => {
+            c => {
                 let mut buf = [0u16; 2];
                 for unit in c.encode_utf16(&mut buf) {
                     let _ = write!(out, "\\u{unit:04x}");
                 }
             }
-            c => out.push(c),
         }
     }
     out.push('"');
@@ -134,5 +140,11 @@ mod tests {
             pretty(&json!({"a": [], "b": {"c": "é"}})),
             "{\n  \"a\": [],\n  \"b\": {\n    \"c\": \"\\u00e9\"\n  }\n}\n"
         );
+        // Escapes at the start, side by side, between plain text and at the end.
+        assert_eq!(
+            compact(&json!("\"\\a/b\n\r\t\u{8}\u{c}\u{1}\u{80}é😀 z\"")),
+            "\"\\\"\\\\a/b\\n\\r\\t\\b\\f\\u0001\\u0080\\u00e9\\ud83d\\ude00 z\\\"\""
+        );
+        assert_eq!(compact(&json!("")), r#""""#);
     }
 }
