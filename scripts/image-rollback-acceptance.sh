@@ -56,8 +56,7 @@ deploy() { # deploy previous|new: replace the running portal, as one instance
 store() { # store COMPONENT: as the connector sends it
   local answer record
   record='{"type":"record","kind":"component","externalId":"catalog:component/%s","data":{"name":"%s","title":"%s","lifecycle":"production","owner":"g0","system":"s0"}}'
-  # shellcheck disable=SC2059 # the record is the format
-  answer=$(printf "$record" "$1" "$1" "$1" | curl -fsS --max-time 30 --data-binary @- \
+  answer=$(echo "${record//%s/$1}" | curl -fsS --max-time 30 --data-binary @- \
     -H "authorization: Bearer $connector" "$url/v1/ingest") || fail "$1 was not stored"
   answer=${answer##*\"input_version\":}
   within 30 get "/v1/snapshot?min_snapshot=${answer%%[!0-9]*}" || fail "$1 was not published"
