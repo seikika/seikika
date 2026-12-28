@@ -8772,6 +8772,9 @@
       "assessment:crate-design/crate:seikika-authz": {
         "level": "gold"
       },
+      "assessment:crate-design/crate:seikika-capabilities": {
+        "level": "gold"
+      },
       "assessment:crate-design/crate:seikika-cli": {
         "level": "gold"
       },
@@ -8814,13 +8817,22 @@
       "assessment:crate-design/crate:seikika-model": {
         "level": "gold"
       },
+      "assessment:crate-design/crate:seikika-scaffold": {
+        "level": "gold"
+      },
       "assessment:crate-design/crate:seikika-secrets": {
+        "level": "gold"
+      },
+      "assessment:crate-design/crate:seikika-serve": {
         "level": "gold"
       },
       "assessment:crate-design/crate:seikika-store": {
         "level": "gold"
       },
       "assessment:crate-design/crate:seikika-telemetry": {
+        "level": "gold"
+      },
+      "assessment:crate-design/crate:seikika-templates": {
         "level": "gold"
       },
       "assessment:maintainer-package-contract-review/package:packages/package-contract": {

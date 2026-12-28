@@ -1,32 +1,41 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:mutation-plan-diff
 rubric: testing-contract-quality
-subjectHash: e5ea25f1d75f
+subjectHash: 387612fb41ac
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex execution evidence review, model: GPT-6}
-at: 2026-12-18T16:32:01Z
+assessor:
+  kind: agent
+  name: Claude Code 0.21.0 release assessor
+  model: claude-opus-5-6
+contributors: [Codex, Codex execution evidence review]
+at: 2026-12-28T03:24:46Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
     verdict: pass
     reason: >-
-      The reference tests exercise a provenance-only field change, exact rule
-      outcomes, action and tool renames, and gained and lost access. The
-      arrival-order cases also require empty diffs for equivalent inputs.
+      The reference tests change only the source of a field, turn a rule,
+      rename an action and its tool, and gain and lose access. Orders of
+      arrival that mean the same must give no difference. New since the last
+      review, the summary stops after 100 lines in a list and shortens long
+      values, and a test requires that it says how many it left out.
     quotes:
     - path: crates/seikika-derive/tests/reference.rs
       line: 237
       text: fn plan_reports_provenance_changes_with_equal_values() {
+    - path: crates/seikika-derive/src/plan.rs
+      line: 321
+      text: >-
+        fn a_long_plan_is_cut_where_a_comment_would_be_too_long_and_says_so() {
   - criterion: meaningful-oracles
     revision: 2
     verdict: pass
     reason: >-
-      The independent expectations for tuple direction and source-only changes
-      protect the reviewer from a plausible but incomplete summary. The tests
-      compare both values and source labels in the structured diff, then check
-      the direction and subject in the review Markdown. Changing the field
-      comparison to require both values and sources to change fails the
-      provenance-only case.
+      The tests write down the direction and the subject of a change and look
+      for them in the summary that a reviewer reads. They compare values and
+      sources in the structured difference too. For a long plan the test
+      counts the lines and requires that the first line still gives the full
+      number. I took the limit away, and the test failed.
     quotes:
     - path: crates/seikika-derive/tests/reference.rs
       line: 232
@@ -35,8 +44,15 @@ verdicts:
     revision: 2
     verdict: pass
     reason: >-
-      crates/seikika-derive/tests/reference.rs varies provenance and arrival
-      order on real derived snapshots. This retains the equal-value case that
-      would disappear in a fixture comparing only final values.
-summary: The plan test assertions protect structured changes and review output.
-contributors: [Codex]
+      reference.rs works on snapshots that were really derived, so a change of
+      source with an equal value stays visible. The long plan is made in
+      memory, which is enough, because the limit applies only when the text is
+      written. All of these tests passed on this version. The mutation run of
+      CI did not run here.
+    quotes:
+    - path: crates/seikika-derive/tests/reference.rs
+      line: 128
+      text: let actual = FullRecompute.recompute(&m, &store.snapshot());
+summary: >-
+  The tests hold the direction, the subject and the source of each change,
+  and now that a shortened summary says so.

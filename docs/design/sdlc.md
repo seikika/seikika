@@ -61,6 +61,10 @@ Fixture tests took 0.071–0.072 s on the starter and 1.271–1.329 s on the sel
 These are command elapsed times after building the CLI. See the
 [measurement record](../audits/evidence/assessment-improvement-2026-11-28/batch-06/stage-timings.csv).
 
+On 2026-12-28 a debug build from commit `e2deac76a` checked a local portal of
+[examples/backstage-files](../../examples/backstage-files/) with 88 entities and OpenFGA.
+`seikika verify` took 0.24 s and `seikika plan --remote` took 0.69 s.
+
 ```bash
 seikika dev                      # watch → TS builder (if any) → validate → full recompute over fixtures → tests; API/MCP/UI at :7000
 seikika check                    # changed definitions only: manifest, CEL types, authz model (≤ 300 ms target)

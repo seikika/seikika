@@ -1,89 +1,119 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:repo/repo-hygiene
 rubric: scorecard-quality
-subjectHash: 4cddb9d53c1c
+subjectHash: a307538848b3
 rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
-assessor: {kind: agent, name: Codex v0.14.0 release assessor, model: GPT-6}
+assessor:
+  kind: agent
+  name: Claude Code 0.21.0 release assessor
+  model: claude-opus-5-6
 contributors:
   - codex-release-scorecard-assessor
   - cursor-assessor-18
   - codex-release-rule-review-a
   - Codex v0.14.0 release assessor
-at: 2026-12-18
+at: 2026-12-28T03:25:08Z
 verdicts:
   - criterion: one-concern
     revision: 1
     verdict: pass
     reason: >-
-      The baseline is the set of files a repository gives a newcomer for
-      orientation, review routing and reuse. Its rationale explicitly names
-      that audience and those three questions. See
-      examples/repo-portal-starter/seikika.yaml,
-      crates/seikika-connect/src/facts/repo.rs,
-      examples/repo-portal-starter/tests/standards.test.yaml,
-      examples/repo-portal-starter/README.md.
+      The card asks what a newcomer needs before the first change: what the
+      repository is, who reviews it and whether its code may be used again.
+      Each rule answers one of the three.
+    quotes:
+    - path: examples/repo-portal-starter/seikika.yaml
+      line: 97
+      text: These files tell a newcomer or an agent what the repository is, who
   - criterion: rules-measure-intent
     revision: 1
     verdict: fail
     reason: >-
-      has-license promises applicable licensing terms but repo.rs sets
-      licenseHasContent for any nonblank contents. An arbitrary placeholder
-      cannot tell a reader the permitted uses. See
-      examples/repo-portal-starter/seikika.yaml,
-      crates/seikika-connect/src/facts/repo.rs.
+      The licence rule is stricter than at the last review: a blank file, a
+      note to add a licence later and a template without a holder all fail. A
+      file that holds only the word license still passes, although it gives
+      nobody a term of use. The rule asks only whether one of a few words
+      occurs.
     suggestion: >-
-      Check for identifiable licensing text or reviewed internal-use terms and
-      add a nonempty-placeholder fixture.
+      Require a sentence besides the name of a licence, or one of the known
+      texts, and add a file with only the word license to the tests.
     since: 2026-12-05
+    quotes:
+    - path: examples/repo-portal-starter/seikika.yaml
+      line: 178
+      text: >-
+        Put the applicable licence text or internal-use terms in a root LICENSE,
+    - path: crates/seikika-connect/src/facts/repo.rs
+      line: 84
+      text: >-
+        /// Whether a license file says anything about use. It is not judged: a
+        blank file, a note to add a
   - criterion: hard-to-game
     revision: 2
     verdict: fail
     reason: >-
-      With a one-word README and empty LICENSE, has-readme and has-license
-      both failed. Fifty repetitions of x and a one-letter LICENSE passed both
-      checks in crates/seikika-connect/src/facts/repo.rs just as a usage guide
-      and real license text did.
+      I tried it on a new repository. A LICENSE that says TODO is refused now
+      and held it at bronze. With the word license in its place, the
+      repository reached silver, and its README was one letter repeated fifty
+      times. The card says that a reviewer judges whether a README explains
+      enough, but nothing on the card shows that nobody has.
     suggestion: >-
-      Add content requirements or a human review for orientation and licensing
-      terms, with insufficient-content examples.
+      Count different words in the README, and show on the card whether a
+      person has judged both files.
     since: 2026-12-05
+    quotes:
+    - path: examples/repo-portal-starter/seikika.yaml
+      line: 114
+      text: 'check: has(entity.readme) && entity.readmeWords >= 50'
+    - path: examples/repo-portal-starter/seikika.yaml
+      line: 173
+      text: 'check: entity.licenseHasContent'
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: pass
     reason: >-
-      The starter fixes name the recognized root filenames, the first owned
-      catch-all syntax, and the allowed handle sets. Applying them to the
-      starter's missing-file and mixed-owner fixtures supplies the fields used
-      by the checks. See examples/repo-portal-starter/seikika.yaml,
-      crates/seikika-connect/src/facts/repo.rs,
-      examples/repo-portal-starter/README.md.
+      Each fix names the file and what goes into it, and doing so changes the
+      field that its rule reads. In my trial the evidence named the file at
+      fault, and a corrected file passed at the next run.
+    quotes:
+    - path: examples/repo-portal-starter/seikika.yaml
+      line: 148
+      text: Start CODEOWNERS with a `*` rule that names a default owner.
+    - path: examples/repo-portal-starter/seikika.yaml
+      line: 175
+      text: >-
+        has(entity.license) ? [entity.license + ' is blank or a placeholder'] :
   - criterion: levels-justified
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      The starter rationale distinguishes presence at bronze from ownership
-      coverage and licensing at silver. docs/design/thresholds.md documents
-      the 50-word cutoff, but the card and its rationale do not link to that
-      reasoning.
-    suggestion: >-
-      Link the existing README threshold rationale from the card or the
-      has-readme rule.
-    since: 2026-12-05
+      The rationale says why bronze is two files and silver is complete
+      ownership and a licence. The rule for the README now links to the reason
+      for its 50 words, which the last review missed.
+    quotes:
+    - path: examples/repo-portal-starter/seikika.yaml
+      line: 127
+      text: '- title: Why 50 words'
+    - path: docs/design/thresholds.md
+      line: 47
+      text: '| `has-readme` (starter `repo-hygiene`) | At least 50 words |'
   - criterion: covers-the-concern
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      The starter's rationale promises newcomers can tell whether the code may
-      be reused. A nonempty LICENSE placeholder leaves that question
-      unanswered while all rules can pass. See
-      examples/repo-portal-starter/seikika.yaml,
-      crates/seikika-connect/src/facts/repo.rs,
-      examples/repo-portal-starter/tests/standards.test.yaml,
-      examples/repo-portal-starter/README.md.
-    suggestion: >-
-      Exercise a fixture with a placeholder license and require evidence of
-      actual terms.
-    since: 2026-12-05
+      Each of the three questions has a rule, and a placeholder no longer
+      counts as a licence, which a fixture proves. The rationale now says what
+      the checks leave to a reviewer: whether the README explains enough and
+      whether the licence fits.
+    quotes:
+    - path: examples/repo-portal-starter/seikika.yaml
+      line: 102
+      text: blank or placeholders. Whether a README explains enough and a licence
+    - path: examples/repo-portal-starter/tests/standards.test.yaml
+      line: 25
+      text: >-
+        'repository:acme/payments-api').evidence['has-license'] == ['LICENSE is
 summary: >-
-  File checks catch omissions. Filler can still earn credit for
-  documentation and licensing.
+  The card no longer takes a placeholder for a licence and says what it
+  leaves to a reviewer. A README of filler and a licence file of one word
+  still reach silver.

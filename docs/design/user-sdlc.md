@@ -60,6 +60,9 @@ The parts that make layer 4 first-class are still to build:
 | **Monitor** | See usage and failures | `seikika_mcp_tool_calls_total`, audit of denials and runs | Partly (metrics planned per v1-spec §10.5) |
 | | Hear about changes | Versioned `/v1`, deprecation headers and notices, `seikika plan` listing removed MCP tools for operators | `/v1` ✅; policy planned (§4) |
 
+On 2026-12-28 `seikika serve --fixtures examples/reference-portal` was ready 0.6 s after its
+start, with a debug build from commit `e2deac76a`. A test can start its own portal.
+
 ## 4. Stability contract (proposed)
 
 Apps break when the portal changes under them. Operators change portals often (that's layer 3), so

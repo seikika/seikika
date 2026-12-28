@@ -1,62 +1,98 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/user-mcp
 rubric: scorecard-quality
-subjectHash: c6243c326686
+subjectHash: ddcd2231e2cc
 rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
-assessor: {kind: agent, name: Codex consumer contract review, model: GPT-6}
-at: 2026-12-19
+assessor:
+  kind: agent
+  name: Claude Code 0.21.0 release assessor
+  model: claude-opus-5-6
+contributors:
+  - codex-release-scorecard-assessor
+  - cursor-assessor-14
+  - Codex release assessor C
+  - Codex consumer contract review
+at: 2026-12-28T03:25:08Z
 verdicts:
   - criterion: one-concern
     revision: 1
     verdict: pass
     reason: >-
-      described, annotated, inputs-described, documented and contract-tested
-      address the discovery, selection and direct use of MCP tools by agents.
-      (.seikika/standards/cli.yaml)
+      All rules are about one thing: whether an agent can choose a tool, call
+      it correctly and rely on the answer.
+    quotes:
+    - path: .seikika/standards/cli.yaml
+      line: 266
+      text: >-
+        Each built-in MCP tool: described inputs and a contract test that calls
   - criterion: rules-measure-intent
     revision: 1
     verdict: pass
     reason: >-
-      annotated in .seikika/standards/cli.yaml and the listing test in
-      crates/seikika-serve/tests/mcp.rs require false for run_action,
-      refresh_entity and record_standard_decision. The fixture marks
-      run_action read-only and fails that rule.
+      The rule on annotations compares each tool with a list of the three that
+      write, and a test compares the server's own list too. The code still has
+      exactly these three. The contract rule counts calls whose answers were
+      checked, 28 of 28 tools today.
+    quotes:
+    - path: .seikika/standards/cli.yaml
+      line: 303
+      text: "'record_standard_decision'])"
+    - path: crates/seikika-serve/tests/mcp.rs
+      line: 262
+      text: '"record_standard_decision"'
   - criterion: hard-to-game
     revision: 2
     verdict: pass
     reason: >-
-      contract-tested in .seikika/tests/standards.test.yaml gives no credit
-      for CLI access alone or zero successful checks. A direct get with
-      assertions reaches gold. scripts/user-contracts.py publishes nothing if
-      even one assertion fails.
+      A call through the command line earns nothing here, and one failed
+      assertion withholds the results of all tools. A tool added later that
+      writes and is not in the list fails the rule only if it says so itself.
+      The test of the server's list has the same three names.
+    quotes:
+    - path: scripts/user-contracts.py
+      line: 1
+      text: >-
+        """Report direct MCP and CLI consumer checks only after the full suite
+        passes."""
+    - path: .seikika/standards/cli.yaml
+      line: 302
+      text: (entity.name in ['refresh_entity', 'run_action',
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: pass
     reason: >-
-      The repair identifies the Rust suite and requires a successful
-      structuredContent assertion. scripts/user-contracts.py matches its
-      observations against the full advertised inventory before emitting the
-      records.
+      The fixes name the file where the tools are described and the suite that
+      calls them. Both paths are right after the move of the tests.
+    quotes:
+    - path: .seikika/standards/cli.yaml
+      line: 306
+      text: Check the operation against crates/seikika-api/src/mcp.rs. Mark
+    - path: .seikika/standards/cli.yaml
+      line: 232
+      text: crates/seikika-serve/tests/mcp.rs
   - criterion: levels-justified
     revision: 1
     verdict: pass
     reason: >-
-      docs/design/thresholds.md states why tool selection needs a longer
-      20-character summary than command help. The card orders discovery before
-      input documentation and places direct contract exercise last.
-      (.seikika/standards/cli.yaml)
+      The rationale explains each level by what an agent can do at it, and
+      gold by the faults that the first direct tests found. The 20 characters
+      of a description have their reason in the document on thresholds.
+    quotes:
+    - path: .seikika/standards/cli.yaml
+      line: 273
+      text: >-
+        correctly; gold means a test calls it over MCP, because the first direct
   - criterion: covers-the-concern
     revision: 1
     verdict: pass
     reason: >-
-      The discovery rules cover input descriptions, specification and
-      operation type. crates/seikika-serve/tests/mcp.rs checks successful
-      direct responses including owner identity, returned rows and refresh
-      changes. Separate CLI comparisons cannot replace the direct assertions.
+      Choosing, calling and relying each have a rule. The suite also checks
+      that a reader gets the same answers over both ways, which the card does
+      not claim.
+    quotes:
+    - path: .seikika/standards/cli.yaml
+      line: 272
+      text: can tell a read from a write; silver means it can call the tool
 summary: >-
-  All 22 direct calls returned checked results. The suite also enforces
-  the read and write boundary clients use for approval.
-contributors:
-  - codex-release-scorecard-assessor
-  - cursor-assessor-14
-  - Codex release assessor C
+  Each tool is scored by a direct call whose answer is checked. All of
+  them passed on this version.

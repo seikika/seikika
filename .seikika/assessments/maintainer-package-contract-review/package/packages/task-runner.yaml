@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: package:packages/task-runner
 rubric: maintainer-package-contract-review
-subjectHash: 5a3b57a60771
+subjectHash: 9d6b52a204f4
 rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
 assessor:
   kind: agent
@@ -26,7 +26,7 @@ contributors:
   - Codex 0.18.1 release assessor
   - Codex 0.19 release assessor
   - Claude Code 0.20.0 release assessor
-at: 2026-12-27T19:26:28Z
+at: 2026-12-28T03:25:08Z
 verdicts:
   - criterion: names-intent
     revision: 1
@@ -126,7 +126,7 @@ verdicts:
         A pull request job with a path filter can earn routing credit even if it
         skips an affected file.
 summary: >-
-  Nothing in the package has changed since 0.20.0. The hash is that of
-  this source with version 0.21.0, so it is current only once the version
-  is raised, and only if nothing else in the package or its guides
-  changes.
+  Nothing in the package has changed since the last review; the guide
+  names a newer version of Seikika. The hash is that of this source with
+  version 0.21.0, so it is current only once the version is raised, and
+  only if nothing else in the package or its guides changes.

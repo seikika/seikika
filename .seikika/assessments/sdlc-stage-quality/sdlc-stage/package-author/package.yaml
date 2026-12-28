@@ -1,67 +1,100 @@
 apiVersion: seikika.com/assessment/v1
 entity: sdlc-stage:package-author/package
 rubric: sdlc-stage-quality
-subjectHash: 8a4323943b6c
+subjectHash: 84c4675a5df1
 rubricHash: b1c40c7a36a1a39118b954ed3fb431375cce6339c61e3b4d4e5011195db2f3b2
-assessor: {kind: agent, name: cursor-assessor-22, model: claude-opus-5.5}
-contributors: [Codex, Codex v0.6 release evidence reviewer]
-at: 2026-12-05
+assessor:
+  kind: agent
+  name: Claude Code 0.21.0 release assessor
+  model: claude-opus-5-6
+contributors: [Codex, Codex v0.6 release evidence reviewer, cursor-assessor-22]
+at: 2026-12-28T03:25:08Z
 verdicts:
   - criterion: executable-exit
-    verdict: unsure
-    reason: >-
-      The package stage has an empty checks list.
-      crates/seikika-model/src/package.rs hashes a directory tree, which says
-      nothing about archive reproducibility. Structural absence is decided by
-      has-exit-check.
-    suggestion: Add a twice-build archive digest test and list it in the stage.
     revision: 1
+    verdict: fail
+    reason: >-
+      The listed check builds the archive once and never compares two, so it
+      would not notice an archive that differs. And it can differ: the tar
+      command in the guide keeps the permissions of the files. I packed the
+      same package twice, the second time as a checkout with a stricter umask
+      leaves it, and got another digest. Nothing checks that tools are pinned
+      with checksums.
+    suggestion: >-
+      Add --mode=u=rwX,go=rX to the command, which gave me the same digest for
+      both, then pack two copies with different permissions in the check and
+      compare the digests.
+    since: 2026-12-05
+    quotes:
+    - path: npm/site/src/content/docs/authors/registries.mdx
+      line: 47
+      text: keep the bytes the same each time you build it.
+    - path: examples/package-registries/check.py
+      line: 402
+      text: >-
+        The README's reproducible archive: sorted names, no owners or times,
+        gzip -n.
+    - path: .seikika/sdlc/stages/package-author.yaml
+      line: 81
+      text: >-
+        The same source produces the same archive digest; tool requirements are
   - criterion: agent-can-complete
+    revision: 1
     verdict: fail
     reason: >-
-      There are no commands (`commands: []`, line 80), and `seikika --help`
-      has no package subcommand. The deterministic archive and OCI mirror are
-      a proposal in docs/design/packages.md §4.4 (lines 206-213). Package tool
-      pins carry a version and installer ids but no checksum
-      (packages/github-actions/fragments/github-actions.yaml:59-66).
+      The archive takes one command from the guide and no account. The second
+      half of the exit cannot be done: a package names a tool by its version,
+      and there is no place for a checksum.
     suggestion: >-
-      Build the archive command first, then let `tools:` carry checksums (or
-      emit a mise.lock fragment) so the exit criterion has something to run.
-    revision: 1
+      Decide whether the checksums belong in the package or in the lock file
+      of the installer, and change the exit or the format.
+    since: 2026-12-05
+    quotes:
+    - path: .seikika/sdlc/stages/package-author.yaml
+      line: 94
+      text: '- tool requirements carry no checksums'
+    - path: crates/seikika-model/schema/manifest.schema.json
+      line: 372
+      text: The exact version required, as the tool prints it.
   - criterion: reuses-artifacts
-    verdict: fail
-    reason: >-
-      With no archive, consumers clone the package source at a tag
-      (crates/seikika-model/src/package.rs:85-91), and its tools are pinned by
-      version only (`zizmor: {version: 1.32.0, install: …}`,
-      packages/github-actions/fragments/github-actions.yaml:60-62). Checksums
-      come only if each consumer's mise or aqua adds them.
-    suggestion: >-
-      Attach the archive to the release with its digest, and pin tool
-      requirements with checksums in the package.
     revision: 1
-  - criterion: decoupled-from-core
     verdict: pass
     reason: >-
-      The package stage asks for reproducible archive bytes and a checksum
-      manifest. A third-party author can create and compare those from a
-      separate repository without extending Seikika. Consuming the proposed
-      OCI artifact belongs to the distinct distribute stage. Compare the
-      separate package and distribute exits in
-      .seikika/sdlc/stages/package-author.yaml.
+      Packing uses tar and gzip, and publishing uses released tools at pinned
+      versions. Nothing of Seikika is compiled.
+    quotes:
+    - path: .github/workflows/ci.yml
+      line: 794
+      text: scripts/ci-tools.sh "$RUNNER_TEMP/registry-tools" oras registry crane
+  - criterion: decoupled-from-core
     revision: 1
-  - criterion: fast-feedback
     verdict: fail
     reason: >-
-      .seikika/sdlc/stages/package-author.yaml defines the stage exit but
-      declares no runnable local check for it. docs/design/packages.md
-      documents the intended workflow.
+      Anybody can pack an archive in their own repository. A checksum for a
+      tool needs a change here, because the schema of a tool has no field for
+      it and refuses unknown ones. The last review overlooked that.
     suggestion: >-
-      Add a runnable local check for this exit and record its measured time in
-      docs/design/packages.md.
+      As above: move the checksums of tools out of this exit, or add the
+      field.
+    since: 2026-12-28
+    quotes:
+    - path: crates/seikika-model/schema/manifest.schema.json
+      line: 372
+      text: The exact version required, as the tool prints it.
+  - criterion: fast-feedback
     revision: 1
+    verdict: fail
+    reason: >-
+      The check runs locally in 7 seconds, and it says whether the archive can
+      be installed. It does not say whether the archive is the same the next
+      time, which is what this stage promises.
+    suggestion: Compare the digests of two archives in the same check.
+    since: 2026-12-05
+    quotes:
+    - path: mise.toml
+      line: 883
+      text: run = "python3 examples/package-registries/check.py"
 summary: >-
-  Missing. Git packages are pinned by directory content hash, but there is
-  no deterministic archive, no command, no check and no checksummed tool
-  pins. Every criterion fails until `seikika package build` and an archive
-  resolver exist.
+  Authors have a documented archive and a check that it installs. The
+  archive is not the same on every machine, which its guide promises, and
+  tools have no checksums.

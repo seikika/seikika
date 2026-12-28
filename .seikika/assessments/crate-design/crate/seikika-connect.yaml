@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connect
 rubric: crate-design
-subjectHash: f00ec5ee9ac4
+subjectHash: 4ec903ae1787
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor:
   kind: agent
@@ -22,7 +22,7 @@ contributors:
   - Codex v0.15.0 release assessor
   - Codex 0.17 release assessor
   - Codex 0.20 evidence reconciliation
-at: 2026-12-27T20:45:43Z
+at: 2026-12-28T02:58:46Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
@@ -97,41 +97,36 @@ verdicts:
       text: use seikika_connect::github_app::{Installation, request_failure};
   - criterion: tests-match-risk
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      Notifications have the test that the last review asked for: it sends
-      them before and after the portal says that it takes them and compares
-      the exact messages, and it fails when the check is gone. Of the four
-      other protections that I removed, two failed only in the tests of the
-      SCIM connector: a change that met a newer one, and records on a second
-      page. Two failed nowhere here. A secret that a connector hides would
-      still be sent in the outputs, effects or warnings of an action, because
-      the test looks at logs and errors, which are cleared earlier. And a
-      batch that the portal refuses would be reported as delivered. The code
-      does both correctly today. The check for broken links has a new test
-      that tries twelve ways to write a link, each with a file that exists and
-      one that does not.
-    suggestion: >-
-      Put the hidden secret into an output and an effect in the existing test.
-      Answer a push with a refusal and require an error.
-    since: 2026-12-27
+      The two gaps of the last review have tests. A secret that a connector
+      hides must be in none of the things an action reports, and a push that
+      the portal refuses must be an error and end the batch. I broke both
+      rules, and the order in which an error is hidden and cut, and a test
+      failed each time. Notifications are sent only to a portal that lists
+      them. The check for broken links tries twelve ways to write a link. One
+      new rule is tested as a function only: a repository's facts would call a
+      placeholder a license if the function were no longer used, and no test
+      here notices.
     quotes:
-    - path: crates/seikika-connect/src/facts/markdown.rs
-      line: 246
-      text: fn a_link_is_followed_however_it_is_spelled() {
     - path: crates/seikika-connect/src/sdk.rs
-      line: 1270
-      text: async fn notifications_are_sent_only_to_a_portal_that_lists_them() {
+      line: 1143
+      text: fn a_hidden_secret_is_in_nothing_that_an_action_reports() {
     - path: crates/seikika-connect/src/sdk.rs
-      line: 252
-      text: 'fn cleared(&self, mut lines: Vec<Value>) -> Vec<Value> {'
+      line: 1170
+      text: async fn a_refused_push_is_an_error_and_ends_the_batch() {
     - path: crates/seikika-connect/src/sdk.rs
       line: 1125
       text: fn a_secret_is_hidden_before_a_long_text_is_cut() {
-    - path: crates/seikika-connector-scim/src/tests.rs
-      line: 599
-      text: async fn two_connectors_on_one_portal_do_not_undo_each_other() {
+    - path: crates/seikika-connect/src/sdk.rs
+      line: 1334
+      text: async fn notifications_are_sent_only_to_a_portal_that_lists_them() {
+    - path: crates/seikika-connect/src/facts/markdown.rs
+      line: 246
+      text: fn a_link_is_followed_however_it_is_spelled() {
+    - path: crates/seikika-connect/src/facts/repo.rs
+      line: 495
+      text: fn a_placeholder_is_no_license() {
 summary: >-
-  The connector kit is documented and its protocol is well tested. It
-  still carries assessment logic, and two protections of what a connector
-  sends have no test.
+  The connector kit is documented, and what it sends and hides is now
+  tested. It still carries assessment logic.

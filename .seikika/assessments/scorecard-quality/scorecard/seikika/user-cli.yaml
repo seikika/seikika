@@ -1,57 +1,103 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/user-cli
 rubric: scorecard-quality
-subjectHash: 24820ee72035
+subjectHash: d6d2dfd6724f
 rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
-assessor: {kind: agent, name: Codex consumer contract review, model: GPT-6}
-at: 2026-12-19
+assessor:
+  kind: agent
+  name: Claude Code 0.21.0 release assessor
+  model: claude-opus-5-6
+contributors:
+  - cursor-assessor-14
+  - Codex
+  - Codex release assessor C
+  - Codex consumer contract review
+at: 2026-12-28T03:25:08Z
 verdicts:
   - criterion: one-concern
     revision: 1
     verdict: pass
     reason: >-
-      has-help, structured-output, args-described and exercised address the
-      use of CLI commands by developers and agents consuming a portal.
-      (.seikika/standards/cli.yaml)
+      Every rule is about a command that people and their agents call: its
+      help, its output, its arguments and a test that runs it.
+    quotes:
+    - path: .seikika/standards/cli.yaml
+      line: 190
+      text: >-
+        they print, so an unannounced change breaks them. Bronze means a caller
   - criterion: rules-measure-intent
     revision: 1
     verdict: pass
     reason: >-
-      The user-cli checks in .seikika/standards/cli.yaml read observations
-      from scripts/user-contracts.py. Each command must exit successfully and
-      return parsed JSON. The stdio bridge must answer a get request. A
-      declared output flag alone leaves the execution unknown.
+      Output and exercise are not read from the code. The tests run each
+      command and pass on a call only when it succeeded and its answer could
+      be read, and the script reports none of them unless the whole suite
+      passed. It reported 14 of the 14 commands today.
+    quotes:
+    - path: .seikika/standards/cli.yaml
+      line: 224
+      text: >-
+        (entity.name == 'mcp' || entity.structuredOutput) && entity.checkedCalls
+    - path: scripts/user-contracts.py
+      line: 1
+      text: >-
+        """Report direct MCP and CLI consumer checks only after the full suite
+        passes."""
   - criterion: hard-to-game
     revision: 2
     verdict: pass
     reason: >-
-      exercised rejects inspect with a result from the wrong tool in
-      .seikika/tests/standards.test.yaml. Replacing owner output with
-      {"wrong":1} failed read_tools_over_tools_call and produced no records.
-      Restoring the binary produced all 13 pairs.
+      A command earns nothing by declaring an output option, because the call
+      must have been checked. The answers of the command are compared with
+      those of the matching tool on the same portal for the same caller, so a
+      readable but wrong answer fails the suite.
+    quotes:
+    - path: crates/seikika-serve/tests/mcp.rs
+      line: 403
+      text: async fn read_tools_over_tools_call() {
+    - path: .seikika/standards/cli.yaml
+      line: 224
+      text: >-
+        (entity.name == 'mcp' || entity.structuredOutput) && entity.checkedCalls
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: pass
     reason: >-
-      The repair points to crates/seikika-serve/tests/mcp.rs and the suite
-      command. Adding the matching tool and a checked response restores
-      credit, as the owner and mcp fixtures demonstrate.
+      The fixes name the file with the help texts and the file with the tests,
+      which moved to another crate since the last review and are named
+      correctly.
+    quotes:
+    - path: .seikika/standards/cli.yaml
+      line: 140
+      text: Give the command's variant in `crates/seikika-cli/src/main.rs` a `///`
+    - path: .seikika/standards/cli.yaml
+      line: 232
+      text: crates/seikika-serve/tests/mcp.rs
   - criterion: levels-justified
     revision: 1
     verdict: pass
     reason: >-
-      docs/design/thresholds.md explains the chosen 10-character help floor.
-      The card puts readable help and structured output before complete
-      argument guidance and test exercise. (.seikika/standards/cli.yaml)
+      Bronze lets a caller find a command and read its output, and silver adds
+      explained options and a test. The document on thresholds gives the
+      reason for ten characters of help.
+    quotes:
+    - path: .seikika/standards/cli.yaml
+      line: 191
+      text: can find the command and parse its output; silver means every flag is
+    - path: docs/design/thresholds.md
+      line: 45
+      text: '| `has-help` (operator-cli, user-cli) | At least 10 characters |'
   - criterion: covers-the-concern
     revision: 1
     verdict: pass
     reason: >-
-      The consumer calls in crates/seikika-serve/tests/mcp.rs check JSON
-      against the same portal and caller as the corresponding MCP operation.
-      Refresh checks the second snapshot range and empty field delta. Help and
-      argument rules cover discovery.
+      A script depends on finding a command, on its options and on what it
+      prints. The rules cover all three. How stable the output stays between
+      releases is not scored here.
+    quotes:
+    - path: .seikika/standards/cli.yaml
+      line: 189
+      text: Users' scripts, CI checks and apps call these commands and parse what
 summary: >-
-  The consumer suite checked all 13 user commands. A wrong but parseable
-  owner response failed the comparison and suppressed the entire batch.
-contributors: [cursor-assessor-14, Codex, Codex release assessor C]
+  The card scores commands by running them. All of them passed on this
+  version, and only the place of the tests has changed.

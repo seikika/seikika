@@ -96,8 +96,12 @@ Small, shallow workspace; heavy dependencies isolated in leaf crates (D44, D46):
 | `seikika-authz` | Authn; `Authorizer` trait; OpenFGA client + supervisor; facet shaping; audit |
 | `seikika-connect` | Connector runtime, control channel, command scheduler, conformance kit |
 | `seikika-exec` | `Executor` trait; stdio, HTTP, GitHub Actions, webhook implementations |
-| `seikika-api` | axum REST + OpenAPI generation; MCP (rmcp); UI host |
-| `seikika-cli` | The `seikika` binary (server and CLI subcommands) |
+| `seikika-api` | axum REST + OpenAPI generation; MCP (rmcp); UI host; the `Capability` contract for what a portal shows beside its catalog |
+| `seikika-capabilities` | The capabilities: documentation pages, tool panels and live workloads, each behind `Capability` |
+| `seikika-serve` | Runs a portal: what `seikika serve`, `push` and `token create` do, and all that a server links |
+| `seikika-cli` | The `seikika` binary: its subcommands, and the standards tooling (reports, assessments, package installation) |
+| `seikika-scaffold` | Runs the steps of a Backstage software template over files in memory |
+| `seikika-templates` | Reads what a template fetches and carries out what it publishes, as a previewed and approved action |
 | `seikika-secrets` | Secret backends for connector `${secret:…}` resolution (D55) |
 | `seikika-telemetry` | OpenTelemetry and Prometheus bootstrap, metric catalog, log bridge (§10.5) |
 | `seikika-connector-*` | First-party connectors as separate binaries: `github`, `gitlab`, `git-files` and `scim` read sources, and `github` also carries out actions that change GitHub; `workspace` reads a local checkout and `runner` runs local tools; `federation` finds child portals and `assessments` reads every portal's assessment files ([workspace-debundling.md](./design/workspace-debundling.md)). Third-party connectors may be in any language |
