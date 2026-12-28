@@ -90,11 +90,13 @@ scorecards:
         identity.
     - name: described
       level: bronze
-      check: entity.descriptionChars > 0
-      evidence: "['no description']"
+      check: entity.descriptionChars >= 20
+      evidence: >-
+        entity.descriptionChars == 0 ? ['no description'] :
+        [string(entity.descriptionChars) + ' characters (expected at least 20)']
       fix: >-
-        Add a root `description` saying which contract this document is. Readers
-        and agents meet the schema before the code.
+        Add a root `description` of at least 20 characters saying which contract
+        this document is. Readers and agents meet the schema before the code.
       rationale: >-
         Without a root description a reader has to work out which contract the
         document is from the code that loads it.

@@ -702,9 +702,6 @@
       "example:examples/backstage-templates/templates/node-service/skeleton/README.md": {
         "cites-the-design": [
           "a1817f31"
-        ],
-        "says-how-to-check": [
-          "825aff0c"
         ]
       },
       "example:examples/catalog-ui-extensions/README.md": {
@@ -773,11 +770,6 @@
         ]
       },
       "example:experiments/actions-ab/results/r8/README.md": {
-        "says-how-to-check": [
-          "825aff0c"
-        ]
-      },
-      "example:experiments/actions-gitlab/results/r0/README.md": {
         "says-how-to-check": [
           "825aff0c"
         ]
@@ -1156,6 +1148,17 @@
       "task:mise:test:otel": {
         "portable": [
           "e8fba728"
+        ]
+      }
+    },
+    "meta-assessment": {
+      "assessment:scorecard-quality/scorecard:seikika/maintainer-site": {
+        "quotes-hold": [
+          "00cdd83c",
+          "c6cd4baa",
+          "e0eb6690",
+          "ea9855d8",
+          "f168572b"
         ]
       }
     },
@@ -2773,6 +2776,7 @@
     "sdlc-layer": {
       "sdlc:maintainer": {
         "every-stage-built": [
+          "048283b8",
           "178a9d22",
           "efca52d2"
         ]
@@ -5666,10 +5670,9 @@
       },
       "example:examples/backstage-templates/templates/node-service/skeleton/README.md": {
         "failing": {
-          "cites-the-design": 1,
-          "says-how-to-check": 1
+          "cites-the-design": 1
         },
-        "level": "bronze"
+        "level": "silver"
       },
       "example:examples/catalog-ui-extensions/README.md": {
         "failing": {
@@ -5875,10 +5878,7 @@
         "level": "gold"
       },
       "example:experiments/actions-gitlab/results/r0/README.md": {
-        "failing": {
-          "says-how-to-check": 1
-        },
-        "level": "bronze"
+        "level": "gold"
       },
       "example:experiments/actions-gitlab/results/r1/README.md": {
         "level": "gold"
@@ -8986,7 +8986,10 @@
         "level": "gold"
       },
       "assessment:scorecard-quality/scorecard:seikika/maintainer-site": {
-        "level": "gold"
+        "failing": {
+          "quotes-hold": 5
+        },
+        "level": "none"
       },
       "assessment:scorecard-quality/scorecard:seikika/maintainer-skill": {
         "level": "gold"
@@ -14300,7 +14303,7 @@
     "sdlc-layer": {
       "sdlc:maintainer": {
         "failing": {
-          "every-stage-built": 2
+          "every-stage-built": 3
         },
         "level": "silver"
       },

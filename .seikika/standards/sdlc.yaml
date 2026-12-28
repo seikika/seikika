@@ -35,7 +35,7 @@ kinds:
           inbound.stageOf.filter(s, s.status == 'missing' || s.namedIn.size() ==
           0).map(s, s.name + (s.status == 'missing' ? '' : ' (no doc that exists
           and names it)'))
-      stagesNotBuilt: {type: list, items: string, description: "Stages not yet built (partial, designed or missing).", computed: "inbound.stageOf.filter(s, s.status != 'built').map(s, s.name + ' (' + s.status + ')')"}
+      stagesNotBuilt: {type: list, items: string, description: "Stages not yet built (partial, designed or missing), or built with open gaps.", computed: "inbound.stageOf.filter(s, s.status != 'built' || s.gaps.size() > 0).map(s, s.name + (s.status != 'built' ? ' (' + s.status + ')' : ' (open gaps)'))"}
     sources: {default: [connector:workspace]}
     map:
       - from: workspace/sdlc-layer

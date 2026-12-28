@@ -44,8 +44,8 @@ Globs: `examples/**/README.md`, `experiments/**/README.md`, `docs/examples/*.md`
 |---|---|
 | `title`, `lines` | The level-1 heading and the length |
 | `missingFiles` | Relative link targets that are neither a file nor a directory |
-| `commandLines` | Lines that invoke `cargo`, `npm`, `pnpm`, `yarn`, `pytest`, `python`, `fga`, `seikika` with a subcommand, or `./run` |
-| `citesDesign` | The body contains `docs/`, or a decision id such as `D40` or a `D` plus ULID |
+| `commandLines` | Lines whose code, in a fence or in backticks, runs `cargo`, `npm`, `pnpm`, `yarn`, `pytest`, `python`, `node`, `bash`, `fga`, `mise run`, `seikika` with a subcommand, or a script. A sentence that names Python is not a command |
+| `citesDesign` | The body names a document under `docs/` that exists, or the id of a recorded decision such as `D40` or a `D` plus ULID |
 | `secretHits` | High-precision secret shapes |
 
 ## 4. The scorecard
@@ -58,7 +58,7 @@ shows its own contracts.
 | bronze | `has-a-heading` | The file starts with a level-1 heading |
 | bronze | `links-resolve` | No missing relative target |
 | silver | `says-how-to-check` | At least one command line |
-| gold | `cites-the-design` | The body points at a design doc or a decision |
+| gold | `cites-the-design` | The body points at an existing document under `docs/` or a recorded decision |
 | gold | `no-hardcoded-secrets` | No secret shape |
 
 ## 5. This repository

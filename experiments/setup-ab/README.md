@@ -144,3 +144,7 @@ harness/up.sh s1 seikika        # then launch one agent with prompts/seikika.md
 harness/finish.sh s1 seikika
 python3 harness/analyze.py
 ```
+
+## Reading the completed study
+
+This note was added after the run. The study follows the [DX Benchmarks design](../../docs/design/dx-benchmarks.md).

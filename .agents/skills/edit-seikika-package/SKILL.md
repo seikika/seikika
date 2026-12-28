@@ -25,7 +25,7 @@ On error, check the entity ID, working directory and availability of the portal 
 
 ## Automated checks
 
-Portal: `.seikika/edit-package/seikika.yaml`. Scorecard: `maintainer-package`. Source digest: `sha256:2eff3a9c4753f90c9e663c65b8e4dcd0cbf913d88d54d4ad127143d781d32fb6`.
+Portal: `.seikika/edit-package/seikika.yaml`. Scorecard: `maintainer-package`. Source digest: `sha256:ea1c27dec7a068286c29cd4a949674cbb389d747c131a5e269ea086179462f7e`.
 
 Entity kind `PackageJson`. Scorecard owner `group:maintainers`.
 Track `maintainer`.
@@ -64,9 +64,9 @@ See [Package standards](https://github.com/seikika/seikika/blob/main/docs/design
   On failure: Declare a test, build, check or typecheck script. Replace a no-op such as true with a command that fails on a known regression. Review that failure separately because this rule inspects the declaration.
 
 - **described** (gold)
-  Passes when `entity.descriptionChars > 0`.
+  Passes when `entity.descriptionChars >= 20`.
   Why: Without a description a reader has to open the code to learn what a package is for, which matters most in a repository with several.
-  On failure: Add a description. npm's package.json document says to put a description in it, so a reader can tell packages apart.
+  On failure: Add a description of at least 20 characters. npm's package.json document says to put a description in it, so a reader can tell packages apart.
 
 - **engines-declared** (gold)
   Passes when `entity.engines`.

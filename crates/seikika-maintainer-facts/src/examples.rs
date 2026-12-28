@@ -7,9 +7,10 @@
 
 use regex::Regex;
 use serde_json::{Value, json};
+use std::collections::BTreeSet;
 use std::path::Path;
 
-pub(crate) fn analyse(root: &Path, rel: &str) -> Value {
+pub(crate) fn analyse(root: &Path, rel: &str, decisions: &BTreeSet<String>) -> Value {
     let text = std::fs::read_to_string(root.join(rel)).unwrap_or_default();
     let title = text
         .lines()
@@ -23,22 +24,49 @@ pub(crate) fn analyse(root: &Path, rel: &str) -> Value {
         "lines": text.lines().count() as i64,
         "commandLines": command_lines(&text),
         "missingFiles": missing_links(root, rel, &text),
-        "citesDesign": cites_design(&text),
+        "citesDesign": cites_design(root, rel, &text, decisions),
         "secretHits": secrets(rel, &text),
     })
 }
 
+/// Lines whose code, in a fence or in backticks, runs something. A sentence that mentions Python
+/// is not a command.
 fn command_lines(text: &str) -> i64 {
-    let re = compile(
-        r"(?i)(\b(cargo|npm|pnpm|yarn|pytest|python3?|fga)\s|\bseikika\s+(validate|test|report|plan|build|derive)|\./run)",
+    let command = compile(
+        r"(?i)(\b(cargo|npm|pnpm|yarn|pytest|python3?|node|bash|fga)\s+\S|\bmise\s+run\s|\bseikika\s+(validate|test|report|plan|build|derive)|(^|\s)\./[\w./-]*\w|\w\.(py|sh)\s+\w)",
     );
-    text.lines().filter(|l| re.is_match(l)).count() as i64
+    let span = compile("`([^`]+)`");
+    let mut fenced = false;
+    let mut count = 0;
+    for line in text.lines() {
+        if line.trim_start().starts_with("```") {
+            fenced = !fenced;
+        } else if fenced {
+            count += i64::from(command.is_match(line));
+        } else {
+            count += i64::from(span.captures_iter(line).any(|c| command.is_match(&c[1])));
+        }
+    }
+    count
 }
 
-fn cites_design(text: &str) -> bool {
-    text.contains("docs/")
-        || text.contains("docs/decisions")
-        || compile(r"(?i)\b(D\d+|D[0-9A-HJKMNP-TV-Z]{26})\b").is_match(text)
+/// Whether the write-up points at a document under `docs/` that exists, or at a recorded
+/// decision. Another site's `/docs/` address, or a name such as `d1`, is neither.
+fn cites_design(root: &Path, rel: &str, text: &str, decisions: &BTreeSet<String>) -> bool {
+    let is_document = |path: &str| {
+        path != rel
+            && path.starts_with("docs/")
+            && path.ends_with(".md")
+            && root.join(path).is_file()
+    };
+    seikika_connect::facts::markdown::local_markdown_paths(text)
+        .any(|target| is_document(&resolve(rel, &target)))
+        || compile(r"docs/[\w./-]+\.md")
+            .find_iter(text)
+            .any(|path| is_document(path.as_str()))
+        || compile(r"\b(D\d{1,4}|D[0-9A-HJKMNP-TV-Z]{26})\b")
+            .find_iter(text)
+            .any(|id| decisions.contains(id.as_str()))
 }
 
 fn missing_links(root: &Path, rel: &str, text: &str) -> Vec<String> {
@@ -86,6 +114,10 @@ mod tests {
     use super::*;
     use serde_json::json;
 
+    fn decisions() -> BTreeSet<String> {
+        BTreeSet::from(["D2".to_owned()])
+    }
+
     struct Tmp(std::path::PathBuf);
     impl Drop for Tmp {
         fn drop(&mut self) {
@@ -127,7 +159,7 @@ See [a referenced file][ref].
             ],
         );
         assert_eq!(
-            analyse(&tmp.0, "examples/demo/README.md")["missingFiles"],
+            analyse(&tmp.0, "examples/demo/README.md", &decisions())["missingFiles"],
             json!(["./gone.md", "./missing-reference.md"])
         );
     }
@@ -143,7 +175,7 @@ See [a referenced file][ref].
                 ("docs/v1-spec.md", "# Spec\n"),
             ],
         );
-        let rec = analyse(&tmp.0, "examples/demo/README.md");
+        let rec = analyse(&tmp.0, "examples/demo/README.md", &decisions());
         assert_eq!(rec["title"], "Reference");
         assert_eq!(rec["missingFiles"], json!([]));
         assert!(rec["commandLines"].as_i64().unwrap() >= 1);
@@ -151,10 +183,46 @@ See [a referenced file][ref].
     }
 
     #[test]
+    fn a_mention_is_neither_a_command_nor_a_citation() {
+        let facts = |body: &str| {
+            let tmp = scratch(
+                "mention",
+                &[
+                    ("examples/demo/README.md", body),
+                    ("docs/design/demo.md", "# Design\n"),
+                ],
+            );
+            let rec = analyse(&tmp.0, "examples/demo/README.md", &decisions());
+            (
+                rec["commandLines"].as_i64().unwrap(),
+                rec["citesDesign"] == true,
+            )
+        };
+        for text in [
+            "Installed: Python 3.12 and Node 24.",
+            "`demo` needs Python 3.12.",
+            "See https://example.com/docs/setup.md and the docs/ folder.",
+            "Arm d2 follows docs/design/absent.md, D9999.",
+            "| `python` | a language |",
+            "The files are in `../other/results`.",
+        ] {
+            assert_eq!(facts(text), (0, false), "{text}");
+        }
+        assert_eq!(facts("Run `python3 check.py`."), (1, false));
+        assert_eq!(facts("```sh\nmise run check\n./verify.sh\n```"), (2, false));
+        assert_eq!(facts("It shows docs/design/demo.md."), (0, true));
+        assert_eq!(
+            facts("It shows [this](../../docs/design/demo.md)."),
+            (0, true)
+        );
+        assert_eq!(facts("It shows D2."), (0, true));
+    }
+
+    #[test]
     fn a_broken_link_and_a_secret_are_named() {
         let body = "# Spec\n\nSee [missing](nope.md).\nAKIAIOSFODNN7EXAMPLE\n";
         let tmp = scratch("bad", &[("docs/examples/unsafe.md", body)]);
-        let rec = analyse(&tmp.0, "docs/examples/unsafe.md");
+        let rec = analyse(&tmp.0, "docs/examples/unsafe.md", &decisions());
         assert_eq!(rec["commandLines"], 0);
         assert_eq!(rec["missingFiles"], json!(["nope.md"]));
         assert_eq!(rec["citesDesign"], false);
@@ -167,11 +235,15 @@ See [a referenced file][ref].
     #[test]
     fn the_reference_portal_names_its_checks_and_the_actions_spec_does_not() {
         let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let portal = analyse(&root, "examples/reference-portal/README.md");
+        let portal = analyse(&root, "examples/reference-portal/README.md", &decisions());
         assert_eq!(portal["missingFiles"], json!([]));
         assert!(portal["commandLines"].as_i64().unwrap() >= 1);
         assert_eq!(portal["citesDesign"], true);
-        let spec = analyse(&root, "examples/reference-portal/actions/README.md");
+        let spec = analyse(
+            &root,
+            "examples/reference-portal/actions/README.md",
+            &decisions(),
+        );
         assert_eq!(spec["missingFiles"], json!([]));
         assert_eq!(spec["commandLines"], 0);
     }
