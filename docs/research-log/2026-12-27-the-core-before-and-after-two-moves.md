@@ -43,3 +43,20 @@ With the `quick` profile it grew 5.3%.
 
 A program that only serves (`cargo build -p seikika-serve --example server`) links 311 crates, against 374 for `seikika`.
 It is not shipped. A portal with `languages:` still starts `seikika resolve`, so the server is not yet complete without the command line.
+
+## Again on 0.20.0
+
+The owner chose to adopt both moves after 0.20.0. They were then merged with the effort branch at 60eb0bdc, which holds
+that release and about 40 further pull requests, and compared with it on another machine of the same kind.
+
+| Lines of Rust in the core | Before | After |
+|---|---|---|
+| As published | 138,487 in 15 crates | 95,708 in 13 crates |
+| Code only | 99,180 | 65,349 |
+| Code in `seikika-api` | 25,795 | 22,023 |
+
+7,475 answers were compared and none differed. Publishing one change took 674 ms before and 675 ms after, search 28.2 ms
+both times, and peak memory was 459 and 445 MiB. With the `quick` profile the program grew 5.0%.
+
+The new template engine (`seikika-scaffold`) is linked into the command line and the connectors, so it is outside the core by
+the new measure. The limit on long pages came to documents meanwhile, and moved with them without a change to the trait.
