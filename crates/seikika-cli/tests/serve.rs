@@ -3,6 +3,7 @@
 
 #![cfg(target_os = "linux")]
 
+use serde_json::Value;
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
@@ -705,4 +706,116 @@ fn a_remote_plan_is_the_local_one_over_the_portals_records() {
     assert!(text(&summary.stdout).contains(&format!("the records of {url}")));
     assert_eq!(refused.status.code(), Some(2));
     assert!(text(&refused.stderr).contains("401"));
+}
+
+/// `seikika verify` against a server that runs `served`, with the server's environment.
+fn verify(served: &Path, env: &[(&str, &str)], runs: &[&[&str]]) -> Vec<std::process::Output> {
+    let dir = tempfile::tempdir().unwrap();
+    let addr = format!("127.0.0.1:{}", free_port());
+    let log = dir.path().join("log");
+    let mut server = Command::new(env!("CARGO_BIN_EXE_seikika"))
+        .args(["serve", served.to_str().unwrap(), "--fixtures"])
+        .args(["--listen", &addr])
+        .env("SEIKIKA_STATE_DIR", dir.path().join("state"))
+        .env("SEIKIKA_OPENFGA_BIN", "/nonexistent")
+        .env("SEIKIKA_CONNECTORS", "off")
+        .env_remove("DATABASE_URL")
+        .envs(env.iter().copied())
+        .stdout(Stdio::null())
+        .stderr(std::fs::File::create(&log).unwrap())
+        .spawn()
+        .unwrap();
+    wait_until_ready(&mut server, &addr, &log);
+    let url = format!("http://{addr}");
+    let run = |args: &&[&str]| {
+        let mut verify = Command::new(env!("CARGO_BIN_EXE_seikika"));
+        verify.args(["verify", "--timeout", "0", "--url", &url]);
+        verify.env_remove("SEIKIKA_TOKEN").env_remove("SEIKIKA_AS");
+        verify.args(*args).output().unwrap()
+    };
+    let answers = runs.iter().map(run).collect();
+    let _ = server.kill();
+    let _ = server.wait();
+    answers
+}
+
+fn example(name: &str) -> std::path::PathBuf {
+    let examples = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
+    examples.join(name)
+}
+
+#[test]
+fn a_deployed_portal_is_verified_against_its_checkout() {
+    let catalog = example("service-catalog");
+    let here = catalog.to_str().unwrap();
+    let other = example("kubernetes");
+    let token = "tbx_verify-test-0123456789abcdef";
+    let env = [
+        ("SEIKIKA_AUTH_MODE", "token"),
+        ("SEIKIKA_ALLOW_UNRESTRICTED", "1"),
+        ("SEIKIKA_PATS", &format!("deployer={token}")),
+    ];
+    let answers = verify(
+        &catalog,
+        &env,
+        &[
+            &[here, "--token", token, "--format", "json"],
+            &[other.to_str().unwrap(), "--token", token],
+            &[here, "--token", "tbx_wrong"],
+        ],
+    );
+    let text = |at: usize| String::from_utf8_lossy(&answers[at].stdout).into_owned();
+    let report: Value = serde_json::from_str(&text(0)).unwrap();
+    assert_eq!(report["ok"], true, "{report}");
+    let names = report["checks"].as_array().unwrap().iter();
+    let names: Vec<_> = names.map(|c| c["name"].as_str().unwrap()).collect();
+    let all = [
+        "ready",
+        "strangers",
+        "policy",
+        "catalog",
+        "connectors",
+        "agents",
+    ];
+    assert_eq!(names, all);
+    assert_eq!(answers[0].status.code(), Some(0));
+
+    let failed = |at: usize| {
+        assert_eq!(answers[at].status.code(), Some(1), "{}", text(at));
+        let text = text(at);
+        let failed = text.lines().filter(|l| l.starts_with("FAIL"));
+        failed.map(str::to_owned).collect::<Vec<_>>()
+    };
+    let wrong_checkout = failed(1);
+    assert_eq!(wrong_checkout.len(), 1, "{wrong_checkout:?}");
+    assert!(wrong_checkout[0].contains("runs another manifest or access model"));
+    // Being ready and refusing strangers need no credential.
+    assert_eq!(failed(2).len(), 4, "{:?}", failed(2));
+}
+
+#[test]
+fn a_portal_that_believes_its_callers_or_lost_its_access_model_fails_verification() {
+    let reference = example("reference-portal");
+    let here = reference.to_str().unwrap();
+    let answers = verify(&reference, &[], &[&[here], &[here, "--as", "dave"]]);
+    let text = |at: usize| String::from_utf8_lossy(&answers[at].stdout).into_owned();
+    assert!(text(0).contains("FAIL  strangers"), "{}", text(0));
+    let without = "FAIL  policy      runs this manifest without its access model";
+    assert!(text(1).contains(without), "{}", text(1));
+    assert_eq!(answers[1].status.code(), Some(1));
+}
+
+#[test]
+fn verifying_nothing_that_answers_says_so_once() {
+    let url = format!("http://127.0.0.1:{}", free_port());
+    let mut verify = Command::new(env!("CARGO_BIN_EXE_seikika"));
+    verify.arg("verify").arg(example("service-catalog"));
+    let answer = verify.args(["--timeout", "2", "--url", &url]).output();
+    let answer = answer.unwrap();
+    assert_eq!(answer.status.code(), Some(1));
+    let said = String::from_utf8_lossy(&answer.stdout).into_owned();
+    assert_eq!(said.lines().count(), 1, "{said}");
+    assert!(said.starts_with("FAIL  ready"), "{said}");
+    let tried = String::from_utf8_lossy(&answer.stderr).into_owned();
+    assert_eq!(tried.matches("trying again").count(), 1, "{tried}");
 }

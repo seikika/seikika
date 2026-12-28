@@ -124,12 +124,16 @@ records:
     order: 8
     intent: Confirm the deployed portal matches the plan.
     exitCriterion: seikika verify passes against the deployed portal.
-    commands: []
-    checks: []
-    references: []
-    docs: [docs/design/sdlc.md]
-    status: designed
-    gaps: ["`seikika verify` doesn't exist"]
+    commands: [seikika verify]
+    checks: [scripts/m2-acceptance.sh]
+    references: [examples/backstage-files]
+    docs: [docs/design/sdlc.md, npm/site/src/content/docs/operators/deploy.md]
+    status: partial
+    gaps:
+    - it needs a token of an administrator, and nothing runs it after a deploy
+    - >-
+      it checks one instance for each request, so an old instance behind a
+      load balancer can go unnoticed
   - id: operator/monitor
     layer: operator
     name: monitor

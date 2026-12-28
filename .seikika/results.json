@@ -293,8 +293,8 @@
         ],
         "simple-functions": [
           "1af67094",
-          "63aa588b",
-          "a2a1dd02"
+          "4bb27683",
+          "63aa588b"
         ]
       },
       "crate:seikika-connect-core": {
@@ -2776,11 +2776,11 @@
       "sdlc:operator": {
         "every-stage-built": [
           "11b33cef",
-          "34014e4e",
           "5678758d",
           "a6f35029",
           "b23880fa",
           "cfac16b6",
+          "f5ddc52c",
           "ffe67e22"
         ]
       },
@@ -2884,20 +2884,12 @@
         ]
       },
       "sdlc-stage:operator/verify": {
-        "agent-operable": [
-          "ec1d4c67"
-        ],
-        "automated": [
-          "86cdfda3"
-        ],
         "beyond-one-reference": [
-          "0eae0789"
+          "550ba1c2"
         ],
         "built": [
-          "39923d28"
-        ],
-        "has-exit-check": [
-          "a2aa1b5d"
+          "50c99187",
+          "a1124014"
         ]
       },
       "sdlc-stage:package-author/adopt": {
@@ -14282,6 +14274,9 @@
           "exercised": 1
         },
         "level": "bronze"
+      },
+      "command:verify": {
+        "level": "silver"
       }
     },
     "sdlc-layer": {
@@ -14396,13 +14391,10 @@
       },
       "sdlc-stage:operator/verify": {
         "failing": {
-          "agent-operable": 1,
-          "automated": 1,
           "beyond-one-reference": 1,
-          "built": 1,
-          "has-exit-check": 1
+          "built": 2
         },
-        "level": "none"
+        "level": "bronze"
       },
       "sdlc-stage:package-author/adopt": {
         "failing": {

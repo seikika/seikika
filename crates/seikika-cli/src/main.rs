@@ -32,6 +32,7 @@ mod server;
 mod standards_graph;
 mod template;
 mod tools;
+mod verify;
 mod voice;
 mod waivers;
 
@@ -108,6 +109,10 @@ enum Command {
     /// Show what a manifest change would do: two recomputes over the same inputs, then a diff.
     /// The inputs are the portal's fixtures, or with --remote the records of a running portal.
     Plan(plan::Options),
+    /// Check a deployed portal: that it is ready, runs this checkout's manifest and access model,
+    /// refuses callers without a credential, holds a catalog, reads its sources and answers agents.
+    /// Needs an administrator. Exits with 1 when a check fails.
+    Verify(verify::Options),
     /// Run the server: snapshot loop + REST API. Uses Postgres when --database-url (or
     /// DATABASE_URL) is set, otherwise an in-memory store (optionally preloaded with fixtures).
     ///
@@ -969,6 +974,10 @@ fn main() -> ExitCode {
     if let Some((remote, tool, args)) = read_call(&command) {
         return client::tool(&remote.target(), tool, args, &remote.output);
     }
+    dispatch(command)
+}
+
+fn dispatch(command: Command) -> ExitCode {
     match command {
         Command::Init {
             path,
@@ -982,6 +991,7 @@ fn main() -> ExitCode {
         Command::Validate { path, format, tree } => validate(&path, format, tree),
         Command::Test { path, format } => test(&path, format),
         Command::Plan(o) => plan::run(&o),
+        Command::Verify(o) => verify::run(&o),
         Command::Derive { path, out } => derive(&path, out.as_deref()),
         Command::Resolve(o) => resolve::run(o).unwrap_or_else(fail),
         Command::Describe { what } => describe_command(what),

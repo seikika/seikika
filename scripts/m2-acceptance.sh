@@ -204,6 +204,16 @@ resync() { # resync EXIT_CODE TEXT USER [ARGS]: the command's exit code, and a l
     exit 1
   fi
 }
+verify() { # verify EXIT_CODE TEXT ARGS: the command's exit code, and a line it must print
+  local want=$1 text=$2 code=0
+  shift 2
+  "$SEIKIKA" verify "$FILES" --url "$URL" "$@" >"$WORK/verify.txt" 2>&1 || code=$?
+  if [ "$code" != "$want" ] || ! grep -qF -- "$text" "$WORK/verify.txt"; then
+    echo "verify $*: exit code $code, wanted $want and: $text" >&2
+    cat "$WORK/verify.txt" >&2
+    exit 1
+  fi
+}
 components() {
   "$SEIKIKA" query --kind Component --url "$URL" --as grace@acme.example -o json |
     grep -o '"component:default/batch-[0-9]*"' | sort -u | wc -l
@@ -228,6 +238,10 @@ resync 0 succeeded "$ADMIN"
   echo "the portal should hold 60 components, not $(components)" >&2
   exit 1
 }
+if [ -n "${SEIKIKA_OPENFGA_BIN:-}" ]; then
+  verify 0 "runs this manifest and access model" --as "$ADMIN"
+  verify 1 "not an administrator's" --as ada@acme.example --timeout 0
+fi
 batch 1
 # Without OpenFGA, every caller of a development server is an administrator.
 [ -z "${SEIKIKA_OPENFGA_BIN:-}" ] || resync 2 "not a portal admin" ada@acme.example --accept-removals 59
@@ -236,6 +250,7 @@ batch 1
 grep -qF "Compared over the records of $URL" "$WORK/plan.txt"
 grep -qx "No changes." "$WORK/plan.txt"
 resync 1 "--accept-removals 59" "$ADMIN"
+[ -z "${SEIKIKA_OPENFGA_BIN:-}" ] || verify 1 "catalog no longer reports 59 backstage-component" --as "$ADMIN" --timeout 0
 resync 1 "kept 59 of" "$ADMIN" --accept-removals 58
 [ "$(components)" = 60 ] || {
   echo "a held removal took components: $(components) of 60 left" >&2

@@ -496,7 +496,7 @@ may take their endpoint and token from a host (`ci:`) (built).
 | `seikika plan [--local --base MANIFEST | --remote URL] [--format md|json]` | §6.4 |
 | `seikika dev` | Watch, recompute over fixtures, serve API/MCP/UI locally, re-run affected tests |
 | `seikika build [--image REF] [--push]` | Build the portal image |
-| `seikika verify --url URL [--rollback-on-failure]` | Post-deploy smoke checks (MCP tools present, snapshot fresh, scorecards evaluating) |
+| `seikika verify PATH --url URL [--timeout SECONDS]` | Checks of a deployed portal: ready, refuses strangers, runs the manifest and access model of `PATH`, holds a catalog, no failed read, MCP tools present. Exits with 1 when one fails; going back is up to the workflow that calls it |
 | `seikika serve [--role all|api|worker]` | Run the server |
 | `seikika push [--url URL]` | Send a portal's fixtures through the ingest API and wait for the snapshot (dev and tests) |
 | `seikika derive [--out DIR]` | Recompute from fixtures; print a summary or write the reference-format outputs |

@@ -52,6 +52,26 @@ curl -fsS http://127.0.0.1:8080/readyz
 
 `/healthz` shows that the process answers. `/readyz` returns `"ready":true` and a snapshot after the first catalog is available. Check its connector confinement counts. Verify that an authenticated user can read a known entity, that a caller without access receives a redacted result or denial, and that a connector has supplied recent data. See [the HTTP API reference](/users/api/) for requests you can adapt.
 
+In the Next edition, one command does most of this and compares the portal with the directory that you deployed. It does not look at what a particular reader may see:
+
+```bash
+export SEIKIKA_TOKEN=...
+seikika verify PATH_TO_PORTAL --url https://portal.example.com
+```
+
+It needs a token of an administrator. It tries again for up to 60 seconds, because a new instance first reads its sources. Change that with `--timeout`. It exits with 1 when a check fails, so a deployment script can go back to the previous image.
+
+| Check | What a failure means |
+|---|---|
+| `ready` | `/readyz` does not answer 200. The other checks are left out |
+| `strangers` | A caller without a credential is taken for the user it names. Set an [authentication mode](/operators/access/) |
+| `policy` | The portal runs another manifest or access model than this directory, or runs without its access model. A portal on 0.19 or earlier always fails here |
+| `catalog` | The token is not an administrator's, a connector did not start or has not finished its first read, or the catalog is empty |
+| `connectors` | The latest read of a source failed, or the portal [holds removals back](/operators/observability/) |
+| `agents` | `/mcp` lists no tools |
+
+Each request can reach another instance behind a load balancer. If you replace instances one at a time, run the command after the last old one has stopped. A connector that runs elsewhere and has not sent anything yet is not reported.
+
 Monitor readiness, connector logs, and catalog freshness. Back up Postgres and retain the manifest revision and image digest. Follow [Releases and upgrades](/start/versions/#verify-an-upgrade) to rehearse rollback.
 
 If readiness fails or catalog data is missing, start with [portal troubleshooting](/start/troubleshooting/#running-a-portal). For a parent portal, also check [child access and runners](/operators/federate-actions/#configure-a-shared-parent). If your readers need a saved snapshot, see [static report hosting](/operators/publish/).
