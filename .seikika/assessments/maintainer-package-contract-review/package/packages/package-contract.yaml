@@ -74,17 +74,17 @@ verdicts:
       The README lists the public surface, keeps a renamed parameter until the
       next major version and calls the removal of a field or rule a major
       change. It names the Seikika feature it needs and the versions tested.
-      The public guide and the example now pin 0.19.0. Only the version
-      changed in the package itself. All 11 package assertions, the number the
-      example promises, passed with a CLI built from cbf8170d, and the 19
-      Python tests passed on Python 3.13.18.
+      The CLI built from cbf8170d passed all 11 package assertions. The 19
+      Python tests passed on Python 3.13.18. The guide and example now pin
+      0.20.0. Release verification on 2026-12-27 confirmed the same 11
+      assertions with the published Linux CLI.
     quotes:
     - path: npm/site/src/content/docs/packages/package-contract/example.md
       line: 32
       text: The first command ends with `11 passed, 0 failed`.
     - path: npm/site/src/content/docs/packages/package-contract.md
       line: 39
-      text: 'package: github:seikika/seikika/packages/package-contract@v0.19.0'
+      text: 'package: github:seikika/seikika/packages/package-contract@v0.20.0'
     - path: packages/package-contract/README.md
       line: 68
       text: We tested Seikika 0.14.0 with Python 3.12.14 and PyYAML 6.0.4.

@@ -47,7 +47,7 @@ A kind without a `freshness` policy is read once, when the portal starts. Its la
 3. If the source refused the read, check the credential, its permissions and the source's rate limit.
 4. If the connector shows as **Not registered**, search the server's log for its name. A secret that is not set can stop it.
 
-A failed read removes nothing. After a complete read, the portal removes the records that the source no longer reports. It keeps them if 90% or more of a kind's records would go, and logs `held resync deletes`. Check the source before you act on that line. If the records are gone from the source, the connector must send a [`delete` for each one](/reference/connector-protocol/#targeted-reads-and-failures). There is no command to accept a held removal. The built-in connectors that read files cannot send one, so [put the files back and delete a few at a time](https://seikika.com/next/operators/catalog-files/#when-something-does-not-arrive).
+A failed read removes nothing. After a complete read, the portal removes the records that the source no longer reports. It keeps them if 90% or more of a kind's records would go, and logs `held resync deletes`. Check the source before you act on that line. If the records are gone from the source, the connector must send a [`delete` for each one](/reference/connector-protocol/#targeted-reads-and-failures). There is no command to accept a held removal. The built-in connectors that read files cannot send one, so [put the files back and delete a few at a time](/operators/catalog-files/#when-something-does-not-arrive).
 
 The portal logs to standard error at the `info` level. Set `RUST_LOG=debug` for more, and `SEIKIKA_LOG_FORMAT=json` for one JSON object per line.
 
