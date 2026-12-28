@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:release-host-recovery
 rubric: testing-contract-quality
-subjectHash: d641c9f5deab
+subjectHash: 91c3d9da4c6f
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
 assessor:
   kind: agent
@@ -26,7 +26,7 @@ contributors:
   - Codex 0.18 release assessor
   - Codex 0.19 release assessor
   - Claude Code 0.20.0 release assessor
-at: 2026-12-27T20:45:43Z
+at: 2026-12-28T03:24:47Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -39,7 +39,8 @@ verdicts:
       checks the linked installers before it reads the inventory and renders.
       pilot.test.mts, which the contract does not list, accepts a recovered
       installer run and refuses one for another revision. Only the guide
-      changed since the last review.
+      changed since the last review: it now names the rehearsal that deploys a
+      new image over the last release and goes back.
     quotes:
     - path: scripts/release/dist-host.test.ts
       line: 123

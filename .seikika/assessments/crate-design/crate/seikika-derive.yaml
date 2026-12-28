@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-derive
 rubric: crate-design
-subjectHash: f6b41cc8420c
+subjectHash: 35ae280a9c93
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor:
   kind: agent
@@ -18,7 +18,7 @@ contributors:
   - Codex v0.15.0 release assessor
   - Codex 0.16 graph release assessor
   - Claude Code 0.20.0 release assessor
-at: 2026-12-27T20:55:34Z
+at: 2026-12-28T02:58:46Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
@@ -62,13 +62,13 @@ verdicts:
     since: 2026-12-02
     quotes:
     - path: crates/seikika-cli/src/install.rs
-      line: 63
+      line: 62
       text: seikika_derive::pyjson::pretty(lock)
     - path: crates/seikika-cli/src/assess/run.rs
       line: 118
       text: seikika_derive::pyjson::pretty(doc)
     - path: crates/seikika-api/src/state.rs
-      line: 381
+      line: 370
       text: seikika_derive::pyjson::compact(doc)
   - criterion: replaceable-defaults
     revision: 1
@@ -87,10 +87,10 @@ verdicts:
     since: 2026-12-18
     quotes:
     - path: crates/seikika-api/src/state.rs
-      line: 89
+      line: 76
       text: 'engine: Option<&Incremental>,'
     - path: crates/seikika-api/src/state.rs
-      line: 94
+      line: 81
       text: let (derived, report) = engine.evaluate(manifest, inputs);
     - path: crates/seikika-cli/src/report/coverage.rs
       line: 298
@@ -101,17 +101,19 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      Riskiest first: stale access after an edit. The incremental tests revoke
-      a permission after a sparse edit, bypass the cache for a new manifest,
-      and serve the reference result on a mismatch. A property test compares
-      incremental with full recomputation across random changes. New since the
-      last review: a value from a connector that the manifest does not list,
-      and two records that overwrite each other, are reported. I silenced each
-      report in turn, and its test failed. A campaign over two kinds scopes
-      each entity by its own card. All tests of the crate passed here. The
-      connector variable, which a record cannot forge, is tested only through
-      packages/backstage/tests/catalog.test.yaml.
+      Riskiest first: an owner, and with it access, that somebody only claims.
+      New since the last review, a field that two records claim differently
+      stays without a value until they agree, and no owner is taken from
+      CODEOWNERS meanwhile. I removed the three parts of that rule and the
+      limit on a long plan, and a test failed each time. The rule has a test
+      for both orders of arrival and for a claim that is withdrawn. Access
+      after an edit and the comparison of incremental with full derivation are
+      tested as before. All tests passed here. The portal shows such an owner
+      as unverified and gives no reason: derivation reports no message for it.
     quotes:
+    - path: crates/seikika-derive/tests/reference.rs
+      line: 300
+      text: fn competing_repository_claims_freeze_until_resolved() {
     - path: crates/seikika-derive/src/incremental/tests.rs
       line: 110
       text: >-
@@ -124,15 +126,12 @@ verdicts:
       line: 313
       text: fn incremental_matches_full_across_changes(
     - path: crates/seikika-derive/tests/mapping_problems.rs
-      line: 56
-      text: >-
-        fn a_value_from_a_connector_that_sources_leaves_out_is_reported_once() {
-    - path: crates/seikika-derive/tests/mapping_problems.rs
       line: 77
       text: fn records_that_overwrite_each_other_are_reported_when_they_differ() {
-    - path: crates/seikika-derive/src/lib.rs
-      line: 1851
-      text: fn a_campaign_over_two_kinds_scopes_each_entity_by_its_own_card() {
+    - path: crates/seikika-derive/src/plan.rs
+      line: 321
+      text: >-
+        fn a_long_plan_is_cut_where_a_comment_would_be_too_long_and_says_so() {
 summary: >-
   Derivation is tested against its riskiest failures. The crate also
   composes portals, exports a JSON helper and lets the server depend on

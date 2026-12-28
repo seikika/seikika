@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:reference-derivation
 rubric: testing-contract-quality
-subjectHash: 748f3a86a739
+subjectHash: cc1a7e943f1f
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
 assessor:
   kind: agent
@@ -20,7 +20,7 @@ contributors:
   - Codex execution evidence review
   - Codex 0.16 graph release assessor
   - Claude Code 0.20.0 release assessor
-at: 2026-12-27T20:45:43Z
+at: 2026-12-28T03:24:46Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -29,10 +29,13 @@ verdicts:
       reference.rs recomputes the reference portal in forward, reversed and
       interleaved record order, with every rotation. Its plan cases gain and
       lose an authorization tuple, change only the source of a field, and
-      rename an action and its promoted tool. Since the last review derivation
+      rename an action and its promoted tool. Since the last review, two
+      repositories that claim one component have a case here: its fields and
+      permissions stay as they were until one of them gives up the name. I
+      broke that rule in three ways, and the case failed each time. Derivation
       also reports records that overwrite each other and values from a
-      connector that is not listed. The reference portal has neither, and
-      tests/mapping_problems.rs covers both.
+      connector that is not listed. The reference portal has neither of these,
+      and tests/mapping_problems.rs covers both.
     quotes:
     - path: crates/seikika-derive/tests/reference.rs
       line: 87
@@ -43,6 +46,9 @@ verdicts:
     - path: crates/seikika-derive/tests/mapping_problems.rs
       line: 77
       text: fn records_that_overwrite_each_other_are_reported_when_they_differ() {
+    - path: crates/seikika-derive/tests/reference.rs
+      line: 300
+      text: fn competing_repository_claims_freeze_until_resolved() {
   - criterion: meaningful-oracles
     revision: 2
     verdict: pass
@@ -66,7 +72,7 @@ verdicts:
     reason: >-
       Derivation is a function of the manifest and the stored records, so an
       in-memory store keeps the condition that matters here, which is arrival
-      order. The cases go through the real loader and store. All seven passed
+      order. The cases go through the real loader and store. They all passed
       on this version. They use FullRecompute. The opt-in incremental engine
       is compared with it in tests/properties.rs, and records that overwrite
       each other are left out of the permutations.

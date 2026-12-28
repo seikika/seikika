@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-action-admission
 rubric: testing-contract-quality
-subjectHash: e9ea2cacc885
+subjectHash: 721474df3ed8
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
 assessor:
   kind: agent
@@ -22,7 +22,7 @@ contributors:
   - Codex 0.18.1 release assessor
   - Claude Code production readiness reviewer
   - Codex 0.20 startup review
-at: 2026-12-27T21:21:55Z
+at: 2026-12-28T03:24:46Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -70,13 +70,15 @@ verdicts:
     revision: 2
     verdict: pass
     reason: >-
-      The effect is a line that the executor or connector writes to a file, so
-      the count does not depend on what the server reports. For a lost
-      confirmation the test requires a 503 that names the run, an outcome that
-      says unknown, and a 409 when the same token comes again. After a lost
-      lease it compares the file with exactly one more line, and requires one
-      message in the inbox on both instances. In connector-ha-acceptance.py no
-      run may start twice, and a refused run must have no effect.
+      The tests that changed since the last review only moved to another
+      crate. The effect is a line that the executor or connector writes to a
+      file, so the count does not depend on what the server reports. For a
+      lost confirmation the test requires a 503 that names the run, an outcome
+      that says unknown, and a 409 when the same token comes again. After a
+      lost lease it compares the file with exactly one more line, and requires
+      one message in the inbox on both instances. In
+      connector-ha-acceptance.py no run may start twice, and a refused run
+      must have no effect.
     quotes:
     - path: scripts/action-durability-acceptance.py
       line: 379
@@ -113,10 +115,10 @@ verdicts:
       line: 26
       text: require_free_ports "$API"
     - path: scripts/m2-acceptance.sh
-      line: 176
+      line: 179
       text: python3 scripts/action-durability-acceptance.py "$SEIKIKA"
     - path: scripts/m2-acceptance.sh
-      line: 179
+      line: 182
       text: python3 scripts/connector-ha-acceptance.py "$SEIKIKA"
     - path: scripts/action-durability-acceptance.py
       line: 270

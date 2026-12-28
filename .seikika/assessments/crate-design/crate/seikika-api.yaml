@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-api
 rubric: crate-design
-subjectHash: e6dd905da6db
+subjectHash: f7e3fdb4a053
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor:
   kind: agent
@@ -25,24 +25,28 @@ contributors:
   - Codex 0.17 release assessor
   - Codex 0.18.1 release assessor
   - Claude Code 0.20.0 release assessor
-at: 2026-12-27T20:45:42Z
+at: 2026-12-28T02:58:46Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
     verdict: pass
     reason: >-
       The crate runs one portal server and hosts it over REST, MCP and the
-      browser. The modules new since the last review, score history,
-      administrator resyncs and limits on live reads, are things that server
-      does for a caller. Authentication, storage, action execution and the
-      connector protocol stay in their own crates. Two parts pull the other
-      way: the report and assess modules also serve the command line without a
-      server, and the package description still says that MCP and the UI
-      arrive in M4.
+      browser. Documents, panels and workloads left for their own crate, and
+      what stays for them is a contract that the server owns. New is the plan
+      of a changed manifest over the stored records, which a server does for
+      an administrator. Two parts still pull the other way: the report and
+      assess modules also serve the command line without a server, and the
+      package description says that MCP and the UI arrive in M4.
     quotes:
     - path: crates/seikika-api/src/lib.rs
       line: 1
       text: //! Hosts a Seikika portal over REST, MCP and the browser UI.
+    - path: crates/seikika-api/src/capability.rs
+      line: 4
+      text: >-
+        //! The server depends on no capability. A capability's crate depends on
+        this one, and the program
     - path: crates/seikika-api/Cargo.toml
       line: 3
       text: MCP and UI host arrive in M4.
@@ -50,14 +54,13 @@ verdicts:
     revision: 1
     verdict: fail
     reason: >-
-      Only the command line links this crate; three surface crates start a
-      server with it in their tests. The command line reaches into thirteen
-      modules, among them assess, report, view, connectors, confine and
-      actions. Most of that is offline work: reports, assessment plans and
-      program lookup need no server. Of the 31 modules in lib.rs 24 are
-      public, and the crate docs do not say which of them others may rely on.
-      The modules added for history and live reads are private, which is the
-      right direction.
+      Two dependents use it well: seikika-capabilities goes through one
+      documented module, and seikika-serve builds the state and starts it. The
+      command line reaches into eleven modules, among them assess, report,
+      view, connectors, confine and actions. Most of that is offline work:
+      reports, assessment plans and program lookup need no server. Of the 30
+      modules in lib.rs 22 are public, and the crate docs do not say which of
+      them others may rely on.
     suggestion: >-
       Move assessment and report composition, which need no HTTP, behind a
       documented interface that does not depend on the host. Then make the
@@ -70,7 +73,11 @@ verdicts:
     - path: crates/seikika-cli/src/assess.rs
       line: 22
       text: use seikika_api::assess;
-    - {path: crates/seikika-api/src/lib.rs, line: 16, text: mod history;}
+    - path: crates/seikika-api/src/capability.rs
+      line: 8
+      text: >-
+        //! This module is all that a capability may use: the [`Capability`] it
+        implements, and the parts of
   - criterion: replaceable-defaults
     revision: 1
     verdict: fail
@@ -87,7 +94,7 @@ verdicts:
     since: 2026-12-05
     quotes:
     - path: crates/seikika-api/src/state.rs
-      line: 242
+      line: 230
       text: 'pub pg: Option<PgStore>,'
     - path: crates/seikika-api/src/control.rs
       line: 177
@@ -104,51 +111,44 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      Riskiest first: who may see, start or cancel a run. The six gaps of the
-      last review have tests now. I removed 17 protections one at a time and
-      ran all 358 tests. Twelve losses failed a test, among them a hidden run
-      that could be read or listed, a stranger's cancel, an approved run that
-      had become blocked, a run on a stopping instance, a token without its
-      holder and a restricted part shown to a group that is not named. The
-      durability script failed when an outcome was not kept through a lost
-      connection. Two about what score history counts fail the test that the
-      M3 script runs, and the M2 script requires that only an administrator
-      accepts a large removal. One loss went unnoticed: a store that cannot
-      keep a connector's records would still be offered for it. The new check
-      that starts a surface with its settings came after that round. Its test
-      runs the command line and requires that the program is stopped, gets
-      none of the portal's own variables, and is named when it refuses a
-      setting.
+      Riskiest first: what a caller may see or start. I removed ten
+      protections one at a time and ran the tests of this crate, seikika-serve
+      and seikika-capabilities. Seven losses failed a test: the reader of a
+      restricted part, inputs that name the entity, a plan asked for by
+      somebody who is no administrator, two plans at once, records that a
+      store cannot keep, which was the gap of the last review, the turns of a
+      caller and the messages of a capability. The eighth, a waiver that no
+      longer holds, failed the test of the command line. Two went unnoticed,
+      and neither shows anything to the wrong person: a capability that is
+      still loading does not count as such, and a read that waits is repeated
+      in full. Rules for hidden runs, which I broke in the last round, have
+      not changed and still have their tests.
     quotes:
-    - path: crates/seikika-cli/tests/surface_check.rs
-      line: 43
-      text: fn a_surface_is_started_with_its_config_and_stopped() {
+    - path: crates/seikika-api/tests/snapshot_checks.rs
+      line: 776
+      text: read a request it refuses
+    - path: crates/seikika-cli/tests/serve.rs
+      line: 649
+      text: fn a_remote_plan_is_the_local_one_over_the_portals_records() {
     - path: crates/seikika-serve/tests/authz.rs
-      line: 1605
+      line: 1607
       text: async fn a_run_on_a_hidden_entity_does_not_exist_for_others() {
     - path: crates/seikika-api/tests/actions_republish.rs
       line: 414
       text: >-
         async fn a_run_that_became_blocked_does_not_start_when_it_is_approved()
         {
-    - path: crates/seikika-api/tests/actions_republish.rs
-      line: 430
-      text: async fn a_stopping_instance_starts_no_run() {
     - path: crates/seikika-serve/tests/named_readers.rs
-      line: 390
+      line: 391
       text: >-
         async fn
         a_named_group_gains_nothing_else_and_nobody_else_gains_anything() {
-    - path: crates/seikika-api/tests/snapshot_checks.rs
-      line: 530
-      text: async fn history_counts_only_what_the_caller_may_see() {
-    - path: scripts/action-durability-acceptance.py
-      line: 290
-      text: 'def check_lost_connections(urls, work, sql):'
-    - path: scripts/m2-acceptance.sh
-      line: 230
-      text: resync 2 "not a portal admin" ada@acme.example --accept-removals 59
+    - path: crates/seikika-api/src/capability.rs
+      line: 54
+      text: >-
+        fn fills(&self, _manifest: &Manifest, _connector: &str, _record: &str)
+        -> bool {
 summary: >-
-  The server has one job, and the rules about who may see, start or cancel
-  a run now have tests that notice their loss. The command line still
+  The server has one job, a clear contract for what plugs into it, and
+  tests that notice when a rule about access goes. The command line still
   leans on its internals, and most durable state is tied to Postgres.

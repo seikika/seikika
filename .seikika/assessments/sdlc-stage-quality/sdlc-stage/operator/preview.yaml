@@ -1,69 +1,99 @@
 apiVersion: seikika.com/assessment/v1
 entity: sdlc-stage:operator/preview
 rubric: sdlc-stage-quality
-subjectHash: 51674dab48c4
+subjectHash: 6b9dbead9d03
 rubricHash: b1c40c7a36a1a39118b954ed3fb431375cce6339c61e3b4d4e5011195db2f3b2
 assessor:
   kind: agent
-  name: Codex independent release stage reviewer
-  model: GPT-6
-contributors: [cursor-assessor-21, Codex]
-at: 2026-12-05
+  name: Claude Code 0.21.0 release assessor
+  model: claude-opus-5-6
+contributors:
+  - cursor-assessor-21
+  - Codex
+  - Codex independent release stage reviewer
+at: 2026-12-28T03:25:08Z
 verdicts:
   - criterion: executable-exit
     revision: 1
-    verdict: unsure
-    since: 2026-11-25
+    verdict: fail
     reason: >-
-      .seikika/sdlc/stages/operator.yaml lists no preview checks.
-      .github/workflows/cloudflare-previews.yml reconciles open labeled PRs
-      from main; it is not registered as a check of the operator stage.
+      The listed workflow sends the open pull requests to a preview operator
+      and fails when that refuses them. It never asks a preview whether it
+      answers, and nothing looks for one that is left after the merge. The
+      operator program has no test.
     suggestion: >-
-      Add a disposable preview lifecycle test and register it under the stage,
-      asserting the URL and retirement of its owned resources.
+      Test the operator program against a stand-in for its services: one pull
+      request opens, its address answers, the pull request closes, and nothing
+      is left.
+    since: 2026-11-25
+    quotes:
+    - path: .github/workflows/cloudflare-previews.yml
+      line: 32
+      text: >-
+        --data-binary "@$RUNNER_TEMP/seikika-previews.json"
+        "$OPERATOR/reconcile"
+    - path: .seikika/sdlc/stages/operator.yaml
+      line: 87
+      text: 'exitCriterion: A preview URL per PR, torn down on merge.'
   - criterion: agent-can-complete
     revision: 1
     verdict: fail
-    since: 2026-11-25
     reason: >-
-      examples/cloudflare-containers/preview-operator/README.md requires
-      Cloudflare and PlanetScale service credentials, a provisioned Worker and
-      review before applying the trusted label. These prerequisites exceed the
-      commands in .seikika/sdlc/stages/operator.yaml.
+      A preview needs accounts at Cloudflare and PlanetScale, four secrets, a
+      Worker that somebody deployed, and a label that a person sets after a
+      review.
     suggestion: >-
-      Document the provider prerequisites and label approval alongside the
-      stage, then provide a credential-free lifecycle rehearsal.
+      Offer a preview on the runner itself, with Docker Compose and fixtures,
+      that needs no account.
+    since: 2026-11-25
+    quotes:
+    - path: examples/cloudflare-containers/preview-operator/README.md
+      line: 3
+      text: Apply the label only after reviewing and trusting the branch.
+    - path: .seikika/sdlc/stages/operator.yaml
+      line: 99
+      text: '- no rehearsal without provider credentials'
   - criterion: reuses-artifacts
     revision: 1
     verdict: fail
     reason: >-
-      examples/cloudflare-containers/README.md configures Workers Builds to
-      compile the Seikika checkout for the branch, and offers staging release
-      binaries as an alternate path. The preview operator reuses the branch
-      signing key, while the default build still recompiles Seikika.
+      The preview is built from the branch by compiling Seikika, although an
+      operator's portal could be added to the published image.
     suggestion: >-
-      Exercise a preview from pinned release archives or a reusable base image
-      and retain branch-specific portal configuration.
+      Build a preview from the published image and the portal directory of the
+      branch.
+    since: 2026-12-05
+    quotes:
+    - path: examples/cloudflare-containers/README.md
+      line: 51
+      text: >-
+        Workers Builds compiles the checked-out Seikika revision and deploys the
+        Worker and Container.
   - criterion: decoupled-from-core
     revision: 1
     verdict: pass
     reason: >-
-      examples/cloudflare-containers/preview-operator/README.md documents a
-      separate Worker that provisions and retires the resources. An operator
-      can configure the Worker and workflow for its own repository without
-      implementing a new Seikika subcommand.
+      The operator program, its workflow and its settings are files that
+      somebody else can copy for a repository and an account of their own.
+    quotes:
+    - path: examples/cloudflare-containers/preview-operator/README.md
+      line: 3
+      text: Deploy this Worker separately from the portal.
   - criterion: fast-feedback
     revision: 1
     verdict: fail
-    since: 2026-11-25
     reason: >-
-      .github/workflows/cloudflare-previews.yml submits the open PR list on a
-      five-minute GitHub schedule or manual dispatch.
-      .seikika/sdlc/stages/operator.yaml lists no local gate for provision,
-      readiness and teardown.
+      The only signal comes from a workflow that runs every five minutes on
+      main. There is no command to try a preview locally, and the stage lists
+      none.
     suggestion: >-
-      Provide a local lifecycle test with simulated provider responses and
-      record how quickly a missing teardown fails.
+      Give a local command that starts the changed portal with fixtures and
+      stops it again, and measure it.
+    since: 2026-11-25
+    quotes:
+    - path: .github/workflows/cloudflare-previews.yml
+      line: 3
+      text: 'schedule: [{cron: "*/5 * * * *"}]'
 summary: >-
-  A Cloudflare implementation exists for trusted labeled PRs. The generic
-  operator stage has no registered check for preview creation and cleanup.
+  Previews work for one provider with accounts and a review. Nothing
+  checks that a preview opens or goes away.

@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-exec
 rubric: crate-design
-subjectHash: 49dc1f719705
+subjectHash: dcfc937dde9e
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor:
   kind: agent
@@ -18,7 +18,7 @@ contributors:
   - Codex v0.12.0 release assessor
   - Codex 0.18.1 release assessor
   - Codex 0.20 evidence reconciliation
-at: 2026-12-27T20:55:34Z
+at: 2026-12-28T02:58:46Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
@@ -79,40 +79,37 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      The open question of the last review has a test: a preview must wait
-      while somebody else holds the clone. I took the lock away and then
-      released it too early, and the test failed both times. Self-approval,
-      stale verification and execution timeouts have direct tests. An input
-      whose condition does not hold is refused, and a repository address loses
-      its credentials before a preview shows it. I broke these two as well,
-      and a test failed for each. Two losses in how a failure is told went
-      unnoticed: a run that failed for another reason counted as interrupted,
-      and the error output of a failed command missing from the log. All 68
-      tests passed here.
+      The two losses that went unnoticed in the last review have tests: a run
+      that failed for a reason does not count as interrupted, and what a
+      failed command said is in the log and not in the result. I broke both
+      rules again, and a test failed each time. Self-approval, stale
+      verification, execution timeouts, a clone that somebody else holds, an
+      input whose condition does not hold and the credentials in a
+      repository's address have direct tests. All 70 tests passed here.
     quotes:
+    - path: crates/seikika-exec/src/run.rs
+      line: 544
+      text: fn a_run_that_failed_for_a_reason_was_not_interrupted() {
+    - path: crates/seikika-exec/src/executor/mod.rs
+      line: 646
+      text: fn what_a_failed_command_said_is_in_the_log_alone() {
     - path: crates/seikika-exec/src/executor/federated.rs
       line: 327
       text: fn a_clone_moves_only_when_nobody_else_holds_it() {
     - path: crates/seikika-exec/src/check.rs
       line: 290
       text: fn an_input_whose_condition_does_not_hold_is_refused() {
-    - path: crates/seikika-exec/src/executor/change.rs
-      line: 799
-      text: ("https://me:pass@git.example/a", "https://git.example/a"),
     - path: crates/seikika-exec/src/run.rs
-      line: 712
+      line: 727
       text: fn approvals_need_someone_other_than_the_requester() {
     - path: crates/seikika-exec/src/run.rs
-      line: 604
+      line: 619
       text: >-
         fn verification_distinguishes_a_new_effect_from_an_existing_condition()
         {
     - path: crates/seikika-exec/src/executor/mod.rs
-      line: 645
+      line: 684
       text: async fn stops_an_action_that_outlives_its_budget() {
-    - path: crates/seikika-exec/src/machine.rs
-      line: 584
-      text: pub fn was_interrupted(&self) -> bool {
 summary: >-
   Action runs are one job with replaceable executors and direct tests of
   the risky paths. Callers still have to know the run states.

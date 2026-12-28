@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:release-dependency-impact
 rubric: testing-contract-quality
-subjectHash: b4aa1bae95c3
+subjectHash: e69f450b267e
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
 assessor:
   kind: agent
@@ -24,7 +24,7 @@ contributors:
   - Codex 0.18 release assessor
   - Codex 0.19 release assessor
   - Claude Code 0.20.0 release assessor
-at: 2026-12-27T20:45:43Z
+at: 2026-12-28T03:24:47Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -34,9 +34,10 @@ verdicts:
       and cycles. test-npm-changesets.py covers a cascade across ecosystems, a
       Rust binary shipped through npm, and graphs and lockfiles that must be
       refused. test-npm-release-selection.mjs covers a report-only release.
-      Only the guide changed since the last review: it now says how to publish
-      the Helm chart, which these tests do not cover. No fixture has a package
-      in packages/tools.
+      Since the last review the check of a published npm package also requires
+      that GitHub's trusted publisher uploaded it, and the guide says so.
+      These tests do not cover that, nor the Helm chart. No fixture has a
+      package in packages/tools.
     quotes:
     - path: scripts/release/impact.test.ts
       line: 66

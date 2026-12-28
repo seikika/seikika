@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: package:packages/package-contract
 rubric: maintainer-package-contract-review
-subjectHash: e864a5de2a05
+subjectHash: c7363ac14dc6
 rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
 assessor:
   kind: agent
@@ -26,7 +26,7 @@ contributors:
   - Codex 0.18.1 release assessor
   - Codex 0.19 release assessor
   - Claude Code 0.20.0 release assessor
-at: 2026-12-27T19:26:28Z
+at: 2026-12-28T03:25:08Z
 verdicts:
   - criterion: names-intent
     revision: 1
@@ -48,9 +48,7 @@ verdicts:
     reason: >-
       The globs select directories, and each result is named by its path from
       the root. Findings point to a file and line and a parameter. None of
-      these depends on the language of the inspector. The new rule for
-      parameters that another parameter's default names is about the package
-      that is read, not about the inspector.
+      these depends on the language of the inspector.
     quotes:
     - path: packages/package-contract/README.md
       line: 30
@@ -76,12 +74,9 @@ verdicts:
     reason: >-
       The README lists the public surface, keeps a renamed parameter until the
       next major version and calls the removal of a field or rule a major
-      change. It names the versions tested. The one change since the last
-      review finds fewer unused parameters: one that is read only through
-      another's default now counts as used, so an upgrade can turn a failure
-      into a pass and not the other way round. All 11 package assertions, the
-      number the example promises, and the 20 Python tests passed here with
-      this version.
+      change. It names the versions tested. Nothing in the package has changed
+      since the last review. All 11 package assertions, the number the example
+      promises, and the 20 Python tests passed here with this version.
     quotes:
     - path: npm/site/src/content/docs/packages/package-contract/example.md
       line: 32
@@ -116,7 +111,7 @@ verdicts:
       line: 51
       text: A reference in a comment can hide an unused parameter.
 summary: >-
-  The contract has not changed. A parameter that only another's default
-  reads no longer counts as unused. The hash is that of this source with
+  Nothing in the package has changed since the last review; the guide
+  names a newer version of Seikika. The hash is that of this source with
   version 0.21.0, so it is current only once the version is raised, and
   only if nothing else in the package or its guides changes.

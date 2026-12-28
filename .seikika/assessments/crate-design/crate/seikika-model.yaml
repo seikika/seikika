@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-model
 rubric: crate-design
-subjectHash: 020bc5902951
+subjectHash: 47f67948f27b
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor:
   kind: agent
@@ -25,7 +25,7 @@ contributors:
   - Codex 0.17 release assessor
   - Codex 0.18 release assessor
   - Claude Code 0.20.0 release assessor
-at: 2026-12-27T20:55:34Z
+at: 2026-12-28T02:58:46Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
@@ -105,16 +105,16 @@ verdicts:
     verdict: pass
     reason: >-
       Riskiest first: accepting a manifest that is wrong.
-      tests/failing_manifests.rs pins the exact error for each bad manifest. I
-      switched off the checks of named readers, of conditions in forms and of
-      form sections, and stopped the search for defaults after one round. A
-      test failed each time. Privacy: computed and authority observations
-      inherit the privacy of their sources, and a shared score opens only to
-      groups that may read its inputs. Identity: a portal declares the same
-      thing however its path is spelled, and kinds keep the meaning 0.19 gave
-      them. A program that an upgrade replaced while it ran is started again
-      from its path. All 175 tests that ran passed here. I found no test for
-      the refusal of a fixture directory that is a symlink.
+      tests/failing_manifests.rs pins the exact error for each bad manifest.
+      Privacy: computed and authority observations inherit the privacy of
+      their sources, and a shared score opens only to groups that may read its
+      inputs. Identity: a portal declares the same thing however its path is
+      spelled, and kinds keep the meaning that released versions gave them,
+      0.20 included. New since the last review is a test that loading keeps
+      references to secrets and variables as they are written, so that no
+      value gets into the stored manifest. The code of the crate has not
+      changed, so I did not break it again. All tests that ran passed here. I
+      found no test for the refusal of a fixture directory that is a symlink.
     quotes:
     - path: crates/seikika-model/tests/failing_manifests.rs
       line: 142
@@ -137,6 +137,9 @@ verdicts:
     - path: crates/seikika-model/src/messages.rs
       line: 133
       text: if dir.is_symlink() || !dir.is_dir() {
+    - path: crates/seikika-model/tests/reference.rs
+      line: 307
+      text: fn manifest_loading_preserves_runtime_references() {
 summary: >-
   Manifests are checked strictly and each refusal is pinned by a test. The
   crate also holds operational work, and its validator type reaches the
