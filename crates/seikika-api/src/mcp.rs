@@ -15,6 +15,7 @@ use axum::response::{IntoResponse, Response};
 use serde_json::{Value, json};
 use std::fmt::Write;
 use std::sync::Arc;
+use std::time::Duration;
 use tower::ServiceExt;
 
 const PROTOCOL: &str = "2025-06-18";
@@ -530,38 +531,71 @@ fn write_result_history(s: &mut String, v: &Value) {
     }
 }
 
-/// Whether a connector did not do what the refresh asked for.
-fn command_failed(command: &Value) -> bool {
-    matches!(
-        command["status"].as_str(),
-        Some("failed" | "cancelled" | "timed_out")
-    )
+/// How long a refresh waits for its commands together. A command may take 60 seconds, but clients
+/// often give up on a call by then, and would not learn which commands still run.
+const REFRESH_WAIT: Duration = Duration::from_secs(45);
+
+/// The answer about a command once it has ended, or the last one by `deadline`. A 503 says nothing
+/// about the command, so it is asked again.
+async fn settled(
+    state: &Arc<AppState>,
+    h: &HeaderMap,
+    command: &str,
+    deadline: tokio::time::Instant,
+) -> Value {
+    loop {
+        let left = deadline.saturating_duration_since(tokio::time::Instant::now());
+        let path = format!("/v1/commands/{command}?wait={}", left.as_secs().min(30));
+        let (status, answer) = call_rest(state, h, Method::GET, path, None).await;
+        let unread = status == StatusCode::SERVICE_UNAVAILABLE;
+        let open = matches!(answer["status"].as_str(), Some("pending" | "acked"));
+        if left < Duration::from_secs(1) || !(unread || open) {
+            return answer;
+        }
+        // An answer that came at once must not be asked for in a tight loop.
+        tokio::time::sleep(Duration::from_millis(500)).await;
+    }
 }
 
-fn refresh_failed(v: &Value) -> bool {
+/// Whether each command of a refresh read all that it was asked for. Anything else must not look like
+/// a refresh that found nothing new.
+fn refreshed(v: &Value) -> bool {
     let mut commands = v["commands"].as_array().into_iter().flatten();
-    commands.any(command_failed)
+    commands.all(|c| c["status"] == "succeeded")
 }
 
 /// What a refresh did to its entity, in a few words. Several connectors can take part, and
 /// another write can change the entity meanwhile.
 fn refresh_result(v: &Value) -> String {
+    let commands = v["commands"].as_array().map_or(&[][..], Vec::as_slice);
+    let any = |statuses: &[&str]| {
+        let mut said = commands.iter().filter_map(|c| c["status"].as_str());
+        said.any(|status| statuses.contains(&status))
+    };
+    let came = if refreshed(v) {
+        None
+    } else if any(&["pending", "acked"]) {
+        Some("still refreshing")
+    } else if commands.iter().any(|c| !c["status"].is_string()) {
+        // A problem was answered instead of the command.
+        Some("outcome unknown")
+    } else if any(&["succeeded", "partial"]) {
+        Some("refreshed only in part")
+    } else {
+        Some("not refreshed")
+    };
     let fields = v["changes"]["fields"].as_array();
     let fields: Option<Vec<&str>> =
         fields.map(|names| names.iter().filter_map(Value::as_str).collect());
     let seen = match fields.as_deref() {
-        None => "what changed is not known".to_owned(),
-        Some([]) => "no field changed".to_owned(),
-        Some(names) => format!("changed {}", names.join(", ")),
+        None => Some("what changed is not known".to_owned()),
+        // Nothing else is known to have been read.
+        Some([]) => matches!(came, None | Some("refreshed only in part"))
+            .then(|| "no field changed".to_owned()),
+        Some(names) => Some(format!("changed {}", names.join(", "))),
     };
-    let commands = v["commands"].as_array().map_or(&[][..], Vec::as_slice);
-    let failed = commands.iter().filter(|c| command_failed(c)).count();
-    match (failed, fields.as_deref()) {
-        (0, _) => seen,
-        (n, Some([])) if n == commands.len() => "not refreshed".to_owned(),
-        (n, _) if n == commands.len() => format!("not refreshed; {seen}"),
-        _ => format!("refreshed only in part; {seen}"),
-    }
+    let parts = [came.map(str::to_owned), seen];
+    parts.into_iter().flatten().collect::<Vec<_>>().join("; ")
 }
 
 /// Run one tool; returns (markdown, structured JSON, is_error).
@@ -702,23 +736,10 @@ async fn run_tool(
                 (st, r)
             } else {
                 let mut done = Vec::new();
-                for c in r["commands"]
-                    .as_array()
-                    .into_iter()
-                    .flatten()
-                    .filter_map(Value::as_str)
-                {
-                    done.push(
-                        call_rest(
-                            state,
-                            h,
-                            Method::GET,
-                            format!("/v1/commands/{c}?wait=30"),
-                            None,
-                        )
-                        .await
-                        .1,
-                    );
+                let deadline = tokio::time::Instant::now() + REFRESH_WAIT;
+                let commands = r["commands"].as_array().into_iter().flatten();
+                for c in commands.filter_map(Value::as_str) {
+                    done.push(settled(state, h, c, deadline).await);
                 }
                 let changes = changes_since(state, h, before.as_deref(), arg(a, "id")).await;
                 (
@@ -843,7 +864,7 @@ async fn run_tool(
         Some(markdown) => markdown(&v) + &as_of(&v),
         None => markdown(name, a, &v),
     };
-    let failed = name == "refresh_entity" && refresh_failed(&v);
+    let failed = name == "refresh_entity" && !refreshed(&v);
     (text, v, failed)
 }
 
@@ -1333,6 +1354,11 @@ fn markdown(name: &str, a: &Value, v: &Value) -> String {
                 );
             }
             for c in v["commands"].as_array().into_iter().flatten() {
+                // The status could not be read, and this is the problem that says why.
+                if let Some(code) = c["code"].as_str() {
+                    let _ = writeln!(s, "- {code}: {}", c["detail"].as_str().unwrap_or(""));
+                    continue;
+                }
                 let _ = writeln!(
                     s,
                     "- {} {} via {}: {} → snapshot {}",
@@ -1619,10 +1645,24 @@ mod tests {
                 &none,
                 "refreshed only in part; no field changed",
             ),
+            (
+                vec!["partial"],
+                &none,
+                "refreshed only in part; no field changed",
+            ),
+            (vec!["succeeded", "acked"], &none, "still refreshing"),
+            (vec!["pending"], &title, "still refreshing; changed title"),
         ] {
             let commands: Vec<Value> = statuses.iter().map(|s| json!({"status": s})).collect();
             let v = json!({"commands": commands, "changes": changes});
             assert_eq!(refresh_result(&v), says, "{v}");
+            assert_eq!(refreshed(&v), statuses.iter().all(|s| *s == "succeeded"));
         }
+        let problem = json!({"status": 503, "code": "authz-unavailable", "detail": "d"});
+        let v = json!({"commands": [{"status": "succeeded"}, problem], "changes": none, "entity": "user:a"});
+        assert!(!refreshed(&v));
+        let text = markdown("refresh_entity", &json!({}), &v);
+        assert!(text.starts_with("`user:a`: outcome unknown ("), "{text}");
+        assert!(text.contains("- authz-unavailable: d"), "{text}");
     }
 }
