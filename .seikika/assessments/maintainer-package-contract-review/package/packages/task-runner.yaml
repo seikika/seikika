@@ -85,7 +85,8 @@ verdicts:
       the tracing reader import tomllib for. All 50 Python tests passed here
       on Python 3.13.18 and all 19 package assertions passed with a CLI built
       from cbf8170d. The README names 0.18.0 as the tested version, so it is
-      behind, but the public guide pins 0.19.0.
+      behind. The guide now pins 0.20.0. Release verification on 2026-12-27
+      confirmed all 19 assertions with the published Linux CLI.
     quotes:
     - path: packages/task-runner/README.md
       line: 58

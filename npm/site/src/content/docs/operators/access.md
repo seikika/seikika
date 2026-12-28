@@ -23,7 +23,7 @@ Set `SEIKIKA_AUTH_MODE` explicitly for a shared portal. The default is `dev` on 
 | `iap-google` | The signed assertion from Google Identity-Aware Proxy | The proxy and `SEIKIKA_AUDIENCE` |
 | `cloudflare-access` | The signed assertion from Cloudflare Access | `SEIKIKA_CF_TEAM_DOMAIN`, such as `https://acme.cloudflareaccess.com`, and `SEIKIKA_AUDIENCE` |
 
-The `oidc` mode accepts bearer tokens, for the API and agents. The Next edition also [signs people in from the browser](https://seikika.com/next/operators/browser-sign-in/) with the same provider, or with GitHub in the `github` mode.
+The `oidc` mode accepts bearer tokens, for the API and agents. Seikika 0.20 also [signs people in from the browser](/operators/browser-sign-in/) with the same provider, or with GitHub in the `github` mode.
 
 The default subject claim is `email`. Exactly one catalog User must have that email. Uppercase and lowercase ASCII letters count as the same, unless the catalog holds emails that differ only in case; then the claim must match one of them exactly. Missing and duplicate matches receive HTTP 403. Choose a trusted issuer that verifies email ownership. When an OIDC token carries `email_verified`, its value must be boolean true. A custom login claim must contain the exact bare login of an existing catalog User. For example, the claim for `user:alice` must be `alice`. Confirm the mapped portal identity with `GET /v1/me` before granting access. Keep the portal behind HTTPS and prevent clients from bypassing the access proxy. See the [authentication implementation](https://github.com/seikika/seikika/blob/main/crates/seikika-authz/src/authn.rs) for exact header names and token validation.
 
@@ -77,7 +77,7 @@ seikika token revoke --user alice@acme.example
 UPDATE seikika.tokens SET revoked_at = now() WHERE subject = 'alice@acme.example' AND revoked_at IS NULL;
 ```
 
-A token in `SEIKIKA_PATS` ends when you remove it from the variable and restart every instance. When someone leaves, remove their `User` from the catalog's source, revoke their tokens under each name you used, and [end their sessions](https://seikika.com/next/operators/browser-sign-in/#end-sessions).
+A token in `SEIKIKA_PATS` ends when you remove it from the variable and restart every instance. When someone leaves, remove their `User` from the catalog's source, revoke their tokens under each name you used, and [end their sessions](/operators/browser-sign-in/#end-sessions).
 
 ### Give a parent portal a read token
 
