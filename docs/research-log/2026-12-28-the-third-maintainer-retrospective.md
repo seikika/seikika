@@ -21,7 +21,7 @@ and worked through what seven reports from sessions had listed since then.
 
 Most failed ci.yml runs now belong to Dependabot (12 of 22) and to the release pull request (7). Two
 belong to sessions' branches and one to main. Another
-session fixed much of what had been reported, on main: #971, #976, #987, #991 and #997 closed 13 friction
+session fixed much of what had been reported, on main: #971, #976, #987, #991 and #997 closed 12 friction
 issues.
 
 ## What was fixed
@@ -33,6 +33,7 @@ issues.
 | `ci-local.py wait` named a failed step only in the call during which it failed | A reader who missed that call saw "1 failed so far" | Each call names them, with the log |
 | `ci-local.py start --step TEXT` left out steps that the chosen one needs | A failure reported that was not there | It counts what it leaves out and suggests the whole job |
 | A repeated round started with 16 GB free and ended with 4 | `start --failed` had no room | It asks for 15 GB |
+| A session's checkout lacked the tag of a release published since it began, so `ci-local.py` failed four steps of the docs site with "Needed a single revision" | Found in this round's own check | A round fetches the tags first, as CI's checkout does |
 | When one step of the self-portal job failed, seven later ones said "missing or invalid input" | Eight failures to read for one fault | The message says to look at the step that writes the input |
 
 ## Why a pull request starts over when main moves

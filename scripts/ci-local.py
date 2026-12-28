@@ -860,6 +860,10 @@ def prepare(merge):
     if git("rev-parse", "--is-shallow-repository") == "true":
         # Some rehearsals replay old merges, and ci.yml's checkout has the history they need.
         git("fetch", "--quiet", "--unshallow", "origin")
+    # CI's checkout has every tag, and the docs site reads the newest release's.
+    fetched = subprocess.run(["git", "fetch", "--quiet", "--tags", "origin"], cwd=ROOT, capture_output=True, text=True)
+    if fetched.returncode:
+        print(f"ci-local: could not fetch tags: {fetched.stderr.strip()}", file=sys.stderr)
     if not (TREE / ".git").exists():
         git("worktree", "prune")
         git("worktree", "add", "--detach", "--force", str(TREE), merge)
