@@ -101,7 +101,7 @@ fn standard_tools() -> Vec<Value> {
          "inputSchema": input_schema(json!({"id": id,
              "field": {"type": "string", "description": "Field to explain, e.g. ownership (used when `rule` is not set)"},
              "rule": {"type": "string", "description": "<scorecard>/<rule>"}}), &["id"])}),
-        json!({"name": "refresh_entity", "description": "Ask the connectors behind an entity to re-read it; returns once the fresh data is visible, or fails and says how far it came, after 45 seconds at the latest.",
+        json!({"name": "refresh_entity", "description": "Ask the connectors behind an entity to re-read it; returns once the fresh data is visible, or fails and says how far it came, after about 45 seconds.",
          "annotations": {"readOnlyHint": false, "idempotentHint": true, "openWorldHint": true}, "inputSchema": input_schema(json!({"id": id}), &["id"])}),
     ]
 }
@@ -591,6 +591,8 @@ fn refresh_result(v: &Value) -> String {
         Some("outcome unknown")
     } else if commands.iter().all(|c| c["status"] == "succeeded") {
         Some("read again, but not visible yet")
+    } else if any(&["succeeded", "partial"]) && commands.iter().any(unseen) {
+        Some("refreshed only in part, and not visible yet")
     } else if any(&["succeeded", "partial"]) {
         Some("refreshed only in part")
     } else {
@@ -602,11 +604,8 @@ fn refresh_result(v: &Value) -> String {
     let seen = match fields.as_deref() {
         None => Some("what changed is not known".to_owned()),
         // Nothing else is known to have been read.
-        Some([]) => {
-            let all_seen = matches!(came, None | Some("refreshed only in part"))
-                && !commands.iter().any(unseen);
-            all_seen.then(|| "no field changed".to_owned())
-        }
+        Some([]) => matches!(came, None | Some("refreshed only in part"))
+            .then(|| "no field changed".to_owned()),
         Some(names) => Some(format!("changed {}", names.join(", "))),
     };
     let parts = [came.map(str::to_owned), seen];
@@ -1682,7 +1681,7 @@ mod tests {
             (json!([hidden]), "read again, but not visible yet"),
             (
                 json!([hidden, {"status": "failed", "snapshot": "1.a"}]),
-                "refreshed only in part",
+                "refreshed only in part, and not visible yet",
             ),
         ] {
             let v = json!({"commands": commands, "changes": none});
