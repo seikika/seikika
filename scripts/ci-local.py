@@ -64,7 +64,7 @@ STEP_MINUTES = 45
 # A round that runs out of disk fails with "linking with cc failed" or a Python traceback.
 FREE_GB = 32
 # What a round adds to the build that an earlier one left.
-FREE_GB_AGAIN = 10
+FREE_GB_AGAIN = 15
 STOP_GB = 2
 
 # Jobs whose subject is GitHub or another machine, so a run here would show nothing.
@@ -968,6 +968,10 @@ def start(args):
     if args.failed and filled:
         print(f"The disk filled in the last round, so this one also runs what never ran: {len(steps)} steps")
     print(f"Testing {head[:8]} merged into {base[:8]}: {', '.join(run)}")
+    if args.step and not args.failed:
+        for name, count in left_out(run, args.step).items():
+            print(f"  {name}: leaves out {count} earlier steps, and the chosen ones may need what they prepare. "
+                  f"If one fails, run the whole job before you trust it: --job {name}")
     for name, titles in more.items():
         if titles:
             print(f"  {name}: also repeats {len(titles)} steps that the failed ones depend on")
@@ -975,6 +979,20 @@ def start(args):
         print(f"  not run: {name} ({why})")
     print("Next: python3 scripts/ci-local.py wait")
     return 0
+
+
+def left_out(jobs, texts):
+    """How many steps with a script `--step` leaves out before the last one it chooses, by job."""
+    found = {}
+    for name, job in jobs.items():
+        listed = job.get("steps") or []
+        chosen = [any(text.lower() in step_title(step, index).lower() for text in texts)
+                  for index, step in enumerate(listed)]
+        last = max((index for index, wanted in enumerate(chosen) if wanted), default=0)
+        count = sum(not wanted and "run" in step for wanted, step in zip(chosen[:last], listed))
+        if count:
+            found[name] = count
+    return found
 
 
 def builds(jobs, steps):
@@ -1122,6 +1140,9 @@ def wait(args):
     if running:
         for job, title in state["running"].items():
             print(f"running        {job}: {title}")
+        # Again in each call: an earlier one may have shown the failure to nobody.
+        for result in failed:
+            print(f"failed so far  {result['job']}: {result['step']} ({result['log'] or 'no log'})")
         print(f"Still running after {spent}, {len(failed)} failed so far. Run `wait` again.")
         return 3
     if state.get("stopped"):

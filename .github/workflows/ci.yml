@@ -1155,7 +1155,7 @@ jobs:
     needs: changes
     if: ${{ needs.changes.outputs.ui != 'false' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     env: {ASTRO_TELEMETRY_DISABLED: "1"}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1229,6 +1229,8 @@ jobs:
         if: ${{ github.event_name == 'pull_request' }}
         env:
           ASSESSMENT_BASE: ${{ github.event.pull_request.base.sha }}
+          # The story probe takes up to 277 seconds on a normal runner, too near the default of 300.
+          SEIKIKA_ASSESSMENT_SECONDS: "600"
         run: >-
           mise run assessments:check -- --base "$ASSESSMENT_BASE" --evidence-dir
           "$RUNNER_TEMP/assessment-ui" --only report-states --only module-coupling
