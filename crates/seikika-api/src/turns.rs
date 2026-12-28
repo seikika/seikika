@@ -9,7 +9,6 @@ use axum::http::{HeaderValue, StatusCode, header};
 use axum::middleware::Next;
 use axum::response::Response;
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::task::Poll;
 use std::time::{Duration, Instant};
@@ -56,7 +55,6 @@ pub(crate) async fn page(State(s): State<Arc<AppState>>, req: Request, next: Nex
 pub struct Turns {
     places: Arc<Semaphore>,
     costly: Arc<Costly>,
-    filtered: AtomicU64,
 }
 
 /// The costly callers, and how many places each of them has.
@@ -138,19 +136,7 @@ impl Turns {
         Self {
             places: Arc::new(Semaphore::new(places)),
             costly: Arc::new(Costly(Mutex::default(), own)),
-            filtered: AtomicU64::new(0),
         }
-    }
-
-    /// A filter runs on one more entity.
-    pub(crate) fn filter(&self) {
-        self.filtered.fetch_add(1, Ordering::Relaxed);
-    }
-
-    /// On how many entities filters have run. It tells of entities that a caller may not see, so it
-    /// belongs in no answer.
-    pub fn filtered(&self) -> u64 {
-        self.filtered.load(Ordering::Relaxed)
     }
 
     /// Wait for the first turn of a request that may take `limit` from then on.

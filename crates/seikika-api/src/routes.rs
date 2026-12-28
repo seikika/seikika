@@ -618,7 +618,6 @@ struct ListFilter<'a> {
 impl ListFilter<'_> {
     fn matches(&self, id: &str, v: Visibility) -> Result<bool, TooMuchWork> {
         let (s, p) = (self.s, self.p);
-        s.turns.filter();
         let mut visible = Value::Object(s.visible_fields(p, self.caller, id, v, None).unwrap());
         visible["id"] = json!(id);
         let entity = ExprValue::from_json(&visible);

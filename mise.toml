@@ -597,7 +597,7 @@ run = "scripts/test-crates.sh"
 tags = ["seikika:maintainer:test"]
 
 [tasks."test:postgres"]
-description = "Run the ignored tests that need Postgres, each against an empty database of a throwaway server, or those whose name contains an argument (Postgres 16; some also need SEIKIKA_OPENFGA_BIN)"
+description = "Run the ignored tests that need Postgres, each against an empty database of a throwaway server, or those whose function name contains an argument (Postgres 16; some also need SEIKIKA_OPENFGA_BIN)"
 run = "scripts/postgres-test.sh"
 tags = ["seikika:maintainer:test"]
 

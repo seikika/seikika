@@ -5,6 +5,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 name=${1:-}
+[[ $# -le 1 && $name =~ ^[A-Za-z0-9_]*$ ]] || {
+  echo "usage: $0 [NAME] (a part of the name of a test function, without its module)" >&2
+  exit 2
+}
 PGBIN=${PGBIN:-/usr/lib/postgresql/16/bin}
 [ -x "$PGBIN/initdb" ] || {
   echo "no initdb in $PGBIN: install PostgreSQL 16 (e.g. the PGDG apt repository) or set PGBIN" >&2

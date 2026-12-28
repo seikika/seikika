@@ -361,18 +361,32 @@ async fn a_slow_filter_tells_nothing_about_hidden_entities() {
             None => break,
         }
     }
-    // Nor can the time tell: the filter does not run at all on what Sam may not see.
-    let runs = async |user: &str, name: &str| {
-        let before = s.turns.filtered();
-        let uri = format!("/v1/entities?kind=Component&q={name}&filter=true");
+    // Nor can the time that a filter takes tell: none is evaluated on what Sam may not see, neither
+    // on the entity nor on its scores, and also not to choose what to look at.
+    let entity = get(&s, ADA, &format!("/v1/entities/{}", enc(RESTRICTED))).await;
+    let entity: Value = serde_json::from_str(&entity.1).unwrap();
+    let title = entity["fields"]["title"].as_str().unwrap();
+    let asked = async |user: &str, name: &str, filter: &str| {
+        let before = seikika_expr::asked();
+        let uri = format!(
+            "/v1/entities?kind=Component&q={name}&filter={}",
+            enc(filter)
+        );
         let (status, body) = get(&s, user, &uri).await;
         assert_eq!(status, 200, "{body}");
-        assert_eq!(body.contains("fraud"), user == ADA && name == "fraud");
-        s.turns.filtered() - before
+        assert_eq!(body.contains("fraud"), user == ADA, "{body}");
+        seikika_expr::asked() - before
     };
-    assert_eq!(runs(SAM, "nothing-has-this-name").await, 0);
-    assert_eq!(runs(SAM, "fraud").await, 0);
-    assert_eq!(runs(ADA, "fraud").await, 1);
+    for filter in [
+        "true".to_owned(),
+        format!("entity.id == '{RESTRICTED}'"),
+        format!("entity.title == '{title}'"),
+        "size(scores) >= 0".to_owned(),
+    ] {
+        assert_eq!(asked(SAM, "nothing-has-this-name", &filter).await, 0);
+        assert_eq!(asked(SAM, "fraud", &filter).await, 0, "{filter}");
+        assert_eq!(asked(ADA, "fraud", &filter).await, 1, "{filter}");
+    }
     // Every entity takes a while, so there are many pages. Together they are the whole list, and no
     // cursor names what is hidden.
     let slow = turns(20);
