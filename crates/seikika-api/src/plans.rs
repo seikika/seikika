@@ -5,9 +5,8 @@
 
 use crate::AppState;
 use crate::routes::problem;
-use axum::extract::rejection::JsonRejection;
-use axum::extract::{DefaultBodyLimit, State};
-use axum::http::{HeaderMap, StatusCode};
+use axum::extract::{DefaultBodyLimit, FromRequest, Request, State};
+use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::routing::post;
 use seikika_derive::{DerivedState, FullRecompute};
@@ -58,12 +57,9 @@ fn parse(candidate: &Candidate) -> Result<Manifest, String> {
 
 /// `POST /v1/plans` — compare the running manifest with a candidate over the stored records
 /// (administrators). Nothing is stored or published.
-async fn create(
-    State(s): State<Arc<AppState>>,
-    headers: HeaderMap,
-    candidate: Result<axum::Json<Candidate>, JsonRejection>,
-) -> Response {
-    let caller = match s.caller(&headers).await {
+async fn create(State(s): State<Arc<AppState>>, request: Request) -> Response {
+    // Before the body is read, which only an administrator may make the portal do.
+    let caller = match s.caller(request.headers()).await {
         Ok(c) if c.reader.admin => c,
         Ok(c) => {
             let detail = format!("{} is not a portal admin", c.user);
@@ -71,7 +67,7 @@ async fn create(
         }
         Err(r) => return r,
     };
-    let candidate = match candidate {
+    let candidate = match axum::Json::<Candidate>::from_request(request, &s).await {
         Ok(axum::Json(candidate)) => candidate,
         Err(e) => return problem(e.status(), "invalid-request", e.body_text()),
     };

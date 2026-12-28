@@ -92,7 +92,12 @@ tags = ["seikika:maintainer:build"]
 
 [tasks."test:rust"]
 description = "Run every crate's tests (OpenFGA tests need SEIKIKA_OPENFGA_BIN)"
-run = ["python3 scripts/clean-target.py --when-low", "cargo test --locked"]
+run = [
+  "python3 scripts/clean-target.py --when-low",
+  # A portal reads its own repository with this program, and Cargo builds no other package's for a test.
+  "cargo build --locked -p seikika-facts",
+  "cargo test --locked",
+]
 tags = ["seikika:maintainer:test"]
 
 [tasks."test:rust:receipts"]
@@ -1106,7 +1111,7 @@ run = "scripts/gitlab-acceptance.sh"
 tags = ["seikika:maintainer:verify"]
 
 [tasks."acceptance:gitlab:templates"]
-description = "Backstage templates that publish to GitLab, against the running GitLab harness"
+description = "Backstage templates that publish to GitLab, against the running GitLab harness (after npm ci in scripts/github-emulate)"
 run = "node --test scripts/gitlab/templates.test.mjs"
 tags = ["seikika:maintainer:verify"]
 
@@ -1172,6 +1177,15 @@ arg "<archives>" help="The directory of downloaded release archives"
 arg "<context>" help="The image build context to stage into, e.g. image"
 '''
 run = "scripts/stage-image-archives.sh {{usage.archives | quote}} {{usage.context | quote}}"
+tags = ["seikika:maintainer:release"]
+
+[tasks."rehearse:image:rollback"]
+description = "Deploy an image over the previous release's on one database, and go back (needs Docker)"
+usage = '''
+arg "<previous>" help="The previous release's image, e.g. ghcr.io/seikika/seikika:0.20.0"
+arg "<image>" help="The image to deploy over it"
+'''
+run = "scripts/image-rollback-acceptance.sh {{usage.previous | quote}} {{usage.image | quote}}"
 tags = ["seikika:maintainer:release"]
 
 [tasks."check:mise:release"]

@@ -322,8 +322,10 @@ mod tests {
         let ids = |n: usize| (0..n).map(|i| format!("service:{i}")).collect();
         let long = Value::String(format!("a|b{}", "é".repeat(500)));
         let plan = PlanDiff {
-            entities_removed: ids(LISTED + 1),
+            entities_removed: ids(LISTED + 7),
             entities_added: ids(LISTED),
+            tuples_added: vec![Value::Null; LISTED + 2],
+            tuples_removed: vec![Value::Null; LISTED + 3],
             fields: vec![FieldChange {
                 entity: "service:x".into(),
                 field: "about".into(),
@@ -335,9 +337,14 @@ mod tests {
             ..PlanDiff::default()
         };
         let text = plan.markdown();
-        assert!(text.contains("| Entities removed | 101 |"), "{text}");
+        assert!(text.contains("| Entities removed | 107 |"), "{text}");
         assert_eq!(text.matches("- service:").count(), 2 * LISTED);
-        assert_eq!(text.matches("1 more. `--format json`").count(), 1);
+        assert_eq!(text.matches("- gained: ").count(), LISTED);
+        // A list of exactly LISTED has no more, and what people gain and lose share one line.
+        let more = text
+            .lines()
+            .filter_map(|l| l.split_once(" more. `--format json`"));
+        assert_eq!(more.map(|(n, _)| n).collect::<Vec<_>>(), ["7", "5"]);
         let cell = text.lines().find(|l| l.contains("about")).unwrap();
         assert!(cell.contains(r"a\|b") && cell.contains("é… |"), "{cell}");
         assert!(cell.chars().count() < 130, "{cell}");

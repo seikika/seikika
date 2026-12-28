@@ -1133,6 +1133,11 @@
           "0bacdc7c"
         ]
       },
+      "task:mise:rehearse:image:rollback": {
+        "portable": [
+          "c414d4d6"
+        ]
+      },
       "task:mise:rehearse:image:stage": {
         "portable": [
           "4c127a34"
@@ -2849,7 +2854,7 @@
           "eef688cf"
         ],
         "built": [
-          "3a84c311",
+          "e6614dd6",
           "f056390a"
         ]
       },
@@ -8132,6 +8137,12 @@
       },
       "task:mise:rehearse:evidence": {
         "level": "gold"
+      },
+      "task:mise:rehearse:image:rollback": {
+        "failing": {
+          "portable": 1
+        },
+        "level": "bronze"
       },
       "task:mise:rehearse:image:stage": {
         "failing": {

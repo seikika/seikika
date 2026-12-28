@@ -94,7 +94,7 @@ function key(event: KeyboardEvent) {
         <div class="portal-trend-table">
           <table>
             <thead><tr><th scope="col">Day</th><th v-for="s in series" :key="s.key" scope="col">{{ s.label }}</th><th scope="col">In scope</th></tr></thead>
-            <tbody><tr v-for="p in table" :key="p.day"><th scope="row">{{ date(p.day) }}</th><td v-for="(v, i) in p.values" :key="i">{{ v }}</td><td>{{ p.total }}</td></tr></tbody>
+            <tbody><tr v-for="p in table" :key="p.day"><th scope="row">{{ date(p.day) }}</th><td v-for="(v, i) in p.values" :key="i" :data-label="series[i].label">{{ v }}</td><td data-label="in scope">{{ p.total }}</td></tr></tbody>
           </table>
         </div>
       </details>

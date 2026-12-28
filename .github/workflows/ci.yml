@@ -906,7 +906,9 @@ jobs:
           tokens)
         run: mise run acceptance:gitlab
       - name: Backstage templates that publish to GitLab
-        run: mise run acceptance:gitlab:templates
+        run: |
+          npm --prefix scripts/github-emulate ci --ignore-scripts --no-audit --no-fund
+          mise run acceptance:gitlab:templates
       - name: Backstage templates that change Gitea, Argo CD and Kubernetes
         run: mise run acceptance:template-places
       - name: Install Chromium for the adoption report checkpoints
