@@ -57,3 +57,12 @@ and
 
 ## What was checked
 
+A local round of the jobs `rust`, `rust-self-portal`, `rust-workspace` and `pages` on `90794324`, over the
+effort branch at `0b1f072c`: 68 steps passed and 5 failed. Four came from the missing release tag. After that
+fix, `start --failed` on `8e19840c` passed them all.
+
+The fifth is the shell suite: its two Helm chart tests need `helm`, which this session cannot download. The
+other 92 tests pass. The other jobs did not run, among them `ui`, whose new time limits only GitHub can
+exercise. The Dependabot setting takes effect with the first update after it reaches main. GitHub's
+[reference](https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference)
+lists `lockfile-only` and support for Cargo.
