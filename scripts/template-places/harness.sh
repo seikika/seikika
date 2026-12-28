@@ -68,8 +68,9 @@ up() {
 
   local crd
   for crd in application appproject; do
-    curl -sfL "https://raw.githubusercontent.com/argoproj/argo-cd/$ARGOCD_VERSION/manifests/crds/$crd-crd.yaml" |
-      kubectl create -f - >/dev/null
+    curl -fsSL --retry 5 --retry-all-errors -o "$state/$crd.yaml" \
+      "https://raw.githubusercontent.com/argoproj/argo-cd/$ARGOCD_VERSION/manifests/crds/$crd-crd.yaml"
+    kubectl create -f - <"$state/$crd.yaml" >/dev/null
   done
   kubectl create namespace argocd >/dev/null
   kubectl apply -n argocd -f - >/dev/null <<'YAML'
