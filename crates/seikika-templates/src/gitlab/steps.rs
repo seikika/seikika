@@ -316,6 +316,12 @@ fn creation(input: &Input<'_>, namespace: &str, name: &str) -> Result<(String, A
         "name": name, "path": name,
         "visibility": input.text("repoVisibility").unwrap_or("private"),
     });
+    // GitLab chooses among the branches some time after the first commit. By then the template's
+    // other branches can be there, unless the project knows its default branch from the start.
+    let branch = input.text("defaultBranch");
+    if let Some(branch) = branch.or_else(|| input.flag("sourcePath", true).then_some("master")) {
+        sent["default_branch"] = json!(branch);
+    }
     let topics = input.texts("topics");
     if !topics.is_empty() {
         sent["topics"] = json!(topics);
@@ -1392,6 +1398,22 @@ mod tests {
             act.effect["detail"],
             "Create the public project acme/eng/books"
         );
+    }
+
+    #[test]
+    fn a_new_project_knows_its_default_branch_before_its_first_commit() {
+        for (input, expected) in [
+            (json!({"defaultBranch": "trunk"}), json!("trunk")),
+            (json!({}), json!("master")),
+            // Without a commit, only a branch that the template names is worth telling.
+            (json!({"sourcePath": false}), Value::Null),
+        ] {
+            let (_, act) = creation(&Input(&input), "acme", "ledger").ok().unwrap();
+            let Todo::Project { body, .. } = act.todo else {
+                panic!("a project is made first")
+            };
+            assert_eq!(body["default_branch"], expected, "{input}");
+        }
     }
 
     #[test]
