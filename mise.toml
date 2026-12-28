@@ -1174,6 +1174,15 @@ arg "<context>" help="The image build context to stage into, e.g. image"
 run = "scripts/stage-image-archives.sh {{usage.archives | quote}} {{usage.context | quote}}"
 tags = ["seikika:maintainer:release"]
 
+[tasks."rehearse:image:rollback"]
+description = "Deploy an image over the previous release's on one database, and go back (needs Docker)"
+usage = '''
+arg "<previous>" help="The previous release's image, e.g. ghcr.io/seikika/seikika:0.20.0"
+arg "<image>" help="The image to deploy over it"
+'''
+run = "scripts/image-rollback-acceptance.sh {{usage.previous | quote}} {{usage.image | quote}}"
+tags = ["seikika:maintainer:release"]
+
 [tasks."check:mise:release"]
 description = "Install the published CLI and starter connectors through mise (pass a release tag, or none for the starter's pin)"
 run = "python3 scripts/check-mise.py release"

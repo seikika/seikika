@@ -9,6 +9,7 @@ on:
       - dist-workspace.toml
       - image/**
       - mise.toml
+      - scripts/image-rollback-acceptance.sh
       - scripts/stage-image-archives.sh
   workflow_call:
   workflow_dispatch:
@@ -123,3 +124,10 @@ jobs:
             usage=$("${run[@]}" --entrypoint seikika-connector-scim "$image" 2>&1) || status=$?
             [[ $status == 2 && $usage == *"usage: seikika-connector-scim --seikika"* ]]
           done
+      # The new version is not released yet, so the latest release is the one before it.
+      - name: Deploy over the previous release and go back
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          previous=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          mise run rehearse:image:rollback \
+            "ghcr.io/${GITHUB_REPOSITORY,,}:${previous#v}" seikika-rehearsal:amd64

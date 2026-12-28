@@ -104,7 +104,10 @@ records:
     intent: Ship the portal as one image plus Postgres, and roll back by image.
     exitCriterion: A tagged image deploys and rolls back on Cloud Run or equivalent.
     commands: [seikika serve]
-    checks: [.github/workflows/image-rehearsal.yml, .github/workflows/image.yml]
+    checks:
+    - .github/workflows/image-rehearsal.yml
+    - .github/workflows/image.yml
+    - scripts/image-rollback-acceptance.sh
     references: [examples/cloudflare-containers]
     docs: [docs/plan.md, npm/site/src/content/docs/operators/deploy.md]
     status: partial
@@ -112,7 +115,9 @@ records:
     - >-
       no `seikika build`; the operator adds the portal directory to the
       published image
-    - no check deploys an image and rolls it back
+    - >-
+      the check of a rollback runs the image in Docker, not on a cloud
+      platform
   - id: operator/verify
     layer: operator
     name: verify
