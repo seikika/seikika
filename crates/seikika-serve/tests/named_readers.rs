@@ -152,6 +152,7 @@ impl Portal {
             .await
             .unwrap();
         let config = seikika_api::Config {
+            capabilities: seikika_serve::server::capabilities(),
             debounce: Duration::from_millis(1),
             ..Default::default()
         };

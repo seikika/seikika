@@ -148,7 +148,7 @@
     access requires explicit opt-in.
   specification: docs/design/security-operations.md#product-security
   implementation:
-  - crates/seikika-cli/src/server.rs
+  - crates/seikika-serve/src/server.rs
   - crates/seikika-authz/src/authn.rs
   - crates/seikika-api/src/access.rs
   - crates/seikika-api/src/routes.rs
@@ -157,10 +157,10 @@
   - crates/seikika-authz/src/signin/github.rs
   - image/Dockerfile
   tests:
-  - crates/seikika-cli/src/server.rs
+  - crates/seikika-serve/src/server.rs
   - crates/seikika-api/tests/anonymous.rs
   - crates/seikika-api/tests/api.rs
-  - crates/seikika-api/tests/authz.rs
+  - crates/seikika-serve/tests/authz.rs
   - crates/seikika-api/tests/signin.rs
   - crates/seikika-api/tests/signin_github.rs
   - crates/seikika-authz/tests/authn.rs
@@ -194,7 +194,7 @@
   - crates/seikika-api/src/confine/files.rs
   - crates/seikika-api/src/surfaces.rs
   - crates/seikika-cli/src/install.rs
-  - crates/seikika-cli/src/server.rs
+  - crates/seikika-serve/src/server.rs
   - crates/seikika-secrets/src/config.rs
   tests:
   - crates/seikika-api/src/confine.rs
@@ -222,7 +222,7 @@
   implementation:
   - crates/seikika-store/src/pg.rs
   - crates/seikika-store/migrations/0004_publication_head.sql
-  - crates/seikika-cli/src/server.rs
+  - crates/seikika-serve/src/server.rs
   - crates/seikika-authz/src/openfga.rs
   - crates/seikika-authz/src/graph.rs
   - crates/seikika-authz/tests/graph.rs
@@ -232,7 +232,7 @@
   - crates/seikika-api/tests/authorizer_compatibility.rs
   - crates/seikika-api/src/state.rs
   - crates/seikika-api/src/routes.rs
-  - crates/seikika-api/tests/authz.rs
+  - crates/seikika-serve/tests/authz.rs
   - crates/seikika-api/tests/snapshot_checks.rs
   - crates/seikika-store/tests/publication.rs
   tests: [scripts/m2-acceptance.sh, scripts/m3-acceptance.sh]
@@ -255,7 +255,7 @@
   - crates/seikika-api/src/actions.rs
   - crates/seikika-api/src/actions/storage.rs
   - crates/seikika-api/src/control.rs
-  - crates/seikika-api/tests/authz.rs
+  - crates/seikika-serve/tests/authz.rs
   - crates/seikika-api/tests/actions_republish.rs
   - crates/seikika-store/src/pg.rs
   - crates/seikika-store/tests/publication.rs
@@ -482,7 +482,7 @@
   specification: docs/design/security-operations.md#release-security-evidence
   implementation:
   - crates/seikika-authz/src/authn.rs
-  - crates/seikika-cli/src/server.rs
+  - crates/seikika-serve/src/server.rs
   - crates/seikika-secrets/src/http.rs
   - crates/seikika-exec/src/executor/webhook.rs
   tests:
@@ -506,7 +506,7 @@
   - crates/seikika-api/src/http_trace.rs
   - crates/seikika-api/src/access.rs
   tests:
-  - crates/seikika-api/tests/authz.rs
+  - crates/seikika-serve/tests/authz.rs
   - crates/seikika-api/src/http_trace.rs
   ci: .github/workflows/ci.yml
   ciCommands:

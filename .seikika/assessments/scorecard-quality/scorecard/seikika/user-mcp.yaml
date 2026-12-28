@@ -18,7 +18,7 @@ verdicts:
     verdict: pass
     reason: >-
       annotated in .seikika/standards/cli.yaml and the listing test in
-      crates/seikika-api/tests/mcp.rs require false for run_action,
+      crates/seikika-serve/tests/mcp.rs require false for run_action,
       refresh_entity and record_standard_decision. The fixture marks
       run_action read-only and fails that rule.
   - criterion: hard-to-game
@@ -50,9 +50,9 @@ verdicts:
     verdict: pass
     reason: >-
       The discovery rules cover input descriptions, specification and
-      operation type. crates/seikika-api/tests/mcp.rs checks successful direct
-      responses including owner identity, returned rows and refresh changes.
-      Separate CLI comparisons cannot replace the direct assertions.
+      operation type. crates/seikika-serve/tests/mcp.rs checks successful
+      direct responses including owner identity, returned rows and refresh
+      changes. Separate CLI comparisons cannot replace the direct assertions.
 summary: >-
   All 22 direct calls returned checked results. The suite also enforces
   the read and write boundary clients use for approval.

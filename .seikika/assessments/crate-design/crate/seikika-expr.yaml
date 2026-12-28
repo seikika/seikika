@@ -55,7 +55,7 @@ verdicts:
     - path: crates/seikika-expr/src/eval.rs
       line: 28
       text: pub fn to_json(&self) -> Result<serde_json::Value, String> {
-    - path: crates/seikika-api/src/workloads/mod.rs
+    - path: crates/seikika-capabilities/src/workloads/mod.rs
       line: 172
       text: 'let given: Selected = serde_json::from_value(given)'
   - criterion: replaceable-defaults

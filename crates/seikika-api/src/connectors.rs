@@ -642,12 +642,24 @@ fn brings_entities(s: &AppState, connector: &str, record: &str) -> bool {
     })
 }
 
-/// Whether records of `record` from `connector` carry documents of entities.
-fn brings_documents(s: &AppState, connector: &str, record: &str) -> bool {
-    let label = format!("{connector}/{record}");
-    let any = format!("*/{record}");
-    let mut rules = s.manifest.kinds.iter().flat_map(|kind| &kind.documents);
-    rules.any(|rule| rule.from == label || rule.from == any)
+/// A record's connector, kind and external id.
+pub type RecordId = (String, String, String);
+
+/// When a connector entry last read all records of a kind, and whether that is longer ago than its
+/// freshness policy allows.
+pub fn last_read(
+    s: &AppState,
+    c: &seikika_model::manifest::Connector,
+    kind: &str,
+) -> (Option<u64>, bool) {
+    let now = seikika_connect::hub::now();
+    let last = s.hub.last_read(&c.name, kind);
+    let policy = freshness(c, kind);
+    // A read is due once the policy has passed; one more period says it did not come.
+    let late = policy.is_some_and(|d| {
+        last.is_some_and(|at| now.saturating_sub(at) > d.as_secs().saturating_mul(2) + 60)
+    });
+    (last, late)
 }
 
 /// How many connectors did not start, or have record kinds that were never read because every try failed.
@@ -702,7 +714,12 @@ pub(crate) fn reading(s: &AppState, input_version: u64) -> usize {
                             None => h.last_read(&c.name, kind).is_none(),
                         }
                 });
-                unread && (brings_entities(s, &c.name, kind) || brings_documents(s, &c.name, kind))
+                unread
+                    && (brings_entities(s, &c.name, kind)
+                        || s.config
+                            .capabilities
+                            .iter()
+                            .any(|a| a.fills(&s.manifest, &c.name, kind)))
             })
     };
     s.manifest.connectors.iter().filter(waiting).count()
@@ -1213,8 +1230,8 @@ pub fn source_confinement(s: &AppState, source: Option<&String>) -> Option<&'sta
 /// The external ids to read again for an entity, by connector and record kind.
 pub(crate) type Refreshable = std::collections::BTreeMap<(String, String), Vec<String>>;
 
-/// What the registered connectors can read again for `e`. What the entity runs and its panels show
-/// is re-read with it, for a caller who may see it.
+/// What the registered connectors can read again for `e`. What capabilities show beside the
+/// entity is re-read with it, for a caller who may see it.
 pub(crate) fn refreshable(
     s: &Arc<AppState>,
     p: &Arc<crate::state::Published>,
@@ -1223,8 +1240,9 @@ pub(crate) fn refreshable(
     e: &seikika_derive::Entity,
     vis: crate::access::Visibility,
 ) -> Refreshable {
-    let mut beside = crate::workloads::records(s, p, caller, id, vis);
-    beside.extend(crate::panels::records(s, p, caller, id, vis));
+    let capabilities = s.config.capabilities.iter();
+    let beside = capabilities.flat_map(|c| c.records(s, p, caller, id, vis));
+    let beside: Vec<_> = beside.collect();
     let mut groups = Refreshable::new();
     for (connector, kind, ext) in e.records.iter().chain(&beside) {
         if s.hub.can_refresh(connector, kind, "external_ids") {

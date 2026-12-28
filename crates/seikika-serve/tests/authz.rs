@@ -77,6 +77,7 @@ async fn build_state_answered_by(
         seikika_store::load_fixtures(&portal()).unwrap(),
     )));
     let config = seikika_api::Config {
+        capabilities: seikika_serve::server::capabilities(),
         debounce: Duration::from_millis(50),
         report_root: root,
         authz_checks: checks,
@@ -1470,6 +1471,7 @@ async fn signed_login_claim_and_email_use_distinct_namespaces() {
         let src = seikika_model::load::load(&portal()).unwrap();
         let (manifest, _) = seikika_model::validate_manifest(&src.document, "seikika.yaml");
         let config = seikika_api::Config {
+            capabilities: seikika_serve::server::capabilities(),
             auth_mode: "oidc".into(),
             allow_unrestricted: unrestricted,
             debounce: Duration::from_millis(1),

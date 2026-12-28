@@ -54,6 +54,7 @@ async fn start_portal_task(
         seikika_store::load_fixtures(source_root).unwrap(),
     )));
     let config = seikika_api::Config {
+        capabilities: seikika_serve::server::capabilities(),
         debounce: Duration::from_millis(20),
         report_root,
         ..Default::default()

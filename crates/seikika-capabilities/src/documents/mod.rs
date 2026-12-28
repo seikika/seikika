@@ -8,12 +8,14 @@
 mod markdown;
 mod openapi;
 mod room;
-pub(crate) mod routes;
+mod routes;
 mod search;
 
-pub(crate) use room::Room;
-
-use crate::access::{Guard, Reader, Visibility};
+use axum::{Extension, Router};
+use room::Room;
+use seikika_api::capability::{
+    AppState, Capability, Guard, Projection, Published, Reader, Source, Visibility,
+};
 use seikika_derive::{Derived, Diagnostic};
 use seikika_expr::{Expr, ExprValue, with_vars};
 use seikika_model::Manifest;
@@ -25,6 +27,45 @@ use std::collections::BTreeMap;
 use std::collections::btree_map::Entry;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock};
+use std::time::Duration;
+
+/// Pages, API definitions and images of entities, and search over them.
+#[derive(Debug, Default)]
+pub(crate) struct DocumentPages {
+    /// Bounds the memory that long documents take.
+    room: Arc<Room>,
+}
+
+impl Capability for DocumentPages {
+    fn routes(&self) -> Router<Arc<AppState>> {
+        routes::routes().layer(Extension(self.room.clone()))
+    }
+
+    fn project(&self, from: &Source) -> Projection {
+        let previous = from.previous.and_then(Published::part);
+        let (documents, problems) =
+            Documents::build(from.manifest, from.inputs, from.derived, previous);
+        Projection::new(documents, problems)
+    }
+
+    fn prepare(&self, published: &Published) {
+        crate::part::<Documents>(published).prepare_search();
+    }
+
+    fn measure(&self, published: &Published, age: Duration) {
+        let indexed = crate::part::<Documents>(published).searchable();
+        let behind = if indexed { 0 } else { age.as_secs() };
+        seikika_telemetry::catalog::set_index_freshness("documents", behind);
+    }
+
+    fn fills(&self, manifest: &Manifest, connector: &str, record: &str) -> bool {
+        let mut rules = manifest.kinds.iter().flat_map(|kind| &kind.documents);
+        rules.any(|rule| {
+            let (from, kind) = rule.from_parts();
+            kind == record && (from == "*" || from == connector)
+        })
+    }
+}
 
 /// How a document's content is read.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]

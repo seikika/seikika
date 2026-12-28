@@ -10,7 +10,7 @@ records:
       read the environment.
     basis: measured
     check: crates/seikika-cli/tests/serve.rs
-    scope: [crates/seikika-cli/src/detach.rs]
+    scope: [crates/seikika-serve/src/detach.rs]
   - id: only-serve-creates-a-database
     name: only_serve_creates_a_database
     decision: D01MATA2FQ4JVCRSPJTVEW5AQDA

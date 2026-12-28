@@ -17,13 +17,14 @@ const EACH: usize = 64 << 20;
 const SMALL: usize = 256 << 10;
 
 /// The room of one instance.
+#[derive(Debug)]
 pub(crate) struct Room {
     reading: Arc<Semaphore>,
     waiting: Arc<Waiting>,
 }
 
 /// Answers that wait for their clients: bytes in all, and by caller.
-#[derive(Default)]
+#[derive(Debug, Default)]
 struct Waiting(Mutex<(usize, HashMap<String, usize>)>);
 
 /// An answer that is counted until its last byte is sent or its client is gone.

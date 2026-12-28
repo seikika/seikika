@@ -33,7 +33,7 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      The repair points to crates/seikika-api/tests/mcp.rs and the suite
+      The repair points to crates/seikika-serve/tests/mcp.rs and the suite
       command. Adding the matching tool and a checked response restores
       credit, as the owner and mcp fixtures demonstrate.
   - criterion: levels-justified
@@ -47,9 +47,9 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      The consumer calls in crates/seikika-api/tests/mcp.rs check JSON against
-      the same portal and caller as the corresponding MCP operation. Refresh
-      checks the second snapshot range and empty field delta. Help and
+      The consumer calls in crates/seikika-serve/tests/mcp.rs check JSON
+      against the same portal and caller as the corresponding MCP operation.
+      Refresh checks the second snapshot range and empty field delta. Help and
       argument rules cover discovery.
 summary: >-
   The consumer suite checked all 13 user commands. A wrong but parseable

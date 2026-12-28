@@ -1,19 +1,19 @@
 //! What a workload is doing now and what it logs, read from its cluster when a reader asks
-//! (crate::live) and never stored.
+//! ([`ask`]) and never stored.
 //!
 //! A read is allowed exactly when `GET /v1/entities/{id}/workloads` shows the caller that
 //! workload. Logs also need the rule's `logs` facet, because a log can hold anything.
 
-use super::{Found, find, may_read_logs, unkept};
-use crate::access::{Caller, Guard, redacted};
-use crate::live::{Question, Unanswered, ask};
-use crate::routes::{coherent, problem, snapshot_for};
-use crate::state::AppState;
+use super::{Found, find, may_read_logs};
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::{Json, Router};
+use seikika_api::capability::{
+    AppState, Caller, Guard, Question, Unanswered, ask, coherent, problem, redacted, snapshot_for,
+    unkept,
+};
 use seikika_connect::hub::{now, rfc3339};
 use seikika_model::manifest::Connector;
 use serde::Deserialize;

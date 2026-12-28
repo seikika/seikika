@@ -588,7 +588,7 @@ tags = ["seikika:maintainer:test"]
 
 [tasks."test:rust:authz"]
 description = "Run the authz and API tests (OpenFGA needs SEIKIKA_OPENFGA_BIN; Landlock a Linux kernel)"
-run = "cargo test --locked -p seikika-authz -p seikika-api"
+run = "cargo test --locked -p seikika-authz -p seikika-api -p seikika-serve"
 tags = ["seikika:maintainer:test"]
 
 [tasks."test:checkout"]

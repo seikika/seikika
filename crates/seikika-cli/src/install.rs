@@ -13,7 +13,6 @@
 
 use seikika_api::artifacts::{self, Spec};
 use serde_json::{Value, json};
-use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -65,12 +64,7 @@ fn write_lock(root: &Path, lock: &Value) -> Result<(), String> {
         .map_err(|e| format!("{}: {e}", path.display()))
 }
 
-pub(crate) fn hex(bytes: &[u8]) -> String {
-    Sha256::digest(bytes)
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect()
-}
+pub(crate) use seikika_serve::manifest::sha256_hex as hex;
 
 async fn get(client: &reqwest::Client, url: &str) -> Result<Vec<u8>, String> {
     let r = client

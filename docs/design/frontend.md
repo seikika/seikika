@@ -69,7 +69,7 @@ for operators ([D01MARC6N546GGPQ37NTQ4F9GHB](../decisions/D01MARC6N546GGPQ37NTQ4
 |---|---|---|
 | `FlowMap`, `StepPlayer`, `LayerMap` in `@seikika/ui` | How a flow, a sequence and a stack of parts are drawn. They know nothing about Seikika | Unit tests, stories and the Storybook probe |
 | `npm/site/src/components/explainers/` | Which picture a page shows, and its controls | `docs-simulators.mjs` against the built site |
-| `architecture.json` | Words, and which code belongs to which part and capability | `architecture-data.mjs` reads the crates from Cargo and counts lines. It fails on a connector inside the core, unplaced code and a missing path |
+| `architecture.json` | Words, and which code belongs to which part and capability | `architecture-data.mjs` reads the crates from Cargo and counts lines. It measures the core from `seikika-serve` and fails on a connector, a capability or the command line inside it, unplaced code and a missing path |
 | `backstage-move.json` | The stages of a move | `backstage-move-data.mjs` fails when a numbered step of the migration guide has no stage |
 | The carry-over checklist | Nothing of its own | It is the migration guide's table, read at build time |
 

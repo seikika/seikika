@@ -34,5 +34,5 @@ under `--detach`.
 
 **Status:** ✅
 
-**Where:** [detach.rs](../../crates/seikika-cli/src/detach.rs), [pg.rs](../../crates/seikika-store/src/pg.rs),
+**Where:** [detach.rs](../../crates/seikika-serve/src/detach.rs), [pg.rs](../../crates/seikika-store/src/pg.rs),
 [the guide](../../npm/site/src/content/docs/operators/catalog-files.md)

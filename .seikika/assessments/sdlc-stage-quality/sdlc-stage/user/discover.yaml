@@ -13,7 +13,7 @@ verdicts:
   - criterion: executable-exit
     verdict: pass
     reason: >-
-      The MCP tests in crates/seikika-api/tests/mcp.rs exercise the served
+      The MCP tests in crates/seikika-serve/tests/mcp.rs exercise the served
       tools and scripts/m4-acceptance.sh checks served CLI reads and browser
       access. crates/seikika-api/src/mcp.rs forwards caller headers through
       the same authorization path as REST.

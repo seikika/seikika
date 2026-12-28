@@ -4,16 +4,16 @@
 use super::markdown::{self, Target};
 use super::room::Room;
 use super::search::{self, Query as Search};
-use super::{Document, Format, openapi};
-use crate::access::{Caller, Visibility};
-use crate::routes::{of_snapshot, problem, snapshot_for, with_snapshot};
-use crate::state::{AppState, Published};
-use crate::turns::{TooMany, Turn};
-use axum::Router;
+use super::{Document, Documents, Format, openapi};
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
+use axum::{Extension, Router};
+use seikika_api::capability::{
+    AppState, Caller, Published, TooMany, Turn, Visibility, of_snapshot, problem, snapshot_for,
+    with_snapshot,
+};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::cell::Cell;
@@ -93,7 +93,7 @@ async fn readable(
     if !vis.view || !p.derived.entities.contains_key(entity) {
         return Err(missing(&format!("no entity {entity}")));
     }
-    Ok(p.documents
+    Ok(crate::part::<Documents>(p)
         .of(entity)
         .iter()
         .filter(|d| d.readable(&caller.reader, vis))
@@ -151,13 +151,15 @@ async fn all(State(s): S, headers: HeaderMap, Query(q): Query<Snap>) -> Response
         Ok(turn) => turn,
         Err(refused) => return refused.answer(),
     };
-    let ids: BTreeSet<&str> = p.documents.iter().map(|(id, _)| id.as_str()).collect();
+    let ids: BTreeSet<&str> = crate::part::<Documents>(&p)
+        .iter()
+        .map(|(id, _)| id.as_str())
+        .collect();
     let visible = match visible(&s, &caller, &mut turn, ids).await {
         Ok(v) => v,
         Err(r) => return r,
     };
-    let items: Vec<Value> = p
-        .documents
+    let items: Vec<Value> = crate::part::<Documents>(&p)
         .iter()
         .filter_map(|(id, documents)| {
             let vis = *visible.get(id.as_str())?;
@@ -206,6 +208,7 @@ async fn index(
 /// `GET /v1/entities/{id}/docs/{path}`: one page, definition or operation.
 async fn document(
     State(s): S,
+    Extension(room): Extension<Arc<Room>>,
     headers: HeaderMap,
     Path((id, path)): Path<(String, String)>,
     Query(q): Query<PageQuery>,
@@ -233,12 +236,12 @@ async fn document(
         Ok(turn) => turn,
         Err(refused) => return refused.answer(),
     };
-    let reading = match room_to_read(&s, &mut turn, found.text().len()).await {
+    let reading = match room_to_read(&room, &mut turn, found.text().len()).await {
         Ok(reading) => reading,
         Err(refused) => return refused.answer(),
     };
     // Its nodes are gone before the next long page is read, so only its bytes wait to be sent.
-    let (state, snapshot, user) = (s.clone(), p.snapshot_id.clone(), caller.user.clone());
+    let (snapshot, user) = (p.snapshot_id.clone(), caller.user.clone());
     let shown = turn.work(move || {
         let answer = show(&documents, &found, q.operation.as_deref()).map(|mut body| {
             if q.source_text && found.format() != Format::Markdown {
@@ -249,7 +252,7 @@ async fn document(
             body.to_string().into_bytes()
         });
         drop(reading);
-        answer.map(|answer| state.room.keep(&user, answer))
+        answer.map(|answer| room.keep(&user, answer))
     });
     match shown.await {
         Ok(Some(Some(answer))) => {
@@ -273,7 +276,7 @@ async fn document(
 
 /// Waits until a page with this much text may be read. Its processor is free for others meanwhile.
 async fn room_to_read(
-    s: &AppState,
+    room: &Room,
     turn: &mut Turn<'_>,
     text: usize,
 ) -> Result<Option<OwnedSemaphorePermit>, TooMany> {
@@ -281,7 +284,7 @@ async fn room_to_read(
         return Ok(None);
     }
     turn.ask(0);
-    let reading = tokio::time::timeout(PAGE_WAIT, s.room.reading(text)).await;
+    let reading = tokio::time::timeout(PAGE_WAIT, room.reading(text)).await;
     let reading = reading.map_err(|_| TooMany)?;
     turn.resume().await?;
     Ok(Some(reading))

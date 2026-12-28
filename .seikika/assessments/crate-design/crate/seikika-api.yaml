@@ -123,7 +123,7 @@ verdicts:
     - path: crates/seikika-cli/tests/surface_check.rs
       line: 43
       text: fn a_surface_is_started_with_its_config_and_stopped() {
-    - path: crates/seikika-api/tests/authz.rs
+    - path: crates/seikika-serve/tests/authz.rs
       line: 1605
       text: async fn a_run_on_a_hidden_entity_does_not_exist_for_others() {
     - path: crates/seikika-api/tests/actions_republish.rs
@@ -134,7 +134,7 @@ verdicts:
     - path: crates/seikika-api/tests/actions_republish.rs
       line: 430
       text: async fn a_stopping_instance_starts_no_run() {
-    - path: crates/seikika-api/tests/named_readers.rs
+    - path: crates/seikika-serve/tests/named_readers.rs
       line: 390
       text: >-
         async fn

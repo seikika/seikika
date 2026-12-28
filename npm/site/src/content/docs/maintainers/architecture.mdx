@@ -17,7 +17,9 @@ Pick a capability. The filled blocks are the ones it needs.
 
 <CoreExplorer client:load />
 
-The core never links a connector or a surface. It starts each one as a separate program, or accepts it from another machine, and talks to it through the [connector protocol](/reference/connector-protocol/) or the portal’s HTTP API. You can therefore write one in any language and release it without changing the core.
+The core is what the server program links: `seikika-serve` and the crates below it. It never links a connector or a surface. It starts each one as a separate program, or accepts it from another machine, and talks to it through the [connector protocol](/reference/connector-protocol/) or the portal’s HTTP API. You can therefore write one in any language and release it without changing the core.
+
+Documents, tool panels and workloads must check permission on the same snapshot as the page they appear on, so they run inside the server. Their code is in `seikika-capabilities`, which plugs into the server through the [`Capability` trait](https://github.com/seikika/seikika/blob/main/crates/seikika-api/src/capability.rs). The server crate doesn’t know their names. The command line is a separate program on top of the server.
 
 ## Compare what each capability cost
 
@@ -43,6 +45,7 @@ Smaller mentions, such as the settings for two sign-in proxies, are not counted.
 | Add a kind, a field, a relation or a score | A [package](/authors/) or the portal’s own manifest | No |
 | Let another product’s clients read the portal | A [surface](/operators/surfaces/) | No |
 | Change something in another system | An [action](/operators/actions/) that a connector or command carries out | No |
+| Add routes, tools and data of the server’s own to a kind’s page | A capability in `seikika-capabilities` | No, when the trait already offers what it needs |
 | Decide who may see or do something | The permission check, in the core | Yes |
 | Offer a new kind of rule to every package | The manifest schema and one part of the core | Yes, with a decision file |
 
@@ -52,7 +55,8 @@ Before you add a rule to the core, name two products that would use it. If you c
 
 The names, sizes and links between parts are measured when the site is built. [`architecture.json`](https://github.com/seikika/seikika/blob/main/npm/site/src/data/architecture.json) holds the words, and says which code belongs to which part and capability. The build stops in these cases:
 
-- a connector or surface becomes a dependency of the core
+- a connector, a surface or the command line becomes a dependency of the core
+- the server crate depends on `seikika-capabilities`
 - a new core crate or server module has no part
 - a file that a capability names was moved or removed
 

@@ -53,7 +53,7 @@ verdicts:
     reason: >-
       The API uses Authorizer, Authenticator, SignIn and TupleGraph, whose
       signatures hold no OAuth or OpenFGA client type. The CLI still goes
-      around them. crates/seikika-cli/src/server.rs passes its bootstrap
+      around them. crates/seikika-serve/src/server.rs passes its bootstrap
       transaction to tuple_view_store and install_tuple_view_on, then stores
       the OpenFGA store ID itself. Both functions take sqlx::PgConnection, and
       install_tuple_view takes sqlx::PgPool.
@@ -62,7 +62,7 @@ verdicts:
       installation without exposing SQLx or the engine store ID to the caller.
     since: 2026-12-05
     quotes:
-    - path: crates/seikika-cli/src/server.rs
+    - path: crates/seikika-serve/src/server.rs
       line: 408
       text: >-
         let existing = seikika_authz::openfga::tuple_view_store(&mut tx).await?;
@@ -83,16 +83,16 @@ verdicts:
       Request checks hold a dyn Authorizer, and TupleGraph is optional behind
       it. The host still constructs OpenFga with start_bound, chooses its
       Datastore, and coordinates its store ID with PgStore in one transaction.
-      Replacing the engine would change crates/seikika-cli/src/server.rs.
+      Replacing the engine would change crates/seikika-serve/src/server.rs.
     suggestion: >-
       Let the host select a backend through a Seikika-owned initializer that
       handles any engine-specific binding.
     since: 2026-12-05
     quotes:
-    - path: crates/seikika-cli/src/server.rs
+    - path: crates/seikika-serve/src/server.rs
       line: 416
       text: let fga = seikika_authz::OpenFga::start_bound(
-    - path: crates/seikika-cli/src/server.rs
+    - path: crates/seikika-serve/src/server.rs
       line: 425
       text: seikika_authz::openfga::install_tuple_view_on(&mut tx, &store).await?;
     - path: crates/seikika-api/src/state.rs

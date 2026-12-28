@@ -44,7 +44,7 @@ verdicts:
     - path: crates/seikika-cli/tests/serve.rs
       line: 402
       text: fn a_shared_portal_without_what_protects_it_does_not_start() {
-    - path: crates/seikika-cli/src/server.rs
+    - path: crates/seikika-serve/src/server.rs
       line: 1254
       text: assert_eq!(listen_addr(None, None), "127.0.0.1:8080");
     - path: scripts/security-smoke.py

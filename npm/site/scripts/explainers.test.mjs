@@ -9,16 +9,23 @@ import { flowLayout } from '../../ui-kit/src/flow-map.ts';
 const crate = (name, ...deps) => ({ name, dependencies: deps.map(d => typeof d === 'string' ? { name: d, kind: null } : d) });
 const load = file => JSON.parse(readFileSync(new URL(`../src/data/${file}`, import.meta.url), 'utf8'));
 
-test('the core is what the CLI links, without test dependencies or outside crates', () => {
-  const packages = [crate('seikika-cli', 'seikika-api', 'serde', { name: 'seikika-connector-x', kind: 'dev' }),
-    crate('seikika-api', 'seikika-model'), crate('seikika-model'), crate('seikika-connector-x', 'seikika-model')];
-  assert.deepEqual(coreCrates(packages), ['seikika-api', 'seikika-cli', 'seikika-model']);
+test('the core is what serving a portal links, without capabilities, test dependencies or outside crates', () => {
+  const packages = [crate('seikika-serve', 'seikika-api', 'seikika-capabilities', 'serde', { name: 'seikika-connector-x', kind: 'dev' }),
+    crate('seikika-api', 'seikika-model'), crate('seikika-model'), crate('seikika-connector-x', 'seikika-model'),
+    crate('seikika-capabilities', 'seikika-api'), crate('seikika-cli', 'seikika-serve')];
+  assert.deepEqual(coreCrates(packages), ['seikika-api', 'seikika-model', 'seikika-serve']);
 });
 
-test('a connector or surface linked into the core fails', () => {
-  checkBoundary(['seikika-cli', 'seikika-connect', 'seikika-connect-core']);
-  assert.throws(() => checkBoundary(['seikika-cli', 'seikika-connector-github']), /programs of their own/);
+test('a server crate that depends on a capability fails', () => {
+  const packages = [crate('seikika-serve', 'seikika-api'), crate('seikika-api', 'seikika-capabilities'), crate('seikika-capabilities')];
+  assert.throws(() => coreCrates(packages), /seikika-api depends on seikika-capabilities/);
+});
+
+test('a connector, a surface or the command line linked into the core fails', () => {
+  checkBoundary(['seikika-serve', 'seikika-connect', 'seikika-connect-core']);
+  assert.throws(() => checkBoundary(['seikika-serve', 'seikika-connector-github']), /programs of their own/);
   assert.throws(() => checkBoundary(['seikika-surface-port']), /programs of their own/);
+  assert.throws(() => checkBoundary(['seikika-serve', 'seikika-cli']), /programs of their own/);
 });
 
 test('every core crate and server module needs exactly one part', () => {

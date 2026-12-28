@@ -10,7 +10,7 @@ records:
       Each owner of something that falls short gets one reminder for a day
       that `reminders` names. It counts what the reader may see at each read.
     basis: measured
-    check: crates/seikika-api/tests/authz.rs
+    check: crates/seikika-serve/tests/authz.rs
     scope: [crates/seikika-api/src/notifications/campaign.rs]
   - id: notifications-are-sent-once
     name: instances_sending_together_send_once_and_in_order
@@ -30,7 +30,7 @@ records:
       An address never widens what a person may see, and losing access removes
       the notification.
     basis: measured
-    check: crates/seikika-api/tests/authz.rs
+    check: crates/seikika-serve/tests/authz.rs
     scope:
     - crates/seikika-api/src/notifications.rs
     - crates/seikika-api/src/notifications

@@ -84,10 +84,10 @@ verdicts:
       there belong to the store and authorization crates, whose reviews record
       it. So another engine would still mean an edit here.
     quotes:
-    - path: crates/seikika-cli/src/server.rs
+    - path: crates/seikika-serve/src/server.rs
       line: 642
       text: 'let (store, pg): (Arc<dyn Store>, _) = match database_url {'
-    - path: crates/seikika-cli/src/server.rs
+    - path: crates/seikika-serve/src/server.rs
       line: 378
       text: ) -> Result<Option<Arc<dyn seikika_authz::Authorizer>>, String> {
   - criterion: tests-match-risk
@@ -125,15 +125,15 @@ verdicts:
     - path: crates/seikika-cli/tests/catalog_check.rs
       line: 118
       text: a_mistake_fails_with_its_file_and_reason
-    - path: crates/seikika-cli/src/server.rs
+    - path: crates/seikika-serve/src/server.rs
       line: 119
       text: 'holder: grant.holder_user.map(|user| Holder { user, ids }),'
-    - path: crates/seikika-cli/src/server.rs
+    - path: crates/seikika-serve/src/server.rs
       line: 410
       text: >-
         return Err("OpenFGA store binding disagrees with the installed tuple
         view".into());
-    - path: crates/seikika-cli/src/detach.rs
+    - path: crates/seikika-serve/src/detach.rs
       line: 246
       text: 'fn end_group(pid: Option<u32>) {'
 summary: >-

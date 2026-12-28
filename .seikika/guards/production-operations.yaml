@@ -24,7 +24,7 @@ records:
     check: crates/seikika-store/tests/served_policies.rs
     scope:
     - crates/seikika-api/src/state.rs
-    - crates/seikika-cli/src/server.rs
+    - crates/seikika-serve/src/server.rs
     - crates/seikika-store/src/pg.rs
   - id: history-is-trimmed
     name: history.bounded

@@ -64,7 +64,7 @@ the model.
 
 ## Confirmation
 
-[Named readers](../../crates/seikika-api/tests/named_readers.rs) compares each answer of a portal with that of the
+[Named readers](../../crates/seikika-serve/tests/named_readers.rs) compares each answer of a portal with that of the
 same portal without the grant: nobody else's changes, and the group's changes only by what it was granted.
 The [Backstage surface](../../crates/seikika-surface-backstage/tests/catalog.rs) is held to the same.
 [What was run](../research-log/2026-12-27-named-readers.md)

@@ -11,7 +11,7 @@ records:
       parts of entities they may view. No other answer changes, for them or
       for anyone else.
     basis: measured
-    check: crates/seikika-api/tests/named_readers.rs
+    check: crates/seikika-serve/tests/named_readers.rs
     scope:
     - crates/seikika-api/src/access.rs
     - crates/seikika-api/src/reads.rs

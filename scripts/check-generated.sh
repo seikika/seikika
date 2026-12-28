@@ -204,7 +204,7 @@ listed "example portals' connector kinds" scripts/check-example-registrations.sh
 if [[ -n "${SEIKIKA_BIN_DIR:-}" ]]; then
   echo "SKIPPED MCP and CLI consumer checks: they compile tests, and SEIKIKA_BIN_DIR asks for no build"
 else
-  listed "MCP and CLI consumer checks in crates/seikika-api/tests/mcp.rs" \
+  listed "MCP and CLI consumer checks in crates/seikika-serve/tests/mcp.rs" \
     env SEIKIKA_BIN="$seikika" python3 scripts/user-contracts.py
 fi
 

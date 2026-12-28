@@ -67,7 +67,7 @@ the sessions above and changes how the portal learns who signed in.
 | An error that looks like success | GitHub reports token errors with status 200. An `error` member refuses the sign-in, even beside a token | `signin_github.rs` |
 | A bot's or an organization's account | The account's type must be `User` | `signin_github.rs` |
 | A less trusted Backstage names its own account for someone, or its connector claims to be the trusted one | The Backstage package reads ids only from the connector entry `githubIds` names, and from none by default. A map rule's `connector` is the entry whose token delivered the record | `packages/backstage/tests` |
-| A GitHub setting that would do nothing | The server refuses to start with one from the other mode | `crates/seikika-cli/src/server.rs` |
+| A GitHub setting that would do nothing | The server refuses to start with one from the other mode | `crates/seikika-serve/src/server.rs` |
 
 Whoever can write a `User`'s `externalIds` decides who signs in as them, as in `oidc`
 mode whoever can write their `email` or login does. The access token is dropped at once and not

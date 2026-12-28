@@ -44,7 +44,7 @@ records:
       the caller may not see exactly as for one that does not exist, and name
       no hidden entity.
     basis: measured
-    check: crates/seikika-api/tests/backstage_permissions.rs
+    check: crates/seikika-serve/tests/backstage_permissions.rs
     scope:
     - crates/seikika-api/src/actions.rs
     - crates/seikika-api/src/connectors.rs

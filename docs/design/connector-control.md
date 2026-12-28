@@ -423,7 +423,7 @@ the record. A message that breaks the schema ends the read, and the portal's log
 quoting the message. The hub never sends `read`, so a remote connector cannot be asked yet.
 
 The API that asks must check permission itself: the protocol does not know who reads.
-`crates/seikika-api/tests/workloads.rs` runs a connector that exits, refuses and breaks the schema.
+`crates/seikika-serve/tests/workloads.rs` runs a connector that exits, refuses and breaks the schema.
 
 ## 11. A connector's memory
 

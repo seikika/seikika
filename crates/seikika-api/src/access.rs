@@ -8,7 +8,8 @@ use axum::response::Response;
 use seikika_authz::authn::AuthError;
 use seikika_authz::fga_dsl;
 use seikika_derive::{Derived, Score};
-use seikika_model::manifest::{Field, Scorecard};
+use seikika_model::extend;
+use seikika_model::manifest::{Field, Kind, Scorecard};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeSet;
 
@@ -44,13 +45,14 @@ pub struct Reader {
 /// Who may read a restricted part of an entity: those its facet admits, and the members of the
 /// groups that `authz.readers` names for it.
 #[derive(Debug, Clone, Copy, Default)]
-pub(crate) struct Guard<'a> {
+pub struct Guard<'a> {
     facet: Option<&'a str>,
     readers: &'a [String],
 }
 
 impl<'a> Guard<'a> {
-    pub(crate) fn field(field: Option<&'a Field>) -> Self {
+    /// A field of an entity. One that is not declared is open.
+    pub fn field(field: Option<&'a Field>) -> Self {
         field.map_or_else(Self::default, |f| Self {
             facet: f.facet.as_deref(),
             readers: &f.readers,
@@ -66,7 +68,7 @@ impl<'a> Guard<'a> {
     }
 
     /// A document, panel or workload rule, whose facet alone decides.
-    pub(crate) fn rule(facet: Option<&'a str>) -> Self {
+    pub fn rule(facet: Option<&'a str>) -> Self {
         Self {
             facet,
             readers: &[],
@@ -83,7 +85,8 @@ impl<'a> Guard<'a> {
         }
     }
 
-    pub(crate) fn restricted(self) -> bool {
+    /// Whether not everyone who sees the entity may read it.
+    pub fn restricted(self) -> bool {
         self.needs().is_some()
     }
 }
@@ -110,7 +113,7 @@ pub struct Visibility {
 
 impl Visibility {
     /// Being named as a reader opens this one part and never the entity itself.
-    pub(crate) fn allows(self, reader: &Reader, guard: Guard<'_>) -> bool {
+    pub fn allows(self, reader: &Reader, guard: Guard<'_>) -> bool {
         self.view
             && (match guard.needs() {
                 None => true,
@@ -562,7 +565,7 @@ impl AppState {
 
 /// The marker that replaces a hidden part: which relation is needed and who holds it. It says that
 /// groups were named as readers, not which: the reader may not be allowed to see those.
-pub(crate) fn redacted(d: &Derived, id: &str, guard: Guard<'_>) -> Value {
+pub fn redacted(d: &Derived, id: &str, guard: Guard<'_>) -> Value {
     let requires = guard.needs().unwrap_or("can_view_details");
     let ownership = d
         .entities
@@ -583,6 +586,38 @@ pub(crate) fn redacted(d: &Derived, id: &str, guard: Guard<'_>) -> Value {
         visible_to.push_str(", and the groups that the portal names as readers");
     }
     json!({"redacted": true, "requires": requires, "visible_to": visible_to})
+}
+
+/// The guard that keeps `reader` from what a rule finds: the rule's own, or that of a field its
+/// `select` reads, since what it finds would tell them the field's value. A `select` that uses
+/// `entity` as a whole, as `entity['name']` does, may read any field, and one that uses an
+/// extension's namespace may read any field of it.
+pub fn withheld<'a>(
+    kind: &'a Kind,
+    select: &str,
+    facet: Option<&'a str>,
+    reader: &Reader,
+    vis: Visibility,
+) -> Option<Guard<'a>> {
+    let hidden = |guard: Guard<'a>| (!vis.allows(reader, guard)).then_some(guard);
+    let named = seikika_expr::analysis::analyse(select)
+        .ok()
+        .filter(|a| !a.value_identifiers.contains("entity"))
+        .map(|a| a.fields);
+    let reads = |name: &String| {
+        let root = name
+            .split_once(extend::SEPARATOR)
+            .map_or(name.as_str(), |(namespace, _)| namespace);
+        named
+            .as_ref()
+            .is_none_or(|fields| fields.iter().any(|f| f == name || f == root))
+    };
+    hidden(Guard::rule(facet)).or_else(|| {
+        kind.fields
+            .iter()
+            .filter(|(name, _)| reads(name))
+            .find_map(|(_, field)| hidden(Guard::field(Some(field))))
+    })
 }
 
 /// Extension declarations use dotted names while observations live under a namespace object.

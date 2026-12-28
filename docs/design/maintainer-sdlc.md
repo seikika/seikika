@@ -284,7 +284,7 @@ For the maintainer test stage, require the OpenFGA integration tests locally as 
 With mise activated, run:
 
 ```sh
-SEIKIKA_REQUIRE_OPENFGA=1 cargo test --locked -p seikika-authz -p seikika-api
+SEIKIKA_REQUIRE_OPENFGA=1 cargo test --locked -p seikika-authz -p seikika-api -p seikika-serve
 ```
 
 The reference requirements have hashes for Linux x86-64 with Python 3.13. Install them in a virtual environment and use its Python for parity checks.

@@ -9,7 +9,7 @@ records:
       search, get, owner and score answer over CLI, MCP and the UI with the
       same authorization.
     commands: [seikika search, seikika get, seikika owner, seikika mcp]
-    checks: [crates/seikika-api/tests/mcp.rs, scripts/m4-acceptance.sh]
+    checks: [crates/seikika-serve/tests/mcp.rs, scripts/m4-acceptance.sh]
     references: [examples/reference-portal]
     docs: [docs/design/user-sdlc.md]
     status: built
@@ -21,7 +21,7 @@ records:
     intent: Build an app or agent on stable API and MCP contracts.
     exitCriterion: A typed client generated from the portal's OpenAPI compiles against it.
     commands: [seikika query]
-    checks: [crates/seikika-api/tests/mcp.rs]
+    checks: [crates/seikika-serve/tests/mcp.rs]
     references: []
     docs: [docs/design/user-sdlc.md]
     status: partial

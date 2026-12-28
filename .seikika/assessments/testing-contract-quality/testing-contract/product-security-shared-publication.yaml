@@ -66,10 +66,10 @@ verdicts:
     - path: crates/seikika-store/tests/served_policies.rs
       line: 64
       text: async fn a_replaced_policy_returns_only_with_an_approval() {
-    - path: crates/seikika-api/tests/authz.rs
+    - path: crates/seikika-serve/tests/authz.rs
       line: 272
       text: async fn entity_read_retries_on_the_replacement_snapshot() {
-    - path: crates/seikika-api/tests/authz.rs
+    - path: crates/seikika-serve/tests/authz.rs
       line: 691
       text: >-
         async fn entity_reads_report_unavailable_permissions_instead_of_denial()
