@@ -302,3 +302,28 @@ fn a_mistake_in_an_extension_names_the_file_with_the_extension() {
         ["xref.map-from seikika.yaml /kindExtensions/0/map/0/from"]
     );
 }
+
+#[test]
+fn manifest_loading_preserves_runtime_references() {
+    // Set both resolver inputs without changing the environment of concurrent tests.
+    if std::env::var_os("SEIKIKA_LITERAL_TEST_CHILD").is_none() {
+        let result = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "manifest_loading_preserves_runtime_references"])
+            .env("SEIKIKA_LITERAL_TEST_CHILD", "1")
+            .env("GITHUB_APP_ID", "build-only-credential")
+            .env(
+                "SEIKIKA_SECRET_GITHUB_APP_PRIVATE_KEY",
+                "secret-only-credential",
+            )
+            .status()
+            .unwrap();
+        assert!(result.success());
+        return;
+    }
+    let loaded = seikika_model::load::load(&reference()).unwrap();
+    let (manifest, errors) = seikika_model::validate_manifest(&loaded.document, "seikika.yaml");
+    assert!(errors.is_empty(), "{errors:?}");
+    let config = manifest.unwrap().connectors[0].config.clone().unwrap();
+    assert_eq!(config["appId"], "${env:GITHUB_APP_ID}");
+    assert_eq!(config["privateKey"], "${secret:github-app-private-key}");
+}

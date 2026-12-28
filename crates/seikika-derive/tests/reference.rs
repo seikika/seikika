@@ -295,3 +295,54 @@ fn strip_nulls(v: serde_json::Value) -> serde_json::Value {
         other => other,
     }
 }
+
+#[test]
+fn competing_repository_claims_freeze_until_resolved() {
+    let (m, mut snap) = reference();
+    let id = "repository:payments-api";
+    let claim = snap
+        .records
+        .iter()
+        .find(|r| r.kind == "catalog-info" && r.data["repo"] == "payments-api")
+        .unwrap()
+        .clone();
+    let owner_tuple = |t: &&serde_json::Value| t["object"] == id && t["relation"] == "owner";
+    // An additional catalog file with no claim cannot erase the original,
+    // and repeating the same claim is not a conflict.
+    let mut extra = claim.clone();
+    extra.external_id = "git:acme/metadata/catalog-info.yaml".into();
+    extra.data["content"]["spec"]
+        .as_object_mut()
+        .unwrap()
+        .remove("owner");
+    snap.records.push(extra);
+    for _ in 0..2 {
+        let current = FullRecompute.recompute(&m, &snap);
+        let owners: Vec<_> = current.tuples.iter().filter(owner_tuple).collect();
+        assert_eq!(owners.len(), 1);
+        assert_eq!(owners[0]["user"], "group:payments");
+        snap.records.last_mut().unwrap().data = claim.data.clone();
+    }
+    let mut other = claim.clone();
+    other.external_id = "git:acme/other/catalog-info.yaml".into();
+    other.data["content"]["spec"]["owner"] = serde_json::json!("group:checkout");
+    snap.records.push(other);
+    for _ in 0..2 {
+        let derived = FullRecompute.recompute(&m, &snap);
+        let fields = &derived.entities[id].fields;
+        assert_eq!(
+            fields["ownership"],
+            serde_json::json!({"status":"unverified"})
+        );
+        assert!(!fields.contains_key("ownerClaim"));
+        assert_eq!(derived.tuples.iter().filter(owner_tuple).count(), 0);
+        snap.records.reverse();
+    }
+    snap.records.pop();
+    let restored = FullRecompute.recompute(&m, &snap);
+    assert_eq!(restored.tuples.iter().filter(owner_tuple).count(), 1);
+    assert_eq!(
+        restored.entities[id].fields["ownership"]["owner"],
+        "group:payments"
+    );
+}

@@ -100,6 +100,23 @@ class AssessmentTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "affirmative"):
             pilot.policy_at(self.repo, self.save())
 
+    def test_publication_and_connector_edits_request_their_own_evidence(self):
+        self.install_module_policy()
+        base = self.save()
+        for path, criterion in (
+            (".github/workflows/plan.yml", "remote-plan-readers"),
+            ("actions/plan/action.yml", "remote-plan-readers"),
+            ("npm/site/src/data/connectors.ts", "connector-distinct-decisions"),
+        ):
+            with self.subTest(path=path):
+                self.git("switch", "--quiet", "--detach", base)
+                changed = self.repo / path
+                changed.parent.mkdir(parents=True, exist_ok=True)
+                changed.write_text("fixture\n")
+                plan, _ = pilot.build_plan(self.repo, base, self.save())
+                route = next(row for row in plan["selected"] if row["id"] == criterion)
+                self.assertIn(criterion, route["criteria"])
+
     def test_bootstrap_changes_select_the_onboarding_probe(self):
         self.install_module_policy()
         base = self.save()
@@ -115,7 +132,10 @@ class AssessmentTests(unittest.TestCase):
                 changed.parent.mkdir(parents=True, exist_ok=True)
                 changed.write_text("fixture\n")
                 plan, _ = pilot.build_plan(self.repo, base, self.save())
-                self.assertEqual(plan["checks"], ["module-coupling", "onboarding", "report-states"])
+                expected = ["module-coupling", "onboarding", "report-states"]
+                if path == "crates/seikika-cli/src/main.rs":
+                    expected.insert(0, "local-plan")
+                self.assertEqual(plan["checks"], expected)
                 self.assertEqual(plan["unmappedPaths"], [])
 
     def test_check_transport_and_evidence_validation(self):

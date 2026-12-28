@@ -64,3 +64,20 @@ test("Node LCOV becomes one coverage record per package", () => {
     "scripts/github-emulate/connector.mjs:2",
   ]);
 });
+
+test("nested packages own their lines without capturing siblings with the same prefix", () => {
+  const paths = ["package.json", "app/package.json", "app/lib/package.json"];
+  const input = [
+    "SF:app/lib/a.js", "DA:1,0", "end_of_record",
+    "SF:app/library/b.js", "DA:1,1", "end_of_record",
+    "SF:apple/c.js", "DA:1,0", "DA:2,1", "end_of_record",
+  ].join("\n");
+  for (const order of [paths, [...paths].reverse()]) {
+    const records = coverageRecords(input, order);
+    assert.deepEqual(Object.fromEntries(records.map(r => [r.path, [r.linePercent, r.uncoveredLines]])), {
+      "package.json": [50, ["apple/c.js:1"]],
+      "app/package.json": [100, []],
+      "app/lib/package.json": [0, ["app/lib/a.js:1"]],
+    });
+  }
+});

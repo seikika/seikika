@@ -88,6 +88,24 @@ review. Count a decision once even when it has several checks.
 | Obligation assigned to an adopted standard | 44 |
 | Provision replaced by a later decision | 20 |
 
+### Follow-up on the ten gaps
+
+The follow-up to [the classification](https://github.com/seikika/seikika/pull/968)
+added checks for the ten open obligations. All 89 decisions with live guards in that review
+now have measured evidence. Two also need reviewer judgment.
+
+- The CLI accepts local plans and rejects remote inputs. Before enabling publication,
+  replace that refusal test with a reader access test. The
+  [PR assessment](../../.seikika/assessment-pr.json) asks who can see the PR,
+  artifacts and logs, including copies from forks.
+- The connector browser check compares the directory and guide and checks for a
+  source per use. Reviewers decide whether the sources support two different actions.
+
+The builder checks cover TypeScript output and Rust manifest loading. When
+`seikika build` ships, run the same sentinel test on its emitted file.
+The npm smoke test checks the registry's trusted publisher and verified workflow
+provenance. Operators still need to verify the environment restriction in npm settings.
+
 An owner changing an affected area should search the [decision index](../decisions/README.md#browse-and-check)
 for its obligations. For an unguarded entry, replay the named failure beside a
 healthy case before replacing the reason with a measured check. For example,

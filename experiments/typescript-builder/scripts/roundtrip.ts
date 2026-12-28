@@ -3,7 +3,8 @@
 // everything else must be equal.
 import { readFileSync } from "node:fs";
 import { parse } from "yaml";
-import { canonical } from "../src/index.js";
+import assert from "node:assert/strict";
+import { canonical, connector, toManifest } from "../src/index.js";
 import { manifest } from "../portal/acme.js";
 
 const norm = (v: unknown): unknown =>
@@ -21,3 +22,14 @@ if (diffs.length || a.length !== b.length) {
   process.exit(1);
 }
 console.log(`identical: builder output equals examples/reference-portal/seikika.yaml (${a.length} canonical lines)`);
+
+// A build machine can have credentials that must never enter the artifact.
+process.env.SEIKIKA_BUILD_SENTINEL = "build-only-credential";
+process.env.SEIKIKA_SECRET_SEIKIKA_BUILD_SENTINEL = "secret-only-credential";
+const config = { host: "${env:SEIKIKA_BUILD_SENTINEL}", token: "${secret:SEIKIKA_BUILD_SENTINEL}" };
+const built = toManifest({
+  portal: { name: "literal", owner: "group:owners", seikika: "0.1" },
+  connectors: [connector("probe", { package: "probe", runtime: "remote", records: ["item"], config: { ...config } })],
+  kinds: [],
+});
+assert.deepEqual(JSON.parse(canonical(built)).connectors[0].config, config);
