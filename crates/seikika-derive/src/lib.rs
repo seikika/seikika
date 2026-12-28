@@ -275,35 +275,40 @@ struct Pipeline<'m> {
 /// A mapped record: its entity id, field values, and relation edges as (slot, target).
 type Mapped = (String, Map<String, Value>, Vec<(usize, String)>);
 
-type Fragments = BTreeMap<String, BTreeMap<String, Map<String, Value>>>;
+type BySource = BTreeMap<String, Map<String, Value>>;
+type Fragments = BTreeMap<String, BySource>;
 
-// A source can contain files from many repositories. Preserve disagreement before
-// ordinary fragment merging overwrites earlier values, even across map rules.
+// A source can contain files from many repositories. Compare against existing
+// fragments before they are overwritten. Only disagreements need extra storage.
 #[derive(Default)]
-struct Claims(HashMap<String, HashMap<String, Option<String>>>);
+struct Conflicts(BTreeMap<String, BTreeSet<String>>);
 
-impl Claims {
-    fn observe(&mut self, id: &str, field: &str, value: Option<&Value>) {
+impl Conflicts {
+    fn observe(
+        &mut self,
+        id: &str,
+        field: &str,
+        sources: &[String],
+        prior: &BySource,
+        value: Option<&Value>,
+    ) {
         let Some(owner) = value.and_then(Value::as_str) else {
             return;
         };
-        self.0
-            .entry(id.to_owned())
-            .or_default()
-            .entry(field.to_owned())
-            .and_modify(|seen| {
-                if seen.as_deref() != Some(owner) {
-                    *seen = None;
-                }
-            })
-            .or_insert_with(|| Some(owner.to_owned()));
+        if sources
+            .iter()
+            .filter_map(|src| prior.get(src)?.get(field)?.as_str())
+            .any(|previous| previous != owner)
+        {
+            self.0
+                .entry(id.to_owned())
+                .or_default()
+                .insert(field.to_owned());
+        }
     }
 
     fn frozen(&self, id: &str, field: &str) -> bool {
-        self.0
-            .get(id)
-            .and_then(|fields| fields.get(field))
-            .is_some_and(Option::is_none)
+        self.0.get(id).is_some_and(|fields| fields.contains(field))
     }
 }
 
@@ -451,7 +456,7 @@ impl<'m> Pipeline<'m> {
         let relation_plan = relations::Plan::new(&kinds);
 
         // 1. Map raw records to fragments per source, plus relation edges.
-        let mut claims = Claims::default();
+        let mut conflicts = Conflicts::default();
         let mut fragments: Fragments = BTreeMap::new();
         let mut kind_of: HashMap<String, &Kind> = HashMap::new();
         // An extension's rules decorate entities and never create them, even when they read an
@@ -477,18 +482,17 @@ impl<'m> Pipeline<'m> {
                 let at = self.m.map_rule_at(ki, ri).0;
                 let (conn, rkind) = rule.from_parts();
                 let source = rule.source_label();
-                let claim_fields: BTreeSet<_> = merged_kind
+                let claim_fields: Vec<_> = merged_kind
                     .fields
                     .values()
-                    .filter_map(|field| field.authority.as_ref())
-                    .map(|a| &a.claim)
-                    .filter(|name| {
-                        merged_kind
+                    .filter_map(|field| {
+                        let name = &field.authority.as_ref()?.claim;
+                        let sources = merged_kind
                             .sources
                             .fields
-                            .get(*name)
-                            .unwrap_or(&merged_kind.sources.default)
-                            .contains(&source)
+                            .get(name)
+                            .unwrap_or(&merged_kind.sources.default);
+                        sources.contains(&source).then_some((name, sources))
                     })
                     .collect();
                 // Each bound variable costs every record a little, and few rules name this one.
@@ -559,14 +563,11 @@ impl<'m> Pipeline<'m> {
                                 rec.kind.clone(),
                                 rec.external_id.clone(),
                             ));
-                            for name in &claim_fields {
-                                claims.observe(&id, name, values.get(*name));
+                            let prior = fragments.entry(id.clone()).or_default();
+                            for (name, sources) in &claim_fields {
+                                conflicts.observe(&id, name, sources, prior, values.get(*name));
                             }
-                            let frag = fragments
-                                .entry(id.clone())
-                                .or_default()
-                                .entry(source.clone())
-                                .or_default();
+                            let frag = prior.entry(source.clone()).or_default();
                             frag.extend(values.into_iter().filter(|(_, v)| !v.is_null()));
                             if !rels.is_empty() {
                                 edges.push(relations::Observation {
@@ -636,7 +637,7 @@ impl<'m> Pipeline<'m> {
                     if spec.computed.is_some() || spec.authority.is_some() {
                         continue;
                     }
-                    if claims.frozen(&id, name) {
+                    if conflicts.frozen(&id, name) {
                         continue;
                     }
                     let order = kind
@@ -693,7 +694,7 @@ impl<'m> Pipeline<'m> {
         }
         lap("native+merge");
         // 5. CODEOWNERS authority (D17).
-        self.authority(&mut d, &kinds, &claims);
+        self.authority(&mut d, &kinds, &conflicts);
 
         lap("authority");
         // 6. Relations: inbound lists of source ids (sorted), empty when declared but absent.
@@ -1297,7 +1298,7 @@ impl<'m> Pipeline<'m> {
         }
     }
 
-    fn authority(&self, d: &mut Derived, kinds: &BTreeMap<&str, &Kind>, claims: &Claims) {
+    fn authority(&self, d: &mut Derived, kinds: &BTreeMap<&str, &Kind>, conflicts: &Conflicts) {
         let mut updates: Vec<(String, String, Value)> = Vec::new();
         // CODEOWNERS teams (`@acme/payments`) by the reserved Group whose externalIds name them on
         // a forge (`github:acme/payments`, `gitlab:acme/payments`).
@@ -1319,7 +1320,7 @@ impl<'m> Pipeline<'m> {
         for (id, e) in &d.entities {
             for (fname, spec) in &kinds[e.kind.as_str()].fields {
                 let Some(a) = &spec.authority else { continue };
-                if claims.frozen(id, &a.claim) {
+                if conflicts.frozen(id, &a.claim) {
                     // Never infer an owner from CODEOWNERS while claims disagree.
                     updates.push((id.clone(), fname.clone(), json!({"status":"unverified"})));
                     continue;
