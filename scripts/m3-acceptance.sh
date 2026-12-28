@@ -7,6 +7,7 @@
 # PGPORT (default: a free port the kernel picks), PGBIN and PGDIR override the Postgres defaults.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+source scripts/fixtures/free-ports.sh
 PGBIN=${PGBIN:-/usr/lib/postgresql/16/bin}
 export PATH="$PGBIN:$PATH"
 PGDIR=${PGDIR:-/var/lib/postgresql/seikika-m3}
@@ -19,6 +20,10 @@ PORT=${PGPORT:-$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.
 }
 API=127.0.0.1:${API_PORT:-18081}
 URL=http://$API
+REPLICA_API=127.0.0.1:${REPLICA_PORT:-18082}
+ROLLOUT_API=127.0.0.1:${ROLLOUT_PORT:-18083}
+ROLLOUT_API_OLD=127.0.0.1:${ROLLOUT_PORT_OLD:-18084}
+require_free_ports "$API" "$REPLICA_API" "$ROLLOUT_API" "$ROLLOUT_API_OLD"
 RUNAS=""
 [ "$(id -u)" = 0 ] && RUNAS="runuser -u postgres --"
 SEIKIKA=${SEIKIKA:-target/debug/seikika}
@@ -62,7 +67,6 @@ echo "1. seikika test (CEL expectations + .fga.yaml through the Authorizer)"
 echo "2. serve on Postgres with OpenFGA over the tuple view"
 "$SEIKIKA" serve "$PORTAL" --listen "$API" >"$WORK/server.log" 2>&1 &
 SERVER_PID=$!
-REPLICA_API=127.0.0.1:${REPLICA_PORT:-18082}
 REPLICA_URL=http://$REPLICA_API
 "$SEIKIKA" serve "$PORTAL" --listen "$REPLICA_API" >"$WORK/replica.log" 2>&1 &
 REPLICA_PID=$!
@@ -123,7 +127,8 @@ CODE=$(curl -s -o /dev/null -w '%{http_code}' -H "authorization: Bearer tbx_not_
 [ "$CODE" = 401 ] && echo "  unknown token: 401"
 ID=$("$SEIKIKA" token list --user alice | awk -F '\t' '$3 == "m3" && $7 == "active" { print $1 }')
 "$SEIKIKA" token revoke "$ID"
-"$SEIKIKA" token list --user alice | grep -q "^$ID.*revoked$"
+"$SEIKIKA" token list --user alice |
+  awk -F '\t' -v id="$ID" '$1 == id && $7 == "revoked" { found = 1 } END { exit !found }'
 for endpoint in "$URL" "$REPLICA_URL"; do
   CODE=$(curl -s -o /dev/null -w '%{http_code}' -H "authorization: Bearer $TOKEN" "$endpoint/v1/me")
   [ "$CODE" = 401 ] || exit 1
@@ -182,7 +187,6 @@ psql -h 127.0.0.1 -p "$PORT" -U postgres -At -c "SELECT _user || ' ' || user_typ
 [ "$(psql -h 127.0.0.1 -p "$PORT" -U postgres -At -c "SELECT user_type FROM public.tuple WHERE _user = 'user:*' LIMIT 1")" = userset ]
 echo "10. activate a model-only policy rollout and fence prior deployments"
 old_policy=$(as dave "$URL/v1/snapshot" | json 'd["manifest_hash"]')
-ROLLOUT_API=127.0.0.1:${ROLLOUT_PORT:-18083}
 ROLLOUT_URL=http://$ROLLOUT_API
 cp -R "$PORTAL" "$WORK/renamed"
 sed -i 's/^  name: acme$/  name: renamed/' "$WORK/renamed/seikika.yaml"
@@ -202,7 +206,7 @@ grep -q "OpenFGA store is bound to portal" "$WORK/renamed.log"
 sql "DELETE FROM seikika.authorization_store"
 cp -R "$PORTAL" "$WORK/rollout"
 sed -i 's/define can_install_apps: gh_admin or admin from portal/define can_install_apps: admin from portal/' "$WORK/rollout/authz/model.fga"
-"$SEIKIKA" serve "$WORK/rollout" --listen "$ROLLOUT_API" >"$WORK/rollout.log" 2>&1 &
+SEIKIKA_POLICY_CHANGES=approved "$SEIKIKA" serve "$WORK/rollout" --listen "$ROLLOUT_API" >"$WORK/rollout.log" 2>&1 &
 ROLLOUT_PID=$!
 wait_http "$ROLLOUT_URL/healthz"
 [ "$(sql "SELECT store_id FROM seikika.authorization_store WHERE portal='acme'")" = "$store_before" ]
@@ -211,10 +215,30 @@ wait_http "$ROLLOUT_URL/healthz"
 kill -TERM "$ROLLOUT_PID"
 wait "$ROLLOUT_PID" || true
 ROLLOUT_PID=""
-SEIKIKA_REPLACES_POLICY="$old_policy" "$SEIKIKA" serve "$WORK/rollout" --listen "$ROLLOUT_API" >>"$WORK/rollout.log" 2>&1 &
+# Started in the background, it says so itself, long before the minute it gives a slow start.
+detached() { SEIKIKA_STATE_DIR="$WORK/detached" timeout 30 "$SEIKIKA" serve "$@"; }
+refused="$(SEIKIKA_POLICY_CHANGES=approved detached "$WORK/rollout" --listen "$ROLLOUT_API" --detach 2>&1)" && {
+  echo "a changed policy started: $refused"
+  exit 1
+}
+echo "nonsense: 1" >>"$WORK/rollout/seikika.yaml" # a mistake in the manifest leaves it stoppable
+detached "$WORK/rollout" --stop | grep -q '^seikika: stopped'
+sed -i '$d' "$WORK/rollout/seikika.yaml"
+grep -q "restart with SEIKIKA_REPLACES_POLICY" <<<"$refused"
+# Without that setting a policy that this database never served takes over by itself.
+"$SEIKIKA" serve "$WORK/rollout" --listen "$ROLLOUT_API" >>"$WORK/rollout.log" 2>&1 &
 ROLLOUT_PID=$!
 wait_http "$ROLLOUT_URL/readyz"
-[ "$(as dave "$ROLLOUT_URL/v1/snapshot" | json 'd["manifest_hash"]')" != "$old_policy" ]
+new_policy="$(as dave "$ROLLOUT_URL/v1/snapshot" | json 'd["manifest_hash"]')"
+[ "$new_policy" != "$old_policy" ]
+# An instance of the replaced one that restarts does not.
+refused="$(detached "$PORTAL" --listen "$ROLLOUT_API_OLD" --detach 2>&1)" && {
+  echo "a replaced policy returned: $refused"
+  exit 1
+}
+detached "$PORTAL" --stop | grep -q '^seikika: stopped'
+grep -q "the database served this one before.*SEIKIKA_REPLACES_POLICY=$new_policy" <<<"$refused"
+[ "$(as dave "$ROLLOUT_URL/v1/snapshot" | json 'd["manifest_hash"]')" = "$new_policy" ]
 [ "$(as bob -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' --data "$BODY" "$ROLLOUT_URL/v1/actions/install-approved-app/previews")" = 403 ]
 for endpoint in "$URL" "$REPLICA_URL"; do
   [ "$(as alice -I -o /dev/null -w '%{http_code}' "$endpoint/v1/entities")" = 503 ]
@@ -232,6 +256,8 @@ contract() { # a database of its own for each test, since each binds its own Ope
 contract tuple_view seikika-authz graph tuples_openfga_would_not_admit_are_read_as_it_reads_them
 contract revocation seikika-api snapshot_checks no_instance_shows_a_revoked_entity_while_permissions_change
 contract other_release seikika-api snapshot_checks tuples_another_release_installed_are_left_to_openfga
+contract history seikika-api snapshot_checks history_counts_only_what_the_caller_may_see
+contract lagging seikika-api snapshot_checks an_instance_that_lags_answers_from_no_permissions_that_were_replaced
 echo "12. SIGTERM stops the server and its OpenFGA co-process"
 FGA_PID=$(pgrep -P "$SERVER_PID" -f "openfga run" | head -1 || true)
 [ -n "$FGA_PID" ]

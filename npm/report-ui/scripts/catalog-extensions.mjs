@@ -192,6 +192,16 @@ async function checkVersion2(page) {
     "every drawn section is placed by the page");
 }
 
+// A block asks the portal as the reader, and takes its section with it when it has nothing to say.
+async function checkReaderBlock(page, live) {
+  const section = page.locator('[data-section="for-you"]');
+  await page.goto(live + "/?as=alice#entity/githubapp%3Arenovate");
+  await section.getByText("Alice looks after this app.").waitFor();
+  await page.goto(live + "/?as=dave#entity/githubapp%3Arenovate");
+  await page.getByText("renovate asks for these permissions.", { exact: true }).waitFor();
+  await section.waitFor({ state: "detached" });
+}
+
 async function checkCatalog() {
   const fixture = await createFixture(temp);
   const env = { ...process.env, SEIKIKA_AUTH_MODE: "dev", SEIKIKA_STATE_DIR: join(temp, "state") };
@@ -276,6 +286,8 @@ async function checkCatalog() {
   await page.evaluate(() => { location.hash = "standard-decisions?entity=repository%3Aabsent-fixture"; });
   await page.getByText(/No visible standard assignments match this scope/).waitFor();
   console.log("PASS live entity SSR, localized fields, controls, projection, keyboard, responsive grids and remount");
+  await checkReaderBlock(page, live);
+  console.log("PASS a block that asks the portal as the reader, and leaves the page");
   if (process.env.SEIKIKA_OPENFGA_BIN) {
     await page.goto(live + "/?as=erin#entity/user%3Aalice");
     await valueOf(page, "email").locator(".redacted").waitFor();

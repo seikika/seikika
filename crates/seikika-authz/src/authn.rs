@@ -67,6 +67,10 @@ pub struct AuthConfig {
     pub audience: Option<String>,
     /// The claim that names the user (default `email`).
     pub subject_claim: String,
+    /// The start of the external id that the claim's value ends, such as `idp` for `idp:0a21f0f2`.
+    /// Then the person is the catalog `User` that lists it in `externalIds`, whatever their login
+    /// or email is now.
+    pub subject_external_id: Option<String>,
     /// Personal access tokens known without a database (`SEIKIKA_PATS=alice=tbx_…`), as
     /// sha256(token) hex → subject.
     pub static_pats: HashMap<String, String>,
@@ -130,7 +134,11 @@ impl Scope {
             Scope::Read if route.starts_with("/x/") => true,
             Scope::Read => match method {
                 "GET" | "HEAD" => {
-                    route.starts_with("/v1/") && route != "/v1/connectors/{name}/commands"
+                    route.starts_with("/v1/")
+                        && !matches!(
+                            route,
+                            "/v1/connectors/{name}/commands" | "/v1/connectors/{name}/records"
+                        )
                 }
                 "POST" => route == "/v1/entities/{id}/refresh",
                 _ => false,
@@ -223,6 +231,11 @@ fn static_pat(entry: &str) -> Result<(String, String, Limits), String> {
         .next()
         .and_then(|p| p.split_once('='))
         .ok_or("write subject=token")?;
+    if !token.trim().starts_with(PAT_PREFIX) {
+        return Err(format!(
+            "a token starts with {PAT_PREFIX}, and any other is refused as a bearer token"
+        ));
+    }
     let mut limits = Limits::default();
     for attribute in parts {
         match attribute.trim().split_once('=') {
@@ -257,6 +270,13 @@ impl AuthConfig {
         if let Some(e) = self.pat_errors.first() {
             return Err(e.clone());
         }
+        if self.subject_external_id.is_some() && self.subject_claim == "email" {
+            return Err(
+                "SEIKIKA_SUBJECT_EXTERNAL_ID needs SEIKIKA_SUBJECT_CLAIM to name the claim with \
+                 the person's permanent id, such as `oid` for Entra ID or `sub` for Okta"
+                    .into(),
+            );
+        }
         if browser_sign_in && self.audience.is_none() && self.jwks.is_none() {
             return Ok(());
         }
@@ -286,7 +306,7 @@ impl AuthConfig {
     }
 
     /// Defaults per mode, overridable with SEIKIKA_JWKS_URL, SEIKIKA_ISSUER, SEIKIKA_AUDIENCE,
-    /// SEIKIKA_SUBJECT_CLAIM and SEIKIKA_PATS.
+    /// SEIKIKA_SUBJECT_CLAIM, SEIKIKA_SUBJECT_EXTERNAL_ID and SEIKIKA_PATS.
     pub fn from_env(mode: Mode) -> AuthConfig {
         let env = |k: &str| std::env::var(k).ok().filter(|v| !v.is_empty());
         let (jwks, issuer) = match mode {
@@ -311,6 +331,7 @@ impl AuthConfig {
             issuer: env("SEIKIKA_ISSUER").or(issuer),
             audience: env("SEIKIKA_AUDIENCE"),
             subject_claim: env("SEIKIKA_SUBJECT_CLAIM").unwrap_or_else(|| "email".into()),
+            subject_external_id: env("SEIKIKA_SUBJECT_EXTERNAL_ID"),
             static_pats,
             pat_limits,
             pat_errors,
@@ -318,15 +339,40 @@ impl AuthConfig {
     }
 }
 
+/// The subject a claim names: its value, or the external id it is part of.
+pub(crate) fn external_id(prefix: Option<&str>, claim: &str) -> String {
+    prefix.map_or_else(|| claim.to_owned(), |prefix| format!("{prefix}:{claim}"))
+}
+
 /// Who is calling, before catalog mapping.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Identity {
-    /// An email or a login.
+    /// An email, a login or an external id.
     pub subject: String,
     /// `iap`, `oidc`, `session`, `pat`, `surface` or `dev`.
     pub method: &'static str,
     /// What the credential may do and until when (a personal access token's scope and expiry).
     pub limits: Limits,
+    /// The person a stored token belongs to, who decides instead of the subject.
+    pub holder: Option<Holder>,
+}
+
+/// A person as the catalog knew them when a token became theirs. A login or an email can go to
+/// somebody else, and an external id does not.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Holder {
+    /// Their `user:` id.
+    pub user: String,
+    /// Their external ids. Without any, only `user` tells them apart.
+    pub ids: Vec<String>,
+}
+
+/// What a stored token gives.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Grant {
+    pub subject: String,
+    pub limits: Limits,
+    pub holder: Option<Holder>,
 }
 
 /// An authentication attempt lacked credentials or supplied invalid credentials.
@@ -362,13 +408,16 @@ pub fn pat_hash(token: &str) -> String {
         .collect()
 }
 
+/// How a personal access token starts, which tells it from a JWT.
+const PAT_PREFIX: &str = "tbx_";
+
 /// A new personal access token: `tbx_` + 48 hex digits from the OS random source.
 pub fn new_pat() -> std::io::Result<String> {
     use std::io::Read;
     let mut bytes = [0u8; 24];
     std::fs::File::open("/dev/urandom")?.read_exact(&mut bytes)?;
     Ok(format!(
-        "tbx_{}",
+        "{PAT_PREFIX}{}",
         bytes.iter().map(|b| format!("{b:02x}")).collect::<String>()
     ))
 }
@@ -382,13 +431,19 @@ pub fn cookie(header: &str, name: &str) -> Option<String> {
         .map(|(_, v)| v.to_owned())
 }
 
-/// Looks up a PAT hash; implemented over Postgres by the server.
+/// The stored personal access tokens; implemented over Postgres by the server.
 #[async_trait::async_trait]
 pub trait PatLookup: Send + Sync {
-    /// The subject of an unrevoked token hash and its limits (an expired token included, so it
-    /// can be refused as expired), `None` for an unknown or revoked one, or an error when the
-    /// lookup could not be made (the database is out of reach).
-    async fn grant_for(&self, hash: &str) -> Result<Option<(String, Limits)>, String>;
+    /// What an unrevoked token hash gives (an expired token included, so it can be refused as
+    /// expired), `None` for an unknown or revoked one, or an error when the lookup could not be
+    /// made (the database is out of reach).
+    async fn grant_for(&self, hash: &str) -> Result<Option<Grant>, String>;
+
+    /// The hash and subject of each live token whose holder is not known by an external id yet.
+    async fn without_holder(&self) -> Result<Vec<(String, String)>, String>;
+
+    /// Records who a token belongs to. Whoever holds it already stays its holder.
+    async fn hold(&self, hash: &str, holder: &Holder) -> Result<(), String>;
 }
 
 /// Authenticates requests using the configured mode, cached signing keys, and optional PAT lookup.
@@ -433,6 +488,25 @@ impl Drop for Delegation {
     }
 }
 
+/// Whether the provider says that the email in `claims` is not verified. One that says nothing is
+/// trusted, because several providers never say, and the log tells the operator once.
+pub(crate) fn unverified(claims: &Value) -> bool {
+    static SILENT: std::sync::Once = std::sync::Once::new();
+    match claims.get("email_verified") {
+        Some(verified) => verified != &Value::Bool(true),
+        None => {
+            SILENT.call_once(|| {
+                tracing::warn!(
+                    "the identity provider does not say whether it verified an email \
+                     (`email_verified`): make sure that nobody can choose their own there, or set \
+                     another subject claim"
+                );
+            });
+            false
+        }
+    }
+}
+
 impl Authenticator {
     /// Create an authenticator; `pats` adds a persistent lookup alongside configured static PATs.
     pub fn new(config: AuthConfig, pats: Option<Box<dyn PatLookup>>) -> Self {
@@ -462,6 +536,11 @@ impl Authenticator {
         self.sign_in.as_ref()
     }
 
+    /// Whether a request needs a token of its own: no proxy adds one and no browser can sign in.
+    pub fn only_tokens(&self) -> bool {
+        self.config.mode == Mode::Token && self.sign_in.is_none()
+    }
+
     /// The session a request's cookie names, live or not.
     pub fn session_token(&self, header: impl Fn(&str) -> Option<String>) -> Option<String> {
         cookie(&header("cookie")?, self.sign_in()?.session_cookie())
@@ -480,6 +559,7 @@ impl Authenticator {
             subject,
             method: "session",
             limits: Limits::default(),
+            holder: None,
         })
     }
 
@@ -530,6 +610,7 @@ impl Authenticator {
                     scope: Some(Scope::Read),
                     expires_at: Some(until),
                 },
+                holder: None,
             }),
             Some(_) => Err(AuthError::Expired(
                 "the surface credential has expired".into(),
@@ -639,10 +720,7 @@ impl Authenticator {
         let data = decode::<Value>(token, &key, &v).map_err(|e| format!("JWT rejected: {e}"))?;
         if self.config.mode == Mode::Oidc
             && self.config.subject_claim == "email"
-            && data
-                .claims
-                .get("email_verified")
-                .is_some_and(|verified| verified != &Value::Bool(true))
+            && unverified(&data.claims)
         {
             return Err("OIDC provider marked email unverified".into());
         }
@@ -650,7 +728,7 @@ impl Authenticator {
             .get(&self.config.subject_claim)
             .and_then(Value::as_str)
             .filter(|v| !v.is_empty() && v.trim() == *v)
-            .map(str::to_owned)
+            .map(|v| external_id(self.config.subject_external_id.as_deref(), v))
             .ok_or_else(|| format!("JWT has no `{}` claim", self.config.subject_claim))
     }
 
@@ -671,12 +749,13 @@ impl Authenticator {
                 subject,
                 method: "iap",
                 limits: Limits::default(),
+                holder: None,
             });
         }
         if let Some(bearer) =
             header("authorization").and_then(|v| v.strip_prefix("Bearer ").map(str::to_owned))
         {
-            if bearer.starts_with("tbx_") {
+            if bearer.starts_with(PAT_PREFIX) {
                 return self.personal_access_token(&bearer).await;
             }
             if bearer.starts_with("tbs_") {
@@ -687,6 +766,7 @@ impl Authenticator {
                     subject,
                     method: "oidc",
                     limits: Limits::default(),
+                    holder: None,
                 });
             }
             return Err(AuthError::Invalid(
@@ -703,9 +783,28 @@ impl Authenticator {
                 subject: u,
                 method: "dev",
                 limits: Limits::default(),
+                holder: None,
             });
         }
         Err(AuthError::Missing)
+    }
+
+    /// Gives each stored token to the person who has its name now. `person` finds them, and `None`
+    /// is a name that is nobody's, as a program's is.
+    ///
+    /// # Errors
+    ///
+    /// Returns why the tokens could not be read or changed.
+    pub async fn hold_tokens(&self, person: impl Fn(&str) -> Option<Holder>) -> Result<(), String> {
+        let Some(pats) = &self.pats else {
+            return Ok(());
+        };
+        for (hash, subject) in pats.without_holder().await? {
+            if let Some(holder) = person(&subject) {
+                pats.hold(&hash, &holder).await?;
+            }
+        }
+        Ok(())
     }
 
     /// The identity behind a personal access token: a static one from `SEIKIKA_PATS` first, then
@@ -713,20 +812,27 @@ impl Authenticator {
     async fn personal_access_token(&self, token: &str) -> Result<Identity, AuthError> {
         let hash = pat_hash(token);
         let grant = match self.config.static_pats.get(&hash) {
-            Some(s) => Some((
-                s.clone(),
-                self.config
+            Some(s) => Some(Grant {
+                subject: s.clone(),
+                limits: self
+                    .config
                     .pat_limits
                     .get(&hash)
                     .copied()
                     .unwrap_or_default(),
-            )),
+                holder: None,
+            }),
             None => match &self.pats {
                 Some(p) => p.grant_for(&hash).await.map_err(AuthError::Unavailable)?,
                 None => None,
             },
         };
-        let Some((subject, limits)) = grant else {
+        let Some(Grant {
+            subject,
+            limits,
+            holder,
+        }) = grant
+        else {
             return Err(AuthError::Invalid(
                 "unknown or revoked personal access token".into(),
             ));
@@ -742,6 +848,7 @@ impl Authenticator {
             subject,
             method: "pat",
             limits,
+            holder,
         })
     }
 }

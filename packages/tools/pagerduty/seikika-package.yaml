@@ -1,6 +1,6 @@
 apiVersion: seikika.com/package/v0
 name: tool-pagerduty
-version: 0.19.0
+version: 0.20.0
 description: >-
   Shows who is on call for a service, and its open incidents. It reads the
   annotations Backstage's plugin reads.
@@ -24,6 +24,18 @@ parameters:
       entity.annotations ? entity.annotations['pagerduty.com/service-id'] :
       null
     description: CEL over the entity giving its service's id.
+  suffix:
+    type: string
+    default: ''
+    description: >-
+      Added to the names of the connector and panels, such as -eu, so that a
+      portal can include the package again for another server.
+  heading:
+    type: string
+    default: ''
+    description: >-
+      Added to the panels' headings, such as " (Europe)", to tell two servers
+      apart.
   facet:
     type: string
     default: public

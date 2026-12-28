@@ -25,6 +25,7 @@ const witnesses = {
   'interrupted-review': (s, p, e) => e.startsWith('cut-'),
   'second-request-review-cut': (s, p, e) => e.startsWith('cut-') && s.attempt === 2 && s.deliveries.length === 1,
   'crash-while-verifying': (s, p, e) => p.phase === 'verifying' && e === 'crash',
+  'verified-after-restart': (s, p, e) => s.phase === 'succeeded' && p.unchecked,
   'verified-before-restart': (s, p, e) => e === 'crash' && p.phase === 'succeeded',
   'interrupted-retry': s => s.phase === 'running' && s.recovery === 'interrupted-review',
   'stale-review': s => s.phase === 'stale',
@@ -69,6 +70,7 @@ const mutations = {
   'redispatch-on-retry': { when: witnesses['unknown-effect-retry'], change: o => { o.dispatches++; } },
   'accept-health-alone': { when: witnesses['health-only'], change: o => { o.run.state = 'succeeded'; } },
   'accept-deployment-alone': { when: witnesses['deployment-only'], change: o => { o.run.state = 'succeeded'; } },
+  'lose-returned-job': { when: witnesses['crash-while-verifying'], change: o => { o.run.state = 'failed'; } },
   'use-unpublished-facts': { when: witnesses['unpublished-world'], change: o => { o.run.state = 'succeeded'; } },
   'accept-old-release': { when: witnesses['old-release'], change: o => { o.run.state = 'succeeded'; } },
   'accept-old-deployment': { when: witnesses['old-deployment'], change: o => { o.run.state = 'succeeded'; } },
@@ -98,11 +100,31 @@ function step(rules, previous, event, snapshot, ack) {
   return apply(previous, event, event === 'preview' ? { twoReviewers: true } : {});
 }
 
+function leanHistories(rules) {
+  const cases = JSON.parse(readFileSync(new URL('./lean.json', import.meta.url), 'utf8'));
+  assert.equal(cases.length, 16);
+  for (const [events, phase] of cases) {
+    let model = initial();
+    let observed = {};
+    const ids = [];
+    for (const [index, event] of events.entries()) {
+      assert.ok(moves(model).includes(event), JSON.stringify(events));
+      const snapshot = 'publication-' + (index + 1);
+      const expected = next(model, event, snapshot);
+      observed = step(rules, observed, event, snapshot);
+      check(expected, model, event, observed, ids);
+      model = expected;
+    }
+    assert.equal(model.phase, phase, JSON.stringify(events));
+  }
+}
+
 export async function explore({ modelOnly = false, mutant = null, replay = null } = {}) {
   if (replay !== null) assert.ok(Array.isArray(replay) && replay.length > 0 && replay.length <= depth,
     'replay requires 1 to ' + depth + ' events');
   if (mutant) assert.ok(Object.hasOwn(mutations, mutant), 'unknown mutant ' + mutant);
   const rules = modelOnly ? null : await loadWasm();
+  if (rules && !replay && !mutant) leanHistories(rules);
   const first = initial();
   const queue = [{ model: first, history: [], actual: {}, ids: [] }];
   const seen = new Set([stateKey(first)]);

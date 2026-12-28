@@ -28,9 +28,9 @@ const COSTLY: Duration = Duration::from_secs(10);
 const PATIENCE: Duration = Duration::from_secs(4);
 /// How long a request waits for its first turn. In a large portal a page takes seconds.
 const FIRST: Duration = Duration::from_secs(10);
-/// How many requests of a costly caller may wait. More are refused. Waiting costs little, and a
-/// service that sends 20 searches a second has this many at once after a failover.
-const WAITING: usize = 32;
+/// How many requests of a costly caller may wait. More are refused. Waiting costs little, and
+/// programs that share one token send many short reads at once.
+const WAITING: usize = 256;
 
 /// A costly caller: until when, and the places their reads share.
 struct Lane {
@@ -42,8 +42,8 @@ struct Lane {
 /// A layer for pages that read as much of the catalog as their caller may see: each turn lasts until
 /// the page waits for something. Callers who are not known share one.
 pub(crate) async fn page(State(s): State<Arc<AppState>>, req: Request, next: Next) -> Response {
-    let caller = s.caller(req.headers()).await;
-    let caller = caller.map_or_else(|_| String::new(), |caller| caller.user);
+    let caller = s.person(req.headers()).await;
+    let caller = caller.map_or_else(|_| String::new(), |person| person.user);
     let read = async {
         let turn = s.turns.start(&caller, FIRST).await?;
         turn.whole(next.run(req)).await

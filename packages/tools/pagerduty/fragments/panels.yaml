@@ -1,5 +1,5 @@
 connectors:
-  - name: pagerduty-panels
+  - name: pagerduty-panels${param:suffix}
     package: builtin:http
     runtime: in-image
     config:
@@ -45,11 +45,11 @@ connectors:
     records: [pagerduty-on-call, pagerduty-incident]
 
 panels:
-  - name: pagerduty-on-call
-    title: On call
+  - name: pagerduty-on-call${param:suffix}
+    title: On call${param:heading}
     kinds: ${param:kinds}
-    from: pagerduty-panels/pagerduty-on-call
-    select: ${param:select}
+    from: pagerduty-panels${param:suffix}/pagerduty-on-call
+    select: (${param:select})
     show: >-
       {'title': record.name, 'url': record.url, 'status': 'level ' +
       string(record.level), 'tone': record.level == 1 ? 'accent' : 'neutral',
@@ -57,11 +57,11 @@ panels:
       ['Policy', record.policy]]}
     empty: Nobody is on call
     facet: ${param:facet}
-  - name: pagerduty-incidents
-    title: Open incidents
+  - name: pagerduty-incidents${param:suffix}
+    title: Open incidents${param:heading}
     kinds: ${param:kinds}
-    from: pagerduty-panels/pagerduty-incident
-    select: ${param:select}
+    from: pagerduty-panels${param:suffix}/pagerduty-incident
+    select: (${param:select})
     show: >-
       {'title': '#' + string(record.number) + ' ' + record.title, 'url':
       record.url, 'status': record.status, 'tone': record.status ==

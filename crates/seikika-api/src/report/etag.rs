@@ -88,7 +88,8 @@ pub(super) fn prepare(
         "viewer": caller.map(|c| &c.user),
         "guest": audience.guest,
         "subject": audience.subject,
-        "admin": audience.admin,
+        "admin": audience.reader.admin,
+        "readerOf": audience.reader.groups,
         "groups": audience.groups,
         "federation": federation.map(|(status, code, detail)| json!([status.as_u16(), code, detail])),
         "summary": summary,
@@ -209,7 +210,7 @@ mod tests {
         let published = state.snapshot().unwrap();
         let audience = Audience {
             subject: None,
-            admin: false,
+            reader: Default::default(),
             guest: true,
             groups: Default::default(),
             entities: Default::default(),

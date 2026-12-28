@@ -34,7 +34,7 @@ records:
     - scripts/service-catalog-acceptance.sh
     docs: [docs/design/connector-control.md, docs/design/package-author-sdlc.md]
     status: partial
-    gaps: [no scaffold or SDK outside Rust]
+    gaps: [no SDK outside Rust]
   - id: operator/validate
     layer: operator
     name: validate
@@ -67,12 +67,18 @@ records:
       Show what a change does to entities, scores, access and notifications
       before it merges.
     exitCriterion: A plan against the running portal's data is attached to the PR.
-    commands: [seikika plan --local]
-    checks: []
+    commands: [seikika plan --local, seikika plan --remote]
+    checks: [scripts/m2-acceptance.sh]
     references: [examples/reference-portal]
     docs: [docs/design/sdlc.md]
     status: partial
-    gaps: ["plan --remote (against live data) is designed for M6, not built"]
+    gaps:
+    - >-
+      plan --remote needs an administrator's token: there is no CI identity
+      and no action that attaches the plan to a pull request
+    - >-
+      the plan does not list notifications, and it compares the tuples that
+      the manifest writes, not the access model file
   - id: operator/preview
     layer: operator
     name: preview
@@ -80,11 +86,17 @@ records:
     intent: Run the changed portal as an ephemeral environment for the PR.
     exitCriterion: A preview URL per PR, torn down on merge.
     commands: []
-    checks: []
-    references: []
-    docs: [docs/design/sdlc.md]
-    status: designed
-    gaps: [no preview deploys]
+    checks: [.github/workflows/cloudflare-previews.yml]
+    references: [examples/cloudflare-containers/preview-operator]
+    docs:
+    - docs/design/sdlc.md
+    - examples/cloudflare-containers/preview-operator/README.md
+    status: partial
+    gaps:
+    - >-
+      works on Cloudflare only, and needs a provisioned Worker and a reviewed
+      label
+    - no rehearsal without provider credentials
   - id: operator/deploy
     layer: operator
     name: deploy
@@ -92,14 +104,15 @@ records:
     intent: Ship the portal as one image plus Postgres, and roll back by image.
     exitCriterion: A tagged image deploys and rolls back on Cloud Run or equivalent.
     commands: [seikika serve]
-    checks: []
+    checks: [.github/workflows/image-rehearsal.yml, .github/workflows/image.yml]
     references: [examples/cloudflare-containers]
-    docs: [docs/plan.md]
-    status: designed
+    docs: [docs/plan.md, npm/site/src/content/docs/operators/deploy.md]
+    status: partial
     gaps:
     - >-
-      no `seikika build` image pipeline and no published base image
-      (maintainer/release is missing)
+      no `seikika build`; the operator adds the portal directory to the
+      published image
+    - no check deploys an image and rolls it back
   - id: operator/verify
     layer: operator
     name: verify

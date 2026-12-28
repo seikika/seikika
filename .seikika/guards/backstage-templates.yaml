@@ -1,0 +1,95 @@
+# Guards for Backstage templates and the forms made from them (docs/design/backstage-compatibility.md).
+# See reserved-kinds.yaml for the format.
+records:
+  - id: template-requests-stay-inside
+    name: no_other_place_is_reachable
+    decision: D01MATG6XBJJGQCJ3Y4W6Y1CK6H
+    decisionDoc: docs/decisions/D01MATG6XBJJGQCJ3Y4W6Y1CK6H.md
+    statement: >-
+      A template's web request reaches only an address that the operator
+      listed, also when its path holds an encoded parent directory.
+    basis: measured
+    check: crates/seikika-templates/src/requests.rs
+    scope:
+    - crates/seikika-templates/src/requests.rs
+    - crates/seikika-templates/src/run.rs
+  - id: template-secrets-stay-hidden
+    name: >-
+      a template calls the services that the operator named, and shows no
+      secret
+    decision: D01MATG6XBJJGQCJ3Y4W6Y1CK6H
+    decisionDoc: docs/decisions/D01MATG6XBJJGQCJ3Y4W6Y1CK6H.md
+    statement: >-
+      A preview of a template sends no change, and the secrets it uses are in
+      no preview, log or result.
+    basis: measured
+    check: scripts/github-emulate/scaffold.test.mjs
+    scope:
+    - crates/seikika-templates/src/requests.rs
+    - crates/seikika-templates/src/run.rs
+    - crates/seikika-connector-github/src/steps.rs
+    - crates/seikika-connect/src/sdk.rs
+  - id: template-runs-as-confirmed
+    name: a run changes nothing that the preview did not show
+    decision: D01MATG6XBJJGQCJ3Y4W6Y1CK6H
+    decisionDoc: docs/decisions/D01MATG6XBJJGQCJ3Y4W6Y1CK6H.md
+    statement: >-
+      A run stops at a change that differs from the confirmed one in more than
+      what GitHub answered.
+    basis: measured
+    check: scripts/github-emulate/scaffold.test.mjs
+    scope:
+    - crates/seikika-connector-github/src/steps.rs
+    - crates/seikika-templates/src/run.rs
+  - id: template-cannot-hold-connector
+    name: a template cannot hold the connector up
+    decision: D01MATG6XBJJGQCJ3Y4W6Y1CK6H
+    decisionDoc: docs/decisions/D01MATG6XBJJGQCJ3Y4W6Y1CK6H.md
+    statement: >-
+      A template that grows its workspace, repeats or waits without end is
+      stopped.
+    basis: measured
+    check: scripts/github-emulate/scaffold.test.mjs
+    scope:
+    - crates/seikika-scaffold/src/run.rs
+    - crates/seikika-scaffold/src/js.rs
+    - crates/seikika-scaffold/src/publish.rs
+  - id: template-publishes-to-gitlab
+    name: a template changes GitLab only where the operator allows
+    decision: D01MATXQKD684S66DM0E1H571AW
+    decisionDoc: docs/decisions/D01MATXQKD684S66DM0E1H571AW.md
+    statement: >-
+      A template creates what its preview showed in a real GitLab, and nothing
+      outside the group and the owners that the operator named.
+    basis: measured
+    check: scripts/gitlab/templates.test.mjs
+    scope:
+    - crates/seikika-templates/src/gitlab.rs
+    - crates/seikika-templates/src/gitlab
+    - crates/seikika-templates/src/step.rs
+  - id: template-changes-other-places
+    name: a template changes Gitea, Argo CD and a cluster as its preview said
+    decision: D01MATXQKD684S66DM0E1H571AW
+    decisionDoc: docs/decisions/D01MATXQKD684S66DM0E1H571AW.md
+    statement: >-
+      A template changes only the services and namespaces that the operator
+      named, shows no value of a Secret, and lists a change whose answer was
+      lost.
+    basis: measured
+    check: scripts/template-places/places.test.mjs
+    scope:
+    - crates/seikika-templates/src/argocd.rs
+    - crates/seikika-templates/src/gitea.rs
+    - crates/seikika-templates/src/kubernetes.rs
+    - crates/seikika-templates/src/push.rs
+    - crates/seikika-templates/src/service.rs
+  - id: form-defaults-settle
+    name: a_default_can_make_another_condition_hold
+    decision: D01MAT7Y5M6MQYNVJY82821M1WH
+    decisionDoc: docs/decisions/D01MAT7Y5M6MQYNVJY82821M1WH.md
+    statement: >-
+      The server fills in the defaults of the conditions that hold, until
+      nothing changes.
+    basis: measured
+    check: crates/seikika-model/src/action_inputs.rs
+    scope: [crates/seikika-model/src/action_inputs.rs]

@@ -5,6 +5,8 @@ decided: 2026-12-25T08:42:08Z
 
 # Several instances share connector control, and one leads
 
+## Context and Problem Statement
+
 This supersedes two answers of [D01M938EYJJEDCA61SXAB3YS1F7](./D01M938EYJJEDCA61SXAB3YS1F7.md):
 "connector commands stay in memory" and "a portal that runs connectors runs as one instance". The
 rest of that decision stands. In particular, a run that may have had its effect is never replayed.
@@ -14,6 +16,8 @@ It was made in a coding session and awaits the owner's review in the pull reques
 commands, cursors and the processes that read sources lived in one instance's memory. A portal with
 connectors therefore had to run as one instance, and every crash or upgrade was an outage. Backstage
 runs on identical replicas that share a database.
+
+## Decision Outcome
 
 **Decision.**
 
@@ -27,6 +31,8 @@ runs on identical replicas that share a database.
 | What happens to work in progress when a leader dies? | Reads are delivered again. A delivered run fails with its effect unknown, unless its action is idempotent. Remote connectors keep their work and report it to the next leader |
 | What does a planned stop do? | The instance reports not ready, accepts no new runs, finishes what it is running and hands the lease over |
 
+## Considered Options
+
 **Alternatives.**
 
 | Option | Why not |
@@ -37,10 +43,14 @@ runs on identical replicas that share a database.
 | Redis, NATS or etcd | A second required service (G1) |
 | Run connectors in a separate deployment | It moves the single instance instead of removing it, and in-image connectors carry out actions |
 
+## Consequences
+
 **Limits.** After a crash, connector work pauses until the lease ends: 8 to 12 s in our runs. Reads
 continue. One instance runs all in-image connectors, so more instances do not make a sync faster. The
 first upgrade from a release without the lease must stop the old instances first, because they do not
 check it. File-backed action stores still need one instance.
+
+## Confirmation
 
 **Evidence.** [`scripts/connector-ha-acceptance.py`](../../scripts/connector-ha-acceptance.py) kills,
 freezes and replaces instances in the middle of scans and runs, and

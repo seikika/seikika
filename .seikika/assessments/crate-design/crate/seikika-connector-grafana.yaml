@@ -1,40 +1,71 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connector-grafana
 rubric: crate-design
-subjectHash: 173df6463bb3
+subjectHash: eb1e0e1d8a99
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: codex, model: GPT-6}
-contributors: [Codex release crate and stage assessor]
-at: 2026-12-05
+assessor:
+  kind: agent
+  name: Claude Code 0.21.0 release assessor
+  model: claude-opus-5-6
+contributors: [Codex release crate and stage assessor, codex]
+at: 2026-12-27T20:45:43Z
 verdicts:
   - criterion: one-responsibility
+    revision: 1
     verdict: pass
     reason: >-
-      crates/seikika-connector-grafana/src/main.rs and its README describe one
-      connector that reads Grafana queries and dashboard links.
+      The crate docs describe one connector that reads configured Prometheus
+      queries and dashboard links through Grafana.
+    quotes:
+    - path: crates/seikika-connector-grafana/src/main.rs
+      line: 1
+      text: >-
+        //! Read configured instant Prometheus queries and dashboard links
+        through Grafana.
   - criterion: small-contract
+    revision: 1
     verdict: pass
     reason: >-
-      crates/seikika-connector-grafana/src/main.rs is a binary using
-      seikika_connect::sdk::Source and run_stdio; the brief reports no
-      dependent crates and it exports no public Rust items.
+      It is a binary without public items, and no crate depends on it. A
+      portal reaches it through Source and run_stdio, and its settings and its
+      record kind are in the crate docs.
+    quotes:
+    - path: crates/seikika-connector-grafana/src/main.rs
+      line: 8
+      text: use seikika_connect::sdk::{Out, Source, run_stdio};
   - criterion: replaceable-defaults
+    revision: 1
     verdict: pass
     reason: >-
-      crates/seikika-connector-grafana/src/main.rs confines reqwest and the
-      upstream API behind the Source stdio protocol; no other crate depends on
-      its private implementation.
+      It wraps no default that the charter names. reqwest and the Grafana API
+      stay inside the binary, and records carry JSON only.
+    quotes:
+    - path: crates/seikika-connector-grafana/src/main.rs
+      line: 7
+      text: use reqwest::{Client, Method, RequestBuilder, Url};
   - criterion: tests-match-risk
-    verdict: fail
+    revision: 1
+    verdict: pass
     reason: >-
-      crates/seikika-connector-grafana/src/main.rs tests sample decoding, and
-      scripts/service-catalog-acceptance.sh checks real query values; neither
-      directly exercises bad dashboard identity, authorization failures or
-      invalid target configuration.
-    suggestion: >-
-      Add connector tests for invalid configuration, unauthorized responses
-      and mismatched dashboard UIDs, including the no-snapshot failure
-      outcome.
+      The riskiest path is an answer that is refused or belongs to another
+      dashboard but ends as a complete read. A new test sends both and
+      requires a failed read without a snapshot. I made the connector ignore
+      the dashboard's identity, and then the HTTP status, and the test failed
+      both times. Another new test refuses settings that cannot work, and an
+      older one holds that a query gives one number and that zero stays zero.
+      The gaps of the last review are closed.
+    quotes:
+    - path: crates/seikika-connector-grafana/src/main.rs
+      line: 495
+      text: >-
+        async fn
+        a_refused_or_mismatched_answer_does_not_look_like_a_complete_read() {
+    - path: crates/seikika-connector-grafana/src/main.rs
+      line: 453
+      text: fn a_configuration_that_cannot_work_is_refused() {
+    - path: crates/seikika-connector-grafana/src/main.rs
+      line: 368
+      text: fn instant_query_requires_one_scalar_and_preserves_zero() {
 summary: >-
-  The connector has a bounded protocol role; direct tests of important
-  failure paths are incomplete.
+  A small connector with one job. Refused and mismatched answers and
+  settings that cannot work now have tests.

@@ -49,3 +49,13 @@ records:
     basis: measured
     check: crates/seikika-serve/tests/authz.rs
     scope: [crates/seikika-api/src/notifications/announce.rs]
+  - id: callers-get-no-string-library
+    name: a_manifest_takes_a_string_apart_and_a_caller_does_not
+    decision: D01MATS2MY6RMZR32PYWJZN1V5K
+    decisionDoc: docs/decisions/D01MATS2MY6RMZR32PYWJZN1V5K.md
+    statement: >-
+      A manifest's expression can split and join text. The same expression in
+      a caller's `where` is refused.
+    basis: measured
+    check: crates/seikika-expr/src/lib.rs
+    scope: [crates/seikika-expr/src/lib.rs, crates/seikika-expr/src/question.rs]

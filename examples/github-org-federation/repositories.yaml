@@ -57,8 +57,8 @@ kinds:
       licenseHasContent:
         type: boolean
         description: >-
-          Whether the scanner read nonblank text in a recognized root license
-          file.
+          Whether a recognized root license file says something about use. A blank
+          file or a placeholder does not.
       license:
         type: string
         description: Path of the license or copying file in the pinned tree.

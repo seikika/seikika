@@ -125,9 +125,15 @@ pub async fn ask(
         tokio::task::spawn_blocking(move || (connector_program(&connector), config_of(&connector)))
             .await
             .map_err(|e| failed(e.to_string()))?;
-    let mut child = start(s, &q.connector.name, &program, &config)
-        .unwrap_or_else(|| Err(io::Error::other("it may not start unconfined")))
-        .map_err(|e| failed(format!("cannot start it: {e}")))?;
+    let mut child = start(
+        s,
+        &q.connector.name,
+        &program,
+        &config,
+        std::process::Stdio::inherit(),
+    )
+    .unwrap_or_else(|| Err(io::Error::other("it may not start unconfined")))
+    .map_err(|e| failed(format!("cannot start it: {e}")))?;
     // The process is killed when `child` is dropped, also when the reader goes away.
     let reply = tokio::time::timeout(ANSWER + GRACE, exchange(q, &mut child))
         .await

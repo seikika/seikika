@@ -111,6 +111,20 @@
         "$ref": "#/$defs/surface"
       }
     },
+    "history": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "What a served portal remembers of its scorecards' results. Needs a server with Postgres.",
+      "properties": {
+        "days": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1100,
+          "default": 400,
+          "description": "How many days of results are kept. 0 records nothing."
+        }
+      }
+    },
     "notifications": {
       "type": "object",
       "additionalProperties": false,
@@ -135,7 +149,7 @@
     "display": {
       "type": "object",
       "additionalProperties": false,
-      "description": "How this portal arranges federated entity pages. It orders and hides what other owners define and never redefines it (entity-pages.md §8.2).",
+      "description": "How this portal arranges entity pages. It orders and hides what other owners define, and places sections on the pages of their kinds. It never redefines their fields (entity-pages.md §8.2).",
       "properties": {
         "focus": {"$ref": "#/$defs/fieldName", "description": "The namespace this portal is about: its card comes first."},
         "namespaces": {
@@ -144,6 +158,20 @@
           "properties": {
             "order": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/fieldName"}, "description": "Namespace cards in this order, then the rest."},
             "hide": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/fieldName"}, "description": "Namespaces whose cards are left out."}
+          }
+        },
+        "pages": {
+          "type": "object",
+          "description": "Sections this portal places on the page of a kind, by the kind's name, whoever defines the kind. Each entry patches the page as the kind's own `display.page` does, after it.",
+          "propertyNames": {"$ref": "#/$defs/kindName"},
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["sections"],
+            "properties": {
+              "extends": {"type": "string", "description": "The page template to start from, in place of the kind's."},
+              "sections": {"type": "array", "minItems": 1, "items": {"type": "object"}, "description": "Sections by id: a new one goes `after:` another, an existing one gets the keys set here, and `remove: true` drops it."}
+            }
           }
         }
       }
@@ -2044,6 +2072,25 @@
             }
           }
         },
+        "reminders": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "description": "When the owners of entities that do not meet the campaign are told, in their inbox. Nobody is told when it is left out.",
+          "properties": {
+            "start": {
+              "type": "boolean",
+              "description": "On the campaign's `start`, which it needs then."
+            },
+            "daysBefore": {
+              "type": "array",
+              "uniqueItems": true,
+              "maxItems": 10,
+              "items": {"type": "integer", "minimum": 0, "maximum": 365},
+              "description": "This many days before the campaign's `end`, which it needs then; 0 is the last day. In the last 7 days a reminder has high severity."
+            }
+          }
+        },
         "includes": {
           "type": "array",
           "minItems": 1,
@@ -2190,6 +2237,76 @@
               }
             ]
           }
+        },
+        "readers": {
+          "type": "array",
+          "description": "Lets the members of a group read restricted parts of the entities they may view, without making them owners or portal admins. Each part keeps its facet for everyone else.",
+          "items": {
+            "$ref": "#/$defs/readerGrant"
+          }
+        }
+      }
+    },
+    "readerGrant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "groups"
+      ],
+      "anyOf": [
+        {
+          "required": [
+            "fields"
+          ]
+        },
+        {
+          "required": [
+            "scorecards"
+          ]
+        }
+      ],
+      "properties": {
+        "groups": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^group:[^\\s#]+$"
+          },
+          "description": "Ids of the groups, such as group:oncall. Who is a member is what the model's `member` relation on `group` says."
+        },
+        "fields": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "#/$defs/kindName"
+          },
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          },
+          "description": "Restricted fields by kind. A field that an extension added is written namespace.field."
+        },
+        "scorecards": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "summary",
+                "details"
+              ]
+            }
+          },
+          "description": "Restricted parts by scorecard: `summary` is the level, `details` are the outcomes of its rules and their evidence."
         }
       }
     },
@@ -2246,7 +2363,7 @@
         },
         "inputs": {
           "type": "object",
-          "description": "JSON Schema for inputs; string properties may add enumFrom (CEL returning a list)."
+          "description": "JSON Schema for inputs, within the subset that every form can show (docs/design/minimal-ui.md §4). String properties may add enumFrom (CEL returning a list). allOf with if, then and else makes inputs conditional. x-seikika-sections groups them, and x-seikika-entities on a string suggests entities of the kinds it lists."
         },
         "permission": {
           "type": "string",
@@ -2529,6 +2646,13 @@
         "config": {
           "type": "object",
           "description": "Passed to the program as SEIKIKA_SURFACE_CONFIG, after ${env:...} and ${secret:...} are resolved."
+        },
+        "maxRequestMiB": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64,
+          "default": 1,
+          "description": "The largest request body this surface accepts, in MiB, as it is sent. The server holds a request in memory, so set no more than the program needs."
         },
         "tokenExchange": {
           "description": "Opt-in machine authentication at this surface. Credentials are resolved and used by core.",

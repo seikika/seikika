@@ -14,6 +14,7 @@ include:
 ```
 
 3. Annotate a component with `jenkins.io/job-full-name`: one job, folder or multibranch project, with the folders above it.
+   Several have commas between them.
 
 ```yaml
 metadata:

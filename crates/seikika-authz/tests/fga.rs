@@ -159,3 +159,37 @@ async fn offline_checks_match_openfga_for_distinct_user_id_case() {
         );
     }
 }
+
+#[tokio::test]
+async fn one_tuple_that_openfga_refuses_does_not_keep_the_others_out() {
+    use seikika_authz::Authorizer as _;
+    if !openfga_available() {
+        assert!(std::env::var_os("SEIKIKA_REQUIRE_OPENFGA").is_none());
+        return;
+    }
+    let tuple =
+        |user: &str, object: &str| (user.to_owned(), "reader".to_owned(), object.to_owned());
+    let mut added: Vec<_> = (0..250)
+        .map(|i| tuple("user:ann", &format!("doc:{i}")))
+        .collect();
+    added.insert(120, tuple("Team Payments", "doc:1"));
+    added.push(tuple("user:ann", "doc:has space"));
+    for (relations, kept) in [("[user]", true), ("[user] but not blocked", false)] {
+        let model = format!(
+            "model\n  schema 1.1\ntype user\ntype doc\n  relations\n    define blocked: [user]\n    define reader: {relations}\n"
+        );
+        let model = fga_dsl::to_json(&model).unwrap();
+        let memory = seikika_authz::Datastore::Memory;
+        let engine = seikika_authz::OpenFga::start(memory, "refused", model)
+            .await
+            .unwrap();
+        let synced = engine.sync_tuples(&added, &[]).await;
+        assert_eq!(synced.is_ok(), kept, "{synced:?}");
+        if kept {
+            assert_eq!(engine.stored_tuples().await.unwrap().unwrap().len(), 250);
+            // The refused ones were never stored, and going away is no fault either.
+            engine.sync_tuples(&[], &added).await.unwrap();
+            assert!(engine.stored_tuples().await.unwrap().unwrap().is_empty());
+        }
+    }
+}

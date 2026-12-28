@@ -1,52 +1,41 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connector-scim
 rubric: crate-design
-subjectHash: a78357a0d7f6
+subjectHash: c7496cbc1a40
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex v0.10.0 release assessor, model: GPT-6}
-at: 2026-12-10
+assessor:
+  kind: agent
+  name: Claude Code 0.21.0 release assessor
+  model: claude-opus-5-6
+contributors:
+  - claude-code-crate-assessor-5
+  - Codex v0.10.0 release assessor
+  - Claude Code author of the change
+at: 2026-12-27T20:45:43Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
     verdict: pass
     reason: >-
-      The crate docs at crates/seikika-connector-scim/src/main.rs:1-14 state
-      one job: receive SCIM 2.0 user and group provisioning from an identity
-      provider and push each change to Seikika as `user` and `group` records,
-      for the revocation fast path. That matches its row in docs/v1-spec.md:99
-      (`scim` reads a source as a separate connector binary) and the v1
-      connector list at docs/v1-spec.md:360 (users, groups, memberships; the
-      revocation fast path). Every function in the file (authorization, record
-      mapping, the SCIM handlers including the PATCH refusal, the push-only
-      `Registrar`, `main`) serves that job; the Cargo.toml description and
-      README say the same.
+      The crate docs state one job: an identity provider provisions users and
+      groups with SCIM 2.0, and the connector stores each change at the portal
+      as connector records. docs/v1-spec.md gives scim the same role. The
+      three modules serve it: scim reads what a provider writes, directory
+      decides and stores what the portal holds, and main answers requests.
     quotes:
     - path: crates/seikika-connector-scim/src/main.rs
       line: 1
       text: >-
         //! The SCIM connector (remote): an identity provider provisions users
         and groups into it with
-    - path: docs/v1-spec.md
-      line: 367
-      text: >-
-        (catalog-info.yaml), `scim` (users, groups, memberships; the revocation
-        fast path).
   - criterion: small-contract
     revision: 1
     verdict: pass
     reason: >-
-      The crate is a binary only (the facts list targets `bin`, zero public
-      items) and no workspace crate depends on it: the only reference outside
-      the crate is a path string in
-      crates/seikika-maintainer-facts/src/connectors.rs:597, not a `use
-      seikika_connector_scim::`. Its contract is the documented command line
-      and environment (crates/seikika-connector-scim/src/main.rs:5-6), the
-      SCIM routes registered at main.rs:294-299, and the record shapes listed
-      at main.rs:8-12, which point to
-      examples/reference-portal/fixtures/idp.ndjson. The PATCH refusal is part
-      of that contract and is documented for operators in
-      npm/site/src/content/docs/connectors/scim/reference.md:64. Handlers and
-      state (`App`, `upsert`, `patch`, `remove`) are private.
+      The crate is a binary with no public items and no dependents. Its
+      contract is the command line, the environment and the record shapes in
+      the crate docs, and SCIM itself. The API that it needs from the portal
+      is in seikika-connect as portal::Portal, not here.
     quotes:
     - path: crates/seikika-connector-scim/src/main.rs
       line: 5
@@ -57,43 +46,48 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      The crate wraps none of the charter's defaults (cel-rust, OpenFGA,
-      Postgres, React). Its third-party dependencies in
-      crates/seikika-connector-scim/Cargo.toml are axum, serde_json and tokio,
-      all used internally by a binary with no public API, so no caller sees
-      their types. It reaches Seikika only through the Seikika-owned SDK
-      functions `push` and `run_remote` and the `Source` trait
-      (crates/seikika-connector-scim/src/main.rs:21), so the HTTP framework
-      could be swapped without changing any other crate.
+      The crate wraps none of the charter's defaults. It keeps its state
+      through the portal's connector API, so it does not know which store the
+      portal uses. axum and tokio stay inside the binary.
     quotes:
     - path: crates/seikika-connector-scim/src/main.rs
-      line: 21
-      text: use seikika_connect::sdk::{Out, Source, push, run_remote};
+      line: 29
+      text: use seikika_connect::portal::{Portal, PortalError};
   - criterion: tests-match-risk
     revision: 1
     verdict: pass
     reason: >-
-      The tests in crates/seikika-connector-scim/src/main.rs cover the
-      listener policy, authorization on writes and deletes, record and
-      membership mapping, and delivery retries. A loopback listener can omit
-      credentials only in explicit demo mode. The handler tests assert
-      unchanged state after denied requests and retry a failed membership or
-      delete push. The create fallback and a concurrent rewrite during delete
-      remain lower-risk gaps.
+      The author of the change wrote the last review and asked for an
+      independent look at this. I removed twelve protections one at a time.
+      Nine losses failed a test: the token check, a deleted person who comes
+      back, access given before it is taken away, an inactive member in a
+      group, a write over a newer change, a failed write that is kept, a name
+      that is taken, a portal restored from a backup, and records of an
+      earlier release. Two made no difference to a caller. One went unnoticed:
+      the limit on the size of a request. All 28 tests passed.
+      scripts/scim-acceptance.py adds Postgres and killed processes, which I
+      read and did not run.
     quotes:
-    - path: crates/seikika-connector-scim/src/main.rs
-      line: 574
-      text: async fn unauthorized_writes_and_deletes_change_nothing() {
-    - path: crates/seikika-connector-scim/src/main.rs
-      line: 602
+    - path: crates/seikika-connector-scim/src/tests.rs
+      line: 202
+      text: async fn every_request_needs_the_token_whatever_it_asks_for() {
+    - path: crates/seikika-connector-scim/src/tests.rs
+      line: 358
       text: >-
-        async fn
-        a_put_that_drops_a_member_pushes_the_group_without_them_and_retries() {
+        async fn a_deleted_person_is_gone_and_no_late_request_brings_them_back()
+        {
+    - path: crates/seikika-connector-scim/src/tests.rs
+      line: 734
+      text: async fn a_change_of_many_groups_takes_away_before_it_gives() {
+    - path: crates/seikika-connector-scim/src/tests.rs
+      line: 599
+      text: async fn two_connectors_on_one_portal_do_not_undo_each_other() {
+    - path: crates/seikika-connector-scim/src/tests.rs
+      line: 649
+      text: async fn a_portal_restored_from_a_backup_counts_as_it_is_now() {
+    - path: crates/seikika-connector-scim/src/main.rs
+      line: 39
+      text: 'const MAX_BODY: usize = 32 << 20;'
 summary: >-
-  A focused, binary-only SCIM receiver with a documented command line, no
-  dependents and no wrapped defaults. Write authorization, membership
-  removal by PUT (including a failed push and retry), delete delivery and
-  the PATCH refusal each have a direct test, which closes the
-  tests-match-risk finding. Only low-risk edges remain untested: the
-  `create` id fallback and the in-flight rewrite guard in `remove`.
-contributors: [claude-code-crate-assessor-5, Codex v0.10.0 release assessor]
+  One job, no public API and no wrapped default. An independent look
+  confirms that the tests notice when a protection of access goes.

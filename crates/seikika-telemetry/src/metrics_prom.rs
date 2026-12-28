@@ -5,16 +5,21 @@ use prometheus::{
     Encoder, Gauge, HistogramOpts, HistogramVec, IntCounter, IntCounterVec, IntGauge, IntGaugeVec,
     Opts, Registry, TextEncoder,
 };
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock, RwLock};
 
 static STATE: OnceLock<RwLock<Option<Arc<Catalog>>>> = OnceLock::new();
+
+/// Whether the catalog is given to a scraper.
+static SERVED: AtomicBool = AtomicBool::new(true);
 
 fn slot() -> &'static RwLock<Option<Arc<Catalog>>> {
     STATE.get_or_init(|| RwLock::new(None))
 }
 
 /// Install the catalog (called from `init`). Replaces any previous catalog (tests).
-pub(crate) fn install(catalog: Arc<Catalog>) {
+pub(crate) fn install(catalog: Arc<Catalog>, served: bool) {
+    SERVED.store(served, Ordering::Relaxed);
     *slot().write().expect("catalog lock") = Some(catalog);
 }
 
@@ -43,6 +48,9 @@ pub struct Catalog {
     pub connector_lag_seconds: IntGaugeVec,
     pub connector_freshness_seconds: IntGaugeVec,
     pub connector_failed_reads: IntGaugeVec,
+    pub connector_incomplete_read: IntGaugeVec,
+    pub connector_held_removals: IntGaugeVec,
+    pub connector_never_read: IntGaugeVec,
     pub scoring_backlog: IntGauge,
     pub action_runs_total: IntCounterVec,
     pub index_freshness_seconds: IntGaugeVec,
@@ -60,10 +68,45 @@ struct Labelled {
     connector_lag_seconds: IntGaugeVec,
     connector_freshness_seconds: IntGaugeVec,
     connector_failed_reads: IntGaugeVec,
+    connector_incomplete_read: IntGaugeVec,
+    connector_held_removals: IntGaugeVec,
+    connector_never_read: IntGaugeVec,
     action_runs_total: IntCounterVec,
     index_freshness_seconds: IntGaugeVec,
     http_request_seconds: HistogramVec,
     postgres_connections: IntGaugeVec,
+}
+
+/// What each connector's reads look like, by connector and record kind: lag, freshness, failed
+/// reads, whether the last one was incomplete, the removals held back and whether there was no read yet.
+fn connector_gauges() -> Result<[IntGaugeVec; 6], prometheus::Error> {
+    let connector = |name, help| IntGaugeVec::new(Opts::new(name, help), &["connector", "kind"]);
+    Ok([
+        connector(
+            names::CONNECTOR_LAG_SECONDS,
+            "Connector freshness lag in seconds",
+        )?,
+        connector(
+            names::CONNECTOR_FRESHNESS_SECONDS,
+            "How old records may get before they are read again, in seconds",
+        )?,
+        connector(
+            names::CONNECTOR_FAILED_READS,
+            "Reads that failed since the last successful one",
+        )?,
+        connector(
+            names::CONNECTOR_INCOMPLETE_READ,
+            "1 while the last read left something out, such as a file with an error",
+        )?,
+        connector(
+            names::CONNECTOR_HELD_REMOVALS,
+            "Records that the last complete read left out and that are kept",
+        )?,
+        connector(
+            names::CONNECTOR_NEVER_READ,
+            "1 until a first read of the kind has ended, well or badly",
+        )?,
+    ])
 }
 
 impl Labelled {
@@ -87,20 +130,14 @@ impl Labelled {
             Opts::new(names::MCP_TOOL_CALLS_TOTAL, "MCP tool invocations"),
             &["tool", "outcome"],
         )?;
-        let connector =
-            |name, help| IntGaugeVec::new(Opts::new(name, help), &["connector", "kind"]);
-        let connector_lag_seconds = connector(
-            names::CONNECTOR_LAG_SECONDS,
-            "Connector freshness lag in seconds",
-        )?;
-        let connector_freshness_seconds = connector(
-            names::CONNECTOR_FRESHNESS_SECONDS,
-            "How old records may get before they are read again, in seconds",
-        )?;
-        let connector_failed_reads = connector(
-            names::CONNECTOR_FAILED_READS,
-            "Reads that failed since the last successful one",
-        )?;
+        let [
+            connector_lag_seconds,
+            connector_freshness_seconds,
+            connector_failed_reads,
+            connector_incomplete_read,
+            connector_held_removals,
+            connector_never_read,
+        ] = connector_gauges()?;
         let action_runs_total = IntCounterVec::new(
             Opts::new(names::ACTION_RUNS_TOTAL, "Action runs by action and state"),
             &["action", "state"],
@@ -138,6 +175,9 @@ impl Labelled {
             connector_lag_seconds,
             connector_freshness_seconds,
             connector_failed_reads,
+            connector_incomplete_read,
+            connector_held_removals,
+            connector_never_read,
             action_runs_total,
             index_freshness_seconds,
             http_request_seconds,
@@ -172,14 +212,11 @@ impl Catalog {
             names::SNAPSHOT_LAG_SECONDS,
             "How long the newest input has waited to be published, in seconds",
         ))?;
-        let snapshot_age_seconds = if prom_aliases_enabled() {
-            Some(Gauge::with_opts(Opts::new(
-                names::SNAPSHOT_AGE_SECONDS,
-                "Time since the last publication in seconds",
-            ))?)
-        } else {
-            None
-        };
+        let age = Opts::new(
+            names::SNAPSHOT_AGE_SECONDS,
+            "Time since the last publication in seconds",
+        );
+        let snapshot_age_seconds = prom_aliases_enabled().then(|| Gauge::with_opts(age));
         let scoring_backlog = IntGauge::with_opts(Opts::new(
             names::SCORING_BACKLOG,
             "Entities waiting for score recomputation",
@@ -192,6 +229,9 @@ impl Catalog {
             connector_lag_seconds,
             connector_freshness_seconds,
             connector_failed_reads,
+            connector_incomplete_read,
+            connector_held_removals,
+            connector_never_read,
             action_runs_total,
             index_freshness_seconds,
             http_request_seconds,
@@ -209,7 +249,7 @@ impl Catalog {
             recomputes,
             recompute_seconds,
             snapshot_lag_seconds,
-            snapshot_age_seconds,
+            snapshot_age_seconds: snapshot_age_seconds.transpose()?,
             command_duration_seconds,
             run_transitions_total,
             authz_checks_total,
@@ -217,6 +257,9 @@ impl Catalog {
             connector_lag_seconds,
             connector_freshness_seconds,
             connector_failed_reads,
+            connector_incomplete_read,
+            connector_held_removals,
+            connector_never_read,
             scoring_backlog,
             action_runs_total,
             index_freshness_seconds,
@@ -256,6 +299,12 @@ impl Catalog {
         self.registry
             .register(Box::new(self.connector_failed_reads.clone()))?;
         self.registry
+            .register(Box::new(self.connector_incomplete_read.clone()))?;
+        self.registry
+            .register(Box::new(self.connector_held_removals.clone()))?;
+        self.registry
+            .register(Box::new(self.connector_never_read.clone()))?;
+        self.registry
             .register(Box::new(self.scoring_backlog.clone()))?;
         self.registry
             .register(Box::new(self.action_runs_total.clone()))?;
@@ -278,6 +327,11 @@ impl Catalog {
             .connector_freshness_seconds
             .with_label_values(&["_", "_"]);
         let _ = self.connector_failed_reads.with_label_values(&["_", "_"]);
+        let _ = self
+            .connector_incomplete_read
+            .with_label_values(&["_", "_"]);
+        let _ = self.connector_held_removals.with_label_values(&["_", "_"]);
+        let _ = self.connector_never_read.with_label_values(&["_", "_"]);
         let _ = self.action_runs_total.with_label_values(&["_", "pending"]);
         let _ = self
             .index_freshness_seconds
@@ -291,9 +345,15 @@ impl Catalog {
     }
 }
 
-/// Prometheus text exposition for `GET /metrics`.
+/// Whether `GET /metrics` has an answer. `SEIKIKA_METRICS_PROMETHEUS=false` and
+/// [`TelemetryOptions::prometheus`](crate::TelemetryOptions::prometheus) turn it off.
+pub fn metrics_served() -> bool {
+    SERVED.load(Ordering::Relaxed)
+}
+
+/// Prometheus text exposition for `GET /metrics`. Empty when it is turned off.
 pub fn metrics_text() -> String {
-    let Some(cat) = global() else {
+    let Some(cat) = global().filter(|_| metrics_served()) else {
         return String::new();
     };
     let encoder = TextEncoder::new();

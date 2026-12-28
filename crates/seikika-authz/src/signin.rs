@@ -69,6 +69,8 @@ pub struct SignInConfig {
     pub scopes: Vec<String>,
     /// The claim that names the user, as for bearer tokens (`email` by default).
     pub subject_claim: String,
+    /// As in [`crate::authn::AuthConfig::subject_external_id`].
+    pub subject_external_id: Option<String>,
     pub session_ttl: Duration,
 }
 
@@ -83,6 +85,7 @@ impl std::fmt::Debug for SignInConfig {
             .field("public_url", &self.public_url)
             .field("scopes", &self.scopes)
             .field("subject_claim", &self.subject_claim)
+            .field("subject_external_id", &self.subject_external_id)
             .field("session_ttl", &self.session_ttl)
             .finish()
     }
@@ -498,13 +501,10 @@ impl SignIn {
     /// The stored key of a session. It covers what the session was verified against, so changing
     /// the issuer, the client or the subject claim ends every session made before.
     fn session_hash(&self, token: &str) -> String {
-        hash(&[
-            "session",
-            &self.config.issuer,
-            &self.config.client_id,
-            &self.config.subject_claim,
-            token,
-        ])
+        let config = &self.config;
+        let claim =
+            crate::authn::external_id(config.subject_external_id.as_deref(), &config.subject_claim);
+        hash(&["session", &config.issuer, &config.client_id, &claim, token])
     }
 
     fn client(&self) -> Result<OidcClient, SignInError> {
@@ -627,11 +627,7 @@ impl SignIn {
             _ => None,
         };
         let claims = userinfo.as_ref().unwrap_or(id);
-        if claim == "email"
-            && claims
-                .get("email_verified")
-                .is_some_and(|verified| verified != &Value::Bool(true))
-        {
+        if claim == "email" && crate::authn::unverified(claims) {
             return Err(SignInError::Rejected(
                 "the provider marked the email unverified".into(),
             ));
@@ -640,7 +636,7 @@ impl SignIn {
             .get(claim)
             .and_then(Value::as_str)
             .filter(|v| !v.is_empty() && v.trim() == *v)
-            .map(str::to_owned)
+            .map(|v| crate::authn::external_id(self.config.subject_external_id.as_deref(), v))
             .ok_or_else(|| SignInError::Rejected(format!("the provider sent no `{claim}` claim")))
     }
 
@@ -820,6 +816,7 @@ mod tests {
             public_url: "https://portal.example".into(),
             scopes: Vec::new(),
             subject_claim: "email".into(),
+            subject_external_id: None,
             session_ttl: DEFAULT_SESSION_TTL,
         }
     }
@@ -966,6 +963,10 @@ mod tests {
             },
             SignInConfig {
                 subject_claim: "sub".into(),
+                ..base.clone()
+            },
+            SignInConfig {
+                subject_external_id: Some("idp".into()),
                 ..base.clone()
             },
         ] {

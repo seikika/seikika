@@ -1,13 +1,14 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-shared-publication
 rubric: testing-contract-quality
-subjectHash: b12445f4bdfc
+subjectHash: 6825dbef55a6
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
 assessor:
   kind: agent
-  name: Claude Code production readiness reviewer
+  name: Claude Code 0.21.0 release assessor
   model: claude-opus-5-6
 contributors:
+  - Claude Code 0.20.0 release assessor
   - Claude Code effort branch maintainer (citations only)
   - Claude Code production operations author (citations only)
   - Codex release contract reviewer
@@ -21,51 +22,58 @@ contributors:
   - Codex 0.16 graph release assessor
   - Codex 0.18 release assessor
   - Codex 0.18.1 release assessor
-at: 2026-12-26T22:50:55Z
+  - Claude Code production readiness reviewer
+  - Codex 0.20 startup review
+at: 2026-12-27T20:45:43Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
     verdict: pass
     reason: >-
-      crates/seikika-store/tests/publication.rs covers concurrent writers, the
-      watermark and competing publications. An instance that publishes after
-      another now writes only the permissions that differ, so a mistake could
-      leave a revoked one behind. I made it remove nothing, and
-      publication_head_and_permissions_advance_atomically failed. New cases
-      there lose and stall the database, hold every connection and hold a
-      commit. scripts/m3-acceptance.sh blocks a publication that removes a
-      member. crates/seikika-api/tests/snapshot_checks.rs covers answers from
-      an instance's own snapshot while membership changes.
+      publication.rs covers concurrent writers, the watermark, competing
+      publications, leftover permissions, and a database that is lost, stalled
+      or holds a commit. m3-acceptance.sh blocks a publication that removes a
+      member. snapshot_checks.rs covers an instance's own snapshot while
+      membership changes, and now an instance that lags and what the history
+      of results may count. Tests in authz.rs replace the snapshot during a
+      read, and require a 503 when permissions cannot be checked. A replaced
+      policy that returns by itself would hand out old permissions: I let it
+      return, and all three store tests of it failed.
     quotes:
     - path: crates/seikika-store/tests/publication.rs
-      line: 33
+      line: 68
       text: async fn watermark_covers_every_committed_writer() {
     - path: crates/seikika-store/tests/publication.rs
-      line: 116
+      line: 151
       text: async fn publication_head_and_permissions_advance_atomically() {
-    - path: crates/seikika-api/tests/snapshot_checks.rs
-      line: 420
-      text: async fn no_instance_shows_a_revoked_entity_while_permissions_change()
-        {
-    - path: crates/seikika-api/tests/snapshot_checks.rs
-      line: 475
-      text: async fn tuples_another_release_installed_are_left_to_openfga() {
-    - path: scripts/m3-acceptance.sh
-      line: 133
-      text: >-
-        sql "ALTER TABLE seikika.snapshots ADD CONSTRAINT m3_publication_gate
-        CHECK (input_version <= $V) NOT VALID"
     - path: crates/seikika-store/tests/publication.rs
-      line: 433
-      text: assert_eq!(subjects(&db).await, ["user:hold", "user:late"]);
-    - path: crates/seikika-store/tests/publication.rs
-      line: 660
+      line: 717
       text: >-
         async fn
         work_in_a_database_that_falls_silent_ends_soon_and_new_work_goes_on() {
-    - path: crates/seikika-store/tests/publication.rs
-      line: 738
-      text: async fn a_change_the_database_does_not_confirm_is_refused_in_time() {
+    - path: crates/seikika-api/tests/snapshot_checks.rs
+      line: 429
+      text: >-
+        async fn no_instance_shows_a_revoked_entity_while_permissions_change() {
+    - path: crates/seikika-api/tests/snapshot_checks.rs
+      line: 692
+      text: >-
+        async fn
+        an_instance_that_lags_answers_from_no_permissions_that_were_replaced() {
+    - path: crates/seikika-api/tests/snapshot_checks.rs
+      line: 530
+      text: async fn history_counts_only_what_the_caller_may_see() {
+    - path: crates/seikika-store/tests/served_policies.rs
+      line: 64
+      text: async fn a_replaced_policy_returns_only_with_an_approval() {
+    - path: crates/seikika-serve/tests/authz.rs
+      line: 272
+      text: async fn entity_read_retries_on_the_replacement_snapshot() {
+    - path: crates/seikika-serve/tests/authz.rs
+      line: 691
+      text: >-
+        async fn entity_reads_report_unavailable_permissions_instead_of_denial()
+        {
   - criterion: meaningful-oracles
     revision: 2
     verdict: pass
@@ -73,21 +81,28 @@ verdicts:
       snapshot_checks.rs compares each answer with its own record of who was a
       member at that input version, not with the permission code. It fails
       when either outcome is rare, so an instance that always refuses cannot
-      pass. scripts/m3-acceptance.sh accepts only the old version or a 503
-      during the blocked publication, and then requires both replicas to
-      redact. publication.rs reads the installed subjects from the table and
-      names the expected ones. crates/seikika-authz/tests/graph.rs compares
-      local answers with a running OpenFGA for random models.
+      pass. m3-acceptance.sh accepts only the old version or a 503 during the
+      blocked publication, and then requires both replicas to redact and to
+      refuse a revoked token. In the rollout it starts an instance of the
+      replaced policy again and requires that it stops and that the new policy
+      is still served. crates/seikika-authz/tests/graph.rs compares local
+      answers with a running OpenFGA for random models.
     quotes:
     - path: crates/seikika-api/tests/snapshot_checks.rs
-      line: 410
+      line: 419
       text: '!sees || allowed,'
     - path: crates/seikika-api/tests/snapshot_checks.rs
-      line: 468
+      line: 477
       text: seen > 50 && served - seen > 50,
     - path: scripts/m3-acceptance.sh
-      line: 146
+      line: 159
       text: if [ "$seen" != "$V" ]; then
+    - path: scripts/m3-acceptance.sh
+      line: 136
+      text: 'echo " revoked token: 401 on both replicas"'
+    - path: scripts/m3-acceptance.sh
+      line: 236
+      text: 'echo "a replaced policy returned: $refused"'
     - path: crates/seikika-authz/tests/graph.rs
       line: 303
       text: async fn random_portals_are_answered_as_openfga_answers_them() {
@@ -95,32 +110,34 @@ verdicts:
     revision: 2
     verdict: pass
     reason: >-
-      scripts/m3-acceptance.sh runs two server processes on one PostgreSQL and
-      one OpenFGA store each. The revocation case runs two instances in one
-      process, each with its own connections, so they still contend in the
-      database. A silent host is imitated by a proxy that keeps connections
-      open and passes nothing on. No committed test moves to another database
-      host or freezes an instance. Default recomputation is covered; the
-      incremental mode needs separate evidence. The M2 and M3 suites passed
-      with this version.
+      m3-acceptance.sh runs two server processes on one PostgreSQL. The
+      revocation case runs two instances in one process, each with its own
+      connections, so they still contend in the database. A silent host is
+      imitated by a proxy that keeps connections open and passes nothing on.
+      M2 and M3 passed on this version. M3 stops when one of its ports is
+      taken. A reviewer of 0.20 found that it needs a host that collects ended
+      child processes, or its shutdown check fails. All instances share one
+      database server, and no listed test moves to a standby. Default
+      recomputation is covered, and the incremental mode needs separate
+      evidence.
     quotes:
+    - path: crates/seikika-store/tests/publication.rs
+      line: 732
+      text: line.cut();
     - path: scripts/m3-acceptance.sh
-      line: 67
+      line: 26
       text: >-
-        "$SEIKIKA" serve "$PORTAL" --listen "$REPLICA_API" >"$WORK/replica.log"
-        2>&1 &
+        require_free_ports "$API" "$REPLICA_API" "$ROLLOUT_API"
+        "$ROLLOUT_API_OLD"
     - path: scripts/m3-acceptance.sh
-      line: 225
+      line: 257
       text: >-
         contract revocation seikika-api snapshot_checks
-        no_instance_shows_a_revoked_entity_while_permissions_change
+        no_instance_shows_a_revoked_entity_while_permissions
     - path: crates/seikika-api/tests/snapshot_checks.rs
-      line: 372
+      line: 381
       text: let portals = [first, instance().await];
-    - path: crates/seikika-store/tests/publication.rs
-      line: 675
-      text: line.cut();
 summary: >-
-  Writing only the permissions that differ is tested against leftovers. A
-  lost or stalled database has direct tests in the store. Moving to a
-  standby is outside the committed tests.
+  Every instance answers from a matching catalog and permissions or
+  refuses, also after a replaced policy comes back. Moving to a standby is
+  outside the listed tests.

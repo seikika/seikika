@@ -5,6 +5,8 @@ decided: 2026-12-03T00:40:00Z
 
 # Federation misconfigurations are reported, not resolved quietly
 
+## Decision Outcome
+
 A hunt for configurations that should fail found a family that passed silently in
 D01M8W1HS7H5R80QYAAWY2MXASE's first implementation. Each now reports a coded diagnostic.
 
@@ -47,7 +49,11 @@ for every code the engine can emit. The corpus is not published: the site, the e
 write-ups and the docs never name where it is. Twenty-one of its cases are also replayed through
 `seikika validate --tree` and must fail the same way.
 
+## Pros and Cons of the Options
+
 Alternatives were keeping the nearest-wins merge silently (a leader can't see a team's decision
 was overruled) and making every disagreement an error (a parent could never resolve one).
+
+## More Information
 
 See [enterprise federation](../design/enterprise-federation.md).

@@ -1,6 +1,6 @@
 apiVersion: seikika.com/package/v0
 name: tool-sonarqube
-version: 0.19.0
+version: 0.20.0
 description: >-
   Shows a project's quality gate and measures from SonarQube Server or
   SonarQube Cloud. It reads the annotations Backstage's plugin reads.
@@ -21,9 +21,30 @@ parameters:
     type: string
     default: >-
       has(entity.annotations) && 'sonarqube.org/project-key' in
-      entity.annotations ? entity.annotations['sonarqube.org/project-key'] :
-      null
+      entity.annotations ?
+      [entity.annotations['sonarqube.org/project-key']].filter(p,
+      '${param:instance}' in ['', p.contains('/') ? p.split('/')[0] :
+      'default']).map(p, p.contains('/') ? p.split('/', 2)[1] : p) : null
     description: CEL over the entity giving its project's key.
+  suffix:
+    type: string
+    default: ''
+    description: >-
+      Added to the names of the connector and panels, such as -eu, so that a
+      portal can include the package again for another server.
+  heading:
+    type: string
+    default: ''
+    description: >-
+      Added to the panels' headings, such as " (Europe)", to tell two servers
+      apart.
+  instance:
+    type: string
+    default: ''
+    description: >-
+      Reads the projects with this server's name in front, as eu/payments has.
+      A project without one is on default. Empty reads every component,
+      whichever server it names.
   facet:
     type: string
     default: public

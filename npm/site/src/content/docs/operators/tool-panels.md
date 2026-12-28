@@ -5,7 +5,7 @@ availability:
   requires: [connector:http]
 ---
 
-A component’s page can show what your team’s other tools know about it: its latest builds, open pull requests, who is on call, unresolved errors and code quality. The portal finds the component in each tool by the annotation that the tool’s Backstage plugin reads, so most catalog files can stay as they are. [Check the forms that are not read](#check-the-annotations) before you switch.
+A component’s page can show what your team’s other tools know about it: its latest builds, open pull requests, who is on call, unresolved errors and code quality. The portal finds the component in each tool by the annotation that the tool’s Backstage plugin reads, so most catalog files can stay as they are. [Check the forms of each annotation](#check-the-annotations) before you switch.
 
 ![A component page with panels for GitHub Actions, on-call people, open issues and code quality](/operators/tool-panels.png)
 
@@ -15,10 +15,10 @@ You need a portal whose components have [Backstage annotations](/packages/backst
 
 | In Backstage | Package | What a component shows | What is not there |
 |---|---|---|---|
-| GitHub Actions, GitHub pull requests, GitHub Insights | `github` | Latest runs of any branch, open pull requests, three releases | Logs, re-runs, pull requests that wait for you, contributors, languages and statistics |
+| GitHub Actions, GitHub pull requests, GitHub Insights | `github` | Latest runs of any branch and of the default branch, open pull requests, three releases | Logs, re-runs, pull requests that wait for you, contributors, languages and statistics |
 | Security Insights | `github-security` | Open Dependabot and code scanning alerts, for the component’s owners. Critical and high ones come first, and at most the newest 100 of each severity group are read | Trends and dismissed alerts |
 | GitLab | `gitlab` | Latest pipelines, open merge requests | Issues, releases, coverage, contributors and languages |
-| Azure DevOps | `azure-devops` | Latest builds, active pull requests | Builds by pipeline name, tags and the README |
+| Azure DevOps | `azure-devops` | Latest builds of the repository or of the pipelines you name, active pull requests | Tags and the README |
 | Jenkins | `jenkins` | The job’s latest builds. For a folder or multibranch project, the last build of each job in it, those that did not succeed first | Starting a build, jobs in folders below that |
 | Argo CD | `argocd` | Applications with health and sync status | Deployment history. [An action can sync](/connectors/argocd/) |
 | SonarQube | `sonarqube` | Quality gate, coverage, bugs and four more measures | Ratings from A to E |
@@ -26,9 +26,10 @@ You need a portal whose components have [Backstage annotations](/packages/backst
 | Datadog | `datadog` | Monitors that are not OK | The embedded dashboard |
 | GitHub Pull Requests Board | [The team’s page](#see-what-waits-for-a-team) | Every open pull request of the team | Review and check status, and members’ pull requests in other teams’ repositories |
 | Sentry | `sentry` | Unresolved issues of the last 14 days | Charts |
-| Jira | `jira` | Open issues, latest change first | The activity stream |
+| Jira | `jira` | Open issues of the project, component or label, latest change first. A query of your own shows beside them | The activity stream |
 | Grafana | `grafana` | Dashboards by tag, firing alerts | A dashboard inside the page |
 | Tech Radar | `tech-radar` | [A radar of its own](#show-a-tech-radar) | |
+| Tech Insights | `tech-insights` | [Checks on the facts it collects](#keep-your-tech-insights-checks) | Fact retrievers, which stay in Backstage |
 | ADR, README, Mermaid | None | [They show as documentation](/operators/documentation/) | |
 
 Kubernetes has [its own guide](/operators/kubernetes/).
@@ -75,16 +76,20 @@ For Argo CD, declare [its connector](/connectors/argocd/reference/) and include 
 |---|---|
 | `github.com/project-slug` | `owner/repository` |
 | `gitlab.com/project-slug` or `gitlab.com/project-id` | The project’s path, or its number |
-| `dev.azure.com/project-repo` | `project/repository`. `dev.azure.com/project` and `dev.azure.com/build-definition` are not read |
-| `jenkins.io/job-full-name` | One job, folder or multibranch project, with the folders above it, such as `shop/payments`. Not a list, and without an instance’s name in front |
-| `argocd/app-name` | The application’s name. `argocd/app-selector` is not read |
-| `sonarqube.org/project-key` | The project’s key, without an instance’s name in front |
+| `dev.azure.com/project-repo` | `project/repository` |
+| `dev.azure.com/project` with `dev.azure.com/build-definition` | A project and the names of its pipelines, with commas between them. The panel then shows those pipelines only |
+| `jenkins.io/job-full-name` | One job, folder or multibranch project, with the folders above it, such as `shop/payments`. Several have commas between them |
+| `argocd/app-name` | The application’s name |
+| `argocd/app-selector` | One label of the applications, as `name=value`. A selector of several terms is not read |
+| `sonarqube.org/project-key` | The project’s key |
 | `pagerduty.com/service-id` | The service’s ID. `pagerduty.com/integration-key` is not read |
 | `datadoghq.com/monitor-tag` | A tag of the monitors, such as `service:payments`. Backstage’s plugin has no such annotation, so add it |
-| `sentry.io/project-slug` | The project’s slug, without the organization in front |
-| `jira/project-key` | The project’s key. Component, label and JQL annotations are not read, so the panel shows the open issues of the whole project |
+| `sentry.io/project-slug` | The project’s slug, or `organization/project` |
+| `jira/project-key` or `jira.com/project-key` | The project’s key. Several have commas between them |
+| `jira/component`, `jira.com/components`, `jira/label` | Components or labels that narrow the open issues, with commas between them |
+| `jira/all-issues-jql`, `jira.com/jql` | A query in Jira’s own language, for a panel of its own. `{{ project }}`, `{{ component }}`, `{{ label }}` and `{{ team }}` stand for those annotations |
 | `grafana/dashboard-selector` | One tag. Expressions with `&&` or `@` are not read |
-| `grafana/alert-label-selector` | One label, as `name=value` |
+| `grafana/alert-label-selector` | Labels, as `name=value` with commas between them |
 
 If your catalog names a project in another way, set `select` under `with`. It is an expression that gives the name, or `null` for a component without one:
 
@@ -94,7 +99,39 @@ with:
   select: "'sonar' in entity.annotations ? entity.annotations['sonar'] : null"
 ```
 
+Whoever edits a catalog file writes the Jira query too, so it can show any issue that the portal’s account may see. Set `query: "null"` to leave that panel out.
+
 Set `kinds` if entities other than components should show the panel.
+
+## Read several servers of one tool
+
+Backstage’s plugins put a server’s name in front of a project, such as `eu:shop/payments` for Jenkins. Include the package once for each server. `instance` says which names it reads, and `suffix` keeps the two apart:
+
+```yaml
+include:
+  - package: github:seikika/seikika/packages/tools/jenkins@REVISION
+    with: {url: https://jenkins.example.com, instance: default}
+  - package: github:seikika/seikika/packages/tools/jenkins@REVISION
+    with:
+      url: https://jenkins.eu.example.com
+      instance: eu
+      suffix: -eu
+      heading: ' (Europe)'
+      auth: {basic: {user: "${secret:jenkins-eu-user}", password: "${secret:jenkins-eu-token}"}}
+```
+
+A component that names no server is on `default`. Without `instance`, the package reads every component and ignores the name.
+
+| Package | Where the server’s name is |
+|---|---|
+| `jenkins` | `eu:shop/payments` in `jenkins.io/job-full-name` |
+| `sonarqube` | `eu/payments` in `sonarqube.org/project-key` |
+| `jira` | `eu/PAY` in `jira/project-key` |
+| `gitlab` | `gitlab.com/instance` |
+| `grafana` | `grafana/host-id` |
+| `azure-devops` | `dev.azure.com/host-org`, which includes `dev.azure.com/` |
+
+The other packages have `suffix` and `heading` too. Give each include its own `select`.
 
 ## See what waits for a team
 
@@ -127,7 +164,50 @@ include:
 
 `url` can be any address that gives the file. Leave out `auth` if it needs no sign-in. [An example file](https://github.com/seikika/seikika/blob/main/examples/tool-panels/radar.json)
 
-Each entry is a catalog entity of kind `Technology`, with the ring it is in now and the reason. A scorecard can check the radar itself, for example that [every entry on hold says why](/connectors/http/example/).
+Each entry is a catalog entity of kind `Technology`, with the ring it is in now and the reason. Its page also lists each earlier change. A scorecard can check the radar itself, for example that [every entry on hold says why](/connectors/http/example/).
+
+## Keep your Tech Insights checks
+
+The `tech-insights` package reads the newest facts that your fact retrievers collected, so a scorecard can check them. The retrievers stay in Backstage. Move each one to a connector when you are ready, and change only the rule that reads it.
+
+1. Add a [static token](https://backstage.io/docs/auth/service-to-service-auth/#static-tokens) to the Backstage backend, and store it as the secret `backstage-token`.
+2. Include the package. `retrievers` lists the IDs of the fact retrievers.
+
+```yaml
+include:
+  - package: github:seikika/seikika/packages/tools/tech-insights@REVISION
+    with:
+      url: https://backstage.example.com/api
+      retrievers: entityOwnershipFactRetriever, coverage
+      owner: group:default/platform
+```
+
+3. Write each check as a rule. This is `{fact: coverage, operator: greaterThanInclusive, value: 70}`:
+
+```yaml
+scorecards:
+  - name: production-ready
+    kind: Component
+    owner: group:default/platform
+    levels: [bronze]
+    rules:
+    - name: covered
+      level: bronze
+      check: entity.techInsights.retrievers.coverage.facts.coverage >= 70
+      fix: Add tests until 70% of the lines are covered.
+```
+
+| In Tech Insights, `fact` | In a rule, `fact` is `entity.techInsights.retrievers.ID.facts.NAME` |
+|---|---|
+| `equal`, `notEqual` | `fact == value`, `fact != value` |
+| `lessThan`, `greaterThanInclusive` | `fact < value`, `fact >= value` |
+| `in`, `notIn` | `fact in ['a', 'b']`, `!(fact in ['a', 'b'])` |
+| `contains`, `doesNotContain` | `'a' in fact`, `!('a' in fact)` |
+| `all`, `any`, `not` | `&&`, `\|\|`, `!` |
+
+A rule has no clock. To check an age, compare two times in the facts, such as `timestamp(fact) > timestamp(entity.techInsights.retrievers.coverage.timestamp) - duration('720h')`.
+
+A component that a retriever has not seen gets no answer for its check. Seikika can still grant the level when the other rules of that level pass. The package asks once per component on each read, by default once an hour. Set `filter` to ask about fewer.
 
 ## Tell everyone something
 
@@ -149,7 +229,7 @@ Agents get the same lines from the `panels` tool of the portal’s [MCP server](
 
 - A stored panel reads up to 5,000 records of an entity and says when there are more.
 - A panel is read when someone opens the page, and its answer is repeated for one minute. **Refresh** reads again. The portal stores none of it, so search and scorecards do not include it.
-- Each package can be included once, so it reads one instance of its tool.
+- Whoever edits a component’s catalog file chooses the key that the panel shows, and the portal reads it with its own account. Give that account access only to what everyone who can open the portal may see.
 - `seikika report` pages have no panels, because they are files without a portal’s permissions.
 - For a tool that is not in the list, [write the settings yourself](/connectors/http/reference/). It needs a JSON API that answers `GET` requests.
 

@@ -59,3 +59,19 @@ pub fn mark_lapsed(m: &mut Manifest, root: &Path, today: &str) {
         };
     }
 }
+
+/// `path` as the last argument of a command that a reader copies into a shell.
+pub fn shell_path(path: &Path) -> String {
+    let text = path.to_string_lossy();
+    if path == Path::new(".") {
+        String::new()
+    } else if text
+        .bytes()
+        .all(|b| b.is_ascii_alphanumeric() || b"._/-".contains(&b))
+        && !text.starts_with('-')
+    {
+        format!(" {text}")
+    } else {
+        format!(" -- '{}'", text.replace('\'', "'\\''"))
+    }
+}

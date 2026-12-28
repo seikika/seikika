@@ -31,7 +31,7 @@ export function standardReviews(data: ReportData & Partial<Pick<CatalogReport,"m
       let excluded = 0;
       for (const [rule,value] of Object.entries(score.rules ?? {})) {
         const definition = card.rules?.[rule];
-        const outcome = score.level === "skipped" ? undefined : classify(value,pending.has(id),definition);
+        const outcome = score.level === "skipped" ? undefined : classify(value,pending.has(id),definition,score.evidence?.[rule]);
         if (!outcome) { excluded++; continue; }
         totals[outcome]++;
         totals.total++;

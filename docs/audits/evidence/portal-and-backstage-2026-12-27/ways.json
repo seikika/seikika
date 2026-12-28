@@ -1,0 +1,867 @@
+{
+ "seenByReviewers": {
+  "backstage": {
+   "keyboard": {
+    "D1": {
+     "done": true,
+     "keys": 13,
+     "typed": 7,
+     "steps": [
+      "Tab x2 to \"Search\"",
+      "Enter",
+      "type \"payment\"",
+      "Tab x9 to \"Payments API\"",
+      "Enter"
+     ],
+     "judged": 10,
+     "unseen": [
+      "VIEW FULL RESULTS"
+     ]
+    },
+    "D2": {
+     "done": true,
+     "keys": 13,
+     "typed": 8,
+     "steps": [
+      "Tab x2 to \"Search\"",
+      "Enter",
+      "type \"payments\"",
+      "Tab x9 to \"Payments API\"",
+      "Enter"
+     ],
+     "judged": 10,
+     "unseen": [
+      "VIEW FULL RESULTS"
+     ]
+    },
+    "D4": {
+     "done": true,
+     "keys": 37,
+     "typed": 7,
+     "steps": [
+      "Tab x2 to \"Search\"",
+      "Enter",
+      "type \"refunds\"",
+      "Tab x5 to \"Refunds API\"",
+      "Enter",
+      "Tab x27 to \"POST /refunds Create a refund\"",
+      "Enter"
+     ],
+     "judged": 31,
+     "unseen": [
+      "VIEW FULL RESULTS",
+      "OpenAPI"
+     ]
+    },
+    "D6": {
+     "done": true,
+     "keys": 45,
+     "typed": 56,
+     "steps": [
+      "Tab x5 to \"Create\"",
+      "Enter",
+      "Tab x20 to \"CHOOSE\"",
+      "Enter",
+      "Tab x1 to \"Service name *\"",
+      "type \"Gift Cards\"",
+      "Tab",
+      "type \"Sells and checks gift cards.\"",
+      "Tab",
+      "type \"Checkout\"",
+      "ArrowDown",
+      "Enter",
+      "Tab x1 to \"Review\"",
+      "Enter",
+      "Shift+Tab x3 to \"Service name *\"",
+      "Control+a",
+      "type \"gift-cards\"",
+      "Tab x3 to \"Review\"",
+      "Enter",
+      "Tab x2 to \"Create\"",
+      "Enter"
+     ],
+     "judged": 34,
+     "unseen": [
+      "Service name *"
+     ]
+    },
+    "L1": {
+     "done": true,
+     "keys": 10,
+     "typed": 13,
+     "steps": [
+      "Tab x2 to \"Search\"",
+      "Enter",
+      "type \"payments team\"",
+      "Tab x6 to \"Payments\"",
+      "Enter"
+     ],
+     "judged": 7,
+     "unseen": [
+      "VIEW FULL RESULTS"
+     ]
+    },
+    "O1": {
+     "done": true,
+     "keys": 8,
+     "typed": 6,
+     "steps": [
+      "Tab x2 to \"Search\"",
+      "Enter",
+      "type \"legacy\"",
+      "Tab x4 to \"Legacy importer\"",
+      "Enter"
+     ],
+     "judged": 5,
+     "unseen": [
+      "VIEW FULL RESULTS"
+     ]
+    }
+   },
+   "phone": {
+    "D1": {
+     "taps": 3,
+     "typed": 7,
+     "scrolled": 666,
+     "steps": [
+      "tap Search in the bar at the bottom",
+      "type \"payment\" in search",
+      "tap the result"
+     ],
+     "done": true
+    },
+    "D2": {
+     "taps": 3,
+     "typed": 8,
+     "scrolled": 1300,
+     "steps": [
+      "tap Search in the bar at the bottom",
+      "type \"payments\" in search",
+      "tap the result",
+      "read the owner and lifecycle",
+      "read the runbook"
+     ],
+     "done": true
+    },
+    "D5": {
+     "taps": 3,
+     "typed": 19,
+     "scrolled": 658,
+     "steps": [
+      "tap Search in the bar at the bottom",
+      "type \"queue keeps growing\" in search",
+      "tap the result",
+      "read the command"
+     ],
+     "done": true
+    },
+    "D6": {
+     "taps": 10,
+     "typed": 48,
+     "scrolled": 87,
+     "steps": [
+      "tap Create",
+      "tap Choose",
+      "type \"Gift Cards\" in Service name",
+      "type \"Sells and checks gift cards.\" in Description",
+      "tap Owning team",
+      "tap Checkout",
+      "tap Review",
+      "type \"gift-cards\" in Service name",
+      "tap Review",
+      "tap Create"
+     ],
+     "done": true
+    },
+    "L1": {
+     "taps": 3,
+     "typed": 13,
+     "scrolled": 1814,
+     "steps": [
+      "tap Search in the bar at the bottom",
+      "type \"payments team\" in search",
+      "tap the result",
+      "read what the team owns"
+     ],
+     "done": true
+    },
+    "O1": {
+     "taps": 3,
+     "typed": 6,
+     "scrolled": 0,
+     "steps": [
+      "tap Search in the bar at the bottom",
+      "type \"legacy\" in search",
+      "tap the result",
+      "read what is wrong"
+     ],
+     "done": true
+    }
+   },
+   "reader": {
+    "D1": {
+     "done": true,
+     "presses": 11,
+     "typed": 7,
+     "utterances": 53
+    },
+    "D2": {
+     "done": true,
+     "presses": 58,
+     "typed": 8,
+     "utterances": 142
+    },
+    "D4": {
+     "done": true,
+     "presses": 24,
+     "typed": 7,
+     "utterances": 94
+    },
+    "D6": {
+     "done": true,
+     "presses": 23,
+     "typed": 46,
+     "utterances": 110
+    },
+    "L2": {
+     "done": true,
+     "presses": 73,
+     "typed": 13,
+     "utterances": 149
+    },
+    "O1": {
+     "done": true,
+     "presses": 37,
+     "typed": 6,
+     "utterances": 102
+    }
+   },
+   "mouse": {
+    "D1": {
+     "clicks": 2,
+     "typed": 8,
+     "keys": 0,
+     "done": true
+    },
+    "D2": {
+     "clicks": 2,
+     "typed": 8,
+     "keys": 0,
+     "done": true
+    },
+    "D3": {
+     "clicks": 2,
+     "typed": 8,
+     "keys": 0,
+     "done": true
+    },
+    "D4": {
+     "clicks": 3,
+     "typed": 0,
+     "keys": 0,
+     "done": true
+    },
+    "D5": {
+     "clicks": 2,
+     "typed": 19,
+     "keys": 0,
+     "done": true
+    },
+    "D6": {
+     "clicks": 7,
+     "typed": 48,
+     "keys": 0,
+     "done": true
+    },
+    "D7": {
+     "clicks": 10,
+     "typed": 61,
+     "keys": 1,
+     "done": true
+    },
+    "L1": {
+     "clicks": 2,
+     "typed": 13,
+     "keys": 0,
+     "done": true
+    },
+    "L2": {
+     "clicks": 2,
+     "typed": 13,
+     "keys": 0,
+     "done": true
+    },
+    "L3": {
+     "clicks": 0,
+     "typed": 0,
+     "keys": 0,
+     "done": true
+    },
+    "O1": {
+     "clicks": 2,
+     "typed": 6,
+     "keys": 0,
+     "done": true
+    },
+    "O2": {
+     "clicks": 2,
+     "typed": 8,
+     "keys": 0,
+     "done": "no time or status is shown; only a refresh button"
+    },
+    "O3": {
+     "clicks": 2,
+     "typed": 0,
+     "keys": 0,
+     "done": true
+    }
+   }
+  },
+  "seikika": {
+   "keyboard": {
+    "D1": {
+     "done": true,
+     "keys": 9,
+     "typed": 7,
+     "steps": [
+      "Tab x2 to \"Skip to search\"",
+      "Enter",
+      "type \"payment\"",
+      "ArrowDown",
+      "ArrowDown",
+      "ArrowDown",
+      "ArrowDown",
+      "ArrowDown",
+      "Enter"
+     ],
+     "judged": 2,
+     "unseen": []
+    },
+    "D2": {
+     "done": true,
+     "keys": 9,
+     "typed": 8,
+     "steps": [
+      "Tab x2 to \"Skip to search\"",
+      "Enter",
+      "type \"payments\"",
+      "ArrowDown",
+      "ArrowDown",
+      "ArrowDown",
+      "ArrowDown",
+      "ArrowDown",
+      "Enter"
+     ],
+     "judged": 2,
+     "unseen": []
+    },
+    "D4": {
+     "done": true,
+     "keys": 9,
+     "typed": 6,
+     "steps": [
+      "Tab x2 to \"Skip to search\"",
+      "Enter",
+      "type \"refund\"",
+      "ArrowDown",
+      "ArrowDown",
+      "ArrowDown",
+      "ArrowDown",
+      "ArrowDown",
+      "Enter"
+     ],
+     "judged": 2,
+     "unseen": []
+    },
+    "D6": {
+     "done": true,
+     "keys": 27,
+     "typed": 56,
+     "steps": [
+      "Tab x5 to \"Home\"",
+      "ArrowDown x2",
+      "Enter",
+      "Tab x5 to \"Service name (required) Lowercase letters, digits and hyphens. It becomes the repository n\"",
+      "type \"Gift Cards\"",
+      "Tab",
+      "type \"Sells and checks gift cards.\"",
+      "Tab",
+      "type \"checkout\"",
+      "Tab x1 to \"Preview action\"",
+      "Enter",
+      "Control+a",
+      "type \"gift-40982\"",
+      "Tab x3 to \"Preview action\"",
+      "Enter",
+      "Tab x4 to \"Submit for approval\"",
+      "Enter"
+     ],
+     "judged": 15,
+     "unseen": []
+    },
+    "L1": {
+     "done": true,
+     "keys": 6,
+     "typed": 0,
+     "steps": [
+      "Tab x1 to \"Skip to content\"",
+      "Enter",
+      "Tab x3 to \"Payments\"",
+      "Enter"
+     ],
+     "judged": 2,
+     "unseen": []
+    },
+    "O1": {
+     "done": true,
+     "keys": 5,
+     "typed": 6,
+     "steps": [
+      "Tab x2 to \"Skip to search\"",
+      "Enter",
+      "type \"legacy\"",
+      "ArrowDown",
+      "Enter"
+     ],
+     "judged": 2,
+     "unseen": []
+    }
+   },
+   "phone": {
+    "D1": {
+     "taps": 2,
+     "typed": 7,
+     "scrolled": 0,
+     "steps": [
+      "type \"payment\" in search",
+      "tap the suggestion"
+     ],
+     "done": true
+    },
+    "D2": {
+     "taps": 2,
+     "typed": 8,
+     "scrolled": 0,
+     "steps": [
+      "type \"payments\" in search",
+      "tap the suggestion",
+      "read the owner and lifecycle",
+      "read the runbook"
+     ],
+     "done": true
+    },
+    "D5": {
+     "taps": 2,
+     "typed": 19,
+     "scrolled": 0,
+     "steps": [
+      "type \"queue keeps growing\" in search",
+      "tap the suggestion",
+      "read the command"
+     ],
+     "done": true
+    },
+    "D6": {
+     "taps": 10,
+     "typed": 47,
+     "scrolled": 943,
+     "steps": [
+      "tap All sections",
+      "tap Create and request",
+      "type \"Gift Cards\" in Service name",
+      "type \"Sells and checks gift cards.\" in Description",
+      "choose checkout in Owning team",
+      "tap Preview",
+      "type \"gift-8312\" in Service name",
+      "tap Preview",
+      "tap Submit"
+     ],
+     "done": true
+    },
+    "L1": {
+     "taps": 1,
+     "typed": 0,
+     "scrolled": 0,
+     "steps": [
+      "tap Payments",
+      "read what the team owns"
+     ],
+     "done": true
+    },
+    "O1": {
+     "taps": 2,
+     "typed": 6,
+     "scrolled": 0,
+     "steps": [
+      "type \"legacy\" in search",
+      "tap the suggestion",
+      "read what is wrong"
+     ],
+     "done": true
+    }
+   },
+   "reader": {
+    "D1": {
+     "done": true,
+     "presses": 10,
+     "typed": 7,
+     "utterances": 41
+    },
+    "D2": {
+     "done": true,
+     "presses": 14,
+     "typed": 8,
+     "utterances": 56
+    },
+    "D4": {
+     "done": true,
+     "presses": 35,
+     "typed": 6,
+     "utterances": 92
+    },
+    "D6": {
+     "done": true,
+     "presses": 17,
+     "typed": 46,
+     "utterances": 109
+    },
+    "L2": {
+     "done": true,
+     "presses": 36,
+     "typed": 0,
+     "utterances": 99
+    },
+    "O1": {
+     "done": true,
+     "presses": 13,
+     "typed": 6,
+     "utterances": 53
+    }
+   },
+   "mouse": {
+    "D1": {
+     "clicks": 1,
+     "typed": 7,
+     "keys": 0,
+     "done": true
+    },
+    "D2": {
+     "clicks": 1,
+     "typed": 12,
+     "keys": 0,
+     "done": true
+    },
+    "D3": {
+     "clicks": 1,
+     "typed": 12,
+     "keys": 0,
+     "done": true
+    },
+    "D4": {
+     "clicks": 1,
+     "typed": 6,
+     "keys": 0,
+     "done": true
+    },
+    "D5": {
+     "clicks": 1,
+     "typed": 19,
+     "keys": 0,
+     "done": true
+    },
+    "D6": {
+     "clicks": 6,
+     "typed": 48,
+     "keys": 0,
+     "done": true
+    },
+    "D7": {
+     "clicks": 7,
+     "typed": 70,
+     "keys": 0,
+     "done": true
+    },
+    "L1": {
+     "clicks": 1,
+     "typed": 0,
+     "keys": 0,
+     "done": true
+    },
+    "L2": {
+     "clicks": 1,
+     "typed": 0,
+     "keys": 0,
+     "done": true
+    },
+    "L3": {
+     "clicks": 0,
+     "typed": 0,
+     "keys": 0,
+     "done": true
+    },
+    "O1": {
+     "clicks": 1,
+     "typed": 6,
+     "keys": 0,
+     "done": true
+    },
+    "O2": {
+     "clicks": 1,
+     "typed": 12,
+     "keys": 0,
+     "done": true
+    },
+    "O3": {
+     "clicks": 2,
+     "typed": 0,
+     "keys": 0,
+     "done": true
+    }
+   }
+  }
+ },
+ "after": {
+  "backstage": {
+   "reader": {
+    "D6": {
+     "done": true,
+     "presses": 55,
+     "typed": 56,
+     "utterances": 174
+    },
+    "D1": {
+     "done": true,
+     "presses": 16,
+     "typed": 7,
+     "utterances": 57
+    },
+    "D2": {
+     "done": true,
+     "presses": 58,
+     "typed": 8,
+     "utterances": 142
+    }
+   }
+  },
+  "seikika": {
+   "keyboard": {
+    "D1": {
+     "done": true,
+     "keys": 5,
+     "typed": 7,
+     "steps": [
+      "Tab x2 to \"Skip to search\"",
+      "Enter",
+      "type \"payment\"",
+      "ArrowDown",
+      "Enter"
+     ],
+     "judged": 2,
+     "unseen": []
+    },
+    "D2": {
+     "done": true,
+     "keys": 8,
+     "typed": 8,
+     "steps": [
+      "Tab x2 to \"Skip to search\"",
+      "Enter",
+      "type \"payments\"",
+      "ArrowDown",
+      "ArrowDown",
+      "ArrowDown",
+      "ArrowDown",
+      "Enter"
+     ],
+     "judged": 2,
+     "unseen": []
+    },
+    "D4": {
+     "done": true,
+     "keys": 9,
+     "typed": 6,
+     "steps": [
+      "Tab x2 to \"Skip to search\"",
+      "Enter",
+      "type \"refund\"",
+      "ArrowDown",
+      "ArrowDown",
+      "ArrowDown",
+      "ArrowDown",
+      "ArrowDown",
+      "Enter"
+     ],
+     "judged": 2,
+     "unseen": []
+    },
+    "D6": {
+     "done": true,
+     "keys": 26,
+     "typed": 56,
+     "steps": [
+      "Tab x5 to \"Home\"",
+      "ArrowDown x2",
+      "Enter",
+      "Tab x2 to \"Create service\"",
+      "Enter",
+      "Tab x2 to \"Service name (required) Lowercase letters, digits and hyphens. It becomes the repository n\"",
+      "type \"Gift Cards\"",
+      "Tab",
+      "type \"Sells and checks gift cards.\"",
+      "Tab",
+      "type \"checkout\"",
+      "Tab x1 to \"Preview action\"",
+      "Enter",
+      "Control+a",
+      "type \"gift-77457\"",
+      "Tab x3 to \"Preview action\"",
+      "Enter",
+      "Tab x3 to \"Submit for approval\"",
+      "Enter"
+     ],
+     "judged": 14,
+     "unseen": []
+    },
+    "L1": {
+     "done": true,
+     "keys": 7,
+     "typed": 0,
+     "steps": [
+      "Tab x1 to \"Skip to content\"",
+      "Enter",
+      "Tab x4 to \"Payments\"",
+      "Enter"
+     ],
+     "judged": 3,
+     "unseen": []
+    },
+    "O1": {
+     "done": true,
+     "keys": 5,
+     "typed": 6,
+     "steps": [
+      "Tab x2 to \"Skip to search\"",
+      "Enter",
+      "type \"legacy\"",
+      "ArrowDown",
+      "Enter"
+     ],
+     "judged": 2,
+     "unseen": []
+    }
+   },
+   "phone": {
+    "D1": {
+     "taps": 2,
+     "typed": 7,
+     "scrolled": 0,
+     "steps": [
+      "type \"payment\" in search",
+      "tap the suggestion"
+     ],
+     "done": true
+    },
+    "D2": {
+     "taps": 2,
+     "typed": 8,
+     "scrolled": 0,
+     "steps": [
+      "type \"payments\" in search",
+      "tap the suggestion",
+      "read the owner and lifecycle",
+      "read the runbook"
+     ],
+     "done": true
+    },
+    "D5": {
+     "taps": 2,
+     "typed": 19,
+     "scrolled": 0,
+     "steps": [
+      "type \"queue keeps growing\" in search",
+      "tap the suggestion",
+      "read the command"
+     ],
+     "done": true
+    },
+    "D6": {
+     "taps": 11,
+     "typed": 47,
+     "scrolled": 579,
+     "steps": [
+      "tap All sections",
+      "tap Create and request",
+      "tap Create service",
+      "type \"Gift Cards\" in Service name",
+      "type \"Sells and checks gift cards.\" in Description",
+      "choose checkout in Owning team",
+      "tap Preview",
+      "type \"gift-5527\" in Service name",
+      "tap Preview",
+      "tap Submit"
+     ],
+     "done": true
+    },
+    "L1": {
+     "taps": 1,
+     "typed": 0,
+     "scrolled": 430,
+     "steps": [
+      "tap Payments",
+      "read what the team owns"
+     ],
+     "done": true
+    },
+    "O1": {
+     "taps": 2,
+     "typed": 6,
+     "scrolled": 0,
+     "steps": [
+      "type \"legacy\" in search",
+      "tap the suggestion",
+      "read what is wrong"
+     ],
+     "done": true
+    }
+   },
+   "reader": {
+    "D6": {
+     "done": true,
+     "presses": 39,
+     "typed": 56,
+     "utterances": 163
+    },
+    "D1": {
+     "done": true,
+     "presses": 6,
+     "typed": 7,
+     "utterances": 37
+    },
+    "D2": {
+     "done": true,
+     "presses": 13,
+     "typed": 8,
+     "utterances": 55
+    },
+    "L2": {
+     "done": true,
+     "presses": 38,
+     "typed": 0,
+     "utterances": 103
+    },
+    "O1": {
+     "done": true,
+     "presses": 13,
+     "typed": 6,
+     "utterances": 53
+    },
+    "D4": {
+     "done": true,
+     "presses": 35,
+     "typed": 6,
+     "utterances": 89
+    }
+   }
+  }
+ }
+}

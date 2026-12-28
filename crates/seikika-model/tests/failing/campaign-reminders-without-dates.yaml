@@ -1,0 +1,10 @@
+why: >-
+  The campaign reminds before an end that it does not have. Give it an
+  `end`, or remind on its `start` only.
+patch:
+  /campaigns:
+    - name: bronze
+      owner: group:platform
+      includes: [{scorecard: ci-baseline, atLeast: bronze}]
+      reminders: {daysBefore: [14]}
+expect: [campaign.date /campaigns/0/reminders]

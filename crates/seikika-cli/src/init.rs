@@ -1,5 +1,6 @@
 //! Interactive, offline scaffolding for the first-party connectors and standards packages.
 
+use seikika_serve::manifest::shell_path;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeSet;
@@ -7,6 +8,7 @@ use std::fs::{self, OpenOptions};
 use std::io::{self, BufRead, ErrorKind, StdinLock, StdoutLock, Write};
 use std::path::Path;
 
+pub mod catalog_draft;
 pub mod catalog_files;
 mod ratchet;
 
@@ -606,19 +608,4 @@ fn next_steps(
         )?;
     }
     writeln!(output, "Start the portal with `seikika serve{arg}`.")
-}
-
-fn shell_path(path: &Path) -> String {
-    let text = path.to_string_lossy();
-    if path == Path::new(".") {
-        String::new()
-    } else if text
-        .bytes()
-        .all(|b| b.is_ascii_alphanumeric() || b"._/-".contains(&b))
-        && !text.starts_with('-')
-    {
-        format!(" {text}")
-    } else {
-        format!(" -- '{}'", text.replace('\'', "'\\''"))
-    }
 }

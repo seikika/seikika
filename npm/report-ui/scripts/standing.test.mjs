@@ -43,7 +43,7 @@ const S = { kindOf: { "crate:cli": "Crate", "crate:api": "Crate" } };
 const titles = name => D.scorecards[name].title;
 
 test("each outcome has a distinct label wherever the report shows one rule", () => {
-  assert.deepEqual(OUTCOME_WORDS, { pass: "passes", fail: "fails", unrun: "didn't run", review: "awaiting review" });
+  assert.deepEqual(OUTCOME_WORDS, { pass: "passes", fail: "fails", unrun: "didn't run", review: "not assessed" });
 });
 
 test("a check that didn't run, or a judged rule nobody reviewed, is neither a pass nor a fail", () => {
@@ -81,7 +81,7 @@ test("the ladder describes empty, failed and pending levels separately", () => {
     true,
   );
   assert.deepEqual([rungWords(empty), rungTone(empty)], ["no checks", "pass"]);
-  assert.deepEqual([rungWords(pending), rungTone(pending)], ["1 awaiting review", "review"]);
+  assert.deepEqual([rungWords(pending), rungTone(pending)], ["1 not assessed", "review"]);
   assert.deepEqual([rungWords(failed), rungTone(failed)], ["2 fail", "fail"]);
 });
 

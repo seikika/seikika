@@ -1,41 +1,106 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connector-git-files
 rubric: crate-design
-subjectHash: 52d755147e33
+subjectHash: 5fab55c3baed
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex v0.7.0 release assessor, model: GPT-6}
+assessor:
+  kind: agent
+  name: Claude Code 0.21.0 release assessor
+  model: claude-opus-5-6
 contributors:
   - cursor-assessor-19
   - Codex release crate and stage assessor
   - Codex v0.7.0 release assessor
-at: 2026-12-07
+  - Claude Code 0.20.0 release assessor
+at: 2026-12-27T20:45:43Z
 verdicts:
   - criterion: one-responsibility
+    revision: 1
     verdict: pass
     reason: >-
-      crates/seikika-connector-git-files/src/main.rs describes a single source
-      for repository files, their catalog documents and file existence. The
-      local directory and GitHub contents modes both emit those records.
+      The crate turns the catalog files of repositories into records, from
+      checkouts, GitHub, GitLab, Azure DevOps and Bitbucket. The new claims
+      module decides which repository a name belongs to while another one
+      cannot be read, which is part of that job. Each host has its own module
+      behind one small set of questions. The limit is size: with its tests the
+      crate has about 9,500 lines, most of them for Backstage and the hosts.
+    quotes:
+    - path: crates/seikika-connector-git-files/src/main.rs
+      line: 5
+      text: >-
+        //! `host` reads GitLab, Azure DevOps or Bitbucket instead ([`hosts`]).
+    - path: crates/seikika-connector-git-files/src/hosts.rs
+      line: 3
+      text: >-
+        //! What a host has to answer is small ([`Kind`]): its repositories, the
+        newest commit of each
   - criterion: small-contract
+    revision: 1
     verdict: pass
     reason: >-
-      crates/seikika-connector-git-files/src/main.rs implements Source and
-      calls run_stdio from seikika-connect. Its capabilities and record IDs
-      form the public executable contract, including IDs for split
-      multi-document files.
+      It has only a binary target and no workspace crate depends on it. The
+      host reaches it through Source and run_stdio. The contract is its
+      settings, record kinds, IDs and a cursor the portal stores as opaque
+      text.
+    quotes:
+    - path: crates/seikika-connector-git-files/src/main.rs
+      line: 29
+      text: use seikika_connect::sdk::{Out, Source, run_stdio};
   - criterion: replaceable-defaults
+    revision: 1
     verdict: pass
     reason: >-
-      Local filesystem and GitHub response handling are private to
-      crates/seikika-connector-git-files/src/main.rs. A consumer sees protocol
-      records and does not depend on its HTTP or YAML libraries.
+      It wraps no default the charter names. The HTTP, YAML, glob and
+      compression libraries stay inside the binary, and records carry JSON
+      only. Checkouts, GitHub and the other hosts are read through the private
+      Files type. The glob syntax in paths and repos is visible to operators,
+      so another matcher would have to keep it.
+    quotes:
+    - path: crates/seikika-connector-git-files/src/documents.rs
+      line: 86
+      text: pub(crate) struct Files<'a> {
   - criterion: tests-match-risk
+    revision: 1
     verdict: pass
     reason: >-
-      crates/seikika-connector-git-files/src/main.rs asserts exact scoped IDs
-      for split catalogs, unsplit catalogs and files. The split-document test
-      asks for component alpha alongside sibling records and separately
-      requires exactly one not_found for a missing component. There is also a
-      test for not_found when a refresh requests an existing file omitted from
-      configuration. The guard checks the repository name and the configured
-      path before reading.
+      Two paths are the riskiest. The first is a partial read that ends as
+      complete, because a portal then removes records. The cases of the
+      earlier reviews have tests: broken files, a folder listed in part, a
+      slip in a name, half an answer from a host. The second is new: a
+      component that changes hands while a file cannot be read. I broke six of
+      its rules. Five losses failed a test, among them what a repository may
+      claim on a new portal, what is remembered after a restart, and who keeps
+      a name when a file breaks later. One narrow case went unnoticed: whether
+      a name that two repositories dispute is still held back when one of them
+      breaks again. All 79 tests passed here.
+    quotes:
+    - path: crates/seikika-connector-git-files/src/main.rs
+      line: 1098
+      text: async fn a_file_that_is_not_yaml_removes_nothing() {
+    - path: crates/seikika-connector-git-files/src/backstage/tests.rs
+      line: 625
+      text: async fn a_directory_that_cannot_be_listed_removes_nothing() {
+    - path: crates/seikika-connector-git-files/src/hosts/tests.rs
+      line: 689
+      text: async fn half_an_answer_and_no_repositories_are_failures() {
+    - path: crates/seikika-connector-git-files/src/backstage/tests.rs
+      line: 1522
+      text: >-
+        async fn
+        a_new_portal_shows_what_can_be_read_and_lets_nobody_keep_a_disputed_claim()
+        {
+    - path: crates/seikika-connector-git-files/src/backstage/tests.rs
+      line: 983
+      text: >-
+        async fn a_restart_while_a_file_is_broken_gives_its_entities_to_nobody()
+        {
+    - path: crates/seikika-connector-git-files/src/backstage/tests.rs
+      line: 1580
+      text: async fn a_file_that_breaks_later_keeps_its_say_on_new_names_only() {
+    - path: crates/seikika-connector-git-files/src/backstage/claims.rs
+      line: 83
+      text: 'pub fn is_disputed(&self, name: &str) -> bool {'
+summary: >-
+  The connector keeps one job on several hosts, and a private
+  implementation. Tests hold that a partial read removes nothing and that
+  a broken file gives its names to nobody.

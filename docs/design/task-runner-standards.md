@@ -141,7 +141,7 @@ those in `.seikika/sdlc/stages/`. `{portal}` defaults to `.seikika`.
 | operator | test | `seikika:test` | `seikika test {portal}` | built |
 | operator | build-connector | `seikika:doctor` | `seikika doctor {portal}` | built |
 | operator | build-connector | `seikika:tools` | `seikika tools install {portal}` | built |
-| operator | plan | `seikika:plan` | `seikika plan {portal} --local --base {base}` | partial: `--remote` is M6 |
+| operator | plan | `seikika:plan` | `seikika plan {portal} --local --base {base}` | partial: `--remote` has no CI identity yet |
 | operator | preview, deploy, verify | `seikika:preview`, `seikika:deploy`, `seikika:verify` | Reserved | designed |
 | operator | monitor | `seikika:report` | `seikika report {portal} --baseline {portal}/results.json --ci` | built |
 | operator | monitor | `seikika:report:update` | `seikika report {portal} --baseline {portal}/results.json --update` | built |

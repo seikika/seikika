@@ -80,23 +80,45 @@ opt-in token store that writes to a secret manager
 
 It still runs as the server's user, and a same-user process can read `/proc/<pid>/environ` of any
 dumpable process. So on Linux `seikika serve` makes itself non-dumpable at start-up, and the
-OpenFGA co-process gets the same kind of allowlist plus its datastore URI in a `0600`
-`config.yaml` that is deleted once OpenFGA is up, not in its argv (`/proc/<pid>/cmdline` is
-readable by every local user). The same file gives OpenFGA a preshared key minted at start-up,
-so a local process that finds its loopback port cannot read or rewrite the authorization model.
-That leaves OpenFGA's memory, which holds both: Seikika cannot make OpenFGA non-dumpable, and
+OpenFGA co-process gets the same kind of allowlist plus its datastore URI in a
+`config.yaml`, not in its argv (`/proc/<pid>/cmdline` is readable by every local user). On Linux,
+when the server can create and reopen an anonymous file in memory, that entry points at
+OpenFGA's standard input. If either step fails, or on other systems, the server writes a private
+temporary file (`0600` on Unix) and deletes it once OpenFGA is up. The configuration also gives
+each OpenFGA process a preshared key of its own, so a local process that finds its loopback port
+cannot read or rewrite the authorization model. Before the server sends that key it asks for proof
+that it reached OpenFGA: 32 random keys, of which only the configuration says which 16 are
+accepted. An answer counts only while the process still runs. OpenFGA gets no temporary directory, so
+its HTTP side reaches its gRPC side through the port it holds, not through a socket file.
+That leaves OpenFGA's memory, which holds both: the server cannot make another program non-dumpable, and
 whether a same-user process may read it is the host's Yama setting, which an image cannot
-choose. So each in-image connector starts in its own Landlock domain
+choose. Seikika's image can do something else: there the server's user may run OpenFGA but not
+read its program (mode `0711`), and Linux makes such a process non-dumpable. For other
+installations each in-image connector starts in its own Landlock domain
 (`crates/seikika-api/src/confine.rs`): a process in one cannot ptrace, or open `/proc/<pid>/mem`
-or `environ` of, any process outside it, OpenFGA and other connectors included. Its files and
-network are unchanged. On a host without Landlock, `SEIKIKA_CONNECTOR_CONFINEMENT` decides
+or `environ` of, any process outside it, OpenFGA and other connectors included. From Linux 6.12 it
+cannot signal one either. Its network is unchanged. On a host without Landlock, `SEIKIKA_CONNECTOR_CONFINEMENT` decides
 (D01M88668MR8K559A1NYSNQQTX0). `best-effort`, the default, starts the connector unconfined and
 says so: the server logs a warning, `/readyz` counts the connectors that started unconfined, and
 `/v1/connectors` names them. A field's explain includes `sourceConfinement` when an in-image
 connector supplied it, and `seikika doctor` says whether the host it runs on would confine them.
 `required` refuses to start an unconfined connector. `serve` also warns when the database URL arrives on `--database-url`, since argv
-is readable by every local user. A connector can still write any file the server's user can, and
-one that must not reach the database at all runs remotely, holding only its own token.
+is readable by every local user.
+
+On a shared server the same domain keeps the server's files from the connector
+(`confine/files.rs`, D01MAVCMZV9QFG9XKZ88JNXP4YN), from Linux 6.2:
+
+| Files | Connector |
+|---|---|
+| State directory, files that give the server access to a secret store | Neither reads nor writes |
+| Portal, package cache, connectors directory, directories on `PATH`, Git and SSH settings of the user | Reads |
+| Its own temporary directory (`TMPDIR`), what its configuration names inside the state directory, a directory of the portal that its configuration names | Reads and writes |
+| Everything else | As the server's user |
+
+A rule covers a directory with all it holds, so nothing can be added directly to a directory above a
+protected one. `SEIKIKA_CONNECTOR_FILES=open` gives connectors every file, as in `dev` mode, and
+`protected` applies the rules in `dev` mode too. A connector that must not reach the database at all
+runs remotely, holding only its own token.
 
 ## 4. Messages
 
@@ -152,6 +174,13 @@ expose `on_resync(kind)` but no scoped refresh.
   "state": "wal:0/16B3748" }
 ```
 
+`"new": true` says that the portal has never held a record of this connector, as far as it can
+tell. It holds none now, and it keeps its records in Postgres or runs in `dev`. A shared portal
+without Postgres starts empty each time, so it never says so. The git-files connector then uses
+what it can read while a file of another repository is broken. Without `new` and without a kept
+`state`, it cannot know whom an entity belonged to, so a new claim waits until that file is
+repaired.
+
 A connector uses a feature's messages only after `welcome` lists the feature, and ignores message
 types, fields and features it does not know. Until it gets a `welcome`, a connector sends only
 what the v0.5.0 release accepts, which closes every message to unknown keys: no `protocol` in
@@ -161,7 +190,7 @@ ignored with a warning, never refused, by hosts newer than v0.5.0.
 | Feature | Message or field | Meaning |
 |---|---|---|
 | `open` | `open {command_id, command, kind \| kinds, external_ids?, since?, deadline?}` | The connector starts a command itself (a subscription event, a CDC batch, a webhook, a changed file) and sends its results like any other. In the Rust SDK a source implements `Source::changed` for a full read, on stdio and over HTTP. It picks the id: `cmd_` and letters or digits, with at least one letter. The command takes no concurrency slot, is never delivered again, fails `disconnected` if its session ends, and is cancelled at its deadline (at most 24 h) |
-| `connector_state` | `state {cursor}` without `kind` | One cursor for the whole source (a WAL position, an Airbyte `GLOBAL` state). Kept when its command succeeds, fully or partly, or at once outside a command; returned in `welcome.state` |
+| `connector_state` | `state {cursor}` without `kind` | One cursor for the whole source (a WAL position, an Airbyte `GLOBAL` state). Kept when its command succeeds, fully or partly, or at once outside a command; returned in `welcome.state`, or in `welcome.previous_state` after the connector's definition changed (D01MAV1A5M723MZV7TT1DCC5ERW) |
 | `retry` | `complete.errors[].retryable`, `retry_after` | A failed command whose every error is retryable is queued again after the wait, up to three attempts and within its deadline. Its scan keeps the ids already reported; its cursors are dropped |
 | `progress` | `progress {command_id, done, total?, unit?, message?}` | Acknowledges the command and shows on it until it ends |
 | `actions` | `capabilities.actions`, the `preview` and `run` commands, `ack.external`, and `effects`, `warnings`, `blockers`, `plan`, `outputs`, `tracks` on `complete` | The connector carries out the actions it lists (D01M93WWPNRQ4ZACJ7HX61CPY54, below) |
@@ -216,7 +245,11 @@ on the same session, so its credentials, concurrency and rate-limit budget are d
 - **Validation:** an invalid result of a known command is quarantined (dropped, reported on the
   command as `invalid_message`, which then finishes `partial` at best); anything else invalid
   rejects its batch. A resync never deletes records another command wrote while it ran, and holds
-  its deletes when they reach 90% of a kind or a quarantined message hid an id.
+  its deletes when they reach 90% of a kind or a quarantined message hid an id. An administrator
+  accepts a large removal by its size (`seikika connector resync`, or
+  `POST /v1/connectors/{name}/resync` with `accept_removals`): the kind is read again, and
+  what is missing then goes if it is no more than that number. A damaged read is held whatever
+  they accept.
 - **Read-your-writes:** after `complete`, the next recompute includes the results. `GET
   /v1/commands/{id}?wait=…` returns the terminal status and the **snapshot id** that contains the
   results, so API, MCP, CLI and UI can show fresh data deterministically.
@@ -335,7 +368,8 @@ with 503 `stopping`, which leaves the confirmation token unspent. It delivers no
 to `SEIKIKA_SHUTDOWN_GRACE_SECONDS` (8 by default) for runs in progress, and releases the lease.
 
 **A connector that ends.** An in-image connector is started again when its process ends. The kinds
-without a freshness policy are then read once more, as after a takeover.
+without a freshness policy are then read once more, as after a takeover. So are those of a remote
+connector that registers as another instance. Two copies that start together may cause two reads.
 
 **Failed reads.** A full read that fails is tried again after 10 s, with waits that double up to 10
 minutes, with or without a freshness policy
@@ -390,6 +424,25 @@ quoting the message. The hub never sends `read`, so a remote connector cannot be
 
 The API that asks must check permission itself: the protocol does not know who reads.
 `crates/seikika-serve/tests/workloads.rs` runs a connector that exits, refuses and breaks the schema.
+
+## 11. A connector's memory
+
+Status: built ([D01MATYYW1A7YJRTFMZZMD6BPJF](../decisions/D01MATYYW1A7YJRTFMZZMD6BPJF.md)). About the box. A source
+that only sends changes, such as an identity provider, does not repeat them after its connector restarts.
+
+**It is stored with the records.** `connector-memory` records go through `POST /v1/ingest` in the same
+batch as catalog records, so both change or neither does. `Store::snapshot` leaves them out.
+
+**A batch can depend on what the connector read.** Every write holds the store's one writer lock, so
+comparing `if_version` there is enough. A 409 `record-changed` says that something was stored in
+between. A request that was given up on and arrives late is refused the same way.
+
+**The epoch tells a reset from a rollback.** The read returns the store's epoch and version. With
+another epoch, or a version that went back, the connector drops what it knows and reads everything.
+An empty store gets everything from the connector again.
+
+**Checks.** `crates/seikika-store/tests/contract.rs` holds memory and Postgres to one script.
+`scripts/scim-acceptance.py` uses it under failures.
 
 ## Sources
 

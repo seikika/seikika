@@ -5,6 +5,8 @@ decided: 2026-12-08T19:34:12Z
 
 # Federate Port through its catalog and self-service APIs
 
+## Decision Outcome
+
 Use one connector entry per Port installation and the existing action preview and run lifecycle.
 Ship the Port read surface outside core. A generic, opt-in machine-token exchange scopes Port
 clients to one surface mount and one catalog user. Model independent assessments as entities when

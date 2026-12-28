@@ -1,0 +1,25 @@
+why: >-
+  The schema accepts these settings, but nothing reads them yet. A warning
+  says so, because a portal that has them looks as if they worked.
+patch:
+  /ui:
+    bundles:
+      - {name: home, path: ui, entry: home.js, mounts: [{slot: page:home}]}
+  /kinds/0/writeBack: {path: "https://example.com/{path}"}
+  /actions:
+    - name: rename
+      description: Rename a service
+      kind: Service
+      permission: can_edit
+      executor: {type: command, run: ./rename}
+      unverified: true
+      mcp: {promote: rename_service}
+      inputs:
+        type: object
+        additionalProperties: false
+        properties: {name: {type: string, x-seikika-widget: name-picker}}
+warn:
+  - setting.no-effect /ui/bundles
+  - setting.no-effect /kinds/0/writeBack
+  - setting.no-effect /actions/0/mcp/promote
+  - setting.no-effect /actions/0/inputs

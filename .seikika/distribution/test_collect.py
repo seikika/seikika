@@ -2,7 +2,7 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from collect import ROOT, SITE, Artifact, cargo_metadata, measure, metadata_gaps, readme_links
+from collect import ROOT, SITE, Artifact, cargo_metadata, checkout_gaps, measure, metadata_gaps, readme_links
 from verify import CARD, check
 
 
@@ -56,6 +56,22 @@ class DistributionTest(unittest.TestCase):
             self.assertTrue(score()["adoptionGaps"])
             page.write_text(page.read_text().replace(SITE, "https://preview.example"))
             self.assertTrue(score()["guideGaps"])
+
+    def test_a_checkout_shows_a_wrong_link_before_the_site_is_built(self):
+        with TemporaryDirectory(dir=ROOT / "target") as folder:
+            path = Path(folder) / "seikika-package.yaml"
+            name = path.parent.name
+            artifact = Artifact("packages/" + name, "package", path, "https://listing", {"name": name})
+            entry = {"guide": "/packages/new/", "task": "Run a check", "url": "https://listing"}
+            readme = path.parent / "README.md"
+            for text, gaps in [
+                ("[Run a check](https://seikika.com/packages/new/)", 0),
+                ("[Run a check](https://seikika.com/next/packages/new/)", 0),
+                ("[Click here](https://seikika.com/packages/new/)", 1),
+                ("[Run a check](https://seikika.com/other/)", 1),
+            ]:
+                readme.write_text(text)
+                self.assertEqual(len(checkout_gaps(artifact, entry)), gaps, text)
 
     def test_package_promotion_requires_the_published_guide_and_tag(self):
         with TemporaryDirectory(dir=ROOT / "target") as folder:

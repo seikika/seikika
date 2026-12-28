@@ -1,7 +1,7 @@
 //! REST API (docs/v1-spec.md §7.2), M2 subset: entities, scorecards, native writes, ingest,
 //! snapshot info, health, metrics and the operator export used for differential checks.
 
-use crate::access::{Caller, Visibility};
+use crate::access::{Caller, Guard, Visibility};
 use crate::reads::{Incoming, readable_relations, relation_arrays};
 use crate::state::{AppState, Published, parse_min_snapshot};
 use crate::turns::Turn;
@@ -45,6 +45,14 @@ pub fn router(state: Arc<AppState>) -> Router {
             get(crate::connectors::poll_commands),
         )
         .route(
+            "/v1/connectors/{name}/records",
+            get(crate::connectors::own_records),
+        )
+        .route(
+            "/v1/connectors/{name}/resync",
+            post(crate::resync::resync_connector),
+        )
+        .route(
             "/v1/entities/{id}/refresh",
             post(crate::connectors::refresh_entity),
         )
@@ -70,10 +78,13 @@ pub fn router(state: Arc<AppState>) -> Router {
         .fallback(crate::ui::asset)
         .merge(crate::actions::routes())
         .merge(crate::notifications::routes())
+        .merge(crate::history::routes())
+        .merge(crate::plans::routes())
         .layer(axum::middleware::from_fn_with_state(
             state.clone(),
             coherent_read,
         ))
+        .layer(axum::middleware::from_fn(problems_only))
         .layer(axum::middleware::from_fn(crate::scope::layer))
         .layer(axum::middleware::from_fn_with_state(
             state.clone(),
@@ -135,6 +146,8 @@ use crate::state::Revision;
 /// How long a read that races a publication waits for this instance to have it, before a 503. When
 /// another instance published, this one still has to compute the snapshot.
 const COHERENT_WAIT: Duration = Duration::from_secs(5);
+/// How often a read that takes longer than that is made.
+const COHERENT_TRIES: usize = 3;
 
 /// Discard a protected read if publication changed while data and permissions were
 /// being read, and build it again on the new snapshot. MCP data tools go through this same
@@ -153,7 +166,12 @@ async fn coherent_read(
         req.method(),
         &axum::http::Method::GET | &axum::http::Method::HEAD
     ) || !(path.starts_with("/v1/") || path == "/e/{id}")
-        || matches!(path, "/v1/connectors/{name}/commands" | "/v1/actions")
+        || matches!(
+            path,
+            "/v1/connectors/{name}/commands" | "/v1/actions" | "/v1/commands/{id}"
+        )
+        // A connector reads its own records, which are not part of a snapshot.
+        || path == "/v1/connectors/{name}/records"
         // These wait on a cluster or another tool, so only their permission check is repeated.
         || s.config.capabilities.iter().any(|c| c.waits(path))
     {
@@ -189,6 +207,7 @@ pub async fn coherent<T, F: Future<Output = T>>(
     }
     let mut published = s.current.subscribe();
     let deadline = tokio::time::Instant::now() + COHERENT_WAIT;
+    let mut tries = 0;
     loop {
         published.mark_unchanged();
         let snap = if let Some(version) = min {
@@ -220,9 +239,14 @@ pub async fn coherent<T, F: Future<Output = T>>(
         }
         // Another instance may have published: compute that now rather than at the next poll.
         s.changed.notify_one();
-        if tokio::time::timeout_at(deadline, published.changed())
-            .await
-            .is_err()
+        // The next publication may be there already, however long the read took. One that takes
+        // longer than the time between two would go on for ever.
+        tries += 1;
+        let late = tokio::time::Instant::now() >= deadline;
+        if (late && tries >= COHERENT_TRIES)
+            || tokio::time::timeout_at(deadline, published.changed())
+                .await
+                .is_err()
         {
             return Err(not_ready(s));
         }
@@ -237,8 +261,8 @@ pub(crate) fn not_ready(s: &AppState) -> Response {
         return problem(
             StatusCode::SERVICE_UNAVAILABLE,
             "policy-not-approved",
-            "the database serves another manifest or access model; to replace it, restart with \
-             SEIKIKA_REPLACES_POLICY set to the active_policy in this instance's log",
+            "the database serves another manifest or access model, which this one may not replace by \
+             itself; to replace it, restart with the SEIKIKA_REPLACES_POLICY setting that this instance's log names",
         );
     }
     synchronizing()
@@ -271,9 +295,53 @@ pub fn problem(status: StatusCode, code: &str, detail: impl Into<String>) -> Res
     r
 }
 
+/// Longest text of a refusal that is passed on.
+const REFUSAL_LIMIT: usize = 4096;
+
+/// What the framework refuses by itself, such as a query that does not parse, as a problem
+/// document like every other refusal of the API.
+async fn problems_only(req: axum::extract::Request, next: axum::middleware::Next) -> Response {
+    let api = req.uri().path().starts_with("/v1/");
+    let answer = next.run(req).await;
+    let status = answer.status();
+    let kind = answer.headers().get(header::CONTENT_TYPE);
+    let bare = kind.is_none_or(|v| v.as_bytes().starts_with(b"text/plain"));
+    if !(api && status.is_client_error() && bare) {
+        return answer;
+    }
+    let (parts, body) = answer.into_parts();
+    let said = axum::body::to_bytes(body, REFUSAL_LIMIT)
+        .await
+        .unwrap_or_default();
+    let said = String::from_utf8_lossy(&said).into_owned();
+    let reason = status.canonical_reason().unwrap_or("refused");
+    let code = match status {
+        StatusCode::NOT_FOUND => "not-found".to_owned(),
+        StatusCode::BAD_REQUEST | StatusCode::UNPROCESSABLE_ENTITY => "invalid-request".to_owned(),
+        _ => reason.to_lowercase().replace(' ', "-"),
+    };
+    let detail = if said.is_empty() {
+        reason.to_owned()
+    } else {
+        said
+    };
+    let mut answer = problem(status, &code, detail);
+    // `Allow` of a 405, for one.
+    for (name, value) in &parts.headers {
+        if name != header::CONTENT_TYPE && name != header::CONTENT_LENGTH {
+            answer.headers_mut().append(name, value.clone());
+        }
+    }
+    answer
+}
+
 /// `body`, and which snapshot it was read from.
 pub fn with_snapshot(p: &Published, body: Value) -> Response {
-    let mut r = Json(body).into_response();
+    of_snapshot(p, Json(body).into_response())
+}
+
+/// Says that `r` was read from this snapshot.
+pub fn of_snapshot(p: &Published, mut r: Response) -> Response {
     if let Ok(v) = HeaderValue::from_str(&p.snapshot_id) {
         r.headers_mut().insert("x-seikika-snapshot", v);
     }
@@ -379,10 +447,14 @@ async fn readyz(State(s): S) -> Response {
     }
 }
 
-async fn metrics(State(s): S) -> impl IntoResponse {
+async fn metrics(State(s): S) -> Response {
+    if !seikika_telemetry::metrics_served() {
+        let off = "SEIKIKA_METRICS_PROMETHEUS turns the metrics off here";
+        return problem(StatusCode::NOT_FOUND, "not-found", off);
+    }
     s.measure();
     let text = seikika_telemetry::metrics_text();
-    ([(header::CONTENT_TYPE, "text/plain; version=0.0.4")], text)
+    ([(header::CONTENT_TYPE, "text/plain; version=0.0.4")], text).into_response()
 }
 
 #[derive(Deserialize)]
@@ -402,7 +474,7 @@ async fn snapshot_info(State(s): S, headers: HeaderMap, Query(q): Query<SnapQuer
     let mut body = json!({"snapshot": p.snapshot_id, "input_version": p.input_version,
         "manifest_hash": s.manifest_hash,
         "reading": crate::connectors::reading(&s, p.input_version)});
-    if caller.admin {
+    if caller.reader.admin {
         body["unreadable"] = json!(crate::connectors::unreadable(&s));
         body["recompute_ms"] = json!(p.recompute.as_millis() as u64);
         body["entities"] = json!(p.derived.entities.len());
@@ -465,9 +537,7 @@ fn list_candidates<'a>(
             .into_iter()
             .filter(|(f, _)| {
                 let field = k.fields.get(f);
-                f != "id"
-                    && field
-                        .is_some_and(|f| crate::access::facet_needs(f.facet.as_deref()).is_none())
+                f != "id" && field.is_some_and(|f| !Guard::field(Some(f)).restricted())
             })
             .map(|(f, v)| (p.by_field.get(&p.derived, &k.name, &f), v))
             .min_by_key(|(ix, v)| ix.get(v).map_or(0, Vec::len))
@@ -518,7 +588,7 @@ fn names(id: &str, fields: &serde_json::Map<String, Value>, needle: &str) -> boo
 fn restricts_title(s: &AppState, kind: &str) -> bool {
     let kind = s.manifest.kinds.iter().find(|k| k.name == kind);
     let title = kind.and_then(|k| k.fields.get("title"));
-    title.is_some_and(|title| crate::access::facet_needs(title.facet.as_deref()).is_some())
+    Guard::field(title).restricted()
 }
 
 /// A filter did more work for one entity than it may.
@@ -841,10 +911,14 @@ pub(crate) struct EntityRead<'a> {
     id: &'a str,
     pub(crate) caller: Caller,
     pub(crate) snapshot: Arc<Published>,
-    visibility: Visibility,
+    pub(crate) visibility: Visibility,
 }
 
 impl EntityRead<'_> {
+    pub(crate) fn visibility(&self) -> Visibility {
+        self.visibility
+    }
+
     pub(crate) fn shaped(&self, fields: Option<&[&str]>) -> Option<Value> {
         self.state.shape_entity(
             &self.snapshot,
@@ -919,6 +993,9 @@ async fn get_entity(
     )
     .await?;
     body["snapshot"] = json!(read.snapshot.snapshot_id);
+    // For a program that keeps data of its own about the entity, and shows it to the owners only.
+    body["caller"] = json!({"seesOwnerFacet":
+        read.visibility.allows(&read.caller.reader, crate::access::Guard::rule(Some("owner")))});
     Ok(with_snapshot(&read.snapshot, body))
 }
 
@@ -1030,7 +1107,7 @@ async fn put_native(
         return crate::routes::synchronizing();
     };
     let visible = match s.visibility(&caller, &[id.as_str()]).await {
-        Ok(v) => v[0].view || caller.admin,
+        Ok(v) => v[0].view || caller.reader.admin,
         Err(r) => return r,
     };
     // An entity the caller may not see is answered as one that does not exist.
@@ -1062,7 +1139,7 @@ async fn put_native(
             ),
         );
     }
-    let may = if caller.admin {
+    let may = if caller.reader.admin {
         true
     } else {
         match s.allowed(&caller, "can_edit", &id).await {
@@ -1145,6 +1222,7 @@ pub(crate) fn store_problem(error: &seikika_store::StoreError) -> Response {
                 "the portal's database cannot store this now; send it again",
             )
         }
+        StoreError::Changed(what) => problem(StatusCode::CONFLICT, "record-changed", what.clone()),
         // Another instance took over while this one was writing.
         StoreError::Conflict(_) => crate::connectors::not_leading(),
         _ => problem(
@@ -1319,8 +1397,11 @@ pub(crate) async fn apply_ingest(
     let n = messages.len();
     let registered = messages.iter().any(|m| m["type"] == "register");
     // A resent registration still gets its `welcome`: the first answer may be the one lost.
-    let welcome = |s: &AppState| registered.then(|| crate::connectors::welcome(s, connector));
-    let mut reserved = match batch_number(s, connector, numbered, welcome(s)) {
+    let welcome = async || match registered {
+        true => Some(crate::connectors::welcome(s, connector).await),
+        false => None,
+    };
+    let mut reserved = match batch_number(s, connector, numbered, welcome().await) {
         Ok(n) => n.map(|(instance, seq)| Reserved {
             s: s.clone(),
             connector: connector.to_owned(),
@@ -1352,7 +1433,7 @@ pub(crate) async fn apply_ingest(
     match result {
         Ok(version) => {
             let mut body = json!({"input_version": version, "accepted": n});
-            if let Some(w) = welcome(s) {
+            if let Some(w) = welcome().await {
                 body["welcome"] = w;
             }
             (StatusCode::ACCEPTED, Json(body)).into_response()
@@ -1446,7 +1527,7 @@ fn header<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
 /// The reference-format outputs of the current snapshot (operator export for differential checks).
 async fn ops_derived(State(s): S, headers: HeaderMap, Query(q): Query<SnapQuery>) -> Response {
     match s.caller(&headers).await {
-        Ok(c) if c.admin => {}
+        Ok(c) if c.reader.admin => {}
         Ok(c) => {
             return problem(
                 StatusCode::FORBIDDEN,
@@ -1472,7 +1553,7 @@ async fn ops_derived(State(s): S, headers: HeaderMap, Query(q): Query<SnapQuery>
 async fn me(State(s): S, headers: HeaderMap) -> Response {
     match s.caller(&headers).await {
         Ok(c) => Json(
-            json!({"user": c.user, "subject": c.subject, "method": c.method, "admin": c.admin}),
+            json!({"user": c.user, "subject": c.subject, "method": c.method, "admin": c.reader.admin}),
         )
         .into_response(),
         Err(r) => r,
@@ -1596,6 +1677,25 @@ mod coherent_read_tests {
         assert_eq!(asked.load(Ordering::SeqCst), 2);
     }
 
+    #[tokio::test]
+    async fn a_permission_the_model_does_not_define_is_nobodys() {
+        let asked = Arc::new(AtomicUsize::new(0));
+        let state = portal(Allow(asked.clone()));
+        state.current.send_replace(Some(published("1.a")));
+        let caller = crate::access::Caller {
+            user: "user:ann".into(),
+            subject: "ann".into(),
+            method: "dev",
+            reader: crate::access::Reader {
+                admin: true,
+                ..Default::default()
+            },
+        };
+        let allowed = state.allowed(&caller, "can_refresh", "service:a").await;
+        assert!(matches!(allowed, Ok(false)));
+        assert_eq!(asked.load(Ordering::SeqCst), 0);
+    }
+
     /// Reads that can cost as much as the catalog is large wait behind their caller's others.
     #[tokio::test(start_paused = true)]
     async fn a_costly_read_takes_a_turn_of_its_caller() {
@@ -1680,6 +1780,26 @@ mod coherent_read_tests {
         assert!(!read.is_finished());
         state.current.send_replace(Some(published("1.first")));
         assert_eq!(read.await.unwrap(), Some("read"));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_read_slower_than_the_publications_ends_and_one_that_met_a_few_is_answered() {
+        for (publications, answered) in [(COHERENT_TRIES - 1, true), (usize::MAX, false)] {
+            let state = portal(Allow::default());
+            state.current.send_replace(Some(published("1.first")));
+            let made = AtomicUsize::new(0);
+            let read = async || {
+                tokio::time::sleep(2 * COHERENT_WAIT).await;
+                let n = made.fetch_add(1, Ordering::SeqCst);
+                if n < publications {
+                    let next = published(&format!("{}.next", n + 2));
+                    state.current.send_replace(Some(next));
+                }
+            };
+            let answer = coherent(&state, None, read).await;
+            assert_eq!(answer.is_ok(), answered);
+            assert_eq!(made.load(Ordering::SeqCst), COHERENT_TRIES);
+        }
     }
 
     #[tokio::test]

@@ -35,9 +35,11 @@ import type { Summary } from "../lib/summary";
 import { fmt, plural } from "../lib/words";
 import type { Campaign, ReportData, RuleDef } from "../types";
 import CampaignGapRow from "./CampaignGapRow.vue";
+import { useHistoryOutlet } from "../lib/history";
 
 const props = defineProps<{ data: ReportData; summary: Summary; route: Route }>();
 const grown = useGrown();
+const history = useHistoryOutlet();
 const ATLEAST = /^(.+?):atLeast (\S+) \((\S+)\)$/;
 const ONE_RULE = /^(.+?):rule (.+) \((\S+)\)$/;
 
@@ -196,13 +198,14 @@ const heading3 = computed(() => view.value.state === "empty" ? "Progress" : "Not
           · {{ view.plan.required }} required at current scope · {{ view.plan.total - view.plan.met }} below goal
           <span v-if="!view.plan.complete"> · Individual results incomplete</span>
         </p>
-        <p v-if="!view.since" class="sub" style="margin:0 0 6px">This report was built without a baseline (seikika report --baseline &lt;file&gt;), so the bar shows where the campaign stands today, not how far it has come since its starting point.</p>
-        <p v-else class="sub" style="margin:0 0 6px"><b>{{ view.since.lead }}</b>{{ view.since.text }}</p>
+        <p v-if="!view.since && !history" class="sub" style="margin:0 0 6px">This report was built without a baseline (seikika report --baseline &lt;file&gt;), so the bar shows where the campaign stands today, not how far it has come since its starting point.</p>
+        <p v-else-if="view.since" class="sub" style="margin:0 0 6px"><b>{{ view.since.lead }}</b>{{ view.since.text }}</p>
       </template>
       <template v-if="view.state !== 'empty' && view.markCount">
         <div class="bar lg"><span :style="{ flexGrow: grown ? view.pct : 0, flexBasis: 0, background: view.state === 'on' ? 'var(--pass)' : 'var(--muted)' }"></span><span :style="{ flexGrow: Math.max(0, 100 - view.pct), background: 'transparent' }"></span></div>
         <div class="milestones"><span v-for="(m, i) in view.marks" :key="i" :class="m.cls" :style="{ left: m.left }" :title="m.title">{{ m.text }}</span><span v-if="view.target < 100" :style="{ left: view.target + '%' }">{{ "target " + view.target + "%" }}</span></div>
       </template>
+      <component :is="history" v-if="history && view.state !== 'empty'" :campaign="selected" />
       <h3>Goal</h3>
       <ul style="margin:4px 0 0;padding-left:18px">
         <li v-for="(i, k) in view.c.includes || []" :key="k"><a :href="hrefTo('scorecard/' + enc(i.scorecard))">{{ title(data, i.scorecard) }}</a><span v-if="i.atLeast">{{ " at " }}<LevelBadge :level="i.atLeast" />{{ " or above" }}</span><span

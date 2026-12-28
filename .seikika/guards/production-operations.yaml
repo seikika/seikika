@@ -14,15 +14,18 @@ records:
     - crates/seikika-model/src/reserved.rs
   - id: policy-replaced-only-with-approval
     name: policy-digest.approval
-    decision: D01MARYC6RBCAS0DKXAB322W0MW
-    decisionDoc: docs/decisions/D01MARYC6RBCAS0DKXAB322W0MW.md
+    decision: D01MATQ2K6AEKJG40KF302TC2YC
+    decisionDoc: docs/decisions/D01MATQ2K6AEKJG40KF302TC2YC.md
     statement: >-
-      A deployment replaces the policy a database serves only if the operator
-      approved that digest, or it is the one an earlier release gave the same
-      document.
+      A policy that a database served and then replaced is served again only
+      if the operator approved that. One that it never served takes over by
+      itself, unless the operator asked to approve every change.
     basis: measured
-    check: crates/seikika-api/src/state.rs
-    scope: [crates/seikika-api/src/state.rs, crates/seikika-serve/src/server.rs]
+    check: crates/seikika-store/tests/served_policies.rs
+    scope:
+    - crates/seikika-api/src/state.rs
+    - crates/seikika-serve/src/server.rs
+    - crates/seikika-store/src/pg.rs
   - id: history-is-trimmed
     name: history.bounded
     decision: D01MARYC7RH0AF66Y1XAKZE0K30

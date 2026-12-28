@@ -8,7 +8,6 @@ repository.workspace = true
 homepage = "https://seikika.com/operators/deploy/"
 documentation = "https://docs.rs/seikika-serve"
 rust-version.workspace = true
-# A prototype: publishing needs the crate's name reserved first (docs/RELEASING.md).
 publish.workspace = true
 include = ["/LICENSE", "/README.md", "/src/**", "/tests/**"]
 
@@ -22,6 +21,7 @@ seikika-model.workspace = true
 seikika-store = { workspace = true, features = ["postgres", "exec"] }
 seikika-telemetry.workspace = true
 serde_json.workspace = true
+serde_norway.workspace = true
 sha2.workspace = true
 async-trait.workspace = true
 tokio.workspace = true

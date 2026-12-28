@@ -1,0 +1,20 @@
+expect: [form.subset /actions/0/inputs]
+why: >-
+  Closing the inputs refuses every input that a condition adds, because
+  JSON Schema does not look into allOf there. Inputs that are not declared
+  are refused anyway.
+patch:
+  /actions:
+    - name: create-service
+      kind: Service
+      scope: create
+      description: Create a service from a template.
+      unverified: true
+      executor: {type: command, run: 'true'}
+      inputs:
+        type: object
+        properties: {provider: {type: string, enum: [aws, gcp]}}
+        additionalProperties: false
+        allOf:
+          - if: {properties: {provider: {const: aws}}}
+            then: {properties: {region: {type: string}}}

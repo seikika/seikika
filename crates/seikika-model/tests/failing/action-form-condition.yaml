@@ -1,0 +1,35 @@
+expect:
+  - form.subset /actions/0/inputs/allOf/0/if/properties/provider
+  - form.subset /actions/0/inputs/allOf/1/if/properties/provder
+  - form.subset /actions/0/inputs/allOf/1/if/required
+  - form.subset /actions/0/inputs/allOf/2/if
+  - form.subset /actions/0/inputs/allOf/3/if
+  - form.subset /actions/0/inputs/allOf/4/if/anyOf/0/not/required
+  - form.subset /actions/0/inputs/allOf/5
+why: >-
+  A condition compares inputs that the action has with constants. A
+  misspelled name would never match.
+patch:
+  /actions:
+    - name: create-service
+      kind: Service
+      scope: create
+      description: Create a service from a template.
+      unverified: true
+      executor: {type: command, run: 'true'}
+      inputs:
+        type: object
+        properties:
+          provider: {type: string, enum: [aws, gcp]}
+          region: {type: string}
+        allOf:
+          - if: {properties: {provider: {pattern: ^a}}}
+            then: {properties: {a: {type: string}}}
+          - if: {properties: {provder: {const: aws}}, required: [regoin]}
+            then: {properties: {b: {type: string}}}
+          - {if: {}, then: {properties: {c: {type: string}}}}
+          - if: {oneOf: [{required: [provider]}]}
+            then: {properties: {d: {type: string}}}
+          - if: {anyOf: [{not: {required: [nothing]}}]}
+            then: {properties: {e: {type: string}}}
+          - then: {properties: {f: {type: string}}}

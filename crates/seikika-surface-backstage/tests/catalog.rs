@@ -3,6 +3,7 @@
 //! caller. scripts/backstage-acceptance.sh holds the same portal to Backstage's own client and
 //! validators.
 
+use seikika_authz::{Authorizer, Tuple};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -21,6 +22,13 @@ struct Portal {
 
 impl Portal {
     async fn start() -> Portal {
+        Portal::start_with(|_| {}, None).await
+    }
+
+    async fn start_with(
+        edit: impl FnOnce(&mut Value),
+        permissions: Option<Arc<dyn Authorizer>>,
+    ) -> Portal {
         let root = portal();
         let mut src = seikika_model::load::load(&root).unwrap();
         for c in src.document["connectors"].as_array_mut().unwrap() {
@@ -28,6 +36,7 @@ impl Portal {
         }
         src.document["surfaces"] = json!([{"name": "backstage", "package": SURFACE,
             "config": {"origin": "acme-portal", "maxAge": 600}}]);
+        edit(&mut src.document);
         let (m, errors) = seikika_model::validate_manifest(&src.document, "seikika.yaml");
         assert!(errors.is_empty(), "{errors:?}");
         let store = Arc::new(seikika_store::SharedMem(Mutex::new(
@@ -48,7 +57,7 @@ impl Portal {
             None,
             config,
             authn,
-            None,
+            permissions,
         );
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let url = format!("http://{}", listener.local_addr().unwrap());
@@ -103,7 +112,12 @@ impl Portal {
     }
 
     async fn get(&self, path: &str) -> Value {
-        let r = self.http.get(self.catalog(path)).send().await.unwrap();
+        self.get_as("ada", path).await
+    }
+
+    async fn get_as(&self, user: &str, path: &str) -> Value {
+        let request = self.http.get(self.catalog(path));
+        let r = request.header("x-seikika-user", user).send().await.unwrap();
         // The status and the endpoint, not the path: a path can carry an entity's uid.
         let endpoint = path.split(['?', '/']).nth(1).unwrap_or_default();
         assert_eq!(r.status(), 200, "GET /{endpoint}");
@@ -131,7 +145,7 @@ async fn the_catalog_lists_every_deployment_as_backstage_entities() {
     let p = Portal::start().await;
     let all = p.get("/entities").await;
     let all = all.as_array().unwrap();
-    assert_eq!(all.len(), 24);
+    assert_eq!(all.len(), 25);
     for e in all {
         assert_eq!(e["apiVersion"], "backstage.io/v1alpha1", "{e}");
         let annotations = &e["metadata"]["annotations"];
@@ -421,4 +435,93 @@ async fn a_refresh_reaches_the_portal_and_a_new_snapshot_reaches_the_catalog() {
             .unwrap()
             .contains(&json!({"type":"dependencyOf","targetRef":"component:acme/new-service"}))
     );
+}
+
+/// `ada` is an administrator and `oli` is on call. Everyone may view every entity.
+struct Permissions(Value);
+
+#[async_trait::async_trait]
+impl Authorizer for Permissions {
+    async fn check(&self, user: &str, relation: &str, object: &str) -> Result<bool, String> {
+        Ok(match relation {
+            "admin" => user == "user:ada",
+            "member" => user == "user:oli" && object == "group:oncall",
+            _ => false,
+        })
+    }
+
+    async fn batch_check(&self, checks: &[Tuple]) -> Result<Vec<bool>, String> {
+        let mut answers = Vec::new();
+        for (user, relation, object) in checks {
+            answers.push(self.check(user, relation, object).await?);
+        }
+        Ok(answers)
+    }
+
+    async fn list_objects(&self, _: &str, _: &str, _: &str) -> Result<Vec<String>, String> {
+        Ok(Vec::new())
+    }
+
+    fn model(&self) -> &Value {
+        &self.0
+    }
+
+    async fn sync_tuples(&self, _: &[Tuple], _: &[Tuple]) -> Result<(), String> {
+        Ok(())
+    }
+}
+
+/// Backstage's own clients see a restricted field when their user is in a group named for it: in
+/// the entity, and in what filters, queries and counts say of it.
+#[tokio::test]
+async fn a_restricted_field_answers_only_who_may_read_it() {
+    let restrict = |document: &mut Value| {
+        let kinds = document["kinds"].as_array_mut().unwrap();
+        let component = kinds.iter_mut().find(|k| k["name"] == "Component");
+        let fields = &mut component.unwrap()["fields"];
+        fields["lifecycle"]["facet"] = json!("operator");
+        fields["type"]["facet"] = json!("operator");
+        document["authz"] = json!({"model": "model.fga", "tuples": [], "readers":
+            [{"groups": ["group:oncall"], "fields": {"Component": ["lifecycle"]}}]});
+    };
+    let model = "model\n  schema 1.1\ntype user\ntype group\n  relations\n    define member: [user]\ntype portal\n  relations\n    define admin: [user]\n";
+    let model = seikika_authz::fga_dsl::to_json(model).unwrap();
+    let p = Portal::start_with(restrict, Some(Arc::new(Permissions(model)))).await;
+    let filtered = "/entities?filter=kind=component,spec.lifecycle=production";
+    let queried = "/entities/by-query?filter=kind=component,spec.lifecycle=production&limit=1";
+    let counted = "/entity-facets?facet=spec.lifecycle&facet=spec.type&filter=kind=component";
+    let admin = p.get_as("ada", filtered).await.as_array().unwrap().len();
+    assert!(admin > 0);
+    for (user, lifecycle, ty) in [
+        ("ada", true, true),
+        ("oli", true, false),
+        ("ken", false, false),
+    ] {
+        let found = p.get_as(user, filtered).await;
+        let expected = if lifecycle { admin } else { 0 };
+        assert_eq!(found.as_array().unwrap().len(), expected, "{user}");
+        let total = &p.get_as(user, queried).await["totalItems"];
+        assert_eq!(total, &json!(expected), "{user}");
+        let counts = p.get_as(user, counted).await["facets"].take();
+        // A value that Backstage requires is `unknown` when it may not be told.
+        let has = |facet: &str| {
+            let mut values = counts[facet].as_array().unwrap().iter();
+            values.any(|v| v["value"] != "unknown")
+        };
+        assert_eq!(
+            (has("spec.lifecycle"), has("spec.type")),
+            (lifecycle, ty),
+            "{user}"
+        );
+        for entity in p
+            .get_as(user, "/entities?filter=kind=component")
+            .await
+            .as_array()
+            .unwrap()
+        {
+            let spec = &entity["spec"];
+            assert_eq!(spec["type"] != "unknown", ty, "{user}: {spec}");
+            assert_eq!(spec["lifecycle"] != "unknown", lifecycle, "{user}: {spec}");
+        }
+    }
 }

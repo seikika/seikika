@@ -32,9 +32,11 @@ aws-lc-rs.workspace = true
 seikika-store = { workspace = true, features = ["postgres", "exec"] }
 seikika-api.workspace = true
 seikika-authz.workspace = true
-seikika-connect.workspace = true
+seikika-scaffold.workspace = true
 seikika-serve.workspace = true
+seikika-connect = { workspace = true, features = ["facts"] }
 seikika-telemetry.workspace = true
+url.workspace = true
 walkdir.workspace = true
 tempfile.workspace = true
 tokio.workspace = true
@@ -44,6 +46,7 @@ http-auth.workspace = true
 docker_credential.workspace = true
 tar.workspace = true
 flate2.workspace = true
+globset.workspace = true
 
 [target.'cfg(unix)'.dependencies]
 rustix.workspace = true

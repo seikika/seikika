@@ -4,7 +4,7 @@
 use seikika_store::SharedMem;
 use serde_json::Value;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 fn portal() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/reference-portal")
@@ -18,11 +18,18 @@ async fn start_at(root: &Path) -> String {
     start_with_config(root, seikika_api::Config::default()).await
 }
 
-async fn start_with_config(root: &Path, mut config: seikika_api::Config) -> String {
+async fn start_with_config(root: &Path, config: seikika_api::Config) -> String {
+    start_on(root, config, Arc::new(SharedMem::default())).await
+}
+
+async fn start_on(
+    root: &Path,
+    mut config: seikika_api::Config,
+    store: Arc<dyn seikika_store::Store>,
+) -> String {
     let src = seikika_model::load::load(root).unwrap();
     let (m, errors) = seikika_model::validate_manifest(&src.document, "seikika.yaml");
     assert!(errors.is_empty());
-    let store = Arc::new(SharedMem(Mutex::new(seikika_store::MemStore::new())));
     config.debounce = std::time::Duration::from_millis(20);
     let mode = seikika_authz::authn::Mode::parse(&config.auth_mode).unwrap();
     let authn = seikika_authz::authn::Authenticator::new(
@@ -535,6 +542,31 @@ async fn a_dev_server_does_not_take_your_word_where_the_forge_says_who_you_are()
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// A shared portal without a database starts empty each time, so no connector may take it for new.
+#[tokio::test]
+async fn a_shared_portal_that_forgets_its_records_is_not_called_new() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("seikika.yaml"), EDGES).unwrap();
+    let config = seikika_api::Config {
+        auth_mode: "token".into(),
+        connector_tokens: vec![("things".into(), "secret".into())],
+        ..seikika_api::Config::default()
+    };
+    let url = start_with_config(dir.path(), config).await;
+    let register = serde_json::json!([{"type": "register", "connector": "things", "version": "1",
+                                       "instance": "i", "capabilities": {"resync": ["thing"]}}]);
+    let r = reqwest::Client::new()
+        .post(format!("{url}/v1/ingest"))
+        .bearer_auth("secret")
+        .json(&register)
+        .send()
+        .await
+        .unwrap();
+    let r: Value = r.json().await.unwrap();
+    assert_eq!(r["welcome"]["type"], "welcome", "{r}");
+    assert!(r["welcome"].get("new").is_none(), "{r}");
+}
+
 /// HTTP batch numbering through `/v1/ingest` (D01M939Q54YMW25S35NCQ97VXP5): a duplicate is answered
 /// without being applied, a gap names the number expected, and a rejected batch uses up its number.
 #[tokio::test]
@@ -563,6 +595,7 @@ async fn numbered_batches_apply_once_and_in_order_over_http() {
     assert!(r.status().is_success(), "{}", r.status());
     let first: Value = r.json().await.unwrap();
     assert_eq!(first["welcome"]["type"], "welcome", "{first}");
+    assert_eq!(first["welcome"]["new"], true, "{first}");
 
     let r = post("2", thing("a")).await.unwrap();
     assert!(r.status().is_success(), "{}", r.status());
@@ -573,6 +606,10 @@ async fn numbered_batches_apply_once_and_in_order_over_http() {
     assert_eq!(
         r["welcome"]["type"], "welcome",
         "a resent registration still gets its welcome: {r}"
+    );
+    assert!(
+        r["welcome"].get("new").is_none(),
+        "the portal has a record of it now: {r}"
     );
 
     let r = post("4", thing("c")).await.unwrap();
@@ -693,6 +730,139 @@ async fn remote_resync_completion_covers_reconciled_deletions() {
             .unwrap();
         assert_eq!(read.status(), expected, "entity {id}");
     }
+}
+
+/// A read that leaves out nearly everything removes nothing until an administrator accepts it.
+#[tokio::test]
+async fn an_administrator_accepts_a_large_removal_by_its_size() {
+    let _telemetry = seikika_telemetry::init(seikika_telemetry::TelemetryOptions {
+        mode: Some(seikika_telemetry::TelemetryMode::Local),
+        ..Default::default()
+    })
+    .unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("seikika.yaml"), EDGES).unwrap();
+    let url = start_at(dir.path()).await;
+    let c = reqwest::Client::new();
+    let post = async |batch: Value| {
+        let sent = c.post(format!("{url}/v1/ingest"));
+        let sent = sent.header("x-seikika-connector", "things").json(&batch);
+        sent.send().await.unwrap().error_for_status().unwrap();
+    };
+    let as_admin = async |r: reqwest::RequestBuilder| {
+        let answer = r.header("x-seikika-user", "dave").send().await.unwrap();
+        (
+            answer.status().as_u16(),
+            answer.json::<Value>().await.unwrap(),
+        )
+    };
+    let ask = |body: Value| {
+        as_admin(
+            c.post(format!("{url}/v1/connectors/things/resync"))
+                .json(&body),
+        )
+    };
+    // The source has only `thing:a` left. Returns the read as the portal tells it.
+    let read = async || {
+        let next = c.get(format!("{url}/v1/connectors/things/commands?wait=5"));
+        let next = next.header("x-seikika-connector", "things").send().await;
+        let next: Value = next.unwrap().json().await.unwrap();
+        let id = next["commands"][0]["command_id"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        post(serde_json::json!([
+            {"type":"ack","command_id":id},
+            {"type":"record","command_id":id,"kind":"thing","externalId":"thing:a","data":{"name":"a","team":"t"}},
+            {"type":"snapshot_complete","command_id":id,"kind":"thing"},
+            {"type":"complete","command_id":id,"status":"succeeded"}
+        ]))
+        .await;
+        as_admin(c.get(format!("{url}/v1/commands/{id}?wait=5")))
+            .await
+            .1
+    };
+    let kept = async || {
+        let all = as_admin(c.get(format!("{url}/v1/connectors"))).await.1;
+        all["connectors"][0]["held_removals"].clone()
+    };
+    let thing = serde_json::json!({"kind": "thing"});
+    assert_eq!(ask(thing.clone()).await.0, 409, "before it registers");
+    let mut batch = vec![
+        serde_json::json!({"type":"register","connector":"things","version":"1",
+        "instance":"fixture","capabilities":{"resync":["thing"]}}),
+    ];
+    batch.extend((0..20).map(|n| {
+        serde_json::json!({"type":"record","kind":"thing","externalId":format!("thing:{n}"),
+            "data":{"name":n.to_string(),"team":"t"}})
+    }));
+    post(Value::Array(batch)).await;
+
+    let first = read().await;
+    assert_eq!(first["status"], "succeeded", "{first}");
+    assert_eq!(first["held_removals"]["thing"]["missing"], 20, "{first}");
+    assert_eq!(kept().await["thing"]["existing"], 21);
+    let metrics = c.get(format!("{url}/metrics")).send().await.unwrap();
+    let metrics = metrics.text().await.unwrap();
+    let held = "seikika_connector_held_removals{connector=\"things\",kind=\"thing\"} 20";
+    assert!(metrics.contains(held), "{metrics}");
+
+    let other = serde_json::json!({"kind": "other"});
+    assert_eq!(ask(other).await.0, 409, "it does not read all of this kind");
+    assert_eq!(ask(serde_json::json!({"kind": "none"})).await.0, 404);
+    // Twenty are gone, and fewer were accepted.
+    let too_few = serde_json::json!({"kind": "thing", "accept_removals": 19});
+    assert_eq!(ask(too_few).await.0, 202);
+    assert_eq!(read().await["held_removals"]["thing"]["missing"], 20);
+
+    let all = serde_json::json!({"kind": "thing", "accept_removals": 20});
+    assert_eq!(ask(all).await.0, 202);
+    let done = read().await;
+    assert!(done.get("held_removals").is_none(), "{done}");
+    assert_eq!(kept().await, serde_json::json!({}));
+    let left = c.get(format!("{url}/v1/entities?kind=Thing"));
+    let left = left.query(&[("min_snapshot", done["snapshot"].as_str().unwrap())]);
+    let left = as_admin(left).await.1;
+    assert_eq!(left["items"].as_array().unwrap().len(), 1, "{left}");
+}
+
+/// What the framework refuses by itself reads like every other refusal.
+#[tokio::test]
+async fn every_refusal_of_the_api_is_a_problem_document() {
+    let url = start().await;
+    let c = reqwest::Client::new();
+    let as_dave = |r: reqwest::RequestBuilder| r.header("x-seikika-user", "dave").send();
+    for (request, status, code) in [
+        (
+            c.get(format!("{url}/v1/entities?limit=many")),
+            400,
+            "invalid-request",
+        ),
+        (c.get(format!("{url}/v1/nothing-here")), 404, "not-found"),
+        (
+            c.delete(format!("{url}/v1/entities")),
+            405,
+            "method-not-allowed",
+        ),
+    ] {
+        let r = as_dave(request).await.unwrap();
+        assert_eq!(r.status(), status);
+        assert_eq!(
+            r.headers()["content-type"],
+            "application/problem+json",
+            "{status}"
+        );
+        assert_eq!(r.headers().contains_key("allow"), status == 405);
+        let body: Value = r.json().await.unwrap();
+        assert_eq!(body["code"], code, "{body}");
+        assert!(!body["detail"].as_str().unwrap().is_empty(), "{body}");
+    }
+    // A page of the portal and its assets are not the API.
+    let r = as_dave(c.delete(format!("{url}/"))).await.unwrap();
+    assert_ne!(
+        r.headers().get("content-type").map(|v| v.as_bytes()),
+        Some(&b"application/problem+json"[..])
+    );
 }
 
 fn service(name: &str, peer: &str, targets: &[&str]) -> Value {
@@ -927,4 +1097,161 @@ async fn relation_views_keep_their_inbound_scope_and_limits() {
     let refs = page["relations"]["in"].as_array().unwrap();
     assert_eq!(refs.len(), 50);
     assert!(refs.iter().all(|e| e["relation"] == "peer"));
+}
+
+#[tokio::test]
+async fn a_remote_connector_keeps_a_memory_that_only_it_can_read() {
+    let url = start().await;
+    let c = reqwest::Client::new();
+    let push = |connector: &'static str, batch: Value| {
+        c.post(format!("{url}/v1/ingest"))
+            .header("x-seikika-connector", connector)
+            .json(&batch)
+            .send()
+    };
+    let register = |connector: &str| serde_json::json!([{"type": "register", "connector": connector, "version": "0.1.0", "instance": "i-1", "capabilities": {}}]);
+    for (connector, listed) in [("idp", true), ("github", false)] {
+        let r = push(connector, register(connector)).await.unwrap();
+        let r: Value = r.json().await.unwrap();
+        let features = r["welcome"]["features"]
+            .as_array()
+            .unwrap_or_else(|| panic!("{r}"));
+        assert_eq!(features.iter().any(|f| f == "memory"), listed, "{r}");
+    }
+
+    let memory = |n: u64, version: u64| {
+        serde_json::json!([
+            {"type": "record", "kind": "connector-memory", "externalId": "idp:x",
+             "data": {"n": n}, "if_version": version},
+        ])
+    };
+    let r = push("idp", memory(1, 0)).await.unwrap();
+    assert!(r.status().is_success(), "{}", r.status());
+    let version = r.json::<Value>().await.unwrap()["input_version"].clone();
+    let r = push("idp", memory(2, 0)).await.unwrap();
+    assert_eq!(r.status(), 409);
+    let r: Value = r.json().await.unwrap();
+    assert!(r.to_string().contains("record-changed"), "{r}");
+
+    let read = |header: &'static str, value: &'static str| {
+        c.get(format!(
+            "{url}/v1/connectors/idp/records?kind=connector-memory"
+        ))
+        .header(header, value)
+        .send()
+    };
+    let r = read("x-seikika-connector", "idp").await.unwrap();
+    let r: Value = r.json().await.unwrap();
+    let expected =
+        serde_json::json!([{"externalId": "idp:x", "version": version, "data": {"n": 1}}]);
+    assert_eq!(r["records"], expected, "{r}");
+    assert!(r["epoch"].is_string() && r["version"].as_u64() >= version.as_u64());
+    for (header, value) in [
+        ("x-seikika-connector", "github"),
+        ("x-seikika-user", "dave"),
+    ] {
+        assert_eq!(read(header, value).await.unwrap().status(), 401, "{value}");
+    }
+}
+
+/// A store that only does what every store must.
+struct Plain(SharedMem);
+
+#[async_trait::async_trait]
+impl seikika_store::Store for Plain {
+    async fn ingest(
+        &self,
+        connector: &str,
+        batch: &[Value],
+    ) -> Result<u64, seikika_store::StoreError> {
+        self.0.ingest(connector, batch).await
+    }
+    async fn put_native(
+        &self,
+        values: Vec<seikika_store::NativeValue>,
+    ) -> Result<u64, seikika_store::StoreError> {
+        self.0.put_native(values).await
+    }
+    async fn input_version(&self) -> Result<u64, seikika_store::StoreError> {
+        self.0.input_version().await
+    }
+    async fn snapshot(&self) -> Result<seikika_store::InputSnapshot, seikika_store::StoreError> {
+        self.0.snapshot().await
+    }
+}
+
+/// A connector that is offered a memory keeps nothing itself, so it would lose all it knows.
+#[tokio::test]
+async fn a_store_that_keeps_no_memory_offers_and_takes_none() {
+    let plain = Arc::new(Plain(SharedMem::default()));
+    let url = start_on(&portal(), seikika_api::Config::default(), plain).await;
+    let push = async |batch: Value| {
+        let c = reqwest::Client::new();
+        let sent = c
+            .post(format!("{url}/v1/ingest"))
+            .header("x-seikika-connector", "idp")
+            .json(&batch);
+        let answer = sent.send().await.unwrap();
+        (answer.status().as_u16(), answer.json().await.unwrap())
+    };
+    let (_, answer): (u16, Value) =
+        push(serde_json::json!([{"type": "register", "connector": "idp",
+        "version": "0.1.0", "instance": "i-1", "capabilities": {}}]))
+        .await;
+    let features = answer["welcome"]["features"].as_array().unwrap();
+    assert!(!features.iter().any(|f| f == "memory"), "{answer}");
+    let (status, answer) = push(
+        serde_json::json!([{"type": "record", "kind": "connector-memory",
+        "externalId": "idp:x", "data": {}, "if_version": 0}]),
+    )
+    .await;
+    assert!(
+        answer.to_string().contains("no-memory"),
+        "{status} {answer}"
+    );
+}
+
+#[tokio::test]
+async fn a_plan_says_what_a_changed_manifest_does_to_the_stored_records() {
+    let url = start().await;
+    let client = reqwest::Client::new();
+    let ask = async |user: &str, body: Value| {
+        let sent = client.post(format!("{url}/v1/plans")).json(&body);
+        let answer = sent.header("x-seikika-user", user).send().await.unwrap();
+        (
+            answer.status().as_u16(),
+            answer.json::<Value>().await.unwrap(),
+        )
+    };
+    let mut manifest = seikika_model::load::load(&portal()).unwrap().document;
+    // No fixture and no snapshot has this one: it is only in the portal's store.
+    let record = serde_json::json!([{"type": "record", "kind": "user", "externalId": "idp:new",
+        "data": {"login": "newcomer", "name": "New Comer", "email": "new@acme.example"}}]);
+    let sent = client.post(format!("{url}/v1/ingest")).json(&record);
+    let sent = sent.header("x-seikika-connector", "idp").send().await;
+    assert!(sent.unwrap().status().is_success());
+
+    let (status, same) = ask("dave", serde_json::json!({"manifest": manifest})).await;
+    assert_eq!(status, 200, "{same}");
+    assert_eq!(same["plan"]["entities_removed"], serde_json::json!([]));
+    assert_eq!(same["plan"]["fields"], serde_json::json!([]));
+
+    let users = manifest["kinds"].as_array_mut().unwrap().iter_mut();
+    let users = users
+        .into_iter()
+        .find(|kind| kind["name"] == "User")
+        .unwrap();
+    users["map"][0]["id"] = "'user:next-' + record.login".into();
+    let changed = serde_json::json!({"manifest": manifest});
+    let (status, plan) = ask("dave", changed).await;
+    assert_eq!(status, 200, "{plan}");
+    let removed = plan["plan"]["entities_removed"].to_string();
+    assert!(removed.contains("user:newcomer"), "{removed}");
+
+    manifest["kinds"] = "none".into();
+    let (status, refused) = ask("dave", serde_json::json!({"manifest": manifest})).await;
+    assert_eq!(
+        (status, &refused["code"]),
+        (422, &"invalid-manifest".into())
+    );
 }

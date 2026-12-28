@@ -188,6 +188,8 @@ signed examples and verify rejected receipts keep their facts private.
 reviewers must grant it and the selected release must still match at
 dispatch. Success requires both observed facts to match a condition that
 did not already hold. A restart cannot turn an unknown effect into success.
+A restart while the command works makes its effect unknown. Once the command
+has returned, a restart leaves the attempt waiting for an observation.
 Retries leave the modeled state unchanged. The model assumes durable grants
 and makes no claim about storage, actual deployment or concurrent execution.
 
@@ -220,4 +222,10 @@ fixed regressions and seeded multi-key comparisons. Each concrete witness
 must reproduce both decisions under the reference evaluator. A mismatch
 prints a smaller replay pair where possible. Copy both `require` objects
 into `REGRESSIONS` when fixing a failure. The consumer also passes
-`--standards` to challenge every adopted clause with a synthetic type change.
+`--standards` to check synthetic edits to every adopted clause. Rewording, changes of
+evidence, adding and removing a requirement, and incompatible types cover
+all five relations. Each inclusive bound also moves one step in each valid
+direction. Swapping keys tests overlapping pass sets. Changing two types at
+once tests multiple conflicts when the clause has at least two keys. The
+reference evaluator checks the exact conflict list even when the readers
+agree. The log reports counts separately from real policy amendments.

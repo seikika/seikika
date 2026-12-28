@@ -5,6 +5,8 @@ decided: 2026-12-25T08:14:54Z
 
 # A Kubernetes connector, and workloads shown through the entity they run
 
+## Context and Problem Statement
+
 This is about both ends. The `kubernetes` connector is a tool. The manifest's `kinds[].workloads`
 rule and its page are the box. It was made in a coding session and awaits the owner's review in the
 pull request. [Design](../design/kubernetes-workloads.md)
@@ -14,6 +16,8 @@ view for it, which the comparison with Backstage records as a missing capability
 [D01M944WKK8VSJEPRFPPDH137R7](D01M944WKK8VSJEPRFPPDH137R7.md) put a Kubernetes connector after a
 benchmark. The owner asked for the capability now, so this decision replaces that ordering for
 Kubernetes only. The connector protocol does not change.
+
+## Decision Outcome
 
 **Decision.**
 
@@ -26,6 +30,8 @@ Kubernetes only. The connector protocol does not change.
 | Do existing Backstage catalogs work? | Yes. The `backstage` package turns the four `backstage.io/kubernetes-*` selection annotations into that rule |
 | Who may see a workload? | Whoever may view the entity, less any facet on the rule or on a field that `select` reads. Workload records are not entities, so nothing else lists them |
 
+## Considered Options
+
 **Alternatives.**
 
 | Option | Why not |
@@ -36,9 +42,13 @@ Kubernetes only. The connector protocol does not change.
 | The [cloud-kubernetes package](../../integrations/cloud/packages/cloud-kubernetes) | It reviews access rules. It does not read workloads |
 | Watch streams | Fresher, with a connection per resource and per cluster. Reopen when a minute is too old for a real use |
 
+## Consequences
+
 **Limits.** No logs, exec, pod metrics or custom resources. The connector takes a bearer token or a
 token file, so clusters on EKS, GKE or AKS need a service-account token. The view is in the served
 portal only: `seikika report` and federated children do not carry it.
+
+## Confirmation
 
 **Evidence.** `mise run acceptance:kubernetes` passed against a real k3s v1.34.1 and against the
 stand-in CI uses. The [trial record](../research-log/2026-12-25-read-a-kubernetes-clusters-workloads-into-a-portal.md)

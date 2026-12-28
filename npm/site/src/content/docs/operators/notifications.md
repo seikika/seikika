@@ -13,6 +13,7 @@ Everyone who signs in to a portal has an inbox. The **Notifications** link shows
 |---|---|
 | An action run waits for approval | Each person who can still approve it. The message disappears when the run moves on. |
 | An action run ended | The person who requested it, unless they cancelled it. |
+| A campaign's reminder | The owners of catalog entities that do not meet it yet. The message disappears when all of them do. |
 | An announcement | Everyone who can sign in. |
 | A message from a connector | The people, groups or owners the message names. |
 
@@ -94,7 +95,7 @@ notifications:
     password: ${secret:mail-password}
 ```
 
-Run `seikika validate .` and deploy. A new mail or webhook channel sends only what arrives after it has started, so wait a minute before you send a test message.
+Run `seikika validate .` and deploy. A new mail or webhook channel sends only what arrives after the portal has started with it.
 
 For a server that uses STARTTLS, write `smtp://` instead of `smtps://`. For a mail server on the portal's own machine, such as `smtp://127.0.0.1:25`, the portal does not use encryption. If you set `username`, that server must accept a password without it.
 
@@ -144,7 +145,7 @@ Open **Operations** to see what each channel sent in the last day and its latest
 
 ## Mute a sender
 
-People choose **Mute** beside a connector's message. Its messages then stay under **All**, are not counted as unread, and are not emailed. The **Settings** link in the inbox lists muted senders and turns email off. People cannot mute approvals and run results.
+People choose **Mute** beside a connector's message. Its messages then stay under **All**, are not counted as unread, and are not emailed. The **Settings** link in the inbox lists muted senders and turns email off. People cannot mute approvals, run results and reminders.
 
 ## Read the inbox elsewhere
 

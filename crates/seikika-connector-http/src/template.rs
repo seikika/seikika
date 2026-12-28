@@ -43,6 +43,12 @@ impl Template {
         Ok(Template(parts))
     }
 
+    /// Whether the operator's own text has one of these. A value cannot: it is encoded.
+    pub fn writes(&self, any: &[char]) -> bool {
+        let mut parts = self.0.iter();
+        parts.any(|part| matches!(part, Part::Text(text) if text.contains(any)))
+    }
+
     /// As a path. Text is written as the operator wrote it, and a slash kept by `{{+ }}` as
     /// `slash`.
     pub fn path(&self, slash: &str, scope: &Scope) -> Result<String, String> {
@@ -147,6 +153,13 @@ mod tests {
             job.path("/job/", &scope("team/api")).unwrap(),
             "/job/team/job/api/api"
         );
+    }
+
+    #[test]
+    fn a_question_mark_in_an_expression_is_not_the_operators_text() {
+        let one = parse("/orgs/{{ key.contains('/') ? 'a' : 'b' }}/issues").unwrap();
+        assert!(!one.writes(&['?', '#']));
+        assert!(parse("/issues?of={{ key }}").unwrap().writes(&['?', '#']));
     }
 
     #[test]

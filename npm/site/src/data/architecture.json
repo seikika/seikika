@@ -1,12 +1,12 @@
 {
   "parts": [
     { "id": "collect", "label": "Collect", "does": "Starts connectors, asks them for records and accepts what they send.",
-      "crates": ["seikika-connect", "seikika-connect-core", "seikika-secrets"], "api": ["connectors", "control", "live", "confine"] },
+      "crates": ["seikika-connect", "seikika-connect-core", "seikika-secrets"], "api": ["connectors", "resync", "control", "live", "confine"] },
     { "id": "store", "label": "Store", "does": "Keeps records and run history in memory or Postgres.", "crates": ["seikika-store"] },
     { "id": "configure", "label": "Read settings", "does": "Loads the manifest and its packages, and refuses what does not fit the schema.",
       "crates": ["seikika-model", "seikika-expr"] },
     { "id": "derive", "label": "Build the catalog", "does": "Maps records to entities, works out relations and scores, and publishes one snapshot.",
-      "crates": ["seikika-derive"], "api": ["state"] },
+      "crates": ["seikika-derive"], "api": ["state", "plans"] },
     { "id": "permit", "label": "Check permission", "does": "Finds out who is asking and what they may see or do, on every read and run.",
       "crates": ["seikika-authz"], "api": ["access", "decisions", "scope", "signin"] },
     { "id": "act", "label": "Run actions", "does": "Previews a change, collects approvals, runs it and checks the result.",
@@ -16,7 +16,7 @@
     { "id": "answer", "label": "Answer", "does": "Serves the browser, HTTP, agents and other products' APIs.",
       "crates": ["seikika-telemetry"], "api": ["routes", "reads", "view", "mcp", "ui", "surfaces", "public_catalog", "http_server", "http_trace", "rounds", "turns", "lib"] },
     { "id": "report", "label": "Report", "does": "Writes scorecard reports and combines those of other portals.",
-      "crates": ["seikika-identity"], "api": ["report", "assess", "rebellion", "identity"] },
+      "crates": ["seikika-identity"], "api": ["report", "history", "assess", "rebellion", "identity"] },
     { "id": "start", "label": "Start", "does": "Reads the settings of a server, puts its capabilities together and starts it.", "crates": ["seikika-serve"] }
   ],
   "capabilities": [
@@ -50,6 +50,12 @@
       "core": [],
       "programs": ["crates/seikika-connector-github/src/templates.rs"],
       "settings": ["examples/create-service/seikika.yaml"] },
+    { "id": "backstage-templates", "label": "Backstage templates", "design": "backstage-compatibility.md",
+      "summary": "The GitHub or GitLab connector runs a Backstage template file with Backstage's own expression engine. The core treats it as any other action. The command line has the engine too, to import templates.",
+      "uses": ["collect", "configure", "permit", "act", "answer"],
+      "core": [],
+      "programs": ["crates/seikika-scaffold", "crates/seikika-templates", "crates/seikika-connector-github/src/steps.rs"],
+      "settings": ["examples/backstage-templates/seikika.yaml"] },
     { "id": "notifications", "label": "Notifications", "design": "notifications.md",
       "summary": "All of this is in the core, email and webhook delivery included. No program or package carries any of it.",
       "uses": ["store", "derive", "permit", "enrich", "answer"],

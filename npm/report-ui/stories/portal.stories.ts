@@ -38,7 +38,9 @@ const report: ReportData = {
     inScope: 2, includes: [{ scorecard: "readiness", atLeast: "silver" }], entities: { [id]: { meeting: true } } } },
 };
 
-function story(route: string, data: unknown = report, status = 200, options: { previewFails?: boolean; neverAnswers?: boolean; /** Sources that were not read yet. */ reading?: number; opsForbidden?: boolean; opsUnavailable?: boolean; connectorFailed?: boolean; opsUnauthenticated?: boolean; reportConnectionLost?: boolean; dispatchUncertain?: boolean; detailUnavailable?: boolean; ownershipRestricted?: boolean; detailSnapshotMismatch?: boolean; inbox?: unknown[]; /** How many times the inbox fails before it answers. */ inboxUnavailable?: number; announces?: boolean; panels?: Record<string, Record<string, unknown>>; panelsUnavailable?: boolean; owned?: { id: string; levels: Record<string, string>; failing: string[] }[] } = {}) {
+const historyDays = Array.from({ length: 10 }, (_, i) => "2026-11-" + (15 + i));
+
+function story(route: string, data: unknown = report, status = 200, options: { /** The portal keeps results by day. */ history?: boolean; previewFails?: boolean; neverAnswers?: boolean; /** Sources that were not read yet. */ reading?: number; opsForbidden?: boolean; opsUnavailable?: boolean; connectorFailed?: boolean; opsUnauthenticated?: boolean; reportConnectionLost?: boolean; dispatchUncertain?: boolean; detailUnavailable?: boolean; ownershipRestricted?: boolean; detailSnapshotMismatch?: boolean; inbox?: unknown[]; /** How many times the inbox fails before it answers. */ inboxUnavailable?: number; announces?: boolean; panels?: Record<string, Record<string, unknown>>; panelsUnavailable?: boolean; owned?: { id: string; levels: Record<string, string>; failing: string[] }[] } = {}) {
   const makeRequest = (): PortalApi => {
     let opsAttempts = 0;
     let reportAttempts = 0;
@@ -61,6 +63,13 @@ function story(route: string, data: unknown = report, status = 200, options: { p
         if (options.reportConnectionLost && reportAttempts++ === 0) throw new Error("Connection lost");
         return json(data, status);
       }
+      if (url.pathname.endsWith("/history") && !options.history) return json({ title: "Not found" }, 404);
+      if (url.pathname === "/v1/scorecards/readiness/history") return json({ levels: ["none", "silver"], days: historyDays.map((day, i) => ({ day, inScope: 12, levels: { none: 12 - i, silver: i } })) });
+      if (url.pathname === "/v1/campaigns/production/history") return json({ targetPercent: 80, days: historyDays.map((day, i) => ({ day, inScope: 12, meeting: i })) });
+      if (url.pathname.endsWith("/history")) return json({ entity: id, changes: [
+        { day: "2026-11-24", scorecard: "readiness", from: "none", to: "silver", rules: [{ rule: "runbook", from: "fail", to: "pass" }] },
+        { day: "2026-11-20", scorecard: "readiness", from: "silver", to: "none", rules: [] },
+      ] });
       if (url.pathname === "/v1/entities" && url.searchParams.get("kind") === "Technology") return json({
         items: technologies.map(fields => ({ id: "technology:" + fields.title.toLowerCase(), fields })),
       });
@@ -80,7 +89,8 @@ function story(route: string, data: unknown = report, status = 200, options: { p
         connectors: [{ name: "git", runtime: "in-image", registered: null, last_read: { service: null, team: null },
           failed_reads: Object.fromEntries(["service", "team"].map(kind => [kind, { failures: 3, status: "failed", at: "2026-11-25T12:00:00Z", retry_after: null,
             error: { code: "source", message: "cannot run git: No such file or directory (os error 2)" } }])) },
-          { name: "advisories", runtime: "in-image", registered: "2026-11-25T12:00:00Z", last_read: { advisory: "2026-11-25T12:00:00Z" }, warnings: [{ message: "job advisories: cannot run osv-scanner; skipped (optional)", at: "2026-11-25T12:00:00Z" }] }],
+          { name: "advisories", runtime: "in-image", registered: "2026-11-25T12:00:00Z", last_read: { advisory: "2026-11-25T12:00:00Z" }, warnings: [{ message: "job advisories: cannot run osv-scanner; skipped (optional)", at: "2026-11-25T12:00:00Z" }] },
+          { name: "hr", runtime: "in-image", registered: "2026-11-25T12:00:00Z", last_read: { team: "2026-11-25T12:00:00Z" }, held_removals: { team: { missing: 38, existing: 40, reason: "a resync may not remove 90% or more of a kind's records", at: "2026-11-25T12:00:00Z" } } }],
         pending_commands: [], unverified_ownership: [], orphans: ["workflow:dynamic/dependabot/dependabot-security-updates", ...Array.from({ length: 2632 }, (_, index) => `review-file:docs/${index}.md`)],
         diagnostics: [{ code: "connector-unavailable", location: "git", message: "The connector could not be reached." }],
       });
@@ -103,7 +113,8 @@ function story(route: string, data: unknown = report, status = 200, options: { p
       if (url.pathname.startsWith("/v1/views/entity/") && options.detailUnavailable && detailAttempts++ === 0) return json({ detail: "Unavailable" }, 503);
       if (url.pathname.startsWith("/v1/views/entity/")) return json({
         actions: [{ name: "refresh-slo", description: "Read the latest SLO data", allowed: true }],
-        freshness: [{ connector: "git", kind: "service", last_read: "2026-11-25" }],
+        freshness: [{ connector: "git", kind: "service", last_read: "2026-11-25", problem: null }],
+        refreshable: true,
       }, 200, options.detailSnapshotMismatch ? "demo-2" : snapshot);
       if (init?.method === "POST" && url.pathname.endsWith("/refresh")) return json({ commands: ["demo"] }, 202);
       if (url.pathname.startsWith("/v1/commands/")) return json({ status: "succeeded", snapshot });
@@ -118,6 +129,13 @@ function story(route: string, data: unknown = report, status = 200, options: { p
         if (options.dispatchUncertain && dispatchAttempts++ > 0) return json({ detail: "The service did not confirm the request." }, 503);
         return json({ id: "run:demo", state: "awaiting_approval", pending_approvers: ["group:payments"] }, 202);
       }
+      if (url.pathname === "/v1/actions/create-service/previews") {
+        const { inputs } = JSON.parse(String(init?.body)) as { inputs: { name: string; provider: string } };
+        return json({ effects: [`Create the repository acme/${inputs.name}.`, `Prepare its environment on ${inputs.provider}.`],
+          approval: { required: false }, executor_preview: true, confirm_token: "demo-token" });
+      }
+      if (url.pathname === "/v1/actions/create-service/runs") return json({ id: "run:created", state: "running" }, 202);
+      if (url.pathname === "/v1/runs/run%3Acreated") return json(createdRun);
       if (url.pathname === "/v1/runs/run%3Ademo/approvals") {
         const { decision, note } = JSON.parse(String(init?.body));
         const event = { at: "2026-11-25T12:10:00Z", state: decision === "approve" ? "approved" : "rejected", by: "user:alex", note };
@@ -302,9 +320,12 @@ const plainReport: ReportData = {
 export const HomeWithoutScorecards = story("overview", plainReport, 200, {
   owned: [{ id: "component:importer", levels: {}, failing: [] }, { id: "component:ledger", levels: {}, failing: [] }],
 });
+/** Without the importer, whose owner and dependency are not in the catalog. */
+const soundReport: ReportData = { ...plainReport,
+  entities: { "component:ledger": plainReport.entities!["component:ledger"] }, catalog: { ...plainReport.catalog, Component: ["component:ledger"] } };
 /** A reader with nothing to do is told what was checked. */
 export const HomeInGoodOrder = {
-  ...story("overview", plainReport, 200, { owned: [{ id: "component:ledger", levels: {}, failing: [] }] }),
+  ...story("overview", soundReport, 200, { owned: [{ id: "component:ledger", levels: {}, failing: [] }] }),
   play: async ({ canvasElement }) => {
     await within(canvasElement).findByText("Nothing right now.");
   },
@@ -507,6 +528,125 @@ export const ActionPreviewError = {
     await canvas.findByRole("alert");
   },
 };
+/** As a form converted from a Backstage template asks: sections, conditions, labels, lists, a nested object and entities. */
+const createReport = {
+  ...report,
+  catalog: { ...report.catalog, Group: ["group:payments", "group:platform", "group:search"], Template: ["template:service"] },
+  entityOverview: { ...report.entityOverview, "group:payments": { title: "Payments" }, "group:platform": { title: "Developer platform" },
+    "group:search": { title: "Search and discovery" }, "template:service": { title: "Service template" } },
+  actions: [{ name: "create-service", description: "Create a service with its repository, pipeline and first environment.",
+    kind: "Template", entities: ["template:service"], executor: "command", inputs: {
+      type: "object", required: ["name", "owner", "provider"],
+      properties: {
+        name: { type: "string", title: "Name", description: "Lower-case letters, digits and hyphens.", pattern: "^[a-z][a-z0-9-]*$", maxLength: 40, "x-seikika-placeholder": "checkout-api" },
+        owner: { type: "string", title: "Owner", description: "The team that looks after the service.", "x-seikika-entities": ["Group"], "x-seikika-placeholder": "Start typing a team" },
+        description: { type: "string", title: "What it does", "x-seikika-widget": "textarea" },
+        repository: { type: "object", title: "Repository", description: "Where the code goes.", required: ["visibility"], properties: {
+          visibility: { type: "string", title: "Who can read it", enum: ["internal", "private"], enumNames: ["Everyone at Acme", "Only the owning team"], default: "internal" },
+          topic: { type: "string", title: "Topic" } } },
+        provider: { type: "string", title: "Cloud", enum: ["aws", "gcp"], enumNames: ["Amazon Web Services", "Google Cloud"], default: "aws" },
+        features: { type: "array", title: "Add to the service", items: { type: "string", enum: ["db", "queue", "cache"], enumNames: ["PostgreSQL database", "Message queue", "Cache"] }, default: ["db"] },
+        reviewers: { type: "array", title: "Also review changes", items: { type: "string", "x-seikika-entities": ["Group"] } },
+      },
+      allOf: [
+        { if: { properties: { provider: { const: "aws" } }, required: ["provider"] }, then: { required: ["account"], properties: {
+          account: { type: "string", title: "AWS account", description: "Its 12 digits.", pattern: "^[0-9]{12}$" },
+          region: { type: "string", title: "Region", enum: ["us-east-1", "eu-west-1"], enumNames: ["US East (Virginia)", "Europe (Ireland)"], default: "eu-west-1" } } },
+        else: { required: ["project"], properties: {
+          project: { type: "string", title: "Google Cloud project" },
+          region: { type: "string", title: "Region", enum: ["us-central1", "europe-west1"], enumNames: ["US (Iowa)", "Europe (Belgium)"], default: "europe-west1" } } } },
+        { if: { properties: { provider: { const: "aws" }, region: { const: "us-east-1" } }, required: ["provider", "region"] }, then: { properties: {
+          failover: { type: "boolean", title: "Keep a copy in a second region", default: false } } } },
+      ],
+      "x-seikika-sections": [
+        { title: "The service", inputs: ["name", "owner", "description"] },
+        { title: "Where it runs", description: "You can move it later with another action.", inputs: ["provider", "account", "project", "region"] },
+        { title: "Resilience", inputs: ["failover"] },
+        { title: "Extras", inputs: ["features", "repository"] },
+      ],
+    } }],
+};
+const createdRun = {
+  id: "run:created", entity: "template:service", action: "create-service", state: "succeeded", requested_by: "user:alex", started: "2026-11-25T12:00:00Z",
+  inputs: { name: "ledger-api", owner: "group:payments", provider: "gcp" },
+  outputs: {
+    links: [{ title: "Open the repository", url: "https://forge.example.test/acme/ledger-api", icon: "github" }, { title: "First pipeline", url: "https://ci.example.test/ledger-api/1" },
+      { title: "Clone address", url: "git@forge.example.test:acme/ledger-api.git" }],
+    text: [{ title: "What to do next", content: "Clone the repository and run `make dev`.\nThe first deployment starts when you merge to main." }],
+    commit: "4f2c91a",
+  },
+  verification: { held: true, held_before: false, postcondition: "entity.exists", snapshot },
+  events: [{ at: "2026-11-25T12:00:00Z", state: "confirmed" }, { at: "2026-11-25T12:00:01Z", state: "running" },
+    { at: "2026-11-25T12:02:00Z", state: "executor_succeeded" }, { at: "2026-11-25T12:03:00Z", state: "succeeded" }],
+};
+export const CreateServiceForm = story("actions", createReport);
+/** What nobody can see is not sent, and it comes back with what the reader typed. */
+export const CreateServiceConditions = {
+  ...story("actions", createReport),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const cloud = await canvas.findByLabelText(/^Cloud/);
+    const where = within(canvas.getByRole("group", { name: "Where it runs" }));
+    await userEvent.type(where.getByLabelText(/AWS account/), "123456789012");
+    await expect(canvas.queryByRole("group", { name: "Resilience" })).toBeNull();
+    await userEvent.selectOptions(where.getByLabelText(/^Region/), "US East (Virginia)");
+    await userEvent.click(within(canvas.getByRole("group", { name: "Resilience" })).getByLabelText("Keep a copy in a second region"));
+    await userEvent.selectOptions(cloud, "Google Cloud");
+    await expect(where.queryByLabelText(/AWS account/)).toBeNull();
+    await expect(where.getByLabelText(/^Region/)).toHaveValue("europe-west1");
+    await userEvent.selectOptions(cloud, "Amazon Web Services");
+    await expect(where.getByLabelText(/AWS account/)).toHaveValue("123456789012");
+    await expect(where.getByLabelText(/^Region/)).toHaveValue("us-east-1");
+    await expect(canvas.getByLabelText("Keep a copy in a second region")).toBeChecked();
+    await userEvent.selectOptions(cloud, "Google Cloud");
+    await userEvent.type(where.getByLabelText(/Google Cloud project/), "acme-ledger");
+  },
+};
+export const CreateServiceProblems = {
+  ...story("actions", createReport),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.type(await canvas.findByLabelText(/^Name/), "Ledger API");
+    await userEvent.type(canvas.getByLabelText(/AWS account/), "1234");
+    await userEvent.click(canvas.getByRole("button", { name: "Preview action" }));
+    const name = canvas.getByLabelText(/^Name/);
+    await expect(name).toHaveFocus();
+    await expect(name).toHaveAccessibleDescription(/Try “ledger-api”/);
+    await expect(canvas.getByLabelText(/AWS account/)).toBeInvalid();
+    await expect(canvas.getByLabelText(/^Owner/)).toHaveAccessibleDescription(/Enter a value for Owner/);
+  },
+};
+/** From the filled form to what the action says it made. */
+export const CreateServiceDone = {
+  ...story("actions", createReport),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.type(await canvas.findByLabelText(/^Name/), "ledger-api");
+    const owner = canvas.getByLabelText(/^Owner/) as HTMLInputElement;
+    await userEvent.type(owner, "pay");
+    await expect([...owner.list!.options].map(option => [option.value, option.label])).toEqual([["group:payments", "Payments"]]);
+    await userEvent.clear(owner);
+    await userEvent.type(owner, "group:payments");
+    await expect(owner).toHaveAccessibleDescription(/Payments/);
+    await userEvent.selectOptions(canvas.getByLabelText(/^Cloud/), "Google Cloud");
+    await userEvent.type(canvas.getByLabelText(/Google Cloud project/), "acme-ledger");
+    await userEvent.click(within(canvas.getByRole("group", { name: "Add to the service" })).getByLabelText("Cache"));
+    await userEvent.type(canvas.getByLabelText(/Search to add/), "group:search");
+    await userEvent.click(canvas.getByRole("button", { name: "Add" }));
+    await expect(canvas.getByLabelText(/^Also review changes/)).toHaveValue("group:search");
+    await userEvent.click(canvas.getByRole("button", { name: "Preview action" }));
+    const review = within(await canvas.findByRole("region", { name: "Review request" }));
+    const value = (term: string) => review.getByText(term, { selector: "dt" }).nextElementSibling;
+    await expect(value("Region")).toHaveTextContent("europe-west1");
+    await expect(value("Add to the service")).toHaveTextContent(/^db, cache$/);
+    await expect(value("Repository")).toHaveTextContent('{ "visibility": "internal" }');
+    await expect(review.queryByText("AWS account")).toBeNull();
+    await userEvent.click(review.getByRole("button", { name: "Run action" }));
+    await canvas.findByRole("link", { name: "Open the repository" });
+    await canvas.findByText("git@forge.example.test:acme/ledger-api.git");
+  },
+};
+export const ActionRunOutputs = story("actions?run=run%3Acreated", createReport);
 export const SessionExpired = story("operations", report, 200, { opsUnauthenticated: true });
 export const ConnectionLost = story("overview", report, 200, { reportConnectionLost: true });
 export const OperationsForbidden = story("operations", report, 200, { opsForbidden: true });
@@ -543,6 +683,8 @@ export const StillReadingEntity = {
 };
 export const Opening = story(entityRoute, report, 200, { neverAnswers: true });
 export const SignIn = story("overview", { title: "Authentication required" }, 401);
+/** No browser can sign in here, so no link says that one could. */
+export const TokensOnly = story("overview", { title: "unauthenticated", sign_in: null }, 401);
 export const Missing = story("entity/service%3Amissing");
 
 export const PublicCatalog = story("overview", {
@@ -597,3 +739,15 @@ export const ScopedSearchInvalidCursor = {
     },
   }),
 };
+
+export const ScorecardOverTime = {
+  ...story("scorecard/readiness", report, 200, { history: true }),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    const chart = await within(canvasElement).findByRole("slider", { name: "Entities by level on each day" });
+    chart.focus();
+    await userEvent.keyboard("{ArrowLeft}");
+    await expect(chart).toHaveAttribute("aria-valuetext", expect.stringContaining("4 none, 8 silver"));
+  },
+};
+export const CampaignOverTime = story("campaign/production", report, 200, { history: true });
+export const EntityChanges = story("entity/" + encodeURIComponent(id), report, 200, { history: true });

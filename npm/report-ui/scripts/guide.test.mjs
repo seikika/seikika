@@ -129,8 +129,12 @@ test("recurring definition failures use distinct checks and preserve unknown res
   assert.deepEqual(recurringFailures(rows),[{card:"test",rule:"valid",total:4,failed:2}]);
   const data = report("s4s");
   for (const group of recurringFailures(standardReviews(data))) {
-    const values = Object.values(data.scores[group.card]).filter(s => s.level !== "skipped").map(s => s.rules[group.rule]);
-    assert.equal(group.failed,values.filter(v => v === "fail").length);
+    const scores = Object.values(data.scores[group.card]).filter(s => s.level !== "skipped");
+    const values = scores.map(s => s.rules[group.rule]);
+    // A judged rule that says only that there is no assessment has not failed one.
+    const judged = data.scorecards[group.card].rules[group.rule].basis === "judged";
+    const absent = s => judged && [s.evidence?.[group.rule] ?? ""].flat().every(line => /^(not (assessed|reviewed)|no current (assessment|review))/i.test(line));
+    assert.equal(group.failed,scores.filter(s => s.rules[group.rule] === "fail" && !absent(s)).length);
     assert.equal(group.total,values.filter(v => v && v !== "skipped").length);
   }
 });

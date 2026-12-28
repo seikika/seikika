@@ -70,6 +70,8 @@ pub struct Control {
     leader: Mutex<Option<String>>,
     draining: AtomicBool,
     executing: AtomicUsize,
+    /// The runs this process is executing. It still is when the database lost their leases.
+    pub(crate) runs: Mutex<BTreeSet<String>>,
 }
 
 impl Default for Control {
@@ -87,6 +89,7 @@ impl Default for Control {
             leader: Mutex::new(None),
             draining: AtomicBool::new(false),
             executing: AtomicUsize::new(0),
+            runs: Default::default(),
         }
     }
 }
@@ -696,7 +699,7 @@ fn request_document(r: &Request) -> Value {
            "external_ids": r.external_ids, "selector": r.selector, "since": r.since,
            "reason": r.reason, "priority": r.priority, "timeout_ms": r.timeout_ms,
            "requested_by": r.requested_by, "body": r.body, "idempotent": r.idempotent,
-           "keep_records": r.keep_records})
+           "keep_records": r.keep_records, "accept_removals": r.accept_removals})
 }
 
 fn request_from(v: &Value) -> Result<Request, String> {
@@ -721,6 +724,9 @@ fn request_from(v: &Value) -> Result<Request, String> {
         body: object("body"),
         idempotent: v["idempotent"] == true,
         keep_records: v["keep_records"] == true,
+        accept_removals: v["accept_removals"]
+            .as_u64()
+            .and_then(|n| n.try_into().ok()),
         ..Request::new(
             v["connector"].as_str().ok_or("no connector named")?,
             command,
@@ -1240,6 +1246,11 @@ mod tests {
     async fn every_sender_hears_in_time_while_the_lease_is_held() {
         let (s, pg, _) = leading("held").await;
         let mut held = pg.pool.begin().await.unwrap();
+        // As if this transaction were busy: the database ends one that does nothing.
+        sqlx::query("SET LOCAL idle_in_transaction_session_timeout = 0")
+            .execute(&mut *held)
+            .await
+            .unwrap();
         sqlx::query(
             "SELECT 1 FROM seikika.connector_control WHERE portal = 'held' FOR NO KEY UPDATE",
         )

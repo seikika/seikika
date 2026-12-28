@@ -5,6 +5,8 @@ decided: 2026-11-21T05:51:24Z
 
 # Packages and connectors make no assumptions about the repository they score
 
+## Decision Outcome
+
 **A package's connectors run on any repository, and a fact means what the tool it describes means.** The first out-of-box run on four repositories that Seikika's authors didn't write (OpenFGA, Codex, gh-aw, PostHog; [experiments/out-of-box](../../experiments/out-of-box/README.md)) failed on every one, because of assumptions carried over from this repository:
 
 1. **The runner asks Cargo for crates only when a job runs per crate.** Lint and NDJSON jobs run in any checkout.
@@ -14,6 +16,8 @@ decided: 2026-11-21T05:51:24Z
 5. **Doc links resolve as a reader follows them.** `/x` is relative to the repository root, or to a docs site's content root above the document, possibly behind a base path. An extensionless link may name `x.md`, `x.mdx`, `x/index.md(x)` or `x/README.md`. Links inside code are examples and are skipped.
 
 Seikika for Seikika's own results are unchanged by all five.
+
+## More Information
 
 **Status:** ✅
 

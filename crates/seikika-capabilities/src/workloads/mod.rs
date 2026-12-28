@@ -17,8 +17,8 @@ use axum::routing::get;
 use live::is_live;
 use markdown::{activity_markdown, log_markdown, markdown};
 use seikika_api::capability::{
-    AppState, Caller, Capability, Projection, Published, RecordId, Source, Tool, Visibility,
-    encoded, facet_needs, last_read, problem, reads, redacted, snapshot_for, unkept, with_snapshot,
+    AppState, Caller, Capability, Guard, Projection, Published, Reader, RecordId, Source, Tool,
+    Visibility, encoded, last_read, problem, reads, redacted, snapshot_for, unkept, with_snapshot,
     withheld,
 };
 use seikika_connect::hub::rfc3339;
@@ -290,9 +290,13 @@ impl Selection {
 
 /// Whether the caller, who may see the workloads, may read their logs too: `Ok` if so, and
 /// otherwise the facet that keeps them out, or `None` when the portal shows no logs at all.
-fn may_read_logs(rule: &WorkloadRule, admin: bool, vis: Visibility) -> Result<(), Option<&str>> {
+fn may_read_logs<'a>(
+    rule: &'a WorkloadRule,
+    reader: &Reader,
+    vis: Visibility,
+) -> Result<(), Option<&'a str>> {
     match rule.logs_facet() {
-        Some(facet) if vis.allows_facet(admin, Some(facet)) => Ok(()),
+        Some(facet) if vis.allows(reader, Guard::rule(Some(facet))) => Ok(()),
         facet => Err(facet),
     }
 }
@@ -301,7 +305,7 @@ fn may_read_logs(rule: &WorkloadRule, admin: bool, vis: Visibility) -> Result<()
 enum Found<'a> {
     /// The entity's kind has no rule, or the entity runs nowhere.
     None,
-    Withheld(&'a str),
+    Withheld(Guard<'a>),
     /// The rule or the entity's selector cannot be read.
     Unreadable(String),
     Workloads(&'a WorkloadRule, Selection, Vec<&'a Workload>),
@@ -321,8 +325,14 @@ fn find<'a>(
     let Some((kind, rule)) = kind.and_then(|k| Some((k, k.workloads.as_ref()?))) else {
         return Found::None;
     };
-    if let Some(facet) = withheld(kind, &rule.select, rule.facet.as_deref(), caller.admin, vis) {
-        return Found::Withheld(facet);
+    if let Some(guard) = withheld(
+        kind,
+        &rule.select,
+        rule.facet.as_deref(),
+        &caller.reader,
+        vis,
+    ) {
+        return Found::Withheld(guard);
     }
     let mut fields = entity.fields.clone();
     fields.insert("id".into(), json!(id));
@@ -429,10 +439,7 @@ async fn workloads(
                           "clusters": [], "items": [], "total": 0, "logs": null});
     match find(&s, &p, &caller, &id, vis) {
         Found::None => {}
-        Found::Withheld(facet) => {
-            let needs = facet_needs(Some(facet)).unwrap_or("can_view_details");
-            body["items"] = redacted(&p.derived, &id, needs);
-        }
+        Found::Withheld(guard) => body["items"] = redacted(&p.derived, &id, guard),
         Found::Unreadable(why) => body["problem"] = json!(why),
         Found::Workloads(rule, wanted, found) => {
             body["selection"] = wanted.shown();
@@ -443,13 +450,10 @@ async fn workloads(
                 item
             });
             body["items"] = shown.collect();
-            body["logs"] = match may_read_logs(rule, caller.admin, vis) {
+            body["logs"] = match may_read_logs(rule, &caller.reader, vis) {
                 Ok(()) => json!(true),
                 Err(None) => Value::Null,
-                Err(facet) => {
-                    let needs = facet_needs(facet).unwrap_or("can_view_details");
-                    redacted(&p.derived, &id, needs)
-                }
+                Err(facet) => redacted(&p.derived, &id, Guard::rule(facet)),
             };
             let clusters = clusters(&s, &p, rule, &wanted);
             if let (Some(name), true) = (&wanted.cluster, clusters.is_empty()) {

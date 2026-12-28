@@ -2,7 +2,8 @@
 //!
 //! Start with [`sdk::Source`] and choose [`sdk::run_stdio`] for an in-image connector or
 //! [`sdk::run_remote`] for a long-running process that polls the portal. A webhook receiver can
-//! send unsolicited batches with [`sdk::push`].
+//! send unsolicited batches with [`sdk::push`], and keep what it must remember at the portal with
+//! [`portal::Portal`].
 //!
 //! See the [`sdk`] module for a complete connector and [`conformance`] for the checks run by
 //! `seikika connector test`. Portal hosts use [`hub`] to queue commands and track completion.
@@ -21,6 +22,7 @@ pub mod finding;
 pub mod github_app;
 pub mod hub;
 pub mod page_review;
+pub mod portal;
 pub mod sarif;
 pub mod sdk;
 pub mod stdio;

@@ -30,7 +30,10 @@ connectors:
             'reason': item.step.filter(t, has(t.description)).map(t, t.description),
             'description': has(item.entry.description) ? item.entry.description :
             null, 'links': (has(item.entry.links) ? item.entry.links.map(l, l.url) :
-            []) + (has(item.entry.url) ? [item.entry.url] : [])}
+            []) + (has(item.entry.url) ? [item.entry.url] : []), 'history':
+            item.entry.timeline.map(t, {'date': t.date, 'ring':
+            (item.rings.filter(r, r.id == t.ringId).map(r, r.name) + [t.ringId])[0],
+            'reason': has(t.description) ? t.description : null})}
     records: [tech-radar-entry]
 
 kinds:
@@ -55,6 +58,10 @@ kinds:
       reason: {type: string, description: Why it got this advice.}
       description: {type: string, description: What it is.}
       links: {type: list, items: string, description: Pages about it.}
+      history:
+        type: list
+        items: object
+        description: Each time the advice was given or changed, with its reason.
       ringOrder:
         type: number
         description: The ring's place from the centre, which is 0.
@@ -71,8 +78,24 @@ kinds:
         (record.since + [null])[0], 'moved': size(record.moved) == 0 ? null :
         record.moved[0] > 0 ? 'in' : record.moved[0] < 0 ? 'out' : 'stayed',
         'reason': (record.reason + [null])[0], 'description':
-        record.description, 'links': record.links, 'ringOrder':
+        record.description, 'links': record.links, 'history':
+        has(record.history) ? record.history : [], 'ringOrder':
         (record.ringOrder + [null])[0], 'quadrantOrder': (record.quadrantOrder +
         [null])[0]}
+    display:
+      page:
+        sections:
+          - id: history
+            after: what
+            question: How did the advice change?
+            when: has(entity.history) && size(entity.history) > 1
+            blocks:
+            - table:
+                rows: entity.history
+                columns:
+                  - {label: Since, value: "row.date.split('T')[0]"}
+                  - {label: Advice, value: row.ring}
+                  - label: Why
+                    value: 'row.reason == null ? "" : row.reason'
 
 policies: {techRadarOwner: '${param:owner}'}

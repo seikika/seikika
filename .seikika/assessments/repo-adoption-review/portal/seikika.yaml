@@ -1,155 +1,138 @@
 apiVersion: seikika.com/assessment/v1
 entity: portal:seikika
 rubric: repo-adoption-review
-subjectHash: 222817d549ab
+subjectHash: 8679da9471c3
 rubricHash: 401698c34fe97f2e68fbe9fbf967e55008c17bf6bf5113f9a433785172198b1a
-assessor: {kind: agent, name: Codex repository adoption review, model: GPT-6}
-at: 2026-12-25T01:46:02Z
+assessor:
+  kind: agent
+  name: Claude Code 0.21.0 release assessor
+  model: claude-opus-5-6
+contributors:
+  - Claude Code 0.20.0 release assessor
+  - Codex repository adoption review
+  - Codex 0.20 evidence reconciliation
+at: 2026-12-27T20:36:17Z
 verdicts:
   - criterion: scope
     revision: 1
-    verdict: pass
+    verdict: fail
     reason: >-
-      On 2026-12-25 I joined resolved paths on the bdf81e22 working tree with
-      the proposed adoption changes to actual check inputs and results. All
-      1,605 programming paths had assignments and completed checks across 12
-      languages and 131 unit-language pairs. I recovered two extensionless run
-      scripts by selecting the Shell population through the resolver. The CI
-      Python roster excludes experiments, so I ran Ruff over the wider
-      population too. Findings in 24 experimental Python files and 21 shell
-      files remain diagnostics. I verified both unclassified shell dialects in
-      Bash mode. The other 36 units had no eligible programming files. I also
-      checked all 25 top-level package test portals and ran the frontend lint
-      job. This is a reach assessment, not a promise of continuous coverage.
+      Resolved all 9,322 tracked files on this version. Of 2,089 programming
+      files, 2,032 have a check, in 12 languages. One is a generated bundle
+      that is ignored, and 56 are excluded, each with a written reason. One
+      reason is still wrong. It calls all of the infrastructure example and
+      package test inputs, but they include a shipped collector and the
+      scripts that a reader runs by hand. Ruff reaches the Python files by
+      another list. Nothing reaches
+      examples/infrastructure/integration/check-ui.cjs: ESLint skips
+      everything outside npm, and no task or workflow names it, although the
+      README tells readers to run it. This time I counted assignments and did
+      not run each checker over all its files.
+    suggestion: >-
+      Exclude only the polyglot stacks and policy examples, so that the
+      collector, the scripts and their tests count as maintained code, and
+      give check-ui.cjs a lint check.
+    since: 2026-12-27
     quotes:
-    - path: docs/research-log/2026-12-25-repository-adoption-scorecard-trials.md
-      line: 160
-      text: >-
-        The follow-up inventory covers 1,605 paths, including 537 Rust files.
-    - path: docs/research-log/2026-12-25-repository-adoption-scorecard-trials.md
-      line: 116
-      text: >-
-        Two extensionless scripts under `experiments/security-ab/data` escaped
-        the
     - path: .seikika/seikika.yaml
-      line: 157
-      text: 'reason: test data read by a test that has its own profile'
-    - path: .seikika/README.md
-      line: 59
+      line: 161
+      text: "reason: polyglot inputs of the infrastructure package's tests"
+    - path: .seikika/maintained-python.json
+      line: 126
+      text: maintainer-python:packages/infrastructure/collect.py
+    - path: examples/infrastructure/README.md
+      line: 67
       text: >-
-        The `maintainer-python` scorecard checks its scored subjects against
-        [maintained-python.json](maintained-python.json). Git supplies every
-        tracked Python path outside the top-level archived `experiments/` tree.
-        CI checks the committed roster against Git, checks which enrolled paths
-        Ruff selects with its repository configuration, and compares per-file
-        findings with native Ruff output. Run `python3
-        .seikika/maintained-python-inventory.py --check-ruff` from the checkout
-        root to diagnose a file excluded by Ruff even though it has a clean
-        scorecard record.
+        run `node examples/infrastructure/integration/check-ui.cjs
+        /tmp/seikika-iac-results` from the checkout
   - criterion: reuse
     revision: 1
     verdict: pass
     reason: >-
-      I compared the 23 declared connectors with the facts used for
-      onboarding. The workspace supplies repository and crate facts, the core
-      supplies language, model and assessment records, and the two SARIF
-      instances retain the native Ruff and OSV producers. Tokei adds line
-      counts that the language resolver does not supply. The checklist joins
-      these records without starting a second collector for them.
+      The same 23 connectors run as at the last review, and since then only
+      their lists of files to leave out changed, for the skeletons of the new
+      Backstage templates. Ruff and OSV deliver SARIF, the core supplies the
+      model, languages and assessments, and tokei counts lines. The documents
+      source reads the same files as the docs source, for a stated reason.
     quotes:
     - path: .seikika/seikika.yaml
-      line: 872
-      text: '- package: ../packages/languages'
+      line: 581
+      text: >-
+        # The pages Documentation shows and search reads
+        (docs/design/documents.md), as files without
     - path: .seikika/seikika.yaml
-      line: 980
-      text: 'name: maintainer-python'
-    - path: .seikika/seikika.yaml
-      line: 1032
+      line: 1078
       text: 'name: maintainer-advisories'
     - path: packages/repo-adoption/fragments/adoption.yaml
       line: 13
       text: '- from: seikika-languages/language'
   - criterion: missing-facts
     revision: 1
-    verdict: pass
+    verdict: fail
     reason: >-
-      The graph supplies tests, mappings and fixture populations. I found no
-      missing record kinds on the declared inputs. The specialist checks use
-      the existing runner to supply language evidence, including the published
-      Perl protocol test and jq replay. I checked their counts against the
-      inventory. Local execution and the decision about legitimate duplication
-      need operator evidence, supplied in this review. A new connector would
-      duplicate the current sources. Reopen if a new decision cannot be
-      reproduced with them.
+      The brief still drops links from reviewed files to their language, now
+      15 of 6,518, including language:lean, language:pan and
+      language:forge-config. The Lean models have a language here, under
+      another name, and a check. The package counts reviewed files by incoming
+      links, so a dropped file cannot count there even when its review ran. I
+      did not work out the outcome for each lost link.
+    suggestion: >-
+      Reconcile the producer slugs with the resolver, enumerate all unmatched
+      files and compare the reported and reviewed counts against a tracked
+      Lean file and an unmatched control.
+    since: 2026-12-27
     quotes:
-    - path: .seikika/standards/language-checks.yaml
-      line: 9
-      text: 'command: [python3, scripts/language-checks.py, --records]'
-    - path: .seikika/standards/language-checks.yaml
-      line: 63
-      text: entity.maintainerChecks.checkedFiles == entity.standardScopeFiles
-    - path: docs/research-log/2026-12-25-repository-adoption-scorecard-trials.md
-      line: 113
+    - path: .seikika/seikika.yaml
+      line: 206
       text: >-
-        | 6 Dockerfiles, 6 Go, 11 OpenFGA, 1 Perl and 2 jq | `python3 -B
-        scripts/language-checks.py --records` | All five counts matched. No
-        findings. |
+        Lean 4: tools: [{tool: lean, role: tests, mode: file, source:
+        review:.lean}]
+    - path: packages/open-code-review/fragments/coverage.yaml
+      line: 216
+      text: |-
+        relations: {ocrLanguage: "['language:' + record.slug]"}
+    - path: packages/open-code-review/fragments/coverage.yaml
+      line: 63
+      text: 'computed: inbound.ocrLanguage.filter(f, has(f.reviewed)).size()'
   - criterion: maintenance
     revision: 1
     verdict: pass
     reason: >-
-      The maintainers own the standards track. The root includes meta-scoring
-      once, with a deliberate stricter language ratchet, and consumes the
-      shared repository package instead of copying its rules. Both nested
-      teams use the file-size fragment with different local limits. I traced
-      the command to the package and confirmed that the trial reuses the
-      runtime controls for the same boundary. CI and publication share the
-      self-report setup. The trial is outside the distributed package so
-      consumers do not inherit a new Python tool.
+      Ran the adoption trial on this version. Two teams include the file-size
+      package with different limits and share its command, so neither copies
+      it. A fixed file list reached silver, discovery gold, and a new language
+      or a broken quote bronze. This portal includes the shared packages with
+      parameters. CI and the site share one script for the report.
     quotes:
-    - path: .seikika/seikika.yaml
-      line: 867
-      text: 'languageStandardsAdvisory: false'
     - path: packages/file-size/fragments/file-size.yaml
       line: 11
       text: 'command: [seikika-facts, files, --json]'
     - path: scripts/repo-adoption-trial.py
-      line: 140
-      text: >-
-        shutil.copy(runtime / "fixtures/file-size.ndjson", root /
-        ".seikika/fixtures")
+      line: 160
+      text: inputs = runtime / "fixtures/file-size.ndjson"
     - path: scripts/self-report.sh
       line: 2
       text: >-
         # Score this repository against its own portal (.seikika) with every
-        pinned tool installed: the one
+        pinned tool installed
   - criterion: regression
     revision: 1
     verdict: pass
     reason: >-
-      I replayed the pilot used by the CI ratchet in a fresh checkout. Adding
-      an individual owner produced one owners-are-teams regression. Changing
-      it to @acme/docs recovered the original baseline. The pilot runs on the
-      workflow owned by @loganvolkers and the scorecard names
-      group:maintainers. On the self portal, skipping maintainer-python
-      produced an incomplete coverage error, then enabling it evaluated 236 of
-      236 expected subjects. The trial also lost gold after a new Python file
-      and after a broken quote. No baseline was relaxed to obtain these
-      outcomes.
+      Repeated the control on this version. In a fresh copy of the starter,
+      adding "/docs/ @alice" to CODEOWNERS made the ratchet exit 1 and name
+      owners-are-teams with @alice. Replacing the person with a team matched
+      the baseline again without an update. CI runs the same control on the
+      real action, and the workflow files have a named owner. I did not repeat
+      the run without the Python producer.
     quotes:
     - path: .github/workflows/ci.yml
-      line: 955
+      line: 1039
       text: >-
         - name: A pull request makes something worse (an individual in
         CODEOWNERS)
     - {path: .github/CODEOWNERS, line: 2, text: .github/ @loganvolkers}
-    - path: docs/research-log/2026-12-25-repository-adoption-scorecard-trials.md
-      line: 130
-      text: restored the original baseline without updating it. In the self portal,
-    - path: scripts/repo-adoption-trial.py
-      line: 166
-      text: '"Python at importer.py"'
 summary: >-
-  The local operator can trace programming paths to checks and decisions
-  to producers. Reopen after changes to membership, job scope, evidence
-  sources or delivery. A completed check can report a defect.
+  Nearly every maintained file has a check, and a regression reaches its
+  owner. The exclusion of the infrastructure scripts and the dropped links
+  to languages are still open.

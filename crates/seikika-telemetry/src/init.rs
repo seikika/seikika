@@ -38,7 +38,8 @@ impl TelemetryMode {
 pub struct TelemetryOptions {
     pub mode: Option<TelemetryMode>,
     pub service_name: Option<String>,
-    /// Bind/serve Prometheus instruments (default true). Scrape is still via `metrics_text`.
+    /// Give the metrics to a Prometheus scraper (default true). `SEIKIKA_METRICS_PROMETHEUS` can
+    /// also turn this off. Export through OTLP does not depend on it.
     pub prometheus: Option<bool>,
     /// Override `SEIKIKA_LOG_FORMAT` (`json` | `pretty`).
     pub log_format: Option<String>,
@@ -50,7 +51,7 @@ pub enum TelemetryError {
     #[error("service.name is required in CI/prod (set OTEL_SERVICE_NAME)")]
     MissingServiceName,
     #[error("prometheus catalog: {0}")]
-    Prometheus(#[from] prometheus::Error),
+    Prometheus(String),
     #[error("opentelemetry: {0}")]
     OpenTelemetry(String),
 }
@@ -113,12 +114,10 @@ pub fn init(opts: TelemetryOptions) -> Result<TelemetryGuard, TelemetryError> {
 
     let (resource, service_name) = build_resource(mode, opts.service_name.as_deref())?;
 
-    // Catalog instruments always exist in-process; `prometheus_on` is reserved for
-    // future scrape-toggle behaviour (helpers still record when false).
-    let _ = prometheus_on;
+    // The helpers record in either case; the switch decides whether a scraper gets the result.
     let catalog = {
-        let c = Arc::new(Catalog::new()?);
-        metrics_prom::install(c.clone());
+        let c = Arc::new(Catalog::new().map_err(|e| TelemetryError::Prometheus(e.to_string()))?);
+        metrics_prom::install(c.clone(), prometheus_on);
         c
     };
 
@@ -245,39 +244,30 @@ fn build_tracer(
 }
 
 fn sampler_for(mode: TelemetryMode) -> Sampler {
-    if let Ok(name) = std::env::var("OTEL_TRACES_SAMPLER") {
-        let arg = std::env::var("OTEL_TRACES_SAMPLER_ARG").ok();
-        return match name.to_ascii_lowercase().as_str() {
-            "always_on" => Sampler::AlwaysOn,
-            "always_off" => Sampler::AlwaysOff,
-            "traceidratio" => {
-                let ratio = arg.as_deref().and_then(|s| s.parse().ok()).unwrap_or(1.0);
-                Sampler::TraceIdRatioBased(ratio)
-            }
-            "parentbased_always_on" => Sampler::ParentBased(Box::new(Sampler::AlwaysOn)),
-            "parentbased_always_off" => Sampler::ParentBased(Box::new(Sampler::AlwaysOff)),
-            "parentbased_traceidratio" => {
-                let ratio = arg
-                    .as_deref()
-                    .and_then(|s| s.parse().ok())
-                    .unwrap_or(match mode {
-                        TelemetryMode::Prod => 0.1,
-                        TelemetryMode::Local | TelemetryMode::Ci => 1.0,
-                    });
-                Sampler::ParentBased(Box::new(Sampler::TraceIdRatioBased(ratio)))
-            }
-            _ => default_sampler(mode),
-        };
-    }
-    default_sampler(mode)
+    let name = std::env::var("OTEL_TRACES_SAMPLER").ok();
+    let arg = std::env::var("OTEL_TRACES_SAMPLER_ARG").ok();
+    sampler_from(mode, name.as_deref(), arg.as_deref())
 }
 
-fn default_sampler(mode: TelemetryMode) -> Sampler {
-    let ratio = match mode {
+/// Choose the sampler from the values of `OTEL_TRACES_SAMPLER` and `OTEL_TRACES_SAMPLER_ARG`.
+fn sampler_from(mode: TelemetryMode, name: Option<&str>, arg: Option<&str>) -> Sampler {
+    let ratio = arg.and_then(|s| s.parse().ok());
+    let usual = match mode {
         TelemetryMode::Prod => 0.1,
         TelemetryMode::Local | TelemetryMode::Ci => 1.0,
     };
-    Sampler::ParentBased(Box::new(Sampler::TraceIdRatioBased(ratio)))
+    let parent_based = |root: Sampler| Sampler::ParentBased(Box::new(root));
+    match name.map(str::to_ascii_lowercase).as_deref() {
+        Some("always_on") => Sampler::AlwaysOn,
+        Some("always_off") => Sampler::AlwaysOff,
+        Some("traceidratio") => Sampler::TraceIdRatioBased(ratio.unwrap_or(1.0)),
+        Some("parentbased_always_on") => parent_based(Sampler::AlwaysOn),
+        Some("parentbased_always_off") => parent_based(Sampler::AlwaysOff),
+        Some("parentbased_traceidratio") => {
+            parent_based(Sampler::TraceIdRatioBased(ratio.unwrap_or(usual)))
+        }
+        _ => parent_based(Sampler::TraceIdRatioBased(usual)),
+    }
 }
 
 fn install_otlp_metrics(
@@ -359,6 +349,60 @@ mod tests {
             "" => assert!(matches!(mode, TelemetryMode::Local)),
             _ => {}
         }
+    }
+
+    /// How many of 1000 requests are traced, for new traces or, with `earlier`, ones that
+    /// were already recorded (`true`) or left out (`false`).
+    fn traced(sampler: &Sampler, earlier: Option<bool>) -> usize {
+        use opentelemetry::trace::{
+            SpanContext, SpanId, SpanKind, TraceContextExt, TraceFlags, TraceId, TraceState,
+        };
+        use opentelemetry_sdk::trace::{SamplingDecision, ShouldSample};
+        (0..1000u64)
+            .filter(|n| {
+                // The sampler reads the last eight bytes, so spread them evenly.
+                let id = TraceId::from((1 << 64) | u128::from(n * (u64::MAX / 1000)));
+                let parent = earlier.map(|sampled| {
+                    let flags = TraceFlags::default().with_sampled(sampled);
+                    let span = SpanId::from(1);
+                    let state = TraceState::default();
+                    opentelemetry::Context::new()
+                        .with_remote_span_context(SpanContext::new(id, span, flags, true, state))
+                });
+                let result =
+                    sampler.should_sample(parent.as_ref(), id, "GET", &SpanKind::Server, &[], &[]);
+                result.decision == SamplingDecision::RecordAndSample
+            })
+            .count()
+    }
+
+    #[test]
+    fn production_traces_a_tenth_unless_told_otherwise() {
+        use TelemetryMode::{Ci, Local, Prod};
+        let new_traces = |mode, name, arg| traced(&sampler_from(mode, name, arg), None);
+
+        assert!((95..=105).contains(&new_traces(Prod, None, None)));
+        assert_eq!(new_traces(Local, None, None), 1000);
+        assert_eq!(new_traces(Ci, None, None), 1000);
+
+        // A trace that is already recorded, or left out, stays that way.
+        let production = sampler_from(Prod, None, None);
+        assert_eq!(traced(&production, Some(true)), 1000);
+        assert_eq!(traced(&production, Some(false)), 0);
+
+        // The operator can choose otherwise.
+        assert_eq!(new_traces(Prod, Some("always_on"), None), 1000);
+        assert_eq!(new_traces(Local, Some("always_off"), None), 0);
+        assert_eq!(new_traces(Prod, Some("traceidratio"), None), 1000);
+        for name in ["traceidratio", "parentbased_traceidratio"] {
+            let half = new_traces(Prod, Some(name), Some("0.5"));
+            assert!((495..=505).contains(&half), "{name}: {half}");
+        }
+        let tenth = new_traces(Prod, Some("PARENTBASED_TRACEIDRATIO"), None);
+        assert!((95..=105).contains(&tenth), "{tenth}");
+        let always = sampler_from(Prod, Some("parentbased_always_on"), None);
+        assert_eq!(traced(&always, None), 1000);
+        assert_eq!(traced(&always, Some(false)), 0);
     }
 
     #[test]

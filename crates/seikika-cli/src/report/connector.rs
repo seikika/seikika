@@ -10,13 +10,21 @@ use tokio::process::{Child, Command};
 
 const COMMAND_ID: &str = "cmd_report";
 
+/// What a successful resync sent.
+#[derive(Debug)]
+pub(super) struct Read {
+    pub(super) rows: Vec<Value>,
+    /// How many errors the connector logged on the way.
+    pub(super) errors: usize,
+}
+
 pub(super) fn resync(
     name: &str,
     program: &str,
     config: &Value,
     kinds: &[String],
     cwd: Option<&std::path::Path>,
-) -> Result<Vec<Value>, String> {
+) -> Result<Read, String> {
     let timeout = match std::env::var("SEIKIKA_REPORT_CONNECTOR_TIMEOUT_SECS") {
         Err(std::env::VarError::NotPresent) => 900,
         value => value
@@ -39,7 +47,7 @@ async fn run(
     kinds: &[String],
     timeout: u32,
     cwd: Option<&std::path::Path>,
-) -> Result<Vec<Value>, String> {
+) -> Result<Read, String> {
     let mut command = Command::new(program);
     command
         .env_remove("SEIKIKA_INTERNAL_SELF_PLAN")
@@ -83,7 +91,7 @@ fn resyncable(registration: &Value, kinds: &[String]) -> Vec<String> {
     }
 }
 
-async fn exchange(child: &mut Child, kinds: &[String]) -> Result<Vec<Value>, String> {
+async fn exchange(child: &mut Child, kinds: &[String]) -> Result<Read, String> {
     let mut frames = FrameReader::new(BufReader::new(child.stdout.take().expect("piped stdout")));
     let first = frames.next_frame().await.map_err(|e| e.to_string())?;
     let Some((registration, _)) = first.filter(|(m, _)| m["type"] == "register") else {
@@ -94,7 +102,10 @@ async fn exchange(child: &mut Child, kinds: &[String]) -> Result<Vec<Value>, Str
     if kinds.is_empty() {
         drop(child.stdin.take());
         child.wait().await.map_err(|e| e.to_string())?;
-        return Ok(Vec::new());
+        return Ok(Read {
+            rows: Vec::new(),
+            errors: 0,
+        });
     }
     let cmd = json!({"type":"command", "command":"resync", "command_id":COMMAND_ID, "kinds":kinds});
     {
@@ -131,7 +142,10 @@ async fn exchange(child: &mut Child, kinds: &[String]) -> Result<Vec<Value>, Str
     if !status.success() {
         return Err(format!("resync process exited with {status}"));
     }
-    Ok(rows)
+    Ok(Read {
+        rows,
+        errors: snapshot.errors,
+    })
 }
 
 #[cfg(test)]

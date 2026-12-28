@@ -3,8 +3,8 @@
 
 use jsonwebtoken::{Algorithm, EncodingKey, Header, encode};
 use seikika_authz::authn::{
-    AuthConfig, AuthError, Authenticator, Limits, Mode, PatLookup, Scope, parse_static_pats,
-    pat_hash, unix_seconds,
+    AuthConfig, AuthError, Authenticator, Grant, Holder, Limits, Mode, PatLookup, Scope,
+    parse_static_pats, pat_hash, unix_seconds,
 };
 use serde_json::json;
 use std::collections::HashMap;
@@ -25,6 +25,7 @@ fn config(mode: Mode) -> AuthConfig {
         issuer: Some("https://cloud.google.com/iap".into()),
         audience: Some("/projects/1/global/backendServices/2".into()),
         subject_claim: "email".into(),
+        subject_external_id: None,
         static_pats: HashMap::from([
             (pat_hash("tbx_alice"), "alice".to_owned()),
             (pat_hash("tbx_reader"), "reader".to_owned()),
@@ -191,11 +192,21 @@ struct Stored {
 
 #[async_trait::async_trait]
 impl PatLookup for Stored {
-    async fn grant_for(&self, hash: &str) -> Result<Option<(String, Limits)>, String> {
+    async fn grant_for(&self, hash: &str) -> Result<Option<Grant>, String> {
         if !self.reachable {
             return Err("pool timed out while waiting for an open connection".into());
         }
-        Ok((hash == pat_hash("tbx_stored")).then(|| ("carol".to_owned(), Limits::default())))
+        Ok((hash == pat_hash("tbx_stored")).then(|| Grant {
+            subject: "carol".into(),
+            limits: Limits::default(),
+            holder: None,
+        }))
+    }
+    async fn without_holder(&self) -> Result<Vec<(String, String)>, String> {
+        Ok(Vec::new())
+    }
+    async fn hold(&self, _: &str, _: &Holder) -> Result<(), String> {
+        Ok(())
     }
 }
 
@@ -325,6 +336,7 @@ fn static_tokens_take_a_scope_and_an_expiry_and_a_bad_entry_is_named_not_shown()
         "r=tbx_r;expires=tomorrow",
         "r=tbx_r;colour=blue",
         "tbx_r",
+        "r=tb_r",
     ] {
         let (_, _, errors) = parse_static_pats(bad);
         let e = errors.first().unwrap();
@@ -342,6 +354,21 @@ fn static_tokens_take_a_scope_and_an_expiry_and_a_bad_entry_is_named_not_shown()
             "a bad entry stops the server"
         );
     }
+}
+
+#[test]
+fn an_external_id_is_never_built_from_an_email() {
+    let with = |claim: &str| {
+        AuthConfig {
+            subject_claim: claim.into(),
+            subject_external_id: Some("idp".into()),
+            ..config(Mode::Oidc)
+        }
+        .validate_beside(true)
+    };
+    assert!(with("email").unwrap_err().contains("SEIKIKA_SUBJECT_CLAIM"));
+    let plain = config(Mode::Oidc).validate_beside(true);
+    assert_eq!(with("oid"), plain);
 }
 
 #[test]
@@ -407,6 +434,7 @@ fn the_read_scope_reads_v1_asks_for_refreshes_and_uses_surfaces() {
         ("GET", "/v1/views/report", true),
         ("POST", "/v1/entities/{id}/refresh", true),
         ("GET", "/v1/connectors/{name}/commands", false),
+        ("GET", "/v1/connectors/{name}/records", false),
         ("POST", "/v1/ingest", false),
         ("PUT", "/v1/entities/{id}/native/{field}", false),
         ("POST", "/v1/actions/{name}/runs", false),

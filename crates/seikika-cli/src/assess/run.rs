@@ -56,6 +56,7 @@ pub(super) fn json_digest(value: &impl serde::Serialize) -> String {
 }
 
 fn binary_digest(offline: bool) -> Option<String> {
+    // Not `own_program`: after an upgrade that is another program than the one that ran.
     let path = std::env::current_exe().ok()?;
     // On hosts with coreutils, hashing a large debug build is much cheaper in sha256sum.
     if !offline

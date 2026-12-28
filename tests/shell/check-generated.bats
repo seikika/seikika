@@ -5,12 +5,22 @@ setup() {
   export SEIKIKA_BIN_DIR="$checkout/bin"
   mkdir -p "$checkout/scripts" "$checkout/node_modules" "$checkout/npm/site" "$SEIKIKA_BIN_DIR"
   cp "$BATS_TEST_DIRNAME/../../scripts/check-generated.sh" "$checkout/scripts/"
+  printf '#!/bin/sh\n' >"$checkout/scripts/check-example-registrations.sh"
+  chmod +x "$checkout/scripts/check-example-registrations.sh"
   git -C "$checkout" init -q
   for tool in cargo node; do
     printf '#!/bin/sh\nexit 0\n' >"$SEIKIKA_BIN_DIR/$tool"
   done
   cat >"$SEIKIKA_BIN_DIR/python3" <<'SH'
 #!/bin/sh
+if [ "$1" = scripts/clean-target.py ] && [ -n "${DISK_FULL:-}" ]; then
+  echo 'clean-target: 1.0 GB free' >&2
+  exit 1
+fi
+if [ "$2" = .seikika/distribution/collect.py ] && [ -n "${UNLISTED:-}" ]; then
+  echo "$UNLISTED" >&2
+  exit 1
+fi
 if [ "$1" = scripts/check-yaml.py ] && [ -n "${YAML_DIAGNOSTIC:-}" ]; then
   printf '%s\n' "$YAML_DIAGNOSTIC" >&2
   exit 3
@@ -53,20 +63,24 @@ SH
   [[ "$output" != *'Put the pinned CI tools first on PATH'* ]]
 }
 
-@test "large Rust test outputs warn before a failing build even with incremental disabled" {
-  cat >"$SEIKIKA_BIN_DIR/du" <<'SH'
-#!/bin/sh
-case "$2" in
-  target/debug/deps) printf '11534336\t%s\n' "$2" ;;
-  *) exit 1 ;;
-esac
-SH
+@test "a full disk stops the script before it builds" {
   printf '#!/bin/sh\necho "build attempted"\nexit 42\n' >"$SEIKIKA_BIN_DIR/cargo"
-  chmod +x "$SEIKIKA_BIN_DIR/du"
 
-  run env -u SEIKIKA_BIN_DIR CARGO_INCREMENTAL=0 "$checkout/scripts/check-generated.sh"
+  DISK_FULL=1 run env -u SEIKIKA_BIN_DIR "$checkout/scripts/check-generated.sh"
   [ "$status" -eq 2 ]
-  [[ "$output" == *'target/debug/deps holds 11 GiB'*'python3 scripts/clean-target.py --dry-run'*'build attempted'* ]]
+  [[ "$output" == *'1.0 GB free'* ]]
+  [[ "$output" != *'build attempted'* ]]
+  run env -u SEIKIKA_BIN_DIR "$checkout/scripts/check-generated.sh"
+  [[ "$output" == *'build attempted'* ]]
+}
+
+@test "a list that lacks an entry is named with what it lacks" {
+  UNLISTED="missing ['seikika-new'], stale []" RATCHET_STATUS=0 run "$checkout/scripts/check-generated.sh"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *'FAIL    npm/site/src/data/distribution.json'*"  missing ['seikika-new']"* ]]
+  [[ "$output" == *'ok      npm/site/src/data/architecture.json'* ]]
+  # With a borrowed build nothing is compiled.
+  [[ "$output" == *'SKIPPED MCP and CLI consumer checks'* ]]
 }
 
 @test "missing tracked YAML is reported as an inventory error" {
@@ -119,4 +133,25 @@ SH
   [ "$status" -eq 1 ]
   [[ "$output" == *'FAIL    ratchet: baseline: no regressions, but it is out of date (after updating .seikika/results.json)'* ]]
   [ "$(cat "$UPDATES")" -eq 2 ]
+}
+
+@test "writing the baseline names what changed and records no failure by itself" {
+  cat >"$SEIKIKA_BIN_DIR/seikika" <<'SH'
+#!/bin/sh
+case " $* " in
+  *' --update '*) echo updated >.seikika/results.json; printf '%s\n' "$CHANGES" ;;
+esac
+SH
+  mkdir "$checkout/.seikika"
+  echo recorded >"$checkout/.seikika/results.json"
+  CHANGES='· changed crates · crate:x: tests-pass known again: fails' run "$checkout/scripts/check-generated.sh" --write
+  [ "$status" -eq 1 ]
+  [[ "$output" == *'FAIL    ratchet: .seikika/results.json is unchanged'*'crate:x: tests-pass known again: fails'* ]]
+  [ "$(cat "$checkout/.seikika/results.json")" = recorded ]
+
+  CHANGES=$'· changed crates · crate:y: new (gold)\n· changed crates · crate:x: level "gold" → "none"' \
+    run "$checkout/scripts/check-generated.sh" --write
+  [[ "$output" == *'wrote   .seikika/results.json'*'crate:x: level "gold" → "none"'* ]]
+  [[ "$output" != *crate:y* ]]
+  [ "$(cat "$checkout/.seikika/results.json")" = updated ]
 }

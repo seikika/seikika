@@ -7,6 +7,7 @@ import { modelPart, roleForEntity } from "@seikika/ui/standard-role";
 import { entitySide, hasBothRoles } from "../lib/roles";
 import { kindList, kindListPath } from "../lib/routes";
 import { entityLabel } from "../lib/explore";
+import { entityNamer } from "../lib/entity-relations";
 import { kindTitle } from "../lib/kinds";
 import { shortId } from "../lib/rings";
 import { modelTitle, useWorkspace } from "../lib/workspace";
@@ -32,7 +33,7 @@ const last = computed(() => {
   if (typeof name === "string" && name.trim()) return name;
   // The same name as the page's heading, when it has one.
   const label = entityLabel(props.data, props.id);
-  return label === props.id ? shortId(props.id) : label;
+  return label === props.id ? entityNamer(props.data)(props.id) ?? shortId(props.id) : label;
 });
 </script>
 

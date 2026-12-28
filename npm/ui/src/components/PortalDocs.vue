@@ -22,7 +22,8 @@ import KeptDetails from "./KeptDetails.vue";
 import PortalStatus from "./PortalStatus.vue";
 
 const props = defineProps<{ entity: string; data: ReportData; page: string; focus: string; reading?: number; snapshot?: string | number | null }>();
-interface Listed { path: string; title: string; section: string[]; format: string }
+interface Listed { path: string; title: string; section: string[]; format: string; status?: string; date?: string }
+interface Property { name: string; value: DocumentNode[] }
 interface Documented { entity: string; title: string; kind: string; documents: number; first: string }
 
 /** Whom to ask when the page is wrong, and whether the thing it describes is still in use. */
@@ -80,6 +81,11 @@ const nodes = computed<DocumentNode[]>(() => {
   const [first] = all;
   return first?.type === "heading" && first.level === 1 && plainText(first.children).trim() === body.value?.title ? all.slice(1) : all;
 });
+/** What stands beside the title is not repeated, unless it leads somewhere. */
+const properties = computed(() => ((body.value?.properties ?? []) as Property[]).filter(({ name, value }) =>
+  !["status", "date"].includes(name.toLowerCase()) || JSON.stringify(value).includes('"link"')));
+/** Whether a decision still holds. A status that is not one of a decision's has no tone. */
+const statusTone = (status: string) => /^(superseded|deprecated|rejected|obsolete|replaced)\b/i.test(status) ? "warning" : /^(accepted|approved)\b/i.test(status) ? "success" : "neutral";
 const contents = computed(() => ((body.value?.contents ?? []) as { level: number; id: string; title: string }[]).filter(item => item.level <= 3));
 const at = computed(() => items.value.findIndex(item => item.path === path.value));
 const previous = computed(() => at.value > 0 ? items.value[at.value - 1] : null);
@@ -115,7 +121,7 @@ watch(() => props.snapshot, (_, before) => {
         <p v-if="!entities.length && reading == null" class="sub" role="status">Loading documentation…</p>
         <p v-else-if="!entities.length && reading" class="sub" role="status">No documentation has been read yet. The list fills in by itself.</p>
         <p v-else-if="!entities.length" class="sub">No documentation is available to you. Portal operators add it with a kind's <code>documents</code> rules.</p>
-        <p v-if="entities.length" class="sub">The pages that the portal shows for each item. The <a href="#catalog">catalog</a> lists every item, also those without pages.</p>
+        <p v-if="entities.length" class="sub">The pages that the portal shows for each entity. The <a href="#catalog">catalog</a> lists every entity, also those without pages.</p>
         <template v-for="shelf in shelves" :key="shelf.kind">
           <h4>{{ shelf.title }} <small class="sub">{{ shelf.of > shelf.items.length ? `${shelf.items.length} of ${shelf.of.toLocaleString()} have pages` : shelf.items.length }}</small></h4>
           <ul class="docs-entities">
@@ -130,7 +136,7 @@ watch(() => props.snapshot, (_, before) => {
     <template v-else>
       <PageHeader heading="h2" :title="body?.title ?? 'Documentation'">
         <template #meta>
-          <p class="sub"><a href="#docs">Documentation</a> · <a :href="'#entity/' + encodeURIComponent(entity)">{{ titleOf(data, entity) }}</a><template v-if="lifecycle"> · <span :class="{ 'sk-badge': lifecycleTone(lifecycle) }" :data-tone="lifecycleTone(lifecycle)">{{ words(lifecycle) }}</span></template><template v-if="owner"> · Owned by <a :href="'#entity/' + encodeURIComponent(owner)">{{ titleOf(data, owner) }}</a></template><template v-if="body?.source"> · <a :href="body.source" rel="noopener noreferrer">Source</a></template></p>
+          <p class="sub"><a href="#docs">Documentation</a> · <a :href="'#entity/' + encodeURIComponent(entity)">{{ titleOf(data, entity) }}</a><template v-if="lifecycle"> · <span :class="{ 'sk-badge': lifecycleTone(lifecycle) }" :data-tone="lifecycleTone(lifecycle)">{{ words(lifecycle) }}</span></template><template v-if="owner"> · Owned by <a :href="'#entity/' + encodeURIComponent(owner)">{{ titleOf(data, owner) }}</a></template><template v-if="body?.status"> · <span class="sk-badge" :data-tone="statusTone(body.status)">{{ body.status }}</span></template><template v-if="body?.date"> · {{ body.date }}</template><template v-if="body?.source"> · <a :href="body.source" rel="noopener noreferrer">Source</a></template></p>
         </template>
       </PageHeader>
       <PortalStatus v-if="index?.status !== 200" :result="index" loading="Loading documentation…" :missing="reading ? 'This has not been read yet. The page fills in by itself.' : 'Nothing in the catalog you can see has this address. It may have been renamed. Search, or choose from the list of documentation.'" @retry="reloadIndex" />
@@ -144,6 +150,7 @@ watch(() => props.snapshot, (_, before) => {
               <ul>
                 <li v-for="item in section.items" :key="item.path">
                   <a :href="documentHref(entity, item.path)" :aria-current="item.path === path ? 'page' : undefined">{{ item.title }}</a>
+                  <small v-if="item.status || item.date" class="docs-standing"><span v-if="item.status" class="sk-badge" :data-tone="statusTone(item.status)">{{ item.status }}</span>{{ " " }}{{ item.date }}</small>
                 </li>
               </ul>
             </component>
@@ -155,6 +162,9 @@ watch(() => props.snapshot, (_, before) => {
           <ApiReference v-if="body.api || body.operation" :entity="entity" :page="path" :api="body.api" :operation="body.operation" />
           <pre v-else-if="body.text !== undefined" tabindex="0"><code>{{ body.text }}</code></pre>
           <template v-else>
+            <dl v-if="properties.length" class="docs-properties">
+              <div v-for="property in properties" :key="property.name"><dt>{{ words(property.name) }}</dt><dd><DocumentNodes :nodes="property.value" :entity="entity" :page="path" /></dd></div>
+            </dl>
             <KeptDetails v-if="contents.length > 2" :key="entity + ' ' + path" name="contents" summary="On this page" class="docs-contents">
               <ul><li v-for="item in contents" :key="item.id" :data-level="item.level"><a :href="documentHref(entity, path, item.id)" @click="item.id === focus && toSection(focus)">{{ item.title }}</a></li></ul>
             </KeptDetails>

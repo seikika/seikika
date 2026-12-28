@@ -148,7 +148,7 @@ JOBS = {
     "connector-sdk-runtime-floors": ["extensions/connectors/python/**", "extensions/connectors/node/**"],
     "go-sdk": ["extensions/connectors/go/**", "extensions/connectors/tests/**"],
     "github-connector": [Crates("seikika-connector-github")]
-    + ["scripts/github-emulate/**"],
+    + ["scripts/github-emulate/**", "experiments/backstage-templates/**"],
     "acceptance": RUST
     + EMBEDDED_UI
     + [
@@ -169,6 +169,7 @@ JOBS = {
         Crates(
             "seikika-cli",
             "seikika-connector-gitlab",
+            "seikika-connector-github",
             "seikika-connector-assessments",
             "seikika-connector-federation",
             "seikika-connector-runner",
@@ -179,6 +180,8 @@ JOBS = {
     + [
         "examples/**",
         "scripts/gitlab/**",
+        "scripts/template-places/**",
+        "scripts/github-emulate/messages.mjs",
         "scripts/gitlab-acceptance.sh",
         "npm/report-ui/scripts/gitlab-federal-adoption.mjs",
         "npm/report-ui/scripts/chromium.mjs",

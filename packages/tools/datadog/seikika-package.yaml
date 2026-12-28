@@ -1,6 +1,6 @@
 apiVersion: seikika.com/package/v0
 name: tool-datadog
-version: 0.19.0
+version: 0.20.0
 description: >-
   Shows the Datadog monitors with a component's tag that are not OK.
   Backstage's plugin embeds a dashboard instead, so this has an annotation
@@ -36,6 +36,18 @@ parameters:
     description: >-
       CEL over the entity giving a tag that its monitors have, such as
       service:payments.
+  suffix:
+    type: string
+    default: ''
+    description: >-
+      Added to the names of the connector and panels, such as -eu, so that a
+      portal can include the package again for another server.
+  heading:
+    type: string
+    default: ''
+    description: >-
+      Added to the panels' headings, such as " (Europe)", to tell two servers
+      apart.
   facet:
     type: string
     default: public

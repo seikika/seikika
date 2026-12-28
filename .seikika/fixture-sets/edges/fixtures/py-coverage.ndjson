@@ -1,0 +1,1 @@
+{"type":"record","kind":"package-coverage","externalId":"standard-package:packages/demo-unlisted/seikika-package.yaml","data":{"name":"demo-unlisted","path":"packages/demo-unlisted/seikika-package.yaml","tool":"coverage","linePercent":40,"uncoveredLines":["demo.py:1"],"uncoveredLineCount":1}}

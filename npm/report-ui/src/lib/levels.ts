@@ -75,3 +75,8 @@ export function fill(l) {
 export function ink(l) {
   return known(l) ? "var(--" + known(l) + "-ink)" : "var(--accent)";
 }
+
+/** Whether a scorecard has scored nothing at all. Its source may never have delivered, so no item is outside it either. */
+export function scoredNothing(D: ReportData, name: string): boolean {
+  return Object.values(D.scores?.[name] ?? {}).every(score => score.level === "skipped");
+}

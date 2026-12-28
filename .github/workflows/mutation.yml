@@ -70,3 +70,33 @@ jobs:
         with:
           name: node-mutation-results
           path: target/mutation/js/mutation.json
+  lean:
+    name: Lean comparison mutations
+    if: >-
+      github.event_name == 'schedule' || github.event_name ==
+      'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: {python-version: "3.13"}
+      - run: >-
+          python3 -m pip install --require-hashes -r
+          examples/reference-portal/tools/requirements.txt
+      - name: Run the comparison experiment
+        shell: bash
+        run: |
+          archive="$RUNNER_TEMP/lean.tar.zst"
+          curl --fail --location --retry 3 -o "$archive" https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst
+          echo "6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe  $archive" | sha256sum --check
+          tar --zstd -xf "$archive" -C "$RUNNER_TEMP"
+          PATH="$RUNNER_TEMP/lean-4.19.0-linux/bin:$PATH" mise run test:mutation:lean | tee "$RUNNER_TEMP/comparisons.json"
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lean-comparison-results
+          path: ${{ runner.temp }}/comparisons.json
+          if-no-files-found: error

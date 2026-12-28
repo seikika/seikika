@@ -22,6 +22,7 @@
   "$defs": {
     "commandId": {"type": "string", "pattern": "^cmd_[A-Za-z0-9]+$"},
     "externalId": {"type": "string", "pattern": "^[a-z0-9-]+:.+$", "description": "A stable id with a kind-like prefix, such as `service:checkout`."},
+    "ifVersion": {"type": "integer", "minimum": 0, "description": "Store this batch only while the record is at this input version; 0 means there is none. Otherwise nothing of the batch is stored and the answer is 409 `record-changed`. Send it only after `welcome` lists `memory`."},
     "rateLimit": {
       "type": "object",
       "additionalProperties": false,
@@ -155,8 +156,10 @@
         "type": {"const": "welcome"},
         "protocol": {"enum": ["v1"]},
         "seikika": {"type": "string", "description": "The portal's version."},
-        "features": {"type": "array", "items": {"type": "string"}, "description": "What this portal accepts beyond the v1 baseline: `open`, `connector_state`, `retry`, `progress`, `actions`, `notifications` when the manifest lets this connector send them and, over HTTP, `batch_sequence`. Later portals add names."},
-        "state": {"type": "string", "description": "The connector-wide cursor Seikika last kept for this connector (`state` without `kind`), if any."}
+        "features": {"type": "array", "items": {"type": "string"}, "description": "What this portal accepts beyond the v1 baseline: `open`, `connector_state`, `retry`, `progress`, `actions`, `notifications` when the manifest lets this connector send them and, over HTTP, `batch_sequence` and, when the portal's store has it, `memory`. Later portals add names."},
+        "state": {"type": "string", "description": "The connector-wide cursor Seikika last kept for this connector (`state` without `kind`), if any."},
+        "previous_state": {"type": "string", "description": "That cursor as it was before this connector's declaration or, for a program that ships with Seikika, its version changed. Seikika makes every read a full one then, so it is no place to resume. It tells a connector what it knew, until it reports a new cursor."},
+        "new": {"type": "boolean", "description": "True when the portal has never held a record of this connector, as far as it can tell: it holds none, and it keeps its records in a database or serves one person (`dev`). Left out otherwise."}
       }
     },
     "open": {
@@ -207,12 +210,13 @@
         "externalId": {"$ref": "#/$defs/externalId"},
         "data": {"type": "object"},
         "observed_at": {"type": "string", "format": "date-time"},
+        "if_version": {"$ref": "#/$defs/ifVersion"},
         "command_id": {"$ref": "#/$defs/commandId"}
       }
     },
     "delete": {
       "type": "object", "additionalProperties": false, "required": ["type", "kind", "externalId"], "patternProperties": {"^x_": {"description": "Extension field: ignored by Seikika, kept for the connector's own tooling."}},
-      "properties": {"type": {"const": "delete"}, "kind": {"$ref": "#/$defs/kind"}, "externalId": {"type": "string", "description": "The id as the connector reported it in a record; not pattern-checked, so deletes of older ids stay valid."}, "observed_at": {"type": "string", "format": "date-time"}, "command_id": {"$ref": "#/$defs/commandId"}}
+      "properties": {"type": {"const": "delete"}, "kind": {"$ref": "#/$defs/kind"}, "externalId": {"type": "string", "description": "The id as the connector reported it in a record; not pattern-checked, so deletes of older ids stay valid."}, "if_version": {"$ref": "#/$defs/ifVersion"}, "observed_at": {"type": "string", "format": "date-time"}, "command_id": {"$ref": "#/$defs/commandId"}}
     },
     "notFound": {
       "type": "object", "additionalProperties": false, "required": ["type", "kind", "externalId", "command_id"], "patternProperties": {"^x_": {"description": "Extension field: ignored by Seikika, kept for the connector's own tooling."}},

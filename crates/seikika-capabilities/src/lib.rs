@@ -13,7 +13,7 @@ use std::sync::Arc;
 /// Every capability, in the order they take their turns.
 pub fn all() -> Vec<Arc<dyn Capability>> {
     vec![
-        Arc::new(documents::DocumentPages),
+        Arc::<documents::DocumentPages>::default(),
         Arc::<panels::ToolPanels>::default(),
         Arc::new(workloads::EntityWorkloads),
     ]

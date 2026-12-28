@@ -36,7 +36,7 @@ From the repository root, with the CLI built and OpenFGA installed:
 ```sh
 seikika validate examples/backstage-permissions
 seikika test examples/backstage-permissions
-cargo test -p seikika-api --test backstage_permissions
+cargo test -p seikika-serve --test backstage_permissions
 ```
 
 The last command serves the portal and compares each answer about a hidden entity with the answer

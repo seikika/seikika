@@ -1,9 +1,12 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-model
 rubric: crate-design
-subjectHash: 150457c8b0e4
+subjectHash: 020bc5902951
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex 0.18 release assessor, model: GPT-6}
+assessor:
+  kind: agent
+  name: Claude Code 0.21.0 release assessor
+  model: claude-opus-5-6
 contributors:
   - cursor-assessor-24
   - Codex
@@ -21,50 +24,53 @@ contributors:
   - Codex 0.16 graph release assessor
   - Codex 0.17 release assessor
   - Codex 0.18 release assessor
-at: 2026-12-25T04:50:43Z
+  - Claude Code 0.20.0 release assessor
+at: 2026-12-27T20:55:34Z
 verdicts:
   - criterion: one-responsibility
+    revision: 1
     verdict: fail
     reason: >-
-      Checking names and validating independent fixture inventories belongs
-      with the model's manifest validation. The existing forge resolution and
-      persistent dispute journal still go beyond the modeling role in
-      docs/v1-spec.md §4.
+      The crate docs promise manifest types, loading and validation. The rules
+      for inputs that depend on other inputs, new since the last review, fit
+      that. The crate also resolves forge URLs, writes a persistent dispute
+      journal, locks a clone directory, finds a tool on this machine's PATH,
+      finds the running program again after an upgrade and pins OpenFGA
+      archives. The docs and docs/v1-spec.md §4 name none of these.
     suggestion: >-
       Document the shared domain contracts in the crate overview and place
       operational behavior outside the model where appropriate.
-    revision: 1
     since: 2026-12-02
     quotes:
-    - path: crates/seikika-model/src/messages.rs
-      line: 85
-      text: pub fn fixture_sets(
-    - path: crates/seikika-model/src/load.rs
-      line: 79
+    - path: crates/seikika-model/src/lib.rs
+      line: 1
       text: >-
-        pub(crate) fn review_sources(&self) -> BTreeMap<(String, String),
-        PathBuf> {
+        //! Manifest types, loading, JSON Schema validation and cross-reference
+        checks
     - path: crates/seikika-model/src/forge.rs
       line: 153
       text: 'pub fn resolve(forges: &[Forge], git: &str) -> Option<Resolved> {'
-    - path: crates/seikika-model/src/rebellion/storage.rs
-      line: 206
-      text: fs::rename(tmp, path)?;
     - path: crates/seikika-model/src/rebellion/storage.rs
       line: 215
       text: >-
         pub fn apply(root: &Path, actor: &str, command: &Command, now: u64) ->
         Result<Case, Error> {
+    - path: crates/seikika-model/src/federation.rs
+      line: 25
+      text: 'pub fn lock_clone(dir: &Path) -> std::io::Result<std::fs::File> {'
+    - path: crates/seikika-model/src/artifacts.rs
+      line: 117
+      text: pub fn own_program() -> std::io::Result<PathBuf> {
   - criterion: small-contract
+    revision: 1
     verdict: fail
     reason: >-
-      crates/seikika-model/src/schema.rs returns a concrete jsonschema
-      Validator from connector_messages(). The CLI directly calls is_valid on
-      that object in crates/seikika-cli/src/connector_snapshot.rs.
+      connector_messages in crates/seikika-model/src/schema.rs returns a
+      jsonschema Validator, a third-party type. Eight CLI files call it
+      directly, including connector_snapshot.rs and report/portable.rs.
     suggestion: >-
       Expose a documented connector-frame validation operation that returns
       Seikika diagnostics, then migrate the CLI to it.
-    revision: 1
     since: 2026-12-02
     quotes:
     - path: crates/seikika-model/src/schema.rs
@@ -73,98 +79,65 @@ verdicts:
     - path: crates/seikika-cli/src/connector_snapshot.rs
       line: 7
       text: if seikika_model::schema::connector_messages().is_valid(frame) {
+    - path: crates/seikika-cli/src/report/portable.rs
+      line: 98
+      text: if !seikika_model::schema::connector_messages().is_valid(&msg) {
   - criterion: replaceable-defaults
+    revision: 1
     verdict: fail
     reason: >-
-      The CLI depends on the jsonschema Validator API exposed by
-      crates/seikika-model/src/schema.rs. A replacement would have to preserve
-      is_valid or change crates/seikika-cli/src/connector_snapshot.rs.
+      The CLI depends on the jsonschema Validator that
+      crates/seikika-model/src/schema.rs exposes. A replacement would have to
+      offer the same is_valid method or change every CLI file that calls it.
     suggestion: >-
       Expose validation through a Seikika-owned interface and migrate direct
       validator callers.
-    revision: 1
     since: 2026-12-02
     quotes:
     - path: crates/seikika-model/src/schema.rs
       line: 4
       text: use jsonschema::Validator;
-    - path: crates/seikika-model/src/schema.rs
-      line: 35
-      text: pub fn connector_messages() -> &'static Validator {
     - path: crates/seikika-cli/src/connector_snapshot.rs
       line: 7
       text: if seikika_model::schema::connector_messages().is_valid(frame) {
   - criterion: tests-match-risk
+    revision: 1
     verdict: pass
     reason: >-
-      A named inventory could otherwise borrow facts from the default set or
-      load files outside its directory. The fixture validator rejects symlinks
-      and checks separate inventories. Its regression test counts a shared
-      inventory once and attributes failures to the input file. The CLI also
-      exercises the missing-entity case across sets.
-    revision: 1
+      Riskiest first: accepting a manifest that is wrong.
+      tests/failing_manifests.rs pins the exact error for each bad manifest. I
+      switched off the checks of named readers, of conditions in forms and of
+      form sections, and stopped the search for defaults after one round. A
+      test failed each time. Privacy: computed and authority observations
+      inherit the privacy of their sources, and a shared score opens only to
+      groups that may read its inputs. Identity: a portal declares the same
+      thing however its path is spelled, and kinds keep the meaning 0.19 gave
+      them. A program that an upgrade replaced while it ran is started again
+      from its path. All 175 tests that ran passed here. I found no test for
+      the refusal of a fixture directory that is a symlink.
     quotes:
+    - path: crates/seikika-model/tests/failing_manifests.rs
+      line: 142
+      text: fn every_misconfiguration_fails_exactly_as_pinned() {
+    - path: crates/seikika-model/tests/trait_validation.rs
+      line: 356
+      text: fn readers_are_named_for_restricted_parts_that_exist() {
+    - path: crates/seikika-model/tests/trait_validation.rs
+      line: 319
+      text: fn a_shared_score_opens_only_to_groups_that_read_its_inputs() {
+    - path: crates/seikika-model/src/action_inputs.rs
+      line: 234
+      text: fn a_default_can_make_another_condition_hold() {
+    - path: crates/seikika-model/src/artifacts.rs
+      line: 227
+      text: fn a_replaced_program_is_started_from_its_path() {
+    - path: crates/seikika-model/tests/reserved.rs
+      line: 153
+      text: fn the_kinds_are_still_known_as_0_19_loaded_them() {
     - path: crates/seikika-model/src/messages.rs
       line: 133
       text: if dir.is_symlink() || !dir.is_dir() {
-    - path: crates/seikika-model/src/messages.rs
-      line: 159
-      text: fn validation_counts_each_inventory_once_and_names_its_input() {
-    - path: crates/seikika-cli/tests/package_evidence.rs
-      line: 219
-      text: >-
-        assert!(String::from_utf8_lossy(&failed.stdout).contains("no entity
-        thing:pebble"));
-    - path: crates/seikika-model/src/load.rs
-      line: 679
-      text: assert!(migrate_inspections(&mut doc, "portal").is_err());
-    - path: crates/seikika-model/tests/reference.rs
-      line: 68
-      text: fn negative_cases_are_rejected() {
-    - path: crates/seikika-model/tests/trait_validation.rs
-      line: 185
-      text: >-
-        fn
-        privacy_of_computed_and_authority_observations_follows_their_sources() {
-    - path: crates/seikika-model/src/load.rs
-      line: 986
-      text: assert!(portal(json!(false)).unwrap().review_sources().is_empty());
-    - path: crates/seikika-model/src/load.rs
-      line: 988
-      text: portal(json!("true"))
-    - path: crates/seikika-model/src/load.rs
-      line: 991
-      text: .contains("boolean")
-    - path: crates/seikika-model/src/load.rs
-      line: 994
-      text: assert_eq!(sources.len(), 2);
-    - path: crates/seikika-model/src/load.rs
-      line: 995
-      text: assert_eq!(sources[&("Scorecard".into(), "remote".into())], pkg);
-    - path: crates/seikika-model/src/load.rs
-      line: 996
-      text: assert_eq!(sources[&("Rubric".into(), "rating".into())], pkg);
-    - path: crates/seikika-model/tests/manifest_exchange.rs
-      line: 24
-      text: assert!(error.is_io());
-    - path: crates/seikika-model/tests/manifest_exchange.rs
-      line: 27
-      text: assert!(!packet.contains("/private/root"));
-    - path: crates/seikika-model/tests/manifest_exchange.rs
-      line: 29
-      text: assert!(received.review_sources.is_empty());
-    - path: crates/seikika-model/tests/manifest_exchange.rs
-      line: 30
-      text: assert!(received.review_files.is_empty());
-    - path: crates/seikika-model/tests/manifest_exchange.rs
-      line: 32
-      text: assert_eq!(hosts.host("build"), Some(&portal.ci[0]));
-    - path: crates/seikika-model/tests/reference.rs
-      line: 260
-      text: assert_eq!(m.relation_step(&apps, "installedOn"), start);
-    - path: crates/seikika-model/tests/reference.rs
-      line: 263
-      text: serde_json::json!(["^installedOn", "^installedOn"]),
-    - path: crates/seikika-model/tests/reference.rs
-      line: 269
-      text: diagnostics.iter().any(|d| d.code == "xref.traverse"),
+summary: >-
+  Manifests are checked strictly and each refusal is pinned by a test. The
+  crate also holds operational work, and its validator type reaches the
+  command line.

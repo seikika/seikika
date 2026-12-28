@@ -1,0 +1,25 @@
+(page load)      Loading.  Please wait.
+(page load)      Loading the portal…
+(page load)      Finished loading Seikika.
+(page load)      Page has 5 landmarks, 2 headings.
+(page load)      Skip to content push button.
+(page load)      Loading Home…
+(wait 3000 ms)   (silence)
+ctrl+Home        Skip to content push button.
+Tab              Skip to search push button.
+Enter            main content Acme developer portal
+Enter            navigation Live portal
+Enter            search
+Enter            Search editable combo box.
+Enter            opens listbox
+Enter            Focus mode
+(wait 800 ms)    (silence)
+type "payment"   expanded  [cut off]
+type "payment"   12 suggestions
+(wait 1500 ms)   (silence)
+Down             Payments API Component · Takes card and wallet payments.
+Enter            main content Acme developer portal
+Enter            Payments API heading level 2 clickable.
+Enter            Browse mode
+(wait 3000 ms)   (silence)
+Tab              View connections link.

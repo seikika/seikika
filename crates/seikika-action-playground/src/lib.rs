@@ -61,7 +61,7 @@ impl Example {
 struct Lab {
     run: Option<Run>,
     attempts: u32,
-    // Last durable run while a review or execution holds the native lease.
+    // Last durable run while a review, an execution or the check of its result holds the lease.
     worker_checkpoint: Option<Run>,
     two_reviewers: bool,
     base_revision: Option<u32>,
@@ -338,6 +338,8 @@ impl Lab {
             if run.after_execution(at, true, base.is_some()) == Work::Observe {
                 run.begin_verification(at);
                 run.deadline = Some(self.now + 30);
+                // The server saves here, so a restart continues the check. It does not lose the run.
+                self.worker_checkpoint = Some(run.clone());
                 self.refresh(ex, at)?;
                 self.run.as_mut().expect("active run").retain_base(base);
             }
@@ -397,8 +399,8 @@ impl Lab {
     }
 
     fn recover(&mut self, at: &str) {
-        if let Some(saved) = self.worker_checkpoint.take() {
-            self.run = Some(saved);
+        if let Some(saved) = &self.worker_checkpoint {
+            self.run = Some(saved.clone());
         }
         if let Some(run) = &mut self.run {
             run.interrupted(at, false);

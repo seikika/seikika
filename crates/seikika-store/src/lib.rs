@@ -2,12 +2,14 @@
 //! records and native values through a consistent [`InputSnapshot`]. [`MemStore`] and the NDJSON
 //! fixture loader support local development and tests. [`PgStore`] persists inputs, published
 //! snapshots and authorization tuples, personal access tokens, action runs, spent confirmation
-//! tokens and [`notifications`].
+//! tokens, [`notifications`] and the history of scorecard results.
 
 #[cfg(feature = "postgres")]
 pub mod control;
 #[cfg(feature = "exec")]
 pub mod exec;
+#[cfg(feature = "postgres")]
+pub mod history;
 pub mod notifications;
 #[cfg(feature = "postgres")]
 pub mod pg;
@@ -17,7 +19,9 @@ pub mod schema_contract;
 pub use exec::ExecStore;
 
 #[cfg(feature = "postgres")]
-pub use pg::{PgStore, Publication, PublicationHead, StoredToken};
+pub use pg::{
+    PgStore, Publication, PublicationHead, StoredToken, TokenGrant, create_missing_database,
+};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -36,6 +40,35 @@ pub struct Record {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub observed_at: Option<String>,
 }
+
+/// The record kind that holds what a connector remembers at the portal between two starts. It is
+/// the connector's alone: no manifest declares it, and [`Store::snapshot`] leaves it out.
+pub const MEMORY_KIND: &str = "connector-memory";
+
+/// What to read back of the records a connector stored.
+#[derive(Debug, Clone, Copy)]
+pub struct OwnRecords<'a> {
+    pub connector: &'a str,
+    pub kind: &'a str,
+    /// Only records stored after this input version.
+    pub since: u64,
+    /// Only records whose external id sorts after this one: where the page before ended.
+    pub after: &'a str,
+}
+
+/// One record as its connector stored it, and the input version that did.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OwnRecord {
+    pub external_id: String,
+    pub version: u64,
+    pub data: Value,
+}
+
+/// How many records one page of [`Store::own_records`] holds.
+pub const OWN_PAGE: usize = 1000;
+/// About how many bytes of records one page of [`Store::own_records`] holds.
+pub const OWN_PAGE_BYTES: usize = 8 << 20;
 
 /// One native value revision (a field whose source of truth is Seikika, D13).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -73,6 +106,10 @@ pub enum StoreError {
     Unavailable(String),
     #[error("conflict: {0}")]
     Conflict(String),
+    /// A record is no longer at the version its message names in `if_version`. Nothing of the batch
+    /// was stored.
+    #[error("{0}")]
+    Changed(String),
     #[error("{file}:{line}: {message}")]
     Message {
         file: String,
@@ -94,6 +131,17 @@ pub trait Store: Send + Sync {
     async fn input_version(&self) -> Result<u64, StoreError>;
     /// A consistent read of all inputs.
     async fn snapshot(&self) -> Result<InputSnapshot, StoreError>;
+    /// A page of the records a connector stored itself, by external id. The next page starts after
+    /// the last one, and an empty page is the end.
+    async fn own_records(&self, _query: OwnRecords<'_>) -> Result<Vec<OwnRecord>, StoreError> {
+        Err(StoreError::Io(
+            "this store does not give a connector its records back".into(),
+        ))
+    }
+    /// Whether [`Self::own_records`] works and [`Self::ingest`] honours `if_version`.
+    fn keeps_memory(&self) -> bool {
+        false
+    }
     /// What this store's input versions count from. Versions compare only within one epoch: a
     /// store that starts again empty, or a database restored as a new one, has a new epoch, so a
     /// reader can tell a reset from a rollback.
@@ -104,6 +152,16 @@ pub trait Store: Send + Sync {
     fn kind(&self) -> &'static str {
         "memory"
     }
+}
+
+/// Refuses a message whose record is no longer at the version it names.
+pub(crate) fn unchanged(id: &str, expected: u64, found: u64) -> Result<(), StoreError> {
+    if expected == found {
+        return Ok(());
+    }
+    Err(StoreError::Changed(format!(
+        "{id} is at version {found}, not {expected}: read it again"
+    )))
 }
 
 /// An epoch for stores that live as long as this process.
@@ -137,7 +195,23 @@ pub struct SharedMem(pub std::sync::Mutex<MemStore>);
 #[async_trait::async_trait]
 impl Store for SharedMem {
     async fn ingest(&self, connector: &str, batch: &[Value]) -> Result<u64, StoreError> {
-        Ok(self.0.lock().unwrap().ingest(connector, batch))
+        let mut store = self.0.lock().unwrap();
+        for m in batch {
+            let field = |k: &str| m[k].as_str().unwrap_or_default().to_owned();
+            let Some(expected) = m["if_version"].as_u64() else {
+                continue;
+            };
+            let key = (connector.to_owned(), field("kind"), field("externalId"));
+            let found = store.records.get(&key).map_or(0, |r| r.version);
+            unchanged(&key.2, expected, found)?;
+        }
+        Ok(store.ingest(connector, batch))
+    }
+    async fn own_records(&self, query: OwnRecords<'_>) -> Result<Vec<OwnRecord>, StoreError> {
+        Ok(self.0.lock().unwrap().own_records(query))
+    }
+    fn keeps_memory(&self) -> bool {
+        true
     }
     async fn put_native(&self, values: Vec<NativeValue>) -> Result<u64, StoreError> {
         self.0.lock().unwrap().write_native(values)
@@ -150,11 +224,19 @@ impl Store for SharedMem {
     }
 }
 
+/// A record as [`MemStore`] holds it.
+#[derive(Debug, Clone)]
+struct Held {
+    data: Value,
+    observed_at: Option<String>,
+    version: u64,
+}
+
 /// In-memory inputs: the test and `seikika dev` store.
 #[derive(Debug, Clone, Default)]
 pub struct MemStore {
     version: u64,
-    records: BTreeMap<(String, String, String), (Value, Option<String>)>,
+    records: BTreeMap<(String, String, String), Held>,
     native: BTreeMap<(String, String), NativeValue>,
 }
 
@@ -167,6 +249,7 @@ impl MemStore {
     /// Apply connector messages from `connector` as one batch. `record` upserts, `delete` removes;
     /// other message types (register, ack, complete, …) carry no input data and are ignored here.
     pub fn ingest(&mut self, connector: &str, batch: &[Value]) -> u64 {
+        self.version += 1;
         for msg in batch {
             let field = |k: &str| {
                 msg.get(k)
@@ -182,7 +265,15 @@ impl MemStore {
                         .and_then(Value::as_str)
                         .map(str::to_owned);
                     let data = msg.get("data").cloned().unwrap_or(Value::Null);
-                    self.records.insert(key, (data, observed_at));
+                    let version = self.version;
+                    self.records.insert(
+                        key,
+                        Held {
+                            data,
+                            observed_at,
+                            version,
+                        },
+                    );
                 }
                 Some("delete") => {
                     self.records.remove(&key);
@@ -190,8 +281,29 @@ impl MemStore {
                 _ => {}
             }
         }
-        self.version += 1;
         self.version
+    }
+
+    fn own_records(&self, query: OwnRecords<'_>) -> Vec<OwnRecord> {
+        let (connector, kind) = (query.connector.to_owned(), query.kind.to_owned());
+        let after = (connector.clone(), kind.clone(), query.after.to_owned());
+        let mut size = 0;
+        self.records
+            .range((std::ops::Bound::Excluded(after), std::ops::Bound::Unbounded))
+            .take_while(|((c, k, _), _)| *c == connector && *k == kind)
+            .filter(|(_, held)| held.version > query.since)
+            .take(OWN_PAGE)
+            .take_while(|(_, held)| {
+                let room = size < OWN_PAGE_BYTES;
+                size += held.data.to_string().len();
+                room
+            })
+            .map(|((_, _, id), held)| OwnRecord {
+                external_id: id.clone(),
+                version: held.version,
+                data: held.data.clone(),
+            })
+            .collect()
     }
 
     /// Write native values; for one (entity, field) the highest revision wins, ties go to the later write.
@@ -241,12 +353,13 @@ impl MemStore {
             records: self
                 .records
                 .iter()
-                .map(|((c, k, id), (data, observed_at))| Record {
+                .filter(|((_, kind, _), _)| kind != MEMORY_KIND)
+                .map(|((c, k, id), held)| Record {
                     connector: c.clone(),
                     kind: k.clone(),
                     external_id: id.clone(),
-                    data: data.clone(),
-                    observed_at: observed_at.clone(),
+                    data: held.data.clone(),
+                    observed_at: held.observed_at.clone(),
                 })
                 .collect(),
             native: self.native.values().cloned().collect(),

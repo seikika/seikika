@@ -198,6 +198,7 @@
     "maintainer-python:scripts/retrospectives/test_freshness.py",
     "maintainer-python:scripts/rust_coverage.py",
     "maintainer-python:scripts/scale-gate.py",
+    "maintainer-python:scripts/scim-acceptance.py",
     "maintainer-python:scripts/security-smoke.py",
     "maintainer-python:scripts/self_evidence.py",
     "maintainer-python:scripts/take-it-out.py",
@@ -222,6 +223,7 @@
     "maintainer-python:scripts/test_starter_portal.py",
     "maintainer-python:scripts/user-contracts.py",
     "maintainer-python:scripts/validate-parity.py",
+    "maintainer-python:verification/assurance/ablation.py",
     "maintainer-python:verification/assurance/check.py",
     "maintainer-python:verification/assurance/score.py",
     "maintainer-python:verification/assurance/shadow.py",
@@ -262,5 +264,14 @@
     "maintainer-python:verification/trial/replay.py",
     "maintainer-python:verification/trial/reuse.py",
     "maintainer-python:verification/trial/transfer.py"
-  ]
+  ],
+  "tracked": {
+    "prefix": "maintainer-python:",
+    "include": [
+      "**/*.py"
+    ],
+    "exclude": [
+      "experiments/**"
+    ]
+  }
 }

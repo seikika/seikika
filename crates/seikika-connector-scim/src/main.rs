@@ -1,292 +1,624 @@
 //! The SCIM connector (remote): an identity provider provisions users and groups into it with
-//! SCIM 2.0 (RFC 7644), and it pushes each change to Seikika as connector records, so membership
-//! removals reach authorization within seconds (the revocation fast path, §9).
+//! SCIM 2.0 (RFC 7644), and it stores each change at the portal as connector records, so a removed
+//! member loses access within seconds (the revocation fast path, §9).
 //!
 //! Usage: `seikika-connector-scim --seikika URL --listen ADDR [--connector idp]`
 //! Env: `SEIKIKA_SCIM_TOKEN` (bearer token the IdP sends), `SEIKIKA_CONNECTOR_TOKEN` (for Seikika).
 //!
 //! Records (shapes match examples/reference-portal/fixtures/idp.ndjson):
-//! - `user` `idp:user/<userName>`: login, name, email
-//! - `group` `idp:group/<slug>`: slug, displayName, parent?, githubTeam?, members (logins);
-//!   slug/parent/githubTeam come from the `urn:ietf:params:scim:schemas:extension:seikika:2.0:Group`
-//!   extension, defaulting the slug to the lower-cased display name.
+//! - `user` `idp:user/<userName>`: login, name, email, externalId?, title?, department?
+//! - `group` `idp:group/<slug>`: slug, displayName, externalId?, parent?, githubTeam?, members
+//!   (logins), memberGroups? (slugs); slug/parent/githubTeam come from the
+//!   `urn:ietf:params:scim:schemas:extension:seikika:2.0:Group` extension, defaulting the slug to
+//!   the lower-cased display name.
 //!
-//! SCIM is push-only, so the connector registers without refresh or resync capabilities.
+//! A deactivated user has no record and is in no group. What the provider sent is kept at the portal
+//! too ([`directory`]), so a restart loses nothing. SCIM is push-only, so the connector registers
+//! without refresh or resync capabilities.
 
-use axum::extract::{Path, State};
-use axum::http::{HeaderMap, StatusCode};
+mod directory;
+mod scim;
+
+use axum::Router;
+use axum::extract::{Path, Query, Request, State};
+use axum::http::{HeaderMap, Method, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
-use axum::{Json, Router};
-use seikika_connect::sdk::{Out, Source, push, run_remote};
+use directory::{Directory, Entry, Failure, Keeper};
+use scim::{Filter, Kind, Refusal, Resource};
+use seikika_connect::portal::{Portal, PortalError};
+use seikika_connect::sdk::{Out, Source, run_remote};
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use tokio::sync::{Mutex, watch};
 
-const EXT: &str = "urn:ietf:params:scim:schemas:extension:seikika:2.0:Group";
+/// A group of 100,000 members sent as a whole takes about 10 MB.
+const MAX_BODY: usize = 32 << 20;
+/// How many resources a page holds at most, and when the provider names no number.
+const MAX_PAGE: usize = 1000;
+const PAGE: usize = 100;
+/// How long a request waits for the ones before it.
+const TURN: Duration = Duration::from_secs(25);
+/// How long the connector waits before it asks a portal again that did not answer.
+const START_AGAIN: Duration = Duration::from_secs(2);
 
 struct App {
-    seikika: String,
-    connector: String,
-    token: Option<String>,
     scim_token: Option<String>,
-    users: Mutex<HashMap<String, Value>>, // SCIM id → user resource
-    groups: Mutex<HashMap<String, Value>>, // SCIM id → group resource
-    /// Held for a whole write, so that a group sent beside its new member still finds that user.
-    writes: tokio::sync::Mutex<()>,
+    keeper: Mutex<Keeper>,
+    /// Whether the directory was read from the portal.
+    ready: watch::Sender<bool>,
 }
 
-fn authorized(app: &App, h: &HeaderMap) -> bool {
-    match &app.scim_token {
-        None => true,
-        Some(t) => {
-            h.get("authorization").and_then(|v| v.to_str().ok()) == Some(&format!("Bearer {t}"))
-        }
-    }
-}
+/// An answer that is not a resource: the status, `scimType` and what to do about it.
+struct Problem(StatusCode, Option<&'static str>, String);
 
-fn user_record(u: &Value) -> Value {
-    let login = u["userName"].as_str().unwrap_or_default();
-    let name = u["name"]["formatted"]
-        .as_str()
-        .or(u["displayName"].as_str())
-        .unwrap_or(login);
-    let email = u["emails"]
-        .as_array()
-        .and_then(|e| e.first())
-        .and_then(|e| e["value"].as_str())
-        .unwrap_or_default();
-    json!({"type": "record", "kind": "user", "externalId": format!("idp:user/{login}"), "data": {"login": login, "name": name, "email": email}})
-}
-
-fn group_record(users: &HashMap<String, Value>, g: &Value) -> Value {
-    let display = g["displayName"].as_str().unwrap_or_default();
-    let ext = &g[EXT];
-    let slug = ext["slug"]
-        .as_str()
-        .map(str::to_owned)
-        .unwrap_or_else(|| display.to_lowercase().replace(' ', "-"));
-    let members: Vec<Value> = g["members"]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(|m| m["value"].as_str())
-        .filter_map(|id| {
-            users
-                .get(id)
-                .and_then(|u| u["userName"].as_str())
-                .map(|s| json!(s))
-        })
-        .collect();
-    let mut data = json!({"slug": slug, "displayName": display, "members": members});
-    for k in ["parent", "githubTeam"] {
-        if let Some(v) = ext[k].as_str() {
-            data[k] = json!(v);
-        }
-    }
-    json!({"type": "record", "kind": "group", "externalId": format!("idp:group/{slug}"), "data": data})
-}
-
-/// The messages that make the portal match `body` as the resource `id`. A record's ID holds the
-/// login or slug, so a rename also deletes the record under the old name. Otherwise a group would
-/// keep its old members there. A renamed login is sent again in every group that lists the user.
-///
-/// `users` is as before when this returns: `body` is in it only while the groups are read, which
-/// saves a copy of every user for each write.
-fn changes(
-    users: &mut HashMap<String, Value>,
-    groups: &HashMap<String, Value>,
-    resource: &str,
-    id: &str,
-    body: &Value,
-) -> Vec<Value> {
-    let is_user = resource == "Users";
-    let record = |users: &HashMap<String, Value>, v: &Value| {
-        if is_user {
-            user_record(v)
-        } else {
-            group_record(users, v)
-        }
-    };
-    let external = |v: &Value| record(users, v)["externalId"].clone();
-    let store = if is_user { &*users } else { groups };
-    let new = external(body);
-    let old = store.get(id).map(external).filter(|old| *old != new);
-    // Another resource can already have taken the old name.
-    let vacated = old.clone().filter(|old| {
-        !store
-            .iter()
-            .any(|(other, v)| other != id && external(v) == *old)
-    });
-    let before = is_user.then(|| users.insert(id.to_owned(), body.clone()));
-    let mut messages = vec![record(users, body)];
-    if let Some(old) = vacated {
-        let kind = &messages[0]["kind"];
-        messages.push(json!({"type": "delete", "kind": kind, "externalId": old}));
-    }
-    if is_user && old.is_some() {
-        messages.extend(
-            groups
-                .values()
-                .filter(|g| {
-                    let mut members = g["members"].as_array().into_iter().flatten();
-                    members.any(|m| m["value"] == id)
-                })
-                .map(|g| group_record(users, g)),
-        );
-    }
-    match before {
-        Some(Some(user)) => drop(users.insert(id.to_owned(), user)),
-        Some(None) => drop(users.remove(id)),
-        None => {}
-    }
-    messages
-}
-
-async fn send(app: &App, msgs: Vec<Value>) -> Result<(), Response> {
-    push(&app.seikika, &app.connector, app.token.as_deref(), msgs)
-        .await
-        .map(|_| ())
-        .map_err(|e| (StatusCode::BAD_GATEWAY, Json(json!({"schemas": ["urn:ietf:params:scim:api:messages:2.0:Error"], "detail": e}))).into_response())
-}
-
-async fn upsert(
-    State(app): State<Arc<App>>,
-    h: HeaderMap,
-    Path((resource, id)): Path<(String, String)>,
-    Json(mut body): Json<Value>,
-) -> Response {
-    if !authorized(&app, &h) {
-        return StatusCode::UNAUTHORIZED.into_response();
-    }
-    body["id"] = json!(id);
-    let store = match resource.as_str() {
-        "Users" => &app.users,
-        "Groups" => &app.groups,
-        _ => return StatusCode::NOT_FOUND.into_response(),
-    };
-    let _write = app.writes.lock().await;
-    let messages = {
-        let (Ok(mut users), Ok(groups)) = (app.users.lock(), app.groups.lock()) else {
-            return StatusCode::INTERNAL_SERVER_ERROR.into_response();
-        };
-        changes(&mut users, &groups, &resource, &id, &body)
-    };
-    if let Err(r) = send(&app, messages).await {
-        return r;
-    }
-    // Stored only once the portal has it, so that a retry after a failed push still knows the
-    // name to delete.
-    let Ok(mut map) = store.lock() else {
-        return StatusCode::INTERNAL_SERVER_ERROR.into_response();
-    };
-    map.insert(id, body.clone());
-    drop(map);
-    (StatusCode::OK, Json(body)).into_response()
-}
-
-async fn create(
-    State(app): State<Arc<App>>,
-    h: HeaderMap,
-    Path(resource): Path<String>,
-    Json(body): Json<Value>,
-) -> Response {
-    let id = body["externalId"]
-        .as_str()
-        .or(body["userName"].as_str())
-        .or(body["displayName"].as_str())
-        .unwrap_or("x")
-        .to_owned();
-    let r = upsert(State(app), h, Path((resource, id)), Json(body)).await;
-    if r.status() == StatusCode::OK {
-        (StatusCode::CREATED, r.into_body()).into_response()
-    } else {
-        r
-    }
-}
-
-/// SCIM PATCH (RFC 7644 §3.5.2) is not implemented. Its body is a list of operations, not a
-/// resource, so storing it as one would push a group with no name or members and leave a removed
-/// member in place. A 501 tells the IdP to send the full resource with PUT instead.
-async fn patch(State(app): State<Arc<App>>, h: HeaderMap) -> Response {
-    if !authorized(&app, &h) {
-        return StatusCode::UNAUTHORIZED.into_response();
-    }
-    (
-        StatusCode::NOT_IMPLEMENTED,
-        Json(json!({
+impl IntoResponse for Problem {
+    fn into_response(self) -> Response {
+        let Problem(status, kind, detail) = self;
+        let mut body = json!({
             "schemas": ["urn:ietf:params:scim:api:messages:2.0:Error"],
-            "status": "501",
-            "detail": "PATCH is not supported: replace the resource with PUT"
-        })),
-    )
-        .into_response()
+            "status": status.as_u16().to_string(),
+            "detail": detail,
+        });
+        if let Some(kind) = kind {
+            body["scimType"] = json!(kind);
+        }
+        let mut answer = scim_json(status, &body);
+        if status == StatusCode::SERVICE_UNAVAILABLE {
+            let soon = header::HeaderValue::from_static("30");
+            answer.headers_mut().insert(header::RETRY_AFTER, soon);
+        }
+        answer
+    }
 }
 
-/// Delete a user or group. The delete reaches Seikika before the resource is forgotten here: if
-/// the push fails the IdP gets an error and its retry finds the resource and pushes again, instead
-/// of a 404 that would leave the deprovision undone.
-async fn remove(
-    State(app): State<Arc<App>>,
-    h: HeaderMap,
-    Path((resource, id)): Path<(String, String)>,
-) -> Response {
-    if !authorized(&app, &h) {
-        return StatusCode::UNAUTHORIZED.into_response();
+impl From<Refusal> for Problem {
+    fn from(Refusal(kind, why): Refusal) -> Self {
+        Problem(StatusCode::BAD_REQUEST, Some(kind), why)
     }
-    let store = match resource.as_str() {
-        "Users" => &app.users,
-        "Groups" => &app.groups,
-        _ => return StatusCode::NOT_FOUND.into_response(),
-    };
-    let _write = app.writes.lock().await;
-    let current = match store.lock() {
-        Ok(map) => map.get(&id).cloned(),
-        Err(_) => return StatusCode::INTERNAL_SERVER_ERROR.into_response(),
-    };
-    let Some(current) = current else {
-        return StatusCode::NOT_FOUND.into_response();
-    };
-    let msg = if resource == "Users" {
-        json!({"type": "delete", "kind": "user", "externalId": user_record(&current)["externalId"]})
-    } else {
-        let Ok(users) = app.users.lock() else {
-            return StatusCode::INTERNAL_SERVER_ERROR.into_response();
-        };
-        json!({"type": "delete", "kind": "group", "externalId": group_record(&users, &current)["externalId"]})
-    };
-    if let Err(r) = send(&app, vec![msg]).await {
-        return r;
-    }
-    let Ok(mut map) = store.lock() else {
-        return StatusCode::INTERNAL_SERVER_ERROR.into_response();
-    };
-    map.remove(&id);
-    StatusCode::NO_CONTENT.into_response()
 }
 
-async fn fetch(
-    State(app): State<Arc<App>>,
-    Path((resource, id)): Path<(String, String)>,
-    headers: HeaderMap,
-) -> Response {
-    if !authorized(&app, &headers) {
-        return StatusCode::UNAUTHORIZED.into_response();
+impl From<Failure> for Problem {
+    fn from(failure: Failure) -> Self {
+        match failure {
+            Failure::Refused(refusal) => refusal.into(),
+            Failure::Missing => missing(),
+            Failure::Taken(name) => Problem(
+                StatusCode::CONFLICT,
+                Some("uniqueness"),
+                format!("another resource is already called `{name}`"),
+            ),
+            Failure::Unstored(why) => unavailable(&why),
+        }
     }
-    let found = match resource.as_str() {
-        "Users" => match app.users.lock() {
-            Ok(users) => users.get(&id).cloned(),
-            Err(_) => return StatusCode::INTERNAL_SERVER_ERROR.into_response(),
-        },
-        "Groups" => match app.groups.lock() {
-            Ok(groups) => groups.get(&id).cloned(),
-            Err(_) => return StatusCode::INTERNAL_SERVER_ERROR.into_response(),
-        },
-        _ => None,
+}
+
+fn missing() -> Problem {
+    Problem(StatusCode::NOT_FOUND, None, "no such resource".into())
+}
+
+fn not_supported(method: &Method) -> Problem {
+    let what = format!("{method} is not supported here");
+    Problem(StatusCode::METHOD_NOT_ALLOWED, None, what)
+}
+
+/// The portal's own words stay in the log: the provider shows what it gets to its administrators.
+fn unavailable(why: &str) -> Problem {
+    eprintln!("seikika-connector-scim: the portal did not store a change: {why}");
+    let what = "the portal cannot store this now: send it again";
+    Problem(StatusCode::SERVICE_UNAVAILABLE, None, what.into())
+}
+
+fn scim_json(status: StatusCode, body: &Value) -> Response {
+    let kind = [(header::CONTENT_TYPE, "application/scim+json")];
+    (status, kind, body.to_string()).into_response()
+}
+
+fn authorized(token: Option<&str>, h: &HeaderMap) -> bool {
+    let Some(token) = token else {
+        return true;
     };
-    found.map_or(StatusCode::NOT_FOUND.into_response(), |v| {
-        Json(v).into_response()
+    let presented = h.get(header::AUTHORIZATION).and_then(|v| v.to_str().ok());
+    let presented = presented.and_then(|v| v.split_once(' '));
+    presented.is_some_and(|(scheme, presented)| {
+        // Digests take the same time to compare wherever they differ, as far as a caller can use.
+        scheme.eq_ignore_ascii_case("bearer")
+            && Sha256::digest(presented.trim()) == Sha256::digest(token)
     })
+}
+
+fn now() -> String {
+    let now = SystemTime::now().duration_since(UNIX_EPOCH);
+    seikika_connect::hub::rfc3339(now.unwrap_or_default().as_secs())
+}
+
+/// A new id. It starts with the time, so new resources come last in a list and do not move the
+/// pages a provider is reading.
+fn new_id() -> std::io::Result<String> {
+    use std::io::Read;
+    let mut random = [0u8; 10];
+    std::fs::File::open("/dev/urandom")?.read_exact(&mut random)?;
+    let now = SystemTime::now().duration_since(UNIX_EPOCH);
+    let millis = now.unwrap_or_default().as_millis() as u64 & 0xffff_ffff_ffff;
+    let (a, b) = random.split_at(2);
+    let a = u16::from_be_bytes([a[0], a[1]]) & 0x0fff | 0x7000;
+    let b = u64::from_be_bytes(b.try_into().expect("8 bytes")) & (u64::MAX >> 2) | 1 << 63;
+    Ok(format!(
+        "{:08x}-{:04x}-{a:04x}-{:04x}-{:012x}",
+        millis >> 16,
+        millis & 0xffff,
+        b >> 48,
+        b & 0xffff_ffff_ffff
+    ))
+}
+
+/// Where the provider reaches this connector, for the addresses in an answer.
+fn base(h: &HeaderMap) -> String {
+    let text = |name: &str| h.get(name).and_then(|v| v.to_str().ok());
+    let scheme = text("x-forwarded-proto").unwrap_or("http");
+    let host = text("x-forwarded-host")
+        .or(text("host"))
+        .unwrap_or("localhost");
+    format!("{scheme}://{host}/scim/v2")
+}
+
+/// Which attributes a request wants, from `attributes` and `excludedAttributes`.
+struct Wanted {
+    only: Option<Vec<String>>,
+    without: Vec<String>,
+}
+
+/// The parts of `name` that `all` lists, as `name.part` or `urn:ext:part`.
+fn parts_of(all: &[String], name: &str) -> Vec<String> {
+    let part = |listed: &String| {
+        let rest = listed.strip_prefix(name)?;
+        rest.strip_prefix(['.', ':']).map(str::to_owned)
+    };
+    all.iter().filter_map(part).collect()
+}
+
+/// Keeps the parts of an object, or of each object in a list, that `keep` accepts.
+fn prune(value: &mut Value, keep: &impl Fn(&str) -> bool) {
+    match value {
+        Value::Object(all) => all.retain(|name, _| keep(&name.to_ascii_lowercase())),
+        Value::Array(all) => all.iter_mut().for_each(|one| prune(one, keep)),
+        _ => {}
+    }
+}
+
+impl Wanted {
+    fn of(kind: Kind, query: &HashMap<String, String>) -> Wanted {
+        let core = format!("{}:", kind.schema()).to_ascii_lowercase();
+        let list = |name: &str| {
+            query.get(name).map(|all| {
+                let names = all.split(',').map(|n| n.trim().to_ascii_lowercase());
+                let names = names.map(|n| n.strip_prefix(&core).map_or(n.clone(), str::to_owned));
+                names.filter(|n| !n.is_empty()).collect::<Vec<_>>()
+            })
+        };
+        Wanted {
+            only: list("attributes"),
+            without: list("excludedAttributes").unwrap_or_default(),
+        }
+    }
+
+    /// What of the attribute the request wants. The value is made only if it wants any.
+    fn take(&self, name: &str, value: impl FnOnce() -> Value) -> Option<Value> {
+        let name = name.to_ascii_lowercase();
+        let named = |all: &[String]| all.contains(&name);
+        let only = self.only.as_deref().filter(|only| !named(only));
+        let only = only.map(|only| parts_of(only, &name));
+        if named(&self.without) || only.as_ref().is_some_and(Vec::is_empty) {
+            return None;
+        }
+        let without = parts_of(&self.without, &name);
+        let mut value = value();
+        prune(&mut value, &|part| {
+            let within = |all: &[String]| all.iter().any(|p| p == part);
+            only.as_deref().is_none_or(within) && !within(&without)
+        });
+        (value != json!({})).then_some(value)
+    }
+}
+
+/// The resource as the provider reads it.
+fn shown(
+    all: &Directory,
+    kind: Kind,
+    id: &str,
+    entry: &Entry,
+    wanted: &Wanted,
+    base: &str,
+) -> Value {
+    let mut schemas = vec![kind.schema()];
+    let mut out = serde_json::Map::new();
+    out.insert("id".into(), json!(id));
+    let mut show = |name: &str, value: &dyn Fn() -> Value| {
+        if let Some(value) = wanted.take(name, value) {
+            out.insert(name.to_owned(), value);
+            if name == kind.extension() {
+                schemas.push(kind.extension());
+            }
+        }
+    };
+    for (name, value) in &entry.resource.attributes {
+        show(name, &|| value.clone());
+    }
+    if kind == Kind::User {
+        show("active", &|| json!(entry.resource.active()));
+    } else {
+        let member = |id: &String| {
+            let kind = if all.is_group(id) {
+                Kind::Group
+            } else {
+                Kind::User
+            };
+            json!({"value": id, "type": kind.name(), "$ref": format!("{base}/{}/{id}", kind.endpoint())})
+        };
+        // Someone who was deleted cannot come back under the same id, so they are no member either.
+        let gone = |id: &&String| all.is_gone(Kind::User, id) || all.is_gone(Kind::Group, id);
+        let members = entry.resource.members.iter().filter(|id| !gone(id));
+        let members = || members.clone().map(member).collect();
+        show("members", &members);
+    }
+    show("meta", &|| {
+        json!({
+            "resourceType": kind.name(),
+            "created": entry.created,
+            "lastModified": entry.modified,
+            "location": format!("{base}/{}/{id}", kind.endpoint()),
+        })
+    });
+    out.insert("schemas".into(), json!(schemas));
+    Value::Object(out)
+}
+
+fn list(total: usize, start: usize, resources: Vec<Value>) -> Response {
+    let body = json!({
+        "schemas": ["urn:ietf:params:scim:api:messages:2.0:ListResponse"],
+        "totalResults": total,
+        "startIndex": start,
+        "itemsPerPage": resources.len(),
+        "Resources": resources,
+    });
+    scim_json(StatusCode::OK, &body)
+}
+
+fn find(
+    all: &Directory,
+    kind: Kind,
+    query: &HashMap<String, String>,
+    base: &str,
+) -> Result<Response, Problem> {
+    let number = |name: &str| {
+        let text = query.get(name)?;
+        Some(
+            text.parse::<i64>()
+                .map_err(|_| Refusal("invalidValue", format!("`{name}` must be a number"))),
+        )
+    };
+    let start = number("startIndex").transpose()?.unwrap_or(1).max(1) as usize;
+    let count = number("count")
+        .transpose()?
+        .map_or(PAGE, |n| n.max(0) as usize)
+        .min(MAX_PAGE);
+    let filter = query.get("filter").filter(|f| !f.trim().is_empty());
+    let filter = filter.map(|f| Filter::parse(kind, f)).transpose()?;
+    let wanted = Wanted::of(kind, query);
+    let show = |(id, entry): (&str, &Entry)| shown(all, kind, id, entry, &wanted, base);
+    // Every provider looks up each person by login, so that one does not read them all.
+    let login = filter.as_ref().filter(|_| kind == Kind::User);
+    if let Some(login) = login.and_then(|f| f.exactly("userName")) {
+        let found = all
+            .user_named(login)
+            .and_then(|id| Some((id, all.get(kind, id)?)));
+        let found =
+            found.filter(|(id, e)| filter.as_ref().is_none_or(|f| f.finds(id, &e.resource)));
+        let resources = found.into_iter().skip(start - 1).take(count).map(show);
+        return Ok(list(found.iter().len(), start, resources.collect()));
+    }
+    let hits = || {
+        let hit = |(id, entry): &(&str, &Entry)| {
+            filter.as_ref().is_none_or(|f| f.finds(id, &entry.resource))
+        };
+        all.all(kind).filter(hit)
+    };
+    let page = hits().skip(start - 1).take(count).map(show).collect();
+    Ok(list(hits().count(), start, page))
+}
+
+/// The query that the body of a `/.search` request writes as JSON.
+fn searched(body: &Value) -> HashMap<String, String> {
+    let text = |value: &Value| match value {
+        Value::String(text) => text.clone(),
+        Value::Array(all) => all
+            .iter()
+            .filter_map(Value::as_str)
+            .collect::<Vec<_>>()
+            .join(","),
+        other => other.to_string(),
+    };
+    let all = body.as_object().into_iter().flatten();
+    all.map(|(name, value)| (name.clone(), text(value)))
+        .collect()
+}
+
+fn resource_types(base: &str) -> Vec<Value> {
+    let of = |kind: Kind| {
+        json!({
+            "schemas": ["urn:ietf:params:scim:schemas:core:2.0:ResourceType"],
+            "id": kind.name(),
+            "name": kind.name(),
+            "endpoint": format!("/{}", kind.endpoint()),
+            "schema": kind.schema(),
+            "schemaExtensions": [{"schema": kind.extension(), "required": false}],
+            "meta": {
+                "resourceType": "ResourceType",
+                "location": format!("{base}/ResourceTypes/{}", kind.name()),
+            },
+        })
+    };
+    vec![of(Kind::User), of(Kind::Group)]
+}
+
+fn provider_config(base: &str) -> Value {
+    json!({
+        "schemas": ["urn:ietf:params:scim:schemas:core:2.0:ServiceProviderConfig"],
+        "documentationUri": "https://seikika.com/connectors/scim/",
+        "patch": {"supported": true},
+        "bulk": {"supported": false, "maxOperations": 0, "maxPayloadSize": 0},
+        "filter": {"supported": true, "maxResults": MAX_PAGE},
+        "changePassword": {"supported": false},
+        "sort": {"supported": false},
+        "etag": {"supported": false},
+        "authenticationSchemes": [{
+            "type": "oauthbearertoken",
+            "name": "Bearer token",
+            "description": "The token in SEIKIKA_SCIM_TOKEN",
+            "primary": true,
+        }],
+        "meta": {"resourceType": "ServiceProviderConfig", "location": format!("{base}/ServiceProviderConfig")},
+    })
+}
+
+/// What describes this endpoint rather than a person or a group.
+fn described(path: &str, base: &str) -> Option<Result<Response, Problem>> {
+    let (what, one) = path
+        .split_once('/')
+        .map_or((path, None), |(w, o)| (w, Some(o)));
+    let all = match what {
+        "ServiceProviderConfig" if one.is_none() => {
+            return Some(Ok(scim_json(StatusCode::OK, &provider_config(base))));
+        }
+        "ResourceTypes" => resource_types(base),
+        "Schemas" => {
+            let mut all = scim::schemas();
+            for schema in &mut all {
+                let id = schema["id"].as_str().unwrap_or_default().to_owned();
+                schema["meta"]["location"] = json!(format!("{base}/Schemas/{id}"));
+            }
+            all
+        }
+        _ => return None,
+    };
+    let Some(one) = one else {
+        return Some(Ok(list(all.len(), 1, all)));
+    };
+    let found = all.iter().find(|d| {
+        d["id"]
+            .as_str()
+            .is_some_and(|id| id.eq_ignore_ascii_case(one))
+    });
+    Some(
+        found
+            .map(|d| scim_json(StatusCode::OK, d))
+            .ok_or_else(missing),
+    )
+}
+
+/// Everything under `/scim/v2/`.
+async fn handle(
+    State(app): State<Arc<App>>,
+    Path(path): Path<String>,
+    Query(query): Query<HashMap<String, String>>,
+    request: Request,
+) -> Response {
+    let (head, body) = request.into_parts();
+    let (method, headers) = (head.method, head.headers);
+    // Before the body is read, so that a stranger cannot fill the memory.
+    if !authorized(app.scim_token.as_deref(), &headers) {
+        let what = "send the token in SEIKIKA_SCIM_TOKEN as a bearer token";
+        return Problem(StatusCode::UNAUTHORIZED, None, what.into()).into_response();
+    }
+    let Ok(body) = axum::body::to_bytes(body, MAX_BODY).await else {
+        let what = format!("the body did not arrive, or is over {MAX_BODY} bytes");
+        return Problem(StatusCode::PAYLOAD_TOO_LARGE, None, what).into_response();
+    };
+    // Finish what was begun also when the provider stops waiting: half a change is no change.
+    let request = method.clone();
+    let task =
+        tokio::spawn(async move { answer(&app, &request, &path, &query, &headers, &body).await });
+    match task.await {
+        Ok(Ok(response)) => response,
+        Ok(Err(problem)) => {
+            if method != Method::GET {
+                eprintln!(
+                    "seikika-connector-scim: {method} refused, {}: {}",
+                    problem.0, problem.2
+                );
+            }
+            problem.into_response()
+        }
+        Err(error) => {
+            eprintln!("seikika-connector-scim: a request failed: {error}");
+            let what = "the connector failed: look at its log";
+            Problem(StatusCode::INTERNAL_SERVER_ERROR, None, what.into()).into_response()
+        }
+    }
+}
+
+/// A request about users or groups.
+struct Asked<'a> {
+    method: &'a Method,
+    kind: Kind,
+    id: Option<&'a str>,
+    query: &'a HashMap<String, String>,
+    base: &'a str,
+    body: &'a [u8],
+}
+
+async fn answer(
+    app: &App,
+    method: &Method,
+    path: &str,
+    query: &HashMap<String, String>,
+    headers: &HeaderMap,
+    body: &[u8],
+) -> Result<Response, Problem> {
+    let base = &base(headers);
+    let path = path.trim_end_matches('/');
+    if let Some(answer) = described(path, base) {
+        return match *method {
+            Method::GET => answer,
+            _ => Err(not_supported(method)),
+        };
+    }
+    let (endpoint, id) = path
+        .split_once('/')
+        .map_or((path, None), |(e, id)| (e, Some(id)));
+    let kind = Kind::of(endpoint).ok_or_else(missing)?;
+    // Right after a start this takes a moment, and not every provider asks again by itself.
+    let mut ready = app.ready.subscribe();
+    let ready = async { ready.wait_for(|ready| *ready).await.is_ok() };
+    if tokio::time::timeout(TURN, ready).await != Ok(true) {
+        return Err(unavailable("it has not given the directory yet"));
+    }
+    let keeper = tokio::time::timeout(TURN, app.keeper.lock()).await;
+    let mut keeper = keeper.map_err(|_| unavailable("other changes take too long"))?;
+    let asked = Asked {
+        method,
+        kind,
+        id,
+        query,
+        base,
+        body,
+    };
+    if *method == Method::GET || (method, id) == (&Method::POST, Some(".search")) {
+        let read = keeper.refresh().await;
+        read.map_err(|e| unavailable(&e.to_string()))?;
+        return asked.read(keeper.directory());
+    }
+    asked.change(&mut keeper).await
+}
+
+impl Asked<'_> {
+    fn json(&self) -> Result<Value, Refusal> {
+        serde_json::from_slice(self.body)
+            .map_err(|e| Refusal("invalidSyntax", format!("the body is not JSON: {e}")))
+    }
+
+    fn shown(&self, all: &Directory, id: &str, entry: &Entry) -> Value {
+        let wanted = Wanted::of(self.kind, self.query);
+        shown(all, self.kind, id, entry, &wanted, self.base)
+    }
+
+    fn read(&self, all: &Directory) -> Result<Response, Problem> {
+        match self.id {
+            None => find(all, self.kind, self.query, self.base),
+            Some(".search") => find(all, self.kind, &searched(&self.json()?), self.base),
+            Some(id) => {
+                let entry = all.get(self.kind, id).ok_or_else(missing)?;
+                Ok(scim_json(StatusCode::OK, &self.shown(all, id, entry)))
+            }
+        }
+    }
+
+    async fn change(&self, keeper: &mut Keeper) -> Result<Response, Problem> {
+        let kind = self.kind;
+        let now = &now();
+        let (id, changed) = match (self.method, self.id) {
+            (&Method::POST, None) => {
+                let new = Resource::replaced_by(kind, &self.json()?, None)?;
+                let id = new_id().map_err(|e| {
+                    let what = format!("no random source: {e}");
+                    Problem(StatusCode::INTERNAL_SERVER_ERROR, None, what)
+                })?;
+                let decide = |_: Option<&Entry>| Ok(Some(new.clone()));
+                let made = keeper.change(kind, &id, now, &decide).await?;
+                (id, made)
+            }
+            // A PUT to an id nobody used creates it. That is more than the RFC allows, and it is how
+            // a provider that knew an earlier release goes on.
+            (&Method::PUT, Some(id)) if id.len() <= 256 => {
+                let body = self.json()?;
+                let decide = |before: Option<&Entry>| {
+                    Resource::replaced_by(kind, &body, before.map(|e| &e.resource)).map(Some)
+                };
+                (id.to_owned(), keeper.change(kind, id, now, &decide).await?)
+            }
+            (&Method::PATCH, Some(id)) => {
+                let body = self.json()?;
+                let decide = |before: Option<&Entry>| {
+                    before.map(|e| e.resource.patched(kind, &body)).transpose()
+                };
+                (id.to_owned(), keeper.change(kind, id, now, &decide).await?)
+            }
+            (&Method::DELETE, Some(id)) => {
+                keeper.change(kind, id, now, &|_| Ok(None)).await?;
+                return Ok(StatusCode::NO_CONTENT.into_response());
+            }
+            _ => return Err(not_supported(self.method)),
+        };
+        let entry = changed.ok_or_else(missing)?;
+        // The members of a large group would make each answer to a PATCH as large.
+        if (self.method, kind) == (&Method::PATCH, Kind::Group) {
+            return Ok(StatusCode::NO_CONTENT.into_response());
+        }
+        let shown = self.shown(keeper.directory(), &id, &entry);
+        if self.method != Method::POST {
+            return Ok(scim_json(StatusCode::OK, &shown));
+        }
+        let mut answer = scim_json(StatusCode::CREATED, &shown);
+        if let Ok(location) = format!("{}/{}/{id}", self.base, kind.endpoint()).parse() {
+            answer.headers_mut().insert(header::LOCATION, location);
+        }
+        Ok(answer)
+    }
+}
+
+/// Reads the directory from the portal, however long the portal takes to come up.
+async fn get_ready(app: Arc<App>, forget: bool) {
+    let mut told = String::new();
+    loop {
+        let started = app.keeper.lock().await.start(forget).await;
+        let error = match started {
+            Ok(()) => {
+                app.ready.send_replace(true);
+                let keeper = app.keeper.lock().await;
+                let count = |kind| keeper.directory().all(kind).count();
+                eprintln!(
+                    "seikika-connector-scim: ready with {} users and {} groups",
+                    count(Kind::User),
+                    count(Kind::Group)
+                );
+                return;
+            }
+            Err(PortalError::Refused(why)) => {
+                format!(
+                    "the portal refuses: {why}. It has to be of this release, with a Postgres database"
+                )
+            }
+            Err(error) => error.to_string(),
+        };
+        if error != told {
+            eprintln!("seikika-connector-scim: waiting for the portal: {error}");
+            told = error;
+        }
+        tokio::time::sleep(START_AGAIN).await;
+    }
 }
 
 struct Registrar {
@@ -322,9 +654,17 @@ fn inbound_token(
     }
 }
 
+fn router(app: Arc<App>) -> Router {
+    Router::new()
+        .route("/scim/v2/{*path}", axum::routing::any(handle))
+        .route("/healthz", get(|| async { "ok" }))
+        .with_state(app)
+}
+
 #[tokio::main]
 async fn main() {
     let args: Vec<String> = std::env::args().collect();
+    let flag = |name: &str| args.iter().any(|a| a == name);
     let arg = |name: &str| {
         args.iter()
             .position(|a| a == name)
@@ -332,9 +672,13 @@ async fn main() {
             .cloned()
     };
     let Some(seikika) = arg("--seikika") else {
-        eprintln!("usage: seikika-connector-scim --seikika URL --listen ADDR [--connector idp]");
+        eprintln!(
+            "usage: seikika-connector-scim --seikika URL --listen ADDR [--connector idp] \
+             [--remove-unprovisioned]"
+        );
         std::process::exit(2);
     };
+    let seikika = seikika.trim_end_matches('/').to_owned();
     let listen = arg("--listen").unwrap_or_else(|| "127.0.0.1:9100".into());
     let connector = arg("--connector").unwrap_or_else(|| "idp".into());
     let listener = tokio::net::TcpListener::bind(&listen)
@@ -343,447 +687,34 @@ async fn main() {
     let token = inbound_token(
         listener.local_addr().expect("bound address"),
         std::env::var("SEIKIKA_SCIM_TOKEN").ok(),
-        args.iter().any(|a| a == "--allow-unauthenticated-loopback"),
+        flag("--allow-unauthenticated-loopback"),
     );
     let scim_token = token.unwrap_or_else(|error| {
         eprintln!("error: {error}");
         std::process::exit(2)
     });
+    let token = std::env::var("SEIKIKA_CONNECTOR_TOKEN").ok();
+    let portal = Portal::new(&seikika, &connector, token.as_deref());
     let app = Arc::new(App {
-        seikika: seikika.clone(),
-        connector: connector.clone(),
-        token: std::env::var("SEIKIKA_CONNECTOR_TOKEN").ok(),
         scim_token,
-        users: Mutex::new(HashMap::new()),
-        groups: Mutex::new(HashMap::new()),
-        writes: tokio::sync::Mutex::new(()),
+        keeper: Mutex::new(Keeper::new(portal)),
+        ready: watch::Sender::new(false),
     });
-    let token = app.token.clone();
+    tokio::spawn(get_ready(app.clone(), flag("--remove-unprovisioned")));
     tokio::spawn(async move {
-        if let Err(e) = run_remote(Registrar { connector }, &seikika, token.as_deref()).await {
-            eprintln!("seikika-connector-scim: control channel: {e}");
+        loop {
+            let source = Registrar {
+                connector: connector.clone(),
+            };
+            if let Err(e) = run_remote(source, &seikika, token.as_deref()).await {
+                eprintln!("seikika-connector-scim: control channel: {e}");
+            }
+            tokio::time::sleep(START_AGAIN * 5).await;
         }
     });
-    let router = Router::new()
-        .route("/scim/v2/{resource}", axum::routing::post(create))
-        .route(
-            "/scim/v2/{resource}/{id}",
-            get(fetch).put(upsert).patch(patch).delete(remove),
-        )
-        .with_state(app);
     eprintln!("seikika-connector-scim: SCIM on http://{listen}/scim/v2");
-    axum::serve(listener, router).await.expect("serve");
+    axum::serve(listener, router(app)).await.expect("serve");
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn only_an_explicit_loopback_demo_can_omit_provisioning_credentials() {
-        let local = "[::1]:9100".parse().unwrap();
-        let shared = "0.0.0.0:9100".parse().unwrap();
-        assert!(inbound_token(local, None, true).unwrap().is_none());
-        assert!(inbound_token(local, None, false).is_err());
-        assert!(inbound_token(shared, None, true).is_err());
-        assert!(inbound_token(shared, Some(" ".into()), false).is_err());
-        assert!(
-            inbound_token(shared, Some("test-token".into()), false)
-                .unwrap()
-                .is_some()
-        );
-    }
-
-    fn app(scim_token: Option<&str>) -> App {
-        App {
-            seikika: String::new(),
-            connector: "idp".into(),
-            token: None,
-            scim_token: scim_token.map(str::to_owned),
-            users: Mutex::new(HashMap::new()),
-            groups: Mutex::new(HashMap::new()),
-            writes: tokio::sync::Mutex::new(()),
-        }
-    }
-
-    #[test]
-    fn only_the_configured_bearer_token_is_authorized() {
-        let mut h = HeaderMap::new();
-        assert!(authorized(&app(None), &h));
-        assert!(!authorized(&app(Some("s3")), &h));
-        h.insert("authorization", "Bearer s3".parse().unwrap());
-        assert!(authorized(&app(Some("s3")), &h));
-        h.insert("authorization", "Bearer other".parse().unwrap());
-        assert!(!authorized(&app(Some("s3")), &h));
-    }
-
-    #[test]
-    fn user_records_fall_back_from_formatted_name_to_display_name_to_login() {
-        let r = user_record(&json!({"userName": "ada", "emails": [{"value": "ada@example.com"}]}));
-        assert_eq!(r["externalId"], "idp:user/ada");
-        assert_eq!(
-            r["data"],
-            json!({"login": "ada", "name": "ada", "email": "ada@example.com"})
-        );
-        let r = user_record(&json!({"userName": "ada", "displayName": "Ada L"}));
-        assert_eq!(r["data"]["name"], "Ada L");
-    }
-
-    #[tokio::test]
-    async fn reads_require_the_configured_bearer_token() {
-        let app = Arc::new(app(Some("test-token")));
-        app.users
-            .lock()
-            .unwrap()
-            .insert("u1".into(), json!({"userName": "ada"}));
-        let path = || Path(("Users".into(), "u1".into()));
-        let mut headers = HeaderMap::new();
-        let unauthenticated = fetch(State(app.clone()), path(), headers.clone()).await;
-        assert_eq!(unauthenticated.status(), StatusCode::UNAUTHORIZED);
-
-        headers.insert("authorization", "Bearer test-token".parse().unwrap());
-        let authenticated = fetch(State(app), path(), headers).await;
-        assert_eq!(authenticated.status(), StatusCode::OK);
-    }
-
-    #[tokio::test]
-    async fn poisoned_user_state_returns_server_errors_without_mutating_groups() {
-        let app = Arc::new(app(None));
-        app.groups
-            .lock()
-            .unwrap()
-            .insert("g0".into(), json!({"displayName": "Existing"}));
-        let poison = app.clone();
-        let _ = std::thread::spawn(move || {
-            let _guard = poison.users.lock().unwrap();
-            panic!("poison user state");
-        })
-        .join();
-        let headers = HeaderMap::new();
-        let user = fetch(
-            State(app.clone()),
-            Path(("Users".into(), "u1".into())),
-            headers.clone(),
-        )
-        .await;
-        assert_eq!(user.status(), StatusCode::INTERNAL_SERVER_ERROR);
-        let group = upsert(
-            State(app.clone()),
-            headers,
-            Path(("Groups".into(), "g1".into())),
-            Json(json!({"displayName": "Team"})),
-        )
-        .await;
-        assert_eq!(group.status(), StatusCode::INTERNAL_SERVER_ERROR);
-        let deleted = remove(
-            State(app.clone()),
-            HeaderMap::new(),
-            Path(("Groups".into(), "g0".into())),
-        )
-        .await;
-        assert_eq!(deleted.status(), StatusCode::INTERNAL_SERVER_ERROR);
-        let groups = app.groups.lock().unwrap();
-        assert_eq!(groups.len(), 1);
-        assert!(groups.contains_key("g0"));
-    }
-
-    #[tokio::test]
-    async fn poisoned_group_state_returns_server_error() {
-        let app = Arc::new(app(None));
-        let poison = app.clone();
-        let _ = std::thread::spawn(move || {
-            let _guard = poison.groups.lock().unwrap();
-            panic!("poison group state");
-        })
-        .join();
-        let response = fetch(
-            State(app),
-            Path(("Groups".into(), "g1".into())),
-            HeaderMap::new(),
-        )
-        .await;
-        assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
-    }
-
-    /// A Seikika that refuses the first `/v1/ingest` push and accepts the rest, recording each.
-    async fn flaky_seikika() -> (String, Arc<Mutex<Vec<Value>>>) {
-        let pushes = Arc::new(Mutex::new(Vec::<Value>::new()));
-        let seen = pushes.clone();
-        let router = Router::new().route(
-            "/v1/ingest",
-            axum::routing::post(move |Json(body): Json<Value>| {
-                let seen = seen.clone();
-                async move {
-                    let mut seen = seen.lock().unwrap();
-                    seen.push(body);
-                    if seen.len() == 1 {
-                        (StatusCode::SERVICE_UNAVAILABLE, Json(json!({})))
-                    } else {
-                        (StatusCode::OK, Json(json!({"accepted": 1})))
-                    }
-                }
-            }),
-        );
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let url = format!("http://{}", listener.local_addr().unwrap());
-        tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
-        (url, pushes)
-    }
-
-    #[tokio::test]
-    async fn a_delete_whose_push_fails_is_kept_so_the_retry_pushes_it() {
-        for (resource, id, resp, kind, external) in [
-            (
-                "Users",
-                "u1",
-                json!({"userName": "ada"}),
-                "user",
-                "idp:user/ada",
-            ),
-            (
-                "Groups",
-                "g1",
-                json!({"displayName": "Core"}),
-                "group",
-                "idp:group/core",
-            ),
-        ] {
-            let (url, pushes) = flaky_seikika().await;
-            let mut a = app(None);
-            a.seikika = url;
-            let app = Arc::new(a);
-            let store = if resource == "Users" {
-                &app.users
-            } else {
-                &app.groups
-            };
-            store.lock().unwrap().insert(id.into(), resp);
-            let path = || Path((resource.to_owned(), id.to_owned()));
-
-            let first = remove(State(app.clone()), HeaderMap::new(), path()).await;
-            assert_eq!(first.status(), StatusCode::BAD_GATEWAY, "{resource}");
-            assert!(store.lock().unwrap().contains_key(id), "{resource} kept");
-
-            let retry = remove(State(app.clone()), HeaderMap::new(), path()).await;
-            assert_eq!(retry.status(), StatusCode::NO_CONTENT, "{resource}");
-            assert!(
-                !store.lock().unwrap().contains_key(id),
-                "{resource} forgotten"
-            );
-
-            let pushes = pushes.lock().unwrap();
-            assert_eq!(pushes.len(), 2, "{resource}");
-            for p in pushes.iter() {
-                assert_eq!(
-                    p,
-                    &json!([{"type": "delete", "kind": kind, "externalId": external}])
-                );
-            }
-        }
-    }
-
-    #[tokio::test]
-    async fn deleting_an_unknown_resource_is_not_found_and_pushes_nothing() {
-        let app = Arc::new(app(None));
-        for resource in ["Users", "Groups", "Widgets"] {
-            let r = remove(
-                State(app.clone()),
-                HeaderMap::new(),
-                Path((resource.into(), "missing".into())),
-            )
-            .await;
-            assert_eq!(r.status(), StatusCode::NOT_FOUND, "{resource}");
-        }
-    }
-
-    #[tokio::test]
-    async fn patch_is_refused_without_touching_state_or_pushing() {
-        let (url, pushes) = flaky_seikika().await;
-        let mut a = app(Some("t"));
-        a.seikika = url;
-        let app = Arc::new(a);
-        let group = json!({"displayName": "Core", "members": [{"value": "u1"}]});
-        app.groups
-            .lock()
-            .unwrap()
-            .insert("g1".into(), group.clone());
-        let mut headers = HeaderMap::new();
-        headers.insert("authorization", "Bearer x".parse().unwrap());
-        let denied = patch(State(app.clone()), headers.clone()).await;
-        assert_eq!(denied.status(), StatusCode::UNAUTHORIZED);
-        headers.insert("authorization", "Bearer t".parse().unwrap());
-        let refused = patch(State(app.clone()), headers).await;
-        assert_eq!(refused.status(), StatusCode::NOT_IMPLEMENTED);
-        assert_eq!(app.groups.lock().unwrap().get("g1"), Some(&group));
-        assert!(pushes.lock().unwrap().is_empty());
-    }
-
-    #[tokio::test]
-    async fn unauthorized_writes_and_deletes_change_nothing() {
-        let app = Arc::new(app(Some("t")));
-        let group = json!({"displayName": "Core", "members": [{"value": "u1"}]});
-        app.groups
-            .lock()
-            .unwrap()
-            .insert("g1".into(), group.clone());
-        let mut headers = HeaderMap::new();
-        headers.insert("authorization", "Bearer x".parse().unwrap());
-        let put = upsert(
-            State(app.clone()),
-            headers.clone(),
-            Path(("Groups".into(), "g1".into())),
-            Json(json!({"displayName": "Core", "members": []})),
-        )
-        .await;
-        assert_eq!(put.status(), StatusCode::UNAUTHORIZED);
-        let delete = remove(
-            State(app.clone()),
-            headers,
-            Path(("Groups".into(), "g1".into())),
-        )
-        .await;
-        assert_eq!(delete.status(), StatusCode::UNAUTHORIZED);
-        assert_eq!(app.groups.lock().unwrap().get("g1"), Some(&group));
-    }
-
-    #[tokio::test]
-    async fn a_put_that_drops_a_member_pushes_the_group_without_them_and_retries() {
-        let (url, pushes) = flaky_seikika().await;
-        let mut a = app(None);
-        a.seikika = url;
-        let app = Arc::new(a);
-        {
-            let mut users = app.users.lock().unwrap();
-            users.insert("u1".into(), json!({"userName": "ada"}));
-            users.insert("u2".into(), json!({"userName": "bob"}));
-        }
-        app.groups.lock().unwrap().insert(
-            "g1".into(),
-            json!({"displayName": "Core", "members": [{"value": "u1"}, {"value": "u2"}]}),
-        );
-        let put = || {
-            upsert(
-                State(app.clone()),
-                HeaderMap::new(),
-                Path(("Groups".into(), "g1".into())),
-                Json(json!({"displayName": "Core", "members": [{"value": "u1"}]})),
-            )
-        };
-        assert_eq!(put().await.status(), StatusCode::BAD_GATEWAY);
-        assert_eq!(put().await.status(), StatusCode::OK);
-        let pushes = pushes.lock().unwrap();
-        assert_eq!(pushes.len(), 2);
-        for p in pushes.iter() {
-            assert_eq!(p[0]["externalId"], "idp:group/core");
-            assert_eq!(p[0]["data"]["members"], json!(["ada"]));
-        }
-    }
-
-    #[test]
-    fn group_records_resolve_members_to_logins_and_read_the_extension() {
-        let a = app(None);
-        a.users
-            .lock()
-            .unwrap()
-            .insert("u1".into(), json!({"userName": "ada"}));
-        let g = json!({
-            "displayName": "Platform Team",
-            "members": [{"value": "u1"}, {"value": "gone"}],
-            EXT: {"parent": "eng", "githubTeam": "acme/platform"}
-        });
-        let r = group_record(&a.users.lock().unwrap(), &g);
-        assert_eq!(r["externalId"], "idp:group/platform-team");
-        assert_eq!(r["data"]["members"], json!(["ada"]));
-        assert_eq!(r["data"]["parent"], "eng");
-        assert_eq!(r["data"]["githubTeam"], "acme/platform");
-        let r = group_record(
-            &a.users.lock().unwrap(),
-            &json!({"displayName": "X", EXT: {"slug": "core"}}),
-        );
-        assert_eq!(r["externalId"], "idp:group/core");
-    }
-
-    #[tokio::test]
-    async fn a_rename_deletes_the_old_record_even_after_a_failed_push() {
-        let (url, pushes) = flaky_seikika().await;
-        let mut a = app(None);
-        a.seikika = url;
-        let app = Arc::new(a);
-        app.users
-            .lock()
-            .unwrap()
-            .insert("u1".into(), json!({"userName": "ada"}));
-        app.groups.lock().unwrap().insert(
-            "g1".into(),
-            json!({"displayName": "Core", "members": [{"value": "u1"}]}),
-        );
-        let put = |resource: &str, id: &str, body: Value| {
-            let path = Path((resource.to_owned(), id.to_owned()));
-            upsert(State(app.clone()), HeaderMap::new(), path, Json(body))
-        };
-
-        let failed = put("Groups", "g1", json!({"displayName": "Base"})).await;
-        assert_eq!(failed.status(), StatusCode::BAD_GATEWAY);
-        let base = json!({"displayName": "Base", "members": [{"value": "u1"}]});
-        assert_eq!(put("Groups", "g1", base).await.status(), StatusCode::OK);
-        let renamed = put("Users", "u1", json!({"userName": "ada.l"})).await;
-        assert_eq!(renamed.status(), StatusCode::OK);
-
-        let pushes = pushes.lock().unwrap();
-        let sent = |i: usize| {
-            pushes[i]
-                .as_array()
-                .unwrap()
-                .iter()
-                .map(|m| {
-                    let field = |k: &str| m[k].as_str().unwrap().to_owned();
-                    let members = m["data"]["members"].clone();
-                    (field("type"), field("externalId"), members)
-                })
-                .collect::<Vec<_>>()
-        };
-        let message = |t: &str, id: &str, members: Value| (t.to_owned(), id.to_owned(), members);
-        assert_eq!(
-            sent(1),
-            [
-                message("record", "idp:group/base", json!(["ada"])),
-                message("delete", "idp:group/core", Value::Null),
-            ]
-        );
-        assert_eq!(
-            sent(2),
-            [
-                message("record", "idp:user/ada.l", Value::Null),
-                message("delete", "idp:user/ada", Value::Null),
-                message("record", "idp:group/base", json!(["ada.l"])),
-            ]
-        );
-    }
-
-    #[test]
-    fn a_change_is_not_stored_before_the_portal_has_it() {
-        let ada = json!({"userName": "ada"});
-        let mut users = HashMap::from([("u1".to_owned(), ada.clone())]);
-        let core = json!({"displayName": "Core", "members": [{"value": "u1"}]});
-        let groups = HashMap::from([("g1".to_owned(), core)]);
-        for id in ["u1", "u2"] {
-            let body = json!({"userName": "ada.l"});
-            let messages = changes(&mut users, &groups, "Users", id, &body);
-            assert_eq!(messages[0]["externalId"], "idp:user/ada.l");
-            assert_eq!(users, HashMap::from([("u1".to_owned(), ada.clone())]));
-        }
-    }
-
-    #[test]
-    fn a_name_that_another_group_has_taken_is_not_deleted() {
-        let mut users = HashMap::new();
-        let groups = HashMap::from([
-            ("g1".to_owned(), json!({"displayName": "Core"})),
-            ("g2".to_owned(), json!({"displayName": "Core"})),
-        ]);
-        let body = json!({"displayName": "Base"});
-        let messages = changes(&mut users, &groups, "Groups", "g1", &body);
-        assert_eq!(messages.len(), 1);
-        assert_eq!(messages[0]["externalId"], "idp:group/base");
-    }
-}
+mod tests;

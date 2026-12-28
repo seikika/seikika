@@ -21,7 +21,8 @@ def record(name, expected, matched, problems):
 
 # Consumer approval binds the propositions to the complete set of checked names.
 APPROVED = "89cf7af374dbb560051e4a3d49a0ea8c3fdd6f091dd890ceb8bcc3775207885c"
-APPROVED_MODEL = "7f7a59b990cd2d06e7054779eefaab40194b1070a9b2cd8c808d2f1a683586cb"
+APPROVED_MODEL = "d54030719a96ca723c907d45e21de654e4e310c0c99c410e0081e4d6d38376a7"
+APPROVED_OPERATIONS = "d4b1609b5e8216f5a995a2f4153dad49c5d4c6f8433e9a1107ce9f638bfa5570"
 
 
 def require_proofs(statements, names, model):
@@ -32,16 +33,44 @@ def require_proofs(statements, names, model):
         raise ValueError(f"review the theorem obligations and checked names: {digest}")
 
 
-def proofs():
+def require_bindings(operations, checked):
+    for name, row in operations.items():
+        if not row["claims"] or set(row["claims"]) - checked:
+            raise ValueError(f"{name} lacks a checked model claim")
+    # Bind each claim to its reviewed behavior, implementation, evidence and limits.
+    encoded = json.dumps(operations, sort_keys=True, separators=(",", ":")).encode()
+    digest = sha256(encoded).hexdigest()
+    if digest != APPROVED_OPERATIONS:
+        raise ValueError(f"review operation-to-theorem bindings: {digest}")
+
+
+def correspondence(tables, write=False):
+    paths = {
+        "rollup": ROOT / "verification/tests/rollup.json",
+        "rollback": ROOT / "examples/action-playground/lean.json",
+        "federation": ROOT / "crates/seikika-org/src/peers/federation.json",
+        "peers": ROOT / "crates/seikika-org/src/peers/heartbeat.json",
+    }
+    if tables.keys() != paths.keys():
+        raise ValueError("incomplete Lean correspondence inventory")
+    for name, path in paths.items():
+        lines = [json.dumps(row) for row in tables[name]]
+        data = ("[\n  " + ",\n  ".join(lines) + "\n]\n").encode()
+        if write:
+            path.write_bytes(data)
+        elif path.read_bytes() != data:
+            raise ValueError(f"review Lean correspondence for {name} and regenerate with score.py vectors")
+
+
+def proofs(write=False):
     raw = subprocess.check_output([sys.executable, "-B", "proof.py", "--standards",
                                    ROOT / "verification/standards"], cwd=SPEC)
     result = json.loads(raw)
     require_proofs((SPEC / "Statements.lean").read_text(encoding="utf-8").encode(),
                    result["checked"], result["model_sha256"])
     checked = set(result["checked"])
-    for operation, contract in inventory().items():
-        if not contract["claims"] or set(contract["claims"]) - checked:
-            raise ValueError(f"{operation} lacks a checked model claim")
+    require_bindings(inventory(), checked)
+    correspondence(result["correspondence"], write)
     record("lean", result["required"], len(checked), 0)
 
 
@@ -55,6 +84,7 @@ def replays():
 
 
 def gate():
+    subprocess.run([sys.executable, "-B", HERE / "ablation.py", "--check-controls"], check=True)
     table = subprocess.check_output(["lean", "--run", "Ratchet.lean"], cwd=SPEC)
     if table != (ROOT / "crates/seikika-cli/tests/ratchet.json").read_bytes():
         raise ValueError("regenerate and review the Rust ratchet table")
@@ -74,4 +104,4 @@ def gate():
 
 
 if __name__ == "__main__":
-    {"proof": proofs, "replay": replays, "gate": gate}[sys.argv[1]]()
+    {"proof": proofs, "vectors": lambda: proofs(write=True), "replay": replays, "gate": gate}[sys.argv[1]]()

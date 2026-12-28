@@ -74,6 +74,39 @@ groups:
           The last {{ $value }} reads of {{ $labels.kind }} by the connector
           {{ $labels.connector }} failed. The catalog keeps what it read before.
           GET /v1/connectors shows the error and the next try.
+    - alert: SeikikaSourceIncomplete
+      expr: max by (job, connector, kind) (seikika_connector_incomplete_read) == 1
+      for: 10m
+      labels: {severity: warning}
+      annotations:
+        summary: Seikika leaves out part of a source
+        description: >-
+          The last read of {{ $labels.kind }} by the connector
+          {{ $labels.connector }} left something out, such as a file with an
+          error. The catalog keeps what that part declared before. If it
+          defines groups, someone removed from one keeps their access. GET
+          /v1/connectors shows the error.
+    - alert: SeikikaRemovalsHeld
+      expr: max by (job, connector, kind) (seikika_connector_held_removals) > 0
+      for: 10m
+      labels: {severity: warning}
+      annotations:
+        summary: Seikika keeps records that a source no longer reports
+        description: >-
+          The last read of {{ $labels.kind }} by the connector
+          {{ $labels.connector }} left out {{ $value }} records, almost all it
+          had. The catalog keeps them. Check the source. If they are gone on
+          purpose, an administrator can accept it with seikika connector resync.
+    - alert: SeikikaSourceNeverRead
+      expr: min by (job, connector, kind) (seikika_connector_never_read) == 1
+      for: 30m
+      labels: {severity: warning}
+      annotations:
+        summary: Seikika has never read a source
+        description: >-
+          No read of {{ $labels.kind }} by the connector {{ $labels.connector }}
+          has ended. The connector may not start, for example because a secret
+          is not set. Look for its name in the portal's log.
     - alert: SeikikaSourceStale
       expr: >-
         min by (job, connector, kind) (seikika_connector_lag_seconds) > 2 * max

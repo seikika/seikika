@@ -11,6 +11,7 @@ use crate::executor::Executor;
 use crate::executor::federated::Federated;
 use seikika_derive::Derived;
 use seikika_model::Manifest;
+use seikika_model::action_inputs::{condition_in_words, rules};
 use seikika_model::ci::{self as ci_hosts, Hosts};
 use seikika_model::forge;
 use seikika_model::manifest::Action;
@@ -544,25 +545,37 @@ pub fn inputs_line(a: &Action) -> String {
     schema_line(&a.inputs)
 }
 
-/// [`inputs_line`] from an inputs JSON Schema, as `GET /v1/actions` returns it.
+/// [`inputs_line`] from an inputs JSON Schema, as `GET /v1/actions` returns it. An input that
+/// applies only under a condition says which: `region (us|eu, when provider is aws)`.
 pub fn schema_line(inputs: &Value) -> String {
-    let req: Vec<&str> = inputs
+    let mut lines = part_lines(inputs, None);
+    for rule in rules(inputs) {
+        for (key, negated) in [("then", false), ("else", true)] {
+            if let Some(part) = rule.get(key) {
+                let when = condition_in_words(&rule["if"], negated);
+                lines.extend(part_lines(part, Some(&when)));
+            }
+        }
+    }
+    if lines.is_empty() {
+        return "none".into();
+    }
+    lines.join("; ")
+}
+
+/// One description for each input that this part of the schema declares.
+fn part_lines(part: &Value, when: Option<&str>) -> Vec<String> {
+    let req: Vec<&str> = part
         .get("required")
         .and_then(Value::as_array)
         .into_iter()
         .flatten()
         .filter_map(Value::as_str)
         .collect();
-    let props = inputs
-        .get("properties")
-        .and_then(Value::as_object)
-        .cloned()
-        .unwrap_or_default();
-    if props.is_empty() {
-        return "none".into();
-    }
+    let props = part.get("properties").and_then(Value::as_object);
     props
-        .iter()
+        .into_iter()
+        .flatten()
         .map(|(k, spec)| {
             let mut bits: Vec<String> = Vec::new();
             if let Some(e) = spec.get("enum").and_then(Value::as_array) {
@@ -586,10 +599,12 @@ pub fn schema_line(inputs: &Value) -> String {
             if let Some(d) = spec.get("default") {
                 bits.push(format!("default {d}"));
             }
+            if let Some(when) = when {
+                bits.push(format!("when {when}"));
+            }
             format!("{k} ({})", bits.join(", "))
         })
-        .collect::<Vec<_>>()
-        .join("; ")
+        .collect()
 }
 
 /// The JSON listing of one offered action, for `seikika run` with no action and `list_actions`.
@@ -666,6 +681,44 @@ mod tests {
             }),
             hosts: Hosts::default(),
         }
+    }
+
+    fn conditional_inputs() -> Value {
+        json!({"type": "object", "required": ["provider"], "properties": {
+            "provider": {"type": "string", "enum": ["aws", "gcp"], "enumNames": ["Amazon", "Google"]},
+            "owner": {"type": "string", "x-seikika-entities": ["Team"], "x-seikika-placeholder": "group:payments"},
+            "app": {"type": "string", "enumFrom": "policy.apps"}},
+          "allOf": [{"if": {"properties": {"provider": {"const": "aws"}}},
+            "then": {"properties": {"region": {"type": "string", "default": "us-east-1"}}, "required": ["region"]},
+            "else": {"properties": {"project": {"type": "string"}}}}],
+          "x-seikika-sections": [{"title": "Where it runs", "inputs": ["provider", "region"]}]})
+    }
+
+    /// A parent's form and its MCP clients read the child's own conditions, labels and sections.
+    #[test]
+    fn a_child_action_keeps_its_form() {
+        let mut inputs = conditional_inputs();
+        let def = json!({"name": "deploy", "description": "Deploy a service.", "inputs": inputs});
+        let action = as_parent_action(&def, "Portal", "can_run_actions", "pay").unwrap();
+        // Only the options that the child alone can compute are left out.
+        inputs["properties"]["app"] = json!({"type": "string"});
+        assert_eq!(action.inputs, inputs);
+        let offered = Offered {
+            action,
+            ..child(json!({}), json!({}))
+        };
+        assert_eq!(describe(&offered, &Derived::default())["inputs"], inputs);
+    }
+
+    #[test]
+    fn a_line_says_when_an_input_applies() {
+        assert_eq!(
+            schema_line(&conditional_inputs()),
+            "app (string); owner (string); provider (aws|gcp, required); \
+             region (string, required, default \"us-east-1\", when provider is aws); \
+             project (string, when provider is not aws)"
+        );
+        assert_eq!(schema_line(&json!({"type": "object"})), "none");
     }
 
     /// What only a hidden child offers is answered like an action nobody offers, word for word.

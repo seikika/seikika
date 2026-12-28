@@ -371,11 +371,25 @@ def main(binary, database):
             assert "credential" not in json.dumps(ops) and "acme.example" not in json.dumps(ops), ops
             assert call(first, "/v1/views/ops", user="alice")[0] == 403
 
-            print("6. a stopping instance finishes the message it is sending")
+            print("6. a receiver that does not answer delays no other channel")
+            Receiver.hold.clear()
+            slow = [notification(f"slow-{n}", ["user:dave"], entity=repo, severity="low") for n in range(20)]
+            for url in (first, second):
+                expect(202, call(url, "/v1/ingest", slow, connector="github"))
+                expect(202, call(url, "/v1/ingest", [notification("meanwhile", ["user:dave"], entity=repo)],
+                                 connector="github"))
+            wait(lambda: mailed("meanwhile"), "the mail was not sent")
+            assert not any("sent" in states(f"slow-{n}", "webhook:events") for n in range(20))
+            Receiver.hold.set()
+            wait(finished, "messages were left waiting")
+
+            print("7. a stopping instance finishes the message it is sending")
             Receiver.hold.clear()
             for url in (first, second):
                 expect(202, call(url, "/v1/ingest", [notification("stop", ["user:dave"], entity=repo)]))
-            wait(lambda: posted("/events", "stop") and posted("/chat-credential", "stop"), "nothing was sent")
+            # A stopping instance starts no other message, so each must have been started.
+            wait(lambda: posted("/events", "stop") and posted("/chat-credential", "stop") and mailed("stop"),
+                 "nothing was sent")
             for _, proc in running:
                 proc.send_signal(signal.SIGTERM)
             time.sleep(1)
@@ -385,7 +399,7 @@ def main(binary, database):
             assert states("stop", "webhook:events") == states("stop", "webhook:chat") == ["sent"]
             assert mailed("stop") == ["dave@acme.example"]
 
-        print("7. an instance killed while sending: repeated only where the receiver can tell")
+        print("8. an instance killed while sending: repeated only where the receiver can tell")
         with instances(binary, portal, work, env, 1) as running:
             Receiver.hold.clear()
             expect(202, call(running[0][0], "/v1/ingest", [notification("killed", ["user:dave"], entity=repo)]))

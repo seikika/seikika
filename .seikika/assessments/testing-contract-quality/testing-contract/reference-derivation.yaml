@@ -1,9 +1,12 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:reference-derivation
 rubric: testing-contract-quality
-subjectHash: de611b84871e
+subjectHash: 748f3a86a739
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex 0.16 graph release assessor, model: GPT-6}
+assessor:
+  kind: agent
+  name: Claude Code 0.21.0 release assessor
+  model: claude-opus-5-6
 contributors:
   - Codex release 0.5 assessor
   - Codex release contract reviewer
@@ -16,68 +19,67 @@ contributors:
   - Codex v0.11.0 release assessor
   - Codex execution evidence review
   - Codex 0.16 graph release assessor
-at: 2026-12-19T08:25:23Z
+  - Claude Code 0.20.0 release assessor
+at: 2026-12-27T20:45:43Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
     verdict: pass
     reason: >-
-      reference.rs checks full, reversed and interleaved record sequences. Its
-      change cases include an authorization edge gained or removed, equal
-      field values from different sources, and renamed actions and promoted
-      tools.
+      reference.rs recomputes the reference portal in forward, reversed and
+      interleaved record order, with every rotation. Its plan cases gain and
+      lose an authorization tuple, change only the source of a field, and
+      rename an action and its promoted tool. Since the last review derivation
+      also reports records that overwrite each other and values from a
+      connector that is not listed. The reference portal has neither, and
+      tests/mapping_problems.rs covers both.
     quotes:
-    - path: crates/seikika-derive/tests/reference.rs
-      line: 237
-      text: fn plan_reports_provenance_changes_with_equal_values()
     - path: crates/seikika-derive/tests/reference.rs
       line: 87
       text: fn reference_outputs_survive_interleaved_record_arrival() {
     - path: crates/seikika-derive/tests/reference.rs
-      line: 276
-      text: assert_eq!(changes.actions_removed, ["before-action"]);
+      line: 237
+      text: fn plan_reports_provenance_changes_with_equal_values() {
+    - path: crates/seikika-derive/tests/mapping_problems.rs
+      line: 77
+      text: fn records_that_overwrite_each_other_are_reported_when_they_differ() {
   - criterion: meaningful-oracles
     revision: 2
     verdict: pass
     reason: >-
-      The full recomputation must match the checked-in reference files byte
-      for byte. The reversed and interleaved inputs are compared with the
-      forward Rust result and must produce an empty plan. The file comparison
-      catches a mistake shared by those runs. The reverse plan for edited
-      input checks the exact removed-to-gained tuple set. A separate
-      three-vertex edge scan checks traversal results outside the reference
-      fixture.
+      The output must equal the committed files byte for byte. A separate
+      Python model in examples/reference-portal/tools/reference.py produces
+      those files, so a mistake would have to be made twice. The order cases
+      compare Rust with Rust, and the file comparison catches a mistake they
+      share. Restoring a removed membership must gain exactly the tuples that
+      were lost and remove none.
     quotes:
-    - path: crates/seikika-derive/tests/reference.rs
-      line: 220
-      text: assert!(back.tuples_removed.is_empty()
-    - path: crates/seikika-derive/tests/reference.rs
-      line: 43
-      text: let expected = std::fs::read_to_string(portal().join(rel)).unwrap();
     - path: crates/seikika-derive/tests/reference.rs
       line: 45
       text: text == expected,
     - path: crates/seikika-derive/tests/reference.rs
-      line: 135
-      text: plan::diff(&m, &expected, &m, &actual).is_empty(),
-    - path: crates/seikika-derive/src/traversal.rs
-      line: 178
-      text: fn every_three_vertex_graph_matches_independent_edge_scan() {
+      line: 226
+      text: assert_eq!(sorted(&back.tuples_added), sorted(&p.tuples_removed));
   - criterion: reliable-execution
     revision: 2
     verdict: pass
     reason: >-
-      crates/seikika-derive/tests/reference.rs permutes the same input records
-      against the reference portal. The behavior under review is deterministic
-      derivation given a snapshot. Transport timing matters here only through
-      ordering, which the permutations exercise. The reference suite
-      explicitly uses FullRecompute. It establishes the full derivation
-      baseline only. The opt-in incremental engine needs its own comparison
-      against that baseline.
+      Derivation is a function of the manifest and the stored records, so an
+      in-memory store keeps the condition that matters here, which is arrival
+      order. The cases go through the real loader and store. All seven passed
+      on this version. They use FullRecompute. The opt-in incremental engine
+      is compared with it in tests/properties.rs, and records that overwrite
+      each other are left out of the permutations.
     quotes:
-    - path: crates/seikika-derive/tests/reference.rs
-      line: 125
-      text: store.ingest(connector, std::slice::from_ref(record));
     - path: crates/seikika-derive/tests/reference.rs
       line: 128
       text: let actual = FullRecompute.recompute(&m, &store.snapshot());
+    - path: crates/seikika-derive/tests/reference.rs
+      line: 103
+      text: '"fixture must not overwrite the same record"'
+    - path: crates/seikika-derive/tests/properties.rs
+      line: 313
+      text: fn incremental_matches_full_across_changes(
+summary: >-
+  Rust must reproduce, byte for byte and in any order of arrival, what a
+  separate Python model wrote.

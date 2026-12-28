@@ -16,6 +16,7 @@ import { noticeName, wholeInbox } from "../attention";
 import { titleOf } from "../catalog";
 import { holdFocus } from "../focus";
 import { usePortalApi, usePortalRequest } from "../requests";
+import { useRequests } from "../run-requests";
 import PortalAnnounce from "./PortalAnnounce.vue";
 import PortalNotificationSettings from "./PortalNotificationSettings.vue";
 import PortalStatus from "./PortalStatus.vue";
@@ -34,6 +35,8 @@ interface Notification {
   link?: string;
   run?: string;
   event?: string;
+  /** The campaign that a reminder is about. */
+  campaign?: string;
   /** The id of an announcement, and who made it. */
   announcement?: string;
   by?: string;
@@ -63,13 +66,21 @@ function refresh() {
 }
 /** How far the reader had gone, so that going back shows the same rows. */
 const depth = keptInPlace("notifications", 0);
-watch(() => props.all, () => { items.value = []; next.value = null; problem.value = ""; stuck.value = false; depth.value = 0; });
+/** What was opened from this list. The server calls it read, and Back would find it gone from the unread ones. */
+const opened = keptInPlace<Notification[]>("opened notifications", []);
+/** Before the link is followed, so that the list's own place in the history keeps it. */
+function open(n: Notification) {
+  if (!props.all && !opened.value.some(one => one.id === n.id)) opened.value = [...opened.value, { ...n, read: true }];
+  void mark(n, true);
+}
+watch(() => props.all, () => { opened.value = []; items.value = []; next.value = null; problem.value = ""; stuck.value = false; depth.value = 0; });
 watch(() => props.tick, reload);
 /** Requests that wait for this reader's approval, read or not: somebody is stuck until one is given, and then it goes. */
 const approvals = usePortalRequest(() => props.settings || props.announce ? null : "/v1/notifications?limit=200",
   { retryUnavailable: false, revalidate: true, retainOnUnavailable: () => true, request: (path, init) => wholeInbox(api, path, init) });
 watch(() => props.tick, approvals.reload);
 const waiting = computed<Notification[]>(() => approvals.result.value?.status === 200 ? approvals.result.value.body.notifications.filter((n: Notification) => n.event === "approval") : []);
+const { subjects, requesters } = useRequests(computed(() => waiting.value.slice(0, 20).flatMap(n => n.run ?? [])), () => props.data);
 const more = ref<HTMLElement>();
 const recheck = ref<HTMLElement>();
 let checked: ReturnType<typeof holdFocus> | undefined;
@@ -98,7 +109,8 @@ watch(result, (response) => {
   const first = items.value.length === 0;
   // What was read here stays in place until the reader leaves. What is gone from the server goes.
   const kept = items.value.filter((n) => !fresh.some((f) => f.id === n.id) && (n.read || n.revision < oldest));
-  items.value = [...fresh, ...kept].sort((a, b) => b.revision - a.revision);
+  const back = opened.value.filter(n => ![...fresh, ...kept].some(held => held.id === n.id));
+  items.value = [...fresh, ...kept, ...back].sort((a, b) => b.revision - a.revision);
   if (first) {
     next.value = response.body.next;
     void deeper();
@@ -120,7 +132,8 @@ async function deeper() {
 }
 function append(response: ApiResult) {
   const held = new Set(items.value.map((n) => n.id));
-  items.value.push(...response.body.notifications.filter((n: Notification) => !held.has(n.id)));
+  // One that was opened from an older page can stand here already, and keeps its place by age.
+  items.value = [...items.value, ...response.body.notifications.filter((n: Notification) => !held.has(n.id))].sort((a, b) => b.revision - a.revision);
   next.value = response.body.next;
 }
 
@@ -238,8 +251,8 @@ async function older() {
         <ul class="portal-inbox-list">
           <li v-for="n in waiting" :key="n.id" class="unread">
             <div>
-              <h4><a :href="runHref(n)">{{ titled(n) }}</a></h4>
-              <p class="sub">Nothing happens until it is approved or rejected. <a v-if="known(n.entity)" :href="entityHref(n.entity)">{{ titleOf(data, n.entity) }}</a> · <time :datetime="n.at" :title="n.at">{{ time.format(new Date(n.at)) }}</time></p>
+              <h4><a :href="runHref(n)">{{ titled(n) }}{{ n.run && subjects[n.run] ? ": " + subjects[n.run] : "" }}</a></h4>
+              <p class="sub">{{ n.run && requesters[n.run] ? titleOf(data, requesters[n.run]) + " asked for this. " : "" }}Nothing happens until it is approved or rejected. <a v-if="known(n.entity)" :href="entityHref(n.entity)">{{ titleOf(data, n.entity) }}</a> · <time :datetime="n.at" :title="n.at">{{ time.format(new Date(n.at)) }}</time></p>
             </div>
           </li>
         </ul>
@@ -250,7 +263,8 @@ async function older() {
           <div>
             <h3>
               <span v-if="urgent(n)" class="portal-inbox-severity">{{ urgent(n) }}</span>
-              <a v-if="n.run" :href="runHref(n)" @click="mark(n, true)">{{ titled(n) }}</a>
+              <a v-if="n.run" :href="runHref(n)" @click="open(n)">{{ titled(n) }}</a>
+              <a v-else-if="n.campaign" :href="'#campaign/' + encodeURIComponent(n.campaign)" @click="open(n)">{{ n.title }}</a>
               <span v-else>{{ n.title }}</span>
             </h3>
             <p v-if="n.body" class="portal-inbox-body">{{ n.body }}</p>
@@ -269,7 +283,7 @@ async function older() {
           </div>
         </li>
       </ul>
-      <p v-else-if="all && !waiting.length">Nothing yet. You will see approvals that wait on you, how your own runs ended, and messages from connected systems.</p>
+      <p v-else-if="all && !waiting.length">Nothing yet. You will see approvals that wait on you, how your own runs ended, and messages from connected systems. Reminders of campaigns come here too.</p>
       <p v-else-if="!all">Nothing {{ waiting.length ? "else is " : "" }}unread. <a href="#notifications?view=all">Show all notifications</a></p>
       <p v-if="stuck" class="portal-failure" role="alert">Older notifications could not be loaded. Try again.</p>
       <button v-if="next != null" ref="more" type="button" :disabled="busy" @click="older">Show older</button>

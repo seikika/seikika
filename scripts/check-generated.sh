@@ -12,7 +12,8 @@
 # current), so a binary left from another branch or a merge cannot rewrite the generated files.
 # With SEIKIKA_BIN_DIR set (as for scripts/self-report.sh), it uses the seikika binary and
 # connectors there and builds nothing: for a worktree that shares a checkout's build (#499).
-# Before building, it warns on stderr when the local target holds large Cargo output directories.
+# With little disk left, it first removes the build outputs that an edit replaced, and stops if a
+# build still cannot fit.
 # Needs the embedded UI (pnpm build) and the pinned tools used by CI. After building the CLI,
 # install those tools and put them on PATH in the current shell with:
 #   setup=$(scripts/self-report.sh --setup-only --print-env) && eval "$setup"
@@ -36,15 +37,8 @@ if [[ -n "${SEIKIKA_BIN_DIR:-}" ]]; then
   }
 else
   bin_dir="$PWD/target/debug"
-  # Check before building so the advice is visible even if Cargo runs out of space (#525, #539).
-  if deps_kb=$(du -sk target/debug/deps 2>/dev/null | cut -f1) && [[ $deps_kb -gt $((10 * 1024 * 1024)) ]]; then
-    echo "WARN    target/debug/deps holds $((deps_kb / 1024 / 1024)) GiB." \
-      'Inspect stale outputs with python3 scripts/clean-target.py --dry-run, then clean when Cargo is idle.' >&2
-  fi
-  if incremental_kb=$(du -sk target/debug/incremental 2>/dev/null | cut -f1) && [[ $incremental_kb -gt $((5 * 1024 * 1024)) ]]; then
-    echo "WARN    target/debug/incremental holds $((incremental_kb / 1024 / 1024)) GiB." \
-      'Clear it when Cargo is idle, and build with CARGO_INCREMENTAL=0 where disk is tight.' >&2
-  fi
+  # Before building, or Cargo runs out of space first and blames the linker (#525, #539, #911).
+  python3 scripts/clean-target.py --when-low || exit 2
   cargo build --locked --quiet || {
     echo "cargo build failed; fix the build (pnpm build first on a fresh checkout), then rerun" >&2
     exit 2
@@ -102,9 +96,20 @@ generated .seikika/maintained-python.json python3 .seikika/maintained-python-inv
 # The first-party schema contracts live at the top level. Vendored schemas are nested.
 core_schemas() {
   git ls-files -z -- ':(glob)crates/seikika-model/schema/*.schema.json' |
-    jq -Rs '{subjects: split("\u0000") | map(select(length > 0) | "json-schema:" + .)}'
+    jq -Rs '{subjects: split("\u0000") | map(select(length > 0) | "json-schema:" + .), tracked: {prefix: "json-schema:", include: ["crates/seikika-model/schema/*.schema.json"]}}'
 }
 generated .seikika/core-schemas.json core_schemas
+
+# Backstage's template engine, bundled for the connector that runs templates.
+if node npm/scaffold-engine/build.mjs --check >/dev/null 2>&1; then
+  echo "ok      crates/seikika-scaffold/engine"
+elif $write; then
+  node npm/scaffold-engine/build.mjs
+  echo "wrote   crates/seikika-scaffold/engine"
+else
+  stale+=(crates/seikika-scaffold/engine)
+  echo "STALE   crates/seikika-scaffold/engine (regenerate: node npm/scaffold-engine/build.mjs)"
+fi
 
 # Compiled skills and review rules: `--check` compares bytes; `--out-dir` rewrites the installed
 # copy. A skill installs as DIR/NAME/SKILL.md, a review rule as DIR/NAME.md.
@@ -180,6 +185,29 @@ else
   echo "STALE   YAML formatting (regenerate: python3 scripts/check-yaml.py --write)"
 fi
 
+# Lists a person keeps, which a new module, MCP tool, command, connector or published artifact must
+# join. Other CI jobs check them, so this names the missing entry before a push (#908).
+listed() {
+  local list=$1
+  shift
+  if "$@" >"$tmp/listed" 2>&1; then
+    echo "ok      $list"
+  else
+    stale+=("$list")
+    echo "FAIL    $list (from: $*)"
+    sed -e '/^ok /d' -e 's/^/  /' "$tmp/listed" | tail -60
+  fi
+}
+listed "npm/site/src/data/architecture.json" node npm/site/scripts/architecture-data.mjs --check
+listed "npm/site/src/data/distribution.json and its READMEs" python3 -B .seikika/distribution/collect.py --checkout
+listed "example portals' connector kinds" scripts/check-example-registrations.sh
+if [[ -n "${SEIKIKA_BIN_DIR:-}" ]]; then
+  echo "SKIPPED MCP and CLI consumer checks: they compile tests, and SEIKIKA_BIN_DIR asks for no build"
+else
+  listed "MCP and CLI consumer checks in crates/seikika-serve/tests/mcp.rs" \
+    env SEIKIKA_BIN="$seikika" python3 scripts/user-contracts.py
+fi
+
 # Tool pins (mise run check:pins:portal): mise.toml's [tools] is the source of truth, so a pin
 # elsewhere that disagrees is reported, never rewritten.
 if python3 scripts/check-pins.py --seikika "$seikika" >"$tmp/pins" 2>&1; then
@@ -200,6 +228,7 @@ show_regressions() {
 }
 
 baseline=(report .seikika "${skip[@]}" --baseline .seikika/results.json)
+touch "$tmp/ratchet-started"
 if [ ! -d node_modules ]; then
   # The portal's Node jobs need the npm workspace; without it the report has no verdict (#447).
   stale+=("ratchet")
@@ -208,13 +237,25 @@ elif $write && cp .seikika/results.json "$tmp/before" && "$seikika" "${baseline[
   # One report both checks and rewrites the baseline, so --write does not run it twice.
   if cmp -s "$tmp/before" .seikika/results.json; then
     echo "ok      .seikika/results.json"
+  # --update records a failure whose earlier outcome was unknown or skipped, because it cannot tell
+  # that it is new. Recording one is a decision, so this script leaves it to the caller.
+  elif grep -E '^· changed .*(known again: fails|no longer skipped; .* fails)' "$tmp/update" >"$tmp/failures"; then
+    cp "$tmp/before" .seikika/results.json
+    stale+=(".seikika/results.json")
+    echo "FAIL    ratchet: .seikika/results.json is unchanged, because the update would record these failures:"
+    sed 's/^· changed/       /' "$tmp/failures"
+    echo "        Fix them, or record them on purpose: seikika ${baseline[*]} --update"
   # The portal also scores what the baseline says, such as whether a waiver is still needed, so an
   # update can change a score that it has just recorded. One more records that (#843).
   elif "$seikika" "${baseline[@]}" --ci >"$tmp/ratchet" 2>&1 || {
-    "$seikika" "${baseline[@]}" --update >"$tmp/update" 2>&1 &&
+    "$seikika" "${baseline[@]}" --update >>"$tmp/update" 2>&1 &&
       "$seikika" "${baseline[@]}" --ci >"$tmp/ratchet" 2>&1
   }; then
     echo "wrote   .seikika/results.json"
+    # Every other change of a known entity, which a diff of a file this long hides.
+    grep '^· changed' "$tmp/update" | grep -vE ': (new \(|removed$|now skipped)' || true
+    # A deleted file goes on purpose. A whole scorecard also goes when its tool reported nothing.
+    grep -E '^· changed .*: (removed$|now skipped)' "$tmp/update" | sed 's/^· changed/        no longer scored:/' || true
   else
     stale+=("ratchet")
     echo "FAIL    ratchet: $(grep '^baseline' "$tmp/ratchet" || tail -1 "$tmp/ratchet") (after updating .seikika/results.json)"
@@ -242,6 +283,11 @@ else
   if grep -qE 'mise is not on PATH|PyYAML is needed|^WARN  (WRONG|MISSING) +tool ' "$tmp/ratchet"; then
     ci_tool_setup_hint
   fi
+fi
+
+# scripts/rust_coverage.py touches this file when it does not measure.
+if [[ target/rust-coverage-reused -nt "$tmp/ratchet-started" ]]; then
+  echo "note    Rust line coverage is that of the last run: nothing its tests read has changed since"
 fi
 
 # The Python roster and the YAML check read only the files Git tracks, as CI's checkout holds only

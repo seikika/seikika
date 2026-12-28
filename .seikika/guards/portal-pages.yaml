@@ -1,0 +1,22 @@
+# Guards for what a portal adds to a kind's page. See reserved-kinds.yaml for the format.
+records:
+  - id: portals-place-sections
+    name: a_portal_places_sections_on_the_page_of_a_kind_it_did_not_define
+    decision: D01MATS2NYFCHPM0EMMPC1A7NGC
+    decisionDoc: docs/decisions/D01MATS2NYFCHPM0EMMPC1A7NGC.md
+    statement: >-
+      `display.pages` patches the page of any kind once, after the kind's own
+      page, and an error points at what the operator wrote.
+    basis: measured
+    check: crates/seikika-model/tests/display_keys.rs
+    scope: [crates/seikika-model/src/page.rs]
+  - id: components-ask-as-the-reader
+    name: a component asks the portal as its reader, and leaves the page
+    decision: D01MATS2NYFCHPM0EMMPC1A7NGC
+    decisionDoc: docs/decisions/D01MATS2NYFCHPM0EMMPC1A7NGC.md
+    statement: >-
+      A block's `fetch` is signed in as the reader and reaches the portal's
+      origin only. A block that hides takes its empty section with it.
+    basis: measured
+    check: npm/report-ui/scripts/catalog-extensions.mjs
+    scope: [npm/ui/src/api.ts, npm/report-ui/src/entity-page/EntityBody.vue]

@@ -5,6 +5,8 @@ decided: 2026-12-03T22:00:00Z
 
 # The core decides which kinds hold the portal's own model, and the rail names each part once
 
+## Context and Problem Statement
+
 This refines [the rail lists kinds](./D01M8XGKQQY4MWEVQRZFPW3BR0E.md) and the meta side of
 [one collection view per list](./D01M8X97VNP9RWQ2N9CD8XBG9RP.md).
 
@@ -22,6 +24,8 @@ portal's model. The meta rail then listed the same thing twice. Under its Catalo
 Campaign, Track, Rubric, Assessment and Scorecard as kinds. Those same five also had their own
 rail items. Each kinds-list link opened the same page as its rail item, or a second list with a
 different count.
+
+## Decision Outcome
 
 **Decision.**
 
@@ -47,6 +51,8 @@ different count.
 names its source in a Source column that can be grouped and filtered, and on its card when the
 kind spans several sources. The source picker stays in the address (`?source=`), and an older
 `?group=repository` link opens the grid grouped by source. The separate federated list is gone.
+
+## More Information
 
 See [report-ux §7](../design/report-ux.md#7-standards-and-meta-standards) and
 [kind display §5](../design/kind-display.md#5-the-rail-and-the-assessment-page).

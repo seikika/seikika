@@ -1,5 +1,7 @@
 # seikika-serve
 
+[Deploy a portal](https://seikika.com/operators/deploy/).
+
 Runs a portal. It holds what `seikika serve`, `seikika push` and `seikika token create` do, and
 links what a running portal needs. The standards tooling is in `seikika-cli`, which depends on it.
 

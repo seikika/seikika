@@ -4,4 +4,4 @@ patch:
   /kindExtensions/0/fields/healthy:
     type: boolean
     computed: has(entity.ci.covrage) && entity.ci.covrage > 0.5
-expect: [cel.field /kinds/0/fields/ci.healthy/computed]
+expect: [cel.field /kindExtensions/0/fields/healthy/computed]

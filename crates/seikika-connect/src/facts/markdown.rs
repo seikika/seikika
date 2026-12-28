@@ -12,7 +12,12 @@ use std::path::{Path, PathBuf};
 /// above the document, possibly behind a base path (`/gh-aw/reference/auth/` for
 /// `docs/src/content/docs/reference/auth.mdx`).
 pub fn links_in(root: &Path, rel: &str, text: &str) -> (usize, BTreeSet<String>) {
-    let link = Regex::new(r"\]\(([^)\s]+)\)").unwrap();
+    // A pattern rather than the parser, which sees no link inside the components of an MDX page.
+    // The target is in angle brackets or has balanced parentheses, and a title can follow.
+    let link = Regex::new(
+        r#"\]\(\s*(?:<([^<>\n]+)>|((?:[^()\s<]|\([^()\s]*\))(?:[^()\s]|\([^()\s]*\))*))(?:\s+(?:"[^"]*"|'[^']*'|\([^()]*\)))?\s*\)"#,
+    )
+    .unwrap();
     let dir = Path::new(rel).parent().unwrap_or(Path::new(""));
     let (mut links, mut broken) = (0, BTreeSet::new());
     // Code is an example, not a link: drop fenced blocks and inline code first.
@@ -24,6 +29,7 @@ pub fn links_in(root: &Path, rel: &str, text: &str) -> (usize, BTreeSet<String>)
     let inline_targets = link.captures_iter(&prose).map(|capture| {
         capture
             .get(1)
+            .or_else(|| capture.get(2))
             .expect("link regex captures its target")
             .as_str()
             .to_owned()
@@ -37,7 +43,12 @@ pub fn links_in(root: &Path, rel: &str, text: &str) -> (usize, BTreeSet<String>)
         if target.contains("://") || target.starts_with("mailto:") {
             continue;
         }
-        if !target.is_empty() && !resolves(root, dir, target) {
+        // As written first: a file's name can contain a percent sign.
+        let names_a_file = |target: &str| {
+            resolves(root, dir, target)
+                || percent_decoded(target).is_some_and(|name| resolves(root, dir, &name))
+        };
+        if !target.is_empty() && !names_a_file(target) {
             links += 1;
             broken.insert(target.to_owned());
             continue;
@@ -49,6 +60,20 @@ pub fn links_in(root: &Path, rel: &str, text: &str) -> (usize, BTreeSet<String>)
         }
     }
     (links, broken)
+}
+
+/// `target` with its percent escapes read, as in `my%20page.md`, when it has any.
+fn percent_decoded(target: &str) -> Option<String> {
+    let mut rest = target.split('%');
+    let mut bytes = rest.next()?.as_bytes().to_vec();
+    let mut escaped = false;
+    for part in rest {
+        let (code, text) = part.split_at_checked(2)?;
+        bytes.push(u8::from_str_radix(code, 16).ok()?);
+        bytes.extend_from_slice(text.as_bytes());
+        escaped = true;
+    }
+    String::from_utf8(bytes).ok().filter(|_| escaped)
 }
 
 fn reference_targets(text: &str) -> impl Iterator<Item = String> + '_ {
@@ -214,6 +239,49 @@ mod tests {
             ["./nope", "/app/reference/nope/"]
         );
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    /// Each spelling of a link names the same file, so each gets the same answer.
+    #[test]
+    fn a_link_is_followed_however_it_is_spelled() {
+        let root = tempfile::tempdir().unwrap();
+        for name in ["there.md", "two words.md", "100%.md", "set(1).md"] {
+            std::fs::write(root.path().join(name), "# Heading\n").unwrap();
+        }
+        let check = |text: &str| {
+            let (links, broken) = super::links_in(root.path(), "README.md", text);
+            (links, broken.into_iter().collect::<Vec<_>>())
+        };
+        for spelling in [
+            "[a](NAME)",
+            "[a]( NAME )",
+            "[a](NAME \"A title\")",
+            "[a](NAME \"A (short) title\")",
+            "[a](NAME 'A title')",
+            "[a](NAME (A title))",
+            "[a](<NAME>)",
+            "[a](<NAME> \"A title\")",
+            "[a](NAME\n\"A title\")",
+            "![a](NAME \"A title\")",
+            "<Card>[a](NAME \"A title\")</Card>",
+            "[a][b]\n\n[b]: NAME \"A title\"",
+        ] {
+            let there = check(&spelling.replace("NAME", "there.md"));
+            assert_eq!(there, (1, vec![]), "{spelling}");
+            let gone = check(&spelling.replace("NAME", "gone.md"));
+            assert_eq!(gone, (1, vec!["gone.md".to_owned()]), "{spelling}");
+        }
+        let odd = "[a](two%20words.md) [b](<two words.md>) [c](100%.md) [d](set(1).md)";
+        assert_eq!(check(odd), (4, vec![]));
+        let gone = "[a](no%20words.md) [b](<no words.md>) [c](set(2).md) [d](%zz.md)";
+        let (links, broken) = check(gone);
+        assert_eq!(links, 4);
+        assert_eq!(
+            broken,
+            ["%zz.md", "no words.md", "no%20words.md", "set(2).md"]
+        );
+        // Not links: a call in prose, and an unfinished title.
+        assert_eq!(check("list[0](a b) and [a](b \"c)"), (0, vec![]));
     }
 
     #[test]

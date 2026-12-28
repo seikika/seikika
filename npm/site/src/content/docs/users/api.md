@@ -32,13 +32,16 @@ All paths below use `GET`. Replace each path parameter with a URL-encoded value 
 | Path | Result |
 |---|---|
 | `/v1/me` | The identity the portal uses for this caller |
-| `/v1/entities?kind=Repository` | Visible entities. It returns 100 at a time unless you set `limit`, up to 1000. Use `q` for text search, or `filter` for a Common Expression Language (CEL) filter. Pass the returned `next_cursor` as `cursor` when there are more results, even if a page has few items. After HTTP 429 with the code `too-many-filters`, wait for `Retry-After` and send fewer filters at once. In the Next edition, `/v1/search`, `/v1/docs`, tool panels, graphs, scorecards, campaigns, collections and the reads under `/v1/views/` can give the same answer. |
+| `/v1/entities?kind=Repository` | Visible entities. It returns 100 at a time unless you set `limit`, up to 1000. Use `q` for text search, or `filter` for a Common Expression Language (CEL) filter. Pass the returned `next_cursor` as `cursor` when there are more results, even if a page has few items. After HTTP 429 with the code `too-many-filters`, wait for `Retry-After` and send fewer filters at once. In the Next edition, `/v1/search`, `/v1/docs`, documentation pages, tool panels, graphs, scorecards, campaigns, collections and the reads under `/v1/views/` can give the same answer. |
 | `/v1/entities/{id}` | An entity and its field sources. Use `fields` to select a comma-separated field list. |
 | `/v1/entities/{id}/graph` | Related entities and edges. Use `relation`, `direction` (`in`, `out` or `both`) and `depth` (1 to 3) to narrow or widen it. |
 | `/v1/entities/{id}/scorecards` | Scorecard levels and visible rule results for one entity |
 | `/v1/entities/{id}/explain?rule=ownership%2Fbranch-protected` | Evidence for one rule. Use `field` to explain a field instead. |
 | `/v1/scorecards/{name}` | Results for one scorecard across visible entities |
 | `/v1/campaigns/{name}` | Goals and progress for one campaign |
+| `/v1/scorecards/{name}/history` | In the Next edition, on a portal with Postgres: how many visible entities were on each level, for each day. `days` sets how far back, 90 when it is left out. `rule` counts one rule’s outcomes, and `owner` counts only what that group or user owned then. |
+| `/v1/campaigns/{name}/history` | In the Next edition, the same for a campaign: how many entities were in scope, and how many met the goal |
+| `/v1/entities/{id}/history` | In the Next edition, the days on which the entity’s results changed, newest first |
 
 For connector and operator endpoints, see the [HTTP router](https://github.com/seikika/seikika/blob/main/crates/seikika-api/src/routes.rs) and [API design](https://github.com/seikika/seikika/blob/main/docs/v1-spec.md#72-rest-api-v1-openapi-31-generated-per-portal). There is no OpenAPI file or generated client yet, and no published deprecation policy. Check [releases and upgrades](/start/versions/) before changing a client or the portal version.
 
@@ -73,6 +76,12 @@ A preview request can return blockers. Review them before requesting a run. Read
 |---|---|
 | `POST /v1/entities/{id}/refresh` | Ask the entity's connectors to read it again. Returns 202 and a `commands` list with their IDs. |
 | `GET /v1/commands/{id}?wait=30` | Wait up to that many seconds, 60 at most, for one command. Pass the returned `snapshot` as `min_snapshot` on your next read. |
+
+## Compare a changed manifest
+
+| Request | Purpose |
+|---|---|
+| `POST /v1/plans` | In the Next edition, for administrators: send `manifest`, a manifest with its includes resolved. Returns what it would change in the catalog as `plan`, and the version of the records as `input_version`. After HTTP 429 with the code `plan-running`, try again when the other plan is done. [`seikika plan --remote`](/operators/portal/#3-compare-against-the-running-portal) does this for you. |
 
 ## Snapshots and errors
 

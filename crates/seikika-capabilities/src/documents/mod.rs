@@ -7,11 +7,15 @@
 
 mod markdown;
 mod openapi;
+mod room;
 mod routes;
 mod search;
 
-use axum::Router;
-use seikika_api::capability::{AppState, Capability, Projection, Published, Source, Visibility};
+use axum::{Extension, Router};
+use room::Room;
+use seikika_api::capability::{
+    AppState, Capability, Guard, Projection, Published, Reader, Source, Visibility,
+};
 use seikika_derive::{Derived, Diagnostic};
 use seikika_expr::{Expr, ExprValue, with_vars};
 use seikika_model::Manifest;
@@ -26,12 +30,15 @@ use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 /// Pages, API definitions and images of entities, and search over them.
-#[derive(Debug)]
-pub(crate) struct DocumentPages;
+#[derive(Debug, Default)]
+pub(crate) struct DocumentPages {
+    /// Bounds the memory that long documents take.
+    room: Arc<Room>,
+}
 
 impl Capability for DocumentPages {
     fn routes(&self) -> Router<Arc<AppState>> {
-        routes::routes()
+        routes::routes().layer(Extension(self.room.clone()))
     }
 
     fn project(&self, from: &Source) -> Projection {
@@ -110,7 +117,7 @@ pub(crate) struct Document {
     facet: Option<String>,
     content: Content,
     /// Parsed on first use and kept while the content stays the same.
-    heading: OnceLock<Option<String>>,
+    about: OnceLock<markdown::About>,
     api: OnceLock<Result<Value, String>>,
     entries: OnceLock<Vec<search::Entry>>,
 }
@@ -120,7 +127,7 @@ impl Document {
         Document {
             facet,
             content,
-            heading: OnceLock::new(),
+            about: OnceLock::new(),
             api: OnceLock::new(),
             entries: OnceLock::new(),
         }
@@ -160,16 +167,20 @@ impl Document {
     fn full_title(&self) -> &str {
         let given = self.content.title.as_deref().filter(|t| !t.is_empty());
         given
-            .or_else(|| {
-                self.heading
-                    .get_or_init(|| match self.format() {
-                        Format::Markdown => markdown::title(self.text()),
-                        Format::Openapi => self.api().ok().and_then(openapi::title),
-                        Format::Text | Format::Image => None,
-                    })
-                    .as_deref()
-            })
+            .or_else(|| self.about().title.as_deref())
             .unwrap_or_else(|| self.path().rsplit('/').next().unwrap_or_default())
+    }
+
+    /// What the document says about itself.
+    fn about(&self) -> &markdown::About {
+        self.about.get_or_init(|| match self.format() {
+            Format::Markdown => markdown::about(self.text()),
+            Format::Openapi => markdown::About {
+                title: self.api().ok().and_then(openapi::title),
+                ..Default::default()
+            },
+            Format::Text | Format::Image => markdown::About::default(),
+        })
     }
 
     /// The parsed API definition, or why it could not be read.
@@ -185,8 +196,8 @@ impl Document {
     }
 
     /// Whether someone who sees `vis` of the entity may read this document.
-    pub(crate) fn readable(&self, admin: bool, vis: Visibility) -> bool {
-        vis.allows_facet(admin, self.facet.as_deref())
+    pub(crate) fn readable(&self, reader: &Reader, vis: Visibility) -> bool {
+        vis.allows(reader, Guard::rule(self.facet.as_deref()))
     }
 
     fn same(&self, facet: &Option<String>, content: &Content) -> bool {

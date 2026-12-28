@@ -291,9 +291,15 @@
           "items": "string",
           "type": "list"
         },
+        "description": {
+          "type": "string"
+        },
         "dottedLineTo": {
           "items": "string",
           "type": "list"
+        },
+        "email": {
+          "type": "string"
         },
         "externalIds": {
           "items": "string",
@@ -301,6 +307,10 @@
         },
         "facilitatedBy": {
           "items": "string",
+          "type": "list"
+        },
+        "links": {
+          "items": "object",
           "type": "list"
         },
         "memberGroups": {
@@ -898,5 +908,5 @@
       "relations": {}
     }
   },
-  "release": "v0.19.0"
+  "release": "v0.20.0"
 }

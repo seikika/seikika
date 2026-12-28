@@ -5,6 +5,8 @@ decided: 2026-12-02T07:16:00Z
 
 # The token sheet ships inside the public UI package
 
+## Decision Outcome
+
 `@seikika/design` keeps the Design Tokens Community Group documents. The CSS sheet that applies them ships as `@seikika/ui/tokens.css`. `@seikika/ui` is a published package. A `workspace:` dependency on the private design package makes `pnpm pack` fail, and a published tarball cannot import a package that is not on the registry.
 
 `theme.css` imports `./tokens.css`. The site and the docs theme import `@seikika/ui/tokens.css`. The check in `@seikika/design` still fails if that sheet drifts from the token documents.

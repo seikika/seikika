@@ -17,7 +17,8 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from "vue";
 import { actionRunHref, type ActionRequest } from "./action-request";
 import { hrefTo } from "./lib/nav";
 import { words } from "@seikika/ui/entity";
-import { activeStates, externalLinks, timeTaken, type Execution, type RunEvent } from "./lib/run-progress";
+import RunOutputs from "./RunOutputs.vue";
+import { activeStates, externalLinks, otherOutputs, timeTaken, type Execution, type RunEvent } from "./lib/run-progress";
 import ActionValues from "./ActionValues.vue";
 
 interface Verification {
@@ -276,6 +277,7 @@ onUnmounted(() => { clearInterval(heartbeat); revision++; });
         <p v-if="outcome">{{ outcome }}</p>
       </div>
       <p v-if="run.error" role="status">{{ run.error }}</p>
+      <RunOutputs :run="run" />
       <ul v-if="links.length" class="report-filters action-external-links" aria-label="External run evidence">
         <li v-for="link in links" :key="link.href"><a :href="link.href" rel="noreferrer">{{ link.label }}</a></li>
       </ul>
@@ -324,7 +326,7 @@ onUnmounted(() => { clearInterval(heartbeat); revision++; });
           </div>
         </form>
       </section>
-      <details v-if="run.outputs && Object.keys(run.outputs).length" :open="run.state === 'succeeded'"><summary>{{ run.state === 'succeeded' ? 'What it made' : 'Executor output' }}</summary><ActionValues :value="run.outputs" /></details>
+      <details v-if="Object.keys(otherOutputs(run.outputs)).length" :open="run.state === 'succeeded'"><summary>{{ run.state === 'succeeded' ? 'What it made' : 'Executor output' }}</summary><ActionValues :value="otherOutputs(run.outputs)" /></details>
       <details>
         <summary>Run metadata</summary>
         <dl class="action-facts">

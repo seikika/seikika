@@ -39,7 +39,7 @@ records:
       meta-assessment's bronze floor fails any assessment carrying a quote
       that isn't where it says.
     basis: measured
-    check: .seikika/tests/standards.test.yaml
+    check: packages/meta-scoring/tests/tests/meta-standards.yaml
     scope: [packages/meta-scoring/fragments/assessments.yaml]
   - id: revisions-decide-what-is-due
     name: due_criteria
@@ -117,9 +117,9 @@ records:
     decisionDoc: docs/decisions/D01M92BWVJ8GY2QDM4CWQ0H5RMR.md
     statement: >-
       meta-finding fails a finding whose criterion is due at bronze and one
-      that quotes nothing at silver, and a waiver on it needs an expiry.
+      that quotes nothing at silver.
     basis: measured
-    check: .seikika/tests/standards.test.yaml
+    check: packages/meta-scoring/tests/tests/meta-standards.yaml
     scope: [packages/meta-scoring/fragments/findings.yaml]
   - id: calibration-scores-runs
     name: calibration::score
@@ -155,7 +155,7 @@ records:
       calibration did not qualify at silver, and passes one under a rubric
       without calibration.
     basis: measured
-    check: .seikika/tests/standards.test.yaml
+    check: packages/meta-scoring/tests/tests/meta-standards.yaml
     scope: [packages/meta-scoring/fragments/assessments.yaml]
   - id: skill-reviews-stale-with-any-file
     name: content_hash

@@ -5,6 +5,8 @@ decided: 2026-12-05T22:23:43Z
 
 # The connector protocol is frozen; Singer and Airbyte are read through adapters; no ELv2 sources and no Postgres connector
 
+## Context and Problem Statement
+
 This is about the box: how Seikika carries third-party connectors and which connectors it builds.
 It accepts recommendations 1, 3 and 6 of [connector-adapters.md](../design/connector-adapters.md)
 §9 and adds a protocol freeze. It defers recommendations 2, 4, 5 and 7 to the benchmark in
@@ -15,6 +17,8 @@ D01M93GXHGQVMN7Q3B32YEERTHZ (no credential on the wire).
 few connectors of its own, while Singer and Airbyte together have hundreds. Most Airbyte sources
 use the Elastic License 2.0, and nobody had decided whether Seikika may ship or host them. The
 plan also proposed a first-party Postgres connector without evidence that portals need one.
+
+## Decision Outcome
 
 **Decision.**
 
@@ -28,9 +32,13 @@ plan also proposed a first-party Postgres connector without evidence that portal
 | Postgres | No first-party Postgres connector. None of the four portal catalogs surveyed lists Postgres as a catalog source. An operator who needs table rows uses a Singer tap through the adapter |
 | First-party connectors next | Systems whose state a portal shows and changes, starting with Argo CD, whose sync is an action. Each is tested against the real system in a container where its image is reachable |
 
+## More Information
+
 **Deferred to the benchmark** (connector-adapters.md §6): whether adapters offer lookups by external
 id, Kubernetes and SonarQube as the next connectors, Airbyte manifests in place of a declarative
 HTTP connector, and how an adapter keeps credentials that a source rotates.
+
+## Pros and Cons of the Options
 
 **Alternatives.**
 
@@ -41,6 +49,8 @@ HTTP connector, and how an adapter keeps credentials that a source rotates.
 | Let adapters run actions through a Singer target or Airbyte destination | A target writes rows, not changes with a preview and a postcondition. It would need preview, effects and verification that neither protocol has |
 | **Freeze, adapt read-only, build the connectors portals act through** | **Chosen** |
 
+## Consequences
+
 **Consequences.**
 
 - `seikika-connector-singer` is built first. The Airbyte adapter waits until the Singer adapter
@@ -49,6 +59,8 @@ HTTP connector, and how an adapter keeps credentials that a source rotates.
   refresh.
 - The research log records which Argo CD images and registries a session could reach, so the
   acceptance test against a real Argo CD is reproducible.
+
+## Confirmation
 
 **Evidence.**
 

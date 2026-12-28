@@ -7,7 +7,7 @@ availability:
 
 Your portal can show a component's Markdown pages and an API's operations beside their catalog entries. It reads the files a Backstage catalog already uses, so repositories need no changes and no documentation build runs.
 
-You need a portal with the [Git files connector](/connectors/git-files/reference/) and repositories that contain `catalog-info.yaml`.
+You need a portal with the [Git files connector](/connectors/git-files/reference/) and repositories that contain `catalog-info.yaml`. They can be on [GitLab, Azure DevOps or Bitbucket](https://seikika.com/next/operators/code-hosts/) in the Next edition.
 
 ## Check what a repository provides
 
@@ -64,6 +64,17 @@ For APIs, write the same rule on the `API` kind with `api` in place of `componen
 
 If you use the [Backstage package](/packages/backstage/), skip these rules. The package shows API definitions already. Set its `techdocs` parameter to the name of the deployment that catalogs your repositories to add their pages.
 
+## See which decisions still hold
+
+A decision’s status and date stand beside it in the page list, so a superseded one does not look current. They come from front matter with `status` and `date`, as [MADR](https://adr.github.io/madr/) writes it, from a line `* Status: accepted` under the title, or from the text under a heading **Status**. Without front matter, the status must start with a common word: accepted, approved, deprecated, draft, obsolete, proposed, rejected, replaced or superseded.
+
+```yaml
+---
+status: superseded by [Queue refunds](0007-queue-refunds.md)
+date: 2026-03-02
+---
+```
+
 ## Decide who can read them
 
 A person who can view an entity can read its documents. For everyone else the entity's pages, search results and links are absent, and a direct address returns HTTP 404. To keep some pages for an entity's owners, put them in a second rule with `facet: details`. [Authentication and authorization](/operators/access/)
@@ -82,6 +93,7 @@ If a page is missing, look for `documents.no-entity` or `documents.error` under 
 - MkDocs plugins, themes, macros and snippets do not run. A page that needs one shows its source text.
 - HTML inside a page keeps its text and loses its layout. Scripts, frames and styles are dropped.
 - Every Markdown file in a decision folder shows, whatever its format. Images and links between files in a README do not work.
+- Front matter shows above a page as text, numbers and lists. Nested values are left out.
 - An image on another site shows as a link, so opening a page tells no other site who reads it.
 - A page can have up to 1 MiB of text, an image 2 MiB and an API definition 3 MiB. The connector logs what it skips.
 - Each portal process keeps the documents in memory.

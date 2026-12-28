@@ -11,8 +11,8 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::{Json, Router};
 use seikika_api::capability::{
-    AppState, Caller, Question, Unanswered, ask, coherent, facet_needs, problem, redacted,
-    snapshot_for, unkept,
+    AppState, Caller, Guard, Question, Unanswered, ask, coherent, problem, redacted, snapshot_for,
+    unkept,
 };
 use seikika_connect::hub::{now, rfc3339};
 use seikika_model::manifest::Connector;
@@ -71,16 +71,15 @@ async fn allowed<'a>(
     if !vis.view || !p.derived.entities.contains_key(id) {
         return Err(missing(format!("no entity {id}")));
     }
-    let forbidden = |what: &str, facet: &str| {
-        let needs = facet_needs(Some(facet)).unwrap_or("can_view_details");
-        let who = redacted(&p.derived, id, needs);
+    let forbidden = |what: &str, guard: Guard<'_>| {
+        let who = redacted(&p.derived, id, guard);
         let who = who["visible_to"].as_str().unwrap_or("others");
         let detail = format!("the {what} of {id} are visible to {who}");
         problem(StatusCode::FORBIDDEN, "forbidden", detail)
     };
     let (rule, found) = match find(s, &p, &caller, id, vis) {
         Found::Workloads(rule, _, found) => (rule, found),
-        Found::Withheld(facet) => return Err(forbidden("workloads", facet)),
+        Found::Withheld(guard) => return Err(forbidden("workloads", guard)),
         Found::None | Found::Unreadable(_) => {
             return Err(missing(format!("no workload {workload} of {id}")));
         }
@@ -88,7 +87,7 @@ async fn allowed<'a>(
     let Some(w) = found.iter().find(|w| w.record.external_id == workload) else {
         return Err(missing(format!("no workload {workload} of {id}")));
     };
-    let logs = may_read_logs(rule, caller.admin, vis);
+    let logs = may_read_logs(rule, &caller.reader, vis);
     match logs {
         Err(None) if read == "logs" => {
             return Err(problem(
@@ -97,7 +96,9 @@ async fn allowed<'a>(
                 "this portal shows no logs; an operator can allow them with `logs` in the kind's `workloads` rule",
             ));
         }
-        Err(Some(facet)) if read == "logs" => return Err(forbidden("logs", facet)),
+        Err(Some(facet)) if read == "logs" => {
+            return Err(forbidden("logs", Guard::rule(Some(facet))));
+        }
         _ => {}
     }
     let mut declared = s.manifest.connectors.iter();

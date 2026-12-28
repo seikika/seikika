@@ -161,6 +161,7 @@ test('refresh distinguishes a missing legacy ID from an upstream failure', () =>
   assert.deepEqual(result.messages.at(-1).counts, { records: 1, not_found: 1 });
   assert.deepEqual(result.messages.at(-1).errors, [{ code: 'source', message: 'source failed' }]);
   assert.doesNotMatch(result.stdout + result.stderr, /private detail/);
+  assert.match(result.stderr, /^source failed: Error at \S+:\d+:\d+/m, 'the log names the code that threw');
 });
 
 test('starter creates once and rolls back a partial copy', async t => {

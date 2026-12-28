@@ -158,6 +158,49 @@ fn brief(text: &str) -> String {
     }
 }
 
+/// Values that nobody should see, and text without them.
+#[derive(Debug, Clone, Default)]
+pub struct Hidden(Vec<String>);
+
+impl Hidden {
+    /// Hide `secret`, as it is and as JSON writes it.
+    pub fn add(&mut self, secret: &str) {
+        let quoted = json!(secret).to_string();
+        for form in [secret, quoted.trim_matches('"')] {
+            if !form.is_empty() && !self.0.iter().any(|h| h == form) {
+                self.0.push(form.to_owned());
+            }
+        }
+        // A secret may contain another one.
+        self.0.sort_by_key(|h| std::cmp::Reverse(h.len()));
+    }
+
+    /// `text` with `***` in place of each hidden value.
+    pub fn clear(&self, text: &str) -> String {
+        let clear = |text: String, hidden: &String| match text.contains(hidden) {
+            true => text.replace(hidden, "***"),
+            false => text,
+        };
+        self.0.iter().fold(text.to_owned(), clear)
+    }
+
+    /// [`Hidden::clear`] for each string in `value`, and for a number that is one.
+    pub fn clear_in(&self, value: &mut Value) {
+        match value {
+            Value::String(s) => *s = self.clear(s),
+            Value::Array(items) => items.iter_mut().for_each(|i| self.clear_in(i)),
+            Value::Object(fields) => fields.values_mut().for_each(|v| self.clear_in(v)),
+            Value::Number(n) => {
+                let text = n.to_string();
+                if self.0.contains(&text) {
+                    *value = json!("***");
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
 /// Buffers messages and completion counts for the current command.
 ///
 /// The transport makes this value available to [`Source::handle`] and sends the buffered
@@ -174,6 +217,8 @@ pub struct Out {
     retry_after: Option<u64>,
     /// The action fields of the `complete`: effects, warnings, blockers, plan, outputs, tracks.
     result: serde_json::Map<String, Value>,
+    /// What [`Out::hide`] keeps out of the messages.
+    hidden: Hidden,
 }
 
 impl Out {
@@ -187,7 +232,37 @@ impl Out {
             features: None,
             retry_after: None,
             result: serde_json::Map::new(),
+            hidden: Hidden::default(),
         }
+    }
+
+    /// Keeps `secret` out of this command's messages: logs, errors, effects, warnings, blockers
+    /// and outputs show `***` instead. A `plan` is returned to the connector as it was given, so
+    /// do not put a secret in it.
+    pub fn hide(&mut self, secret: &str) {
+        self.hidden.add(secret);
+    }
+
+    /// `text` as it may be sent. The secrets go first, or a cut could leave a part of one.
+    fn shown(&self, text: &str) -> String {
+        brief(&self.hidden.clear(text))
+    }
+
+    /// The messages as they may be sent.
+    fn cleared(&self, mut lines: Vec<Value>) -> Vec<Value> {
+        const TEXT: [&str; 6] = [
+            "message", "errors", "effects", "warnings", "blockers", "outputs",
+        ];
+        if !self.hidden.0.is_empty() {
+            for line in &mut lines {
+                for key in TEXT {
+                    if let Some(value) = line.get_mut(key) {
+                        self.hidden.clear_in(value);
+                    }
+                }
+            }
+        }
+        lines
     }
 
     /// Whether the portal's `welcome` listed `feature`, such as `progress`. Without a `welcome`,
@@ -297,7 +372,7 @@ impl Out {
     /// The command still completes, as `partial` instead of `succeeded`. Return an error from
     /// [`Source::handle`] instead when nothing useful was read.
     pub fn error(&mut self, code: &str, message: &str, external_id: Option<&str>) {
-        let mut e = json!({"code": code, "message": brief(message)});
+        let mut e = json!({"code": code, "message": self.shown(message)});
         if let Some(id) = external_id {
             e["externalId"] = json!(id);
         }
@@ -422,8 +497,9 @@ impl Out {
     ///
     /// Use a protocol level such as `info`, `warn`, or `error`. Keep credentials out of `message`.
     pub fn log(&mut self, level: &str, message: &str) {
+        let message = self.shown(message);
         self.lines
-            .push(json!({"type": "log", "level": level, "message": brief(message)}));
+            .push(json!({"type": "log", "level": level, "message": message}));
     }
 }
 
@@ -455,7 +531,7 @@ fn outcome(id: &str, out: &Out, result: Result<(), String>) -> Value {
         Ok(()) if out.errors.is_empty() => complete(id, "succeeded", out, None),
         Ok(()) => complete(id, "partial", out, None),
         Err(e) => {
-            let mut err = json!({"code": "source", "message": brief(&e)});
+            let mut err = json!({"code": "source", "message": out.shown(&e)});
             if let (true, Some(secs)) = (out.has("retry"), out.retry_after) {
                 err["retryable"] = json!(true);
                 err["retry_after"] = json!(secs);
@@ -533,7 +609,7 @@ impl Opened {
         let mut lines = vec![self.open.take()];
         lines.append(&mut self.out.lines);
         lines.push(outcome(&id, &self.out, result));
-        lines
+        self.out.cleared(lines)
     }
 }
 
@@ -677,7 +753,7 @@ async fn serve(
             Err(Interrupt::Deadline) => complete(&id, "cancelled", &out, Some(json!({"code": "deadline_exceeded", "message": "the command passed its deadline"}))),
             Err(Interrupt::Cancelled) => complete(&id, "cancelled", &out, Some(json!({"code": "cancelled", "message": "cancelled by Seikika"}))),
         });
-        emit.emit(lines).await;
+        emit.emit(out.cleared(lines)).await;
     }
 }
 
@@ -1002,12 +1078,13 @@ pub async fn run_remote(
     Ok(())
 }
 
-/// Sends one unsolicited batch to the portal's ingest endpoint.
+/// Sends unsolicited messages to the portal's ingest endpoint, in order and in as many requests as
+/// their size needs. When one fails, the rest is not sent, and the portal has those before it.
 ///
 /// Call this on a Tokio runtime from a webhook or other event receiver. Pass the portal base URL
 /// without a trailing slash and a list of connector protocol messages. Supply a connector bearer
 /// token, or pass `None` to identify `connector` with `x-seikika-connector` in dev mode.
-/// A successful HTTP status returns the decoded response body, or JSON `null` if decoding fails.
+/// A successful HTTP status returns the decoded body of the last response, or JSON `null` if decoding fails.
 ///
 /// # Errors
 ///
@@ -1022,26 +1099,109 @@ pub async fn push(
     token: Option<&str>,
     msgs: Vec<Value>,
 ) -> Result<Value, String> {
-    let mut r = reqwest::Client::new()
-        .post(format!("{url}/v1/ingest"))
-        .json(&msgs);
-    r = match token {
-        Some(t) => r.bearer_auth(t),
-        None => r.header("x-seikika-connector", connector),
-    };
-    let resp = r.send().await.map_err(|e| e.to_string())?;
-    let status = resp.status();
-    let body: Value = resp.json().await.unwrap_or_default();
-    if status.is_success() {
-        Ok(body)
-    } else {
-        Err(format!("{status}: {body}"))
+    let client = reqwest::Client::new();
+    let mut answer = Value::Null;
+    for part in batches(msgs) {
+        let r = client.post(format!("{url}/v1/ingest")).json(&part);
+        let r = match token {
+            Some(t) => r.bearer_auth(t),
+            None => r.header("x-seikika-connector", connector),
+        };
+        let resp = r.send().await.map_err(|e| e.to_string())?;
+        let status = resp.status();
+        answer = resp.json().await.unwrap_or_default();
+        if !status.is_success() {
+            return Err(format!("{status}: {answer}"));
+        }
     }
+    Ok(answer)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_secret_is_hidden_before_a_long_text_is_cut() {
+        let mut out = Out::new(Some("cmd_1".into()));
+        for secret in ["abc", "abcdef", "two\nlines"] {
+            out.hide(secret);
+        }
+        out.log("info", &format!("{}abcdef", "x".repeat(MAX_TEXT - 2)));
+        out.log("info", r#"abcdef, "two\nlines""#);
+        let failed = format!("{}abcdef", "x".repeat(MAX_TEXT - 2));
+        let mut lines = std::mem::take(&mut out.lines);
+        lines.push(outcome("cmd_1", &out, Err(failed)));
+        let shown = json!(out.cleared(lines)).to_string();
+        for part in ["ab", "def", "lines"] {
+            assert!(!shown.contains(part), "{part}");
+        }
+        assert!(shown.contains(r#"***, \"***\""#), "{shown}");
+    }
+
+    #[test]
+    fn a_hidden_secret_is_in_nothing_that_an_action_reports() {
+        let mut out = Out::new(Some("cmd_1".into()));
+        out.hide("s3cret");
+        out.hide("4711");
+        out.effect(json!({"resource": "app:s3cret", "operation": "rotate"}));
+        out.warning("s3cret expires");
+        out.blocker("s3cret was refused");
+        out.output("deep", json!({"list": ["a", "is s3cret"], "number": 4711}));
+        // Cut after the third letter of the secret.
+        out.error(
+            "upstream",
+            &format!("{}s3cret", "x".repeat(MAX_TEXT - 3)),
+            None,
+        );
+        let done = outcome("cmd_1", &out, Ok(()));
+        let sent = out.cleared(vec![done]).remove(0);
+        assert_eq!(sent["effects"][0]["resource"], "app:***");
+        assert_eq!(sent["warnings"], json!(["*** expires"]));
+        assert_eq!(sent["blockers"], json!(["*** was refused"]));
+        let deep = json!({"list": ["a", "is ***"], "number": "***"});
+        assert_eq!(sent["outputs"]["deep"], deep);
+        let error = sent["errors"][0]["message"].as_str().unwrap();
+        assert!(!error.contains("s3c"), "{}", &error[MAX_TEXT - 9..]);
+    }
+
+    /// Whoever pushes takes an answer for the portal having the messages.
+    #[tokio::test]
+    async fn a_refused_push_is_an_error_and_ends_the_batch() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        for status in ["401 Unauthorized", "422 Unprocessable", "503 Unavailable"] {
+            let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let url = format!("http://{}", listener.local_addr().unwrap());
+            let requests = tokio::spawn(async move {
+                let mut answered = 0;
+                while let Ok(Ok((mut sock, _))) =
+                    tokio::time::timeout(Duration::from_millis(500), listener.accept()).await
+                {
+                    answered += 1;
+                    let body = r#"{"detail":"no"}"#;
+                    let answer = format!(
+                        "HTTP/1.1 {status}\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+                        body.len()
+                    );
+                    sock.write_all(answer.as_bytes()).await.unwrap();
+                    // Until the sender closes, or it would see a reset instead of the answer.
+                    let mut rest = vec![0; 65_536];
+                    while sock.read(&mut rest).await.is_ok_and(|n| n > 0) {}
+                }
+                answered
+            });
+            // Two requests' worth.
+            let data = json!({"text": "x".repeat(MAX_BATCH - 100)});
+            let record = |id: &str| json!({"type": "record", "kind": "item", "externalId": id, "data": data});
+            let sent = push(&url, "c", None, vec![record("item:1"), record("item:2")]).await;
+            let error = sent.unwrap_err();
+            assert!(
+                error.contains(&status[..3]) && error.contains("no"),
+                "{error}"
+            );
+            assert_eq!(requests.await.unwrap(), 1, "the rest is not sent");
+        }
+    }
 
     #[test]
     fn an_observation_time_goes_in_the_envelope_not_the_data() {
@@ -1145,6 +1305,73 @@ mod tests {
         async fn emit(&mut self, msgs: Vec<Value>) {
             self.0.extend(msgs);
         }
+    }
+
+    struct Pager;
+    impl Source for Pager {
+        fn name(&self) -> &str {
+            "pager"
+        }
+        fn version(&self) -> &str {
+            "1"
+        }
+        fn capabilities(&self) -> Value {
+            json!({"resync": ["incident"]})
+        }
+        async fn handle(&mut self, _: &Value, out: &mut Out) -> Result<(), String> {
+            let more = json!({"severity": "high", "to": ["group:payments"]});
+            let sent = [
+                out.notify("inc-1", "service:pay", "Payments are down", more),
+                out.notify("inc-1", "service:pay", "Payments are slow", json!({})),
+                out.withdraw_notification("inc-1"),
+            ];
+            out.record("incident", "incident:1", json!({"sent": sent}));
+            Ok(())
+        }
+    }
+
+    #[tokio::test]
+    async fn notifications_are_sent_only_to_a_portal_that_lists_them() {
+        let sent = |features: Value| async move {
+            let (tx, mut rx) = mpsc::channel(8);
+            // The first command runs before the portal has said what it knows.
+            for m in [
+                cmd("cmd_early", "", "2099-01-01T00:00:00Z"),
+                json!({"type": "welcome", "protocol": "v1", "features": features}),
+                cmd("cmd_1", "", "2099-01-01T00:00:00Z"),
+            ] {
+                tx.send(m).await.unwrap();
+            }
+            drop(tx);
+            let mut out = Collect(vec![]);
+            serve(&mut Pager, &mut rx, &mut out, None).await;
+            let of = |kind| {
+                let messages = out.0.iter().filter(move |m| m["type"] == kind);
+                messages.cloned().collect::<Vec<_>>()
+            };
+            let told: Vec<_> = of("record")
+                .iter()
+                .map(|m| m["data"]["sent"].clone())
+                .collect();
+            assert_eq!(of("complete").len(), 2);
+            (of("notification"), told)
+        };
+        let no = json!([false, false, false]);
+        assert_eq!(
+            sent(json!(["progress"])).await,
+            (vec![], vec![no.clone(), no.clone()])
+        );
+
+        let (messages, told) = sent(json!(["notifications"])).await;
+        assert_eq!(told, [no, json!([true, true, true])]);
+        let expected = [
+            json!({"type": "notification", "id": "inc-1", "entity": "service:pay",
+                "title": "Payments are down", "severity": "high", "to": ["group:payments"]}),
+            json!({"type": "notification", "id": "inc-1", "entity": "service:pay",
+                "title": "Payments are slow"}),
+            json!({"type": "notification", "id": "inc-1", "withdrawn": true}),
+        ];
+        assert_eq!(messages, expected);
     }
 
     struct Slow;

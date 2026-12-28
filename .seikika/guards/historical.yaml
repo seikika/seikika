@@ -1,0 +1,864 @@
+records:
+  - id: history-d01m7tcj31s0000000000000000
+    name: Configuration lives in code, never in a database
+    decision: D01M7TCJ31S0000000000000000
+    decisionDoc: docs/decisions/D01M7TCJ31S0000000000000000.md
+    statement: >-
+      Check that persisted snapshots cannot replace the declared
+      configuration.
+    basis: unguarded
+    reason: Storage tests alone do not establish authority across every entry point.
+    scope: [docs/plan.md]
+  - id: history-d01m7tcj31v0000000000000000
+    name: the_sdk_acks_on_arrival_and_honours_cancel_deadlines_and_partial_results
+    decision: D01M7TCJ31V0000000000000000
+    decisionDoc: docs/decisions/D01M7TCJ31V0000000000000000.md
+    statement: >-
+      The connector SDK must acknowledge commands and respect cancellation
+      deadlines.
+    basis: measured
+    check: crates/seikika-connect/src/sdk.rs
+    scope: [crates/seikika-connect/src/sdk.rs]
+  - id: history-d01m7tcj31y0000000000000000
+    name: facets_actions_and_revocation
+    decision: D01M7TCJ31Y0000000000000000
+    decisionDoc: docs/decisions/D01M7TCJ31Y0000000000000000.md
+    statement: Authorization must respect facets and action grants after revocation.
+    basis: measured
+    check: crates/seikika-serve/tests/authz.rs
+    scope: [crates/seikika-api/src]
+  - id: history-d01m7tcj3210000000000000000
+    name: default_portal_inherits_only_package_definitions_and_tests_local_docs
+    decision: D01M7TCJ3210000000000000000
+    decisionDoc: docs/decisions/D01M7TCJ3210000000000000000.md
+    statement: >-
+      A default portal inherits package definitions and exercises local
+      documentation.
+    basis: measured
+    check: crates/seikika-cli/tests/init.rs
+    scope: [crates/seikika-cli/src]
+  - id: history-d01m7tcj3240000000000000000
+    name: plan_reports_provenance_changes_with_equal_values
+    decision: D01M7TCJ3240000000000000000
+    decisionDoc: docs/decisions/D01M7TCJ3240000000000000000.md
+    statement: >-
+      A plan must reveal a change of field provenance even if the value stays
+      equal.
+    basis: measured
+    check: crates/seikika-derive/tests/reference.rs
+    scope: [crates/seikika-derive/src]
+  - id: history-d01m7tcj3260000000000000000
+    name: computed_trait_observations_keep_the_facets_of_their_inputs
+    decision: D01M7TCJ3260000000000000000
+    decisionDoc: docs/decisions/D01M7TCJ3260000000000000000.md
+    statement: Computed trait observations retain the facets of their inputs.
+    basis: measured
+    check: crates/seikika-derive/tests/trait_scorecards.rs
+    scope: [crates/seikika-derive/src]
+  - id: history-d01m7tcj3270000000000000000
+    name: Remote plan
+    decision: D01M7TCJ3270000000000000000
+    decisionDoc: docs/decisions/D01M7TCJ3270000000000000000.md
+    statement: Check who can read a full remote plan before publishing it on a PR.
+    basis: unguarded
+    reason: Repository access and portal authorization can differ.
+    scope: [docs/design/sdlc.md]
+  - id: history-d01m7tcj3280000000000000000
+    name: >-
+      Permission-relevant claims (ownership, external ids) are accepted only
+      when backed by CODEOWNERS; conflicting claims freeze
+    decision: D01M7TCJ3280000000000000000
+    decisionDoc: docs/decisions/D01M7TCJ3280000000000000000.md
+    statement: Exercise competing ownership claims across two repositories.
+    basis: unguarded
+    reason: The path matcher alone cannot prove both claims freeze.
+    scope: [docs/authorization.md]
+  - id: history-d01m7tcj32b0000000000000000
+    name: jwt_requires_explicit_trust_boundaries_and_both_claims
+    decision: D01M7TCJ32B0000000000000000
+    decisionDoc: docs/decisions/D01M7TCJ32B0000000000000000.md
+    statement: JWT authentication requires explicit trust boundaries and both claims.
+    basis: measured
+    check: crates/seikika-authz/tests/authn.rs
+    scope: [crates/seikika-authz/src]
+  - id: history-d01m7v8p2vr0000000000000000
+    name: nested_lists_from_two_includes_are_equal_or_conflict
+    decision: D01M7V8P2VR0000000000000000
+    decisionDoc: docs/decisions/D01M7V8P2VR0000000000000000.md
+    statement: >-
+      Manifest includes must merge equal nested lists and reject incompatible
+      values.
+    basis: measured
+    check: crates/seikika-model/src/load.rs
+    scope: [crates/seikika-model/src/load.rs]
+  - id: history-d01m7v9mt880000000000000000
+    name: the_sdk_acks_on_arrival_and_honours_cancel_deadlines_and_partial_results
+    decision: D01M7V9MT880000000000000000
+    decisionDoc: docs/decisions/D01M7V9MT880000000000000000.md
+    statement: >-
+      The SDK must preserve partial results and honor control channel
+      cancellation.
+    basis: measured
+    check: crates/seikika-connect/src/sdk.rs
+    scope: [crates/seikika-connect/src/sdk.rs]
+  - id: history-d01m7v9mt890000000000000000
+    name: a_preview_returns_the_connectors_effects_and_plan
+    decision: D01M7V9MT890000000000000000
+    decisionDoc: docs/decisions/D01M7V9MT890000000000000000.md
+    statement: >-
+      Preview must expose the connector plan and effects before a caller
+      dispatches.
+    basis: measured
+    check: crates/seikika-exec/src/executor/connector.rs
+    scope: [crates/seikika-exec/src/executor/connector.rs]
+  - id: history-d01m7vdd2wg0000000000000000
+    name: field_origins_follow_package_and_portal_declarations
+    decision: D01M7VDD2WG0000000000000000
+    decisionDoc: docs/decisions/D01M7VDD2WG0000000000000000.md
+    statement: >-
+      Package and portal fields retain their source declarations in the
+      assembled manifest.
+    basis: measured
+    check: crates/seikika-model/src/load.rs
+    scope: [crates/seikika-model/src/load.rs]
+  - id: history-d01m7vdd2wh0000000000000000
+    name: nested_lists_from_two_includes_are_equal_or_conflict
+    decision: D01M7VDD2WH0000000000000000
+    decisionDoc: docs/decisions/D01M7VDD2WH0000000000000000.md
+    statement: Split YAML sources must detect conflicting declarations.
+    basis: measured
+    check: crates/seikika-model/src/load.rs
+    scope: [crates/seikika-model/src/load.rs]
+  - id: history-d01m7vdd2wj0000000000000000
+    name: Neither the builder nor build resolves environment variables or secrets
+    decision: D01M7VDD2WJ0000000000000000
+    decisionDoc: docs/decisions/D01M7VDD2WJ0000000000000000.md
+    statement: Exercise builder and build with a sentinel value.
+    basis: unguarded
+    reason: >-
+      Resolver tests do not establish that both build paths preserve literal
+      secret references.
+    scope: [docs/design/typescript-builder.md]
+  - id: history-d01m7vdd2wm0000000000000000
+    name: Approvals API, human-only in v1
+    decision: D01M7VDD2WM0000000000000000
+    decisionDoc: docs/decisions/D01M7VDD2WM0000000000000000.md
+    statement: Test approval submission under interactive, PAT and MCP identities.
+    basis: unguarded
+    reason: Requester separation alone cannot establish the interactive boundary.
+    scope: [docs/design/minimal-ui.md]
+  - id: history-d01m7vj4tbh0000000000000000
+    name: a_filter_cannot_probe_a_hidden_facet
+    decision: D01M7VJ4TBH0000000000000000
+    decisionDoc: docs/decisions/D01M7VJ4TBH0000000000000000.md
+    statement: Filtering must not reveal a facet hidden from the caller.
+    basis: measured
+    check: crates/seikika-serve/tests/authz.rs
+    scope: [crates/seikika-api/src]
+  - id: history-d01m7vqjxmr0000000000000000
+    name: undescribed MCP inputs fail silver
+    decision: D01M7VQJXMR0000000000000000
+    decisionDoc: docs/decisions/D01M7VQJXMR0000000000000000.md
+    statement: MCP tool inputs must carry descriptions.
+    basis: measured
+    check: .seikika/tests/standards.test.yaml
+    scope: [.seikika/standards]
+  - id: history-d01m7vqjxms0000000000000000
+    name: Only records and deletes create input versions
+    decision: D01M7VQJXMS0000000000000000
+    decisionDoc: docs/decisions/D01M7VQJXMS0000000000000000.md
+    statement: Compare input versions before and after a control-only connector batch.
+    basis: unguarded
+    reason: Acknowledgement tests alone cannot show version stability.
+    scope: [docs/v1-spec.md]
+  - id: history-d01m7vws4zg0000000000000000
+    name: a_falling_ratchet_fails_the_pipeline_and_says_why
+    decision: D01M7VWS4ZG0000000000000000
+    decisionDoc: docs/decisions/D01M7VWS4ZG0000000000000000.md
+    statement: A falling ratchet must fail the pipeline and explain the regression.
+    basis: measured
+    check: crates/seikika-cli/tests/ratchet.rs
+    scope: [crates/seikika-cli/src]
+  - id: history-d01m7vz2dpr0000000000000000
+    name: >-
+      tag-pinned actions fail bronze, and zizmor's unpinned-uses isn't counted
+      twice
+    decision: D01M7VZ2DPR0000000000000000
+    decisionDoc: docs/decisions/D01M7VZ2DPR0000000000000000.md
+    statement: A tag-pinned workflow action must fail the bronze pin requirement.
+    basis: measured
+    check: .seikika/tests/standards.test.yaml
+    scope: [.seikika/standards]
+  - id: history-d01m7w3pwp00000000000000000
+    name: >-
+      an invalid skill fails bronze and names the frontmatter, pronoun and
+      secret
+    decision: D01M7W3PWP00000000000000000
+    decisionDoc: docs/decisions/D01M7W3PWP00000000000000000.md
+    statement: Invalid skill frontmatter must fail and identify the offending field.
+    basis: measured
+    check: .seikika/tests/standards.test.yaml
+    scope: [.seikika/standards]
+  - id: history-d01m7w4frjr0000000000000000
+    name: a configured connector with no kinds, tests or CI stops at bronze
+    decision: D01M7W4FRJR0000000000000000
+    decisionDoc: docs/decisions/D01M7W4FRJR0000000000000000.md
+    statement: A connector without configured kinds, tests or CI must fail the floor.
+    basis: measured
+    check: .seikika/tests/standards.test.yaml
+    scope: [.seikika/standards]
+  - id: history-d01m7w56b7r0000000000000000
+    name: a private package with no lockfile and no check script stops at bronze
+    decision: D01M7W56B7R0000000000000000
+    decisionDoc: docs/decisions/D01M7W56B7R0000000000000000.md
+    statement: >-
+      A private npm application missing its lockfile and check script must
+      fail.
+    basis: measured
+    check: .seikika/tests/standards.test.yaml
+    scope: [.seikika/standards]
+  - id: history-d01m7w5beag0000000000000000
+    name: a described draft 2020-12 schema that nothing compiles stops at bronze
+    decision: D01M7W5BEAG0000000000000000
+    decisionDoc: docs/decisions/D01M7W5BEAG0000000000000000.md
+    statement: A schema that no host compiles must lose credit.
+    basis: measured
+    check: .seikika/tests/standards.test.yaml
+    scope: [.seikika/standards]
+  - id: history-d01m7wmsms00000000000000000
+    name: a plugin with a bad name, a shell command and a secret fails bronze
+    decision: D01M7WMSMS00000000000000000
+    decisionDoc: docs/decisions/D01M7WMSMS00000000000000000.md
+    statement: A malformed plugin carrying a shell command and secret must fail.
+    basis: measured
+    check: .seikika/tests/standards.test.yaml
+    scope: [.seikika/standards]
+  - id: history-d01m7wmsms10000000000000000
+    name: >-
+      an alias that does not point at AGENTS.md fails bronze and names the
+      secret
+    decision: D01M7WMSMS10000000000000000
+    decisionDoc: docs/decisions/D01M7WMSMS10000000000000000.md
+    statement: A harness alias must resolve to the canonical instructions.
+    basis: measured
+    check: .seikika/tests/standards.test.yaml
+    scope: [.seikika/standards]
+  - id: history-d01m7wmsms20000000000000000
+    name: a canonical file whose check command is not in CI fails that rule
+    decision: D01M7WMSMS20000000000000000
+    decisionDoc: docs/decisions/D01M7WMSMS20000000000000000.md
+    statement: A check named in the canonical instructions must be exercised by CI.
+    basis: measured
+    check: .seikika/tests/standards.test.yaml
+    scope: [.seikika/standards]
+  - id: history-d01m7wmsms30000000000000000
+    name: a cited decision that is not a row fails, and a real citation passes
+    decision: D01M7WMSMS30000000000000000
+    decisionDoc: docs/decisions/D01M7WMSMS30000000000000000.md
+    statement: >-
+      A citation of a nonexistent decision must fail while a known citation
+      resolves.
+    basis: measured
+    check: .seikika/tests/standards.test.yaml
+    scope: [.seikika/standards]
+  - id: history-d01m7wmsms50000000000000000
+    name: the repository level is the lowest constituent it watches
+    decision: D01M7WMSMS50000000000000000
+    decisionDoc: docs/decisions/D01M7WMSMS50000000000000000.md
+    statement: The lowest watched scorecard determines the repository level.
+    basis: measured
+    check: .seikika/tests/standards.test.yaml
+    scope: [.seikika/standards]
+  - id: history-d01m7wvneys0000000000000000
+    name: install_pulls_with_docker_credentials_pins_and_refuses_a_moved_tag
+    decision: D01M7WVNEYS0000000000000000
+    decisionDoc: docs/decisions/D01M7WVNEYS0000000000000000.md
+    statement: Installation must pin registry content and refuse a moved OCI tag.
+    basis: measured
+    check: crates/seikika-cli/tests/oci.rs
+    scope: [crates/seikika-cli/src]
+  - id: history-d01m7xehj0g0000000000000000
+    name: field_origins_follow_package_and_portal_declarations
+    decision: D01M7XEHJ0G0000000000000000
+    decisionDoc: docs/decisions/D01M7XEHJ0G0000000000000000.md
+    statement: >-
+      Diagnostics depend on retaining the declaration origin through portal
+      composition.
+    basis: measured
+    check: crates/seikika-model/src/load.rs
+    scope: [crates/seikika-model/src/load.rs]
+  - id: history-d01m7xja1fg0000000000000000
+    name: a_gate_prints_what_changed
+    decision: D01M7XJA1FG0000000000000000
+    decisionDoc: docs/decisions/D01M7XJA1FG0000000000000000.md
+    statement: A gate must expose the changes behind its verdict.
+    basis: measured
+    check: crates/seikika-cli/tests/ratchet.rs
+    scope: [crates/seikika-cli/src]
+  - id: history-d01m7y0pqvzqxk8jkpm5584af3f
+    name: scale gate
+    decision: D01M7Y0PQVZQXK8JKPM5584AF3F
+    decisionDoc: docs/decisions/D01M7Y0PQVZQXK8JKPM5584AF3F.md
+    statement: >-
+      Instruction counts above the committed tolerance must fail the scale
+      gate.
+    basis: measured
+    check: scripts/scale-gate.py
+    scope: [scripts/scale-gate.py]
+  - id: history-d01m7y5vwkw5tds0vqwzfprq27n
+    name: without run data the run rules are unknown and say which connector
+    decision: D01M7Y5VWKW5TDS0VQWZFPRQ27N
+    decisionDoc: docs/decisions/D01M7Y5VWKW5TDS0VQWZFPRQ27N.md
+    statement: Absent run data must remain unknown and identify the missing source.
+    basis: measured
+    check: .seikika/tests/standards.test.yaml
+    scope: [.seikika/standards]
+  - id: history-d01m7y5vwnawb8k1dnmy31kqpq0
+    name: a_waiver_lapses_at_its_expiry_or_when_a_pinned_file_changes
+    decision: D01M7Y5VWNAWB8K1DNMY31KQPQ0
+    decisionDoc: docs/decisions/D01M7Y5VWNAWB8K1DNMY31KQPQ0.md
+    statement: A waiver must stop applying when it expires or its pinned input changes.
+    basis: measured
+    check: crates/seikika-cli/tests/ratchet.rs
+    scope: [crates/seikika-cli/src]
+  - id: history-d01m7y6x38aerpbt0yh1ag5tbrd
+    name: a_mobile_app_with_pinned_doctor_and_duplicate_root_eas
+    decision: D01M7Y6X38AERPBT0YH1AG5TBRD
+    decisionDoc: docs/decisions/D01M7Y6X38AERPBT0YH1AG5TBRD.md
+    statement: >-
+      Expo workspace inspection must distinguish a pinned doctor from
+      duplicate root configuration.
+    basis: measured
+    check: crates/seikika-facts/src/legacy/expo.rs
+    scope: [crates/seikika-facts/src/legacy/expo.rs]
+  - id: history-d01m7yahmgfz8yh561kpf9cyy9t
+    name: local_connector_paths_follow_the_declaring_file
+    decision: D01M7YAHMGFZ8YH561KPF9CYY9T
+    decisionDoc: docs/decisions/D01M7YAHMGFZ8YH561KPF9CYY9T.md
+    statement: A local connector path must resolve from its declaring file.
+    basis: measured
+    check: crates/seikika-cli/tests/install.rs
+    scope: [crates/seikika-cli/src]
+  - id: history-d01m7zzyz1sxsthdzqk8a1czmmn
+    name: a_repository_level_regression_names_its_root_cause
+    decision: D01M7ZZYZ1SXSTHDZQK8A1CZMMN
+    decisionDoc: docs/decisions/D01M7ZZYZ1SXSTHDZQK8A1CZMMN.md
+    statement: Repository regressions must identify a constituent cause.
+    basis: measured
+    check: crates/seikika-cli/tests/ratchet.rs
+    scope: [crates/seikika-cli/src]
+  - id: history-d01m800dhd0z1rtph7cm46gzs3b
+    name: config_and_install_take_the_one_pin
+    decision: D01M800DHD0Z1RTPH7CM46GZS3B
+    decisionDoc: docs/decisions/D01M800DHD0Z1RTPH7CM46GZS3B.md
+    statement: Install and configuration export must use the same tool pin.
+    basis: measured
+    check: crates/seikika-cli/tests/tools.rs
+    scope: [crates/seikika-cli/src]
+  - id: history-d01m8174kfjcbkkg37b9ss8p9rf
+    name: the_first_backend_with_a_value_wins
+    decision: D01M8174KFJCBKKG37B9SS8P9RF
+    decisionDoc: docs/decisions/D01M8174KFJCBKKG37B9SS8P9RF.md
+    statement: The secret resolver must use the first backend that supplies a value.
+    basis: measured
+    check: crates/seikika-secrets/src/resolver.rs
+    scope: [crates/seikika-secrets/src/resolver.rs]
+  - id: history-d01m841j2sn4v3avzz5d91yar51
+    name: a_stale_baseline_says_which_entities_moved
+    decision: D01M841J2SN4V3AVZZ5D91YAR51
+    decisionDoc: docs/decisions/D01M841J2SN4V3AVZZ5D91YAR51.md
+    statement: A stale baseline must identify changed entities.
+    basis: measured
+    check: crates/seikika-cli/tests/ratchet.rs
+    scope: [crates/seikika-cli/src]
+  - id: history-d01m84ccdh1zwf9726svddm1jdx
+    name: a_finding_several_rules_report_is_one_line
+    decision: D01M84CCDH1ZWF9726SVDDM1JDX
+    decisionDoc: docs/decisions/D01M84CCDH1ZWF9726SVDDM1JDX.md
+    statement: A finding reported by multiple rules must appear once in the gate.
+    basis: measured
+    check: crates/seikika-cli/tests/ratchet.rs
+    scope: [crates/seikika-cli/src]
+  - id: history-d01m84epmmr9740k4n25g7a6fay
+    name: quotes_the_named_lines_with_short_gaps_filled
+    decision: D01M84EPMMR9740K4N25G7A6FAY
+    decisionDoc: docs/decisions/D01M84EPMMR9740K4N25G7A6FAY.md
+    statement: Source excerpts must quote the named lines and fill short gaps.
+    basis: measured
+    check: crates/seikika-cli/src/causes.rs
+    scope: [crates/seikika-cli/src/causes.rs]
+  - id: history-d01m84x4jdhxs98k89kn4ab0rcd
+    name: a_pin_hint_keeps_the_refs_own_path_and_prefers_its_version
+    decision: D01M84X4JDHXS98K89KN4AB0RCD
+    decisionDoc: docs/decisions/D01M84X4JDHXS98K89KN4AB0RCD.md
+    statement: >-
+      The pin suggestion must use the reference path and preserve its version
+      hint.
+    basis: measured
+    check: crates/seikika-facts/src/legacy/workflows.rs
+    scope: [crates/seikika-facts/src/legacy/workflows.rs]
+  - id: history-d01m857zb3fzjzwx8g3bf5w1rnr
+    name: header_auth_is_the_default_only_on_loopback
+    decision: D01M857ZB3FZJZWX8G3BF5W1RNR
+    decisionDoc: docs/decisions/D01M857ZB3FZJZWX8G3BF5W1RNR.md
+    statement: Header authentication must default on only for loopback listeners.
+    basis: measured
+    check: crates/seikika-serve/src/server.rs
+    scope: [crates/seikika-serve/src/server.rs]
+  - id: history-d01m857zb468zm2ys6gnseg6yb9
+    name: a_comparison_says_where_the_subject_stands_rule_by_rule
+    decision: D01M857ZB468ZM2YS6GNSEG6YB9
+    decisionDoc: docs/decisions/D01M857ZB468ZM2YS6GNSEG6YB9.md
+    statement: A comparative result must show where the subject stands on each rule.
+    basis: measured
+    check: crates/seikika-cli/tests/compare.rs
+    scope: [crates/seikika-cli/src]
+  - id: history-d01m86by3yqx3sa1w99qxf1qa1h
+    name: a_federated_dispatch_sends_the_child_action_and_who_asked
+    decision: D01M86BY3YQX3SA1W99QXF1QA1H
+    decisionDoc: docs/decisions/D01M86BY3YQX3SA1W99QXF1QA1H.md
+    statement: Federated dispatch must carry the child action and requester.
+    basis: measured
+    check: crates/seikika-exec/src/ci/github.rs
+    scope: [crates/seikika-exec/src/ci/github.rs]
+  - id: history-d01m86j769vge6k5fjjq76ep4aa
+    name: the_hybrid_example_routes_each_child_to_its_own_forge
+    decision: D01M86J769VGE6K5FJJQ76EP4AA
+    decisionDoc: docs/decisions/D01M86J769VGE6K5FJJQ76EP4AA.md
+    statement: A multi-forge portal must route each child to its own forge.
+    basis: measured
+    check: crates/seikika-model/src/forge.rs
+    scope: [crates/seikika-model/src/forge.rs]
+  - id: history-d01m86wavqqxyf9dfhcp3g035ma
+    name: an_approval_grant_starts_one_run_not_one_per_presentation
+    decision: D01M86WAVQQXYF9DFHCP3G035MA
+    decisionDoc: docs/decisions/D01M86WAVQQXYF9DFHCP3G035MA.md
+    statement: Repeating an approval grant must not start a second run.
+    basis: measured
+    check: crates/seikika-cli/tests/federation_threats.rs
+    scope: [crates/seikika-cli/src]
+  - id: history-d01m87axg095q0z0dggtkyyam7y
+    name: a_declared_forge_is_matched_by_url_or_ssh_host
+    decision: D01M87AXG095Q0Z0DGGTKYYAM7Y
+    decisionDoc: docs/decisions/D01M87AXG095Q0Z0DGGTKYYAM7Y.md
+    statement: Forge selection must handle both repository URLs and SSH hosts.
+    basis: measured
+    check: crates/seikika-model/src/forge.rs
+    scope: [crates/seikika-model/src/forge.rs]
+  - id: history-d01m87fmcvsqcqjmgdsn2mcth5w
+    name: an_identity_token_goes_only_to_its_forges_own_api_over_https
+    decision: D01M87FMCVSQCQJMGDSN2MCTH5W
+    decisionDoc: docs/decisions/D01M87FMCVSQCQJMGDSN2MCTH5W.md
+    statement: A caller token may reach only its own forge identity API over HTTPS.
+    basis: measured
+    check: crates/seikika-exec/src/http.rs
+    scope: [crates/seikika-exec/src/http.rs]
+  - id: history-d01m87t16jrh53yv6vvwm8ph169
+    name: a_forge_entry_sends_its_children_to_the_ci_host_it_names
+    decision: D01M87T16JRH53YV6VVWM8PH169
+    decisionDoc: docs/decisions/D01M87T16JRH53YV6VVWM8PH169.md
+    statement: A forge entry must send children to its declared CI host.
+    basis: measured
+    check: crates/seikika-exec/src/federation.rs
+    scope: [crates/seikika-exec/src/federation.rs]
+  - id: history-d01m87wf2qzvptd8cgdzky133cd
+    name: a_majority_comparison_counts_rules_ahead_against_rules_behind
+    decision: D01M87WF2QZVPTD8CGDZKY133CD
+    decisionDoc: docs/decisions/D01M87WF2QZVPTD8CGDZKY133CD.md
+    statement: Majority comparison must count the rules ahead and behind independently.
+    basis: measured
+    check: crates/seikika-cli/tests/compare.rs
+    scope: [crates/seikika-cli/src]
+  - id: history-d01m885ta0r4hcztvdsg9f0phdq
+    name: explicit_dev_auth_off_loopback_needs_the_acknowledgement
+    decision: D01M885TA0R4HCZTVDSG9F0PHDQ
+    decisionDoc: docs/decisions/D01M885TA0R4HCZTVDSG9F0PHDQ.md
+    statement: >-
+      Off-loopback development authentication must require explicit
+      acknowledgement.
+    basis: measured
+    check: crates/seikika-serve/src/server.rs
+    scope: [crates/seikika-serve/src/server.rs]
+  - id: history-d01m88668mr8k559a1nysnqqtx0
+    name: a_confined_connector_cannot_read_a_sibling
+    decision: D01M88668MR8K559A1NYSNQQTX0
+    decisionDoc: docs/decisions/D01M88668MR8K559A1NYSNQQTX0.md
+    statement: A confined connector must not read a sibling directory.
+    basis: measured
+    check: crates/seikika-api/src/confine.rs
+    scope: [crates/seikika-api/src/confine.rs]
+  - id: history-d01m89tfpmd83yzwrj2dkhchs63
+    name: an_assessment_of_an_older_rubric_is_stale_not_invalid
+    decision: D01M89TFPMD83YZWRJ2DKHCHS63
+    decisionDoc: docs/decisions/D01M89TFPMD83YZWRJ2DKHCHS63.md
+    statement: >-
+      An assessment of an earlier rubric must be reported as stale separately
+      from invalid input.
+    basis: measured
+    check: crates/seikika-connect/src/assessment.rs
+    scope: [crates/seikika-connect/src/assessment.rs]
+  - id: history-d01m8bbpe4kn9nf9e9k3f9zee4q
+    name: Publish npm packages with GitHub Actions OIDC
+    decision: D01M8BBPE4KN9NF9E9K3F9ZEE4Q
+    decisionDoc: docs/decisions/D01M8BBPE4KN9NF9E9K3F9ZEE4Q.md
+    statement: Check that publishing authenticates with the intended trusted identity.
+    basis: unguarded
+    reason: >-
+      Workflow permissions alone cannot establish which identity the registry
+      accepted.
+    scope: [docs/RELEASING.md]
+  - id: history-d01m8chmd6th2axrwt9e49g4v6v
+    name: a connector with crate documentation alone fails the public guide rule
+    decision: D01M8CHMD6TH2AXRWT9E49G4V6V
+    decisionDoc: docs/decisions/D01M8CHMD6TH2AXRWT9E49G4V6V.md
+    statement: >-
+      Crate documentation alone must not satisfy the public connector guide
+      requirement.
+    basis: measured
+    check: .seikika/tests/standards.test.yaml
+    scope: [.seikika/standards]
+  - id: history-d01m8crs50g5086p5dcfqn636ba
+    name: a standards package without a guide fails bronze
+    decision: D01M8CRS50G5086P5DCFQN636BA
+    decisionDoc: docs/decisions/D01M8CRS50G5086P5DCFQN636BA.md
+    statement: A standards package without a public guide must fail the adoption floor.
+    basis: measured
+    check: .seikika/tests/standards.test.yaml
+    scope: [.seikika/standards]
+  - id: history-d01m8d9ak7q9b18b10fc38wb2bq
+    name: >-
+      saved_file_preflight_collects_path_and_related_evidence_without_an_unrelated_runner
+    decision: D01M8D9AK7Q9B18B10FC38WB2BQ
+    decisionDoc: docs/decisions/D01M8D9AK7Q9B18B10FC38WB2BQ.md
+    statement: >-
+      File preflight must collect related evidence without launching an
+      unrelated runner.
+    basis: measured
+    check: crates/seikika-cli/tests/authoring.rs
+    scope: [crates/seikika-cli/src]
+  - id: history-d01m8exn6p8hx02r74da9x6ms0c
+    name: a UI build is current until a source, a setting or a dependency changes
+    decision: D01M8EXN6P8HX02R74DA9X6MS0C
+    decisionDoc: docs/decisions/D01M8EXN6P8HX02R74DA9X6MS0C.md
+    statement: Changes to UI inputs must invalidate embedded assets.
+    basis: measured
+    check: tests/shell/embedded-assets.bats
+    scope: [scripts/check-embedded-assets.sh]
+  - id: history-d01m8frfdeke0f5xhg7zsnej9s8
+    name: frozen_publications_reject_unavailable_stale_and_failed_reads
+    decision: D01M8FRFDEKE0F5XHG7ZSNEJ9S8
+    decisionDoc: docs/decisions/D01M8FRFDEKE0F5XHG7ZSNEJ9S8.md
+    statement: >-
+      Frozen publication reads must reject unavailable, stale and failed
+      inputs.
+    basis: measured
+    check: crates/seikika-api/src/report/publications/tests.rs
+    scope: [crates/seikika-api/src/report/publications/tests.rs]
+  - id: history-d01m8hr6wjpkbyjpzdxc25amw2n
+    name: compilation_preserves_the_last_valid_skill_and_detects_policy_drift
+    decision: D01M8HR6WJPKBYJPZDXC25AMW2N
+    decisionDoc: docs/decisions/D01M8HR6WJPKBYJPZDXC25AMW2N.md
+    statement: >-
+      Failed guidance compilation must preserve the last valid skill and
+      expose policy drift.
+    basis: measured
+    check: crates/seikika-cli/tests/authoring.rs
+    scope: [crates/seikika-cli/src]
+  - id: history-d01m8m71yxe5tzss5y1kp5jx5yb
+    name: monorepo_scores_each_component_and_preserves_gitlab_parent_edges
+    decision: D01M8M71YXE5TZSS5Y1KP5JX5YB
+    decisionDoc: docs/decisions/D01M8M71YXE5TZSS5Y1KP5JX5YB.md
+    statement: >-
+      Monorepo scoring must preserve component boundaries and GitLab parent
+      edges.
+    basis: measured
+    check: crates/seikika-cli/tests/component_tree.rs
+    scope: [crates/seikika-cli/src]
+  - id: history-d01m8mwd1q65w89sm4yqj1zrr8v
+    name: Publish at least two supported uses per first-party connector
+    decision: D01M8MWD1Q65W89SM4YQJ1ZRR8V
+    decisionDoc: docs/decisions/D01M8MWD1Q65W89SM4YQJ1ZRR8V.md
+    statement: Check two distinct supported uses for each connector.
+    basis: unguarded
+    reason: A guide presence test can pass with only one use.
+    scope: [docs/design/connector-field-guides.md]
+  - id: history-d01m8s22b2h4hnqx22fk7kg62t4
+    name: coverage_is_a_join_by_identity_and_preserves_rule_outcomes
+    decision: D01M8S22B2H4HNQX22FK7KG62T4
+    decisionDoc: docs/decisions/D01M8S22B2H4HNQX22FK7KG62T4.md
+    statement: Coverage must join independent scope and observed outcomes by identity.
+    basis: measured
+    check: crates/seikika-cli/tests/standards_coverage.rs
+    scope: [crates/seikika-cli/src]
+  - id: history-d01m8s8bavv7vkjrv6qs87yz5sa
+    name: introducing_a_file_type_requires_review_even_with_a_catalog_candidate
+    decision: D01M8S8BAVV7VKJRV6QS87YZ5SA
+    decisionDoc: docs/decisions/D01M8S8BAVV7VKJRV6QS87YZ5SA.md
+    statement: >-
+      A new maintained file type needs review even when the catalog suggests a
+      tool.
+    basis: measured
+    check: crates/seikika-cli/tests/standards_coverage.rs
+    scope: [crates/seikika-cli/src]
+  - id: history-d01m8sc8wecx37k4jtvnb5rz7xc
+    name: accepts_opaque_producers_and_rejects_nonportable_sources
+    decision: D01M8SC8WECX37K4JTVNB5RZ7XC
+    decisionDoc: docs/decisions/D01M8SC8WECX37K4JTVNB5RZ7XC.md
+    statement: >-
+      Portable outcomes must accept opaque producers and reject source kinds
+      tied to a specific tool.
+    basis: measured
+    check: crates/seikika-cli/tests/capability_coverage.rs
+    scope: [crates/seikika-cli/src]
+  - id: history-d01m8t5aemqyhb9yy2tmv9pyg49
+    name: refresh_repins_a_stale_assessment_and_records_who_checked_it
+    decision: D01M8T5AEMQYHB9YY2TMV9PYG49
+    decisionDoc: docs/decisions/D01M8T5AEMQYHB9YY2TMV9PYG49.md
+    statement: Assessment refresh must preserve the verdict and record who checked it.
+    basis: measured
+    check: crates/seikika-cli/tests/assess.rs
+    scope: [crates/seikika-cli/src]
+  - id: history-d01m8t71fv7xfsarygjjpgx4ahk
+    name: JavaScript coverage is a score on each npm package
+    decision: D01M8T71FV7XFSARYGJJPGX4AHK
+    decisionDoc: docs/decisions/D01M8T71FV7XFSARYGJJPGX4AHK.md
+    statement: >-
+      Check that every measured JavaScript package receives only its own
+      lines.
+    basis: unguarded
+    reason: A repository total cannot establish attribution.
+    scope: [docs/design/seikika-for-seikika.md]
+  - id: history-d01m8tsppnhcgc2kgwjqxkp2kkc
+    name: The token sheet ships inside the public UI package
+    decision: D01M8TSPPNHCGC2KGWJQXKP2KKC
+    decisionDoc: docs/decisions/D01M8TSPPNHCGC2KGWJQXKP2KKC.md
+    statement: >-
+      Install the packed UI package and resolve the token sheet through its
+      exported path.
+    basis: unguarded
+    reason: A source import cannot detect a missing distribution file.
+    scope: [npm/ui-kit/package.json]
+  - id: history-d01m8vrysqn2fxt38v61zxjzsgp
+    name: an_observation_time_goes_in_the_envelope_not_the_data
+    decision: D01M8VRYSQN2FXT38V61ZXJZSGP
+    decisionDoc: docs/decisions/D01M8VRYSQN2FXT38V61ZXJZSGP.md
+    statement: >-
+      Observation time belongs to the envelope and must not become a payload
+      field.
+    basis: measured
+    check: crates/seikika-connect/src/sdk.rs
+    scope: [crates/seikika-connect/src/sdk.rs]
+  - id: history-d01m8vtr44whrzxhkdkcwyz7jp0
+    name: a_configured_file_backend_is_rejected
+    decision: D01M8VTR44WHRZXHKDKCWYZ7JP0
+    decisionDoc: docs/decisions/D01M8VTR44WHRZXHKDKCWYZ7JP0.md
+    statement: A configured file backend must be rejected.
+    basis: measured
+    check: crates/seikika-secrets/src/config.rs
+    scope: [crates/seikika-secrets/src/config.rs]
+  - id: history-d01m8vwhqnyqf2kwy07d1ws0x6v
+    name: a_review_fingerprint_ignores_re_pinning_but_not_judgment
+    decision: D01M8VWHQNYQF2KWY07D1WS0X6V
+    decisionDoc: docs/decisions/D01M8VWHQNYQF2KWY07D1WS0X6V.md
+    statement: >-
+      Repinning a review must not change its fingerprint unless its judgment
+      changes.
+    basis: measured
+    check: crates/seikika-connect/src/assessment.rs
+    scope: [crates/seikika-connect/src/assessment.rs]
+  - id: history-d01m8vxr527ge5pts62asq6d4g9
+    name: rubric_examples_not_real_verdicts_supply_the_decision_boundary
+    decision: D01M8VXR527GE5PTS62ASQ6D4G9
+    decisionDoc: docs/decisions/D01M8VXR527GE5PTS62ASQ6D4G9.md
+    statement: >-
+      Rubric examples must supply the decision boundary independently of
+      actual verdicts.
+    basis: measured
+    check: crates/seikika-cli/tests/assess.rs
+    scope: [crates/seikika-cli/src]
+  - id: history-d01m8w1hs7h5r80qyaawy2mxase
+    name: same_namespace_from_two_owners_is_a_conflict_naming_both
+    decision: D01M8W1HS7H5R80QYAAWY2MXASE
+    decisionDoc: docs/decisions/D01M8W1HS7H5R80QYAAWY2MXASE.md
+    statement: >-
+      Competing owners for the same namespace must produce a conflict naming
+      both.
+    basis: measured
+    check: crates/seikika-model/src/extend.rs
+    scope: [crates/seikika-model/src/extend.rs]
+  - id: history-d01m8wmm84jysmhzq63ssxbkj2d
+    name: two_portals_below_that_disagree_are_a_conflict_naming_both
+    decision: D01M8WMM84JYSMHZQ63SSXBKJ2D
+    decisionDoc: docs/decisions/D01M8WMM84JYSMHZQ63SSXBKJ2D.md
+    statement: >-
+      Conflicting definitions from two lower portals must identify both
+      sources.
+    basis: measured
+    check: crates/seikika-model/src/vocabulary.rs
+    scope: [crates/seikika-model/src/vocabulary.rs]
+  - id: history-d01m8wngjwm5wfg1nwhh5sw32xs
+    name: operators compare the raw value and reject unusable operands
+    decision: D01M8WNGJWM5WFG1NWHH5SW32XS
+    decisionDoc: docs/decisions/D01M8WNGJWM5WFG1NWHH5SW32XS.md
+    statement: Typed filters must compare raw values and reject unusable operands.
+    basis: measured
+    check: npm/report-ui/scripts/cascade-filter.test.mjs
+    scope: [npm/report-ui/src/lib/cascade-filter.ts]
+  - id: history-d01m8wvy9e7g9nksns232faky7t
+    name: frozen_publications_reject_unavailable_stale_and_failed_reads
+    decision: D01M8WVY9E7G9NKSNS232FAKY7T
+    decisionDoc: docs/decisions/D01M8WVY9E7G9NKSNS232FAKY7T.md
+    statement: >-
+      The reader must reject unavailable and stale publications across storage
+      boundaries.
+    basis: measured
+    check: crates/seikika-api/src/report/publications/tests.rs
+    scope: [crates/seikika-api/src/report/publications/tests.rs]
+  - id: history-d01m8x0h9p09w6332vhgzz5rqxn
+    name: a_child_cannot_choose_where_the_parents_token_goes
+    decision: D01M8X0H9P09W6332VHGZZ5RQXN
+    decisionDoc: docs/decisions/D01M8X0H9P09W6332VHGZZ5RQXN.md
+    statement: A child must not select the destination for its parent’s token.
+    basis: measured
+    check: crates/seikika-exec/src/federation.rs
+    scope: [crates/seikika-exec/src/federation.rs]
+  - id: history-d01m8x6tnqa34yd06yrckph2wyx
+    name: >-
+      every link the report writes in path mode has a page, and the page reads
+      back as the same route
+    decision: D01M8X6TNQA34YD06YRCKPH2WYX
+    decisionDoc: docs/decisions/D01M8X6TNQA34YD06YRCKPH2WYX.md
+    statement: A published path must round trip to the addressed report page.
+    basis: measured
+    check: npm/report-ui/scripts/report-paths.test.mjs
+    scope: [npm/report-ui/src/report-paths.mjs]
+  - id: history-d01m8xgkqqy4mwevqrzfpw3br0e
+    name: card_facts_and_shared_columns_do_not_silently_accept_object_fields
+    decision: D01M8XGKQQY4MWEVQRZFPW3BR0E
+    decisionDoc: docs/decisions/D01M8XGKQQY4MWEVQRZFPW3BR0E.md
+    statement: Shared display columns must reject object fields they cannot render.
+    basis: measured
+    check: crates/seikika-model/tests/catalog_collections.rs
+    scope: [crates/seikika-model/src]
+  - id: history-d01m8xkphc4gd3k6545az74wsgt
+    name: a_source_cannot_send_the_servers_own_credentials_to_a_child
+    decision: D01M8XKPHC4GD3K6545AZ74WSGT
+    decisionDoc: docs/decisions/D01M8XKPHC4GD3K6545AZ74WSGT.md
+    statement: >-
+      An untrusted publication source cannot forward server credentials to a
+      child.
+    basis: measured
+    check: crates/seikika-cli/tests/federation_threats.rs
+    scope: [crates/seikika-cli/src]
+  - id: history-d01m8y571zww2etym027vj8n5ax
+    name: judging_a_node_and_its_parent_is_nested
+    decision: D01M8Y571ZWW2ETYM027VJ8N5AX
+    decisionDoc: docs/decisions/D01M8Y571ZWW2ETYM027VJ8N5AX.md
+    statement: A judgment on both a node and its parent must be recognized as nested.
+    basis: measured
+    check: crates/seikika-cli/src/standards_graph.rs
+    scope: [crates/seikika-cli/src/standards_graph.rs]
+  - id: history-d01m8y6r88ym6rzx1senzpmasmh
+    name: without_a_root_every_portal_learns_its_component_by_gossip
+    decision: D01M8Y6R88YM6RZX1SENZPMASMH
+    decisionDoc: docs/decisions/D01M8Y6R88YM6RZX1SENZPMASMH.md
+    statement: A federation without a root must converge on its connected component.
+    basis: measured
+    check: crates/seikika-org/tests/peers.rs
+    scope: [crates/seikika-org/src]
+  - id: history-d01m8yt5vtwykzc6qmyjvc8xtw3
+    name: entity_view_uses_the_shaped_scores
+    decision: D01M8YT5VTWYKZC6QMYJVC8XTW3
+    decisionDoc: docs/decisions/D01M8YT5VTWYKZC6QMYJVC8XTW3.md
+    statement: Entity views must derive their scores from the shaped result.
+    basis: measured
+    check: crates/seikika-api/src/view/tests.rs
+    scope: [crates/seikika-api/src/view/tests.rs]
+  - id: history-d01m8yz0qk5j44r9626nkawvwng
+    name: a_page_patches_sections_by_id_and_marks_each_change
+    decision: D01M8YZ0QK5J44R9626NKAWVWNG
+    decisionDoc: docs/decisions/D01M8YZ0QK5J44R9626NKAWVWNG.md
+    statement: >-
+      An extension patch must address sections by identity and identify its
+      changes.
+    basis: measured
+    check: crates/seikika-model/tests/display_keys.rs
+    scope: [crates/seikika-model/src]
+  - id: history-d01m8z270n9z9ddghz40ndtxjj7
+    name: no_page_names_a_portal_hidden_from_its_viewer
+    decision: D01M8Z270N9Z9DDGHZ40NDTXJJ7
+    decisionDoc: docs/decisions/D01M8Z270N9Z9DDGHZ40NDTXJJ7.md
+    statement: A parent page must never disclose a portal hidden from its viewer.
+    basis: measured
+    check: crates/seikika-api/tests/federated_pages.rs
+    scope: [crates/seikika-api/src]
+  - id: codeowners-last-rule
+    name: glob_and_codeowners
+    decision: D01M7TCJ3280000000000000000
+    decisionDoc: docs/decisions/D01M7TCJ3280000000000000000.md
+    statement: The last matching CODEOWNERS rule determines the relevant owners.
+    basis: measured
+    check: crates/seikika-derive/src/lib.rs
+    scope: [crates/seikika-derive/src/lib.rs]
+  - id: no-inherited-server-credentials
+    name: connectors_inherit_no_server_credentials
+    decision: D01M857ZB3FZJZWX8G3BF5W1RNR
+    decisionDoc: docs/decisions/D01M857ZB3FZJZWX8G3BF5W1RNR.md
+    statement: Connector processes must never inherit server credentials.
+    basis: measured
+    check: crates/seikika-api/src/connectors.rs
+    scope: [crates/seikika-api/src/connectors.rs]
+  - id: reject-mounted-secrets
+    name: a_mounted_secrets_directory_stops_the_server_before_any_connector_starts
+    decision: D01M8VTR44WHRZXHKDKCWYZ7JP0
+    decisionDoc: docs/decisions/D01M8VTR44WHRZXHKDKCWYZ7JP0.md
+    statement: >-
+      The server must reject a mounted secrets directory before launching a
+      connector.
+    basis: measured
+    check: crates/seikika-cli/tests/serve.rs
+    scope: [crates/seikika-secrets/src, crates/seikika-cli/src]
+  - id: action-confirmation-bound
+    name: tokens_confirm_only_the_preview_they_came_from
+    decision: D01M7V9MT890000000000000000
+    decisionDoc: docs/decisions/D01M7V9MT890000000000000000.md
+    statement: A confirmation token must authorize only the preview it was issued for.
+    basis: measured
+    check: crates/seikika-exec/src/run.rs
+    scope: [crates/seikika-exec/src/run.rs]
+  - id: separate-approver
+    name: approvals_need_someone_other_than_the_requester
+    decision: D01M7VDD2WM0000000000000000
+    decisionDoc: docs/decisions/D01M7VDD2WM0000000000000000.md
+    statement: The requester cannot approve their own action.
+    basis: measured
+    check: crates/seikika-exec/src/run.rs
+    scope: [crates/seikika-exec/src/run.rs]
+  - id: identity-provider-environment
+    name: a_command_provider_is_never_handed_the_servers_own_credentials
+    decision: D01M7TCJ32B0000000000000000
+    decisionDoc: docs/decisions/D01M7TCJ32B0000000000000000.md
+    statement: Command identity providers must not inherit server credentials.
+    basis: measured
+    check: crates/seikika-api/src/identity.rs
+    scope: [crates/seikika-api/src/identity.rs]
+  - id: finding-waiver-expiry
+    name: a_waiver_lapses_at_its_expiry_or_when_a_pinned_file_changes
+    decision: D01M92BWVJ8GY2QDM4CWQ0H5RMR
+    decisionDoc: docs/decisions/D01M92BWVJ8GY2QDM4CWQ0H5RMR.md
+    statement: >-
+      An expired waiver or a changed pinned file must restore the failing
+      result.
+    basis: measured
+    check: crates/seikika-cli/tests/ratchet.rs
+    scope: [crates/seikika-model/src]
+  - id: overview-v4-retire-fields
+    name: overview_reports_declarations_and_scoped_runs_on_plain_checkouts
+    decision: D01M9KWWKTH36FJNF9AENB75S6D
+    decisionDoc: docs/decisions/D01M9KWWKTH36FJNF9AENB75S6D.md
+    statement: >-
+      Overview v4 must omit source references, configuration previews and
+      candidate tools.
+    basis: measured
+    check: crates/seikika-cli/tests/standards_coverage.rs
+    scope: [crates/seikika-cli/src/coverage/standards/overview.rs]

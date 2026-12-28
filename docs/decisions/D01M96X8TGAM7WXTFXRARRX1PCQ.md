@@ -5,6 +5,8 @@ decided: 2026-12-07T09:00:00Z
 
 # Another product's API is a surface: a supervised process behind `/x/<name>/`, reading `/v1` as the caller
 
+## Decision Outcome
+
 **An API that makes Seikika answer like another product, such as Backstage's Catalog REST API, is
 a surface: a separate program the manifest declares under `surfaces:`, which `seikika serve`
 starts, supervises and puts behind `/x/<name>/`. Core authenticates each request, hands the
@@ -31,6 +33,8 @@ API is the `backstage` surface. Design: [surfaces.md](../design/surfaces.md).
 4. **First-party surfaces ship as `seikika-surface-<name>`** beside the connectors (D90), and
    `package: builtin:<name>` names one. A path names any other executable, in any language.
 
+## Considered Options
+
 Rejected:
 
 - **A route in core.** Each product's vocabulary, filter grammar and quirks would become core's
@@ -45,6 +49,8 @@ Rejected:
   change to it.
 - **Forwarding the caller's credentials** (the proof of concept). It works, but it hands every
   surface a credential that outlives the request and reaches beyond `/v1`.
+
+## Pros and Cons of the Options
 
 Port fits this shape with one generic addition, decided when a Port surface is built: its clients
 get a token from `POST /v1/auth/access_token` and decode it as a JWT to read its expiry

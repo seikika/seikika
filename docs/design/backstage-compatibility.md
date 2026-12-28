@@ -88,7 +88,8 @@ inherits the stable part and none of the churn.
 | Tech Radar's JSON, `backstage.io/adr-location` | **Read**, as entities and as documents ([tool-panels.md](./tool-panels.md), [documents.md](./documents.md)) | The files stay as they are |
 | Frontend and backend plugin APIs | **Never** | 54 breaking entries; compatibility here is a treadmill |
 | TechDocs folders, API definitions | **Read**: `mkdocs.yml`, its Markdown and `spec.definition`, without running MkDocs ([documents.md](./documents.md)) | The files stay as they are; plugins' output is lost |
-| Scaffolder actions, TechDocs builds | Not now | Extension APIs; Seikika's actions and docs have their own contracts |
+| Software templates | **Run**, by the GitHub and GitLab connectors: Backstage's own expression engine, the built-in file steps, and the steps for GitHub, GitLab, Gitea, Argo CD and Kubernetes ([D01MATG6XBJJGQCJ3Y4W6Y1CK6H](../decisions/D01MATG6XBJJGQCJ3Y4W6Y1CK6H.md), [D01MATXQKD684S66DM0E1H571AW](../decisions/D01MATXQKD684S66DM0E1H571AW.md)) | The files stay as they are. `experiments/backstage-templates` compares the result with Backstage's |
+| Custom scaffolder actions, TechDocs builds | Not now | Extension APIs; an operator maps a custom step to a workflow or leaves it out |
 
 A drop-in replacement here means: the files stay, the integrations (providers) run, and the apps
 that read the catalog keep working. It does not mean a Backstage app shell.
@@ -221,6 +222,8 @@ Backstage's `BuiltinKindsEntityProcessor` does, in both directions and across ev
 | Groups and users only from `orgFrom` | Membership decides access, and any repository can hold a file |
 | A conflict between repositories keeps the one already read, or uses neither | An owner or a tag can decide access too |
 | A broken file keeps what it declared and fails the read, and other files go on (D01MATFDTW95SBHM7JP4XRVDN74) | A typo must not look like a removal, or stop anybody else |
+| The portal keeps the last look as the connector's cursor (D01MAV06R7TGJ01ZZ9BJKTCR2Y2) | A restart must not change whose a broken file's entities are, or hold up removals |
+| A name without a file fails the read and removes nothing, the last declaration in a file counts, and each entity names its file (D01MAV1A5M723MZV7TT1DCC5ERW) | Ten agents that left Backstage needed it |
 | No refresh by id | An entity's relations come from every file |
 | One look at the files answers each kind once, for up to 60 seconds | The portal asks for each kind in its own command. Reading every repository seven times would spend GitHub's API limit |
 

@@ -5,9 +5,11 @@ import { createCatalogRegistry } from "./registry";
 const key: InjectionKey<{
   registry: ComputedRef<ReturnType<typeof createCatalogRegistry>>;
   request: () => void;
+  ask?: typeof globalThis.fetch;
 }> = Symbol("Seikika catalog registry");
 
-export function provideCatalogRegistry(source: () => CatalogExtensionSource | undefined) {
+/** `ask` sends a component's requests as the reader. A report without a portal has none. */
+export function provideCatalogRegistry(source: () => CatalogExtensionSource | undefined, ask?: typeof globalThis.fetch) {
   const requested = ref(false);
   const loaded = shallowRef<readonly CatalogExtension[]>();
   watchEffect(onCleanup => {
@@ -30,6 +32,7 @@ export function provideCatalogRegistry(source: () => CatalogExtensionSource | un
   provide(key, {
     registry: computed(() => createCatalogRegistry(loaded.value)),
     request,
+    ask,
   });
   return request;
 }
@@ -39,6 +42,11 @@ export function useCatalogRegistry() {
   const context = inject(key, undefined);
   if (context) onMounted(context.request);
   return context?.registry;
+}
+
+/** What sends a component's requests as the reader, where there is a portal to ask. */
+export function useExtensionFetch() {
+  return inject(key, undefined)?.ask;
 }
 
 /** The registry as loaded so far, without asking for the module: for components on every route,

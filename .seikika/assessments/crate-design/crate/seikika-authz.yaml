@@ -1,9 +1,12 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-authz
 rubric: crate-design
-subjectHash: ccbd36b0018b
+subjectHash: 62403bdedd21
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex 0.18 release assessor, model: GPT-6}
+assessor:
+  kind: agent
+  name: Claude Code 0.21.0 release assessor
+  model: claude-opus-5-6
 contributors:
   - cursor-assessor-19
   - Claude Code
@@ -12,92 +15,126 @@ contributors:
   - Codex v0.10.0 release assessor
   - Codex 0.18 release assessor
   - Claude Code production operations author (citations only)
-at: 2026-12-25T05:38:21Z
+  - Claude Code 0.20.0 release assessor
+at: 2026-12-27T20:45:42Z
 verdicts:
   - criterion: one-responsibility
+    revision: 1
     verdict: pass
     reason: >-
-      The crate owns authentication and authorization. The private
-      configuration directory protects credentials during startup of the
-      selected authorization engine. Its lifetime stays inside the adapter.
-    revision: 1
+      The crate docs list authentication, the Authorizer contract, the OpenFGA
+      adapter, its model and test readers, checks from published tuples, and
+      browser sign-in. All of them decide who a caller is or what they may
+      see. What came since the last review fits: a token that knows its
+      holder, an ID that the identity provider never changes, and leaving out
+      tuples that OpenFGA refuses. HTTP routes and cookie attributes stay in
+      the API crate. docs/v1-spec.md §4 also assigns facet shaping and audit
+      to this crate. The API does that work, so the table row is broader than
+      the code.
     quotes:
     - path: crates/seikika-authz/src/lib.rs
       line: 1
       text: >-
         //! Authentication and authorization (docs/v1-spec.md §9;
         authorization.md §4.3, D38).
-    - path: crates/seikika-authz/src/openfga.rs
-      line: 76
-      text: struct ConfigDir(tempfile::TempDir);
+    - path: crates/seikika-authz/src/lib.rs
+      line: 10
+      text: >-
+        //! - [`signin`]: browser sign-in through an OpenID Connect provider,
+        and its sessions.
+    - path: crates/seikika-authz/src/authn.rs
+      line: 445
+      text: >-
+        /// Records who a token belongs to. Whoever holds it already stays its
+        holder.
   - criterion: small-contract
+    revision: 1
     verdict: fail
     reason: >-
-      crates/seikika-serve/src/server.rs passes its bootstrap transaction to
-      tuple_view_store and install_tuple_view_on, then binds the selected
-      OpenFGA store ID. Both functions expose sqlx::PgConnection in
-      crates/seikika-authz/src/openfga.rs.
+      The API uses Authorizer, Authenticator, SignIn and TupleGraph, whose
+      signatures hold no OAuth or OpenFGA client type. The CLI still goes
+      around them. crates/seikika-serve/src/server.rs passes its bootstrap
+      transaction to tuple_view_store and install_tuple_view_on, then stores
+      the OpenFGA store ID itself. Both functions take sqlx::PgConnection, and
+      install_tuple_view takes sqlx::PgPool.
     suggestion: >-
       Provide one initialization operation that owns tuple-view discovery and
       installation without exposing SQLx or the engine store ID to the caller.
     since: 2026-12-05
-    revision: 1
     quotes:
     - path: crates/seikika-serve/src/server.rs
-      line: 210
-      text: let existing = seikika_authz::openfga::tuple_view_store(&mut tx).await?;
+      line: 408
+      text: >-
+        let existing = seikika_authz::openfga::tuple_view_store(&mut tx).await?;
     - path: crates/seikika-authz/src/openfga.rs
-      line: 487
+      line: 934
       text: >-
         pub async fn tuple_view_store(conn: &mut sqlx::PgConnection) ->
         Result<Option<String>, String> {
     - path: crates/seikika-authz/src/openfga.rs
-      line: 507
-      text: 'conn: &mut sqlx::PgConnection,'
+      line: 927
+      text: >-
+        pub async fn install_tuple_view(pool: &sqlx::PgPool, store: &str) ->
+        Result<(), String> {
   - criterion: replaceable-defaults
+    revision: 1
     verdict: fail
     reason: >-
-      Request checks use Authorizer, but crates/seikika-serve/src/server.rs
-      constructs OpenFga with start_bound and coordinates its store ID with
-      PgStore inside the same bootstrap transaction. Replacing the engine
-      would change that consumer.
+      Request checks hold a dyn Authorizer, and TupleGraph is optional behind
+      it. The host still constructs OpenFga with start_bound, chooses its
+      Datastore, and coordinates its store ID with PgStore in one transaction.
+      Replacing the engine would change crates/seikika-serve/src/server.rs.
     suggestion: >-
       Let the host select a backend through a Seikika-owned initializer that
       handles any engine-specific binding.
     since: 2026-12-05
-    revision: 1
     quotes:
     - path: crates/seikika-serve/src/server.rs
-      line: 218
+      line: 416
       text: let fga = seikika_authz::OpenFga::start_bound(
     - path: crates/seikika-serve/src/server.rs
-      line: 384
-      text: >-
-        seikika_authz::openfga::install_tuple_view_on(&mut tx,
-        &store).await?;
+      line: 425
+      text: seikika_authz::openfga::install_tuple_view_on(&mut tx, &store).await?;
+    - path: crates/seikika-api/src/state.rs
+      line: 238
+      text: 'pub authz: Option<Arc<dyn seikika_authz::Authorizer>>,'
   - criterion: tests-match-risk
+    revision: 1
     verdict: pass
     reason: >-
-      All four OpenFGA unit tests and 17 authentication cases passed. One test
-      keeps 1,000 temporary directories alive together. The private file test
-      checks Unix permissions and removal on drop. These exercise name
-      collisions and secret handling without claiming 1,000 simultaneous
-      server launches. The identity tests separate signing-key outages from
-      bad credentials.
-    revision: 1
+      All 53 tests passed here with OpenFGA and Postgres. I broke six new
+      rules one at a time, and each loss failed a test: an address that the
+      provider has not verified, an ID built from an email address, the prefix
+      that marks a scoped token, a tuple with an exclusion that a model cannot
+      hold, one refused tuple that kept the others out, and a token that never
+      gets its holder. The last is held by the sign-in tests of the API crate.
+      Earlier tests cover signature, issuer, audience and key outages, forged
+      ID tokens, random models compared with OpenFGA, and the start of
+      OpenFGA. I found no direct test for the refusal to rebind a tuple view
+      to another store.
     quotes:
-    - path: crates/seikika-authz/src/openfga.rs
-      line: 639
-      text: 'let dirs: Vec<ConfigDir> = (0..1000)'
-    - path: crates/seikika-authz/src/openfga.rs
-      line: 628
-      text: assert_eq!(mode(dir.0.path()) & 0o777, 0o700);
-    - path: crates/seikika-authz/src/openfga.rs
-      line: 629
-      text: assert_eq!(mode(&file) & 0o777, 0o600);
-    - path: crates/seikika-authz/src/openfga.rs
-      line: 633
-      text: assert!(!path.exists());
     - path: crates/seikika-authz/tests/authn.rs
-      line: 437
+      line: 360
+      text: fn an_external_id_is_never_built_from_an_email() {
+    - path: crates/seikika-authz/tests/fga.rs
+      line: 164
+      text: >-
+        async fn one_tuple_that_openfga_refuses_does_not_keep_the_others_out() {
+    - path: crates/seikika-api/tests/signin.rs
+      line: 922
+      text: >-
+        async fn
+        a_permanent_id_finds_the_provisioned_person_whatever_they_are_called() {
+    - path: crates/seikika-authz/tests/authn.rs
+      line: 466
       text: async fn signing_key_outages_are_distinct_from_invalid_credentials() {
+    - path: crates/seikika-authz/tests/graph.rs
+      line: 303
+      text: async fn random_portals_are_answered_as_openfga_answers_them() {
+    - path: crates/seikika-authz/src/openfga.rs
+      line: 1215
+      text: async fn a_killed_openfga_is_started_again_with_the_same_answers() {
+summary: >-
+  Identity and permission checks are well tested, including the new rules
+  for holders and permanent IDs. The command line still handles SQLx and
+  OpenFGA details that this crate should keep to itself.

@@ -15,3 +15,7 @@ assert:
       campaign('module-size-zero').inScope == 2 &&
       campaign('module-size-zero').meeting == 1 &&
       campaign('module-size-zero').measure == 270.0
+  - name: Pin the passing rule at the cutoff
+    expect: >-
+      score('module-size', 'module-size:src/ok.rs').rules['within-limit'] ==
+      'pass'

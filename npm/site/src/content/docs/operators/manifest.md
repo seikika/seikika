@@ -59,7 +59,7 @@ connectors:
 
 ## Relate entities
 
-Declare the relation on the kind and give its targets in the mapping. The expression returns a list of entity IDs, even for a relation with one target. Return `[]` when there is none.
+Declare the relation on the kind and give its targets in the mapping. The expression returns a list of entity IDs, even for a relation with one target. Return `[]` when there is none. If several connectors report the same entity, it gets the targets of all of them.
 
 ```yaml
 kinds:

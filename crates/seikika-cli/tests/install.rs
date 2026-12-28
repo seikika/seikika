@@ -150,6 +150,31 @@ connectors:
         let record: serde_json::Value = serde_json::from_slice(&records.stdout).unwrap();
         assert_eq!(record["externalId"], "thing:one");
     }
+    let strict = || {
+        let read = ["connector", "records", "--name", "declared", "--strict"];
+        from_parent(&[&read[..], &["--portal", "portal"]].concat())
+    };
+    assert_eq!(strict().status.code(), Some(0));
+    let program = portal.join("declared");
+    let logs = r#"printf '%s\n' '{"type":"log","level":"error","message":"a.yaml is broken"}'"#;
+    let said = fs::read_to_string(&program).unwrap();
+    fs::write(
+        &program,
+        said.replace("read -r command", &format!("read -r command\n{logs}")),
+    )
+    .unwrap();
+    let refused = strict();
+    assert_eq!(refused.status.code(), Some(1), "{}", text(&refused));
+    assert!(!refused.stdout.is_empty(), "the records are printed too");
+    let lax = from_parent(&[
+        "connector",
+        "records",
+        "--name",
+        "declared",
+        "--portal",
+        "portal",
+    ]);
+    assert_eq!(lax.status.code(), Some(0));
 
     let path = included.join("included");
     fs::remove_file(&path).unwrap();
@@ -221,6 +246,8 @@ kinds:
     fields: {title: {type: string}}
     sources: {default: [connector:fake]}
     map: [{from: fake/thing, id: "'thing:' + record.name", set: "{'title': record.name}"}]
+surfaces:
+  - {name: costs, package: ./no-such-program}
 actions:
   - name: poke
     kind: Thing
@@ -263,6 +290,12 @@ tools:
     let o = seikika(&["doctor", p], &env);
     assert_eq!(o.status.code(), Some(1), "{}", text(&o));
     assert!(text(&o).contains("ok      connector fake"), "{}", text(&o));
+    let program = portal.join("no-such-program");
+    let surface = format!(
+        "MISSING surface costs (./no-such-program): {} not found",
+        program.display()
+    );
+    assert!(text(&o).contains(&surface), "{}", text(&o));
     assert!(
         text(&o).contains("MISSING tool sh-tool 9.9.9"),
         "{}",
@@ -274,6 +307,19 @@ tools:
         "{}",
         text(&o)
     );
+
+    // A lock that cannot be read has pins that nobody can check, so it is not taken for an empty one.
+    let good = std::fs::read_to_string(portal.join("seikika.lock")).unwrap();
+    let conflict = format!("<<<<<<< HEAD\n{good}");
+    // The last one is not even text.
+    for damaged in [conflict.as_bytes(), b"", b"[]", b"\xff"] {
+        std::fs::write(portal.join("seikika.lock"), damaged).unwrap();
+        let o = seikika(&["install", p], &env);
+        assert_eq!(o.status.code(), Some(2), "{}", text(&o));
+        assert!(text(&o).contains("seikika.lock: "), "{}", text(&o));
+        assert_eq!(std::fs::read(portal.join("seikika.lock")).unwrap(), damaged);
+    }
+    std::fs::write(portal.join("seikika.lock"), good).unwrap();
 
     // A re-published (tampered) archive no longer matches the lock: install refuses it.
     release(&rel, target, "#!/bin/sh\necho evil\n");
@@ -364,8 +410,15 @@ authz: {model: authz/model.fga, tuples: []}
     let key = format!("github:seikika/seikika/seikika-connector-git-files@v{version}");
     assert_eq!(lock["connectors"][&key][target].as_str().unwrap().len(), 64);
 
-    // Another machine with the same lock refuses a release that changed.
+    // A pinned program that cannot be fetched is no warning under --frozen, as in CI.
     std::fs::remove_dir_all(&cache).unwrap();
+    std::fs::rename(&rel, base.path().join("away")).unwrap();
+    assert_eq!(run(&["install", "--frozen"]).status.code(), Some(2));
+    assert!(run(&["install"]).status.success());
+    std::fs::rename(base.path().join("away"), &rel).unwrap();
+
+    // Another machine with the same lock refuses a release that changed.
+    let _ = std::fs::remove_dir_all(&cache);
     publish("seikika-connector-git-files", "#!/bin/sh\necho evil\n");
     let changed = run(&["install"]);
     assert_eq!(changed.status.code(), Some(2), "{}", text(&changed));

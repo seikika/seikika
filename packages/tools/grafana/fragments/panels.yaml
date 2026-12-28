@@ -1,5 +1,5 @@
 connectors:
-  - name: grafana-panels
+  - name: grafana-panels${param:suffix}
     package: builtin:http
     runtime: in-image
     config:
@@ -17,10 +17,10 @@ connectors:
             {'title': item.title, 'path': item.url, 'folder': has(item.folderTitle)
             ? item.folderTitle : null}
         grafana-alert:
-          key: '[A-Za-z_][A-Za-z0-9_]*=[^=,"{}]+'
+          key: '[A-Za-z_][A-Za-z0-9_]*=[^=,"{}]+(, *[A-Za-z_][A-Za-z0-9_]*=[^=,"{}]+)*'
           get:
             path: /api/alertmanager/grafana/api/v2/alerts
-            query: {filter: '{{ key }}', active: 'true', silenced: 'false', inhibited: 'false'}
+            query: {filter: "{{ key.split(',').map(l, l.trim()) }}", active: 'true', silenced: 'false', inhibited: 'false'}
           limit: 50
           record: >-
             {'name': item.labels.alertname, 'summary': 'summary' in item.annotations
@@ -29,21 +29,21 @@ connectors:
     records: [grafana-dashboard, grafana-alert]
 
 panels:
-  - name: grafana-dashboards
-    title: Dashboards
+  - name: grafana-dashboards${param:suffix}
+    title: Dashboards${param:heading}
     kinds: ${param:kinds}
-    from: grafana-panels/grafana-dashboard
-    select: ${param:select}
+    from: grafana-panels${param:suffix}/grafana-dashboard
+    select: (${param:select})
     show: >-
       {'title': record.title, 'url': '${param:url}' + record.path, 'facts':
       [['Folder', record.folder]]}
     empty: No dashboard has this tag
     facet: ${param:facet}
-  - name: grafana-alerts
-    title: Firing alerts
+  - name: grafana-alerts${param:suffix}
+    title: Firing alerts${param:heading}
     kinds: ${param:kinds}
-    from: grafana-panels/grafana-alert
-    select: ${param:alerts}
+    from: grafana-panels${param:suffix}/grafana-alert
+    select: (${param:alerts})
     show: >-
       {'title': record.name, 'status': 'firing', 'tone': 'danger', 'at':
       record.at, 'detail': record.summary, 'facts': [['Severity',

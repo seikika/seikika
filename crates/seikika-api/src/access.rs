@@ -7,19 +7,88 @@ use axum::http::{HeaderMap, StatusCode};
 use axum::response::Response;
 use seikika_authz::authn::AuthError;
 use seikika_authz::fga_dsl;
-use seikika_derive::Derived;
+use seikika_derive::{Derived, Score};
 use seikika_model::extend;
-use seikika_model::manifest::Kind;
+use seikika_model::manifest::{Field, Kind, Scorecard};
 use serde_json::{Map, Value, json};
+use std::collections::BTreeSet;
 
-/// An authenticated caller, mapped to a catalog user.
+/// Who sent a request, mapped to a catalog user. Knowing it asks for no permission.
+#[derive(Debug, Clone)]
+pub(crate) struct Person {
+    /// `user:<login>`
+    pub user: String,
+    pub subject: String,
+    pub method: &'static str,
+    /// What the token is limited to, such as `read`. None for whatever the person may do.
+    pub scope: Option<&'static str>,
+}
+
+/// An authenticated caller, and what they may read by who they are.
 #[derive(Debug, Clone)]
 pub struct Caller {
     /// `user:<login>`
     pub user: String,
     pub subject: String,
     pub method: &'static str,
+    pub reader: Reader,
+}
+
+/// What a person may read by who they are, whichever entity they look at.
+#[derive(Debug, Clone, Default)]
+pub struct Reader {
     pub admin: bool,
+    /// Those of the groups named under `authz.readers` that they are a member of.
+    pub(crate) groups: BTreeSet<String>,
+}
+
+/// Who may read a restricted part of an entity: those its facet admits, and the members of the
+/// groups that `authz.readers` names for it.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Guard<'a> {
+    facet: Option<&'a str>,
+    readers: &'a [String],
+}
+
+impl<'a> Guard<'a> {
+    /// A field of an entity. One that is not declared is open.
+    pub fn field(field: Option<&'a Field>) -> Self {
+        field.map_or_else(Self::default, |f| Self {
+            facet: f.facet.as_deref(),
+            readers: &f.readers,
+        })
+    }
+
+    /// The `summary` or the `details` of a scorecard.
+    pub(crate) fn score(card: &'a Scorecard, part: &str) -> Self {
+        Self {
+            facet: Some(card.facet(part)),
+            readers: card.readers.get(part).map_or(&[], Vec::as_slice),
+        }
+    }
+
+    /// A document, panel or workload rule, whose facet alone decides.
+    pub fn rule(facet: Option<&'a str>) -> Self {
+        Self {
+            facet,
+            readers: &[],
+        }
+    }
+
+    /// The relation that a restricted part needs. The facet `operator` is for portal admins,
+    /// `public` or none is open, and any other name, such as `contact`, is for owners.
+    pub(crate) fn needs(self) -> Option<&'static str> {
+        match self.facet {
+            None | Some("public") => None,
+            Some("operator") => Some("admin"),
+            Some(_) => Some("can_view_details"),
+        }
+    }
+
+    /// Whether not everyone who sees the entity may read it.
+    pub fn restricted(self) -> bool {
+        self.needs().is_some()
+    }
 }
 
 tokio::task_local! {
@@ -43,30 +112,59 @@ pub struct Visibility {
 }
 
 impl Visibility {
-    /// Whether a part of the entity that only this `facet` may see is shown.
-    pub fn allows_facet(self, admin: bool, facet: Option<&str>) -> bool {
+    /// Being named as a reader opens this one part and never the entity itself.
+    pub fn allows(self, reader: &Reader, guard: Guard<'_>) -> bool {
         self.view
-            && match facet {
-                None | Some("public") => true,
-                Some("operator") => admin,
+            && (match guard.needs() {
+                None => true,
+                Some("admin") => reader.admin,
                 Some(_) => self.details,
-            }
+            } || guard.readers.iter().any(|g| reader.groups.contains(g)))
+    }
+
+    /// A restricted summary counts as hidden, including for skipped trait subjects.
+    pub(crate) fn score_level<'a>(
+        self,
+        reader: &Reader,
+        sc: &Scorecard,
+        score: &'a Score,
+    ) -> Option<&'a str> {
+        self.allows(reader, Guard::score(sc, "summary"))
+            .then_some(score.level.as_str())
     }
 }
 
-pub(crate) fn score_facet<'a>(card: &'a seikika_model::manifest::Scorecard, part: &str) -> &'a str {
-    card.facet(part)
-}
-
 impl AppState {
+    /// The [`Self::person`] who sent the request, with what they may read by who they are. While
+    /// permissions cannot be checked this refuses, so a request that needs only the person asks
+    /// for that.
+    pub async fn caller(&self, headers: &HeaderMap) -> Result<Caller, Response> {
+        let Person {
+            user,
+            subject,
+            method,
+            scope: _,
+        } = self.person(headers).await?;
+        let reader = self.reader(&user).await?;
+        Ok(Caller {
+            user,
+            subject,
+            method,
+            reader,
+        })
+    }
+
     /// Authenticate the request and map the subject to a `user:` entity (by email for email
     /// subjects, else by login).
-    pub async fn caller(&self, headers: &HeaderMap) -> Result<Caller, Response> {
+    pub(crate) async fn person(&self, headers: &HeaderMap) -> Result<Person, Response> {
         let get = |name: &str| crate::signin::header(headers, name);
         let id = match self.authn.authenticate(get).await {
             Ok(id) => id,
             Err(AuthError::Missing) if self.authn.sign_in().is_some() => {
                 return Err(crate::signin::required());
+            }
+            Err(AuthError::Missing) if self.authn.only_tokens() => {
+                return Err(crate::signin::token_needed());
             }
             Err(AuthError::Missing) => {
                 return Err(problem(
@@ -103,14 +201,15 @@ impl AppState {
         {
             return Err(crate::signin::forged());
         }
-        self.caller_for_identity(id).await
+        self.person_for_identity(&id)
     }
 
     /// Resolve an authenticated identity and enforce the portal's access configuration.
-    pub(crate) async fn caller_for_identity(
+    #[allow(clippy::result_large_err)]
+    pub(crate) fn person_for_identity(
         &self,
-        id: seikika_authz::authn::Identity,
-    ) -> Result<Caller, Response> {
+        id: &seikika_authz::authn::Identity,
+    ) -> Result<Person, Response> {
         if !crate::scope::permits(&id.limits) {
             let scope = id.limits.scope.map_or("", |s| s.name());
             return Err(problem(
@@ -130,19 +229,18 @@ impl AppState {
                 "shared access requires an authorization model",
             ));
         }
-        let (user, subject) = self.user_for(&id).ok_or_else(|| {
+        let (user, subject) = self.user_for(id).ok_or_else(|| {
             problem(
                 StatusCode::FORBIDDEN,
                 "identity-unmapped",
                 "the authenticated subject needs one matching catalog identity",
             )
         })?;
-        let admin = self.is_admin(&user).await;
-        Ok(Caller {
+        Ok(Person {
             user,
             subject,
             method: id.method,
-            admin,
+            scope: id.limits.scope.map(seikika_authz::authn::Scope::name),
         })
     }
 
@@ -161,41 +259,25 @@ impl AppState {
                 .starts_with("user:")
                 .then(|| (subject.to_owned(), subject.to_owned()));
         }
+        if let Some(holder) = &id.holder {
+            return self.user_of(holder, subject);
+        }
         let github = self.authn.config.mode == seikika_authz::authn::Mode::GitHub;
         if id.method == "session" && github {
-            let user = self.only_user(|fields| {
-                let ids = fields.get("externalIds").and_then(Value::as_array);
-                ids.into_iter()
-                    .flatten()
-                    .filter_map(Value::as_str)
-                    .any(|held| {
-                        // The subject is the account's ids, never empty ones.
-                        subject.split(' ').any(|id| id == held)
-                    })
-            })?;
-            return Some((user, subject.to_owned()));
+            // The subject is the account's ids, never empty ones.
+            return self.user_holding(subject, |held| subject.split(' ').any(|id| id == held));
         }
         let external = matches!(id.method, "iap" | "oidc" | "session");
+        if external && self.authn.config.subject_external_id.is_some() {
+            return self.user_holding(subject, |held| held == subject);
+        }
         let email = if external {
             self.authn.config.subject_claim == "email"
         } else {
             subject.contains('@')
         };
         if email {
-            let snapshot = self.snapshot()?;
-            let entities = snapshot.derived.entities.iter();
-            let held: Vec<(&String, &str)> = entities
-                .filter(|(_, entity)| entity.kind == "User")
-                .filter_map(|(user, entity)| Some((user, entity.fields.get("email")?.as_str()?)))
-                .filter(|(_, email)| email.eq_ignore_ascii_case(subject))
-                .collect();
-            let exact: Vec<_> = held.iter().filter(|(_, e)| *e == subject).collect();
-            let (user, email) = match (exact.as_slice(), held.as_slice()) {
-                ([one], _) => **one,
-                ([], [one]) => *one,
-                _ => return None,
-            };
-            return Some((user.clone(), email.to_owned()));
+            return self.user_with_email(subject);
         }
         let login = if external {
             subject
@@ -209,6 +291,92 @@ impl AppState {
         if external && self.snapshot()?.derived.entities.get(&user)?.kind != "User" {
             return None;
         }
+        Some((user, subject.to_owned()))
+    }
+
+    /// The person a token belongs to, as long as the catalog has them, and the subject to know
+    /// them by. Whoever has the token's name now does not count.
+    fn user_of(
+        &self,
+        holder: &seikika_authz::authn::Holder,
+        name: &str,
+    ) -> Option<(String, String)> {
+        let user = if holder.ids.is_empty() {
+            holder.user.clone()
+        } else {
+            let (user, _) =
+                self.user_holding(name, |held| holder.ids.iter().any(|id| id == held))?;
+            user
+        };
+        let snapshot = self.snapshot()?;
+        let entity = snapshot.derived.entities.get(&user)?;
+        let email = entity.fields.get("email").and_then(Value::as_str);
+        let subject = match email.filter(|email| !email.is_empty() && name.contains('@')) {
+            Some(email) => email,
+            None if name.starts_with("user:") => &user,
+            None => user.strip_prefix("user:").unwrap_or(&user),
+        };
+        (entity.kind == "User").then(|| (user.clone(), subject.to_owned()))
+    }
+
+    /// Gives the stored tokens to the people who have their names in the snapshot served now. It
+    /// has to happen before a snapshot without one of these people replaces it. Returns whether
+    /// it was done.
+    pub(crate) async fn hold_tokens(&self) -> bool {
+        let Some(snapshot) = self.snapshot() else {
+            return true;
+        };
+        let person = |subject: &str| {
+            let (user, _) = self.user_for(&seikika_authz::authn::Identity {
+                subject: subject.to_owned(),
+                method: "pat",
+                limits: seikika_authz::authn::Limits::default(),
+                holder: None,
+            })?;
+            let entity = snapshot.derived.entities.get(&user)?;
+            let ids = entity.fields.get("externalIds").and_then(Value::as_array);
+            let ids = ids.into_iter().flatten().filter_map(Value::as_str);
+            (entity.kind == "User").then(|| seikika_authz::authn::Holder {
+                ids: ids.map(str::to_owned).collect(),
+                user: user.clone(),
+            })
+        };
+        let held = self.authn.hold_tokens(person).await;
+        if let Err(error) = &held {
+            tracing::error!(%error, "cannot record who the access tokens belong to");
+        }
+        held.is_ok()
+    }
+
+    /// The one catalog `User` with this email, and the catalog's spelling of it.
+    fn user_with_email(&self, subject: &str) -> Option<(String, String)> {
+        let snapshot = self.snapshot()?;
+        let entities = snapshot.derived.entities.iter();
+        let held: Vec<(&String, &str)> = entities
+            .filter(|(_, entity)| entity.kind == "User")
+            .filter_map(|(user, entity)| Some((user, entity.fields.get("email")?.as_str()?)))
+            .filter(|(_, email)| email.eq_ignore_ascii_case(subject))
+            .collect();
+        let exact: Vec<_> = held.iter().filter(|(_, e)| *e == subject).collect();
+        let (user, email) = match (exact.as_slice(), held.as_slice()) {
+            ([one], _) => **one,
+            ([], [one]) => *one,
+            _ => return None,
+        };
+        Some((user.clone(), email.to_owned()))
+    }
+
+    /// The one catalog `User` with an external id that `wanted` accepts, and their subject.
+    fn user_holding(
+        &self,
+        subject: &str,
+        wanted: impl Fn(&str) -> bool,
+    ) -> Option<(String, String)> {
+        let user = self.only_user(|fields| {
+            let ids = fields.get("externalIds").and_then(Value::as_array);
+            let mut ids = ids.into_iter().flatten().filter_map(Value::as_str);
+            ids.any(&wanted)
+        })?;
         Some((user, subject.to_owned()))
     }
 
@@ -230,17 +398,33 @@ impl AppState {
         format!("portal:{}", self.manifest.portal.name)
     }
 
-    pub(crate) async fn is_admin(&self, user: &str) -> bool {
+    /// Whether `user` administers the portal, or the answer to a request that cannot tell.
+    pub(crate) async fn is_admin(&self, user: &str) -> Result<bool, Response> {
         let Some(authz) = &self.authz else {
-            return true;
+            return Ok(true);
         };
         if !fga_dsl::has_relation(authz.model(), "portal", "admin") {
-            return false;
+            return Ok(false);
         }
         self.decide(&[(user.to_owned(), "admin".to_owned(), self.portal_object())])
             .await
             .map(|r| r[0])
-            .unwrap_or(false)
+            .map_err(|e| unanswered(&e))
+    }
+
+    /// What `user` reads by who they are, or the answer to a request that cannot tell.
+    pub(crate) async fn reader(&self, user: &str) -> Result<Reader, Response> {
+        let named = self.manifest.authz.iter().flat_map(|a| &a.readers);
+        let named: BTreeSet<&str> = named
+            .flat_map(|grant| &grant.groups)
+            .filter_map(|group| group.strip_prefix("group:"))
+            .collect();
+        let named: Vec<String> = named.into_iter().map(str::to_owned).collect();
+        let groups = self.member_groups(user, &named).await?;
+        Ok(Reader {
+            admin: self.is_admin(user).await?,
+            groups: groups.iter().map(|g| format!("group:{g}")).collect(),
+        })
     }
 
     /// Ask the authorizer, through the current snapshot's decisions when it keeps them. A
@@ -282,14 +466,14 @@ impl AppState {
         cache.decide(checks, authz.as_ref()).await
     }
 
-    /// Which of `groups` the caller belongs to, by this portal's own model (`member` on
+    /// Which of `groups` the user belongs to, by this portal's own model (`member` on
     /// `group:<id>`). Without authorization every group is granted, as every entity is visible;
     /// a model without `group#member` grants none.
     pub async fn member_groups(
         &self,
-        caller: &Caller,
+        user: &str,
         groups: &[String],
-    ) -> Result<std::collections::BTreeSet<String>, Response> {
+    ) -> Result<BTreeSet<String>, Response> {
         let Some(authz) = &self.authz else {
             return Ok(groups.iter().cloned().collect());
         };
@@ -298,13 +482,7 @@ impl AppState {
         }
         let checks: Vec<_> = groups
             .iter()
-            .map(|g| {
-                (
-                    caller.user.clone(),
-                    "member".to_owned(),
-                    format!("group:{g}"),
-                )
-            })
+            .map(|g| (user.to_owned(), "member".to_owned(), format!("group:{g}")))
             .collect();
         let answers = self.decide(&checks).await.map_err(|e| unanswered(&e))?;
         Ok(groups
@@ -346,7 +524,7 @@ impl AppState {
             // Public by default (D15): types the model doesn't cover are visible to signed-in users;
             // their owner-only facets are visible to portal admins.
             let view = slot("can_view", true);
-            let details = slot("can_view_details", caller.admin);
+            let details = slot("can_view_details", caller.reader.admin);
             plan.push((view, details));
         }
         let results = self.decide(&checks).await.map_err(|e| unanswered(&e))?;
@@ -358,7 +536,7 @@ impl AppState {
             .iter()
             .map(|(v, d)| Visibility {
                 view: pick(v),
-                details: pick(d) || caller.admin,
+                details: pick(d) || caller.reader.admin,
             })
             .collect())
     }
@@ -385,31 +563,32 @@ impl AppState {
     }
 }
 
-/// The marker that replaces a hidden facet: which relation is needed and who holds it.
-pub fn redacted(d: &Derived, id: &str, requires: &str) -> Value {
-    let owner = d
+/// The marker that replaces a hidden part: which relation is needed and who holds it. It says that
+/// groups were named as readers, not which: the reader may not be allowed to see those.
+pub fn redacted(d: &Derived, id: &str, guard: Guard<'_>) -> Value {
+    let requires = guard.needs().unwrap_or("can_view_details");
+    let ownership = d
         .entities
         .get(id)
         .and_then(|e| e.fields.get("ownership"))
+        .filter(|o| !o.is_null());
+    let owner = ownership
         .and_then(|o| o.get("owner"))
         .and_then(Value::as_str);
-    let visible_to = match (requires, owner) {
-        ("admin", _) | (_, None) => "portal admins".to_owned(),
+    let mut visible_to = match (requires, owner) {
+        ("admin", _) => "portal admins".to_owned(),
         (_, Some(o)) => format!("members of {o} and portal admins"),
+        // A claim that nobody verified gives its owner nothing yet.
+        (_, None) if ownership.is_some() => "portal admins".to_owned(),
+        (_, None) => "its owners and portal admins".to_owned(),
     };
+    if !guard.readers.is_empty() {
+        visible_to.push_str(", and the groups that the portal names as readers");
+    }
     json!({"redacted": true, "requires": requires, "visible_to": visible_to})
 }
 
-/// Facet level for a facet name: `public`, `operator`, or owner-only (any other name, e.g. `contact`).
-pub fn facet_needs(facet: Option<&str>) -> Option<&'static str> {
-    match facet {
-        None | Some("public") => None,
-        Some("operator") => Some("admin"),
-        Some(_) => Some("can_view_details"),
-    }
-}
-
-/// The facet that keeps `caller` from what a rule finds: the rule's own, or that of a field its
+/// The guard that keeps `reader` from what a rule finds: the rule's own, or that of a field its
 /// `select` reads, since what it finds would tell them the field's value. A `select` that uses
 /// `entity` as a whole, as `entity['name']` does, may read any field, and one that uses an
 /// extension's namespace may read any field of it.
@@ -417,10 +596,10 @@ pub fn withheld<'a>(
     kind: &'a Kind,
     select: &str,
     facet: Option<&'a str>,
-    admin: bool,
+    reader: &Reader,
     vis: Visibility,
-) -> Option<&'a str> {
-    let hidden = |facet: Option<&'a str>| facet.filter(|f| !vis.allows_facet(admin, Some(f)));
+) -> Option<Guard<'a>> {
+    let hidden = |guard: Guard<'a>| (!vis.allows(reader, guard)).then_some(guard);
     let named = seikika_expr::analysis::analyse(select)
         .ok()
         .filter(|a| !a.value_identifiers.contains("entity"))
@@ -433,11 +612,11 @@ pub fn withheld<'a>(
             .as_ref()
             .is_none_or(|fields| fields.iter().any(|f| f == name || f == root))
     };
-    hidden(facet).or_else(|| {
+    hidden(Guard::rule(facet)).or_else(|| {
         kind.fields
             .iter()
             .filter(|(name, _)| reads(name))
-            .find_map(|(_, field)| hidden(field.facet.as_deref()))
+            .find_map(|(_, field)| hidden(Guard::field(Some(field))))
     })
 }
 
@@ -445,25 +624,23 @@ pub fn withheld<'a>(
 /// Apply each child field's own visibility and keep its public siblings available.
 pub(crate) fn protect_extension_fields(
     fields: &mut serde_json::Map<String, Value>,
-    definitions: &std::collections::BTreeMap<String, seikika_model::manifest::Field>,
-    visible: impl Fn(&str) -> bool,
-    mask: impl Fn(&str) -> Option<Value>,
+    definitions: &std::collections::BTreeMap<String, Field>,
+    visible: impl Fn(Guard<'_>) -> bool,
+    mask: impl Fn(Guard<'_>) -> Option<Value>,
 ) {
     for (name, definition) in definitions {
-        let Some(facet) = definition.facet.as_deref() else {
+        let guard = Guard::field(Some(definition));
+        if !guard.restricted() {
             continue;
-        };
-        let Some(needs) = facet_needs(Some(facet)) else {
-            continue;
-        };
+        }
         let Some((namespace, child)) = name.split_once('.') else {
             continue;
         };
         let Some(values) = fields.get_mut(namespace).and_then(Value::as_object_mut) else {
             continue;
         };
-        if !visible(facet) && values.contains_key(child) {
-            if let Some(marker) = mask(needs) {
+        if !visible(guard) && values.contains_key(child) {
+            if let Some(marker) = mask(guard) {
                 values.insert(child.into(), marker);
             } else {
                 values.remove(child);
@@ -503,26 +680,21 @@ impl AppState {
             if fields.is_some_and(|fs| !fs.contains(&name.as_str())) {
                 continue;
             }
-            let needs = facet_needs(kind.fields.get(name).and_then(|f| f.facet.as_deref()));
-            let ok = match needs {
-                None => true,
-                Some("admin") => caller.admin,
-                Some(_) => vis.details,
-            };
+            let guard = Guard::field(kind.fields.get(name));
             out.insert(
                 name.clone(),
-                if ok {
+                if !guard.restricted() || vis.allows(&caller.reader, guard) {
                     value.clone()
                 } else {
-                    redacted(&p.derived, id, needs.unwrap())
+                    redacted(&p.derived, id, guard)
                 },
             );
         }
         protect_extension_fields(
             &mut out,
             &kind.fields,
-            |facet| vis.allows_facet(caller.admin, Some(facet)),
-            |needs| Some(redacted(&p.derived, id, needs)),
+            |guard| vis.allows(&caller.reader, guard),
+            |guard| Some(redacted(&p.derived, id, guard)),
         );
         Some(out)
     }
@@ -535,66 +707,65 @@ impl AppState {
         id: &str,
         vis: Visibility,
     ) -> serde_json::Map<String, Value> {
-        let mut out = serde_json::Map::new();
-        for sc in &self.manifest.scorecards {
-            let Some(score) = p.derived.scores.get(&sc.name).and_then(|m| m.get(id)) else {
-                continue;
-            };
-            let summary = score_facet(sc, "summary");
-            let show_summary = vis.allows_facet(caller.admin, Some(summary));
-            let level = if show_summary {
-                json!(score.level)
-            } else {
-                redacted(
-                    &p.derived,
-                    id,
-                    if summary == "operator" {
-                        "admin"
-                    } else {
-                        "can_view_details"
-                    },
-                )
-            };
-            let mut card = json!({"level": level});
-            if sc.target_trait.is_some() && !show_summary {
-                // An empty rules map on skipped subjects would reveal a protected applicability
-                // decision through the presence of the rules key.
-                out.insert(sc.name.clone(), card);
-                continue;
-            }
-            if let Some(rules) = &score.rules {
-                let details = score_facet(sc, "details");
-                card["rules"] = if vis.allows_facet(caller.admin, Some(details)) {
-                    let fixes: serde_json::Map<String, Value> = sc
-                        .rules
-                        .iter()
-                        .filter_map(|r| r.fix.as_ref().map(|f| (r.name.clone(), json!(f))))
-                        .collect();
-                    let detailed: serde_json::Map<String, Value> = rules
-                        .iter()
-                        .map(|(name, outcome)| {
-                            let mut o = json!({"outcome": outcome, "fix": if outcome == "pass" { Value::Null } else { fixes.get(name).cloned().unwrap_or(Value::Null) }});
-                            if let Some(ev) = score.evidence.get(name) {
-                                o["evidence"] = ev.clone();
-                            }
-                            (name.clone(), o)
-                        })
-                        .collect();
-                    Value::Object(detailed)
-                } else {
-                    redacted(
-                        &p.derived,
-                        id,
-                        if details == "operator" {
-                            "admin"
-                        } else {
-                            "can_view_details"
-                        },
-                    )
-                };
-            }
-            out.insert(sc.name.clone(), card);
-        }
-        out
+        self.manifest
+            .scorecards
+            .iter()
+            .filter_map(|sc| {
+                let score = p.derived.scores.get(&sc.name)?.get(id)?;
+                Some((
+                    sc.name.clone(),
+                    shape_score(&p.derived, caller, id, vis, sc, score),
+                ))
+            })
+            .collect()
     }
+}
+
+/// Shape one already selected score using the same policy as the entity response.
+pub(crate) fn shape_score(
+    derived: &Derived,
+    caller: &Caller,
+    id: &str,
+    vis: Visibility,
+    sc: &Scorecard,
+    score: &Score,
+) -> Value {
+    let hidden = |part| redacted(derived, id, Guard::score(sc, part));
+    let level = vis.score_level(&caller.reader, sc, score);
+    let mut card = json!({"level": level.map_or_else(|| hidden("summary"), Value::from)});
+    // The presence of rules would disclose a protected trait's applicability.
+    if sc.target_trait.is_some() && level.is_none() {
+        return card;
+    }
+    let Some(rules) = &score.rules else {
+        return card;
+    };
+    if !vis.allows(&caller.reader, Guard::score(sc, "details")) {
+        card["rules"] = hidden("details");
+        return card;
+    }
+
+    let fixes: std::collections::BTreeMap<_, _> = sc
+        .rules
+        .iter()
+        .filter_map(|r| r.fix.as_ref().map(|fix| (&r.name, fix)))
+        .collect();
+    card["rules"] = Value::Object(
+        rules
+            .iter()
+            .map(|(name, outcome)| {
+                let fix = if outcome == "pass" {
+                    None
+                } else {
+                    fixes.get(name)
+                };
+                let mut item = json!({"outcome": outcome, "fix": fix});
+                if let Some(evidence) = score.evidence.get(name) {
+                    item["evidence"] = evidence.clone();
+                }
+                (name.clone(), item)
+            })
+            .collect(),
+    );
+    card
 }

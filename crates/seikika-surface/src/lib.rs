@@ -213,6 +213,9 @@ fn keyed(headers: &HeaderMap, key: &str) -> bool {
 pub struct Caller {
     /// The caller's `user:` id.
     pub user: String,
+    /// What the caller's token is limited to, such as `read`, or `None` when it has no limit. A
+    /// surface that keeps data of its own should refuse to change it for a caller that only reads.
+    pub scope: Option<String>,
     /// Where core mounts this surface, such as `/x/backstage`.
     pub prefix: String,
     token: String,
@@ -222,6 +225,7 @@ impl std::fmt::Debug for Caller {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Caller")
             .field("user", &self.user)
+            .field("scope", &self.scope)
             .field("prefix", &self.prefix)
             .finish_non_exhaustive()
     }
@@ -242,6 +246,7 @@ impl Caller {
                 .filter(|t| t.starts_with("tbs_"))?
                 .to_owned(),
             user: text("seikika-user")?.to_owned(),
+            scope: text("seikika-scope").map(str::to_owned),
             prefix: text("x-forwarded-prefix").unwrap_or("").to_owned(),
         })
     }

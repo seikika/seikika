@@ -11,10 +11,14 @@ publish.workspace = true
 
 [dependencies]
 base64.workspace = true
+crypto_box.workspace = true
+futures-util.workspace = true
 reqwest.workspace = true
 serde_json.workspace = true
 tokio.workspace = true
 seikika-connect = { workspace = true, features = ["github-app"] }
+seikika-scaffold.workspace = true
+seikika-templates.workspace = true
 
 [lints]
 workspace = true

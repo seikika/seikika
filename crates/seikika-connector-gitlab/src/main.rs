@@ -16,11 +16,24 @@
 //! - `project` `gitlab:project/<id>`: numeric id, path (with its namespace), name, default_branch, archived,
 //!   web_url, namespace (the owning group's full path).
 //!
+//! - `repository-template` `gitlab:template/<action>` (with `templates`): one configured template and
+//!   the commit that its ref names.
+//! - `generated-repository` `gitlab:generated/<id>` (with `templates`): a project that a template
+//!   created, with the template's version and the values it was given.
+//!
+//! Actions: each name in `templates` runs a Backstage software template that is in a project of this
+//! GitLab: `{"create-service": {"repository": "acme/templates", "ref": "main", "template":
+//! "node/template.yaml"}}` (`seikika-templates`). They need a token with `api`.
+//!
 //! Endpoints: `GET /groups/:id`, `/groups/:id/descendant_groups`, `/groups/:id/members`,
 //! `/groups/:id/projects?include_subgroups=true`, `/projects/:id` (`doc/api` of GitLab 19.6).
 
 use seikika_connect::sdk::{Out, Source, run_stdio};
+use seikika_templates::{
+    GENERATED, Host as _, Places, Runner, SoftwareTemplate, TEMPLATE, gitlab, template_id,
+};
 use serde_json::{Map, Value, json};
+use std::collections::BTreeMap;
 use std::time::Duration;
 use tokio::task::JoinSet;
 
@@ -33,9 +46,30 @@ struct GitLab {
     min_access: u64,
     ci_lint: bool,
     kinds: Vec<String>,
+    /// `templates`: the action that runs a Backstage template.
+    templates: BTreeMap<String, SoftwareTemplate>,
+    /// Runs the templates, when there are any.
+    host: Option<gitlab::GitLab>,
+    /// What templates can change besides GitLab.
+    places: Places,
 }
 
 const KINDS: [&str; 2] = ["group", "project"];
+
+/// Read `templates`, which maps an action name to a template file.
+fn templates(config: &Value) -> Result<BTreeMap<String, SoftwareTemplate>, String> {
+    match config {
+        Value::Null => Ok(BTreeMap::new()),
+        Value::Object(entries) => entries
+            .iter()
+            .map(|(action, entry)| {
+                let template = seikika_templates::parse(action, entry, "gitlab")?;
+                Ok((action.clone(), template))
+            })
+            .collect(),
+        _ => Err("templates must map an action name to a template".into()),
+    }
+}
 
 /// A path in one URL segment: `acme/platform` is `acme%2Fplatform`.
 fn encode(path: &str) -> String {
@@ -71,14 +105,27 @@ impl GitLab {
         if ci_lint && token.is_none() {
             return Err("ciLint requires an authenticated GitLab token".into());
         }
+        let templates = templates(&cfg["templates"])?;
         let kinds: Vec<String> = match cfg.get("kinds") {
+            // A connector that only runs templates reads no inventory.
+            Some(Value::Array(none)) if none.is_empty() && !templates.is_empty() => vec![],
             None => KINDS.map(str::to_owned).to_vec(),
             Some(value) => serde_json::from_value(value.clone())
                 .map_err(|_| "kinds must be a list containing group, project, or both")?,
         };
-        if kinds.is_empty() || kinds.iter().any(|kind| !KINDS.contains(&kind.as_str())) {
+        let none = kinds.is_empty() && templates.is_empty();
+        if none || kinds.iter().any(|kind| !KINDS.contains(&kind.as_str())) {
             return Err("kinds must contain group, project, or both".into());
         }
+        let group = s("group").ok_or("config needs `group` (a GitLab group's full path)")?;
+        let host = match templates.is_empty() {
+            true => None,
+            false => {
+                let token = token.as_deref().ok_or("templates need a GitLab token")?;
+                let url = s("url").unwrap_or_else(|| api.trim_end_matches("/api/v4").to_owned());
+                Some(gitlab::GitLab::new(&url, Some(&api), token, &group)?)
+            }
+        };
         Ok(GitLab {
             http: reqwest::Client::builder()
                 .redirect(reqwest::redirect::Policy::none())
@@ -86,10 +133,13 @@ impl GitLab {
                 .build()
                 .map_err(|e| e.to_string())?,
             api,
-            group: s("group").ok_or("config needs `group` (a GitLab group's full path)")?,
+            group,
             token,
             ci_lint,
             kinds,
+            templates,
+            host,
+            places: Places::parse(cfg, "gitlab")?,
             min_access: cfg.get("minAccess").and_then(Value::as_u64).unwrap_or(30),
         })
     }
@@ -215,11 +265,23 @@ impl GitLab {
         Ok(group_data(g, &members, self.min_access))
     }
 
-    fn owns_active_project(&self, project: &Value) -> bool {
-        project["archived"] == false
-            && project["path_with_namespace"]
-                .as_str()
-                .is_some_and(|p| p.starts_with(&format!("{}/", self.group)))
+    /// Whether `path` is the configured group or below it. GitLab ignores case in paths.
+    fn within(&self, path: &Value) -> bool {
+        let path = path.as_str().unwrap_or_default();
+        let top = path.get(..self.group.len());
+        top.is_some_and(|top| top.eq_ignore_ascii_case(&self.group))
+            && matches!(path.as_bytes().get(self.group.len()), None | Some(b'/'))
+    }
+
+    /// Whether a full read would report `project`. The answer for one project names the groups it
+    /// is shared with; where it does not, only GitLab's list can tell.
+    fn lists(&self, project: &Value) -> bool {
+        let shared = || match project["shared_with_groups"].as_array() {
+            Some(groups) => groups.iter().any(|g| self.within(&g["group_full_path"])),
+            None => true,
+        };
+        project["archived"] != true
+            && (self.within(&project["path_with_namespace"]) || (!self.ci_lint && shared()))
     }
 
     async fn emit_projects(&self, top: &str, out: &mut Out) -> Result<(), String> {
@@ -255,12 +317,58 @@ impl GitLab {
         Ok(())
     }
 
+    /// Emit the configured templates, or the projects that they created.
+    async fn emit_templates(
+        &self,
+        kind: &str,
+        ids: Option<&[String]>,
+        out: &mut Out,
+    ) -> Result<(), String> {
+        let host = self.host.as_ref().ok_or("no templates are configured")?;
+        let mut seen = vec![];
+        if kind == GENERATED {
+            seen = host.emit_generated(ids, out).await?;
+            seen.extend(self.places.emit_generated(ids, out).await?);
+        } else {
+            for (action, t) in &self.templates {
+                let id = template_id("gitlab", action);
+                if ids.is_some_and(|ids| !ids.contains(&id)) {
+                    continue;
+                }
+                let commit = host.commit(&t.repository, &t.reference).await?;
+                let commit = commit.ok_or_else(|| {
+                    format!(
+                        "the template {}@{} was not found",
+                        t.repository, t.reference
+                    )
+                })?;
+                let data = json!({"name": action, "repository": t.repository, "ref": t.reference,
+                                  "path": t.file, "commit": commit});
+                out.record(TEMPLATE, &id, data);
+                seen.push(id);
+            }
+        }
+        for id in ids.into_iter().flatten().filter(|id| !seen.contains(id)) {
+            out.not_found(kind, id);
+        }
+        Ok(())
+    }
+
+    /// The template that a command names, and what runs it.
+    fn template(&self, command: &Value) -> Result<(&str, &SoftwareTemplate, Runner<'_>), String> {
+        let action = command["action"].as_str().unwrap_or_default();
+        let found = self.templates.get_key_value(action).zip(self.host.as_ref());
+        let ((action, template), host) = found.ok_or(format!("unknown action {action:?}"))?;
+        Ok((action, template, Runner::new(host, &self.places)))
+    }
+
     async fn emit(&self, kind: &str, ids: Option<&[String]>, out: &mut Out) -> Result<(), String> {
         if KINDS.contains(&kind) && !self.kinds.iter().any(|enabled| enabled == kind) {
             return Err(format!("{kind} is disabled by the kinds configuration"));
         }
         let top = encode(&self.group);
         match (kind, ids) {
+            (TEMPLATE | GENERATED, ids) => self.emit_templates(kind, ids, out).await?,
             ("group", None) => {
                 let root = self.get(&format!("/groups/{top}")).await?.ok_or_else(|| {
                     format!("no GitLab group {} (or the token can't see it)", self.group)
@@ -282,8 +390,10 @@ impl GitLab {
                 for ext in ids {
                     let path = ext.strip_prefix("gitlab:group/").unwrap_or(ext);
                     match self.get(&format!("/groups/{}", encode(path))).await? {
-                        Some(g) => out.record("group", ext, self.group_record(&g).await?),
-                        None => out.not_found("group", ext),
+                        Some(g) if self.within(&g["full_path"]) => {
+                            out.record("group", ext, self.group_record(&g).await?)
+                        }
+                        _ => out.not_found("group", ext),
                     }
                 }
             }
@@ -292,11 +402,10 @@ impl GitLab {
                 for ext in ids {
                     let id = ext.rsplit('/').next().unwrap_or_default();
                     match self.get(&format!("/projects/{}", encode(id))).await? {
-                        Some(p) if !self.ci_lint || self.owns_active_project(&p) => {
+                        Some(p) if self.lists(&p) => {
                             out.record("project", ext, self.project_record(&p).await)
                         }
-                        Some(_) => out.not_found("project", ext),
-                        None => out.not_found("project", ext),
+                        _ => out.not_found("project", ext),
                     }
                 }
             }
@@ -363,13 +472,23 @@ impl Source for GitLab {
     }
 
     fn capabilities(&self) -> Value {
-        let refresh: Map<String, Value> = self
-            .kinds
-            .iter()
-            .map(|kind| (kind.clone(), json!(["external_ids"])))
+        let templates = match self.templates.is_empty() {
+            true => vec![],
+            false => vec![TEMPLATE, GENERATED],
+        };
+        let kinds = self.kinds.iter().map(String::as_str).chain(templates);
+        let refresh: Map<String, Value> = kinds
+            .map(|kind| (kind.to_owned(), json!(["external_ids"])))
             .collect();
         let resync: Vec<&String> = refresh.keys().collect();
-        json!({"refresh": refresh, "resync": resync, "max_concurrency": 1})
+        let mut capabilities = json!({"refresh": refresh, "resync": resync, "max_concurrency": 1});
+        if !self.templates.is_empty() {
+            let actions = self.templates.keys();
+            capabilities["actions"] = actions
+                .map(|action| (action.clone(), json!({"preview": true, "cancel": false})))
+                .collect();
+        }
+        capabilities
     }
 
     async fn handle(&mut self, cmd: &Value, out: &mut Out) -> Result<(), String> {
@@ -394,6 +513,14 @@ impl Source for GitLab {
                         .collect()
                 });
                 self.emit(kind, ids.as_deref(), out).await
+            }
+            Some("preview") => {
+                let (action, template, runner) = self.template(cmd)?;
+                runner.preview(action, template, cmd, out).await
+            }
+            Some("run") => {
+                let (action, template, runner) = self.template(cmd)?;
+                runner.run(action, template, cmd, out).await
             }
             other => Err(format!("unsupported command {other:?}")),
         }
@@ -525,6 +652,128 @@ mod tests {
                 .get("ciLint")
                 .is_none()
         );
+    }
+
+    /// Answers each path, and any other with 404. Returns its address.
+    async fn serve(answers: Vec<(&'static str, Value)>) -> String {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        tokio::spawn(async move {
+            while let Ok((mut stream, _)) = listener.accept().await {
+                let mut request = vec![0; 65_536];
+                let read = stream.read(&mut request).await.unwrap();
+                let request = String::from_utf8_lossy(&request[..read]).into_owned();
+                let path = request.split([' ', '?']).nth(1).unwrap();
+                let found = answers.iter().find(|(p, _)| *p == path);
+                let (status, body) = found.map_or((404, json!({})), |(_, b)| (200, b.clone()));
+                let body = body.to_string();
+                let length = body.len();
+                let head = format!("HTTP/1.1 {status} x\r\ncontent-length: {length}");
+                let answer = format!("{head}\r\nconnection: close\r\n\r\n{body}");
+                stream.write_all(answer.as_bytes()).await.unwrap();
+            }
+        });
+        url
+    }
+
+    #[tokio::test]
+    async fn a_refresh_reports_only_what_a_full_read_would() {
+        let project = |id: u64, path: &str, archived: bool, shared: Value| {
+            json!({"id": id, "path_with_namespace": path, "archived": archived,
+                "shared_with_groups": shared})
+        };
+        let with = |group: &str| json!([{"group_full_path": group}]);
+        let api = serve(vec![
+            ("/projects/1", project(1, "acme/team/api", false, json!([]))),
+            ("/projects/2", project(2, "acme/old", true, json!([]))),
+            ("/projects/3", project(3, "other/tool", false, json!([]))),
+            (
+                "/projects/4",
+                project(4, "acme-labs/x", false, with("acme-labs")),
+            ),
+            (
+                "/projects/5",
+                project(5, "other/shared", false, with("acme/team")),
+            ),
+            (
+                "/groups/acme%2Fteam",
+                json!({"full_path": "acme/team", "name": "Team"}),
+            ),
+            ("/groups/acme%2Fteam/members", json!([])),
+            (
+                "/groups/other",
+                json!({"full_path": "other", "name": "Other"}),
+            ),
+            ("/groups/other/members", json!([])),
+        ])
+        .await;
+        for (lint, listed) in [(false, vec![1, 5]), (true, vec![1])] {
+            // GitLab answers for `Acme` with the path as it was written first.
+            let config = json!({"group": "Acme", "apiUrl": api, "ciLint": lint});
+            let mut source = GitLab::from_config(&config, Some("t".into())).unwrap();
+            let projects: Vec<_> = (1..=6).map(|id| format!("gitlab:project/{id}")).collect();
+            let groups = ["acme/team", "other", "none"].map(|g| format!("gitlab:group/{g}"));
+            for (kind, asked, found) in [
+                (
+                    "project",
+                    &projects[..],
+                    listed.iter().map(|n| n - 1).collect(),
+                ),
+                ("group", &groups[..], vec![0]),
+            ] {
+                let ids: Vec<&str> = asked.iter().map(String::as_str).collect();
+                let welcome = json!({"features": ["open"]});
+                let mut work = seikika_connect::sdk::Opened::refresh(&welcome, kind, &ids).unwrap();
+                let command = json!({"command": "refresh", "kind": kind, "external_ids": ids});
+                let result = source.handle(&command, work.out()).await;
+                let sent = work.finish(result);
+                assert_eq!(sent.last().unwrap()["status"], "succeeded", "{sent:?}");
+                for (n, id) in ids.iter().enumerate() {
+                    let answer = sent.iter().find(|m| m["externalId"] == *id).unwrap();
+                    let expected = if found.contains(&n) {
+                        "record"
+                    } else {
+                        "not_found"
+                    };
+                    assert_eq!(answer["type"], expected, "{id}, ciLint {lint}");
+                }
+            }
+        }
+    }
+
+    /// A template that cannot be found fails the read: leaving it out would remove its record.
+    #[tokio::test]
+    async fn a_template_is_reported_with_its_commit_or_fails_the_read() {
+        let commit = "/projects/acme%2Ftemplates/repository/commits/main";
+        let api = serve(vec![(commit, json!({"id": "c0ffee"}))]).await;
+        for (reference, status) in [("main", "succeeded"), ("gone", "failed")] {
+            let template =
+                json!({"repository": "acme/templates", "ref": reference, "template": "t.yaml"});
+            let config = json!({"group": "acme", "apiUrl": api, "kinds": [],
+                "templates": {"create": template}});
+            let error = GitLab::from_config(&config, None).err().unwrap();
+            assert_eq!(error, "templates need a GitLab token");
+            let mut source = GitLab::from_config(&config, Some("t".into())).unwrap();
+            let id = "gitlab:template/create";
+            let welcome = json!({"features": ["open"]});
+            let mut work =
+                seikika_connect::sdk::Opened::refresh(&welcome, TEMPLATE, &[id]).unwrap();
+            let command = json!({"command": "refresh", "kind": TEMPLATE, "external_ids": [id]});
+            let result = source.handle(&command, work.out()).await;
+            let sent = work.finish(result);
+            assert_eq!(sent.last().unwrap()["status"], status, "{sent:?}");
+            let record = sent.iter().find(|m| m["externalId"] == id);
+            let found = (reference == "main").then_some("c0ffee");
+            assert_eq!(record.and_then(|r| r["data"]["commit"].as_str()), found);
+
+            for command in ["preview", "run"] {
+                let command = json!({"command": command, "action": "destroy"});
+                let mut work = seikika_connect::sdk::Opened::resync(&welcome, &[TEMPLATE]).unwrap();
+                let error = source.handle(&command, work.out()).await.unwrap_err();
+                assert_eq!(error, r#"unknown action "destroy""#);
+            }
+        }
     }
 
     #[test]

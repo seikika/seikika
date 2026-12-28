@@ -228,6 +228,7 @@ async fn tools_list_describes_every_input() {
             "scorecard_status",
             "scorecard_report",
             "campaign_report",
+            "result_history",
             "assessment_brief",
             "explain",
             "refresh_entity",
@@ -751,6 +752,80 @@ async fn live_workload_reads_over_tools_call() {
     assert_eq!(v["asked"]["inputs"]["previous"], true);
 }
 
+/// An agent learns from the listing which inputs apply when, and a wrong one is explained.
+#[tokio::test]
+async fn conditional_inputs_reach_an_agent() {
+    let inputs = json!({"type": "object", "required": ["schedule"], "properties": {
+            "schedule": {"type": "string", "enum": ["now", "later"], "enumNames": ["Now", "On a date"]}},
+        "allOf": [{"if": {"properties": {"schedule": {"const": "later"}}},
+            "then": {"properties": {"date": {"type": "string", "x-seikika-placeholder": "2027-01-31"}}, "required": ["date"]}}],
+        "x-seikika-sections": [{"title": "When", "inputs": ["schedule", "date"]}]});
+    let url = start_with(|document| {
+        document["actions"][1]["inputs"] = inputs.clone();
+        document["actions"][1]["executor"] = json!({"type": "command", "run": "true"});
+        document["actions"][1]
+            .as_object_mut()
+            .unwrap()
+            .retain(|k, _| {
+                !["preconditions", "approval", "context", "expect"].contains(&k.as_str())
+            });
+        document["actions"][1]["unverified"] = json!(true);
+    })
+    .await;
+    let id = "repository:checkout-web";
+    let (v, text) = ok(
+        &url,
+        json!({"name": "list_actions", "arguments": {"id": id}}),
+    )
+    .await;
+    let action = &v["actions"][1];
+    assert_eq!(action["inputs"], inputs);
+    assert!(
+        text.contains(
+            "inputs: schedule (now|later, required); date (string, required, when schedule is later)"
+        ),
+        "{text}"
+    );
+    let report: Value = reqwest::Client::new()
+        .get(format!("{url}/v1/views/report"))
+        .header("x-seikika-user", "dave")
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let shown = report["actions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|a| a["name"] == action["name"])
+        .unwrap();
+    assert_eq!(
+        shown["inputs"], inputs,
+        "the page builds its form from this"
+    );
+    let refused: Value = reqwest::Client::new()
+        .post(format!(
+            "{url}/v1/actions/{}/previews",
+            action["name"].as_str().unwrap()
+        ))
+        .header("x-seikika-user", "dave")
+        .json(&json!({"entity": id, "inputs": {"schedule": "now", "date": "2027-01-31"}}))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert!(
+        refused["detail"]
+            .as_str()
+            .is_some_and(|d| d.contains("it applies only when schedule is later")),
+        "{refused}"
+    );
+}
+
 #[tokio::test]
 async fn action_tools_over_tools_call() {
     let url = start().await;
@@ -864,6 +939,18 @@ async fn campaign_and_pending_run_over_tools_call() {
     )
     .await;
     assert!(text.contains("**ownership-drive**"), "{text}");
+    // Without Postgres there is no history, and the answer says why. What it answers with one is in
+    // `history_counts_only_what_the_caller_may_see`, which scripts/m3-acceptance.sh runs.
+    for arguments in [json!({"campaign": "ownership-drive"}), json!({})] {
+        let params = json!({"name": "result_history", "arguments": arguments});
+        let (_, text, refused) = call(&url, params).await;
+        assert!(refused, "{text}");
+        assert!(
+            text.contains("Postgres") || text.contains("give one of"),
+            "{text}"
+        );
+    }
+    observed("mcp-calls", "result_history");
 
     let inputs =
         json!({"app": "snyk-security", "justification": "dependency scanning for checkout"});
@@ -978,6 +1065,12 @@ async fn refresh_entity_over_tools_call() {
         (&json!(409), &json!("not-refreshable"))
     );
     assert!(text.starts_with("**not-refreshable** (409)"), "{text}");
+    let page = async || -> Value {
+        let page = c.get(format!("{url}/v1/views/entity/user:dave"));
+        let page = page.header("x-seikika-user", "dave").send().await;
+        page.unwrap().json().await.unwrap()
+    };
+    assert_eq!(page().await["refreshable"], false);
 
     let r = ingest(
         json!([{"type": "register", "connector": "idp", "version": "test", "instance": "idp-test",
@@ -986,6 +1079,7 @@ async fn refresh_entity_over_tools_call() {
     .await
     .unwrap();
     assert_eq!(r.status(), 202);
+    assert_eq!(page().await["refreshable"], true);
     let connector = || {
         let (c, url) = (c.clone(), url.clone());
         tokio::spawn(async move {
@@ -1079,6 +1173,31 @@ async fn refresh_entity_over_tools_call() {
         assert_eq!(cli["changes"]["fields"], json!([]));
         observed("cli-calls", "refresh refresh_entity");
     }
+
+    // A connector that cannot read it says so, and the answer is not a success.
+    let failing = {
+        let (c, url) = (c.clone(), url.clone());
+        tokio::spawn(async move {
+            let commands = c.get(format!("{url}/v1/connectors/idp/commands?wait=20"));
+            let commands = commands.header("x-seikika-connector", "idp").send().await;
+            let commands: Value = commands.unwrap().json().await.unwrap();
+            let id = &commands["commands"][0]["command_id"];
+            let error = json!({"code": "upstream", "message": "the directory answered 500"});
+            let answer = c.post(format!("{url}/v1/ingest"));
+            let answer = answer.header("x-seikika-connector", "idp").json(&json!([
+                {"type": "ack", "command_id": id},
+                {"type": "complete", "command_id": id, "status": "failed", "errors": [error]}
+            ]));
+            assert_eq!(answer.send().await.unwrap().status(), 202);
+        })
+    };
+    let refresh = json!({"name": "refresh_entity", "arguments": {"id": "user:dave"}});
+    let (v, text, is_error) = call(&url, refresh).await;
+    failing.await.unwrap();
+    assert!(is_error, "{text}");
+    assert_eq!(v["commands"][0]["status"], "failed", "{v}");
+    assert!(text.starts_with("`user:dave`: not refreshed"), "{text}");
+    assert!(text.contains("the directory answered 500"), "{text}");
 }
 
 #[tokio::test]
@@ -1331,4 +1450,30 @@ async fn malformed_messages_are_refused_before_any_tool_runs() {
     let v: Value = r.json().await.unwrap();
     assert_eq!((&v["id"], &v["result"]), (&Value::Null, &json!({})), "{v}");
     assert_eq!(rpc(&url, "ping", json!(null)).await, json!({}));
+}
+
+/// A portal without evidence from CODEOWNERS still says who owns an entity, and which teams a
+/// person is in.
+#[tokio::test]
+async fn owners_and_teams_without_codeowners() {
+    let portal = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/backstage-files");
+    let url = start_portal_task(&portal, |_| {}, None, None).await;
+    let owner_of = |id| json!({"name": "owner_of", "arguments": {"id": id}});
+    let id = "component:default/payments";
+    let (v, text) = ok(&url, owner_of(id)).await;
+    assert_eq!(v["value"], "group:default/payments");
+    assert!(
+        text.starts_with(&format!(
+            "**{id}**: group:default/payments — its `owner` field"
+        )),
+        "{text}"
+    );
+    compare_cli(&url, "owner_of", &["owner", id], &v).await;
+
+    let person = "user:ada@acme.example";
+    let edge = json!([{"from": "group:default/payments", "relation": "members", "to": person}]);
+    for id in [person, "group:default/payments"] {
+        let call = json!({"name": "graph", "arguments": {"id": id, "relation": "members"}});
+        assert_eq!(ok(&url, call).await.0["edges"], edge, "{id}");
+    }
 }

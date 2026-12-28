@@ -17,7 +17,7 @@ import { andList, plural } from "./words";
 /** A check's outcome on one entity. A check that didn't run, or that no agent has reviewed, is neither a pass nor a fail. */
 export type Outcome = "pass" | "fail" | "unrun" | "review";
 
-export const OUTCOME_WORDS: Record<Outcome, string> = { pass: "passes", fail: "fails", unrun: "didn't run", review: "awaiting review" };
+export const OUTCOME_WORDS: Record<Outcome, string> = { pass: "passes", fail: "fails", unrun: "didn't run", review: "not assessed" };
 
 /** One rule's outcome, or null for a rule that does not apply (`skipped`). `unjudged`: no agent has assessed the entity on this scorecard. */
 export function outcomeOf(sc: ScorecardDef, score: Score, rule: string, unjudged: boolean): Outcome | null {
@@ -59,11 +59,11 @@ export function rungWords(rung: Rung): string {
   return [
     c.fail ? c.fail + (c.fail === 1 ? " fails" : " fail") : "",
     c.unrun ? c.unrun + " didn't run" : "",
-    c.review ? c.review + " awaiting review" : "",
+    c.review ? c.review + " not assessed" : "",
   ].filter(Boolean).join(" · ");
 }
 
-/** The outcome that colours a rung's words: a failure outweighs a check that didn't run, which outweighs one awaiting review. */
+/** The outcome that colours a rung's words: a failure outweighs a check that didn't run, which outweighs one not assessed. */
 export function rungTone(rung: Rung): Outcome {
   return (["fail", "unrun", "review"] as const).find(o => rung.count[o] > 0) ?? "pass";
 }
