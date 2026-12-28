@@ -182,6 +182,7 @@ JOBS = {
         "scripts/gitlab/**",
         "scripts/template-places/**",
         "scripts/github-emulate/messages.mjs",
+        "scripts/github-emulate/package*.json",
         "scripts/gitlab-acceptance.sh",
         "npm/report-ui/scripts/gitlab-federal-adoption.mjs",
         "npm/report-ui/scripts/chromium.mjs",

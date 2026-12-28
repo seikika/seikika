@@ -92,7 +92,12 @@ tags = ["seikika:maintainer:build"]
 
 [tasks."test:rust"]
 description = "Run every crate's tests (OpenFGA tests need SEIKIKA_OPENFGA_BIN)"
-run = ["python3 scripts/clean-target.py --when-low", "cargo test --locked"]
+run = [
+  "python3 scripts/clean-target.py --when-low",
+  # A portal reads its own repository with this program, and Cargo builds no other package's for a test.
+  "cargo build --locked -p seikika-facts",
+  "cargo test --locked",
+]
 tags = ["seikika:maintainer:test"]
 
 [tasks."test:rust:receipts"]
@@ -1106,7 +1111,7 @@ run = "scripts/gitlab-acceptance.sh"
 tags = ["seikika:maintainer:verify"]
 
 [tasks."acceptance:gitlab:templates"]
-description = "Backstage templates that publish to GitLab, against the running GitLab harness"
+description = "Backstage templates that publish to GitLab, against the running GitLab harness (after npm ci in scripts/github-emulate)"
 run = "node --test scripts/gitlab/templates.test.mjs"
 tags = ["seikika:maintainer:verify"]
 

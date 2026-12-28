@@ -175,6 +175,15 @@ body { margin: 0; }
 .portal-trend-tip.left { margin-inline: 0 10px; translate: calc(-100% - 10px) 0; }
 .portal-trend-table { max-height: 260px; overflow: auto; }
 .portal-trend-table :is(th, td) { padding: 4px 14px 4px 0; text-align: start; font-variant-numeric: tabular-nums; }
+/* On a phone each day is a line of its own, with its counts below: the columns do not fit. */
+@media (max-width: 600px) {
+  .portal-trend-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .portal-trend-table :is(tbody, tr, th, td) { display: block; }
+  .portal-trend-table tr { display: flex; flex-wrap: wrap; gap: 0 14px; padding-block: 6px; }
+  .portal-trend-table :is(th, td) { padding: 0; }
+  .portal-trend-table th { flex-basis: 100%; }
+  .portal-trend-table td::after { content: " " attr(data-label); color: var(--muted); }
+}
 .portal-changes { list-style: none; margin: 0; padding: 0; }
 .portal-changes > li { padding-block: 6px; border-block-end: 1px solid var(--line); }
 .portal-changes ul { margin: 2px 0 0; padding-inline-start: 18px; }
