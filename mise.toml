@@ -591,6 +591,16 @@ description = "Run the authz and API tests (OpenFGA needs SEIKIKA_OPENFGA_BIN; L
 run = "cargo test --locked -p seikika-authz -p seikika-api -p seikika-serve"
 tags = ["seikika:maintainer:test"]
 
+[tasks."test:rust:quick"]
+description = "Run the tests of some crates with their binaries side by side, e.g. `mise run test:rust:quick seikika-cli seikika-api` (no doc tests; `test:rust` runs all)"
+run = "scripts/test-crates.sh"
+tags = ["seikika:maintainer:test"]
+
+[tasks."test:postgres"]
+description = "Run the ignored tests that need Postgres, each against an empty database of a throwaway server, or those whose name contains an argument (Postgres 16; some also need SEIKIKA_OPENFGA_BIN)"
+run = "scripts/postgres-test.sh"
+tags = ["seikika:maintainer:test"]
+
 [tasks."test:checkout"]
 description = "Compare runner checkout inspections against the frozen protocol trace"
 run = "python3 -B scripts/test_checkout.py target/debug/seikika-connector-runner"

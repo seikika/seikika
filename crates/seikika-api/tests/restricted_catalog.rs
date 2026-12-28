@@ -361,36 +361,18 @@ async fn a_slow_filter_tells_nothing_about_hidden_entities() {
             None => break,
         }
     }
-    // Nor does the time tell: the filter does not run on what Sam may not see. A busy machine only
-    // adds to a time, so the best of many tries is compared, taken in turn, until it is clear.
-    let costly = format!("{} && entity.id == '{RESTRICTED}'", turns(20));
-    let mut best = [Duration::MAX; 3];
-    let mut clear = false;
-    for round in 0..200 {
-        let asked = [
-            (SAM, "nothing-has-this-name"),
-            (SAM, "fraud"),
-            (ADA, "fraud"),
-        ];
-        for (best, (user, name)) in best.iter_mut().zip(asked) {
-            let uri = format!(
-                "/v1/entities?kind=Component&q={name}&filter={}",
-                enc(&costly)
-            );
-            let began = std::time::Instant::now();
-            let (status, body) = get(&s, user, &uri).await;
-            *best = began.elapsed().min(*best);
-            assert_eq!(status, 200, "{body}");
-            let found = user == ADA && name == "fraud";
-            assert_eq!(body.contains("fraud"), found, "{body}");
-        }
-        let [absent, hidden, visible] = best;
-        clear = hidden.saturating_sub(absent) * 4 < visible.saturating_sub(absent);
-        if clear && round >= 9 {
-            break;
-        }
-    }
-    assert!(clear, "absent, hidden and visible took {best:?}");
+    // Nor can the time tell: the filter does not run at all on what Sam may not see.
+    let runs = async |user: &str, name: &str| {
+        let before = s.turns.filtered();
+        let uri = format!("/v1/entities?kind=Component&q={name}&filter=true");
+        let (status, body) = get(&s, user, &uri).await;
+        assert_eq!(status, 200, "{body}");
+        assert_eq!(body.contains("fraud"), user == ADA && name == "fraud");
+        s.turns.filtered() - before
+    };
+    assert_eq!(runs(SAM, "nothing-has-this-name").await, 0);
+    assert_eq!(runs(SAM, "fraud").await, 0);
+    assert_eq!(runs(ADA, "fraud").await, 1);
     // Every entity takes a while, so there are many pages. Together they are the whole list, and no
     // cursor names what is hidden.
     let slow = turns(20);
