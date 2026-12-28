@@ -2566,6 +2566,44 @@
         }
       ],
       "usage": "seikika vendor [OPTIONS] <SPEC>"
+    },
+    {
+      "name": "verify",
+      "about": "Check a deployed portal: that it is ready, runs this checkout's manifest and access model, refuses callers without a credential, holds a catalog, reads its sources and answers agents. Needs an administrator. Exits with 1 when a check fails",
+      "mcpTool": null,
+      "args": [
+        {
+          "name": "path",
+          "long": null,
+          "positional": true
+        },
+        {
+          "name": "url",
+          "long": "url",
+          "positional": false
+        },
+        {
+          "name": "token",
+          "long": "token",
+          "positional": false
+        },
+        {
+          "name": "as_user",
+          "long": "as",
+          "positional": false
+        },
+        {
+          "name": "timeout",
+          "long": "timeout",
+          "positional": false
+        },
+        {
+          "name": "format",
+          "long": "format",
+          "positional": false
+        }
+      ],
+      "usage": "seikika verify [OPTIONS] --url <URL> [PATH]"
     }
   ],
   "mcpTools": [

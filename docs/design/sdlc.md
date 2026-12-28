@@ -12,7 +12,8 @@
 > | `seikika serve --fixtures` / `--database-url`, `push`, `token create`, `connector test` | ✅ |
 > | `seikika dev` (watch mode) | Not yet: rerun `test` / restart `serve` |
 > | `plan --remote` (§4) | Built for administrators: entities, fields, scorecard levels, tuples, options, actions and MCP tools. Open: a CI identity (GitHub OIDC), the pull request comment, and the other sections of §4 |
-> | Preview portals (§5), gates (§6), `build`, deploy, `verify`, rollback (§7) | M6 |
+> | `seikika verify PATH --url URL` (§7) | Built: ready, refuses strangers, runs this manifest and access model, holds a catalog, connectors read, MCP answers. Open: view queries, migrations as a check of their own, and rolling back by itself |
+> | Preview portals (§5), gates (§6), `build`, deploy, rollback (§7) | M6 |
 > | GitHub Actions for the portal repo (§8) | M6 |
 
 > **Status 2026-11-20 (D34, G2):** the operator SDLC (plan, build, test, deploy, monitor) is now a **charter goal** and the main counterpoint to Port and Backstage. The default deploy target is one image on Cloud Run or equivalent (D33); `plan` is two full recomputes over one snapshot and a diff (D37).
@@ -171,7 +172,7 @@ new seikika.PlanGates("default", {
     cosign/sigstore signature.
 - **Deploy** uses the customer's tooling (Helm, Argo CD, Terraform, ECS…). Seikika provides the chart
   and modules rather than a deploy service.
-- `seikika verify --against <url>` runs post-deploy checks:
+- `seikika verify PATH --url <url>` runs post-deploy checks:
   - an operator-access probe (C2)
   - MCP tool list = the plan's expected list
   - connectors healthy
