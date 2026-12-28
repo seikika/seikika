@@ -46,7 +46,8 @@ thread_local! {
     static ASKED: Cell<u64> = const { Cell::new(0) };
 }
 
-/// How many questions this thread has evaluated, for tests that none is asked about something hidden.
+/// How many questions this thread has evaluated (work on another thread is not in it), for tests that
+/// none is asked about something hidden.
 /// Do not put it in an answer: it tells how much there is.
 #[doc(hidden)]
 pub fn asked() -> u64 {

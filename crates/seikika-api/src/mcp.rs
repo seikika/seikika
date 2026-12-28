@@ -101,7 +101,7 @@ fn standard_tools() -> Vec<Value> {
          "inputSchema": input_schema(json!({"id": id,
              "field": {"type": "string", "description": "Field to explain, e.g. ownership (used when `rule` is not set)"},
              "rule": {"type": "string", "description": "<scorecard>/<rule>"}}), &["id"])}),
-        json!({"name": "refresh_entity", "description": "Ask the connectors behind an entity to re-read it; returns once the fresh data is visible.",
+        json!({"name": "refresh_entity", "description": "Ask the connectors behind an entity to re-read it; returns once the fresh data is visible, or fails and says how far it came, after 45 seconds at the latest.",
          "annotations": {"readOnlyHint": false, "idempotentHint": true, "openWorldHint": true}, "inputSchema": input_schema(json!({"id": id}), &["id"])}),
     ]
 }
@@ -535,8 +535,14 @@ fn write_result_history(s: &mut String, v: &Value) {
 /// often give up on a call by then, and would not learn which commands still run.
 const REFRESH_WAIT: Duration = Duration::from_secs(45);
 
-/// The answer about a command once it has ended, or the last one by `deadline`. A 503 says nothing
-/// about the command, so it is asked again.
+/// Whether a command read something that no snapshot shows yet.
+fn unseen(command: &Value) -> bool {
+    matches!(command["status"].as_str(), Some("succeeded" | "partial"))
+        && command["snapshot"].is_null()
+}
+
+/// The answer about a command once it has ended and its results are visible, or the last one by
+/// `deadline`. A 503 says nothing about the command, so it is asked again.
 async fn settled(
     state: &Arc<AppState>,
     h: &HeaderMap,
@@ -545,10 +551,14 @@ async fn settled(
 ) -> Value {
     loop {
         let left = deadline.saturating_duration_since(tokio::time::Instant::now());
-        let path = format!("/v1/commands/{command}?wait={}", left.as_secs().min(30));
+        // After the command it waits up to 10 seconds, but no longer than `wait`, for the snapshot.
+        let left_s = left.as_secs();
+        let wait = left_s.saturating_sub(10).max(left_s / 2).min(30);
+        let path = format!("/v1/commands/{command}?wait={wait}");
         let (status, answer) = call_rest(state, h, Method::GET, path, None).await;
         let unread = status == StatusCode::SERVICE_UNAVAILABLE;
-        let open = matches!(answer["status"].as_str(), Some("pending" | "acked"));
+        let open =
+            matches!(answer["status"].as_str(), Some("pending" | "acked")) || unseen(&answer);
         if left < Duration::from_secs(1) || !(unread || open) {
             return answer;
         }
@@ -557,11 +567,11 @@ async fn settled(
     }
 }
 
-/// Whether each command of a refresh read all that it was asked for. Anything else must not look like
-/// a refresh that found nothing new.
+/// Whether each command of a refresh succeeded and its results are visible. Anything else must not
+/// look like a refresh that found nothing new.
 fn refreshed(v: &Value) -> bool {
     let mut commands = v["commands"].as_array().into_iter().flatten();
-    commands.all(|c| c["status"] == "succeeded")
+    commands.all(|c| c["status"] == "succeeded" && !unseen(c))
 }
 
 /// What a refresh did to its entity, in a few words. Several connectors can take part, and
@@ -579,6 +589,8 @@ fn refresh_result(v: &Value) -> String {
     } else if commands.iter().any(|c| !c["status"].is_string()) {
         // A problem was answered instead of the command.
         Some("outcome unknown")
+    } else if commands.iter().all(|c| c["status"] == "succeeded") {
+        Some("read again, but not visible yet")
     } else if any(&["succeeded", "partial"]) {
         Some("refreshed only in part")
     } else {
@@ -590,8 +602,11 @@ fn refresh_result(v: &Value) -> String {
     let seen = match fields.as_deref() {
         None => Some("what changed is not known".to_owned()),
         // Nothing else is known to have been read.
-        Some([]) => matches!(came, None | Some("refreshed only in part"))
-            .then(|| "no field changed".to_owned()),
+        Some([]) => {
+            let all_seen = matches!(came, None | Some("refreshed only in part"))
+                && !commands.iter().any(unseen);
+            all_seen.then(|| "no field changed".to_owned())
+        }
         Some(names) => Some(format!("changed {}", names.join(", "))),
     };
     let parts = [came.map(str::to_owned), seen];
@@ -1653,13 +1668,29 @@ mod tests {
             (vec!["succeeded", "acked"], &none, "still refreshing"),
             (vec!["pending"], &title, "still refreshing; changed title"),
         ] {
-            let commands: Vec<Value> = statuses.iter().map(|s| json!({"status": s})).collect();
+            let commands: Vec<Value> = statuses
+                .iter()
+                .map(|s| json!({"status": s, "snapshot": "1.a"}))
+                .collect();
             let v = json!({"commands": commands, "changes": changes});
             assert_eq!(refresh_result(&v), says, "{v}");
             assert_eq!(refreshed(&v), statuses.iter().all(|s| *s == "succeeded"));
         }
+        // The results of a read are stored before a snapshot shows them.
+        let hidden = json!({"status": "succeeded", "snapshot": null});
+        for (commands, says) in [
+            (json!([hidden]), "read again, but not visible yet"),
+            (
+                json!([hidden, {"status": "failed", "snapshot": "1.a"}]),
+                "refreshed only in part",
+            ),
+        ] {
+            let v = json!({"commands": commands, "changes": none});
+            assert_eq!(refresh_result(&v), says);
+            assert!(!refreshed(&v));
+        }
         let problem = json!({"status": 503, "code": "authz-unavailable", "detail": "d"});
-        let v = json!({"commands": [{"status": "succeeded"}, problem], "changes": none, "entity": "user:a"});
+        let v = json!({"commands": [{"status": "succeeded", "snapshot": "1.a"}, problem], "changes": none, "entity": "user:a"});
         assert!(!refreshed(&v));
         let text = markdown("refresh_entity", &json!({}), &v);
         assert!(text.starts_with("`user:a`: outcome unknown ("), "{text}");

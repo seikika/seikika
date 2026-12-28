@@ -419,7 +419,7 @@ notification and gets 202 with no body.
 | `campaign_report` | `campaign?` | One campaign's progress and non-meeting entities; without `campaign`, every campaign (D01M7Y11G0YZT23W26Z9D3XW68Y) |
 | `assessment_brief` | `id`, `rubric?` | What a coding agent judges the entity on: the portal's rubric for its kind, the entity's facts, its subject hash, the assessment file path and a template. Read-only; the agent writes the assessment (D79) |
 | `explain` | `id`, `field` or `rule` | Why: sources, precedence, CEL, observed values |
-| `refresh_entity` | `id` | Waits for completion (MCP task if long); returns the new snapshot and what changed (fields, entities over the snapshot range) |
+| `refresh_entity` | `id` | Waits up to 45 seconds for completion, and fails if it is not complete by then; returns the new snapshot and what changed (fields, entities over the snapshot range) |
 | `list_actions` | `id` | Actions available to the caller on that entity |
 | `action_options` | `action`, `input`, `id`, `q?` | Options with disabled reasons |
 | `preview_action` | `action`, `id`, `inputs` | Effects and `confirm_token` |
