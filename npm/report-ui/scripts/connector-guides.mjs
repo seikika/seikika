@@ -23,14 +23,18 @@ export async function checkConnectorGuides(page, docsOrigin, root) {
   for (const route of expected) {
     const card = directory.locator(`a[href="${route}"]`);
     const cardUses = await card.getByRole('list', { name: 'Use cases' }).getByRole('listitem').allTextContents();
-    assert(new Set(cardUses).size >= 2, `${route} must list distinct uses in the directory`);
+    const normalized = cardUses.map(use => use.trim().replace(/\s+/g, ' ').toLowerCase());
+    assert(new Set(normalized.filter(Boolean)).size >= 2, `${route} must list distinct uses in the directory`);
     await card.press('Enter');
     // The directory's cards also list use cases, so wait for the guide itself to load.
     await page.waitForURL(url => url.pathname === route);
     const content = page.locator('.sl-markdown-content');
     const uses = content.getByRole('list', { name: 'Use cases' }).getByRole('listitem');
     assert.deepEqual(await uses.getByRole('heading').allTextContents(), cardUses);
-    assert.equal(await uses.getByRole('link', { name: /supporting source/i }).count(), cardUses.length);
+    for (const use of await uses.all()) {
+      const source = use.getByRole('link', { name: /supporting source/i });
+      assert((await source.getAttribute('href'))?.trim(), `${route} needs evidence for each use`);
+    }
     const headings = await content.getByRole('heading', { level: 2 }).allTextContents();
     assert(headings.includes('Use cases') && headings.indexOf('Worked example') > headings.indexOf('Use cases'));
     const workedExample = content.getByRole('region', { name: 'Worked example' });

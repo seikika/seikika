@@ -58,7 +58,19 @@ async fn start_portal_task(
         report_root,
         ..Default::default()
     };
-    let state = seikika_api::app_state(m.unwrap(), &src.document, store, None, config);
+    use seikika_authz::authn::{AuthConfig, Authenticator, Mode, pat_hash};
+    let mut auth = AuthConfig::from_env(Mode::Dev);
+    auth.static_pats
+        .insert(pat_hash("tbx_test_approver"), "carol".into());
+    let state = seikika_api::app_state_with(
+        m.unwrap(),
+        &src.document,
+        store,
+        None,
+        config,
+        Authenticator::new(auth, None),
+        None,
+    );
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!("http://{}", listener.local_addr().unwrap());
     let task = tokio::spawn(seikika_api::serve(state, listener));
@@ -839,7 +851,7 @@ async fn campaign_and_pending_run_over_tools_call() {
             doc["campaigns"] = json!([{"name": "ownership-drive", "title": "Ownership drive",
             "owner": "group:platform", "status": "active", "targetPercent": 100,
             "includes": [{"scorecard": "ownership", "atLeast": "silver"}]}]);
-            doc["actions"][0]["approval"] = json!("['group:security']");
+            doc["actions"][0]["approval"] = json!("['group:security', 'user:carol']");
         },
         None,
         Some(&mut server),
@@ -881,7 +893,10 @@ async fn campaign_and_pending_run_over_tools_call() {
     )
     .await;
     assert_eq!(run["state"], "awaiting_approval");
-    assert_eq!(run["pending_approvers"], json!(["group:security"]));
+    assert_eq!(
+        run["pending_approvers"],
+        json!(["group:security", "user:carol"])
+    );
     assert!(text.contains("awaiting_approval"), "{text}");
     let id = run["id"].as_str().unwrap();
     let (fetched, text) = ok(&url, json!({"name": "get_run", "arguments": {"run": id}})).await;
@@ -897,7 +912,57 @@ async fn campaign_and_pending_run_over_tools_call() {
     assert_eq!(runs["runs"].as_array().unwrap().len(), 1);
     assert_eq!(runs["runs"][0]["id"], id);
     assert!(text.contains(id), "{text}");
+    check_human_approval(&url, id).await;
     server.shutdown().await;
+}
+
+async fn check_human_approval(url: &str, id: &str) {
+    let tools = rpc(url, "tools/list", json!({})).await;
+    assert!(
+        tools["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|tool| !tool["name"].as_str().unwrap().contains("approv"))
+    );
+    let (_, text, error) = call(url, json!({"name":"approve_run","arguments":{"run":id}})).await;
+    assert!(error && text.contains("Unknown tool"), "{text}");
+
+    let submit = || {
+        reqwest::Client::new()
+            .post(format!("{url}/v1/runs/{id}/approvals"))
+            .json(&json!({"decision":"approve"}))
+    };
+    let denied = submit()
+        .bearer_auth("tbx_test_approver")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(denied.status(), 403);
+    assert!(
+        denied
+            .text()
+            .await
+            .unwrap()
+            .contains("approval-needs-a-person")
+    );
+    let (run, _) = ok(url, json!({"name":"get_run","arguments":{"run":id}})).await;
+    assert_eq!(run["state"], "awaiting_approval");
+    let approved: Value = submit()
+        .header("x-seikika-user", "carol")
+        .send()
+        .await
+        .unwrap()
+        .error_for_status()
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(
+        approved["pending_approvers"],
+        json!(["group:security"]),
+        "{approved}"
+    );
 }
 
 #[tokio::test]

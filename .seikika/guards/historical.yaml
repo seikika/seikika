@@ -1,14 +1,14 @@
 records:
   - id: history-d01m7tcj31s0000000000000000
-    name: Configuration lives in code, never in a database
+    name: captured_inputs_cannot_restore_a_replaced_scoring_policy
     decision: D01M7TCJ31S0000000000000000
     decisionDoc: docs/decisions/D01M7TCJ31S0000000000000000.md
     statement: >-
-      Check that persisted snapshots cannot replace the declared
-      configuration.
-    basis: unguarded
-    reason: Storage tests alone do not establish authority across every entry point.
-    scope: [docs/plan.md]
+      A saved input bundle cannot restore an old scoring policy after the
+      portal definition changes.
+    basis: measured
+    check: crates/seikika-cli/tests/input_bundles.rs
+    scope: [crates/seikika-cli/src/report/bundle.rs]
   - id: history-d01m7tcj31v0000000000000000
     name: the_sdk_acks_on_arrival_and_honours_cancel_deadlines_and_partial_results
     decision: D01M7TCJ31V0000000000000000
@@ -56,23 +56,38 @@ records:
     check: crates/seikika-derive/tests/trait_scorecards.rs
     scope: [crates/seikika-derive/src]
   - id: history-d01m7tcj3270000000000000000
-    name: Remote plan
+    name: remote-plan-readers
     decision: D01M7TCJ3270000000000000000
     decisionDoc: docs/decisions/D01M7TCJ3270000000000000000.md
-    statement: Check who can read a full remote plan before publishing it on a PR.
-    basis: unguarded
-    reason: Repository access and portal authorization can differ.
-    scope: [docs/design/sdlc.md]
+    statement: >-
+      Before posting a full remote plan, establish that every PR reader may
+      see the entire plan.
+    basis: judged
+    route: remote-plan-readers
+    policy: .seikika/assessment-pr.json
+    scope:
+    - crates/seikika-cli/src
+    - actions
+    - .github/workflows
+    - docs/design/sdlc.md
+  - id: local-plan-inputs
+    name: local_plan_cannot_request_remote_inputs
+    decision: D01M7TCJ3270000000000000000
+    decisionDoc: docs/decisions/D01M7TCJ3270000000000000000.md
+    statement: The local planner refuses remote inputs without emitting plan output.
+    basis: measured
+    check: crates/seikika-cli/tests/input_bundles.rs
+    scope: [crates/seikika-cli/src/main.rs]
   - id: history-d01m7tcj3280000000000000000
-    name: >-
-      Permission-relevant claims (ownership, external ids) are accepted only
-      when backed by CODEOWNERS; conflicting claims freeze
+    name: competing_repository_claims_freeze_until_resolved
     decision: D01M7TCJ3280000000000000000
     decisionDoc: docs/decisions/D01M7TCJ3280000000000000000.md
-    statement: Exercise competing ownership claims across two repositories.
-    basis: unguarded
-    reason: The path matcher alone cannot prove both claims freeze.
-    scope: [docs/authorization.md]
+    statement: >-
+      Conflicting repository claims withhold ownership in both orders until
+      the conflict clears.
+    basis: measured
+    check: crates/seikika-derive/tests/reference.rs
+    scope: [crates/seikika-derive/src/lib.rs]
   - id: history-d01m7tcj32b0000000000000000
     name: jwt_requires_explicit_trust_boundaries_and_both_claims
     decision: D01M7TCJ32B0000000000000000
@@ -130,23 +145,37 @@ records:
     check: crates/seikika-model/src/load.rs
     scope: [crates/seikika-model/src/load.rs]
   - id: history-d01m7vdd2wj0000000000000000
-    name: Neither the builder nor build resolves environment variables or secrets
+    name: manifest_loading_preserves_runtime_references
     decision: D01M7VDD2WJ0000000000000000
     decisionDoc: docs/decisions/D01M7VDD2WJ0000000000000000.md
-    statement: Exercise builder and build with a sentinel value.
-    basis: unguarded
-    reason: >-
-      Resolver tests do not establish that both build paths preserve literal
-      secret references.
-    scope: [docs/design/typescript-builder.md]
+    statement: >-
+      Loading and validating the manifest with credentials present preserves
+      both literal references.
+    basis: measured
+    check: crates/seikika-model/tests/reference.rs
+    scope: [crates/seikika-model/src/load.rs]
+  - id: builder-literal-references
+    name: check:typescript-builder
+    decision: D01M7VDD2WJ0000000000000000
+    decisionDoc: docs/decisions/D01M7VDD2WJ0000000000000000.md
+    statement: >-
+      The TypeScript builder and canonical JSON retain literal environment and
+      secret references with sentinel credentials set.
+    basis: measured
+    check: .github/workflows/ci.yml
+    scope:
+    - experiments/typescript-builder/src
+    - experiments/typescript-builder/scripts/roundtrip.ts
   - id: history-d01m7vdd2wm0000000000000000
-    name: Approvals API, human-only in v1
+    name: campaign_and_pending_run_over_tools_call
     decision: D01M7VDD2WM0000000000000000
     decisionDoc: docs/decisions/D01M7VDD2WM0000000000000000.md
-    statement: Test approval submission under interactive, PAT and MCP identities.
-    basis: unguarded
-    reason: Requester separation alone cannot establish the interactive boundary.
-    scope: [docs/design/minimal-ui.md]
+    statement: >-
+      Only interactive approval changes the pending approvers. A PAT and an
+      MCP tool call cannot approve.
+    basis: measured
+    check: crates/seikika-api/tests/mcp.rs
+    scope: [crates/seikika-api/src/actions.rs, crates/seikika-api/src/mcp.rs]
   - id: history-d01m7vj4tbh0000000000000000
     name: a_filter_cannot_probe_a_hidden_facet
     decision: D01M7VJ4TBH0000000000000000
@@ -164,13 +193,17 @@ records:
     check: .seikika/tests/standards.test.yaml
     scope: [.seikika/standards]
   - id: history-d01m7vqjxms0000000000000000
-    name: Only records and deletes create input versions
+    name: numbered_batches_apply_once_and_in_order_over_http
     decision: D01M7VQJXMS0000000000000000
     decisionDoc: docs/decisions/D01M7VQJXMS0000000000000000.md
-    statement: Compare input versions before and after a control-only connector batch.
-    basis: unguarded
-    reason: Acknowledgement tests alone cannot show version stability.
-    scope: [docs/v1-spec.md]
+    statement: >-
+      Registration and log batches preserve the input version. A record
+      advances it.
+    basis: measured
+    check: crates/seikika-api/tests/api.rs
+    scope:
+    - crates/seikika-api/src/connectors.rs
+    - crates/seikika-api/src/routes.rs
   - id: history-d01m7vws4zg0000000000000000
     name: a_falling_ratchet_fails_the_pipeline_and_says_why
     decision: D01M7VWS4ZG0000000000000000
@@ -498,15 +531,15 @@ records:
     check: crates/seikika-connect/src/assessment.rs
     scope: [crates/seikika-connect/src/assessment.rs]
   - id: history-d01m8bbpe4kn9nf9e9k3f9zee4q
-    name: Publish npm packages with GitHub Actions OIDC
+    name: checkProvenance
     decision: D01M8BBPE4KN9NF9E9K3F9ZEE4Q
     decisionDoc: docs/decisions/D01M8BBPE4KN9NF9E9K3F9ZEE4Q.md
-    statement: Check that publishing authenticates with the intended trusted identity.
-    basis: unguarded
-    reason: >-
-      Workflow permissions alone cannot establish which identity the registry
-      accepted.
-    scope: [docs/RELEASING.md]
+    statement: >-
+      npm must record a GitHub trusted publisher and verify provenance from
+      the release workflow on main.
+    basis: measured
+    check: scripts/check-npm-release.mjs
+    scope: [.github/workflows/publish-npm.yml, scripts/release/publish-npm.ts]
   - id: history-d01m8chmd6th2axrwt9e49g4v6v
     name: a connector with crate documentation alone fails the public guide rule
     decision: D01M8CHMD6TH2AXRWT9E49G4V6V
@@ -575,13 +608,28 @@ records:
     check: crates/seikika-cli/tests/component_tree.rs
     scope: [crates/seikika-cli/src]
   - id: history-d01m8mwd1q65w89sm4yqj1zrr8v
-    name: Publish at least two supported uses per first-party connector
+    name: checkConnectorGuides
     decision: D01M8MWD1Q65W89SM4YQJ1ZRR8V
     decisionDoc: docs/decisions/D01M8MWD1Q65W89SM4YQJ1ZRR8V.md
-    statement: Check two distinct supported uses for each connector.
-    basis: unguarded
-    reason: A guide presence test can pass with only one use.
-    scope: [docs/design/connector-field-guides.md]
+    statement: >-
+      Every shipped connector lists two distinct uses in both views with a
+      supporting source for each.
+    basis: measured
+    check: npm/report-ui/scripts/connector-guides.mjs
+    scope:
+    - npm/site/src/data/connectors.ts
+    - npm/site/src/content/docs/connectors
+  - id: connector-distinct-decisions
+    name: connector-distinct-decisions
+    decision: D01M8MWD1Q65W89SM4YQJ1ZRR8V
+    decisionDoc: docs/decisions/D01M8MWD1Q65W89SM4YQJ1ZRR8V.md
+    statement: Each use enables a different decision supported by the linked source.
+    basis: judged
+    route: connector-distinct-decisions
+    policy: .seikika/assessment-pr.json
+    scope:
+    - npm/site/src/data/connectors.ts
+    - npm/site/src/content/docs/connectors
   - id: history-d01m8s22b2h4hnqx22fk7kg62t4
     name: coverage_is_a_join_by_identity_and_preserves_rule_outcomes
     decision: D01M8S22B2H4HNQX22FK7KG62T4
@@ -619,25 +667,27 @@ records:
     check: crates/seikika-cli/tests/assess.rs
     scope: [crates/seikika-cli/src]
   - id: history-d01m8t71fv7xfsarygjjpgx4ahk
-    name: JavaScript coverage is a score on each npm package
+    name: >-
+      nested packages own their lines without capturing siblings with the same
+      prefix
     decision: D01M8T71FV7XFSARYGJJPGX4AHK
     decisionDoc: docs/decisions/D01M8T71FV7XFSARYGJJPGX4AHK.md
     statement: >-
-      Check that every measured JavaScript package receives only its own
-      lines.
-    basis: unguarded
-    reason: A repository total cannot establish attribution.
-    scope: [docs/design/seikika-for-seikika.md]
+      Each JavaScript line belongs to its closest package regardless of path
+      prefixes or listing order.
+    basis: measured
+    check: scripts/js-coverage.test.mjs
+    scope: [scripts/js-coverage.mjs]
   - id: history-d01m8tsppnhcgc2kgwjqxkp2kkc
-    name: The token sheet ships inside the public UI package
+    name: packed UI consumer
     decision: D01M8TSPPNHCGC2KGWJQXKP2KKC
     decisionDoc: docs/decisions/D01M8TSPPNHCGC2KGWJQXKP2KKC.md
     statement: >-
-      Install the packed UI package and resolve the token sheet through its
-      exported path.
-    basis: unguarded
-    reason: A source import cannot detect a missing distribution file.
-    scope: [npm/ui-kit/package.json]
+      An isolated consumer must build with the exported token sheet from the
+      installed UI tarball.
+    basis: measured
+    check: scripts/check-npm-release.mjs
+    scope: [npm/ui-kit/package.json, npm/ui-kit/src/tokens.css]
   - id: history-d01m8vrysqn2fxt38v61zxjzsgp
     name: an_observation_time_goes_in_the_envelope_not_the_data
     decision: D01M8VRYSQN2FXT38V61ZXJZSGP
