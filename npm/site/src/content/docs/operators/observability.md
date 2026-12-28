@@ -49,7 +49,7 @@ A kind without a `freshness` policy is read once, when the portal starts. Its la
 3. If the source refused the read, check the credential, its permissions and the source's rate limit.
 4. If the connector shows as **Not registered**, search the server's log for its name. A secret that is not set can stop it.
 
-A failed read removes nothing. After a complete read, the portal removes the records that the source no longer reports. It keeps them if 90% or more of a kind's records would go, and logs `held resync deletes`. Check the source before you act on that line. If the records are gone from the source, the connector must send a [`delete` for each one](/reference/connector-protocol/#targeted-reads-and-failures). In the Next edition, an administrator can also accept the removal. Open **Operations** and choose **Remove these**, or use the command:
+A failed read removes nothing. After a complete read, the portal removes the records that the source no longer reports. It keeps them if 90% or more of a kind's records would go, and logs `held resync deletes`. Check the source before you act on that line. If the records are gone from the source, the connector must send a [`delete` for each one](/reference/connector-protocol/#targeted-reads-and-failures). In 0.20 there is no command to accept a held removal, and the built-in connectors that read files cannot send a `delete`, so [put the files back and delete a few at a time](/operators/catalog-files/#when-something-does-not-arrive). In the Next edition, an administrator can accept the removal. Open **Operations** and choose **Remove these**, or use the command:
 
 ```bash
 seikika connector resync CONNECTOR --kind KIND --url "$url"

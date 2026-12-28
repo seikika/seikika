@@ -32,7 +32,7 @@ All paths below use `GET`. Replace each path parameter with a URL-encoded value 
 | Path | Result |
 |---|---|
 | `/v1/me` | The identity the portal uses for this caller |
-| `/v1/entities?kind=Repository` | Visible entities. It returns 100 at a time unless you set `limit`, up to 1000. Use `q` for text search, or `filter` for a Common Expression Language (CEL) filter. Pass the returned `next_cursor` as `cursor` when there are more results, even if a page has few items. After HTTP 429 with the code `too-many-filters`, wait for `Retry-After` and send fewer filters at once. In the Next edition, `/v1/search`, `/v1/docs`, documentation pages, tool panels, graphs, scorecards, campaigns, collections and the reads under `/v1/views/` can give the same answer. |
+| `/v1/entities?kind=Repository` | Visible entities. It returns 100 at a time unless you set `limit`, up to 1000. Use `q` for text search, or `filter` for a Common Expression Language (CEL) filter. Pass the returned `next_cursor` as `cursor` when there are more results, even if a page has few items. After HTTP 429 with the code `too-many-filters`, wait for `Retry-After` and send fewer filters at once. From 0.20, `/v1/search`, `/v1/docs`, documentation pages, tool panels, graphs, scorecards, campaigns, collections and the reads under `/v1/views/` can give the same answer. |
 | `/v1/entities/{id}` | An entity and its field sources. Use `fields` to select a comma-separated field list. |
 | `/v1/entities/{id}/graph` | Related entities and edges. Use `relation`, `direction` (`in`, `out` or `both`) and `depth` (1 to 3) to narrow or widen it. |
 | `/v1/entities/{id}/scorecards` | Scorecard levels and visible rule results for one entity |

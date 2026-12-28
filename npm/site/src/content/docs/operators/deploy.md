@@ -21,7 +21,7 @@ To apply your organization's branding, [add a logo and brand color](/operators/b
 
 ## Prepare the deployment
 
-1. Choose a [release or source revision](/start/versions/) and pin it. For a container, replace `<version>` in `ghcr.io/seikika/seikika:<version>` with a [published image tag](https://github.com/seikika/seikika/pkgs/container/seikika) and add your portal directory at `/portal`. The [image Dockerfile](https://github.com/seikika/seikika/blob/v0.19.0/image/Dockerfile) lists what it contains. Without a container, put the CLI and required connectors on the host, and install OpenFGA. `seikika install` puts packages and OpenFGA in the cache of the user who runs it. If the portal runs as another user, or as one without a home directory, set `SEIKIKA_CACHE_DIR` to the same absolute path for both.
+1. Choose a [release or source revision](/start/versions/) and pin it. For a container, replace `<version>` in `ghcr.io/seikika/seikika:<version>` with a [published image tag](https://github.com/seikika/seikika/pkgs/container/seikika) and add your portal directory at `/portal`. The [image Dockerfile](https://github.com/seikika/seikika/blob/v0.20.0/image/Dockerfile) lists what it contains. Without a container, put the CLI and required connectors on the host, and install OpenFGA. `seikika install` puts packages and OpenFGA in the cache of the user who runs it. If the portal runs as another user, or as one without a home directory, set `SEIKIKA_CACHE_DIR` to the same absolute path for both.
 2. Provision Postgres. Use a database for this portal and store its connection URL as a secret. Configure transport security for the database. If OpenFGA needs a different connection URL, set `SEIKIKA_OPENFGA_DATASTORE_URI`.
 3. Configure [authentication and authorization](/operators/access/) and [connector secrets](/operators/secrets/). Keep the service behind HTTPS and limit access to internal endpoints such as `/metrics`. Set `SEIKIKA_CONNECTOR_CONFINEMENT=required` on a host with Landlock if the deployment depends on connector confinement.
 4. Run `seikika validate PATH_TO_PORTAL`, `seikika test PATH_TO_PORTAL`, and `seikika doctor PATH_TO_PORTAL`. Replace `PATH_TO_PORTAL` with the directory that holds the manifest.
@@ -58,7 +58,7 @@ If readiness fails or catalog data is missing, start with [portal troubleshootin
 
 ## Plan instances and restarts
 
-Through release 0.19, run a portal that runs connectors as one instance. Those releases keep connector commands, sync cursors and the connector processes they supervise in the memory of one instance. Set your platform's minimum and maximum instance count to 1. The Next edition explains how later releases [run several instances](https://seikika.com/next/operators/instances/).
+Through release 0.19, run a portal that runs connectors as one instance. Those releases keep connector commands, sync cursors and the connector processes they supervise in the memory of one instance. Set your platform's minimum and maximum instance count to 1. From 0.20, you can [run several instances](/operators/instances/) with one shared Postgres database.
 
 Keep CPU allocated between requests (on Cloud Run, instance-based billing) so syncs and action checks keep running.
 

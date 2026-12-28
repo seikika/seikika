@@ -460,7 +460,7 @@ After step 7, people no longer need Backstage's frontend. Seikika still reads th
 **Read the files directly.** The Git files connector reads your `catalog-info.yaml` files and sends the records this portal already maps, groups and users included. Set its `deployment` to `default` and every ID stays the same. It takes these steps:
 
 1. Check out every repository that has a file in `catalog.locations` in Backstage's configuration, or that Backstage discovers. Seikika follows no URLs.
-2. Create a second portal with [Build a portal from catalog files](https://seikika.com/next/operators/catalog-files/), with its own `--name` and database. Add each descriptor below the top of a repository to `paths`, by path or pattern.
+2. Create a second portal with [Build a portal from catalog files](/operators/catalog-files/), with its own `--name` and database. Add each descriptor below the top of a repository to `paths`, by path or pattern.
 3. Copy these parts of the first portal's `seikika.yaml`, because `init` does not know them:
 
    | Part | What to change |
