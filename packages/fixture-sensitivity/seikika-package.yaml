@@ -1,0 +1,19 @@
+apiVersion: seikika.com/package/v0
+name: fixture-sensitivity
+version: 0.18.0
+description: >-
+  Check whether a fixture suite explicitly rejects changes to rule
+  decisions.
+parameters:
+  evidenceCommand:
+    type: array
+    description: Trusted local command that emits one mutation record per rule edit.
+  owner:
+    type: string
+    default: group:maintainers
+    description: Team responsible for the fixture suite.
+  advisory:
+    type: boolean
+    default: true
+    description: Report gaps without blocking the ratchet. Set false to gate regressions.
+fragments: [fragments/*.yaml]

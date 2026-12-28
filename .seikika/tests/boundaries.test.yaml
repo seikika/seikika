@@ -1,0 +1,106 @@
+# The same portal ID has a healthy implementation in this isolated inventory.
+# Each inclusive numerical check has an input exactly at its cutoff.
+name: boundaries
+fixtureSet: boundaries
+assert:
+  - name: >-
+      maintainer-agent-doc expects within-budget to pass for
+      agent-doc:agents/demo/focused/AGENTS.md
+    expect: >-
+      score('maintainer-agent-doc',
+      'agent-doc:agents/demo/focused/AGENTS.md').rules['within-budget'] ==
+      'pass'
+  - name: >-
+      maintainer-connector expects has-tests to pass for
+      connector:crates/demo/focused
+    expect: >-
+      score('maintainer-connector',
+      'connector:crates/demo/focused').rules['has-tests'] == 'pass'
+  - name: >-
+      maintainer-crate expects public-api-documented to pass for
+      crate:fixture-boundary
+    expect: >-
+      score('maintainer-crate',
+      'crate:fixture-boundary').rules['public-api-documented'] == 'pass'
+  - name: >-
+      maintainer-crate expects no-huge-functions to pass for
+      crate:fixture-boundary
+    expect: >-
+      score('maintainer-crate',
+      'crate:fixture-boundary').rules['no-huge-functions'] == 'pass'
+  - name: >-
+      maintainer-crate expects bounded-complexity to pass for
+      crate:fixture-boundary
+    expect: >-
+      score('maintainer-crate',
+      'crate:fixture-boundary').rules['bounded-complexity'] == 'pass'
+  - name: >-
+      maintainer-skill expects has-procedure to pass for
+      skill:plugins/demo/focused
+    expect: >-
+      score('maintainer-skill',
+      'skill:plugins/demo/focused').rules['has-procedure'] == 'pass'
+  - name: >-
+      meta-scorecard expects concise-title to pass for
+      scorecard:seikika/hygiene
+    expect: >-
+      score('meta-scorecard',
+      'scorecard:seikika/hygiene').rules['concise-title'] == 'pass'
+  - name: >-
+      meta-scorecard expects short-levels to pass for
+      scorecard:seikika/hygiene
+    expect: >-
+      score('meta-scorecard',
+      'scorecard:seikika/hygiene').rules['short-levels'] == 'pass'
+  - name: meta-kind expects fields-within-budget to pass for kind:demo/Bare
+    expect: >-
+      score('meta-kind', 'kind:demo/Bare').rules['fields-within-budget'] ==
+      'pass'
+  - name: >-
+      meta-connector expects has-fixtures to pass for
+      connector:seikika/workspace
+    expect: >-
+      score('meta-connector',
+      'connector:seikika/workspace').rules['has-fixtures'] == 'pass'
+  - name: meta-portal expects within-budget to pass for portal:seikika
+    expect: score('meta-portal', 'portal:seikika').rules['within-budget'] == 'pass'
+  - name: meta-campaign expects has-milestone to pass for campaign:demo/sprint
+    expect: >-
+      score('meta-campaign', 'campaign:demo/sprint').rules['has-milestone'] ==
+      'pass'
+  - name: repo-adoption expects standards-for-standards to pass for portal:seikika
+    expect: >-
+      score('repo-adoption',
+      'portal:seikika').rules['standards-for-standards'] == 'pass'
+  - name: repo-adoption expects assigned-files to pass for portal:seikika
+    expect: >-
+      score('repo-adoption', 'portal:seikika').rules['assigned-files'] ==
+      'pass'
+  - name: repo-adoption expects replayable-inputs to pass for portal:seikika
+    expect: >-
+      score('repo-adoption', 'portal:seikika').rules['replayable-inputs'] ==
+      'pass'
+  - name: repo-adoption expects current-assessment to pass for portal:seikika
+    expect: >-
+      score('repo-adoption', 'portal:seikika').rules['current-assessment'] ==
+      'pass'
+  - name: repo-adoption expects component-coverage to pass for portal:seikika
+    expect: >-
+      score('repo-adoption', 'portal:seikika').rules['component-coverage'] ==
+      'pass'
+  - name: repo-adoption expects connector-reuse to pass for portal:seikika
+    expect: >-
+      score('repo-adoption', 'portal:seikika').rules['connector-reuse'] ==
+      'pass'
+  - name: repo-adoption expects connector-gaps to pass for portal:seikika
+    expect: >-
+      score('repo-adoption', 'portal:seikika').rules['connector-gaps'] ==
+      'pass'
+  - name: repo-adoption expects shared-policy to pass for portal:seikika
+    expect: >-
+      score('repo-adoption', 'portal:seikika').rules['shared-policy'] ==
+      'pass'
+  - name: repo-adoption expects regression-feedback to pass for portal:seikika
+    expect: >-
+      score('repo-adoption', 'portal:seikika').rules['regression-feedback'] ==
+      'pass'

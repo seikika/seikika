@@ -1,0 +1,13 @@
+apiVersion: seikika.com/v1alpha1
+portal:
+  name: fixture-sensitivity
+  title: Fixture sensitivity
+  owner: group:maintainers
+  seikika: "0.1"
+include:
+  - package: ..
+    with:
+      evidenceCommand:
+        - cat
+        - packages/fixture-sensitivity/tests/fixtures/mutations.ndjson
+tests: [tests.yaml]

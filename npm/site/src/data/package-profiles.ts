@@ -27,6 +27,17 @@ export const profiles: Record<string, Profile> = {
     boundary: 'A clean file requires evidence of completed evaluation. A configured plugin or targeted file alone leaves the obligation open.',
     links: [['SARIF package', '/packages/sarif/'], ['Git tree inventory', 'https://git-scm.com/docs/git-ls-tree']],
   },
+  'fixture-sensitivity': {
+    group: 'Developer tooling', icon: 'puzzle',
+    uses: [
+      ['Find a missed rule change', 'A package author adds a fixture at a cutoff after seeing that a stricter check changed no decisions.'],
+      ['Repair a failing assertion', 'A reviewer separates an evaluation error from a test that explicitly rejected a changed decision.'],
+    ],
+    inputs: 'Local mutation records from a trusted replay command',
+    output: 'One score per rule edit with a sample witness and assertion evidence',
+    boundary: 'A rejection can come from another subject in the same fixture set. Review the expected decision separately.',
+    links: [['Meta scoring', '/packages/meta-scoring/']],
+  },
   'file-size': {
     group: 'Code health', icon: 'document',
     uses: [

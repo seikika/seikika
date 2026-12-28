@@ -1,0 +1,753 @@
+# These decisions can change without changing a level or may otherwise only cause
+# an evidence lookup error. Check the original rule result on the named subject.
+name: decisions
+assert:
+  - name: >-
+      maintainer-crate expects tests-scale-with-code to fail for
+      crate:fixture-undocumented
+    expect: >-
+      score('maintainer-crate',
+      'crate:fixture-undocumented').rules['tests-scale-with-code'] == 'fail'
+  - name: >-
+      review-crate expects passes-review to fail for
+      crate:fixture-undocumented
+    expect: >-
+      score('review-crate',
+      'crate:fixture-undocumented').rules['passes-review'] == 'fail'
+  - name: sdlc-stage expects documented to fail for sdlc-stage:demo-gap/plan
+    expect: >-
+      score('sdlc-stage', 'sdlc-stage:demo-gap/plan').rules['documented'] ==
+      'fail'
+  - name: sdlc-stage expects has-exit-check to fail for sdlc-stage:demo-gap/pack
+    expect: >-
+      score('sdlc-stage', 'sdlc-stage:demo-gap/pack').rules['has-exit-check']
+      == 'fail'
+  - name: >-
+      review-sdlc-stage expects passes-review to fail for
+      sdlc-stage:demo-gap/alias
+    expect: >-
+      score('review-sdlc-stage',
+      'sdlc-stage:demo-gap/alias').rules['passes-review'] == 'fail'
+  - name: >-
+      meta-assessment expects suggests-fixes to fail for
+      assessment:rule-quality/rule:seikika/maintainer-ci-security/least-privilege-token
+    expect: >-
+      score('meta-assessment',
+      'assessment:rule-quality/rule:seikika/maintainer-ci-security/least-privilege-token').rules['suggests-fixes']
+      == 'fail'
+  - name: >-
+      meta-assessment expects suggests-fixes to pass for
+      assessment:crate-design/crate:fixture-empty
+    expect: >-
+      score('meta-assessment',
+      'assessment:crate-design/crate:fixture-empty').rules['suggests-fixes']
+      == 'pass'
+  - name: >-
+      meta-assessment expects assessor-named to pass for
+      assessment:crate-design/crate:fixture-empty
+    expect: >-
+      score('meta-assessment',
+      'assessment:crate-design/crate:fixture-empty').rules['assessor-named']
+      == 'pass'
+  - name: >-
+      meta-assessment expects quotes-hold to pass for
+      assessment:crate-design/crate:fixture-empty
+    expect: >-
+      score('meta-assessment',
+      'assessment:crate-design/crate:fixture-empty').rules['quotes-hold'] ==
+      'pass'
+  - name: >-
+      meta-assessment expects qualified-assessor to pass for
+      assessment:crate-design/crate:fixture-empty
+    expect: >-
+      score('meta-assessment',
+      'assessment:crate-design/crate:fixture-empty').rules['qualified-assessor']
+      == 'pass'
+  - name: >-
+      meta-assessment expects cites-for-findings to pass for
+      assessment:crate-design/crate:fixture-empty
+    expect: >-
+      score('meta-assessment',
+      'assessment:crate-design/crate:fixture-empty').rules['cites-for-findings']
+      == 'pass'
+  - name: >-
+      meta-assessment expects cites-everything to pass for
+      assessment:crate-design/crate:fixture-empty
+    expect: >-
+      score('meta-assessment',
+      'assessment:crate-design/crate:fixture-empty').rules['cites-everything']
+      == 'pass'
+  - name: >-
+      meta-assessment expects assessor-named to fail for
+      assessment:rule-quality/rule:demo/blank-review
+    expect: >-
+      score('meta-assessment',
+      'assessment:rule-quality/rule:demo/blank-review').rules['assessor-named']
+      == 'fail'
+  - name: >-
+      meta-assessment expects quotes-hold to fail for
+      assessment:rule-quality/rule:demo/misquoted-review
+    expect: >-
+      score('meta-assessment',
+      'assessment:rule-quality/rule:demo/misquoted-review').rules['quotes-hold']
+      == 'fail'
+  - name: >-
+      meta-assessment expects qualified-assessor to fail for
+      assessment:rule-quality/rule:demo/unqualified-review
+    expect: >-
+      score('meta-assessment',
+      'assessment:rule-quality/rule:demo/unqualified-review').rules['qualified-assessor']
+      == 'fail'
+  - name: >-
+      meta-assessment expects cites-for-findings to fail for
+      assessment:rule-quality/rule:seikika/user-cli/has-help
+    expect: >-
+      score('meta-assessment',
+      'assessment:rule-quality/rule:seikika/user-cli/has-help').rules['cites-for-findings']
+      == 'fail'
+  - name: >-
+      meta-assessment expects cites-everything to fail for
+      assessment:rule-quality/rule:seikika/user-cli/has-help
+    expect: >-
+      score('meta-assessment',
+      'assessment:rule-quality/rule:seikika/user-cli/has-help').rules['cites-everything']
+      == 'fail'
+  - name: >-
+      meta-rule expects explains-fix to fail for
+      rule:demo/sprawling/everything
+    expect: >-
+      score('meta-rule',
+      'rule:demo/sprawling/everything').rules['explains-fix'] == 'fail'
+  - name: >-
+      meta-rule expects explains-why to fail for
+      rule:demo/sprawling/everything
+    expect: >-
+      score('meta-rule',
+      'rule:demo/sprawling/everything').rules['explains-why'] == 'fail'
+  - name: >-
+      meta-rule expects decided-on-fixtures to fail for
+      rule:demo/sprawling/everything
+    expect: >-
+      score('meta-rule',
+      'rule:demo/sprawling/everything').rules['decided-on-fixtures'] == 'fail'
+  - name: >-
+      meta-rule expects both-outcomes-on-fixtures to fail for
+      rule:demo/sprawling/everything
+    expect: >-
+      score('meta-rule',
+      'rule:demo/sprawling/everything').rules['both-outcomes-on-fixtures'] ==
+      'fail'
+  - name: >-
+      meta-rule expects no-nested-loops to fail for
+      rule:demo/sprawling/everything
+    expect: >-
+      score('meta-rule',
+      'rule:demo/sprawling/everything').rules['no-nested-loops'] == 'fail'
+  - name: meta-rule expects readable to fail for rule:demo/sprawling/everything
+    expect: >-
+      score('meta-rule', 'rule:demo/sprawling/everything').rules['readable']
+      == 'fail'
+  - name: >-
+      meta-rule expects explains-fix to pass for
+      rule:acme/github-app-hygiene/only-approved-apps
+    expect: >-
+      score('meta-rule',
+      'rule:acme/github-app-hygiene/only-approved-apps').rules['explains-fix']
+      == 'pass'
+  - name: >-
+      meta-rule expects explains-why to pass for
+      rule:acme/github-app-hygiene/only-approved-apps
+    expect: >-
+      score('meta-rule',
+      'rule:acme/github-app-hygiene/only-approved-apps').rules['explains-why']
+      == 'pass'
+  - name: >-
+      meta-rule expects decided-on-fixtures to pass for
+      rule:acme/github-app-hygiene/only-approved-apps
+    expect: >-
+      score('meta-rule',
+      'rule:acme/github-app-hygiene/only-approved-apps').rules['decided-on-fixtures']
+      == 'pass'
+  - name: >-
+      meta-rule expects both-outcomes-on-fixtures to pass for
+      rule:acme/github-app-hygiene/only-approved-apps
+    expect: >-
+      score('meta-rule',
+      'rule:acme/github-app-hygiene/only-approved-apps').rules['both-outcomes-on-fixtures']
+      == 'pass'
+  - name: >-
+      meta-rule expects no-nested-loops to pass for
+      rule:acme/github-app-hygiene/only-approved-apps
+    expect: >-
+      score('meta-rule',
+      'rule:acme/github-app-hygiene/only-approved-apps').rules['no-nested-loops']
+      == 'pass'
+  - name: >-
+      meta-rule expects readable to pass for
+      rule:acme/github-app-hygiene/only-approved-apps
+    expect: >-
+      score('meta-rule',
+      'rule:acme/github-app-hygiene/only-approved-apps').rules['readable'] ==
+      'pass'
+  - name: >-
+      meta-rule expects tested to fail for
+      rule:acme/github-app-hygiene/only-approved-apps
+    expect: >-
+      score('meta-rule',
+      'rule:acme/github-app-hygiene/only-approved-apps').rules['tested'] ==
+      'fail'
+  - name: >-
+      meta-rule expects always-explains to fail for
+      rule:acme/github-app-hygiene/only-approved-apps
+    expect: >-
+      score('meta-rule',
+      'rule:acme/github-app-hygiene/only-approved-apps').rules['always-explains']
+      == 'fail'
+  - name: >-
+      meta-rule expects evidence-tracks-check to fail for
+      rule:acme/github-app-hygiene/only-approved-apps
+    expect: >-
+      score('meta-rule',
+      'rule:acme/github-app-hygiene/only-approved-apps').rules['evidence-tracks-check']
+      == 'fail'
+  - name: >-
+      meta-rule expects pins-both-outcomes to fail for
+      rule:acme/github-app-hygiene/only-approved-apps
+    expect: >-
+      score('meta-rule',
+      'rule:acme/github-app-hygiene/only-approved-apps').rules['pins-both-outcomes']
+      == 'fail'
+  - name: >-
+      meta-rule expects fix-names-a-place to fail for
+      rule:acme/github-app-hygiene/only-approved-apps
+    expect: >-
+      score('meta-rule',
+      'rule:acme/github-app-hygiene/only-approved-apps').rules['fix-names-a-place']
+      == 'fail'
+  - name: >-
+      meta-rule expects tested to pass for
+      rule:seikika/maintainer-ci-security/no-medium-findings
+    expect: >-
+      score('meta-rule',
+      'rule:seikika/maintainer-ci-security/no-medium-findings').rules['tested']
+      == 'pass'
+  - name: >-
+      meta-rule expects pins-both-outcomes to pass for
+      rule:seikika/maintainer-ci-security/no-medium-findings
+    expect: >-
+      score('meta-rule',
+      'rule:seikika/maintainer-ci-security/no-medium-findings').rules['pins-both-outcomes']
+      == 'pass'
+  - name: >-
+      meta-rule expects always-explains to pass for
+      rule:demo/sprawling/hides-the-list
+    expect: >-
+      score('meta-rule',
+      'rule:demo/sprawling/hides-the-list').rules['always-explains'] == 'pass'
+  - name: >-
+      meta-rule expects evidence-tracks-check to pass for
+      rule:demo/sprawling/present
+    expect: >-
+      score('meta-rule',
+      'rule:demo/sprawling/present').rules['evidence-tracks-check'] == 'pass'
+  - name: >-
+      meta-rule expects fix-names-a-place to pass for
+      rule:demo/sprawling/present
+    expect: >-
+      score('meta-rule',
+      'rule:demo/sprawling/present').rules['fix-names-a-place'] == 'pass'
+  - name: meta-scorecard expects tested to fail for scorecard:demo/sprawling
+    expect: >-
+      score('meta-scorecard', 'scorecard:demo/sprawling').rules['tested'] ==
+      'fail'
+  - name: >-
+      meta-scorecard expects every-level-has-rules to fail for
+      scorecard:demo/sprawling
+    expect: >-
+      score('meta-scorecard',
+      'scorecard:demo/sprawling').rules['every-level-has-rules'] == 'fail'
+  - name: meta-scorecard expects described to fail for scorecard:demo/sprawling
+    expect: >-
+      score('meta-scorecard', 'scorecard:demo/sprawling').rules['described']
+      == 'fail'
+  - name: meta-scorecard expects explains-why to fail for scorecard:demo/sprawling
+    expect: >-
+      score('meta-scorecard',
+      'scorecard:demo/sprawling').rules['explains-why'] == 'fail'
+  - name: >-
+      meta-scorecard expects fixtures-show-the-ladder to fail for
+      scorecard:demo/sprawling
+    expect: >-
+      score('meta-scorecard',
+      'scorecard:demo/sprawling').rules['fixtures-show-the-ladder'] == 'fail'
+  - name: >-
+      meta-scorecard expects fixtures-reach-every-level to fail for
+      scorecard:demo/sprawling
+    expect: >-
+      score('meta-scorecard',
+      'scorecard:demo/sprawling').rules['fixtures-reach-every-level'] ==
+      'fail'
+  - name: >-
+      meta-scorecard expects tested to pass for
+      scorecard:acme/github-app-hygiene
+    expect: >-
+      score('meta-scorecard',
+      'scorecard:acme/github-app-hygiene').rules['tested'] == 'pass'
+  - name: >-
+      meta-scorecard expects every-level-has-rules to pass for
+      scorecard:acme/github-app-hygiene
+    expect: >-
+      score('meta-scorecard',
+      'scorecard:acme/github-app-hygiene').rules['every-level-has-rules'] ==
+      'pass'
+  - name: >-
+      meta-scorecard expects described to pass for
+      scorecard:acme/github-app-hygiene
+    expect: >-
+      score('meta-scorecard',
+      'scorecard:acme/github-app-hygiene').rules['described'] == 'pass'
+  - name: >-
+      meta-scorecard expects explains-why to pass for
+      scorecard:acme/github-app-hygiene
+    expect: >-
+      score('meta-scorecard',
+      'scorecard:acme/github-app-hygiene').rules['explains-why'] == 'pass'
+  - name: >-
+      meta-scorecard expects fixtures-show-the-ladder to pass for
+      scorecard:acme/github-app-hygiene
+    expect: >-
+      score('meta-scorecard',
+      'scorecard:acme/github-app-hygiene').rules['fixtures-show-the-ladder']
+      == 'pass'
+  - name: >-
+      meta-scorecard expects fixtures-reach-every-level to pass for
+      scorecard:acme/github-app-hygiene
+    expect: >-
+      score('meta-scorecard',
+      'scorecard:acme/github-app-hygiene').rules['fixtures-reach-every-level']
+      == 'pass'
+  - name: >-
+      meta-scorecard expects concise-title to pass for
+      scorecard:acme/github-app-hygiene
+    expect: >-
+      score('meta-scorecard',
+      'scorecard:acme/github-app-hygiene').rules['concise-title'] == 'pass'
+  - name: >-
+      meta-scorecard expects short-levels to pass for
+      scorecard:acme/github-app-hygiene
+    expect: >-
+      score('meta-scorecard',
+      'scorecard:acme/github-app-hygiene').rules['short-levels'] == 'pass'
+  - name: >-
+      meta-scorecard expects every-rule-tested to fail for
+      scorecard:acme/github-app-hygiene
+    expect: >-
+      score('meta-scorecard',
+      'scorecard:acme/github-app-hygiene').rules['every-rule-tested'] ==
+      'fail'
+  - name: >-
+      meta-scorecard expects in-track to fail for
+      scorecard:acme/github-app-hygiene
+    expect: >-
+      score('meta-scorecard',
+      'scorecard:acme/github-app-hygiene').rules['in-track'] == 'fail'
+  - name: >-
+      meta-scorecard expects every-rule-tested to pass for
+      scorecard:demo/compact
+    expect: >-
+      score('meta-scorecard',
+      'scorecard:demo/compact').rules['every-rule-tested'] == 'pass'
+  - name: meta-scorecard expects in-track to pass for scorecard:demo/compact
+    expect: >-
+      score('meta-scorecard', 'scorecard:demo/compact').rules['in-track'] ==
+      'pass'
+  - name: >-
+      meta-scorecard expects concise-title to fail for
+      scorecard:demo/everything
+    expect: >-
+      score('meta-scorecard',
+      'scorecard:demo/everything').rules['concise-title'] == 'fail'
+  - name: >-
+      meta-scorecard expects short-levels to fail for
+      scorecard:demo/everything
+    expect: >-
+      score('meta-scorecard',
+      'scorecard:demo/everything').rules['short-levels'] == 'fail'
+  - name: meta-kind expects in-fixtures to fail for kind:demo/Bare
+    expect: score('meta-kind', 'kind:demo/Bare').rules['in-fixtures'] == 'fail'
+  - name: meta-kind expects tested to fail for kind:demo/Bare
+    expect: score('meta-kind', 'kind:demo/Bare').rules['tested'] == 'fail'
+  - name: meta-kind expects described to fail for kind:demo/Bare
+    expect: score('meta-kind', 'kind:demo/Bare').rules['described'] == 'fail'
+  - name: meta-kind expects fields-described to fail for kind:demo/Bare
+    expect: score('meta-kind', 'kind:demo/Bare').rules['fields-described'] == 'fail'
+  - name: meta-kind expects in-fixtures to pass for kind:demo/Kitchen
+    expect: score('meta-kind', 'kind:demo/Kitchen').rules['in-fixtures'] == 'pass'
+  - name: meta-kind expects tested to pass for kind:demo/Kitchen
+    expect: score('meta-kind', 'kind:demo/Kitchen').rules['tested'] == 'pass'
+  - name: meta-kind expects described to pass for kind:demo/Kitchen
+    expect: score('meta-kind', 'kind:demo/Kitchen').rules['described'] == 'pass'
+  - name: meta-kind expects fields-described to pass for kind:demo/Kitchen
+    expect: >-
+      score('meta-kind', 'kind:demo/Kitchen').rules['fields-described'] ==
+      'pass'
+  - name: meta-kind expects fields-within-budget to fail for kind:demo/Kitchen
+    expect: >-
+      score('meta-kind', 'kind:demo/Kitchen').rules['fields-within-budget'] ==
+      'fail'
+  - name: meta-kind expects fields-within-budget to pass for kind:demo/Bare
+    expect: >-
+      score('meta-kind', 'kind:demo/Bare').rules['fields-within-budget'] ==
+      'pass'
+  - name: >-
+      meta-field expects populated-in-fixtures to fail for
+      field:demo/Bare.blob
+    expect: >-
+      score('meta-field',
+      'field:demo/Bare.blob').rules['populated-in-fixtures'] == 'fail'
+  - name: meta-field expects described to fail for field:demo/Bare.blob
+    expect: score('meta-field', 'field:demo/Bare.blob').rules['described'] == 'fail'
+  - name: meta-field expects has-shape to fail for field:demo/Bare.blob
+    expect: score('meta-field', 'field:demo/Bare.blob').rules['has-shape'] == 'fail'
+  - name: >-
+      meta-field expects populated-in-fixtures to pass for
+      field:demo/Tiny.size
+    expect: >-
+      score('meta-field',
+      'field:demo/Tiny.size').rules['populated-in-fixtures'] == 'pass'
+  - name: meta-field expects described to pass for field:demo/Tiny.size
+    expect: score('meta-field', 'field:demo/Tiny.size').rules['described'] == 'pass'
+  - name: meta-field expects has-shape to pass for field:demo/Tiny.size
+    expect: score('meta-field', 'field:demo/Tiny.size').rules['has-shape'] == 'pass'
+  - name: meta-field expects computed-readable to fail for field:demo/Tiny.size
+    expect: >-
+      score('meta-field', 'field:demo/Tiny.size').rules['computed-readable']
+      == 'fail'
+  - name: meta-field expects computed-readable to pass for field:demo/Bare.blob
+    expect: >-
+      score('meta-field', 'field:demo/Bare.blob').rules['computed-readable']
+      == 'pass'
+  - name: meta-connector expects records-mapped to fail for connector:demo/feed
+    expect: >-
+      score('meta-connector', 'connector:demo/feed').rules['records-mapped']
+      == 'fail'
+  - name: meta-connector expects records-mapped to pass for connector:acme/github
+    expect: >-
+      score('meta-connector', 'connector:acme/github').rules['records-mapped']
+      == 'pass'
+  - name: meta-connector expects has-fixtures to fail for connector:acme/github
+    expect: >-
+      score('meta-connector', 'connector:acme/github').rules['has-fixtures']
+      == 'fail'
+  - name: >-
+      meta-connector expects freshness-declared to fail for
+      connector:acme/github
+    expect: >-
+      score('meta-connector',
+      'connector:acme/github').rules['freshness-declared'] == 'fail'
+  - name: meta-connector expects refreshable to fail for connector:acme/github
+    expect: >-
+      score('meta-connector', 'connector:acme/github').rules['refreshable'] ==
+      'fail'
+  - name: >-
+      meta-connector expects freshness-declared to pass for
+      connector:seikika/surfaces
+    expect: >-
+      score('meta-connector',
+      'connector:seikika/surfaces').rules['freshness-declared'] == 'pass'
+  - name: >-
+      meta-connector expects refreshable to pass for
+      connector:seikika/surfaces
+    expect: >-
+      score('meta-connector',
+      'connector:seikika/surfaces').rules['refreshable'] == 'pass'
+  - name: meta-rubric expects described to fail for rubric:demo/vague
+    expect: score('meta-rubric', 'rubric:demo/vague').rules['described'] == 'fail'
+  - name: meta-rubric expects exercised to fail for rubric:demo/vague
+    expect: score('meta-rubric', 'rubric:demo/vague').rules['exercised'] == 'fail'
+  - name: meta-rubric expects guided to fail for rubric:demo/vague
+    expect: score('meta-rubric', 'rubric:demo/vague').rules['guided'] == 'fail'
+  - name: meta-rubric expects discriminates to fail for rubric:demo/vague
+    expect: >-
+      score('meta-rubric', 'rubric:demo/vague').rules['discriminates'] ==
+      'fail'
+  - name: meta-rubric expects described to pass for rubric:demo/calibrated
+    expect: >-
+      score('meta-rubric', 'rubric:demo/calibrated').rules['described'] ==
+      'pass'
+  - name: meta-rubric expects exercised to pass for rubric:demo/calibrated
+    expect: >-
+      score('meta-rubric', 'rubric:demo/calibrated').rules['exercised'] ==
+      'pass'
+  - name: meta-rubric expects guided to pass for rubric:demo/calibrated
+    expect: score('meta-rubric', 'rubric:demo/calibrated').rules['guided'] == 'pass'
+  - name: meta-rubric expects one-question to pass for rubric:demo/calibrated
+    expect: >-
+      score('meta-rubric', 'rubric:demo/calibrated').rules['one-question'] ==
+      'pass'
+  - name: meta-rubric expects short to pass for rubric:demo/calibrated
+    expect: score('meta-rubric', 'rubric:demo/calibrated').rules['short'] == 'pass'
+  - name: meta-rubric expects within-budget to pass for rubric:demo/calibrated
+    expect: >-
+      score('meta-rubric', 'rubric:demo/calibrated').rules['within-budget'] ==
+      'pass'
+  - name: meta-rubric expects judgement-only to pass for rubric:demo/calibrated
+    expect: >-
+      score('meta-rubric', 'rubric:demo/calibrated').rules['judgement-only']
+      == 'pass'
+  - name: meta-rubric expects discriminates to pass for rubric:demo/calibrated
+    expect: >-
+      score('meta-rubric', 'rubric:demo/calibrated').rules['discriminates'] ==
+      'pass'
+  - name: meta-rubric expects one-question to fail for rubric:demo/costly
+    expect: >-
+      score('meta-rubric', 'rubric:demo/costly').rules['one-question'] ==
+      'fail'
+  - name: meta-rubric expects short to fail for rubric:demo/costly
+    expect: score('meta-rubric', 'rubric:demo/costly').rules['short'] == 'fail'
+  - name: meta-rubric expects within-budget to fail for rubric:demo/costly
+    expect: >-
+      score('meta-rubric', 'rubric:demo/costly').rules['within-budget'] ==
+      'fail'
+  - name: meta-rubric expects judgement-only to fail for rubric:demo/costly
+    expect: >-
+      score('meta-rubric', 'rubric:demo/costly').rules['judgement-only'] ==
+      'fail'
+  - name: >-
+      meta-finding expects current-question to fail for
+      finding:sdlc-stage-quality/sdlc-stage:demo-partial/plan#agent-can-complete
+    expect: >-
+      score('meta-finding',
+      'finding:sdlc-stage-quality/sdlc-stage:demo-partial/plan#agent-can-complete').rules['current-question']
+      == 'fail'
+  - name: >-
+      meta-finding expects current-question to pass for
+      finding:crate-design/crate:seikika-expr#replaceable-defaults
+    expect: >-
+      score('meta-finding',
+      'finding:crate-design/crate:seikika-expr#replaceable-defaults').rules['current-question']
+      == 'pass'
+  - name: >-
+      meta-finding expects shows-evidence to pass for
+      finding:crate-design/crate:seikika-expr#replaceable-defaults
+    expect: >-
+      score('meta-finding',
+      'finding:crate-design/crate:seikika-expr#replaceable-defaults').rules['shows-evidence']
+      == 'pass'
+  - name: >-
+      meta-finding expects shows-evidence to fail for
+      finding:crate-design/crate:seikika-expr#tests-match-risk
+    expect: >-
+      score('meta-finding',
+      'finding:crate-design/crate:seikika-expr#tests-match-risk').rules['shows-evidence']
+      == 'fail'
+  - name: meta-language expects has-standards to fail for language:cue
+    expect: score('meta-language', 'language:cue').rules['has-standards'] == 'fail'
+  - name: meta-portal expects scores-standards to fail for portal:demo-unscored
+    expect: >-
+      score('meta-portal', 'portal:demo-unscored').rules['scores-standards']
+      == 'fail'
+  - name: meta-portal expects scores-standards to pass for portal:demo-costly
+    expect: >-
+      score('meta-portal', 'portal:demo-costly').rules['scores-standards'] ==
+      'pass'
+  - name: meta-portal expects scores-every-part to pass for portal:demo-costly
+    expect: >-
+      score('meta-portal', 'portal:demo-costly').rules['scores-every-part'] ==
+      'pass'
+  - name: >-
+      meta-portal expects judges-each-chain-once to pass for
+      portal:demo-costly
+    expect: >-
+      score('meta-portal',
+      'portal:demo-costly').rules['judges-each-chain-once'] == 'pass'
+  - name: meta-portal expects scores-every-part to fail for portal:demo-nested
+    expect: >-
+      score('meta-portal', 'portal:demo-nested').rules['scores-every-part'] ==
+      'fail'
+  - name: >-
+      meta-portal expects judges-each-chain-once to fail for
+      portal:demo-nested
+    expect: >-
+      score('meta-portal',
+      'portal:demo-nested').rules['judges-each-chain-once'] == 'fail'
+  - name: meta-portal expects within-budget to fail for portal:demo-costly
+    expect: >-
+      score('meta-portal', 'portal:demo-costly').rules['within-budget'] ==
+      'fail'
+  - name: meta-portal expects within-budget to pass for portal:demo-nested
+    expect: >-
+      score('meta-portal', 'portal:demo-nested').rules['within-budget'] ==
+      'pass'
+  - name: meta-track expects described to fail for track:demo/empty
+    expect: score('meta-track', 'track:demo/empty').rules['described'] == 'fail'
+  - name: meta-track expects has-scorecards to fail for track:demo/empty
+    expect: >-
+      score('meta-track', 'track:demo/empty').rules['has-scorecards'] ==
+      'fail'
+  - name: meta-track expects explains-why to fail for track:demo/empty
+    expect: score('meta-track', 'track:demo/empty').rules['explains-why'] == 'fail'
+  - name: meta-track expects described to pass for track:demo/crowded
+    expect: score('meta-track', 'track:demo/crowded').rules['described'] == 'pass'
+  - name: meta-track expects has-scorecards to pass for track:demo/crowded
+    expect: >-
+      score('meta-track', 'track:demo/crowded').rules['has-scorecards'] ==
+      'pass'
+  - name: meta-track expects explains-why to pass for track:demo/crowded
+    expect: >-
+      score('meta-track', 'track:demo/crowded').rules['explains-why'] ==
+      'pass'
+  - name: meta-track expects focused to fail for track:demo/crowded
+    expect: score('meta-track', 'track:demo/crowded').rules['focused'] == 'fail'
+  - name: meta-track expects focused to pass for track:demo/empty
+    expect: score('meta-track', 'track:demo/empty').rules['focused'] == 'pass'
+  - name: meta-campaign expects in-track to fail for campaign:demo/wish
+    expect: score('meta-campaign', 'campaign:demo/wish').rules['in-track'] == 'fail'
+  - name: meta-campaign expects described to fail for campaign:demo/wish
+    expect: >-
+      score('meta-campaign', 'campaign:demo/wish').rules['described'] ==
+      'fail'
+  - name: meta-campaign expects dated to fail for campaign:demo/wish
+    expect: score('meta-campaign', 'campaign:demo/wish').rules['dated'] == 'fail'
+  - name: meta-campaign expects in-track to pass for campaign:demo/marathon
+    expect: >-
+      score('meta-campaign', 'campaign:demo/marathon').rules['in-track'] ==
+      'pass'
+  - name: meta-campaign expects described to pass for campaign:demo/marathon
+    expect: >-
+      score('meta-campaign', 'campaign:demo/marathon').rules['described'] ==
+      'pass'
+  - name: meta-campaign expects dated to pass for campaign:demo/marathon
+    expect: >-
+      score('meta-campaign', 'campaign:demo/marathon').rules['dated'] ==
+      'pass'
+  - name: meta-campaign expects bounded to fail for campaign:demo/marathon
+    expect: >-
+      score('meta-campaign', 'campaign:demo/marathon').rules['bounded'] ==
+      'fail'
+  - name: meta-campaign expects has-milestone to fail for campaign:demo/marathon
+    expect: >-
+      score('meta-campaign', 'campaign:demo/marathon').rules['has-milestone']
+      == 'fail'
+  - name: meta-campaign expects bounded to pass for campaign:demo/met
+    expect: score('meta-campaign', 'campaign:demo/met').rules['bounded'] == 'pass'
+  - name: >-
+      health-campaign expects closed-on-time to fail for
+      campaign:demo/marathon
+    expect: >-
+      score('health-campaign',
+      'campaign:demo/marathon').rules['closed-on-time'] == 'fail'
+  - name: health-campaign expects closed-on-time to pass for campaign:demo/met
+    expect: >-
+      score('health-campaign', 'campaign:demo/met').rules['closed-on-time'] ==
+      'pass'
+  - name: health-campaign expects closes-when-met to fail for campaign:demo/met
+    expect: >-
+      score('health-campaign', 'campaign:demo/met').rules['closes-when-met']
+      == 'fail'
+  - name: >-
+      health-campaign expects closes-when-met to pass for
+      campaign:demo/quarter
+    expect: >-
+      score('health-campaign',
+      'campaign:demo/quarter').rules['closes-when-met'] == 'pass'
+  - name: >-
+      meta-waiver expects not-lapsed to fail for
+      waiver:demo/ready/tested/service:lapsed
+    expect: >-
+      score('meta-waiver',
+      'waiver:demo/ready/tested/service:lapsed').rules['not-lapsed'] == 'fail'
+  - name: >-
+      meta-waiver expects not-lapsed to pass for
+      waiver:demo/ready/tested/service:covered
+    expect: >-
+      score('meta-waiver',
+      'waiver:demo/ready/tested/service:covered').rules['not-lapsed'] ==
+      'pass'
+  - name: >-
+      meta-waiver expects still-needed to pass for
+      waiver:demo/ready/tested/service:covered
+    expect: >-
+      score('meta-waiver',
+      'waiver:demo/ready/tested/service:covered').rules['still-needed'] ==
+      'pass'
+  - name: >-
+      meta-waiver expects bounded to pass for
+      waiver:demo/ready/tested/service:covered
+    expect: >-
+      score('meta-waiver',
+      'waiver:demo/ready/tested/service:covered').rules['bounded'] == 'pass'
+  - name: >-
+      meta-waiver expects mitigated-is-checked to pass for
+      waiver:demo/ready/tested/service:covered
+    expect: >-
+      score('meta-waiver',
+      'waiver:demo/ready/tested/service:covered').rules['mitigated-is-checked']
+      == 'pass'
+  - name: >-
+      meta-waiver expects still-needed to fail for
+      waiver:demo/ready/tested/service:unneeded
+    expect: >-
+      score('meta-waiver',
+      'waiver:demo/ready/tested/service:unneeded').rules['still-needed'] ==
+      'fail'
+  - name: >-
+      meta-waiver expects bounded to fail for
+      waiver:demo/ready/tested/service:unneeded
+    expect: >-
+      score('meta-waiver',
+      'waiver:demo/ready/tested/service:unneeded').rules['bounded'] == 'fail'
+  - name: >-
+      meta-waiver expects mitigated-is-checked to fail for
+      waiver:demo/ready/tested/service:uncovered
+    expect: >-
+      score('meta-waiver',
+      'waiver:demo/ready/tested/service:uncovered').rules['mitigated-is-checked']
+      == 'fail'
+  - name: >-
+      maintainer-ci-reliability expects fail-rate-under-10 to fail for
+      workflow:.github/workflows/ci.yml
+    expect: >-
+      score('maintainer-ci-reliability',
+      'workflow:.github/workflows/ci.yml').rules['fail-rate-under-10'] ==
+      'fail'
+  - name: repo-adoption expects tested-standard to fail for portal:seikika-doubt
+    expect: >-
+      score('repo-adoption', 'portal:seikika-doubt').rules['tested-standard']
+      == 'fail'
+  - name: repo-adoption expects inventory to fail for portal:seikika-doubt
+    expect: >-
+      score('repo-adoption', 'portal:seikika-doubt').rules['inventory'] ==
+      'fail'
+  - name: repo-adoption expects standards-for-standards to fail for portal:seikika
+    expect: >-
+      score('repo-adoption',
+      'portal:seikika').rules['standards-for-standards'] == 'fail'
+  - name: repo-adoption expects assigned-files to fail for portal:seikika
+    expect: >-
+      score('repo-adoption', 'portal:seikika').rules['assigned-files'] ==
+      'fail'
+  - name: repo-adoption expects replayable-inputs to fail for portal:seikika
+    expect: >-
+      score('repo-adoption', 'portal:seikika').rules['replayable-inputs'] ==
+      'fail'
+  - name: repo-adoption expects component-coverage to fail for portal:seikika
+    expect: >-
+      score('repo-adoption', 'portal:seikika').rules['component-coverage'] ==
+      'fail'
+  - name: repo-adoption expects connector-reuse to fail for portal:seikika
+    expect: >-
+      score('repo-adoption', 'portal:seikika').rules['connector-reuse'] ==
+      'fail'
+  - name: repo-adoption expects connector-gaps to fail for portal:seikika
+    expect: >-
+      score('repo-adoption', 'portal:seikika').rules['connector-gaps'] ==
+      'fail'
+  - name: repo-adoption expects shared-policy to fail for portal:seikika
+    expect: >-
+      score('repo-adoption', 'portal:seikika').rules['shared-policy'] ==
+      'fail'
+  - name: repo-adoption expects regression-feedback to fail for portal:seikika
+    expect: >-
+      score('repo-adoption', 'portal:seikika').rules['regression-feedback'] ==
+      'fail'

@@ -1,0 +1,4 @@
+{"type": "record", "kind": "mutation", "externalId": "mutation:demo/unseen/true", "data": {"target": "demo/unseen/true", "witness": "", "error": "", "rejection": ""}}
+{"type": "record", "kind": "mutation", "externalId": "mutation:demo/survived/true", "data": {"target": "demo/survived/true", "witness": "(default) / a", "error": "", "rejection": ""}}
+{"type": "record", "kind": "mutation", "externalId": "mutation:demo/error/true", "data": {"target": "demo/error/true", "witness": "(default) / a", "error": "(default) / tests.yaml / example / error", "rejection": ""}}
+{"type": "record", "kind": "mutation", "externalId": "mutation:demo/caught/true", "data": {"target": "demo/caught/true", "witness": "(default) / a", "error": "", "rejection": "(default) / tests.yaml / example / false"}}

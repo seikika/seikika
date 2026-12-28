@@ -1,18 +1,14 @@
-name: sensitivity
+name: file size replay
 assert:
-  - name: unseen
+  - name: The oversized file exposes an always passing check
     expect: >-
-      score('fixture-sensitivity', 'mutation:demo/unseen/true').level ==
-      'none'
-  - name: survived
+      score('fixture-sensitivity',
+      'mutation:module-size/within-limit/true').level == 'gold'
+  - name: A valid file exposes an always failing check
     expect: >-
-      score('fixture-sensitivity', 'mutation:demo/survived/true').level ==
-      'bronze'
-  - name: error
+      score('fixture-sensitivity',
+      'mutation:module-size/within-limit/false').level == 'gold'
+  - name: A file on the boundary exposes the strict comparison
     expect: >-
-      score('fixture-sensitivity', 'mutation:demo/error/true').level ==
-      'silver'
-  - name: caught
-    expect: >-
-      score('fixture-sensitivity', 'mutation:demo/caught/true').level ==
-      'gold'
+      score('fixture-sensitivity',
+      'mutation:module-size/within-limit/edge').level == 'gold'

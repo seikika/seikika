@@ -1,0 +1,36 @@
+name: sensitivity
+assert:
+  - name: unseen
+    expect: >-
+      score('fixture-sensitivity', 'mutation:demo/unseen/true').level ==
+      'none'
+  - name: survived
+    expect: >-
+      score('fixture-sensitivity', 'mutation:demo/survived/true').level ==
+      'bronze'
+  - name: error
+    expect: >-
+      score('fixture-sensitivity', 'mutation:demo/error/true').level ==
+      'silver'
+  - name: caught
+    expect: >-
+      score('fixture-sensitivity', 'mutation:demo/caught/true').level ==
+      'gold'
+  - name: witnessed distinguishes unseen from caught
+    expect: >-
+      score('fixture-sensitivity',
+      'mutation:demo/unseen/true').rules['witnessed'] == 'fail' &&
+      score('fixture-sensitivity',
+      'mutation:demo/caught/true').rules['witnessed'] == 'pass'
+  - name: detected distinguishes survived from caught
+    expect: >-
+      score('fixture-sensitivity',
+      'mutation:demo/survived/true').rules['detected'] == 'fail' &&
+      score('fixture-sensitivity',
+      'mutation:demo/caught/true').rules['detected'] == 'pass'
+  - name: rejected distinguishes error from caught
+    expect: >-
+      score('fixture-sensitivity',
+      'mutation:demo/error/true').rules['rejected'] == 'fail' &&
+      score('fixture-sensitivity',
+      'mutation:demo/caught/true').rules['rejected'] == 'pass'

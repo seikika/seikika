@@ -62,6 +62,8 @@ assert:
   - name: a listed package with an empty overview fails adoption
     expect: >-
       score('maintainer-standard-package',
+      'standard-package:packages/demo-silent/seikika-package.yaml').rules['public-guide']
+      == 'fail' && score('maintainer-standard-package',
       'standard-package:packages/demo-silent/seikika-package.yaml').evidence['public-guide']
       == ['overview prose']
   # Layer 1: crates
@@ -104,6 +106,8 @@ assert:
   - name: design documents must state their status
     expect: >-
       score('maintainer-docs',
+      'doc:docs/design/demo-no-status.md').rules['status-banner'] == 'fail' &&
+      score('maintainer-docs',
       'doc:docs/design/demo-no-status.md').evidence['status-banner'] ==
       ['design doc with no *Status:* line'] && score('maintainer-docs',
       'doc:docs/design/dashboards.md').rules['status-banner'] == 'pass'
@@ -128,6 +132,7 @@ assert:
     expect: score('operator-cli', 'command:push').level == 'none'
   - name: short command help fails bronze
     expect: >-
+      score('operator-cli', 'command:push').rules['has-help'] == 'fail' &&
       score('operator-cli', 'command:push').evidence['has-help'] == ['help
       "Push." is under 10 characters'] && score('operator-cli',
       'command:validate').rules['has-help'] == 'pass'
@@ -146,6 +151,8 @@ assert:
   - name: failing rules carry their evidence
     expect: >-
       score('maintainer-crate',
+      'crate:seikika-connector-git-files').rules['clippy-clean'] == 'fail' &&
+      score('maintainer-crate',
       'crate:seikika-derive').evidence['short-functions'].size() == 3 &&
       score('maintainer-crate',
       'crate:seikika-derive').rules['short-functions'] == 'fail' &&
@@ -155,15 +162,21 @@ assert:
   - name: a Clippy run without compiler diagnostics reports its status
     expect: >-
       score('maintainer-crate',
+      'crate:fixture-undocumented').rules['clippy-clean'] == 'fail' &&
+      score('maintainer-crate',
       'crate:fixture-undocumented').evidence['clippy-clean'] == ['clippy
       status: error (no diagnostics captured)']
   - name: passing rules have no evidence
     expect: >-
+      score('maintainer-crate',
+      'crate:seikika-expr').rules['fully-documented'] == 'fail' &&
       !('crate-docs' in score('maintainer-crate',
       'crate:seikika-derive').evidence) && !('tests-pass' in
       score('maintainer-crate', 'crate:seikika-expr').evidence)
   - name: a blank crate doc fails the documentation check
     expect: >-
+      score('maintainer-crate',
+      'crate:fixture-undocumented').rules['crate-docs'] == 'fail' &&
       score('maintainer-crate',
       'crate:fixture-undocumented').evidence['crate-docs'] ==
       ['crates/fixture-undocumented has no //! crate doc'] &&
@@ -171,7 +184,9 @@ assert:
       'pass'
   - name: evidence lists what fails
     expect: >-
-      score('user-mcp', 'mcp-tool:search').evidence['inputs-described'] ==
+      score('user-mcp', 'mcp-tool:search').rules['documented'] == 'fail' &&
+      score('user-mcp', 'mcp-tool:search').rules['inputs-described'] == 'fail'
+      && score('user-mcp', 'mcp-tool:search').evidence['inputs-described'] ==
       ['kind', 'limit', 'query'] && score('user-mcp',
       'mcp-tool:search').evidence['documented'] == ['documented in: nothing']
   - name: an unexercised command's evidence names it and where a run would be
@@ -243,6 +258,8 @@ assert:
   - name: medium findings (artipacked) fail silver
     expect: >-
       score('maintainer-ci-security',
+      'workflow:.github/workflows/ci.yml').rules['no-medium-findings'] ==
+      'fail' && score('maintainer-ci-security',
       'workflow:.github/workflows/ci.yml').evidence['no-medium-findings'] ==
       ['medium artipacked at line 14: credential persistence through GitHub
       Actions artifacts']
@@ -250,6 +267,8 @@ assert:
   - name: a 92% fail rate and 11 red runs in a row fail bronze
     expect: >-
       score('maintainer-ci-reliability',
+      'workflow:.github/workflows/ci.yml').rules['fail-rate-under-20'] ==
+      'fail' && score('maintainer-ci-reliability',
       'workflow:.github/workflows/ci.yml').evidence['fail-rate-under-20'] ==
       ['92% of the last 12 decided runs on main failed on their first attempt
       (92% still failed after re-runs; 0 cancelled runs not counted)',
@@ -276,7 +295,14 @@ assert:
       == ['no data from connector github-actions']
   - name: first-attempt failure evidence links to the attempt before a retry
     expect: >-
-      ['fail-rate-under-20', 'fail-rate-under-10', 'fail-rate-under-5'].all(r,
+      score('maintainer-ci-reliability',
+      'workflow:.github/workflows/demo/slow.yml').rules['fail-rate-under-10']
+      == 'fail' && score('maintainer-ci-reliability',
+      'workflow:.github/workflows/demo/slow.yml').rules['fail-rate-under-20']
+      == 'fail' && score('maintainer-ci-reliability',
+      'workflow:.github/workflows/demo/slow.yml').rules['fail-rate-under-5']
+      == 'fail' && ['fail-rate-under-20', 'fail-rate-under-10',
+      'fail-rate-under-5'].all(r,
       'https://github.com/seikika/seikika/actions/runs/20/attempts/1' in
       score('maintainer-ci-reliability',
       'workflow:.github/workflows/demo/slow.yml').evidence[r]) &&
@@ -288,6 +314,8 @@ assert:
       workflow or too few runs can't claim a tier
     expect: >-
       score('maintainer-ci-reliability',
+      'workflow:.github/workflows/demo/unsafe.yml').rules['fail-rate-under-10']
+      == 'fail' && score('maintainer-ci-reliability',
       'workflow:.github/workflows/demo/slow.yml').rules['fail-rate-under-20']
       == 'fail' && score('maintainer-ci-reliability',
       'workflow:.github/workflows/demo/unsafe.yml').rules['still-running'] ==
@@ -323,6 +351,8 @@ assert:
       an action pinned by SHA in one workflow and by tag in another fails,
       naming the tag and the SHA
     expect: >-
+      score('maintainer-action-deps',
+      'action:actions/checkout').rules['pinned-everywhere'] == 'fail' &&
       score('maintainer-action-deps',
       'action:actions/checkout').evidence['pinned-everywhere'] ==
       ['actions/checkout@v4, pinned elsewhere as
@@ -363,6 +393,18 @@ assert:
       a routable skill without steps, an example or a body budget stops at
       bronze
     expect: >-
+      score('maintainer-skill',
+      'skill:plugins/demo/partial').rules['has-evals'] == 'fail' &&
+      score('maintainer-skill',
+      'skill:plugins/demo/partial').rules['has-example'] == 'fail' &&
+      score('maintainer-skill',
+      'skill:plugins/demo/partial').rules['links-resolve'] == 'fail' &&
+      score('maintainer-skill',
+      'skill:plugins/demo/partial').rules['one-level-deep'] == 'fail' &&
+      score('maintainer-skill',
+      'skill:plugins/demo/partial').rules['states-boundaries'] == 'fail' &&
+      score('maintainer-skill',
+      'skill:plugins/demo/partial').rules['within-body-budget'] == 'fail' &&
       score('maintainer-skill', 'skill:plugins/demo/partial').level ==
       'bronze' && score('maintainer-skill',
       'skill:plugins/demo/partial').rules['has-procedure'] == 'fail' &&
@@ -382,8 +424,37 @@ assert:
   - name: >-
       an invalid skill fails bronze and names the frontmatter, pronoun and
       secret
-    expect: |-
-      score('maintainer-skill', 'skill:plugins/demo/unsafe').level == 'none' && score('maintainer-skill', 'skill:plugins/demo/unsafe').evidence['valid-frontmatter'] == ["Directory name 'unsafe' must match skill name 'Unsafe'"] && score('maintainer-skill', 'skill:plugins/demo/unsafe').evidence['description-says-when'] == ['12 characters (expected 20 to 1024)', 'missing a usage cue such as when, whenever, before or after'] && score('maintainer-skill', 'skill:plugins/demo/unsafe').evidence['third-person'] == ['pronoun: you'] && score('maintainer-skill', 'skill:plugins/demo/unsafe').evidence['no-hidden-instructions'] == ['3 hidden characters, Markdown comments or unreadable text files'] && score('maintainer-skill', 'skill:plugins/demo/unsafe').evidence['no-hardcoded-secrets'] == ['SKILL.md:9 github-token'] && score('maintainer-skill', 'skill:plugins/demo/unsafe').evidence['portable-paths'] == ['SKILL.md:4'] && score('maintainer-skill', 'skill:plugins/demo/unsafe').rules['has-procedure'] == 'fail'
+    expect: >-
+      score('maintainer-skill',
+      'skill:plugins/demo/unsafe').rules['description-says-when'] == 'fail' &&
+      score('maintainer-skill',
+      'skill:plugins/demo/unsafe').rules['no-hardcoded-secrets'] == 'fail' &&
+      score('maintainer-skill',
+      'skill:plugins/demo/unsafe').rules['no-hidden-instructions'] == 'fail'
+      && score('maintainer-skill',
+      'skill:plugins/demo/unsafe').rules['portable-paths'] == 'fail' &&
+      score('maintainer-skill',
+      'skill:plugins/demo/unsafe').rules['third-person'] == 'fail' &&
+      score('maintainer-skill',
+      'skill:plugins/demo/unsafe').rules['valid-frontmatter'] == 'fail' &&
+      score('maintainer-skill', 'skill:plugins/demo/unsafe').level == 'none'
+      && score('maintainer-skill',
+      'skill:plugins/demo/unsafe').evidence['valid-frontmatter'] ==
+      ["Directory name 'unsafe' must match skill name 'Unsafe'"] &&
+      score('maintainer-skill',
+      'skill:plugins/demo/unsafe').evidence['description-says-when'] == ['12
+      characters (expected 20 to 1024)', 'missing a usage cue such as when,
+      whenever, before or after'] && score('maintainer-skill',
+      'skill:plugins/demo/unsafe').evidence['third-person'] == ['pronoun:
+      you'] && score('maintainer-skill',
+      'skill:plugins/demo/unsafe').evidence['no-hidden-instructions'] == ['3
+      hidden characters, Markdown comments or unreadable text files'] &&
+      score('maintainer-skill',
+      'skill:plugins/demo/unsafe').evidence['no-hardcoded-secrets'] ==
+      ['SKILL.md:9 github-token'] && score('maintainer-skill',
+      'skill:plugins/demo/unsafe').evidence['portable-paths'] ==
+      ['SKILL.md:4'] && score('maintainer-skill',
+      'skill:plugins/demo/unsafe').rules['has-procedure'] == 'fail'
   # Connectors (synthetic fixtures: one gold, one bronze, two below bronze)
   - name: a documented connector that CI conformance-tests reaches gold
     expect: >-
@@ -422,8 +493,16 @@ assert:
       'connector:crates/demo/unlisted').rules['public-guide'] == 'fail'
   - name: a configured connector with no kinds, tests or CI stops at bronze
     expect: >-
-      score('maintainer-connector', 'connector:crates/demo/partial').level ==
-      'bronze' && score('maintainer-connector',
+      score('maintainer-connector',
+      'connector:crates/demo/partial').rules['closes-snapshots'] == 'fail' &&
+      score('maintainer-connector',
+      'connector:crates/demo/partial').rules['exercised-in-ci'] == 'fail' &&
+      score('maintainer-connector',
+      'connector:crates/demo/partial').rules['has-tests'] == 'fail' &&
+      score('maintainer-connector',
+      'connector:crates/demo/partial').rules['reports-missing-ids'] == 'fail'
+      && score('maintainer-connector', 'connector:crates/demo/partial').level
+      == 'bronze' && score('maintainer-connector',
       'connector:crates/demo/partial').rules['names-its-kinds'] == 'fail' &&
       score('maintainer-connector',
       'connector:crates/demo/partial').evidence['closes-snapshots'] ==
@@ -440,8 +519,16 @@ assert:
       docs and source name no record kind']
   - name: a binary that speaks no protocol fails bronze and names the secret
     expect: >-
-      score('maintainer-connector', 'connector:crates/demo/unsafe').level ==
-      'none' && score('maintainer-connector',
+      score('maintainer-connector',
+      'connector:crates/demo/unsafe').rules['config-documented'] == 'fail' &&
+      score('maintainer-connector',
+      'connector:crates/demo/unsafe').rules['described'] == 'fail' &&
+      score('maintainer-connector',
+      'connector:crates/demo/unsafe').rules['no-hardcoded-secrets'] == 'fail'
+      && score('maintainer-connector',
+      'connector:crates/demo/unsafe').rules['speaks-the-protocol'] == 'fail'
+      && score('maintainer-connector', 'connector:crates/demo/unsafe').level
+      == 'none' && score('maintainer-connector',
       'connector:crates/demo/unsafe').evidence['described'] == ['Cargo.toml
       has no description'] && score('maintainer-connector',
       'connector:crates/demo/unsafe').evidence['config-documented'] == ['crate
@@ -467,6 +554,8 @@ assert:
       'dependency:cargo:focused').rules['shared-is-inherited'] == 'pass'
   - name: two resolved versions of a shared dependency stop at bronze
     expect: >-
+      score('maintainer-dependency',
+      'dependency:cargo:partial').rules['shared-is-inherited'] == 'fail' &&
       score('maintainer-dependency', 'dependency:cargo:partial').level ==
       'bronze' && score('maintainer-dependency',
       'dependency:cargo:partial').evidence['one-version'] == ['1.0.0',
@@ -476,6 +565,12 @@ assert:
       'dependency:cargo:partial').rules['locked'] == 'pass'
   - name: a git dependency with a star requirement fails bronze
     expect: >-
+      score('maintainer-dependency',
+      'dependency:cargo:unsafe').rules['from-a-registry'] == 'fail' &&
+      score('maintainer-dependency',
+      'dependency:cargo:unsafe').rules['locked'] == 'fail' &&
+      score('maintainer-dependency',
+      'dependency:cargo:unsafe').rules['version-bounded'] == 'fail' &&
       score('maintainer-dependency', 'dependency:cargo:unsafe').level ==
       'none' && score('maintainer-dependency',
       'dependency:cargo:unsafe').evidence['version-bounded'] == ['*'] &&
@@ -511,6 +606,12 @@ assert:
       bronze
     expect: >-
       score('maintainer-agent-doc',
+      'agent-doc:agents/demo/partial/AGENTS.md').rules['has-commands'] ==
+      'fail' && score('maintainer-agent-doc',
+      'agent-doc:agents/demo/partial/AGENTS.md').rules['names-the-decision-log']
+      == 'fail' && score('maintainer-agent-doc',
+      'agent-doc:agents/demo/partial/AGENTS.md').rules['within-budget'] ==
+      'fail' && score('maintainer-agent-doc',
       'agent-doc:agents/demo/partial/AGENTS.md').level == 'bronze' &&
       score('maintainer-agent-doc',
       'agent-doc:agents/demo/partial/AGENTS.md').evidence['has-commands'] ==
@@ -524,6 +625,14 @@ assert:
       secret
     expect: >-
       score('maintainer-agent-doc',
+      'agent-doc:agents/demo/unsafe/CLAUDE.md').rules['links-resolve'] ==
+      'fail' && score('maintainer-agent-doc',
+      'agent-doc:agents/demo/unsafe/CLAUDE.md').rules['no-hardcoded-secrets']
+      == 'fail' && score('maintainer-agent-doc',
+      'agent-doc:agents/demo/unsafe/CLAUDE.md').rules['no-hidden-instructions']
+      == 'fail' && score('maintainer-agent-doc',
+      'agent-doc:agents/demo/unsafe/CLAUDE.md').rules['single-source'] ==
+      'fail' && score('maintainer-agent-doc',
       'agent-doc:agents/demo/unsafe/CLAUDE.md').level == 'none' &&
       score('maintainer-agent-doc',
       'agent-doc:agents/demo/unsafe/CLAUDE.md').evidence['single-source'] ==
@@ -565,6 +674,14 @@ assert:
   - name: a private package with no lockfile and no check script stops at bronze
     expect: >-
       score('maintainer-package',
+      'package-json:packages/demo/partial/package.json').rules['described'] ==
+      'fail' && score('maintainer-package',
+      'package-json:packages/demo/partial/package.json').rules['engines-declared']
+      == 'fail' && score('maintainer-package',
+      'package-json:packages/demo/partial/package.json').rules['has-a-check']
+      == 'fail' && score('maintainer-package',
+      'package-json:packages/demo/partial/package.json').rules['locked'] ==
+      'fail' && score('maintainer-package',
       'package-json:packages/demo/partial/package.json').level == 'bronze' &&
       score('maintainer-package',
       'package-json:packages/demo/partial/package.json').evidence['locked'] ==
@@ -579,6 +696,8 @@ assert:
   - name: a listed release has explicit publish intent and no inferred CI install
     expect: >-
       score('maintainer-package',
+      'package-json:npm/ui-kit/package.json').rules['ci-installs-from-the-lockfile']
+      == 'fail' && score('maintainer-package',
       'package-json:npm/ui-kit/package.json').rules['publish-intent'] ==
       'pass' && score('maintainer-package',
       'package-json:npm/ui-kit/package.json').evidence['ci-installs-from-the-lockfile']
@@ -586,6 +705,18 @@ assert:
   - name: a versioned application with a star, a git URL and a secret fails bronze
     expect: >-
       score('maintainer-package',
+      'package-json:packages/demo/unsafe/package.json').rules['ci-installs-from-the-lockfile']
+      == 'fail' && score('maintainer-package',
+      'package-json:packages/demo/unsafe/package.json').rules['from-a-registry']
+      == 'fail' && score('maintainer-package',
+      'package-json:packages/demo/unsafe/package.json').rules['named'] ==
+      'fail' && score('maintainer-package',
+      'package-json:packages/demo/unsafe/package.json').rules['no-hardcoded-secrets']
+      == 'fail' && score('maintainer-package',
+      'package-json:packages/demo/unsafe/package.json').rules['publish-intent']
+      == 'fail' && score('maintainer-package',
+      'package-json:packages/demo/unsafe/package.json').rules['version-bounded']
+      == 'fail' && score('maintainer-package',
       'package-json:packages/demo/unsafe/package.json').level == 'none' &&
       score('maintainer-package',
       'package-json:packages/demo/unsafe/package.json').evidence['named'] ==
@@ -627,6 +758,10 @@ assert:
   - name: a described draft 2020-12 schema that nothing compiles stops at bronze
     expect: >-
       score('maintainer-schema',
+      'json-schema:schema/demo/partial.schema.json').rules['titled'] == 'fail'
+      && score('maintainer-schema',
+      'json-schema:schema/demo/partial.schema.json').rules['wired-in'] ==
+      'fail' && score('maintainer-schema',
       'json-schema:schema/demo/partial.schema.json').level == 'bronze' &&
       score('maintainer-schema',
       'json-schema:schema/demo/partial.schema.json').evidence['titled'] ==
@@ -636,6 +771,16 @@ assert:
   - name: a draft-07 schema with a remote ref and a secret fails bronze
     expect: >-
       score('maintainer-schema',
+      'json-schema:schema/demo/unsafe.schema.json').rules['described'] ==
+      'fail' && score('maintainer-schema',
+      'json-schema:schema/demo/unsafe.schema.json').rules['draft-2020-12'] ==
+      'fail' && score('maintainer-schema',
+      'json-schema:schema/demo/unsafe.schema.json').rules['has-id'] == 'fail'
+      && score('maintainer-schema',
+      'json-schema:schema/demo/unsafe.schema.json').rules['local-refs'] ==
+      'fail' && score('maintainer-schema',
+      'json-schema:schema/demo/unsafe.schema.json').rules['no-hardcoded-secrets']
+      == 'fail' && score('maintainer-schema',
       'json-schema:schema/demo/unsafe.schema.json').level == 'none' &&
       score('maintainer-schema',
       'json-schema:schema/demo/unsafe.schema.json').evidence['draft-2020-12']
@@ -675,6 +820,14 @@ assert:
   - name: a write-up with a broken link and no heading fails bronze
     expect: >-
       score('maintainer-example',
+      'example:examples/demo/unsafe/README.md').rules['cites-the-design'] ==
+      'fail' && score('maintainer-example',
+      'example:examples/demo/unsafe/README.md').rules['has-a-heading'] ==
+      'fail' && score('maintainer-example',
+      'example:examples/demo/unsafe/README.md').rules['links-resolve'] ==
+      'fail' && score('maintainer-example',
+      'example:examples/demo/unsafe/README.md').rules['no-hardcoded-secrets']
+      == 'fail' && score('maintainer-example',
       'example:examples/demo/unsafe/README.md').level == 'none' &&
       score('maintainer-example',
       'example:examples/demo/unsafe/README.md').evidence['has-a-heading'] ==
@@ -732,6 +885,12 @@ assert:
       mcp.json']
   - name: a plugin with a bad name, a shell command and a secret fails bronze
     expect: >-
+      score('maintainer-plugin',
+      'plugin:plugins/demo/unsafe').rules['no-hardcoded-secrets'] == 'fail' &&
+      score('maintainer-plugin',
+      'plugin:plugins/demo/unsafe').rules['no-secret-headers'] == 'fail' &&
+      score('maintainer-plugin',
+      'plugin:plugins/demo/unsafe').rules['paths-stay-inside'] == 'fail' &&
       score('maintainer-plugin', 'plugin:plugins/demo/unsafe').level == 'none'
       && score('maintainer-plugin',
       'plugin:plugins/demo/unsafe').rules['manifest-valid'] == 'fail' &&
@@ -786,7 +945,9 @@ assert:
       a page whose title another page uses misses gold, and a CI step that
       hides its failure fails bronze
     expect: >-
-      score('maintainer-site',
+      score('maintainer-ci-reliability',
+      'workflow:.github/workflows/demo/unsafe.yml').rules['failures-visible']
+      == 'fail' && score('maintainer-site',
       'site-page:npm/site/src/content/docs/draft.md').rules['unique-title'] ==
       'fail' && score('maintainer-site',
       'site-page:npm/site/src/content/docs/index.md').rules['unique-title'] ==
@@ -849,6 +1010,10 @@ assert:
   - name: a page with no title, a broken link and a secret fails bronze
     expect: >-
       score('maintainer-site',
+      'site-page:npm/site/src/content/docs/unsafe.md').rules['links-resolve']
+      == 'fail' && score('maintainer-site',
+      'site-page:npm/site/src/content/docs/unsafe.md').rules['no-hardcoded-secrets']
+      == 'fail' && score('maintainer-site',
       'site-page:npm/site/src/content/docs/unsafe.md').level == 'none' &&
       score('maintainer-site',
       'site-page:npm/site/src/content/docs/unsafe.md').rules['titled'] ==
@@ -898,7 +1063,8 @@ assert:
       crates are reviewed against crate-design, and go stale when their
       sources change
     expect: >-
-      score('review-crate', 'crate:seikika-expr').level == 'none' &&
+      score('review-crate', 'crate:seikika-expr').rules['passes-review'] ==
+      'fail' && score('review-crate', 'crate:seikika-expr').level == 'none' &&
       score('review-crate', 'crate:seikika-expr').evidence['no-open-findings']
       == ['replaceable-defaults'] && score('review-crate',
       'crate:seikika-expr').evidence['passes-review'] ==
@@ -952,6 +1118,10 @@ assert:
       reference stops below silver
     expect: >-
       score('sdlc-stage',
+      'sdlc-stage:demo-partial/ship').rules['beyond-one-reference'] == 'fail'
+      && score('sdlc-stage',
+      'sdlc-stage:demo-gap/release').rules['has-exit-check'] == 'fail' &&
+      score('sdlc-stage',
       'sdlc-stage:demo-gap/release').evidence['has-exit-check'] == ['no check
       is listed for the exit of demo-gap/release: The fixture command passes
       in CI and its output is committed.'] && score('sdlc-stage',
@@ -961,14 +1131,16 @@ assert:
       reference is declared']
   - name: a vague exit criterion or a missing doc fails bronze
     expect: >-
-      score('sdlc-stage',
+      score('sdlc-stage', 'sdlc-stage:demo-gap/release').rules['documented']
+      == 'fail' && score('sdlc-stage',
       'sdlc-stage:demo-gap/plan').rules['has-exit-criterion'] == 'fail' &&
       score('sdlc-stage',
       'sdlc-stage:demo-gap/release').evidence['documented'] == ['docs/p.md
       does not exist']
   - name: a missing stage names what an agent lacks and its gaps
     expect: >-
-      score('sdlc-stage',
+      score('sdlc-stage', 'sdlc-stage:demo-partial/ship').rules['built'] ==
+      'fail' && score('sdlc-stage',
       'sdlc-stage:demo-gap/release').rules['agent-operable'] == 'fail' &&
       score('sdlc-stage', 'sdlc-stage:demo-gap/release').rules['automated'] ==
       'fail' && score('sdlc-stage',
@@ -977,7 +1149,8 @@ assert:
       'bronze'
   - name: a layer needs every stage declared, none missing, then all built
     expect: >-
-      score('sdlc-layer', 'sdlc:demo-gap').evidence['stages-declared'] ==
+      score('sdlc-layer', 'sdlc:demo-gap').rules['stages-declared'] == 'fail'
+      && score('sdlc-layer', 'sdlc:demo-gap').evidence['stages-declared'] ==
       ['build'] && score('sdlc-layer',
       'sdlc:demo-gap').rules['nothing-missing'] == 'fail' &&
       score('sdlc-layer', 'sdlc:demo-partial').level == 'silver' &&
@@ -992,6 +1165,8 @@ assert:
       stages are reviewed against sdlc-stage-quality, and go stale when the
       declaration changes
     expect: >-
+      score('review-sdlc-stage',
+      'sdlc-stage:demo-partial/ship').rules['passes-review'] == 'fail' &&
       score('review-sdlc-stage', 'sdlc-stage:demo-done/plan').level == 'gold'
       && score('review-sdlc-stage',
       'sdlc-stage:demo-partial/ship').rules['no-open-findings'] == 'fail' &&
@@ -1098,6 +1273,8 @@ assert:
       an observability checklist missing silver paths stops at bronze and
       names the gaps
     expect: >-
+      score('maintainer-observability',
+      'observability:demo-partial').rules['otlp-export-tested'] == 'fail' &&
       score('maintainer-observability', 'observability:demo-partial').level ==
       'bronze' && score('maintainer-observability',
       'observability:demo-partial').rules['structured-logs'] == 'fail' &&
@@ -1205,8 +1382,14 @@ assert:
       (D01M83RDWQ5EVKY5SFHDWAD5HFH)']
   - name: an undeclared DX Benchmark fails every level and names each gap
     expect: >-
-      score('maintainer-benchmark', 'benchmark:demo-bare').level == 'none' &&
+      score('maintainer-benchmark', 'benchmark:demo-bare').rules['declared']
+      == 'fail' && score('maintainer-benchmark',
+      'benchmark:demo-bare').rules['open-source-pinned'] == 'fail' &&
       score('maintainer-benchmark',
+      'benchmark:demo-bare').rules['results-recorded'] == 'fail' &&
+      score('maintainer-benchmark', 'benchmark:demo-bare').rules['says-why']
+      == 'fail' && score('maintainer-benchmark', 'benchmark:demo-bare').level
+      == 'none' && score('maintainer-benchmark',
       'benchmark:demo-bare').evidence['declared'] == ['no question', 'unknown
       layer tester'] && score('maintainer-benchmark',
       'benchmark:demo-bare').rules['paths-exist'] == 'fail' &&
@@ -1226,10 +1409,16 @@ assert:
       a test that asserts nothing fails has-tests, an ignored test fails
       tests-pass, and too few tests for the code fail silver
     expect: >-
-      score('maintainer-crate', 'crate:seikika-derive').evidence['has-tests']
-      == ['tests::smoke (src/lib.rs:10) asserts nothing'] &&
-      score('maintainer-crate', 'crate:seikika-expr').rules['has-tests'] ==
-      'pass' && score('maintainer-crate',
+      score('maintainer-crate', 'crate:seikika-derive').rules['has-tests'] ==
+      'fail' && score('maintainer-crate',
+      'crate:seikika-derive').rules['tests-pass'] == 'fail' &&
+      score('maintainer-crate',
+      'crate:seikika-connector-git-files').rules['tests-scale-with-code'] ==
+      'fail' && score('maintainer-crate',
+      'crate:seikika-derive').evidence['has-tests'] == ['tests::smoke
+      (src/lib.rs:10) asserts nothing'] && score('maintainer-crate',
+      'crate:seikika-expr').rules['has-tests'] == 'pass' &&
+      score('maintainer-crate',
       'crate:seikika-expr').rules['tests-scale-with-code'] == 'pass' &&
       score('maintainer-crate',
       'crate:seikika-connector-git-files').evidence['tests-scale-with-code']
@@ -1245,8 +1434,10 @@ assert:
       that runs it; one without a reason, a reason naming no such script, or
       an ignore the source scan cannot account for fails
     expect: >-
-      score('maintainer-crate', 'crate:seikika-expr').rules['tests-pass'] ==
-      'pass' && entity('crate:seikika-expr').tests.ignored == 1 &&
+      score('maintainer-crate', 'crate:seikika-derive').rules['tests-pass'] ==
+      'fail' && score('maintainer-crate',
+      'crate:seikika-expr').rules['tests-pass'] == 'pass' &&
+      entity('crate:seikika-expr').tests.ignored == 1 &&
       entity('crate:seikika-expr').ignoresNothingRuns == 0 &&
       entity('crate:seikika-connector-git-files').ignoresNothingRuns == 2 &&
       'ignored, and no file named in its reason runs it: tests::slow
@@ -1262,6 +1453,12 @@ assert:
       that runs nothing and a check no workflow runs, and a layer stage with
       no doc counts as missing
     expect: >-
+      score('sdlc-layer', 'sdlc:demo-gap').rules['nothing-missing'] == 'fail'
+      && score('sdlc-stage',
+      'sdlc-stage:demo-gap/plan').rules['agent-operable'] == 'fail' &&
+      score('sdlc-stage', 'sdlc-stage:demo-gap/plan').rules['automated'] ==
+      'fail' && score('sdlc-stage',
+      'sdlc-stage:demo-gap/plan').rules['status-known'] == 'fail' &&
       score('sdlc-stage', 'sdlc-stage:demo-gap/plan').evidence['status-known']
       == ['status is shipped'] && score('sdlc-stage',
       'sdlc-stage:demo-done/plan').rules['status-known'] == 'pass' &&
@@ -1582,6 +1779,8 @@ assert:
   - name: a deprecated parameter is not dead; an unread or undeclared one is
     expect: >-
       score('maintainer-package-contract',
+      'package:pkg-fixture/leaky').rules['no-dead-parameters'] == 'fail' &&
+      score('maintainer-package-contract',
       'package:pkg-fixture/good').rules['no-dead-parameters'] == 'pass' &&
       score('maintainer-package-contract',
       'package:pkg-fixture/leaky').evidence['no-dead-parameters'] == ['label:
@@ -1597,6 +1796,8 @@ assert:
       to copy it fails
     expect: >-
       score('maintainer-package-contract',
+      'package:pkg-fixture/leaky').rules['ships-its-own-code'] == 'fail' &&
+      score('maintainer-package-contract',
       'package:pkg-fixture/good').rules['ships-its-own-code'] == 'pass' &&
       score('maintainer-package-contract',
       'package:pkg-fixture/leaky').evidence['ships-its-own-code'] ==
@@ -1609,6 +1810,8 @@ assert:
       'package:pkg-fixture/leaky').rules['tested-at-contract'] == 'fail'
   - name: Python 3 in the README names python3; an unnamed program fails
     expect: >-
+      score('maintainer-package-contract',
+      'package:pkg-fixture/leaky').rules['prerequisites-named'] == 'fail' &&
       score('maintainer-package-contract',
       'package:pkg-fixture/good').rules['prerequisites-named'] == 'pass' &&
       score('maintainer-package-contract',
@@ -1913,6 +2116,10 @@ assert:
 
   - name: benchmark declarations, pins and outcome evidence reject placeholders
     expect: >-
+      score('maintainer-benchmark',
+      'benchmark:demo-placeholders').rules['open-source-pinned'] == 'fail' &&
+      score('maintainer-benchmark',
+      'benchmark:demo-placeholders').rules['paths-exist'] == 'fail' &&
       score('maintainer-benchmark',
       'benchmark:demo-placeholders').rules['declared'] == 'fail' &&
       score('maintainer-benchmark',
@@ -2336,6 +2543,8 @@ assert:
       entity('review-file:src/lib.rs').pattern == '**/*.rs'
   - name: OCR review, another file of a kind that already fails adds no evidence
     expect: >-
+      score('maintainer-review-languages',
+      'language:rust').rules['tests-reviewed'] == 'fail' &&
       score('maintainer-review-languages',
       'language:rust').measures['tests-reviewed'] == 1.0 &&
       entity('review-file:tests/cli.rs').excluded == 'default_path' &&

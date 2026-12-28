@@ -1142,3 +1142,5 @@ tests:
   - tests/handoff.test.yaml
   - tests/edges.test.yaml
   - tests/release.test.yaml
+  - tests/decisions.test.yaml
+  - tests/boundaries.test.yaml
