@@ -112,6 +112,8 @@ function story(route: string, data: unknown = report, status = 200, options: { /
       if (panel) return json(url.searchParams.get("fresh") === "true" && panel.live ? { ...panel, sources: [read()] } : panel);
       if (url.pathname.startsWith("/v1/views/entity/") && options.detailUnavailable && detailAttempts++ === 0) return json({ detail: "Unavailable" }, 503);
       if (url.pathname.startsWith("/v1/views/entity/")) return json({
+        assigned: url.pathname === "/v1/views/entity/" + encodeURIComponent(id),
+        restricted: {},
         actions: [{ name: "refresh-slo", description: "Read the latest SLO data", allowed: true }],
         freshness: [{ connector: "git", kind: "service", last_read: "2026-11-25", problem: null }],
         refreshable: true,

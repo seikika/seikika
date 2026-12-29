@@ -16,20 +16,15 @@ const props = defineProps<{ id: string; snapshot?: string | number | null; missi
 const emit = defineEmits<{ refreshed: [] }>();
 const api = usePortalApi();
 const entityPath = computed(() => "/v1/entities/" + encodeURIComponent(props.id));
-const { result: detail, reload } = usePortalRequest(() => "/v1/views/entity/" + encodeURIComponent(props.id));
+const { result: detail, reload } = usePortalRequest(() => "/v1/views/entity/" + encodeURIComponent(props.id) + "?view=tools");
 const { result: explanation, reload: reloadExplanation } = usePortalRequest(() => props.claims ? entityPath.value + "/explain?field=ownership" : null);
 const { result: documents, reload: reloadDocuments } = usePortalRequest(() => entityPath.value + "/docs");
-/** Requirements that somebody can raise a concern about. Most portals assign none, and the page would be empty. */
-const { result: assigned } = usePortalRequest(() => props.rated ? "/v1/rebellion" : null);
-const decidable = computed(() => assigned.value?.status === 200 && (assigned.value.body?.assignments as { binding: { scope: string } }[] ?? []).some(one => one.binding.scope === props.id));
 const pages = computed<{ path: string; title: string; format: string }[]>(() => documents.value?.status === 200 ? documents.value.body.items : []);
 const SHOWN = 6;
 const current = computed(() => detail.value?.status === 200 && detail.value.snapshot === String(props.snapshot) ? detail.value.body : null);
 /** Known also while the details of a newer catalog load, so that pressing Refresh does not take the button away. */
 const refreshable = computed(() => detail.value?.status === 200 && Boolean(detail.value.body?.refreshable));
-const restricted = computed(() => Object.entries(current.value?.scorecards ?? {})
-  .map(([name, score]) => ({ name, level: (score as { level?: { redacted?: boolean } }).level }))
-  .filter(score => score.level?.redacted));
+const restricted = computed(() => Object.entries(current.value?.restricted ?? {}));
 const ownership = computed(() => explanation.value?.status === 200 && explanation.value.snapshot === String(props.snapshot)
   ? explanation.value.body?.authority : null);
 
@@ -165,7 +160,7 @@ onUnmounted(() => refreshController?.abort());
     <div class="portal-tools">
       <span v-if="read" class="sub">Read <time :datetime="read" :title="new Date(read).toLocaleString()">{{ ago(read) }}</time></span>
       <span v-if="unread" class="sub portal-failure" role="status">{{ unread }}</span>
-      <a v-if="decidable" :href="'#standard-decisions?entity=' + encodeURIComponent(id)">Review assigned standards</a>
+      <a v-if="rated && current?.assigned" :href="'#standard-decisions?entity=' + encodeURIComponent(id)">Review assigned standards</a>
       <button v-if="refreshable" type="button" class="sk-button" data-size="sm" :aria-disabled="running" :aria-busy="running" @click="refresh">Refresh</button>
       <span class="sub" :class="{ 'portal-failure': failed }" role="status" :data-snapshot="refreshedTo">{{ message }}</span>
     </div>
@@ -195,7 +190,7 @@ onUnmounted(() => refreshController?.abort());
       <em v-if="ownership.fix">{{ ownership.fix }}</em>
     </p>
     <ul v-if="restricted.length">
-      <li v-for="{ name, level } in restricted" :key="name">
+      <li v-for="[name, level] in restricted" :key="name">
         <a :href="'#scorecard/' + encodeURIComponent(name)">{{ name }}</a> · <DataValue :value="level" />
       </li>
     </ul>
