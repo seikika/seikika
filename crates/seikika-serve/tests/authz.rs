@@ -2506,6 +2506,74 @@ async fn a_team_page_gathers_the_panels_of_what_the_team_owns() {
     assert!(seen["total"].as_u64() > Some(0), "{seen}");
     let (status, list) = get(&of(""), "erin").await;
     assert_eq!((status, &list["items"]), (200, &json!([])), "{list}");
+    assert_eq!(get(&of("/runs"), "erin").await.0, 404);
+}
+
+/// A team's own key wins. Only an empty selection can fall back to its repositories.
+#[cfg(unix)]
+#[tokio::test]
+async fn named_panels_match_the_list_when_a_team_has_its_own_keys() {
+    let edit = |doc: &mut Value| {
+        with_panels(doc, None, "'payments'");
+        let panel = |name: &str, direct: &str, team: bool| {
+            let mut rule = doc["panels"][0].clone();
+            rule["name"] = json!(name);
+            rule["kinds"] = json!(["Group", "Repository"]);
+            rule["team"] = json!(team);
+            rule["select"] = json!(format!(
+                "entity.id == 'group:payments' ? {direct} : 'payments'"
+            ));
+            rule
+        };
+        // Alice can see owner-only repository data but not the group's private panel.
+        let mut restricted = panel("restricted", "'elsewhere'", true);
+        restricted["facet"] = json!("owner");
+        doc["panels"] = json!([
+            panel("inherited", "null", true),
+            panel("direct", "'elsewhere'", true),
+            panel("broken", "false", true),
+            restricted,
+            panel("local", "null", false),
+        ]);
+    };
+    let Some((url, state)) = start_with_state(None, edit).await else {
+        return;
+    };
+    put_runs(&state).await;
+    let base = format!("{url}/v1/entities/group:payments/panels");
+    let (status, list) = get(&base, "alice").await;
+    assert_eq!(status, 200, "{list}");
+    let listed: Vec<_> = list["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| (p["name"].as_str().unwrap(), p["team"].as_bool().unwrap()))
+        .collect();
+    assert_eq!(
+        listed,
+        [
+            ("direct", false),
+            ("broken", false),
+            ("restricted", false),
+            ("inherited", true)
+        ]
+    );
+    for (name, team) in listed {
+        let (status, body) = get(&format!("{base}/{name}"), "alice").await;
+        assert_eq!(status, 200, "{body}");
+        assert_eq!(body["name"], name);
+        assert_eq!(body["team"], team);
+        match name {
+            "direct" => assert_eq!(body["items"][0]["title"], "quiet-otter-4"),
+            "broken" => assert!(body["problem"].as_str().unwrap().contains("select")),
+            "restricted" => assert_eq!(body["items"]["redacted"], true),
+            "inherited" => assert_eq!(body["total"], 2),
+            _ => unreachable!(),
+        }
+    }
+    for name in ["local", "unknown"] {
+        assert_eq!(get(&format!("{base}/{name}"), "alice").await.0, 404);
+    }
 }
 
 #[cfg(unix)]

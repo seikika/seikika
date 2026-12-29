@@ -362,14 +362,31 @@ impl<'a, 'b> Finder<'a, 'b> {
         keys(&given)
     }
 
-    /// The panels of what `owner` owns, with the keys of the entities whose panel the caller may
-    /// see. What is withheld is left out without a word: that it exists is not for this reader.
-    async fn of_team(&self, owner: &str) -> Result<Vec<(&'a PanelRule, Found<'a>)>, Response> {
-        let team = || self.s.manifest.panels.iter().filter(|r| r.team);
-        let owned = self.p.by_field.owned_by(&self.p.derived, owner);
+    /// Resolve only the requested rules. A direct panel takes precedence even when
+    /// withheld or unreadable. Only a missing panel can inherit a team's keys.
+    async fn resolve(
+        &self,
+        rules: &'a [PanelRule],
+        id: &str,
+        vis: Visibility,
+    ) -> Result<Vec<(&'a PanelRule, Found<'a>)>, Response> {
+        let mut panels = self.on(rules.iter(), id, vis);
+        panels.retain(|(_, found)| !matches!(found, Found::None));
+        if panels.len() == rules.len() {
+            return Ok(panels);
+        }
+        let direct: BTreeSet<_> = panels.iter().map(|(r, _)| &r.name).collect();
+        let team: Vec<_> = rules
+            .iter()
+            .filter(|r| r.team && !direct.contains(&r.name))
+            .collect();
+        if team.is_empty() {
+            return Ok(panels);
+        }
+        let owned = self.p.by_field.owned_by(&self.p.derived, id);
         let shown = |id: &&str| {
             let kind = &self.p.derived.entities[*id].kind;
-            team().any(|r| r.kinds.contains(kind))
+            team.iter().any(|r| r.kinds.contains(kind))
         };
         let ids: Vec<&str> = owned.iter().map(String::as_str).filter(shown).collect();
         let mut found: BTreeMap<&str, (&'a PanelRule, BTreeSet<String>)> = BTreeMap::new();
@@ -378,7 +395,7 @@ impl<'a, 'b> Finder<'a, 'b> {
         for ids in ids.chunks(500) {
             let vis = self.s.visibility(self.caller, ids).await?;
             for (id, vis) in ids.iter().zip(vis).filter(|(id, vis)| owner(id, *vis)) {
-                for (rule, one) in self.on(team(), id, vis) {
+                for (rule, one) in self.on(team.iter().copied(), id, vis) {
                     if let Found::Keys { keys, .. } = one {
                         let all = found.entry(&rule.name).or_insert((rule, BTreeSet::new()));
                         all.1.extend(keys);
@@ -386,42 +403,13 @@ impl<'a, 'b> Finder<'a, 'b> {
                 }
             }
         }
-        let found = found.into_values();
-        Ok(found
-            .map(|(r, keys)| (r, Found::Keys { keys, team: true }))
-            .collect())
+        panels.extend(
+            found
+                .into_values()
+                .map(|(r, keys)| (r, Found::Keys { keys, team: true })),
+        );
+        Ok(panels)
     }
-}
-
-/// The panels that can appear on an entity's kind, each with what the caller gets of it.
-fn find<'a>(
-    s: &'a AppState,
-    p: &Published,
-    caller: &Caller,
-    id: &str,
-    vis: Visibility,
-) -> Vec<(&'a PanelRule, Found<'a>)> {
-    Finder::new(s, p, caller).on(s.manifest.panels.iter(), id, vis)
-}
-
-/// The panels of an entity, then those of what it owns.
-async fn find_all<'a>(
-    s: &'a AppState,
-    p: &Published,
-    caller: &Caller,
-    id: &str,
-    vis: Visibility,
-) -> Result<Vec<(&'a PanelRule, Found<'a>)>, Response> {
-    let finder = Finder::new(s, p, caller);
-    let mut found = finder.on(s.manifest.panels.iter(), id, vis);
-    found.retain(|(_, f)| !matches!(f, Found::None));
-    for (rule, team) in finder.of_team(id).await? {
-        // An entity with a key of its own shows that.
-        if !found.iter().any(|(r, _)| r.name == rule.name) {
-            found.push((rule, team));
-        }
-    }
-    Ok(found)
 }
 
 /// The connector entries that send what the panel shows.
@@ -439,7 +427,8 @@ pub(crate) fn records(
     vis: Visibility,
 ) -> Vec<RecordId> {
     let mut out = Vec::new();
-    for (rule, found) in find(s, p, caller, id, vis) {
+    let finder = Finder::new(s, p, caller);
+    for (rule, found) in finder.on(s.manifest.panels.iter(), id, vis) {
         let Found::Keys { keys, .. } = found else {
             continue;
         };
@@ -499,7 +488,8 @@ async fn panels(
         Ok(v) => v,
         Err(r) => return unkept(r),
     };
-    let found = match find_all(&s, &p, &caller, &id, vis).await {
+    let finder = Finder::new(&s, &p, &caller);
+    let found = match finder.resolve(&s.manifest.panels, &id, vis).await {
         Ok(found) => found,
         Err(r) => return unkept(r),
     };
@@ -538,10 +528,19 @@ async fn allowed<'a>(
     panel: &str,
 ) -> Result<Allowed<'a>, Response> {
     let (caller, p, vis) = viewed(s, headers, None, id).await?;
-    let found = find_all(s, &p, &caller, id, vis).await?;
-    let found = found.into_iter().find(|(rule, _)| rule.name == panel);
+    let absent = || missing(format!("{id} has no panel {panel}"));
+    let rule = s
+        .manifest
+        .panels
+        .iter()
+        .find(|r| r.name == panel)
+        .ok_or_else(absent)?;
+    let found = Finder::new(s, &p, &caller)
+        .resolve(std::slice::from_ref(rule), id, vis)
+        .await?
+        .pop();
     match found {
-        None | Some((_, Found::None)) => Err(missing(format!("{id} has no panel {panel}"))),
+        None | Some((_, Found::None)) => Err(absent()),
         Some((rule, Found::Withheld(guard))) => {
             let mut body = empty(id, rule);
             body["items"] = redacted(&p.derived, id, guard);
