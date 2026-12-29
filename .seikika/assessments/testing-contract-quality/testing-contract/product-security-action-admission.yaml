@@ -1,10 +1,14 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-action-admission
 rubric: testing-contract-quality
-subjectHash: ece637184568
+subjectHash: 721474df3ed8
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex 0.18.1 release assessor, model: GPT-6}
+assessor:
+  kind: agent
+  name: Claude Code 0.21.0 release assessor
+  model: claude-opus-5-6
 contributors:
+  - Claude Code 0.20.0 release assessor
   - Codex release contract reviewer
   - claude-code
   - Codex release 0.5 assessor
@@ -16,113 +20,114 @@ contributors:
   - Codex v0.15.0 release assessor
   - Codex 0.16 graph release assessor
   - Codex 0.18.1 release assessor
-at: 2026-12-25T21:37:09Z
+  - Claude Code production readiness reviewer
+  - Codex 0.20 startup review
+at: 2026-12-28T03:24:46Z
 verdicts:
   - criterion: risk-coverage
-    verdict: pass
-    reason: >-
-      scripts/action-durability-acceptance.py races confirmations and
-      approvals on separate replicas, injects a persistence failure, then
-      stops the dispatch owner after a marker appears.
-      crates/seikika-api/src/actions/storage.rs also exercises a cancelled
-      file write and reacquisition of its locks, and that a released run lease
-      is free while child processes are being spawned. Before admission the
-      server now limits target resolution to visible entities. The
-      restricted-catalog case checks refusal for a hidden target and compares
-      the policy decision with the offered action. Those checks complement the
-      separate durability tests.
     revision: 1
-    quotes:
-    - path: scripts/action-durability-acceptance.py
-      line: 224
-      text: >-
-        sql("ALTER TABLE seikika.runs ADD CONSTRAINT test_no_admission CHECK
-        (false) NOT VALID")
-    - path: scripts/action-durability-acceptance.py
-      line: 226
-      text: expect(urls[0], base + "/runs", 503, rejected)
-    - path: scripts/action-durability-acceptance.py
-      line: 255
-      text: peers[owner].close()
-    - path: crates/seikika-api/src/actions/storage.rs
-      line: 400
-      text: async fn cancelled_file_write_keeps_both_locks_until_it_finishes() {
-    - path: crates/seikika-api/src/actions/storage.rs
-      line: 473
-      text: fn a_released_lease_is_free_while_children_are_spawned() {
-    - path: crates/seikika-api/src/actions.rs
-      line: 411
-      text: >-
-        federation::resolve(all, &p.derived, name, entity, &|id|
-        seen.contains(id)).map_err(|e| {
-    - path: crates/seikika-api/tests/restricted_catalog.rs
-      line: 158
-      text: assert_eq!(offer["allowed"], !refused, "{user} {action}");
-    - path: crates/seikika-api/tests/restricted_catalog.rs
-      line: 206
-      text: (status, answer.replace(hidden, &missing)),
-  - criterion: meaningful-oracles
     verdict: pass
     reason: >-
-      Independent counts of tokens, persisted rows and effects catch a refusal
-      that already spent a token or started an action. The acceptance in
-      scripts/action-durability-acceptance.py checks zero spent tokens, run
-      rows and effects after refused persistence, then requires the concurrent
-      confirmations to return 202 and 409, one run ID and one matching effect.
-      Its restart check requires an uncertain outcome and rejects replay. The
-      stale approval trial waits for both replicas to observe a new reviewer.
-      It checks that the old reviewer cannot add another effect. The new graph
-      visibility test exercises a read and supplies no evidence of durable
-      admission.
-    revision: 2
+      action-durability-acceptance.py races confirmations and approvals on two
+      replicas, refuses the database write, and stops the owner after its
+      effect. It ends the connection after the database stored a confirmation:
+      that run must neither start nor stay open. New since the last review, it
+      ends every connection while a run is at work, so its lease is lost. The
+      run must go on, and its outcome must be stored once. I removed the code
+      that keeps such an outcome, and the script failed. A run that became
+      blocked and one sent to a stopping instance have tests too.
+      connector-ha-acceptance.py kills and freezes the leading instance.
     quotes:
     - path: scripts/action-durability-acceptance.py
-      line: 228
-      text: assert sql("SELECT count(*) FROM seikika.runs") == "0"
+      line: 290
+      text: 'def check_lost_connections(urls, work, sql):'
     - path: scripts/action-durability-acceptance.py
-      line: 229
-      text: assert sql("SELECT count(*) FROM seikika.spent_tokens") == "0"
+      line: 325
+      text: >-
+        assert (work / "effects").read_text() == effects, "a run that was not
+        accepted took effect"
+    - path: crates/seikika-api/tests/actions_republish.rs
+      line: 211
+      text: >-
+        async fn
+        requests_overtaken_by_a_publication_are_prepared_again_and_take_effect_once()
+        {
+    - path: crates/seikika-api/tests/actions_republish.rs
+      line: 414
+      text: >-
+        async fn a_run_that_became_blocked_does_not_start_when_it_is_approved()
+        {
+    - path: crates/seikika-api/tests/actions_republish.rs
+      line: 430
+      text: async fn a_stopping_instance_starts_no_run() {
+    - path: scripts/connector-ha-acceptance.py
+      line: 339
+      text: 'def leader_dies_during_a_run(p):'
+    - path: scripts/connector-ha-acceptance.py
+      line: 395
+      text: 'def a_frozen_leader_changes_nothing(p):'
+  - criterion: meaningful-oracles
+    revision: 2
+    verdict: pass
+    reason: >-
+      The tests that changed since the last review only moved to another
+      crate. The effect is a line that the executor or connector writes to a
+      file, so the count does not depend on what the server reports. For a
+      lost confirmation the test requires a 503 that names the run, an outcome
+      that says unknown, and a 409 when the same token comes again. After a
+      lost lease it compares the file with exactly one more line, and requires
+      one message in the inbox on both instances. In
+      connector-ha-acceptance.py no run may start twice, and a refused run
+      must have no effect.
+    quotes:
     - path: scripts/action-durability-acceptance.py
-      line: 230
-      text: assert not (work / "effects").exists()
-    - path: scripts/action-durability-acceptance.py
-      line: 240
+      line: 379
       text: assert sorted(status for status, _ in results) == [202, 409], results
     - path: scripts/action-durability-acceptance.py
-      line: 263
+      line: 402
       text: assert "unknown" in restored["error"].lower(), restored
     - path: scripts/action-durability-acceptance.py
-      line: 265
-      text: assert effects.read_text().splitlines() == [run_id]
-    - path: scripts/action-durability-acceptance.py
-      line: 296
+      line: 306
       text: >-
-        assert result.get("state") == "failed" and "stale" in result["error"],
-        result
-    - path: scripts/action-durability-acceptance.py
-      line: 297
-      text: assert effects.read_text().splitlines() == expected_effects
+        assert (work / "effects").read_text() == effects + run + "\n", "it ran
+        twice"
+    - path: scripts/connector-ha-acceptance.py
+      line: 515
+      text: assert len(p.events("run", run)) <= 1, f"{run} ran twice"
+    - path: scripts/connector-ha-acceptance.py
+      line: 521
+      text: assert run not in took_effect, f"{run} was refused but had an effect"
   - criterion: reliable-execution
+    revision: 2
     verdict: pass
     reason: >-
-      scripts/m2-acceptance.sh and scripts/action-durability-acceptance.py
-      share one PostgreSQL database across replicas. That creates real
-      contention on the admission record. In-memory replicas would each see an
-      unused token. The stale approval case waits for both replicas to see the
-      new input version before attempting approval. The executor still holds
-      the preview open across publication. The test requires the superseded
-      request to fail without adding a run, exposing command output or writing
-      an effect. A retry of the request would hide that risk.
-    revision: 2
+      M2 starts several server processes on one PostgreSQL, so the instances
+      contend as deployed ones do. A lost lease is a session that the database
+      ended, and a confirmation without an answer waits for a standby that
+      does not exist. M2, with both scripts, and M5 passed on this version.
+      Both stop when their port is taken. Two sets of publication tests at
+      once need databases of different names. No test approves a run under one
+      version and starts it under the next. All instances share one host and
+      one database server. Losing the host or moving to a standby is outside
+      this contract's tests.
     quotes:
+    - path: scripts/m2-acceptance.sh
+      line: 26
+      text: require_free_ports "$API"
+    - path: scripts/m2-acceptance.sh
+      line: 179
+      text: python3 scripts/action-durability-acceptance.py "$SEIKIKA"
+    - path: scripts/m2-acceptance.sh
+      line: 182
+      text: python3 scripts/connector-ha-acceptance.py "$SEIKIKA"
     - path: scripts/action-durability-acceptance.py
-      line: 251
-      text: >-
-        reader = stack.enter_context(server(binary, database, work,
-        "peer-restarted"))
-    - path: scripts/action-durability-acceptance.py
-      line: 294
-      text: expect(replica, f"/v1/entities/repo:sample?min_snapshot={version}", 200)
+      line: 270
+      text: sql("ALTER SYSTEM SET synchronous_standby_names = 'absent'")
     - path: scripts/action-durability-acceptance.py
       line: 298
-      text: check_revision_fences(reader, work, peers=(recovered,))
+      text: >-
+        SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE pid <>
+        pg_backend_pid()
+summary: >-
+  A confirmation takes effect at most once, also when its answer, its
+  lease or its leader is lost. Both scripts passed on this version.

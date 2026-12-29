@@ -6,7 +6,7 @@ export const reviewers = ['user:bob', 'user:carol'];
 export const initial = () => ({
   phase: 'idle', selected: 'v41', deployed: 'v42', healthy: 'v42',
   published: ['v42', 'v42'], publication: null, reviewed: null, previewSnapshot: null, previewFacts: null,
-  heldBefore: false, grants: [], attempt: 0, deliveries: [], evidence: null, recovery: null,
+  heldBefore: false, grants: [], attempt: 0, deliveries: [], evidence: null, unchecked: false, recovery: null,
 });
 
 const terminal = phase => ['succeeded', 'unverified', 'stale', 'unknown'].includes(phase);
@@ -36,6 +36,7 @@ export function moves(s) {
 }
 
 function observe(s) {
+  s.unchecked = false;
   if (matches(s.published, s.reviewed)) {
     s.phase = s.heldBefore ? 'unverified' : 'succeeded';
     s.evidence = s.publication;
@@ -56,6 +57,7 @@ function grant(s, actor) {
 
 // "first" and "second" alter independent workload probes. Only a publication makes
 // them observable to verification. A crash during a job loses its outcome forever.
+// Once the job has returned, a crash loses only the observations, and the next one decides.
 export function next(previous, event, snapshot, acknowledgedActor) {
   const s = { ...previous };
   if (publishes(event)) {
@@ -64,7 +66,7 @@ export function next(previous, event, snapshot, acknowledgedActor) {
   }
   if (event === 'preview') {
     Object.assign(s, { reviewed: s.selected, phase: 'previewed', previewSnapshot: snapshot, previewFacts: s.published,
-      heldBefore: matches(s.published, s.selected), grants: [], recovery: null, evidence: null });
+      heldBefore: matches(s.published, s.selected), grants: [], recovery: null, evidence: null, unchecked: false });
   } else if (event === 'submit') {
     s.attempt++;
     s.phase = 'pending';
@@ -81,7 +83,8 @@ export function next(previous, event, snapshot, acknowledgedActor) {
     grant(s, acknowledgedActor);
     s.recovery = 'interrupted-review';
   } else if (event === 'crash') {
-    if (['running', 'verifying'].includes(s.phase)) s.phase = 'unknown';
+    if (s.phase === 'running') s.phase = 'unknown';
+    if (s.phase === 'verifying') s.unchecked = true;
     s.recovery = 'restart';
   } else if (event === 'finish' || event === 'refresh') {
     if (['running', 'verifying'].includes(s.phase)) observe(s);
@@ -143,12 +146,17 @@ export function check(s, previous, event, actual, ids, native = false) {
     if (entry.state === 'dispatched') assert.deepEqual([...recorded].sort(), reviewers, 'dispatch journal follows quorum');
   }
   assert.deepEqual(recorded.sort(), s.grants, 'journal records exactly the durable grants');
-  // Native command workers buffer their journal under a lease until a terminal save.
-  if (native && ['running', 'verifying'].includes(s.phase) && run.state === 'approved') return;
+  // Native command workers buffer their journal under a lease until the command returns.
+  if (native && s.phase === 'running' && run.state === 'approved') return;
   const expected = { pending: 'awaiting_approval', stale: 'failed', unknown: 'failed' }[s.phase] ?? s.phase;
   assert.equal(run.state, expected, 'request outcome');
   if (s.phase === 'unknown') assert.match(run.error, /effect is unknown/, 'unresolved external effect');
   if (s.phase === 'stale') assert.match(run.error, /preview.stale/, 'changed plan invalidates final approval');
+  // They also keep their observations to themselves until one of them decides the outcome.
+  if (s.phase === 'verifying' && (s.unchecked || native && !run.verification)) {
+    assert.ok(!run.verification, 'a restart keeps no observation');
+    return;
+  }
   if (['verifying', 'unverified', 'succeeded'].includes(s.phase)) {
     assert.equal(run.verification?.held, s.phase !== 'verifying', 'published deployment AND health match');
     assert.equal(run.verification.postcondition, 'entity.release == inputs.release && entity.healthy == inputs.release',

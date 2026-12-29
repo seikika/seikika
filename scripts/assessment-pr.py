@@ -21,7 +21,8 @@ import time
 POLICY = ".seikika/assessment-pr.json"
 PACKET_BYTES = 48_000
 OUTPUT_BYTES = 1_048_576
-DEADLINE = 300
+# One check's limit in seconds. scripts/ci-local.py raises it, because its jobs share a machine.
+DEADLINE = int(os.environ.get("SEIKIKA_ASSESSMENT_SECONDS", "300"))
 MAX_TOKENS = 32_000
 MAX_TURNS = 6
 ACTIVE_LEASE = DEADLINE + 15
@@ -172,19 +173,21 @@ def execute(command, *, cwd, deadline, packet=None, env=None, cancelled=lambda: 
         with subprocess.Popen(command, cwd=cwd, stdin=stdin, stdout=stdout, stderr=stderr,
                               env=env, start_new_session=True) as process:
             stop = time.monotonic() + deadline
+
+            def output():
+                # pread leaves alone the offset that a running child shares and writes at.
+                return tuple(os.pread(f.fileno(), OUTPUT_BYTES, 0) for f in (stdout, stderr))
+
             try:
                 while True:
                     if cancelled():
                         return "superseded", b"", b""
                     if max(os.fstat(f.fileno()).st_size for f in (stdout, stderr)) > OUTPUT_BYTES:
-                        return "output-limit", b"", b""
+                        return "output-limit", *output()
                     if process.poll() is not None:
-                        stdout.seek(0)
-                        stderr.seek(0)
-                        status = "pass" if process.returncode == 0 else "fail"
-                        return status, stdout.read(OUTPUT_BYTES), stderr.read(OUTPUT_BYTES)
+                        return "pass" if process.returncode == 0 else "fail", *output()
                     if time.monotonic() >= stop:
-                        return "timeout", b"", b""
+                        return "timeout", *output()
                     time.sleep(0.1)
             finally:
                 terminate(process)
@@ -205,6 +208,9 @@ def run_checks(repo, plan, definitions, only, output):
                 status, stdout, stderr = "unavailable", b"", str(error).encode()
             log = output / f"{name}.log"
             log.write_bytes(stdout + stderr)
+            if status != "pass":
+                why = f"timed out after {DEADLINE} s" if status == "timeout" else f"ended with status {status}"
+                print(f"error: check {name} {why}; its output is in {log}", file=sys.stderr)
             results[name] = {"status": status, "sha256": digest(log.read_bytes()), "artifact": log.name}
     evidence = {"format": "seikika-pr-evidence/v1", "head": plan["head"], "plan": plan["digest"],
                 "checks": results, "notRun": sorted(set(plan["checks"]) - results.keys()),

@@ -72,3 +72,16 @@ jobs:
           subject-name: ${{ steps.meta.outputs.image }}
           subject-digest: ${{ steps.push.outputs.digest }}
           push-to-registry: true
+      # The Helm chart of the same version, beside the image: oci://ghcr.io/OWNER/charts/seikika.
+      - id: chart
+        env:
+          OWNER: ${{ github.repository_owner }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: >-
+          scripts/publish-chart.sh "$VERSION" "ghcr.io/${OWNER,,}/charts" >>
+          "$GITHUB_OUTPUT"
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ steps.chart.outputs.name }}
+          subject-digest: ${{ steps.chart.outputs.digest }}
+          push-to-registry: true

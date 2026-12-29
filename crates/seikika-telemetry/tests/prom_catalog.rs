@@ -36,7 +36,7 @@ fn metrics_text_lists_required_catalog_names() {
     seikika_telemetry::catalog::record_ingest(2);
     seikika_telemetry::catalog::record_recompute(0.05);
     seikika_telemetry::catalog::set_snapshot_lag(3.0);
-    seikika_telemetry::catalog::record_authz("allow");
+    seikika_telemetry::catalog::record_authz(1, 0);
     seikika_telemetry::catalog::record_mcp_tool("get", "ok");
     seikika_telemetry::catalog::record_command("ok", 0.01);
 
@@ -49,7 +49,7 @@ fn metrics_text_lists_required_catalog_names() {
     }
     assert!(
         text.contains("seikika_snapshot_age_seconds"),
-        "deprecated age alias missing while TELEMETRY_PROM_ALIASES default on:\n{text}"
+        "snapshot age missing while TELEMETRY_PROM_ALIASES default on:\n{text}"
     );
     assert!(
         text.contains("# TYPE seikika_ingest_records_total counter"),

@@ -1,0 +1,15 @@
+# Guards for the Helm chart that each release publishes. See reserved-kinds.yaml for the format.
+records:
+  - id: chart-refuses-credentials-as-values
+    name: The Helm chart refuses values that would not do what they say
+    decision: D01MAT8Z8RVY6F89SCWBMM8ZHZX
+    decisionDoc: docs/decisions/D01MAT8Z8RVY6F89SCWBMM8ZHZX.md
+    statement: >-
+      The chart renders with every option on. It needs a Secret of the
+      operator's, and refuses a credential among its values or a value that it
+      does not know.
+    basis: measured
+    check: tests/shell/chart.bats
+    scope:
+    - charts/seikika/values.schema.json
+    - charts/seikika/templates/deployment.yaml

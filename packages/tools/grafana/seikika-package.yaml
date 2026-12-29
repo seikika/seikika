@@ -1,0 +1,63 @@
+apiVersion: seikika.com/package/v0
+name: tool-grafana
+version: 0.20.0
+description: >-
+  Shows the Grafana dashboards tagged for a component, and its firing
+  alerts. It reads the annotations Backstage's plugin reads.
+parameters:
+  kinds:
+    type: array
+    default: [Component]
+    description: The kinds of entity that show it.
+  url:
+    type: string
+    description: The Grafana server, such as https://grafana.example.com.
+  auth:
+    type: object
+    default: {bearer: '${secret:grafana-token}'}
+    description: 'How the portal signs in: a service account''s token with the Viewer
+      role.'
+  select:
+    type: string
+    default: >-
+      has(entity.annotations) && 'grafana/dashboard-selector' in
+      entity.annotations && '${param:instance}' in ['', 'grafana/host-id' in
+      entity.annotations ? entity.annotations['grafana/host-id'] : 'default']
+      ? entity.annotations['grafana/dashboard-selector'] : null
+    description: CEL over the entity giving the tag of its dashboards.
+  alerts:
+    type: string
+    default: >-
+      has(entity.annotations) && 'grafana/alert-label-selector' in
+      entity.annotations && '${param:instance}' in ['', 'grafana/host-id' in
+      entity.annotations ? entity.annotations['grafana/host-id'] : 'default']
+      ? entity.annotations['grafana/alert-label-selector'] : null
+    description: >-
+      CEL over the entity giving the labels its alerts carry, as name=value or
+      several with commas between them.
+  suffix:
+    type: string
+    default: ''
+    description: >-
+      Added to the names of the connector and panels, such as -eu, so that a
+      portal can include the package again for another server.
+  heading:
+    type: string
+    default: ''
+    description: >-
+      Added to the panels' headings, such as " (Europe)", to tell two servers
+      apart.
+  instance:
+    type: string
+    default: ''
+    description: >-
+      Reads the components whose grafana/host-id is this. A component without
+      one is on default. Empty reads every component, whichever server it
+      names.
+  facet:
+    type: string
+    default: public
+    description: >-
+      Who sees it: public for anyone who may view the entity, owner for the
+      entity's owners and portal admins, operator for portal admins only.
+fragments: [fragments/*.yaml]

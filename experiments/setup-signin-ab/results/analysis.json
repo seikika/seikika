@@ -1,0 +1,106 @@
+{
+ "passes": {
+  "files seikika": 6,
+  "files backstage": 6,
+  "plain seikika": 6,
+  "plain backstage": 6
+ },
+ "tests": {
+  "files seconds": {
+   "p": 0.0022,
+   "holm": 0.013,
+   "seikika": [
+    "116.0",
+    "153.5",
+    "280.0"
+   ],
+   "backstage": [
+    "395.0",
+    "719.5",
+    "866.0"
+   ],
+   "widerRange": 471.0,
+   "label": "holds"
+  },
+  "plain seconds": {
+   "p": 0.0368,
+   "holm": 0.184,
+   "seikika": [
+    "94.0",
+    "112.0",
+    "284.0"
+   ],
+   "backstage": [
+    "192.0",
+    "212.0",
+    "872.0"
+   ],
+   "widerRange": 680.0,
+   "label": "inconclusive"
+  },
+  "plain tokens": {
+   "p": 0.1797,
+   "holm": 0.7186,
+   "seikika": [
+    "72969.0",
+    "74662.5",
+    "82890.0"
+   ],
+   "backstage": [
+    "74830.0",
+    "77222.0",
+    "88413.0"
+   ],
+   "widerRange": 13583.0,
+   "label": "inconclusive"
+  },
+  "plain toolCalls": {
+   "p": 0.2835,
+   "holm": 0.8506,
+   "seikika": [
+    "7.0",
+    "7.5",
+    "10.0"
+   ],
+   "backstage": [
+    "7.0",
+    "9.0",
+    "11.0"
+   ],
+   "widerRange": 4.0,
+   "label": "inconclusive"
+  },
+  "files tokens": {
+   "p": 0.3095,
+   "holm": 0.8506,
+   "seikika": [
+    "80618.0",
+    "88875.0",
+    "96633.0"
+   ],
+   "backstage": [
+    "87527.0",
+    "93019.0",
+    "106884.0"
+   ],
+   "widerRange": 19357.0,
+   "label": "inconclusive"
+  },
+  "files toolCalls": {
+   "p": 1.0,
+   "holm": 1.0,
+   "seikika": [
+    "9.0",
+    "10.0",
+    "15.0"
+   ],
+   "backstage": [
+    "9.0",
+    "10.5",
+    "16.0"
+   ],
+   "widerRange": 7.0,
+   "label": "inconclusive"
+  }
+ }
+}

@@ -1,0 +1,25 @@
+# What the generated Backstage app needs for the shared catalog, on top of its own two files.
+app: {title: Acme developer portal, baseUrl: http://localhost:7007}
+organization: {name: Acme}
+backend: {baseUrl: http://localhost:7007, listen: 127.0.0.1:7007}
+auth:
+  providers:
+    guest: # signs in as Ada, on the Payments team
+      userEntityRef: user:default/ada
+      ownershipEntityRefs: [user:default/ada, group:default/payments]
+      dangerouslyAllowOutsideDevelopment: true
+techdocs:
+  generator:
+    runIn: local # mkdocs-techdocs-core from pip
+catalog:
+  locations:
+    - type: file
+      target: ${UX_CATALOG}/org/catalog-info.yaml
+      rules: [{allow: [User, Group]}]
+    - type: file
+      target: ${UX_CATALOG}/shop/catalog-info.yaml
+      rules: [{allow: [Component, API, System, Domain, Resource]}]
+    - {type: file, target: '${UX_CATALOG}/broken/catalog-info.yaml'}
+    - type: file
+      target: ${UX_TEMPLATE}/template.yaml
+      rules: [{allow: [Template]}]

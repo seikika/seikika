@@ -44,6 +44,18 @@ fn owner_prefers_ownership_then_kind_then_portal() {
         owner(&m, team, &action),
         json!({"owner": "group:operators", "source": "portal"})
     );
+    // One that holds a group or user id is, as in a catalog imported from Backstage.
+    let imported = fields(json!({"owner": "group:default/payments"}));
+    assert_eq!(
+        owner(&m, repo, &imported),
+        json!({"owner": "group:default/payments", "source": "owner"})
+    );
+    let blank = fields(json!({"owner": "group:"}));
+    assert_eq!(owner(&m, repo, &blank)["source"], "kind");
+    let unseen = fields(json!({"owner": {"redacted": true, "requires": "admin"}}));
+    let unseen = owner(&m, repo, &unseen);
+    assert_eq!(unseen["source"], "owner");
+    assert!(unseen.get("owner").is_none());
     let hidden = fields(json!({"ownership": {"redacted": true, "requires": "admin"}}));
     assert_eq!(owner(&m, repo, &hidden)["source"], "ownership");
     assert!(owner(&m, repo, &hidden).get("owner").is_none());

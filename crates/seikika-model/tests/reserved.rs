@@ -139,3 +139,38 @@ fn reading_a_deprecated_reserved_field_warns_without_failing() {
         ]
     );
 }
+
+/// The sha256 of the kinds that the released 0.19.0 loads for `BINDING`. It is what the policy
+/// digest in a database written by 0.19 covered, so it never changes.
+const KINDS_IN_0_19: &str = "94ff18bd005f971c2bf62a1760802c72e256e6cba005a4d1455180963ecb6c53";
+const BINDING: &str = r#"
+kinds:
+  - {name: Group, identityFrom: [native], sources: {default: [native]}}
+  - {name: Service, identityFrom: [native], sources: {default: [native]}, fields: {tier: {type: string}}}
+"#;
+
+#[test]
+fn the_kinds_are_still_known_as_0_19_loaded_them() {
+    use sha2::{Digest, Sha256};
+    let source = seikika_model::load::load(&portal("as-in-0-19", BINDING)).unwrap();
+    let kinds = source.as_loaded_by_0_19()["kinds"].to_string();
+    let digest: String = Sha256::digest(&kinds)
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect();
+    assert_eq!(digest, KINDS_IN_0_19, "{kinds}");
+}
+
+#[test]
+fn what_a_portal_declares_leaves_out_what_the_core_adds() {
+    let titled = BINDING.replace("name: Group,", "name: Group, title: Team,");
+    let source = seikika_model::load::load(&portal("declared", &titled)).unwrap();
+    let declared = source.declared();
+    let kinds = declared["kinds"].as_array().unwrap();
+    let names: Vec<_> = kinds.iter().map(|k| k["name"].as_str().unwrap()).collect();
+    assert_eq!(names, ["Group", "Service"]);
+    // The core filled in the fields of the kind that the portal binds. They are the core's.
+    assert_eq!(kinds[0]["title"], "Team");
+    assert!(kinds[0].get("fields").is_none(), "{}", kinds[0]);
+    assert!(kinds[1]["fields"].get("tier").is_some(), "{}", kinds[1]);
+}

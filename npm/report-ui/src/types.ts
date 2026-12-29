@@ -73,7 +73,7 @@ export interface ViewNext {
 
 /** The compact view facts a report embeds per entity (`$defs/facts` of entity-view.schema.json). */
 export interface EntityViewFacts {
-  owner?: { owner?: string; status?: string | null; source: "ownership" | "kind" | "portal" | "steward"; team?: string | null };
+  owner?: { owner?: string; status?: string | null; source: "ownership" | "owner" | "kind" | "portal" | "steward"; team?: string | null };
   location?: { url: string; repository?: string; path?: string | null; from: string };
   next?: Record<string, ViewNext>;
   /** The page's display expressions evaluated for this entity, keyed `section/index`. */
@@ -440,8 +440,44 @@ export interface ActionInput {
   description?: string;
   type?: string;
   enum?: (string | number | boolean)[];
+  /** One label for each value of `enum`. */
+  enumNames?: string[];
   default?: unknown;
   items?: ActionInput;
+  /** The fields of a nested object. */
+  properties?: Record<string, ActionInput>;
+  required?: string[];
+  pattern?: string;
+  minLength?: number;
+  maxLength?: number;
+  minimum?: number;
+  maximum?: number;
+  minItems?: number;
+  maxItems?: number;
+  uniqueItems?: boolean;
+  /** `textarea` gives a text several lines. A name the form does not know changes nothing. */
+  "x-seikika-widget"?: string;
+  "x-seikika-placeholder"?: string;
+  /** The kinds of entity to suggest from the catalog. The value is an entity id, or any other text. */
+  "x-seikika-entities"?: string[];
+}
+
+/** A test of inputs against constants. Parts given together must all hold. */
+export interface ActionCondition {
+  properties?: Record<string, { const?: unknown; enum?: unknown[]; not?: { const?: unknown; enum?: unknown[] } }>;
+  required?: string[];
+  allOf?: ActionCondition[];
+  anyOf?: ActionCondition[];
+  not?: ActionCondition;
+}
+
+interface ActionFields { properties?: Record<string, ActionInput>; required?: string[] }
+
+/** The form-renderable subset of JSON Schema that an action's inputs keep to. */
+export interface ActionInputs extends ActionFields {
+  /** Fields that apply only while a condition holds. */
+  allOf?: { if: ActionCondition; then?: ActionFields; else?: ActionFields }[];
+  "x-seikika-sections"?: { title: string; description?: string; inputs: string[] }[];
 }
 
 export interface ReportAction {
@@ -449,7 +485,7 @@ export interface ReportAction {
   description?: string;
   kind: string;
   entities: string[];
-  inputs?: { properties?: Record<string, ActionInput>; required?: string[] } | null;
+  inputs?: ActionInputs | null;
   choices?: Record<string, Record<string, string[]>>;
   executor: string;
   scope?: string;

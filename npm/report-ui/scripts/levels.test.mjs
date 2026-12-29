@@ -3,7 +3,7 @@ import { register } from "node:module";
 import test from "node:test";
 
 register("./ts-resolve.mjs", import.meta.url);
-const { aliasLevels, ownLevel } = await import("../src/lib/levels.ts");
+const { aliasLevels, ownLevel, scoredNothing } = await import("../src/lib/levels.ts");
 const { kindRated } = await import("../src/lib/kinds.ts");
 const { setAsideFor } = await import("../src/lib/roles.ts");
 
@@ -51,4 +51,11 @@ test("the only standard that rates a kind names its levels, past a meta-standard
 
 test("a level read from the other side's scorecard keeps its own name", () => {
   assert.equal(ownLevel(D, "Language", "bronze", "profile"), "bronze");
+});
+
+test("a scorecard that has scored nothing is told from one that leaves an entity out", () => {
+  const D = { scores: { silent: { "crate:a": { level: "skipped" } }, some: { "crate:a": { level: "skipped" }, "crate:b": { level: "none" } } } };
+  assert.equal(scoredNothing(D, "silent"), true);
+  assert.equal(scoredNothing(D, "never-ran"), true);
+  assert.equal(scoredNothing(D, "some"), false);
 });

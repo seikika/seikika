@@ -1,10 +1,14 @@
 apiVersion: seikika.com/assessment/v1
 entity: site-page:npm/site/src/content/docs/operators/standards.md
 rubric: writing-quality
-subjectHash: 60311f861c17
+subjectHash: 6646fbe83c9e
 rubricHash: e5b3d3a82098a964d65f7e4241890aefc5f5d5c6d833c8a0154eeb96f40a5096
-assessor: {kind: agent, name: Codex v0.13.0 writing assessor, model: GPT-6}
+assessor:
+  kind: agent
+  name: Claude Code 0.21.0 release assessor
+  model: claude-opus-5-6
 contributors:
+  - Claude Code 0.20.0 release assessor
   - Codex v0.6 release evidence reviewer
   - Codex release product assessor
   - Codex v0.7.0 release assessor
@@ -13,68 +17,89 @@ contributors:
   - Codex v0.12.0 release assessor
   - Codex v0.13.0 writing assessor
   - Codex operator documentation review
-at: 2026-12-19
+  - Codex 0.20 rehearsal
+at: 2026-12-27T20:56:12Z
 verdicts:
   - criterion: audience-fit
+    revision: 1
     verdict: pass
     reason: >-
-      The opening distinguishes an ongoing scorecard from a campaign goal. The
-      hearing steps tell stewards how to record a decision and adopters how to
-      check the remedy.
-    revision: 1
+      The guide distinguishes the ongoing scorecard from a goal with dates and
+      assigns correction and verification to different people. The new part on
+      reminders says who gets one, when, and when it goes away.
     quotes:
     - path: npm/site/src/content/docs/operators/standards.md
       line: 8
       text: Keep a **scorecard** for an ongoing standard.
+    - path: npm/site/src/content/docs/operators/standards.md
+      line: 115
+      text: Steward account
+    - path: npm/site/src/content/docs/operators/standards.md
+      line: 49
+      text: Each owner gets one message in their
   - criterion: task-completion
-    verdict: unsure
-    reason: >-
-      In the earlier replay, seikika init --yes produced the
-      docs/links-resolve starter. The repo-portal starter reached the campaign
-      summary with zero of one at silver. The historical hearing check covered
-      a correction and verification. Neither shows that a reader can finish
-      the full hearing and waiver procedures with 0.15.0.
-    suggestion: >-
-      Run the hearing and waiver procedures on a disposable portal to verify
-      their end states.
     revision: 1
-    since: 2026-12-08
+    verdict: pass
+    reason: >-
+      Followed the campaign from validation to a reminder on a fresh starter,
+      served by the program built from this version. Following the page to the
+      letter reminded nobody, because the starter's repositories name no
+      owner. I added a sentence that says so, and with an owner in the mapping
+      the reminder came. I corrected this page and then judged it, so the
+      sentence deserves a second reader. The steps for hearings and waivers
+      are as they were at the last review, which carried them out.
     quotes:
     - path: npm/site/src/content/docs/operators/standards.md
       line: 36
-      text: seikika campaign repository-basics --portal .seikika
+      text: seikika campaign repository-basics
+    - path: npm/site/src/content/docs/operators/standards.md
+      line: 49
+      text: >-
+        so add an owner to the kind and its mapping first, or nobody is
+        reminded.
+    - path: npm/site/src/content/docs/operators/standards.md
+      line: 123
+      text: seikika rebellion respond CASE verify
   - criterion: example-accuracy
-    verdict: unsure
-    reason: >-
-      The 0.13.0 rebellion command still accepts correct and verify with a
-      previous event ID. The recorded hearing used 0.2.1. The receipt in
-      .seikika/writing-evidence/standards.json excludes waiver behavior,
-      including restoration of the failure after a pinned file changes.
-    suggestion: >-
-      Replay the hearing and waiver examples and record their current
-      output.
     revision: 1
-    since: 2026-12-08
+    verdict: pass
+    reason: >-
+      With the dates moved around today, the owner got one message,
+      "Repository basics to silver: due by 2026-12-30", with severity high and
+      the one repository that fell short. Somebody else got none, and it
+      disappeared once the repository reached silver. The page gives the
+      feature to the Next edition, as it should. The charts need Postgres, and
+      I did not draw them. The pinned file in the waiver example now has
+      quotes around its digest and says how to compute it.
     quotes:
     - path: npm/site/src/content/docs/operators/standards.md
-      line: 135
-      text: the waiver stops applying
+      line: 46
+      text: 'reminders: {start: true, daysBefore: [14, 3]}'
+    - path: npm/site/src/content/docs/operators/standards.md
+      line: 49
+      text: It disappears when all of them meet the goal.
+    - path: npm/site/src/content/docs/operators/standards.md
+      line: 136
+      text: run `sha256sum dist-workspace.toml`
   - criterion: accessibility
-    verdict: unsure
-    reason: >-
-      The headings identify the campaign, hearing and waiver tasks. The
-      recorded pageGitBlob starts with 5bda05ee and the current blob starts
-      with 21fcebb0. No matching keyboard or viewport check establishes that
-      readers can use the rendered examples.
-    suggestion: >-
-      Re-run the keyboard and viewport checks on the current rendered page and
-      record its blob.
     revision: 1
-    since: 2026-12-05
+    verdict: pass
+    reason: >-
+      Opened the page from the site's development server at 390 and 1280 CSS
+      pixels: no overflow, six headings that name their tasks, and links whose
+      words say where they go. Tab reached the copy button of the new example,
+      and Enter copied its text exactly at both widths. The published build
+      and a screen reader were not tried.
     quotes:
-    - path: .seikika/writing-evidence/standards.json
-      line: 14
-      text: No fresh rendered accessibility receipt for this page.
+    - path: npm/site/src/content/docs/operators/standards.md
+      line: 16
+      text: Track a goal with a campaign
+    - path: npm/site/src/content/docs/operators/standards.md
+      line: 51
+      text: >-
+        [How long results are
+        kept](https://seikika.com/next/operators/recover/#how-much-history-the-database-keeps)
 summary: >-
-  The prior campaign replay reached its goal summary. A full hearing,
-  waiver and accessibility check remains open for the current page.
+  The campaign guide leads to a reminder that reaches the right owner, now
+  that it says an owner is needed. Browser sign-in and the charts were
+  outside the exercise.

@@ -2,7 +2,7 @@
 # Install CI's third-party tools from their releases, SHA-256-pinned, instead of compiling them
 # with `go install` on every run (D90: reuse released artifacts). Linux x86_64 only, like CI.
 # Usage: scripts/ci-tools.sh <bin-dir> <tool>...
-#   (tools: openfga actionlint vale fga scorecard staticcheck osv-scanner rustsec-osv shellcheck shfmt bats zizmor opa mise ocr oras registry crane)
+#   (tools: openfga actionlint vale fga scorecard staticcheck osv-scanner rustsec-osv shellcheck shfmt bats zizmor opa promtool mise ocr oras registry crane)
 # For the site report preview (pages.yml pins), prefer scripts/regen-site-report.sh, which
 # installs actionlint from here plus zizmor==1.32.0, then runs doctor + report.
 #
@@ -87,10 +87,21 @@ install_tool() {
       fetch fga
       ;;
     gofmt)
-      url=https://go.dev/dl/go1.27.4.linux-amd64.tar.gz
-      sha=7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840
+      # The archive the go command itself downloads for GOTOOLCHAIN. go.dev refuses cloud sessions.
+      url=https://proxy.golang.org/golang.org/toolchain/@v/v0.0.1-go1.27.4.linux-amd64.zip
+      sha=7ecd542f86ccbbb5017de33ac529872bc48c71f4edb658d63a18d2206f482b9b
       current && return
-      fetch go/bin/gofmt 2
+      curl -fsSL --connect-timeout 15 --retry 3 -o "$tmp/gofmt.zip" "$url"
+      echo "$sha  $tmp/gofmt.zip" | sha256sum -c - >/dev/null
+      # Python reads the zip, as for rustsec-osv: not every runner image has unzip.
+      python3 -I - "$tmp/gofmt.zip" "$tmp/gofmt" <<'EOF'
+import sys, zipfile
+with zipfile.ZipFile(sys.argv[1]) as archive, open(sys.argv[2], "wb") as out:
+    member = next(n for n in archive.namelist() if n.endswith("/bin/gofmt"))
+    out.write(archive.read(member))
+EOF
+      install -m 755 "$tmp/gofmt" "$dir/gofmt"
+      echo "installed gofmt from $url"
       ;;
     scorecard)
       url=https://github.com/ossf/scorecard/releases/download/v5.7.0/scorecard_5.7.0_linux_amd64.tar.gz
@@ -140,6 +151,13 @@ install_tool() {
       curl -fsSL --connect-timeout 15 --retry 3 -o "$tmp/opa" "$url"
       echo "$sha  $tmp/opa" | sha256sum -c - >/dev/null
       install -T -m 755 "$tmp/opa" "$dir/opa"
+      ;;
+    promtool)
+      # Prometheus's own checker, for the alert rules in ops/alerts.
+      url=https://github.com/prometheus/prometheus/releases/download/v3.17.0/prometheus-3.17.0.linux-amd64.tar.gz
+      sha=9a73a05033c76ccec9dba2285eabdd897d347186908fa79417356f915fdb9427
+      current && return
+      fetch "prometheus-3.17.0.linux-amd64/promtool" 1
       ;;
     ocr)
       # Open Code Review, for the open-code-review package's coverage fitting. The release's

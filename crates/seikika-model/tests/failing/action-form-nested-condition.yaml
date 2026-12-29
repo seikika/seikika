@@ -1,0 +1,22 @@
+expect: [form.subset /actions/0/inputs/properties/repo]
+why: >-
+  Only the inputs as a whole take conditions and sections.
+patch:
+  /actions:
+    - name: create-service
+      kind: Service
+      scope: create
+      description: Create a service from a template.
+      unverified: true
+      executor: {type: command, run: 'true'}
+      inputs:
+        type: object
+        properties:
+          provider: {type: string, enum: [aws, gcp]}
+          repo:
+            type: object
+            properties: {name: {type: string}}
+            allOf:
+              - if: {required: [name]}
+                then: {properties: {a: {type: string}}}
+            x-seikika-sections: []

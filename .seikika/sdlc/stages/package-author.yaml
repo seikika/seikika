@@ -32,6 +32,7 @@ records:
     checks:
     - crates/seikika-connect/src/conformance.rs
     - crates/seikika-cli/tests/install.rs
+    - scripts/check-crates-release.py
     references:
     - scripts/m4-acceptance.sh
     - scripts/service-catalog-acceptance.sh
@@ -42,11 +43,8 @@ records:
     - npm/site/src/content/docs/authors/connectors.md
     status: partial
     gaps:
-    - >-
-      the Rust SDK (seikika-connect) is not published; no SDK for other
-      languages
+    - no SDK for languages other than Rust (seikika-connect is on crates.io)
     - no `seikika connector new` generator (directory scaffold exists)
-    - no workflow builds or tests examples/connector-scaffold
     - no WASM component connectors yet
   - id: package-author/test
     layer: package-author
@@ -69,8 +67,8 @@ records:
     status: partial
     gaps:
     - >-
-      no released Seikika versions to test against (maintainer/release is
-      missing)
+      our packages are tested against this checkout, not each supported
+      release
     - no compatibility matrix or `seikika` version range in a package
   - id: package-author/package
     layer: package-author
@@ -83,14 +81,17 @@ records:
       The same source produces the same archive digest; tool requirements are
       pinned with checksums.
     commands: []
-    checks: []
-    references: []
-    docs: [docs/design/packages.md]
-    status: missing
+    checks: [examples/package-registries/check.py]
+    references: [examples/package-registries]
+    docs:
+    - docs/design/packages.md
+    - npm/site/src/content/docs/authors/registries.mdx
+    status: partial
     gaps:
     - >-
-      git packages are pinned by content hash; no deterministic archive for
-      OCI mirrors yet
+      no Seikika command; the guide builds a reproducible archive with tar and
+      gzip
+    - tool requirements carry no checksums
   - id: package-author/distribute
     layer: package-author
     name: distribute
@@ -101,14 +102,18 @@ records:
     exitCriterion: >-
       A tag publishes attested artifacts, mirrored to OCI, and consumers
       resolve them by digest.
-    commands: []
-    checks: []
-    references: [crates/seikika-cli/tests/install.rs]
-    docs: [docs/design/packages.md]
-    status: missing
+    commands: [seikika install]
+    checks:
+    - crates/seikika-cli/tests/oci.rs
+    - examples/package-registries/check.py
+    references: [examples/package-registries]
+    docs:
+    - docs/design/packages.md
+    - npm/site/src/content/docs/authors/registries.mdx
+    status: partial
     gaps:
-    - registry undecided (Q15)
-    - no release workflow, attestations or installers for connector binaries
+    - our own packages are released by git tag only, without an OCI mirror
+    - "`seikika install` checks content hashes and does not verify attestations"
   - id: package-author/adopt
     layer: package-author
     name: adopt

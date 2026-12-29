@@ -18,7 +18,7 @@ Use a JSDoc block above a top-level statement in TypeScript or inside a Vue scri
  */
 ```
 
-The ID comes from the router inventory. Give each distinct destination its own block even when several share a component. Use the exact space-dash-space separator after the alternative ID. The alternative must be a different, discovered destination. If explaining the distinction is difficult, try one page with both entry points before expanding navigation.
+Add `@entry` when readers start from the page ([below](#review-a-page-in-our-own-portal)). The ID comes from the router inventory. Give each distinct destination its own block even when several share a component. Use the exact space-dash-space separator after the alternative ID. The alternative must be a different, discovered destination. If explaining the distinction is difficult, try one page with both entry points before expanding navigation.
 
 ## Inspect the inventory
 
@@ -40,6 +40,36 @@ The first command prints observations, including unmatched declarations. The sec
 | Mapped | A direct example is in the review map | Observe the reader completing the task, including recovery on a small screen. |
 
 Only the three declaration rules implement the [portable requirement](../../standards/page-intent.yaml). New pages must reach declared. Normal baseline protection also detects lost evidence. Read the [companion](../../standards/page-intent.guide.yaml) for how to handle unknown evidence. A mapped example can still be unusable. A browser test can exercise a page without a matching story. Keep the independent [design review](../../standards/design-panel.guide.yaml) for consistency, usefulness and quality.
+
+## Review a page in our own portal
+
+Mark a page with `@entry` when readers start from it. Two things then hold it to what we learned from
+[comparing our pages with Backstage's](../audits/portal-and-backstage-2026-12-26.md).
+
+| Question | Answered by | When it fails |
+| --- | --- | --- |
+| Does it open in time, fit a phone and lead somewhere, with this repository's real records? | `mise run acceptance:self-pages`, in a browser, in CI | The build fails |
+| Is it good to use? | The [`page-experience` rubric](../../.seikika/standards/pages.yaml), answered by someone who did not build the page | The **Page use, judged by reviewers** scorecard shows it. It advises and does not gate |
+
+Storybook cannot replace either. Its data is invented, so its names are short, its lists small and its
+sources always read. Pages that passed there took over a minute to open in this portal, named an owner
+without a page, listed 5 of a team's 106 things and were too wide for a phone.
+
+To review a page:
+
+```sh
+scripts/self-portal.sh serve --quick          # leaves out the jobs that test, lint and measure coverage
+scripts/self-portal.sh brief page:catalog
+seikika assess check .seikika
+```
+
+Open the page while the portal is still reading its sources, and again when it has finished. Do the page's
+task at 1280 and 390 CSS pixels, with a pointer and with the keyboard alone. When a review finds a fault that
+a program could have found, add it to [the browser check](../../scripts/ui-self-portal.cjs) and add the
+name, size or gap that caused it to a story, so that the next change meets it before a reviewer does.
+
+A review goes stale when the file that declares the page changes, or one it imports from beside it. A change
+further away, such as a shared style, does not make it stale. The browser check covers those.
 
 ## Counting boundaries
 

@@ -1,0 +1,18 @@
+# The teams that own things in this portal. Read as `team` records by the workspace connector and
+# bound to the core's Group kind in standards/teams.yaml.
+records:
+  - id: maintainers
+    title: Seikika maintainers
+    description: >-
+      The people and agents who build Seikika, own its standards and answer
+      for what this portal shows. Open an issue for a bug, a question or a
+      rule that fails in practice.
+    # The local portal signs every reader in as `maintainer` (scripts/self-portal.sh).
+    members: [maintainer]
+    links:
+    - title: Open an issue
+      url: https://github.com/seikika/seikika/issues/new/choose
+    - title: Report a vulnerability
+      url: https://github.com/seikika/seikika/security/policy
+    - title: How we work
+      url: https://github.com/seikika/seikika/blob/main/docs/design/maintainer-sdlc.md

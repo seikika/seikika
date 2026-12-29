@@ -49,6 +49,30 @@ pub enum Plan {
 /// assert!(matches!(plan(&stored, &seen, true), Plan::Hold { .. }));
 /// ```
 pub fn plan<S: AsRef<str>>(existing: &[S], seen: &BTreeSet<String>, tainted: bool) -> Plan {
+    plan_accepting(existing, seen, tainted, None)
+}
+
+/// [`plan`] when an operator accepted that the snapshot removes up to `accepted` records, whatever
+/// share of the kind that is. More than they accepted is held again. A `tainted` snapshot is held in
+/// any case.
+///
+/// # Examples
+///
+/// ```
+/// use seikika_connect_core::reconcile::{plan_accepting, Plan};
+/// use std::collections::BTreeSet;
+///
+/// let (stored, seen) = (["a:1", "a:2"], BTreeSet::new());
+/// assert!(matches!(plan_accepting(&stored, &seen, false, Some(2)), Plan::Delete { .. }));
+/// assert!(matches!(plan_accepting(&stored, &seen, false, Some(1)), Plan::Hold { .. }));
+/// assert!(matches!(plan_accepting(&stored, &seen, true, Some(2)), Plan::Hold { .. }));
+/// ```
+pub fn plan_accepting<S: AsRef<str>>(
+    existing: &[S],
+    seen: &BTreeSet<String>,
+    tainted: bool,
+    accepted: Option<usize>,
+) -> Plan {
     let missing: Vec<String> = existing
         .iter()
         .map(AsRef::as_ref)
@@ -64,6 +88,9 @@ pub fn plan<S: AsRef<str>>(existing: &[S], seen: &BTreeSet<String>, tainted: boo
             existing: existing.len(),
             reason: "a quarantined message left the snapshot incomplete".into(),
         };
+    }
+    if accepted.is_some_and(|accepted| missing.len() <= accepted) {
+        return Plan::Delete { ids: missing };
     }
     if existing.len() > 1 && missing.len() as f64 / existing.len() as f64 >= DELETION_THRESHOLD {
         return Plan::Hold {

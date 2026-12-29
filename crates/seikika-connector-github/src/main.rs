@@ -1,7 +1,7 @@
 //! The `github` connector (in-image, stdio). Configuration arrives as JSON in
 //! `SEIKIKA_CONNECTOR_CONFIG` (secrets already resolved by the server):
 //! `{"org", "apiVersion"?, "token"? | "appId"+"privateKey"+"installationId"?, "apiUrl"?,
-//! "inventory"?, "actions"?}`. `inventory` defaults to all four inventory kinds, accepts a list
+//! "inventory"?, "actions"?, "templates"?}`. `inventory` defaults to all four inventory kinds, accepts a list
 //! of those kinds, or takes `false` for an instance that only summarises workflow runs.
 //! `repository-inventory` is available by explicit selection and supports full snapshots.
 //!
@@ -14,15 +14,26 @@
 //! - `workflow-runs` `github:workflow-runs/<repo>/<path>` (with `actions: {repos, branch?, runs?}`):
 //!   per workflow, failure rate, reruns, failing streak and run times over its recent runs on one
 //!   branch (`runs::stats`)
+//! - `repository-template` `github:template/<action>` (with `templates`): one configured template
+//! - `generated-repository` `github:generated/<repo id>` (with `templates`): a repository created
+//!   from a template, with the template commit and values it records
+//!
+//! Actions: each name in `templates` creates a repository from a template repository (`templates`),
+//! or runs a Backstage software template (`seikika-templates`, `steps`).
 //!
 //! Endpoints are from GitHub's REST description (github/rest-api-description). Listing another
 //! app's installation repositories needs a suitable user token (Q14).
 
 mod runs;
+mod steps;
+mod templates;
 
 use seikika_connect::github_app::Installation;
 use seikika_connect::sdk::{Out, Source, run_stdio};
+use seikika_templates::Places;
+use seikika_templates::{GENERATED, TEMPLATE};
 use serde_json::{Value, json};
+use templates::{SoftwareTemplates, Templates};
 
 struct GitHub {
     http: reqwest::Client,
@@ -35,6 +46,12 @@ struct GitHub {
     actions: Option<(Vec<String>, String, u64)>,
     /// The enabled inventory kinds.
     inventory: Vec<&'static str>,
+    /// `templates`: the action that creates a repository, and the template it creates from.
+    templates: Templates,
+    /// `templates` with a `template` file: the action that runs a Backstage template.
+    scaffolds: SoftwareTemplates,
+    /// What templates can change besides GitHub.
+    places: Places,
 }
 
 /// The default inventory kinds. The catalog inventory is opt-in.
@@ -68,6 +85,7 @@ impl GitHub {
                 .collect::<Result<Vec<_>, _>>()?,
             _ => INVENTORY.to_vec(),
         };
+        let (templates, scaffolds) = templates::parse(&cfg["templates"])?;
         Ok(GitHub {
             http: reqwest::Client::new(),
             api: s("apiUrl")
@@ -91,6 +109,9 @@ impl GitHub {
                 )
             }),
             inventory,
+            templates,
+            scaffolds,
+            places: Places::parse(cfg, "github")?,
             app: match (s("appId"), s("privateKey"), s("installationId")) {
                 (Some(a), Some(k), id) => Installation::with_optional_installation_id(a, k, id),
                 _ => Installation::default(),
@@ -108,20 +129,35 @@ impl GitHub {
             .await
     }
 
-    /// GET a path; `Ok(None)` on 404.
-    async fn get(&self, path: &str) -> Result<Option<Value>, String> {
-        let mut req = self
+    /// A request with GitHub's headers and the connector's credential.
+    async fn request(
+        &self,
+        method: reqwest::Method,
+        path: &str,
+    ) -> Result<reqwest::RequestBuilder, String> {
+        let req = self
             .http
-            .get(format!("{}{path}", self.api))
+            .request(method, format!("{}{path}", self.api))
             .header("accept", "application/vnd.github+json")
             .header("x-github-api-version", &self.version)
             .header("user-agent", "seikika-connector-github");
-        if let Some(t) = self.token().await? {
-            req = req.bearer_auth(t);
-        }
+        Ok(match self.token().await? {
+            Some(t) => req.bearer_auth(t),
+            None => req,
+        })
+    }
+
+    /// GET a path; `Ok(None)` on 404.
+    async fn get(&self, path: &str) -> Result<Option<Value>, String> {
+        let req = self.request(reqwest::Method::GET, path).await?;
         let resp = req.send().await.map_err(|e| format!("GET {path}: {e}"))?;
+        let header = |name| resp.headers().get(name).and_then(|v| v.to_str().ok());
+        // GitHub answers 403 to too many requests too, and then nothing else can be read either.
+        let limited =
+            header("retry-after").is_some() || header("x-ratelimit-remaining") == Some("0");
         match resp.status().as_u16() {
             404 => Ok(None),
+            403 if limited => Err(format!("GET {path}: HTTP 403, too many requests")),
             s if (200..300).contains(&s) => resp
                 .json()
                 .await
@@ -131,7 +167,8 @@ impl GitHub {
         }
     }
 
-    /// GET every page of a list endpoint (`per_page=100`).
+    /// GET every page of a list endpoint (`per_page=100`). A 404 is an error: GitHub answers it
+    /// for a wrong name and for a credential that lost access, and neither is an empty list.
     async fn list(&self, path: &str, key: Option<&str>) -> Result<Vec<Value>, String> {
         let mut out = Vec::new();
         for page in 1..=1000 {
@@ -140,7 +177,7 @@ impl GitHub {
                 .get(&format!("{path}{sep}per_page=100&page={page}"))
                 .await?
             else {
-                break;
+                return Err(format!("GET {path}: HTTP 404"));
             };
             let items = match key {
                 Some(k) => v[k].as_array().cloned().unwrap_or_default(),
@@ -279,31 +316,32 @@ impl GitHub {
         Ok(out)
     }
 
-    /// Fetch and emit repository or CODEOWNERS records, respecting scoped refreshes.
+    /// The organization's repositories, or the ones whose numeric id ends each external id.
+    async fn repositories(&self, ids: Option<&[String]>) -> Result<Vec<Value>, String> {
+        let Some(ids) = ids else {
+            return self.list(&format!("/orgs/{}/repos", self.org), None).await;
+        };
+        let mut repos = Vec::new();
+        for ext in ids {
+            let id = ext.rsplit('/').next().unwrap_or_default();
+            if let Some(repo) = self.get(&format!("/repositories/{id}")).await? {
+                repos.push(repo);
+            }
+        }
+        Ok(repos)
+    }
+
+    /// Fetch and emit repository or CODEOWNERS records, respecting scoped refreshes. GitHub can
+    /// refuse one repository, such as one it has blocked. The others are read all the same.
     async fn emit_repositories(
         &self,
         kind: &str,
         ids: Option<&[String]>,
         out: &mut Out,
         seen: &mut Vec<String>,
-    ) -> Result<(), String> {
-        let repos = match ids {
-            Some(ids) => {
-                let mut repos = Vec::new();
-                for ext in ids {
-                    let id = ext.rsplit('/').next().unwrap_or_default();
-                    if let Some(repo) = self.get(&format!("/repositories/{id}")).await? {
-                        repos.push(repo);
-                    }
-                }
-                repos
-            }
-            None => {
-                self.list(&format!("/orgs/{}/repos", self.org), None)
-                    .await?
-            }
-        };
-        for repo in repos {
+    ) -> Result<bool, String> {
+        let (mut read, mut refusals) = (0, Vec::new());
+        for repo in self.repositories(ids).await? {
             let id = repo["id"].as_u64().unwrap_or_default();
             let ext = if kind == "repository" {
                 format!("github:repo/{id}")
@@ -314,16 +352,36 @@ impl GitHub {
                 continue;
             }
             let data = if kind == "repository" {
-                Some(self.repository(&repo).await?)
+                self.repository(&repo).await.map(Some)
             } else {
-                self.codeowners(&repo).await?
+                self.codeowners(&repo).await
             };
+            let data = match data {
+                Err(e) if e.ends_with("HTTP 403") || e.ends_with("HTTP 451") => {
+                    refusals.push((ext, e));
+                    // A credential that may read none is no fault of one repository.
+                    if read == 0 && refusals.len() == 3 {
+                        break;
+                    }
+                    continue;
+                }
+                data => data?,
+            };
+            read += 1;
             if let Some(data) = data {
                 out.record(kind, &ext, data);
                 seen.push(ext);
             }
         }
-        Ok(())
+        match refusals.pop() {
+            Some((_, e)) if read == 0 => return Err(e),
+            last => refusals.extend(last),
+        }
+        for (ext, e) in &refusals {
+            out.error("repository-refused", e, Some(ext));
+            seen.push(ext.clone());
+        }
+        Ok(refusals.is_empty())
     }
 
     async fn emit_installations(
@@ -382,20 +440,22 @@ impl GitHub {
         Ok(())
     }
 
+    /// Emit the records of a kind. `false` when some could not be read.
     async fn emit_kind(
         &self,
         kind: &str,
         ids: Option<&[String]>,
         selector: Option<&Value>,
         out: &mut Out,
-    ) -> Result<(), String> {
+    ) -> Result<bool, String> {
         let mut seen = Vec::new();
+        let mut whole = true;
         if INVENTORY.contains(&kind) && !self.inventory.contains(&kind) {
             return Err(format!("{kind} is disabled by the inventory configuration"));
         }
         match kind {
             "repository" | "codeowners" => {
-                self.emit_repositories(kind, ids, out, &mut seen).await?
+                whole = self.emit_repositories(kind, ids, out, &mut seen).await?;
             }
             "installation" => {
                 self.emit_installations(ids, selector, out, &mut seen)
@@ -410,6 +470,8 @@ impl GitHub {
                     }
                 }
             }
+            TEMPLATE => self.emit_templates(ids, out, &mut seen).await?,
+            GENERATED => self.emit_generated(ids, out, &mut seen).await?,
             other => return Err(format!("unknown record kind {other}")),
         }
         if let Some(ids) = ids {
@@ -417,7 +479,7 @@ impl GitHub {
                 out.not_found(kind, ext);
             }
         }
-        Ok(())
+        Ok(whole)
     }
 }
 
@@ -502,11 +564,25 @@ impl Source for GitHub {
         if self.actions.is_some() {
             refresh.insert("workflow-runs".to_owned(), json!(["external_ids"]));
         }
+        let offered = self.templates.keys().chain(self.scaffolds.keys());
+        let offered: Vec<&String> = offered.collect();
+        if !offered.is_empty() {
+            for kind in [TEMPLATE, GENERATED] {
+                refresh.insert(kind.to_owned(), json!(["external_ids"]));
+            }
+        }
         let mut resync: Vec<_> = refresh.keys().cloned().collect();
         if self.inventory.contains(&REPOSITORY_INVENTORY) {
             resync.push(REPOSITORY_INVENTORY.to_owned());
         }
-        json!({"refresh": refresh, "resync": resync, "max_concurrency": 1})
+        let mut capabilities = json!({"refresh": refresh, "resync": resync, "max_concurrency": 1});
+        if !offered.is_empty() {
+            let actions = offered.into_iter();
+            capabilities["actions"] = actions
+                .map(|action| (action.clone(), json!({"preview": true, "cancel": false})))
+                .collect();
+        }
+        capabilities
     }
 
     async fn handle(&mut self, cmd: &Value, out: &mut Out) -> Result<(), String> {
@@ -522,8 +598,9 @@ impl Source for GitHub {
                         for (id, data) in self.repository_inventory().await? {
                             out.record(kind, &id, data);
                         }
-                    } else {
-                        self.emit_kind(kind, None, None, out).await?;
+                    } else if !self.emit_kind(kind, None, None, out).await? {
+                        // Without the rest, a missing repository could be a removed one.
+                        continue;
                     }
                     out.snapshot_complete(kind);
                 }
@@ -538,7 +615,10 @@ impl Source for GitHub {
                 });
                 self.emit_kind(kind, ids.as_deref(), cmd.get("selector"), out)
                     .await
+                    .map(drop)
             }
+            Some("preview") => self.preview_create(cmd, out).await,
+            Some("run") => self.run_create(cmd, out).await,
             other => Err(format!("unsupported command {other:?}")),
         }
     }

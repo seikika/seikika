@@ -311,7 +311,8 @@ publishing runs first to avoid duplicating an in-flight release.
 
 For manual recovery, run the **image rehearsal** workflow against the release commit before tagging. The automatic path calls it directly. It builds
 both Linux release archives with cargo-dist, verifies checksums, and builds the amd64 and
-arm64 images. It loads each architecture from the exported OCI archive, runs the CLI, checks its version, and starts OpenFGA and the bundled stdio connectors with networking disabled. The same
+arm64 images. It loads each architecture from the exported OCI archive, runs the CLI, checks its version, and starts OpenFGA and the bundled stdio connectors with networking disabled. It then deploys the amd64
+image over the latest release's image on one database and goes back, which must need no approval. The same
 archive staging script runs in the release workflow.
 
 Verify an artifact with `gh attestation verify <file> --repo <owner>/seikika`.
@@ -354,6 +355,13 @@ versions. Making the package public exposes its published versions and is perman
    ```bash
    DOCKER_CONFIG="$(mktemp -d)" docker manifest inspect ghcr.io/seikika/seikika:0.7.0
    ```
+
+The same run pushes and attests the Helm chart as `ghcr.io/<owner>/charts/seikika`. It is a package of its own, so
+its first version is private too. Repeat steps 1 and 2 for it, then check it without credentials:
+
+```bash
+HELM_REGISTRY_CONFIG="$(mktemp)" helm show chart oci://ghcr.io/seikika/charts/seikika --version X.Y.Z
+```
 
 When the organization keeps the package private, give approved teams and Actions repositories
 read access. For Docker outside Actions, use a classic personal access token with `read:packages`
@@ -858,7 +866,7 @@ availability:
 
 The connector and package directories infer requirements for their pages. The named Port and Backstage groups additionally require the corresponding connector, surface, and standards package in the same release. Shared MDX pages can wrap a section in `AvailableDocs` with the same requirement. Add a named group when a workflow needs several artifacts together. A capability's first supporting release supplies the displayed “Available since” version.
 
-The repository includes a bootstrap release inventory for local documentation work. To refresh it from public releases, fetch tags and run `node npm/site/scripts/docs-release-inventory.mjs`. Pages generates a fresh inventory into its runner directory and uses that file for the deploy. No edit to an article or the bootstrap inventory is required to promote a newly released capability. Standalone `astro dev` shows the Next content from the checkout. `mise run build:docs` exercises the published install and assembles both static builds.
+The repository includes a bootstrap release inventory for local documentation work. To refresh it from public releases, fetch tags and run `mise run docs:release-inventory`. It writes `npm/site/.generated/published-releases.json`, which Git ignores and local builds read first. Delete that file to return to the bootstrap inventory, or add `npm/site/src/data/published-releases.json` to the command to update the bootstrap inventory itself. Pages generates a fresh inventory into its runner directory and uses that file for the deploy. No edit to an article or the bootstrap inventory is required to promote a newly released capability. Standalone `astro dev` shows the Next content from the checkout. `mise run build:docs` exercises the published install and assembles both static builds.
 
 ## Release time and evidence
 

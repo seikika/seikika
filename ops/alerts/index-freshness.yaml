@@ -1,4 +1,4 @@
-# Alert stub: index freshness (Prometheus / Mimir). Wired when a Grafana pack lands.
+# The search index stays behind the published snapshot (Prometheus, Mimir).
 groups:
   - name: seikika.index
     rules:

@@ -32,7 +32,7 @@ Create the parent manifest. The child key `service` gives the action its target 
 mkdir org
 cat > org/seikika.yaml <<'MANIFEST'
 apiVersion: seikika.com/v1alpha1
-portal: {name: org, owner: 'group:platform', seikika: "0.19"}
+portal: {name: org, owner: 'group:platform', seikika: "0.20"}
 federation:
   children:
     - {git: ../service.git, branch: main, key: service}
@@ -45,7 +45,7 @@ run_org() {
 run_org -o json | jq '{actions: [.actions[].name], approval_key}'
 ```
 
-Look for `add-code-of-conduct` and an `approval_key`. The key is public. Seikika keeps the corresponding signing key in the practice state directory.
+Look for `add-code-of-conduct` and an `approval_key`. The key is public. In practice, Seikika keeps the corresponding signing key in the state directory.
 
 ## 2. Pin the parent's approval key
 
@@ -94,10 +94,11 @@ Look for `succeeded`, Bob's approval, and the example contact address on the ori
 ## Configure a shared parent
 
 1. Add each child under `federation.children`. Set its `git` URL and the branch to read, which defaults to `main`. Use `key` to give it a stable target ID. Without `key`, the repository name supplies the ID.
-2. [Deploy the parent with authentication](/operators/deploy/). Keep its signing key and state private and persistent. People with access to development identities or the checkout's signing state can act as approvers.
-3. Obtain the public approval key from the served parent and pin it in each child's `federation.acceptApprovalsFrom` as `{portal: PARENT_NAME, key: PUBLIC_KEY}`. Commit the change to the child's configured branch. Use the served parent's URL to request and check its runs.
-4. For execution in the parent's clone, set the child's `federation.runner` to `{type: local}`. Limit the parent to trusted children with `federation.runners.local.portals`. Grant its Git credentials access to the repositories and branches the actions need.
-5. Give requesters and reviewers the [action workflow](/users/actions/). Use [the forge examples](https://github.com/seikika/seikika/tree/main/examples/federated-actions) for GitHub, GitLab, mixed hosts, and execution through a child's CI system.
+2. Create the key that signs approvals with `openssl rand -hex 32`. Keep it in your secret store and pass it to the parent in an environment variable. Set `federation.signingKey` to the name of that variable. A parent outside `dev` mode needs it. Without it, actions that need the parent's approval stay blocked.
+3. [Deploy the parent with authentication](/operators/deploy/). Keep its state private and persistent. People with access to development identities or the checkout's signing state can act as approvers.
+4. Obtain the public approval key from the served parent and pin it in each child's `federation.acceptApprovalsFrom` as `{portal: PARENT_NAME, key: PUBLIC_KEY}`. Commit the change to the child's configured branch. Use the served parent's URL to request and check its runs.
+5. For execution in the parent's clone, set the child's `federation.runner` to `{type: local}`. Limit the parent to trusted children with `federation.runners.local.portals`. Grant its Git credentials access to the repositories and branches the actions need.
+6. Give requesters and reviewers the [action workflow](/users/actions/). Use [the forge examples](https://github.com/seikika/seikika/tree/main/examples/federated-actions) for GitHub, GitLab, mixed hosts, and execution through a child's CI system.
 
 Use a parent you trust to sign approvals and select source revisions. Review changes to action definitions and permissions as you would changes to CI workflows.
 

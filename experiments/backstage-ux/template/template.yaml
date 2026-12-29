@@ -1,0 +1,38 @@
+# The same form as examples/create-service. It stops before publishing, because neither portal has a real GitHub here.
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: create-service
+  title: Create service
+  description: Create a service repository with CI, code owners and a catalog file, and give its team access.
+spec:
+  owner: group:platform
+  type: service
+  parameters:
+    - title: Create a service
+      required: [name, description, owner]
+      properties:
+        name:
+          title: Service name
+          type: string
+          description: Lowercase letters, digits and hyphens. It becomes the repository name.
+          pattern: ^[a-z][a-z0-9-]{1,38}[a-z0-9]$
+        description:
+          title: Description
+          type: string
+          description: One sentence on what the service does.
+          maxLength: 200
+        owner:
+          title: Owning team
+          type: string
+          ui:field: OwnerPicker
+          ui:options: {catalogFilter: {kind: Group}}
+  steps:
+    - id: fetch
+      name: Copy the template
+      action: fetch:template
+      input: {url: ./content, values: {name: "${{ parameters.name }}", description: "${{ parameters.description }}", owner: "${{ parameters.owner }}"}}
+    - id: log
+      name: Finish
+      action: debug:log
+      input: {listWorkspace: true}

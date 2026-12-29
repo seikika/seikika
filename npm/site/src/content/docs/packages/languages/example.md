@@ -10,7 +10,7 @@ A platform engineer is about to upgrade the TypeScript compiler. Before planning
 
 ## Replay the fixture
 
-[Install Seikika 0.19.0](/start/versions/#build-a-tagged-example) and run these commands from the root of a clone of the [v0.19.0 source](https://github.com/seikika/seikika/tree/v0.19.0). The first command checks the fixture assertions. The second builds a report from the same records, which are the tokei connector’s output for a small sample monorepo.
+[Install Seikika 0.20.0](/start/versions/#build-a-tagged-example) and run these commands from the root of a clone of the [v0.20.0 source](https://github.com/seikika/seikika/tree/v0.20.0). The first command checks the fixture assertions. The second builds a report from the same records, which are the tokei connector’s output for a small sample monorepo.
 
 ```sh
 seikika test packages/languages/tests
@@ -21,10 +21,10 @@ Check that the test for code units and their languages passes.
 
 ## Inspect the result
 
-Open the generated report in a browser and find `language:typescript` in the catalog. Under **How does it relate to the rest?**, **Code units written in it** lists the repository and the web service, and **Code units mostly in it** lists the web service alone.
+Open the generated report in a browser and find `language:typescript` in the catalog. Under **How does it relate to the rest?**, **Mostly written in it** lists two units: `web`, the service at `services/web`, and `sample`, the whole repository.
 
-![TypeScript's related entities: written in code-unit:repository/. and code-unit:service/services/web, mostly in code-unit:service/services/web.](/packages/screens/languages.png)
+![TypeScript's related entities: mostly written in it are web and sample.](/packages/screens/languages.png)
 
-Only one service needs the upgrade. Open the web service’s code unit to see TypeScript’s 57.1% share of its code before you plan the work with its owner.
+Only one service needs the upgrade. Open `web` to see that TypeScript is its primary language and TSX its other one before you plan the work with its owner.
 
-[Package overview](/packages/languages/) · [Parameter reference](/packages/languages/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.19.0/packages/languages/tests)
+[Package overview](/packages/languages/) · [Parameter reference](/packages/languages/reference/) · [Fixture and assertions](https://github.com/seikika/seikika/tree/v0.20.0/packages/languages/tests)

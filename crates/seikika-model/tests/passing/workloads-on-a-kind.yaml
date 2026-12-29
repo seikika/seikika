@@ -1,0 +1,10 @@
+why: >-
+  A package can offer workloads to portals that read no cluster yet, so a
+  wildcard source may match no connector.
+patch:
+  /kinds/0/workloads:
+    from: '*/kubernetes-workload'
+    select: "{'selector': 'app=' + entity.path}"
+    facet: operator
+    logs: owner
+warn: []

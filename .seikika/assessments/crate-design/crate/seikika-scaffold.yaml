@@ -1,0 +1,103 @@
+apiVersion: seikika.com/assessment/v1
+entity: crate:seikika-scaffold
+rubric: crate-design
+subjectHash: 2e651bef7a0e
+rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
+assessor:
+  kind: agent
+  name: Claude Code 0.21.0 release assessor
+  model: claude-opus-5-6
+at: 2026-12-28T02:58:46Z
+verdicts:
+  - criterion: one-responsibility
+    revision: 1
+    verdict: pass
+    reason: >-
+      The crate docs give one job, running a Backstage template without
+      Backstage, and say where it ends: steps that change something outside
+      are handed to the caller. The code keeps to it. Nothing here opens a
+      connection or holds a credential. docs/v1-spec.md §4 names the crate
+      since this change.
+    quotes:
+    - path: crates/seikika-scaffold/src/lib.rs
+      line: 1
+      text: //! Run a Backstage software template without Backstage.
+    - path: crates/seikika-scaffold/src/lib.rs
+      line: 6
+      text: >-
+        //! ([`run`]); and the steps that change something outside are handed to
+        the caller, which has the
+  - criterion: small-contract
+    revision: 1
+    verdict: fail
+    reason: >-
+      seikika-templates, the GitHub connector and the command line use run,
+      publish, location and a few types, which the docs name. The rest is open
+      without need. All five modules are public, js with the engine too, which
+      nobody outside uses. A quarter of the public items have no description,
+      among them Run, State and Step, through which every caller goes.
+    suggestion: Make js private, and describe Run, State, Step and Files.
+    since: 2026-12-28
+    quotes:
+    - {path: crates/seikika-scaffold/src/lib.rs, line: 9, text: pub mod js;}
+    - path: crates/seikika-scaffold/src/js.rs
+      line: 24
+      text: pub struct Engine {
+    - path: crates/seikika-connector-github/src/steps.rs
+      line: 15
+      text: use seikika_scaffold::publish::{self, Files, Target};
+  - criterion: replaceable-defaults
+    revision: 1
+    verdict: pass
+    reason: >-
+      It wraps no default that the charter names. QuickJS sits in private
+      fields of Engine and only this crate depends on it, so another
+      JavaScript engine would change one file. The expressions themselves are
+      run by the library that Backstage uses, on purpose.
+    quotes:
+    - path: crates/seikika-scaffold/src/js.rs
+      line: 27
+      text: 'runtime: Runtime,'
+    - path: crates/seikika-scaffold/Cargo.toml
+      line: 15
+      text: rquickjs.workspace = true
+  - criterion: tests-match-risk
+    revision: 1
+    verdict: fail
+    reason: >-
+      A template comes from a repository, so the riskiest thing is one that
+      harms the connector that runs it. I removed eleven protections one at a
+      time and ran the tests here, in seikika-templates and against the GitHub
+      emulator. Seven losses failed a test: paths that leave the workspace,
+      files of Git, the size of the workspace, the number of repeats, steps
+      after a failure and two more. Four went unnoticed. An expression could
+      run for ever or take all memory: the engine stops both, but the test for
+      a template that holds the connector up tries repeats, size and waiting.
+      A renamed file could also replace another, and a file whose name is made
+      from an answer could land outside the folder that the step fills. The
+      code does all four correctly today. Nine unit tests are few for 1,900
+      lines; the comparison with a real Backstage is an experiment that CI
+      does not repeat.
+    suggestion: >-
+      Give the engine an expression that never ends and one that fills the
+      memory, and require an error for each within the limits.
+    since: 2026-12-28
+    quotes:
+    - path: crates/seikika-scaffold/src/js.rs
+      line: 47
+      text: limit.get().is_some_and(|at| Instant::now() > at)
+    - path: crates/seikika-scaffold/src/js.rs
+      line: 42
+      text: runtime.set_memory_limit(MEMORY);
+    - path: scripts/github-emulate/scaffold.test.mjs
+      line: 428
+      text: test('a template cannot hold the connector up', async () => {
+    - path: crates/seikika-scaffold/src/workspace.rs
+      line: 264
+      text: fn a_path_cannot_leave_the_workspace() {
+    - path: crates/seikika-scaffold/src/run.rs
+      line: 875
+      text: return Err(format!("{to} already exists, and overwrite is not set"));
+summary: >-
+  Templates run in memory behind one clear boundary. The limits on time
+  and memory of an expression have no test.

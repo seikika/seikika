@@ -1,39 +1,72 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connector-cloudflare
 rubric: crate-design
-subjectHash: 2c6ddce05f0f
+subjectHash: 102784af05c4
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: codex, model: GPT-6}
-contributors: [Codex release crate and stage assessor]
-at: 2026-12-05
+assessor:
+  kind: agent
+  name: Claude Code 0.21.0 release assessor
+  model: claude-opus-5-6
+contributors: [Codex release crate and stage assessor, codex]
+at: 2026-12-27T20:45:43Z
 verdicts:
   - criterion: one-responsibility
+    revision: 1
     verdict: pass
     reason: >-
-      crates/seikika-connector-cloudflare/src/main.rs and its README describe
-      one connector that reads Workers deployment histories and schedules.
+      The crate docs describe one connector that reads deployment histories
+      and Cron Trigger schedules of Cloudflare Workers.
+    quotes:
+    - path: crates/seikika-connector-cloudflare/src/main.rs
+      line: 1
+      text: >-
+        //! Read Cloudflare Workers deployment history and Cron Trigger
+        schedules through the Seikika stdio SDK.
   - criterion: small-contract
+    revision: 1
     verdict: pass
     reason: >-
-      crates/seikika-connector-cloudflare/src/main.rs is a binary using
-      seikika_connect::sdk::Source and run_stdio; the brief reports no
-      dependent crates and it exports no public Rust items.
+      It is a binary without public items, and no crate depends on it. A
+      portal reaches it through Source and run_stdio, and its settings and
+      record kinds are in the crate docs.
+    quotes:
+    - path: crates/seikika-connector-cloudflare/src/main.rs
+      line: 9
+      text: use seikika_connect::sdk::{Out, Source, run_stdio};
   - criterion: replaceable-defaults
+    revision: 1
     verdict: pass
     reason: >-
-      crates/seikika-connector-cloudflare/src/main.rs confines reqwest and the
-      upstream API behind the Source stdio protocol; no other crate depends on
-      its private implementation.
+      It wraps no default that the charter names. reqwest and the Cloudflare
+      API stay inside the binary, and records carry JSON only.
+    quotes:
+    - path: crates/seikika-connector-cloudflare/src/main.rs
+      line: 8
+      text: use reqwest::{Client, Url};
   - criterion: tests-match-risk
-    verdict: fail
+    revision: 1
+    verdict: pass
     reason: >-
-      crates/seikika-connector-cloudflare/src/main.rs tests bounded history
-      and capability selection; scripts/service-catalog-acceptance.sh
-      exercises 503 and empty schedules, but has no direct cases for malformed
-      configuration or authorization failure.
-    suggestion: >-
-      Add tests for malformed account and target values and unauthorized API
-      responses, asserting failed reads do not publish a snapshot.
+      The riskiest path is an answer that Cloudflare refuses but that ends as
+      a complete read, because the portal would then remove records. A new
+      test sends refusals and requires a failed read without a snapshot. I
+      made the connector ignore the HTTP status, and then the field that says
+      a request failed, and the test failed both times. Another new test
+      refuses six kinds of settings that cannot work. Older tests bound the
+      history and keep the active deployment. Both gaps of the last review are
+      closed.
+    quotes:
+    - path: crates/seikika-connector-cloudflare/src/main.rs
+      line: 444
+      text: async fn a_refused_answer_does_not_look_like_a_complete_read() {
+    - path: crates/seikika-connector-cloudflare/src/main.rs
+      line: 412
+      text: fn a_configuration_that_cannot_work_is_refused() {
+    - path: crates/seikika-connector-cloudflare/src/main.rs
+      line: 328
+      text: >-
+        fn retains_the_active_deployment_and_bounds_public_history() ->
+        Result<(), String> {
 summary: >-
-  The connector has a bounded protocol role; direct tests of important
-  failure paths are incomplete.
+  A small connector with one job. Refused answers and settings that cannot
+  work now have tests.

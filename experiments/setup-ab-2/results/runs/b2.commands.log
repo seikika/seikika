@@ -1,0 +1,6 @@
+1798199790 exec_create: bash -lc cat /source/AGENTS.md | head -150; echo =======; cat /source/docs/getting-started/catalog-files.md; ls /catalog /work; ls /catalog | wc -l
+1798199790 exec_create: bash -lc cd /catalog; ls -la . platform org | head -60; find . -name "*.yaml" -o -name "*.yml" | grep -v "^./[^/]*/catalog-info.yaml$"; find . -name catalog-info.yaml | wc -l; grep -rhE "^kind:" . | sort | uniq -c; head -60 org/org.yaml; git -C /catalog status 2>&1 | head -3; nproc; free -g; id; ps aux | head -30
+1798199794 exec_create: bash -lc cd /work && (time (echo portal | npx --yes @backstage/create-app@0.9.5 --path portal)) > create.log 2>&1; tail -30 create.log; cd portal; cat backstage.json packages/backend/src/index.ts app-config.yaml app-config.production.yaml
+1798199869 exec_create: bash -l
+1798199967 exec_create: bash -l
+1798200110 exec_create: bash -l

@@ -38,6 +38,18 @@ seikika campaign repository-basics --portal .seikika --baseline .seikika/results
 
 Look for the number of repositories that meet the goal and how many were short at the recorded start. Commit the manifest and the reviewed baseline. The local command shows totals. In a running portal, use `seikika campaign NAME --url PORTAL_URL` with your credentials to see gaps for the entities you can view. You can also browse the **Campaigns** tab in a [static report](/operators/publish/).
 
+In the Next edition, a running portal can remind the owners of what does not meet the goal yet. Give the campaign its dates and the days:
+
+```yaml
+    start: "2026-11-01"
+    end: "2026-12-31"
+    reminders: {start: true, daysBefore: [14, 3]}
+```
+
+Each owner gets one message in their [inbox](https://seikika.com/next/operators/notifications/) on each of these days. The owner is the group or user in an entity’s `ownership`, or in an `owner` field that holds the ID of one. The starter’s repositories have neither, so add an owner to the kind and its mapping first, or nobody is reminded. The message says how many of their entities still fall short and names some of them. It disappears when all of them meet the goal. In the last seven days it has severity `high`, so [email](https://seikika.com/next/operators/notifications/#send-notifications-by-email) carries it too.
+
+In the Next edition, a running portal with Postgres also draws the campaign over time: how many entities met the goal on each day since the portal began recording. A scorecard’s page shows its levels the same way, and an entity’s page lists what changed. The charts count the entities that the reader may see. [How long results are kept](https://seikika.com/next/operators/recover/#how-much-history-the-database-keeps)
+
 ## Review an intentional change
 
 If a change makes a rule stricter, compare the old and new manifests with [Change a portal](/operators/portal/). Review the new findings with the scorecard owner. To accept expected regressions for one scorecard into the baseline, use the following from the checkout root. Replace `repo-hygiene` with the scorecard you changed.
@@ -121,6 +133,8 @@ In a federated report, read active rejections against the number of observed cur
 
 Use a **waiver** after your team accepts a specific rule failure on one entity. Add an entry under `waivers` with the `entity` ID, `scorecard`, `rule`, `decision`, `reason`, and `expires`, the last day it applies (`YYYY-MM-DD`). Use the decision ID as `decision`. Seikika checks for `../docs/decisions/DECISION_ID.md` relative to the manifest directory. To end the waiver when a file changes, add `until: [{file: PATH, sha256: HEX}]` with the file's SHA-256.
 
+Resolve each `until.file` from the directory that contains the manifest. For `.seikika/seikika.yaml`, the file `dist-workspace.toml` at the repository root is `../dist-workspace.toml`. From the checkout root, run `sha256sum dist-workspace.toml` (or `shasum -a 256 dist-workspace.toml` on macOS). Replace the example's 64 zeros with the first field of the output, keeping the quotes. Use your own decision, target and expiry date.
+
 ```yaml
 waivers:
   - entity: workflow:.github/workflows/release.yml
@@ -129,7 +143,7 @@ waivers:
     decision: D01M8Z2FXGPT86NTKBEAVKGYMW1
     reason: The generated template's findings are reviewed and accepted until the next upgrade.
     expires: 2027-03-31
-    until: [{file: dist-workspace.toml, sha256: 0000000000000000000000000000000000000000000000000000000000000000}]
+    until: [{file: ../dist-workspace.toml, sha256: "0000000000000000000000000000000000000000000000000000000000000000"}]
 ```
 
 After its expiry, or once a pinned file changes, the waiver stops applying: the rule fails again and Seikika prints a `WARN waiver … no longer applies` line saying why.

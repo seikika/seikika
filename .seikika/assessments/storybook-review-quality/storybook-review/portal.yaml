@@ -1,10 +1,15 @@
 apiVersion: seikika.com/assessment/v1
 entity: storybook-review:portal
 rubric: storybook-review-quality
-subjectHash: 1ebf818b98e4
+subjectHash: 5b3e99f40023
 rubricHash: dea8c9eaab44d1d5d6cf057018e1d9709d048f6754a23d305f3ac63e98713928
-assessor: {kind: agent, name: Codex v0.14.0 release assessor, model: GPT-6}
+assessor:
+  kind: agent
+  name: Claude Code 0.21.0 release assessor
+  model: claude-opus-5-6
 contributors:
+  - Claude Code 0.20.0 release assessor
+  - Codex 0.20 evidence reconciliation
   - claude-code
   - Codex v0.6 release evidence reviewer
   - Codex release product assessor
@@ -12,45 +17,100 @@ contributors:
   - Codex v0.11.0 documentation and portal assessor
   - Codex v0.12.0 release assessor
   - Codex v0.14.0 release assessor
-at: 2026-12-18
+  - Independent Storybook review
+  - Codex 0.20 independent Storybook reviewer
+at: 2026-12-27T20:45:44Z
 verdicts:
   - criterion: reader-navigation
     revision: 1
     verdict: pass
     reason: >-
-      At c81a984d I followed the keyboard path in
-      npm/report-ui/scripts/probe.mjs at 390 × 844 and 1280 × 800. Enter on
-      Examine an assessment visibly focused review-journey-4, then Tab reached
-      Find a recent assessment in both layouts, each with 68 interactive story
-      links.
+      Built the Storybook and opened Start here at 390 and 1280 pixels. The
+      ten journeys come first with their counts. Pressing Enter on the last
+      one moved to its section, and the next Tab reached a link inside it. All
+      96 scenarios are cards with a task, a state and a link, and all 96
+      destinations are in the built index.
+    quotes:
+    - path: npm/report-ui/stories/review-board.stories.ts
+      line: 26
+      text: 'h("a", { href: `#review-journey-${index + 1}`, target: "_self" }, ['
+    - path: npm/report-ui/stories/review-board.stories.ts
+      line: 42
+      text: 'h("p", { class: "review-card-note" }, `${item.note} · ${item.state}`),'
   - criterion: task-and-state-coverage
     revision: 1
     verdict: pass
     reason: >-
-      The built map resolved the story IDs in
-      npm/report-ui/stories/review-map.json. On identical sources in the #717
-      rehearsal, hosted-portal--entity-ownership-restricted and
-      hosted-portal--action-dispatch-uncertain showed the expected restriction
-      and uncertain outcome messages in all four width and theme combinations
-      in npm/report-ui/scripts/probe.mjs.
+      Approved a request and, separately, sent one from the form through its
+      preview to waiting for approval, with the keyboard at both widths. Each
+      step said what comes next. The new card, a portal that accepts only
+      access tokens, is checked by the probe for what it tells the reader. I
+      sampled these journeys, not all 96.
+    quotes:
+    - path: npm/report-ui/stories/review-map.json
+      line: 265
+      text: '"id": "hosted-portal--tokens-only"'
+    - path: npm/report-ui/scripts/probe.mjs
+      line: 472
+      text: '"hosted-portal--tokens-only": async (page) => {'
+    - path: npm/report-ui/stories/review-map.json
+      line: 260
+      text: '"name": "Sign in to continue"'
   - criterion: responsive-and-accessible
     revision: 1
     verdict: pass
     reason: >-
-      npm/report-ui/scripts/probe.mjs exercises the rendered stories at phone
-      and desktop widths and found no serious or critical axe violations in
-      the comparison in either theme. At c81a984d the focused assessment
-      section in the map fit without horizontal overflow at 390 × 844 and 1280
-      × 800.
+      At 390 and 1280 pixels Approve moved the focus to the note and
+      confirming moved it to the result, each with a visible outline. Preview
+      and Submit moved it to the next heading. The probe passed all 1,076
+      views, at both widths, light and dark, with its automated accessibility
+      checks and scripted keyboard paths. In the live portal, links in
+      documentation, search and the catalog put the focus on the new page's
+      heading, which answers the earlier report of lost focus there. I did not
+      repeat the technology radar and used no screen reader.
+    quotes:
+    - path: npm/report-ui/scripts/probe.mjs
+      line: 262
+      text: >-
+        await map.getByRole("link", { name: /Decide on a request/
+        }).press("Enter");
+    - path: npm/report-ui/scripts/probe.mjs
+      line: 1189
+      text: >-
+        { name: "mobile-dark", viewport: { width: 390, height: 844 },
+        colorScheme: "dark" },
+    - path: npm/report-ui/src/ActionRunView.vue
+      line: 192
+      text: else if (choice) reviewNote.value?.focus();
   - criterion: evidence-honesty
     revision: 1
-    verdict: pass
+    verdict: fail
     reason: >-
-      The coverage note in npm/report-ui/stories/review-board.stories.ts
-      identifies real approvals and reader research as open.
-      docs/design/storybook-review.md distinguishes the linked fixture and
-      probe evidence from those outstanding checks.
+      The note at the end of the map says that approvals answer from fixtures
+      and that research with readers remains open. It still does not name the
+      surfaces without a story: the hosted GitHub Actions page, and the logs
+      and pods of a workload. The design guide lists them, and no story shows
+      a workload's status. Somebody who starts in Storybook cannot tell
+      whether these are missing or hard to find.
+    suggestion: >-
+      Name the missing surfaces in the map's coverage note and link to the
+      design guide for the remaining limits and open checks.
+    since: 2026-12-27
+    quotes:
+    - path: npm/report-ui/stories/review-board.stories.ts
+      line: 50
+      text: Representative reader research remains open.
+    - path: docs/design/storybook-review.md
+      line: 29
+      text: >-
+        Two surfaces have no story yet: the hosted GitHub Actions page, and the
+        logs and pods of a workload.
+    - path: npm/ui/src/components/PortalWorkloads.vue
+      line: 31
+      text: >-
+        <SectionCard v-else-if="body && shown" title="Workloads"
+        class="portal-workloads">
 summary: >-
-  Keyboard and viewport checks cover the fixture journey. Screen-reader
-  sessions, representative reader studies and real approvals remain
-  unverified.
+  The map and its stories work with the keyboard at both widths, and every
+  view passes the probe. The map still does not name the surfaces that
+  have no story.

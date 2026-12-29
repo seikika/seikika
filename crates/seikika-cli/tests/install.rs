@@ -150,6 +150,31 @@ connectors:
         let record: serde_json::Value = serde_json::from_slice(&records.stdout).unwrap();
         assert_eq!(record["externalId"], "thing:one");
     }
+    let strict = || {
+        let read = ["connector", "records", "--name", "declared", "--strict"];
+        from_parent(&[&read[..], &["--portal", "portal"]].concat())
+    };
+    assert_eq!(strict().status.code(), Some(0));
+    let program = portal.join("declared");
+    let logs = r#"printf '%s\n' '{"type":"log","level":"error","message":"a.yaml is broken"}'"#;
+    let said = fs::read_to_string(&program).unwrap();
+    fs::write(
+        &program,
+        said.replace("read -r command", &format!("read -r command\n{logs}")),
+    )
+    .unwrap();
+    let refused = strict();
+    assert_eq!(refused.status.code(), Some(1), "{}", text(&refused));
+    assert!(!refused.stdout.is_empty(), "the records are printed too");
+    let lax = from_parent(&[
+        "connector",
+        "records",
+        "--name",
+        "declared",
+        "--portal",
+        "portal",
+    ]);
+    assert_eq!(lax.status.code(), Some(0));
 
     let path = included.join("included");
     fs::remove_file(&path).unwrap();
@@ -164,19 +189,24 @@ connectors:
 
 /// A release of `fake` (a shell script connector) at `<root>/acme/conns/releases/download/v1.0.0/`.
 fn release(root: &Path, target: &str, body: &str) {
-    let dir = root.join("acme/conns/releases/download/v1.0.0");
-    let stage = root.join(format!("stage/fake-{target}"));
+    release_of(root, "acme/conns", "1.0.0", "fake", target, body);
+}
+
+/// A release of the shell script `app`, as `dist` lays one out.
+fn release_of(root: &Path, repo: &str, version: &str, app: &str, target: &str, body: &str) {
+    let dir = root.join(format!("{repo}/releases/download/v{version}"));
+    let stage = root.join(format!("stage/{app}-{target}"));
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::create_dir_all(&stage).unwrap();
-    std::fs::write(stage.join("fake"), body).unwrap();
-    let archive = dir.join(format!("fake-{target}.tar.xz"));
+    std::fs::write(stage.join(app), body).unwrap();
+    let archive = dir.join(format!("{app}-{target}.tar.xz"));
     assert!(
         Command::new("tar")
             .arg("-cJf")
             .arg(&archive)
             .arg("-C")
             .arg(root.join("stage"))
-            .arg(format!("fake-{target}"))
+            .arg(format!("{app}-{target}"))
             .status()
             .unwrap()
             .success()
@@ -188,8 +218,8 @@ fn release(root: &Path, target: &str, body: &str) {
         .unwrap()
         .to_owned();
     std::fs::write(
-        dir.join(format!("fake-{target}.tar.xz.sha256")),
-        format!("{hash} *fake-{target}.tar.xz\n"),
+        dir.join(format!("{app}-{target}.tar.xz.sha256")),
+        format!("{hash} *{app}-{target}.tar.xz\n"),
     )
     .unwrap();
 }
@@ -216,6 +246,8 @@ kinds:
     fields: {title: {type: string}}
     sources: {default: [connector:fake]}
     map: [{from: fake/thing, id: "'thing:' + record.name", set: "{'title': record.name}"}]
+surfaces:
+  - {name: costs, package: ./no-such-program}
 actions:
   - name: poke
     kind: Thing
@@ -258,6 +290,12 @@ tools:
     let o = seikika(&["doctor", p], &env);
     assert_eq!(o.status.code(), Some(1), "{}", text(&o));
     assert!(text(&o).contains("ok      connector fake"), "{}", text(&o));
+    let program = portal.join("no-such-program");
+    let surface = format!(
+        "MISSING surface costs (./no-such-program): {} not found",
+        program.display()
+    );
+    assert!(text(&o).contains(&surface), "{}", text(&o));
     assert!(
         text(&o).contains("MISSING tool sh-tool 9.9.9"),
         "{}",
@@ -270,6 +308,19 @@ tools:
         text(&o)
     );
 
+    // A lock that cannot be read has pins that nobody can check, so it is not taken for an empty one.
+    let good = std::fs::read_to_string(portal.join("seikika.lock")).unwrap();
+    let conflict = format!("<<<<<<< HEAD\n{good}");
+    // The last one is not even text.
+    for damaged in [conflict.as_bytes(), b"", b"[]", b"\xff"] {
+        std::fs::write(portal.join("seikika.lock"), damaged).unwrap();
+        let o = seikika(&["install", p], &env);
+        assert_eq!(o.status.code(), Some(2), "{}", text(&o));
+        assert!(text(&o).contains("seikika.lock: "), "{}", text(&o));
+        assert_eq!(std::fs::read(portal.join("seikika.lock")).unwrap(), damaged);
+    }
+    std::fs::write(portal.join("seikika.lock"), good).unwrap();
+
     // A re-published (tampered) archive no longer matches the lock: install refuses it.
     release(&rel, target, "#!/bin/sh\necho evil\n");
     let o = seikika(&["install", p, "--frozen"], &env);
@@ -280,6 +331,120 @@ tools:
         text(&o)
     );
     let _ = std::fs::remove_dir_all(&base);
+}
+
+/// `seikika install` with only the CLI on the machine: the CLI is copied away from the other
+/// binaries of this workspace, and the connectors come from a local release server.
+#[test]
+#[cfg(target_os = "linux")]
+fn install_fetches_what_the_machine_lacks() {
+    let base = tempfile::tempdir().unwrap();
+    let (rel, portal, cache) = (
+        base.path().join("rel"),
+        base.path().join("portal"),
+        base.path().join("cache"),
+    );
+    std::fs::create_dir_all(portal.join("authz")).unwrap();
+    let cli = base.path().join("seikika");
+    std::fs::copy(env!("CARGO_BIN_EXE_seikika"), &cli).unwrap();
+    std::fs::write(
+        portal.join("seikika.yaml"),
+        r#"
+apiVersion: seikika.com/v1alpha1
+portal: {name: demo, title: Demo, owner: group:maintainers, seikika: "0.1"}
+connectors:
+  - {name: files, package: "builtin:git-files", runtime: in-image, records: [thing]}
+  - {name: elsewhere, package: "builtin:scim", runtime: remote, records: [person]}
+authz: {model: authz/model.fga, tuples: []}
+"#,
+    )
+    .unwrap();
+    std::fs::write(
+        portal.join("authz/model.fga"),
+        "model\n  schema 1.1\n\ntype user\n",
+    )
+    .unwrap();
+    let target = seikika_api::artifacts::target();
+    let version = env!("CARGO_PKG_VERSION");
+    let publish = |app: &str, body: &str| {
+        release_of(&rel, "seikika/seikika", version, app, target, body);
+    };
+    publish("seikika-connector-git-files", "#!/bin/sh\necho files\n");
+    let url = serve(rel.clone());
+    let run = |args: &[&str]| {
+        Command::new(&cli)
+            .args(args)
+            .arg(&portal)
+            .env("PATH", "/usr/bin:/bin")
+            .env("SEIKIKA_CACHE_DIR", &cache)
+            .env("SEIKIKA_RELEASES_URL", &url)
+            .env_remove("SEIKIKA_CONNECTORS_DIR")
+            .env_remove("SEIKIKA_OPENFGA_BIN")
+            .output()
+            .unwrap()
+    };
+
+    // Unpinned under --frozen, and programs the release lacks, are warnings: a portal may skip them.
+    let frozen = text(&run(&["install", "--frozen"]));
+    assert!(
+        frozen.contains("warning: files is not installed"),
+        "{frozen}"
+    );
+    let first = run(&["install"]);
+    let said = text(&first);
+    assert!(first.status.success(), "{said}");
+    assert!(said.contains("warning: seikika is not installed"), "{said}");
+    assert!(said.contains("warning: OpenFGA is not installed"), "{said}");
+    assert!(
+        !said.contains("elsewhere"),
+        "a remote connector runs elsewhere: {said}"
+    );
+    let doctor = text(&run(&["doctor"]));
+    assert!(doctor.contains("ok      connector files"), "{doctor}");
+    assert!(
+        doctor.contains("note    OpenFGA for permissions"),
+        "{doctor}"
+    );
+    let lock = std::fs::read_to_string(portal.join("seikika.lock")).unwrap();
+    let lock: serde_json::Value = serde_json::from_str(&lock).unwrap();
+    let key = format!("github:seikika/seikika/seikika-connector-git-files@v{version}");
+    assert_eq!(lock["connectors"][&key][target].as_str().unwrap().len(), 64);
+
+    // A pinned program that cannot be fetched is no warning under --frozen, as in CI.
+    std::fs::remove_dir_all(&cache).unwrap();
+    std::fs::rename(&rel, base.path().join("away")).unwrap();
+    assert_eq!(run(&["install", "--frozen"]).status.code(), Some(2));
+    assert!(run(&["install"]).status.success());
+    std::fs::rename(base.path().join("away"), &rel).unwrap();
+
+    // Another machine with the same lock refuses a release that changed.
+    let _ = std::fs::remove_dir_all(&cache);
+    publish("seikika-connector-git-files", "#!/bin/sh\necho evil\n");
+    let changed = run(&["install"]);
+    assert_eq!(changed.status.code(), Some(2), "{}", text(&changed));
+    assert!(
+        text(&changed).contains("doesn't match"),
+        "{}",
+        text(&changed)
+    );
+
+    // An OpenFGA archive that is not the pinned one is refused too, and nothing is kept.
+    publish("seikika-connector-git-files", "#!/bin/sh\necho files\n");
+    std::fs::remove_file(portal.join("seikika.lock")).unwrap();
+    let (openfga, _) = seikika_api::artifacts::openfga_archive("", target).unwrap();
+    let archive = rel.join(openfga.trim_start_matches('/'));
+    std::fs::create_dir_all(archive.parent().unwrap()).unwrap();
+    std::fs::write(&archive, "not OpenFGA").unwrap();
+    let forged = run(&["install"]);
+    assert_eq!(forged.status.code(), Some(2), "{}", text(&forged));
+    assert!(text(&forged).contains("OpenFGA:"), "{}", text(&forged));
+    assert!(
+        !cache
+            .join("tools/openfga/1.22.1")
+            .join(target)
+            .join("openfga")
+            .exists()
+    );
 }
 
 /// A bare git host under `host/acme/pkg.git` with tag `v0.1.0`, branch `main`, and a package tree.
@@ -517,7 +682,7 @@ fn doctor_names_the_skip_list_and_how_to_get_a_missing_connector() {
     let out = text(&o);
     assert_eq!(o.status.code(), Some(1), "{out}");
     assert!(
-        out.contains("MISSING connector nowhere (builtin:nowhere): seikika-connector-nowhere not found; install a Seikika release that ships it, or point SEIKIKA_CONNECTORS_DIR at a directory that has it"),
+        out.contains("MISSING connector nowhere (builtin:nowhere): seikika-connector-nowhere not found; run seikika install, or point SEIKIKA_CONNECTORS_DIR at a directory that has it"),
         "{out}"
     );
     assert!(

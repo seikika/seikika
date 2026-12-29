@@ -1,0 +1,6 @@
+1798236283 exec_create: bash -lc cat /source/AGENTS.md | head -150; cat /source/docs/getting-started/catalog-files.md; ls /work /catalog | head -80; ls /catalog | wc -l
+1798236283 exec_create: bash -lc cd /catalog; find . -name "*.yaml" -not -path "*/.git/*" | awk -F/ "{print NF, \$NF}" | sort | uniq -c | sort -rn | head -20; for d in */; do [ -f $d/catalog-info.yaml ] || echo "none: $d"; done | head -40; f=$(ls */catalog-info.yaml | head -1); cat $f; head -c 1500 org/org.yaml; head -c 1500 platform/catalog-info.yaml; grep -rhE "^kind:" --include=*.yaml --include=*.yml . | sort | uniq -c; ls -la . | head; git status 2>&1 | head -3; node -v; yarn -v; free -g; nproc
+1798236285 exec_create: bash -lc cd /work && (time (echo portal | npx --yes @backstage/create-app@0.9.5 --path portal)) > create.log 2>&1; tail -15 create.log; cat portal/backstage.json; ls portal
+1798236340 exec_create: bash -l
+1798236384 exec_create: bash -l
+1798236453 exec_create: bash -l

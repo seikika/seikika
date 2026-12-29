@@ -142,18 +142,27 @@
     all interfaces and defaults to token authentication; development
     authentication off loopback requires an explicit acknowledgement.
     Protected REST and MCP routes reject unauthenticated clients. Shared JWT
-    modes bind issuer and audience. External identities require one catalog
-    mapping and unrestricted shared access requires explicit opt-in.
+    modes bind issuer and audience. Browser sign-in accepts only the
+    configured provider's answer to a request from the same browser.
+    External identities require one catalog mapping and unrestricted shared
+    access requires explicit opt-in.
   specification: docs/design/security-operations.md#product-security
   implementation:
-  - crates/seikika-cli/src/server.rs
+  - crates/seikika-serve/src/server.rs
   - crates/seikika-authz/src/authn.rs
   - crates/seikika-api/src/access.rs
+  - crates/seikika-api/src/routes.rs
+  - crates/seikika-api/src/signin.rs
+  - crates/seikika-authz/src/signin.rs
+  - crates/seikika-authz/src/signin/github.rs
   - image/Dockerfile
   tests:
-  - crates/seikika-cli/src/server.rs
+  - crates/seikika-serve/src/server.rs
+  - crates/seikika-api/tests/anonymous.rs
   - crates/seikika-api/tests/api.rs
-  - crates/seikika-api/tests/authz.rs
+  - crates/seikika-serve/tests/authz.rs
+  - crates/seikika-api/tests/signin.rs
+  - crates/seikika-api/tests/signin_github.rs
   - crates/seikika-authz/tests/authn.rs
   - scripts/security-smoke.py
   fixtures: [examples/reference-portal/authz/model.fga]
@@ -166,21 +175,33 @@
   title: Connector credential isolation
   contract: >-
     On supported Linux hosts, an in-image connector runs in its own Landlock
-    domain and cannot inspect peer credentials. Required mode refuses to
-    start the connector if confinement is unavailable. Best-effort mode
-    makes an unconfined start visible. Secrets stay in memory: the server
-    reads none from a file and refuses to start when one is mounted.
+    domain and cannot inspect peer credentials. A shared server also keeps
+    its state directory, the files that hold its own credentials and other
+    connectors' temporary files from connectors and surfaces, and lets them
+    change neither the portal nor the settings of its programs, except in
+    directories that the manifest gives them. This part needs Linux 6.2.
+    Required mode refuses to start the connector if confinement is
+    unavailable. Best-effort mode makes an unconfined start visible. Secrets
+    stay in memory: the server reads none from a file and refuses to start
+    when one is mounted.
   specification: docs/design/security-operations.md#product-security
   implementation:
+  - crates/seikika-api/src/actions.rs
   - crates/seikika-api/src/connectors.rs
   - crates/seikika-api/src/lib.rs
   - crates/seikika-authz/src/openfga.rs
   - crates/seikika-api/src/confine.rs
+  - crates/seikika-api/src/confine/files.rs
+  - crates/seikika-api/src/surfaces.rs
   - crates/seikika-cli/src/install.rs
-  - crates/seikika-cli/src/server.rs
+  - crates/seikika-serve/src/server.rs
   - crates/seikika-secrets/src/config.rs
   tests:
   - crates/seikika-api/src/confine.rs
+  - crates/seikika-api/src/confine/files.rs
+  - crates/seikika-api/src/connectors.rs
+  - crates/seikika-api/src/surfaces.rs
+  - crates/seikika-authz/src/openfga.rs
   - crates/seikika-cli/src/install.rs
   - crates/seikika-cli/tests/serve.rs
   - crates/seikika-secrets/src/config.rs
@@ -201,13 +222,18 @@
   implementation:
   - crates/seikika-store/src/pg.rs
   - crates/seikika-store/migrations/0004_publication_head.sql
-  - crates/seikika-cli/src/server.rs
+  - crates/seikika-serve/src/server.rs
   - crates/seikika-authz/src/openfga.rs
+  - crates/seikika-authz/src/graph.rs
+  - crates/seikika-authz/tests/graph.rs
+  - crates/seikika-api/src/access.rs
+  - crates/seikika-api/src/decisions.rs
   - crates/seikika-authz/tests/fga.rs
   - crates/seikika-api/tests/authorizer_compatibility.rs
   - crates/seikika-api/src/state.rs
   - crates/seikika-api/src/routes.rs
-  - crates/seikika-api/tests/authz.rs
+  - crates/seikika-serve/tests/authz.rs
+  - crates/seikika-api/tests/snapshot_checks.rs
   - crates/seikika-store/tests/publication.rs
   tests: [scripts/m2-acceptance.sh, scripts/m3-acceptance.sh]
   fixtures: [examples/reference-portal/authz/model.fga]
@@ -228,10 +254,13 @@
   implementation:
   - crates/seikika-api/src/actions.rs
   - crates/seikika-api/src/actions/storage.rs
-  - crates/seikika-api/tests/authz.rs
+  - crates/seikika-api/src/control.rs
+  - crates/seikika-serve/tests/authz.rs
+  - crates/seikika-api/tests/actions_republish.rs
   - crates/seikika-store/src/pg.rs
   - crates/seikika-store/tests/publication.rs
   - scripts/action-durability-acceptance.py
+  - scripts/connector-ha-acceptance.py
   tests: [scripts/m2-acceptance.sh, scripts/m5-acceptance.sh]
   fixtures: [examples/reference-portal/seikika.yaml]
   ci: .github/workflows/ci.yml
@@ -392,6 +421,31 @@
       - mise run build:docs:editions
       - mise run test:docs-simulators
 
+- id: docs-explainers
+  title: Pictures of the core and of a move from Backstage
+  contract: >-
+    The maintainer picture shows the crates, programs and packages the
+    checkout has, and the build fails when code has no place in it. The
+    operator checklist shows the migration guide's own answers. Readers can
+    step through both from the keyboard and use them at phone width.
+  specification: docs/design/frontend.md#explainers
+  implementation:
+  - npm/site/src/components/explainers/CoreExplorer.vue
+  - npm/site/src/components/explainers/FlowExplorer.vue
+  - npm/site/src/components/explainers/MoveExplorer.vue
+  - npm/site/src/components/explainers/CarryOver.vue
+  - npm/site/scripts/architecture-data.mjs
+  - npm/site/scripts/backstage-move-data.mjs
+  tests:
+  - npm/report-ui/scripts/docs-simulators.mjs
+  - npm/site/scripts/explainers.test.mjs
+  ci: .github/workflows/pages.yml
+  ciCommands:
+    build:
+      - mise run build:docs:inputs
+      - mise run build:docs:editions
+      - mise run test:docs-simulators
+
 - id: docs-cli-reference
   title: CLI reference filter
   contract: >-
@@ -414,7 +468,7 @@
   - crates/seikika-connector-scim/src/main.rs
   - examples/acme-live/deploy/chart/templates/deployment.yaml
   - examples/acme-live/deploy/score.yaml
-  tests: [crates/seikika-connector-scim/src/main.rs]
+  tests: [crates/seikika-connector-scim/src/tests.rs]
   ci: .github/workflows/ci.yml
   ciCommands:
     rust-workspace: [mise run test:rust, mise run test:rust:receipts]
@@ -428,7 +482,7 @@
   specification: docs/design/security-operations.md#release-security-evidence
   implementation:
   - crates/seikika-authz/src/authn.rs
-  - crates/seikika-cli/src/server.rs
+  - crates/seikika-serve/src/server.rs
   - crates/seikika-secrets/src/http.rs
   - crates/seikika-exec/src/executor/webhook.rs
   tests:
@@ -452,7 +506,7 @@
   - crates/seikika-api/src/http_trace.rs
   - crates/seikika-api/src/access.rs
   tests:
-  - crates/seikika-api/tests/authz.rs
+  - crates/seikika-serve/tests/authz.rs
   - crates/seikika-api/src/http_trace.rs
   ci: .github/workflows/ci.yml
   ciCommands:

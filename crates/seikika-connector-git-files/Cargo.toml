@@ -1,6 +1,6 @@
 [package]
 name = "seikika-connector-git-files"
-description = "Seikika connector: catalog-info.yaml files from a local checkout or the GitHub contents API (docs/v1-spec.md §7.4)."
+description = "Seikika connector: catalog-info.yaml files from a local checkout, GitHub, GitLab, Azure DevOps or Bitbucket (docs/v1-spec.md §7.4)."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,11 +10,17 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+base64.workspace = true
+flate2.workspace = true
+futures-util.workspace = true
+globset.workspace = true
 reqwest.workspace = true
+serde.workspace = true
 serde_json.workspace = true
 serde_norway.workspace = true
 tokio.workspace = true
 seikika-connect.workspace = true
+seikika-connector-backstage.workspace = true
 
 [lints]
 workspace = true

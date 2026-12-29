@@ -54,7 +54,7 @@ tags = ["seikika:maintainer:build"]
 
 [tasks."build:rust"]
 description = "Build the seikika CLI and connectors into target/debug"
-run = "cargo build --locked"
+run = ["python3 scripts/clean-target.py --when-low", "cargo build --locked"]
 tags = ["seikika:maintainer:build"]
 
 [tasks.build]
@@ -92,7 +92,12 @@ tags = ["seikika:maintainer:build"]
 
 [tasks."test:rust"]
 description = "Run every crate's tests (OpenFGA tests need SEIKIKA_OPENFGA_BIN)"
-run = "cargo test --locked"
+run = [
+  "python3 scripts/clean-target.py --when-low",
+  # A portal reads its own repository with this program, and Cargo builds no other package's for a test.
+  "cargo build --locked -p seikika-facts",
+  "cargo test --locked",
+]
 tags = ["seikika:maintainer:test"]
 
 [tasks."test:rust:receipts"]
@@ -136,7 +141,7 @@ tags = ["seikika:maintainer:test"]
 
 [tasks."lint:rust"]
 description = "Run clippy on all targets with warnings as errors"
-run = "cargo clippy --all-targets --locked -- -D warnings"
+run = ["python3 scripts/clean-target.py --when-low", "cargo clippy --all-targets --locked -- -D warnings"]
 tags = ["seikika:maintainer:test"]
 
 [tasks."check:fmt"]
@@ -248,8 +253,8 @@ run = "pnpm check:ui"
 tags = ["seikika:maintainer:design-review"]
 
 [tasks."check:browser-waits"]
-description = "Find browser-test reads that can see the page an action left"
-run = "pnpm check:browser-waits"
+description = "Find browser-test reads that can see the page an action left, and launches that ignore the browser the environment names"
+run = "node scripts/check-browser-waits.mjs"
 tags = ["seikika:maintainer:design-review"]
 
 [tasks."check:files"]
@@ -530,6 +535,26 @@ description = "Unit-test that clean-target.py removes only replaced build output
 run = "python3 scripts/test_clean_target.py"
 tags = ["seikika:maintainer:test"]
 
+[tasks."ci:local"]
+description = "Run ci.yml's jobs on this machine against HEAD merged into the base: start, wait, stop or list (--help)"
+run = "python3 scripts/ci-local.py"
+tags = ["seikika:maintainer:test"]
+
+[tasks."test:ci-local"]
+description = "Unit-test that ci-local.py reads ci.yml's steps, conditions and results as GitHub does"
+run = "python3 scripts/test_ci_local.py"
+tags = ["seikika:maintainer:test"]
+
+[tasks."retro:evidence"]
+description = "Count what GitHub Actions cost the maintainer loop: failures by step and cause, reruns, open friction (-- --days N)"
+run = "python3 scripts/retro.py"
+tags = ["seikika:maintainer:monitor"]
+
+[tasks."test:retro"]
+description = "Unit-test the causes and counts of retro.py"
+run = "python3 scripts/test_retro.py"
+tags = ["seikika:maintainer:test"]
+
 [tasks."check:ci-changes"]
 description = "List the gated ci.yml jobs this branch's changes would run, and why (default base: origin/main)"
 usage = 'arg "[base]" default="origin/main" help="The revision to compare with, through its merge base"'
@@ -558,12 +583,12 @@ tags = ["seikika:maintainer:test"]
 [tasks."test:rust:crate"]
 description = "Run one crate's tests with every feature on, as a workspace run would (e.g. seikika-connect's facts tests)"
 usage = 'arg "<crate>" help="The crate to test, e.g. seikika-connect"'
-run = "cargo test --locked --all-features -p {{usage.crate | quote}}"
+run = ["python3 scripts/clean-target.py --when-low", "cargo test --locked --all-features -p {{usage.crate | quote}}"]
 tags = ["seikika:maintainer:test"]
 
 [tasks."test:rust:authz"]
 description = "Run the authz and API tests (OpenFGA needs SEIKIKA_OPENFGA_BIN; Landlock a Linux kernel)"
-run = "cargo test --locked -p seikika-authz -p seikika-api"
+run = "cargo test --locked -p seikika-authz -p seikika-api -p seikika-serve"
 tags = ["seikika:maintainer:test"]
 
 [tasks."test:checkout"]
@@ -611,10 +636,15 @@ run = "python3 extensions/connectors/tests/installed.py"
 tags = ["seikika:package-author:test"]
 
 [tasks."test:connector-registrations"]
-description = "Check that every in-image connector instance in a portal advertises only its declared record kinds"
+description = "Check that every in-image connector instance in a portal advertises only its declared record kinds, and that every surface starts with its config"
 usage = 'arg "[portal]" default=".seikika" help="The portal whose instances to start, e.g. packages/tokei/tests"'
 run = "seikika connector test --all --portal {{usage.portal | quote}}"
 tags = ["seikika:package-author:test"]
+
+[tasks."check:example-registrations"]
+description = "Check that each example portal's connectors register as it declares, without the services they read"
+run = "scripts/check-example-registrations.sh"
+tags = ["seikika:maintainer:test"]
 
 [tasks."check:connector-sandbox"]
 description = "Check the connector sandbox cards natively and replay the browser simulation (needs the wasm32 target)"
@@ -687,8 +717,8 @@ tags = ["seikika:maintainer:test"]
 
 [tasks."check:writing"]
 description = "Lint a prose draft or all writing profiles with Vale (errors fail, warnings ratchet in the portal)"
-usage = 'arg "[path]" default="." help="Checkout-relative file or directory"'
-run = "vale --no-global --config=.vale.ini {{usage.path | quote}}"
+usage = 'arg "[paths]" var=#true help="Checkout-relative files or directories (default: all)"'
+run = "python3 scripts/check-writing.py {% for path in usage.paths | default(value=[]) %}{{path | quote}} {% endfor %}"
 tags = ["seikika:maintainer:test"]
 
 [tasks."test:writing"]
@@ -803,6 +833,14 @@ run = [
   "opa test packages/infrastructure/examples/destructive-change",
 ]
 tags = ["seikika:package-author:test"]
+
+[tasks."check:alerts"]
+description = "Check the alert rules in ops/alerts and that each fires for its fault (needs promtool)"
+run = [
+  "promtool check rules ops/alerts/portal.yaml ops/alerts/snapshot-lag.yaml ops/alerts/index-freshness.yaml",
+  "promtool test rules ops/alerts/tests/portal.test.yaml",
+]
+tags = ["seikika:operator:monitor"]
 
 [tasks."check:security"]
 description = "Exercise product security through the built CLI"
@@ -970,7 +1008,7 @@ run = "python3 scripts/check-crates-release.py sdk target/package"
 tags = ["seikika:maintainer:release"]
 
 [tasks."test:otel"]
-description = "Score the OTel testbed against a local Collector (needs Docker)"
+description = "Score the OTel testbed against a local Collector, which it downloads"
 run = "experiments/otel-testbed/scripts/score.sh"
 tags = ["seikika:maintainer:verify"]
 
@@ -990,9 +1028,54 @@ description = "Argo CD acceptance: the argocd connector and a verified sync agai
 run = "scripts/argocd-acceptance.sh"
 tags = ["seikika:maintainer:verify"]
 
+[tasks."acceptance:kubernetes"]
+description = "Kubernetes acceptance: the kubernetes connector and each component's workloads, from annotations and a Backstage catalog (no network)"
+run = "scripts/kubernetes-acceptance.sh"
+tags = ["seikika:maintainer:verify"]
+
+[tasks."acceptance:tool-panels"]
+description = "Tool panels acceptance: the http connector, and what each tool package shows on a component's page, against stand-ins (no network)"
+run = "scripts/tool-panels-acceptance.sh"
+tags = ["seikika:maintainer:verify"]
+
+[tasks."test:jira-answers"]
+description = "Read the tool panels stand-in's Jira answers with jira.js (after npm ci in experiments/tool-panels)"
+run = "npm --prefix experiments/tool-panels test"
+tags = ["seikika:maintainer:verify"]
+
+[tasks."acceptance:create-service"]
+description = "Create-service acceptance: preview, approval, repository and catalog entry against Emulate, in a browser (after npm ci in scripts/github-emulate)"
+run = "node examples/create-service/acceptance.mjs --browser"
+tags = ["seikika:maintainer:verify"]
+
+[tasks."acceptance:backstage-templates"]
+description = "Backstage templates acceptance: import, preview, repository and catalog entry against Emulate, in a browser (after npm ci in scripts/github-emulate)"
+run = "node examples/backstage-templates/acceptance.mjs --browser"
+tags = ["seikika:maintainer:verify"]
+
+[tasks."test:backstage-templates"]
+description = "Test the comparison of Backstage templates with Backstage's own scaffolder (after npm ci in experiments/backstage-templates/engine)"
+run = "npm --prefix experiments/backstage-templates/engine run check"
+tags = ["seikika:maintainer:verify"]
+
+[tasks."acceptance:sign-in"]
+description = "Sign-in and permissions acceptance: a moved Backstage policy's model tests, then browser sign-in in Chromium against a certified provider with two replicas (PostgreSQL 16, OpenFGA, Playwright)"
+run = ["target/debug/seikika test examples/backstage-permissions", "experiments/browser-sign-in/run.sh"]
+tags = ["seikika:maintainer:verify"]
+
 [tasks."acceptance:backstage"]
 description = "Backstage acceptance: the backstage connector and package over three stand-in Backstage deployments (no network)"
 run = "scripts/backstage-acceptance.sh"
+tags = ["seikika:maintainer:verify"]
+
+[tasks."acceptance:self-pages"]
+description = "Seikika's own portal in a browser: the pages readers start from load, fit a phone and lead somewhere (no network)"
+run = "scripts/self-portal-pages.sh"
+tags = ["seikika:maintainer:verify"]
+
+[tasks."acceptance:docs"]
+description = "Documentation acceptance: a TechDocs folder, OpenAPI files, search, permissions and a hostile page in a browser (no network)"
+run = "scripts/docs-acceptance.sh"
 tags = ["seikika:maintainer:verify"]
 
 [tasks."acceptance:port"]
@@ -1027,6 +1110,16 @@ description = "GitLab acceptance: federated actions through merge requests and p
 run = "scripts/gitlab-acceptance.sh"
 tags = ["seikika:maintainer:verify"]
 
+[tasks."acceptance:gitlab:templates"]
+description = "Backstage templates that publish to GitLab, against the running GitLab harness (after npm ci in scripts/github-emulate)"
+run = "node --test scripts/gitlab/templates.test.mjs"
+tags = ["seikika:maintainer:verify"]
+
+[tasks."acceptance:template-places"]
+description = "Backstage templates that change Gitea, Argo CD and Kubernetes, against real ones in containers (needs Docker)"
+run = "scripts/template-places/harness.sh test"
+tags = ["seikika:maintainer:verify"]
+
 [tasks."acceptance:gitlab:example"]
 description = "Run one example's GitLab acceptance scenario against the running harness"
 usage = 'arg "<scenario>" help="The scenario, e.g. examples/NAME/acceptance-gitlab.py"'
@@ -1050,10 +1143,10 @@ run = "python3 scripts/scale-gate.py"
 tags = ["seikika:maintainer:verify"]
 
 [tasks."test:report-ui"]
-description = "Unit-test the report UI's scripts: every npm/report-ui/scripts/*.test.mjs"
+description = "Unit-test the UI packages' scripts: every *.test.mjs in npm/ui/scripts and npm/report-ui/scripts"
 # Node expands the quoted glob, so a new test file runs without editing this line (#493).
 # Double quotes, not single: cmd.exe passes them through, so the line stays portable.
-run = 'node --test "npm/report-ui/scripts/*.test.mjs"'
+run = 'node --test "npm/ui/scripts/*.test.mjs" "npm/report-ui/scripts/*.test.mjs"'
 tags = ["seikika:maintainer:design-review"]
 
 [tasks."test:check-scripts"]
@@ -1084,6 +1177,15 @@ arg "<archives>" help="The directory of downloaded release archives"
 arg "<context>" help="The image build context to stage into, e.g. image"
 '''
 run = "scripts/stage-image-archives.sh {{usage.archives | quote}} {{usage.context | quote}}"
+tags = ["seikika:maintainer:release"]
+
+[tasks."rehearse:image:rollback"]
+description = "Deploy an image over the previous release's on one database, and go back (needs Docker)"
+usage = '''
+arg "<previous>" help="The previous release's image, e.g. ghcr.io/seikika/seikika:0.20.0"
+arg "<image>" help="The image to deploy over it"
+'''
+run = "scripts/image-rollback-acceptance.sh {{usage.previous | quote}} {{usage.image | quote}}"
 tags = ["seikika:maintainer:release"]
 
 [tasks."check:mise:release"]
@@ -1168,8 +1270,19 @@ depends = ["build:rust"]
 run = "scripts/self-report.sh"
 tags = ["seikika:operator:monitor"]
 
+[tasks."check:scaffold-engine"]
+description = "The bundled Backstage template engine is what its sources and pinned packages give"
+run = "node npm/scaffold-engine/build.mjs --check"
+tags = ["seikika:maintainer:test"]
+
 [tasks.check]
-description = "The fast checks to run before a push"
+description = "The fast checks to run before a push. A failed one does not hide the others"
+run = "mise run --continue-on-error check:all"
+tags = ["seikika:maintainer:test"]
+
+[tasks."check:all"]
+description = "The tasks of `check`, which mise stops at the first failure"
+hide = true
 depends = [
   "check:tasks",
   "check:yaml",
@@ -1178,7 +1291,9 @@ depends = [
   "test:writing",
   "check:writing",
   "check:coupling",
+  "test:report-ui",
   "lint:js",
+  "check:scaffold-engine",
   "check:fmt",
   "check:pins",
   "check:friction",

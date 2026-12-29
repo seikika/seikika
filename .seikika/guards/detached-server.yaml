@@ -1,0 +1,23 @@
+# Guards for `seikika serve --detach` and what `serve` creates. See reserved-kinds.yaml for the format.
+records:
+  - id: detached-server-restarts-only-after-a-crash
+    name: detached_server_restarts_only_after_a_crash
+    decision: D01MATA2FQ4JVCRSPJTVEW5AQDA
+    decisionDoc: docs/decisions/D01MATA2FQ4JVCRSPJTVEW5AQDA.md
+    statement: >-
+      A server that `--detach` started runs again after it is killed, stays
+      stopped after `--stop`, and neither it nor its keeper lets a connector
+      read the environment.
+    basis: measured
+    check: crates/seikika-cli/tests/serve.rs
+    scope: [crates/seikika-serve/src/detach.rs]
+  - id: only-serve-creates-a-database
+    name: only_serve_creates_a_database
+    decision: D01MATA2FQ4JVCRSPJTVEW5AQDA
+    decisionDoc: docs/decisions/D01MATA2FQ4JVCRSPJTVEW5AQDA.md
+    statement: >-
+      `PgStore::connect` refuses a database that does not exist. Only
+      `create_missing_database`, which `seikika serve` calls, creates one.
+    basis: measured
+    check: crates/seikika-store/tests/schema_contract_pg.rs
+    scope: [crates/seikika-store/src/pg.rs]

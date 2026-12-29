@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { findRaces } from "./check-browser-waits.mjs";
+import { findFixedLaunch, findRaces } from "./check-browser-waits.mjs";
 
 test("a read between an action and the next wait is a race, wherever it sits", () => {
   const source = [
@@ -35,4 +35,12 @@ test("a wait, a settled comment or a new probe ends the window", () => {
 
 test("a read before any action is not a race", () => {
   assert.deepEqual(findRaces("await page.goto(url);\nassert.equal(await tabs.count(), 1);"), []);
+});
+
+test("a launch must read the browser that the environment names", () => {
+  const fixed = "const { chromium } = require('playwright');\nconst browser = await chromium.launch({ headless: true });";
+  assert.equal(findFixedLaunch(fixed), 2);
+  assert.equal(findFixedLaunch(fixed.replace("headless: true", "executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE")), 0);
+  assert.equal(findFixedLaunch("const browser = await launchChromium();"), 0);
+  assert.equal(findFixedLaunch("// chromium.launch() needs a browser\nconst context = await chromium\n  .launchPersistentContext(dir);"), 2);
 });

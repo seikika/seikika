@@ -139,6 +139,21 @@
     "task": "Define the kinds and fields in a portal manifest",
     "url": "https://crates.io/crates/seikika-model"
   },
+  "seikika-scaffold": {
+    "guide": "/connectors/github/",
+    "task": "Connect GitHub to a portal",
+    "url": "https://crates.io/crates/seikika-scaffold"
+  },
+  "seikika-capabilities": {
+    "guide": "/maintainers/architecture/",
+    "task": "Decide where a new capability goes",
+    "url": "https://crates.io/crates/seikika-capabilities"
+  },
+  "seikika-serve": {
+    "guide": "/operators/deploy/",
+    "task": "Deploy a portal",
+    "url": "https://crates.io/crates/seikika-serve"
+  },
   "seikika-secrets": {
     "guide": "/operators/secrets/",
     "task": "Configure connector secrets",
@@ -148,6 +163,11 @@
     "guide": "/operators/portal/",
     "task": "Check a portal change against its previous state",
     "url": "https://crates.io/crates/seikika-store"
+  },
+  "seikika-templates": {
+    "guide": "/connectors/gitlab/",
+    "task": "Collect GitLab groups and projects",
+    "url": "https://crates.io/crates/seikika-templates"
   },
   "seikika-surface": {
     "guide": "/operators/surfaces/",
@@ -324,6 +344,11 @@
     "task": "Compare a change with a committed baseline",
     "url": "https://github.com/seikika/seikika/tree/main/actions/ratchet"
   },
+  "actions/catalog-check": {
+    "guide": "/operators/ci/",
+    "task": "Check catalog files before they are merged",
+    "url": "https://github.com/seikika/seikika/tree/main/actions/catalog-check"
+  },
   "actions/build-portal": {
     "guide": "/operators/deploy/",
     "task": "Prepare a portal for deployment",
@@ -373,5 +398,15 @@
     "guide": "/start/openclausespec/",
     "task": "Check a requirement against Python and Rust test results",
     "url": "https://crates.io/crates/seikika-verify"
+  },
+  "seikika-connector-http": {
+    "guide": "/connectors/http/",
+    "task": "Show what another tool knows about a component",
+    "url": "https://crates.io/crates/seikika-connector-http"
+  },
+  "seikika-connector-kubernetes": {
+    "guide": "/connectors/kubernetes/",
+    "task": "Find why a component's workload keeps restarting",
+    "url": "https://crates.io/crates/seikika-connector-kubernetes"
   }
 }

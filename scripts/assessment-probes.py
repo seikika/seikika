@@ -49,6 +49,8 @@ def onboarding(work, seikika=None):
 def acceptance(work):
     bin_dir = work / "bin"
     bin_dir.mkdir()
+    # As root the scripts run PostgreSQL as `runuser -u postgres --`, whom this directory is closed to.
+    script(bin_dir / "runuser", """shift 3; exec "$@"\n""")
     script(bin_dir / "initdb", "exit 0\n")
     script(bin_dir / "curl", "exit 0\n")
     script(bin_dir / "pg_ctl", """

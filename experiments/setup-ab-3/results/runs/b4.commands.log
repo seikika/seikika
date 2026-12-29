@@ -1,0 +1,6 @@
+1798212023 exec_create: bash -lc cat /source/AGENTS.md; echo ------; cat /source/docs/getting-started/catalog-files.md
+1798212023 exec_create: bash -lc cd /catalog; ls -la | head -80; ls | wc -l; find . -name "catalog-info*" -not -path "*/node_modules/*" | head -80; cat org/org.yaml | head -60; head -60 platform/catalog-info.yaml; grep -rhE "^kind:" --include=*.y*ml . | sort | uniq -c; env | grep -i -E "proxy|npm|yarn|node"; nproc; free -g; ls -la /work /downloads
+1798212026 exec_create: bash -lc cd /work; time (echo portal | npx --yes @backstage/create-app@0.9.5 --path portal) 2>&1 | tail -30; cat portal/backstage.json; cat portal/app-config.production.yaml; cat portal/packages/backend/src/index.ts; ls portal
+1798212090 exec_create: bash -l
+1798212120 exec_create: bash -l
+1798212173 exec_create: bash -lc ps -eo pid,ppid,sid,etime,cmd | grep "[n]ode packages"; curl -s -H "Authorization: Bearer $(cat /work/token)" "http://127.0.0.1:8080/api/catalog/entity-facets?facet=kind" | jq -c ".facets.kind[]"; cat /work/portal/backstage.json; jq -r .version /work/portal/node_modules/@backstage/plugin-catalog-backend/package.json /source/plugins/catalog-backend/package.json

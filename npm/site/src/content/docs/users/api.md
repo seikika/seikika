@@ -9,7 +9,7 @@ Use the HTTP API to read the same catalog that the CLI and Model Context Protoco
 
 ## Make a request
 
-For a shared token-based portal, set `SEIKIKA_URL` to its HTTPS URL and load `SEIKIKA_TOKEN` from your secret store. The HTTP header is `Authorization: Bearer …`. Run this in Bash and substitute an entity ID from your catalog.
+For a shared token-based portal, set `SEIKIKA_URL` to its HTTPS URL and load `SEIKIKA_TOKEN` from your secret store. Your operator [issues the token](/operators/access/#issue-a-personal-access-token). You cannot create one in the portal. It acts as you, so ask for the `read` scope and an expiry if your script only reads. The HTTP header is `Authorization: Bearer …`. Run this in Bash and substitute an entity ID from your catalog.
 
 ```bash
 curl -fsS -H "Authorization: Bearer $SEIKIKA_TOKEN" \
@@ -27,20 +27,23 @@ In the fixture response, `scorecards.ownership.level` is `bronze`. The `snapshot
 
 ## Common reads
 
-All paths below use `GET`. Replace each path parameter with a URL-encoded value from your portal.
+All paths below use `GET`. Replace each path parameter with a URL-encoded value from your portal. In an entity ID, write each slash as `%2F`: `component:default/web` becomes `component:default%2Fweb`.
 
 | Path | Result |
 |---|---|
 | `/v1/me` | The identity the portal uses for this caller |
-| `/v1/entities?kind=Repository` | Visible entities. Use `q` for text search, or `filter` for a Common Expression Language (CEL) filter. Pass the returned `next_cursor` as `cursor` when there are more results. |
+| `/v1/entities?kind=Repository` | Visible entities. It returns 100 at a time unless you set `limit`, up to 1000. Use `q` for text search, or `filter` for a Common Expression Language (CEL) filter. Pass the returned `next_cursor` as `cursor` when there are more results, even if a page has few items. After HTTP 429 with the code `too-many-filters`, wait for `Retry-After` and send fewer filters at once. From 0.20, `/v1/search`, `/v1/docs`, documentation pages, tool panels, graphs, scorecards, campaigns, collections and the reads under `/v1/views/` can give the same answer. |
 | `/v1/entities/{id}` | An entity and its field sources. Use `fields` to select a comma-separated field list. |
-| `/v1/entities/{id}/graph` | Related entities and edges |
+| `/v1/entities/{id}/graph` | Related entities and edges. Use `relation`, `direction` (`in`, `out` or `both`) and `depth` (1 to 3) to narrow or widen it. |
 | `/v1/entities/{id}/scorecards` | Scorecard levels and visible rule results for one entity |
 | `/v1/entities/{id}/explain?rule=ownership%2Fbranch-protected` | Evidence for one rule. Use `field` to explain a field instead. |
 | `/v1/scorecards/{name}` | Results for one scorecard across visible entities |
 | `/v1/campaigns/{name}` | Goals and progress for one campaign |
+| `/v1/scorecards/{name}/history` | In the Next edition, on a portal with Postgres: how many visible entities were on each level, for each day. `days` sets how far back, 90 when it is left out. `rule` counts one rule’s outcomes, and `owner` counts only what that group or user owned then. |
+| `/v1/campaigns/{name}/history` | In the Next edition, the same for a campaign: how many entities were in scope, and how many met the goal |
+| `/v1/entities/{id}/history` | In the Next edition, the days on which the entity’s results changed, newest first |
 
-For connector and operator endpoints, see the [HTTP router](https://github.com/seikika/seikika/blob/main/crates/seikika-api/src/routes.rs) and [API design](https://github.com/seikika/seikika/blob/main/docs/v1-spec.md#72-rest-api-v1-openapi-31-generated-per-portal). Check [releases and upgrades](/start/versions/) before changing a client or the portal version.
+For connector and operator endpoints, see the [HTTP router](https://github.com/seikika/seikika/blob/main/crates/seikika-api/src/routes.rs) and [API design](https://github.com/seikika/seikika/blob/main/docs/v1-spec.md#72-rest-api-v1-openapi-31-generated-per-portal). There is no OpenAPI file or generated client yet, and no published deprecation policy. Check [releases and upgrades](/start/versions/) before changing a client or the portal version.
 
 ## Action runs
 
@@ -48,22 +51,52 @@ For connector and operator endpoints, see the [HTTP router](https://github.com/s
 |---|---|
 | `GET /v1/actions?entity=ENTITY_ID` | List actions available on an entity. Use an ID like `portal:service` for a child. |
 | `POST /v1/actions/{name}/previews` | Send `entity` and an `inputs` object. Review the returned effects, blockers, approvers, and `confirm_token`. |
-| `POST /v1/actions/{name}/runs` | Send the same entity and inputs with the `confirm_token` to request the run. |
+| `POST /v1/actions/{name}/runs` | Send the same entity and inputs with the `confirm_token` to request the run. The token works once and expires after 10 minutes. A new run returns 202. |
 | `GET /v1/runs/{id}` | Read the run record and state. |
+| `GET /v1/runs?entity=ENTITY_ID` | List the runs you can see. Check it before you repeat a request whose result you do not know. |
+| `POST /v1/runs/{id}/cancel` | Cancel a run. The requester and portal administrators can. |
 | `POST /v1/runs/{id}/verify` | Check the run again for the expected result. |
-| `POST /v1/runs/{id}/approvals` | Submit `decision` with `approve` or `reject` and an optional `note`. This route requires an eligible person signed in through the portal's interactive authentication. |
+| `POST /v1/runs/{id}/approvals` | Submit `decision` with `approve` or `reject` and an optional `note`. **Without `decision`, the portal records an approval.** This route requires an eligible person signed in through the portal's interactive authentication. |
+
+Send `Content-Type: application/json` with each `POST`. In `curl` 7.82 or later, `--json` does that. This example previews the action from the [practice repository](/users/actions/#try-action-tests-without-changing-a-real-repository). In that directory, start it with `seikika serve .seikika --listen 127.0.0.1:8080`. It has no sign-in, so the request names a practice identity.
+
+```bash
+BODY='{"entity":"portal:minimal-repo","inputs":{"contact":"conduct@example.com"}}'
+curl -sS -H 'x-seikika-user: ann' --json "$BODY" \
+  http://127.0.0.1:8080/v1/actions/add-code-of-conduct/previews
+```
+
+On a shared portal, send your token in the `Authorization` header instead. Send the same body and the `confirm_token` to `/runs`. The token is null when the preview lists a blocker.
 
 A preview request can return blockers. Review them before requesting a run. Read the run's `state` to tell whether it is waiting on an approval, a Git merge, or a workflow. The [action guide](/users/actions/) describes each state and how to follow it.
 
+## Ask for new facts
+
+| Request | Purpose |
+|---|---|
+| `POST /v1/entities/{id}/refresh` | Ask the entity's connectors to read it again. Returns 202 and a `commands` list with their IDs. |
+| `GET /v1/commands/{id}?wait=30` | Wait up to that many seconds, 60 at most, for one command. Pass the returned `snapshot` as `min_snapshot` on your next read. |
+
+## Compare a changed manifest
+
+| Request | Purpose |
+|---|---|
+| `POST /v1/plans` | In the Next edition, for administrators: send `manifest`, a manifest with its includes resolved. Returns what it would change in the catalog as `plan`, and the version of the records as `input_version`. After HTTP 429 with the code `plan-running`, try again when the other plan is done. [`seikika plan --remote`](/operators/portal/#3-compare-against-the-running-portal) does this for you. |
+
 ## Snapshots and errors
 
-Many catalog reads include an `x-seikika-snapshot` response header. To ask for new connector facts first, see [Refresh an entity](/users/refresh/). For entity and entity scorecard reads, pass `min_snapshot` with a version or a full snapshot ID to wait for a catalog at least that recent. The server returns 503 with `snapshot-not-ready` if it cannot serve that version within its wait limit. Retry with backoff when the application still needs the update.
+Many catalog reads include an `x-seikika-snapshot` response header. For entity and entity scorecard reads, pass `min_snapshot` with a version or a full snapshot ID to wait for a catalog at least that recent. The server returns 503 with `snapshot-not-ready` if it cannot serve that version within its wait limit. Retry with backoff when the application still needs the update.
 
 | Result | What to do |
 |---|---|
 | 400 with `bad-min-snapshot` | Use a numeric version or an ID in the form `version.hash`. |
 | 401 with `unauthenticated` or `invalid-credentials` | Check how your operator expects clients to authenticate, then check the credential. |
+| 403 with `insufficient-scope`, `forbidden` or `not-an-approver` | This credential may not do that. Read `detail` for the scope or permission. |
+| 403 with `approval-needs-a-person` | Approve in the browser. An access token cannot. |
 | 404 with `not-found` | Check the ID and your access. An entity you cannot see can return 404. |
+| 409 with `preview-stale`, `token-expired` or `token-used` | Check whether the run exists, then preview again. |
+| 409 with `blocked`, 422 with `invalid-inputs` or `not-offered` | Read `detail` for the blocker, the input or the target to correct. |
 | 503 with `starting` or `snapshot-not-ready` | Check [readiness](/operators/deploy/#verify-the-rollout) and retry. |
+| 503 with `connector-unavailable` | The action's connector is not connected yet, for example after a restart. Nothing was recorded. Retry the request. |
 
-Errors from the portal use `application/problem+json` and include a `code` and human-readable `detail`. Use the status and code for client logic.
+Most errors use `application/problem+json` and include a `code` and human-readable `detail`. Use the status and code for client logic. A malformed body, query value or content type returns plain text, so check the response's `Content-Type` before you parse an error.

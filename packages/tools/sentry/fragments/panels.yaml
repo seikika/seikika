@@ -1,0 +1,36 @@
+connectors:
+  - name: sentry-panels${param:suffix}
+    package: builtin:http
+    runtime: in-image
+    config:
+      tool: Sentry
+      url: ${param:url}
+      auth: ${param:auth}
+      kinds:
+        sentry-issue:
+          key: ([a-z0-9_-]+/)?[a-z0-9_-]+
+          get:
+            path: >-
+              /api/0/organizations/{{ key.contains('/') ? key.split('/')[0] :
+              '${param:organization}' }}/issues/
+            query: {project: "{{ key.split('/')[size(key.split('/')) - 1] }}", query: 'is:unresolved', statsPeriod: 14d, limit: '20'}
+          record: >-
+            {'title': item.title, 'id': item.shortId, 'url': item.permalink,
+            'level': item.level, 'events': item.count, 'users': item.userCount,
+            'at': item.lastSeen}
+    records: [sentry-issue]
+
+panels:
+  - name: sentry${param:suffix}
+    title: Errors${param:heading}
+    kinds: ${param:kinds}
+    from: sentry-panels${param:suffix}/sentry-issue
+    select: (${param:select})
+    show: >-
+      {'title': record.title, 'url': record.url, 'status': record.level,
+      'tone': record.level in ['error', 'fatal'] ? 'danger' : record.level ==
+      'warning' ? 'warning' : 'neutral', 'at': record.at, 'facts': [['Events',
+      record.events], ['Users', record.users], ['Issue', record.id]]}
+    empty: No unresolved issues
+    team: true
+    facet: ${param:facet}

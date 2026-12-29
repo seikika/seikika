@@ -36,7 +36,7 @@ export function ruleTrace(data: ReportData, card: string, name: string, score: S
   const items = evidenceItems(score, name).map(recordedText).filter((item): item is string => Boolean(item));
   const absent = awaitingReview || (outcome === "fail" && noReviewYet(rule, items));
   const unrun = absent || outcome === "unknown" || outcome === "skipped";
-  const result = absent ? "Awaiting review" : ruleOutcome(outcome);
+  const result = absent ? "Not assessed" : ruleOutcome(outcome);
   const published = publication(data, (data as Partial<CatalogReport>).itemSources?.[card]);
   const waiver = outcome === "waived" ? "The check failed. An active waiver changed the recorded outcome." : undefined;
   const standard = definition.standard ?? Object.values(data.sharedStandards ?? {}).find(item => item.scorecards.includes(card));

@@ -50,6 +50,17 @@ function styled(render, css) {
   };
 }
 
+// Asks the portal who reads, and is there for one of them. A report file has no portal to ask.
+function readerNote(element, { params, fetch, hide }, signal) {
+  if (!fetch) return false;
+  element.textContent = "Looking you up";
+  fetch("/v1/me", { signal }).then(async answer => {
+    const { user } = await answer.json();
+    if (!answer.ok || user !== params.reader) return hide();
+    element.textContent = params.text;
+  }).catch(() => hide());
+}
+
 export default [
   dateField("example/release-time", "releasedAt", reactComponent(ReleaseTime), timeCss),
   dateField("example/review-time", "nextReviewAt", svelteComponent(ReviewTime)),
@@ -61,5 +72,6 @@ export default [
     apiVersion: 2, id: "example/permission-list", target: "block", kind: "GitHubApp", requires: ["fields.permissions"],
     mount: styled(reactComponent(PermissionList), permissionCss),
   },
+  { apiVersion: 2, id: "example/reader-note", target: "block", kind: "GitHubApp", mount: readerNote },
   { apiVersion: 2, id: "example/app-page", target: "page", kind: "GitHubApp", mount: styled(vueComponent(AppPage), pageCss) },
 ];

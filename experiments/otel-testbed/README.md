@@ -41,7 +41,7 @@ OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4317 \
 | Check | What passes |
 |---|---|
 | `service.name` | All three OTLP signal checks use the `seikika` resource |
-| HTTP span | `http.server.request` for `GET /healthz` with numeric status 200 |
+| HTTP span | `http.server.request` for `GET /healthz` with numeric status 200, with `RUST_LOG=info,seikika_api::http_trace=debug` |
 | Catalog metrics (file) | Native OTLP points for the two ingest counters and a measured `seikika_snapshot_lag_seconds` before any Prometheus scrape |
 | Log ↔ trace | Matching trace and span IDs on the OTLP request log and span, and the same trace ID in stderr |
 | `/metrics` | Scrape still exposes catalog `# TYPE` lines |

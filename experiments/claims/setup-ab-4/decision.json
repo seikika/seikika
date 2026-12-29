@@ -1,0 +1,5 @@
+{
+  "scope": "outcome",
+  "report": "d42eb4b2eb901a1999c1d6c52a11cb4650b80a724d7800955c31389b0894f93e",
+  "reason": "Ten agent runs on one catalog and one model. Seikika used more tokens and tool calls, and less time, with an unreleased build. One Backstage run was replaced after a host fault. No preference claim, none about people, and none against rounds 1 to 3."
+}

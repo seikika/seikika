@@ -5,7 +5,7 @@
 use cel::objects::{Key, Map};
 use cel::{Context, ExecutionError, Program, ResolveResult, Value};
 use std::collections::HashMap;
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 
 /// A value an expression reads or returns. Built from JSON; integers become CEL `int`, as in
 /// cel-python's `json_to_cel`.
@@ -129,8 +129,21 @@ impl Scope<'_> {
 /// [`crate::lazy_map`]).
 pub struct Lazy(pub(crate) Box<dyn cel::common::value::Val>);
 
+/// The functions that an expression in a manifest or a connector's settings may call: CEL's standard
+/// library and its strings extension (`split`, `replace`, `join`). A question that a caller sends has
+/// the standard library only ([`crate::question`]), because these functions can make values that grow.
+pub(crate) fn library() -> Context<'static, 'static> {
+    static LIBRARY: LazyLock<Arc<cel::Env>> = LazyLock::new(|| {
+        let mut env = cel::Env::stdlib();
+        env.add_extension(cel::extensions::strings)
+            .expect("the standard library declares none of its functions");
+        Arc::new(env)
+    });
+    Context::with_env(LIBRARY.clone())
+}
+
 thread_local! {
-    static ROOT: Context<'static, 'static> = Context::default();
+    static ROOT: Context<'static, 'static> = library();
 }
 
 /// Bind `vars` once (each is converted into CEL's runtime form here) in a child of a per-thread
@@ -159,8 +172,13 @@ pub fn with_vals<R>(
 
 /// A standard library plus caller functions over strings that return JSON, such as
 /// `seikika test`'s `entity(id)` and `score(card, id)`.
-#[derive(Default)]
 pub struct Env(Context<'static, 'static>);
+
+impl Default for Env {
+    fn default() -> Self {
+        Self(library())
+    }
+}
 
 type Fallible = Result<serde_json::Value, String>;
 
@@ -259,6 +277,10 @@ impl Expr {
             .map_err(|e| e.to_string().lines().next().unwrap_or_default().to_owned())
     }
 
+    pub(crate) fn ast(&self) -> &cel::common::ast::IdedExpr {
+        self.program.expression()
+    }
+
     /// Required literal score comparisons, for test coverage reporting.
     pub fn score_assertions(&self) -> Vec<crate::analysis::ScoreAssertion> {
         crate::analysis::score_assertions(self.program.expression())
@@ -297,6 +319,33 @@ impl Expr {
     /// several expressions share variables, bind once with [`with_vars`] and call [`Expr::eval_in`].
     pub fn eval(&self, vars: &[(&str, &ExprValue)]) -> Result<ExprValue, String> {
         with_vars(vars, |ctx| self.eval_in(ctx))
+    }
+
+    /// As [`Expr::eval`], with errors that quote no value. For data that whoever reads the error
+    /// may not see, such as what another tool answered.
+    pub fn eval_discreet(&self, vars: &[(&str, &ExprValue)]) -> Result<ExprValue, String> {
+        with_vars(vars, |ctx| self.program.execute(ctx.0))
+            .map(ExprValue)
+            .map_err(|e| self.discreet(&e))
+    }
+
+    fn discreet(&self, error: &cel::ExecutionError) -> String {
+        use cel::ExecutionError as E;
+        match error {
+            // The key may come from the data: only one the expression spells out is repeated.
+            E::NoSuchKey(key) if !self.source.contains(key.as_str()) => "No such key".into(),
+            E::NoSuchKey(_)
+            | E::NoSuchOverload(_)
+            | E::UnexpectedType { .. }
+            | E::UndeclaredReference(_)
+            | E::InvalidArgumentCount { .. } => error.to_string(),
+            E::UnsupportedBinaryOperator(operator, ..) | E::Overflow(operator, ..) => {
+                format!("'{operator}' cannot be used on these values")
+            }
+            E::FunctionError { function, .. } => format!("'{function}' failed on its argument"),
+            E::DivisionByZero(_) | E::RemainderByZero(_) => "Division by zero".into(),
+            _ => "a value has the wrong type".into(),
+        }
     }
 
     /// Evaluate in a caller-provided scope (e.g. one with test functions registered).

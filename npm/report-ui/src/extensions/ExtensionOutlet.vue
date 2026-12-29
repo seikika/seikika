@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
+import { useExtensionFetch } from "./context";
 import { catalogRegions, type CatalogExtension, type EntityViewProps, type FieldProps } from "./contract";
 
 const props = defineProps<{
@@ -15,6 +16,8 @@ const props = defineProps<{
   /** A page's section ids, one native slot each. */
   sections?: readonly string[];
 }>();
+const emit = defineEmits<{ hide: [] }>();
+const ask = useExtensionFetch();
 /** The native slots a layout or page must render: v1's four regions, or the page's sections. */
 const slotNames = (extension: CatalogExtension, sections: readonly string[] = []) =>
   extension.target === "layout" ? catalogRegions : extension.target === "page" ? sections : [""];
@@ -46,11 +49,11 @@ function sealed<T>(value: T): T {
   return copy;
 }
 /** What a mount receives: v1 keeps its props; v2 adds fields, view facts and helpers. */
-function mountProps(extension: CatalogExtension, context: Record<string, unknown>) {
+function mountProps(extension: CatalogExtension, context: Record<string, unknown>, signal: AbortSignal) {
   if (extension.target === "field") return { ...context, field: props.field!, value: props.value! };
   if (extension.target === "layout") return context;
-  const v2 = { ...context, ...sealed({ fields: props.entity?.fields ?? {}, view: props.entity?.view ?? {} }), num: formatNumber };
-  return extension.target === "block" ? { ...v2, params: sealed(props.params ?? {}) } : { ...v2, sections: sealed([...props.sections ?? []]) };
+  const v2 = { ...context, ...sealed({ fields: props.entity?.fields ?? {}, view: props.entity?.view ?? {} }), num: formatNumber, ...(ask ? { fetch: ask } : {}) };
+  return extension.target === "block" ? { ...v2, params: sealed(props.params ?? {}), hide: () => { if (!signal.aborted) emit("hide"); } } : { ...v2, sections: sealed([...props.sections ?? []]) };
 }
 
 const host = ref<HTMLElement>();
@@ -77,8 +80,12 @@ watch(() => [host.value, props.extension, props.entityId, props.kind, props.fiel
     try {
       // Each target's mount takes its own props, which mountProps builds for it.
       const result: unknown = (extension.mount as (element: HTMLElement, props: unknown, signal: AbortSignal) => unknown)(
-        mount, Object.freeze(mountProps(extension, context)), controller.signal);
-      if (result === false) return restore();
+        mount, Object.freeze(mountProps(extension, context, controller.signal)), controller.signal);
+      if (result === false) {
+        restore();
+        if (extension.target === "block") emit("hide");
+        return;
+      }
       if (result !== undefined) {
         // Observe a rejected async mount even when its author omitted the contract types.
         if (result instanceof Promise) void result.catch(() => {});

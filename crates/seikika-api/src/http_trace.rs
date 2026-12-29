@@ -1,11 +1,92 @@
 //! HTTP request spans for OTLP (design §4.1 / testbed rubric).
 
 use axum::extract::Request;
+use axum::http::Method;
 use axum::middleware::Next;
 use axum::response::Response;
 use tracing::Instrument;
 
-/// Axum middleware: one `http.server.request` span per request, with a correlated log line.
+/// The method as a metric label: a client can invent others without end.
+fn known(method: &Method) -> &str {
+    const KNOWN: [Method; 7] = [
+        Method::GET,
+        Method::HEAD,
+        Method::POST,
+        Method::PUT,
+        Method::PATCH,
+        Method::DELETE,
+        Method::OPTIONS,
+    ];
+    if KNOWN.contains(method) {
+        method.as_str()
+    } else {
+        "other"
+    }
+}
+
+/// The status recorded for a request whose sender went away before it was answered, as nginx has it.
+const SENDER_LEFT: u16 = 499;
+
+/// Records one request when it ends, also when nobody waits for its answer any more.
+struct Measured {
+    began: std::time::Instant,
+    method: Method,
+    route: String,
+    status: u16,
+}
+
+impl Drop for Measured {
+    fn drop(&mut self) {
+        let took = self.began.elapsed().as_secs_f64();
+        let method = known(&self.method);
+        // A handler that panics ends the request too, and that is not the sender's doing.
+        let status = if std::thread::panicking() {
+            500
+        } else {
+            self.status
+        };
+        seikika_telemetry::catalog::record_http(method, &self.route, status, took);
+    }
+}
+
+/// Whether the route is what a platform asks every second or two to see if the server works.
+fn is_probe(route: &str) -> bool {
+    matches!(route, "/healthz" | "/readyz")
+}
+
+/// Opens the request's span at one level. A level is part of the call site, so it cannot be a value.
+macro_rules! request_span {
+    ($level:ident, $method:expr, $path:expr) => {
+        tracing::span!(
+            tracing::Level::$level,
+            "http.server.request",
+            "http.request.method" = %$method,
+            "url.path" = %$path,
+            "http.response.status_code" = tracing::field::Empty,
+            "otel.status_code" = tracing::field::Empty,
+            "otel.kind" = "server",
+        )
+    };
+}
+
+/// Writes the line for a completed request at one level.
+macro_rules! request_completed {
+    ($level:ident, $status:expr, $method:expr, $path:expr) => {
+        tracing::event!(
+            tracing::Level::$level,
+            status = %$status.as_u16(),
+            trace_id = seikika_telemetry::current_trace_id().as_deref(),
+            "http.request.method" = %$method,
+            "url.path" = %$path,
+            "http request completed"
+        )
+    };
+}
+
+/// Axum middleware: one `http.server.request` span per request, with a correlated log line and
+/// a measurement in `/metrics`. A health probe has its span and line at debug level, and a probe
+/// that fails has its line at info: three instances on Kubernetes would otherwise write more lines
+/// about probes than about people. `RUST_LOG=info,seikika_api::http_trace=debug` shows them all.
 pub async fn layer(req: Request, next: Next) -> Response {
     let method = req.method().clone();
     let path = req
@@ -14,30 +95,33 @@ pub async fn layer(req: Request, next: Next) -> Response {
         .map(|route| route.as_str())
         .unwrap_or("<unmatched>")
         .to_owned();
-    let span = tracing::info_span!(
-        "http.server.request",
-        "http.request.method" = %method,
-        "url.path" = %path,
-        "http.response.status_code" = tracing::field::Empty,
-        "otel.status_code" = tracing::field::Empty,
-        "otel.kind" = "server",
-    );
+    let probe = is_probe(&path);
+    let span = if probe {
+        request_span!(DEBUG, method, path)
+    } else {
+        request_span!(INFO, method, path)
+    };
+    let mut measured = Measured {
+        began: std::time::Instant::now(),
+        method: method.clone(),
+        route: path.clone(),
+        status: SENDER_LEFT,
+    };
     async move {
         let response = next.run(req).await;
         let status = response.status();
+        measured.status = status.as_u16();
+        drop(measured);
         let span = tracing::Span::current();
         span.record("http.response.status_code", i64::from(status.as_u16()));
         if status.is_server_error() {
             span.record("otel.status_code", "ERROR");
         }
-        let trace_id = seikika_telemetry::current_trace_id();
-        tracing::info!(
-            status = %status.as_u16(),
-            trace_id = trace_id.as_deref(),
-            "http.request.method" = %method,
-            "url.path" = %path,
-            "http request completed"
-        );
+        if probe && status.is_success() {
+            request_completed!(DEBUG, status, method, path);
+        } else {
+            request_completed!(INFO, status, method, path);
+        }
         response
     }
     .instrument(span)
@@ -124,5 +208,68 @@ mod tests {
         assert_eq!(completion["fields"]["trace_id"], trace_id);
         assert_eq!(completion["fields"]["status"], "200");
         assert_eq!(completion["fields"]["url.path"], "/entities/{id}");
+    }
+
+    #[tokio::test]
+    async fn a_request_without_an_answer_is_counted() {
+        let _telemetry = seikika_telemetry::init(seikika_telemetry::TelemetryOptions {
+            mode: Some(seikika_telemetry::TelemetryMode::Local),
+            prometheus: Some(true),
+            ..Default::default()
+        });
+        let app = Router::new()
+            .route("/never", get(std::future::pending::<&str>))
+            .route("/panics", get(panics))
+            .layer(middleware::from_fn(layer));
+        let request = Request::builder().uri("/never").body(Body::empty());
+        let answer = app.clone().oneshot(request.unwrap());
+        let wait = std::time::Duration::from_millis(20);
+        tokio::time::timeout(wait, answer).await.unwrap_err();
+        let request = Request::builder().uri("/panics").body(Body::empty());
+        let answer = tokio::spawn(app.oneshot(request.unwrap()));
+        assert!(answer.await.unwrap_err().is_panic());
+        let metrics = seikika_telemetry::metrics_text();
+        for (route, status) in [("/never", 499), ("/panics", 500)] {
+            let count = format!(
+                "seikika_http_request_seconds_count{{method=\"GET\",route=\"{route}\",status=\"{status}\"}} 1"
+            );
+            assert!(metrics.contains(&count), "{metrics}");
+        }
+    }
+
+    async fn panics() -> &'static str {
+        panic!("on purpose")
+    }
+
+    #[tokio::test]
+    async fn a_health_probe_is_logged_when_it_fails_or_at_debug_level() {
+        use tracing_subscriber::filter::LevelFilter;
+        let cases = [
+            (200_u16, LevelFilter::INFO, 0),
+            (503, LevelFilter::INFO, 1),
+            (200, LevelFilter::DEBUG, 1),
+        ];
+        for (answer, level, lines) in cases {
+            let logs = Arc::new(Mutex::new(Vec::new()));
+            let capture = logs.clone();
+            let subscriber = tracing_subscriber::registry().with(level).with(
+                tracing_subscriber::fmt::layer()
+                    .json()
+                    .with_writer(move || LogWriter(capture.clone())),
+            );
+            let status = axum::http::StatusCode::from_u16(answer).unwrap();
+            let app = Router::new()
+                .route("/readyz", get(move || async move { status }))
+                .layer(middleware::from_fn(layer));
+            let probe = Request::builder().uri("/readyz").body(Body::empty());
+            let response = app
+                .oneshot(probe.unwrap())
+                .with_subscriber(subscriber)
+                .await
+                .unwrap();
+            assert_eq!(response.status(), status);
+            let output = String::from_utf8(logs.lock().unwrap().clone()).unwrap();
+            assert_eq!(output.lines().count(), lines, "{output}");
+        }
     }
 }

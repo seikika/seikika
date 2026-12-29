@@ -2,7 +2,7 @@
 //! (D01M96X8TGAM7WXTFXRARRX1PCQ, docs/design/surfaces.md). Core knows no product. It starts each
 //! declared surface, learns the loopback address it listens on, and for each request:
 //!
-//! 1. authenticates the caller with core's own methods ([`AppState::caller`]);
+//! 1. authenticates the caller with core's own methods (`AppState::person`);
 //! 2. mints a credential that reads `/v1` as that caller ([`Authenticator::delegate`]) and
 //!    revokes it when the response ends;
 //! 3. forwards the request without the caller's credentials or cookies, adding the credential,
@@ -36,13 +36,16 @@ pub const PROTOCOL: &str = "v1";
 const READY_TIMEOUT: Duration = Duration::from_secs(15);
 /// How long a surface has to answer one request; its credential lives this long at most.
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(60);
-/// The largest request body passed to a surface.
-const MAX_BODY: usize = 1 << 20;
+/// The largest request body passed to a surface that sets no `maxRequestMiB`.
+const MAX_REQUEST_MIB: u8 = 1;
 /// The header that carries the surface's key, so it answers only core. Core sets it, and the
-/// next two, on every forwarded request; a caller's own copies are dropped.
+/// next three, on every forwarded request; a caller's own copies are dropped.
 pub const KEY_HEADER: &str = "seikika-surface-key";
 /// The header that carries the caller's `user:` id.
 pub const USER_HEADER: &str = "seikika-user";
+/// The header that says what the caller's token is limited to, for a surface that keeps data of its
+/// own. Left out when the token, or the session, has no limit.
+pub const SCOPE_HEADER: &str = "seikika-scope";
 /// The header that carries the mount, such as `/x/backstage`.
 pub const PREFIX_HEADER: &str = "x-forwarded-prefix";
 
@@ -111,7 +114,7 @@ pub fn spawn(s: &Arc<AppState>, api: String) {
                 }
             }
         }
-        let program = crate::connectors::program_for(&surface.package, "seikika-surface-");
+        let program = program_of(surface);
         let config = crate::connectors::resolve_config(
             &surface.name,
             surface.config.as_ref().unwrap_or(&serde_json::Value::Null),
@@ -119,6 +122,90 @@ pub fn spawn(s: &Arc<AppState>, api: String) {
         let (state, name, api) = (s.clone(), surface.name.clone(), api.clone());
         tokio::spawn(async move { supervise(state, name, program, config, api).await });
     }
+}
+
+/// The program that `serve` starts for this surface.
+pub fn program_of(surface: &seikika_model::manifest::Surface) -> String {
+    surface
+        .resolved_package
+        .clone()
+        .unwrap_or_else(|| crate::connectors::program_for(&surface.package, "seikika-surface-"))
+}
+
+/// Start `program` with `config` as `serve` would, without confinement, and stop it once it
+/// says where it listens. The error ends with the last line it printed to standard error. No
+/// portal answers at its `SEIKIKA_API_URL`.
+pub async fn check(program: &str, config: &serde_json::Value) -> Result<(), String> {
+    use tokio::io::AsyncReadExt;
+    let key = new_key().map_err(|e| format!("no key: {e}"))?;
+    let mut child = command(program, config, "http://127.0.0.1:9", &key)
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("cannot start: {e}"))?;
+    let errors = child.stderr.take().ok_or("no stderr")?;
+    // Read while it runs, so that a talkative program does not wait for a full pipe.
+    let said = tokio::spawn(async move {
+        let mut said = Vec::new();
+        let _ = errors.take(MAX_LINE).read_to_end(&mut said).await;
+        String::from_utf8_lossy(&said).into_owned()
+    });
+    let failed = match listening(&mut child).await {
+        Ok(_) => {
+            let _ = child.kill().await;
+            return Ok(());
+        }
+        Err(e) => e,
+    };
+    // A process that it started can hold the pipe open.
+    let said = tokio::time::timeout(Duration::from_secs(1), said).await;
+    let said = said.ok().and_then(Result::ok).unwrap_or_default();
+    match said.lines().rev().find(|line| !line.trim().is_empty()) {
+        Some(last) => Err(format!("{failed}: {}", last.trim())),
+        None => Err(failed),
+    }
+}
+
+/// How a surface is started: the four variables of the protocol, and none of the portal's own.
+fn command(
+    program: &str,
+    config: &serde_json::Value,
+    api: &str,
+    key: &str,
+) -> tokio::process::Command {
+    let mut command = tokio::process::Command::new(program);
+    command
+        .env_clear()
+        .envs(crate::connectors::connector_env())
+        .env("SEIKIKA_SURFACE_PROTOCOL", PROTOCOL)
+        .env("SEIKIKA_SURFACE_CONFIG", config.to_string())
+        .env("SEIKIKA_SURFACE_KEY", key)
+        .env("SEIKIKA_API_URL", api)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .kill_on_drop(true);
+    command
+}
+
+/// Wait until the surface says where it listens, and stop it when it does not.
+async fn listening(
+    child: &mut tokio::process::Child,
+) -> Result<(SocketAddr, BufReader<tokio::process::ChildStdout>), String> {
+    let mut lines = BufReader::new(child.stdout.take().ok_or("no stdout")?);
+    let first = tokio::time::timeout(READY_TIMEOUT, capped_line(&mut lines)).await;
+    let addr = match first {
+        Ok(Ok(Some(line))) => ready_address(&line),
+        Ok(Ok(None)) => Err("it exited before saying where it listens".into()),
+        Ok(Err(e)) => Err(e.to_string()),
+        Err(_) => Err(format!(
+            "it did not say where it listens within {}s",
+            READY_TIMEOUT.as_secs()
+        )),
+    };
+    if addr.is_err() {
+        let _ = child.start_kill();
+        let _ = child.wait().await;
+    }
+    Ok((addr?, lines))
 }
 
 fn new_key() -> std::io::Result<String> {
@@ -200,20 +287,14 @@ async fn run_once(
     api: &str,
 ) -> Result<Option<std::process::ExitStatus>, String> {
     let key = new_key().map_err(|e| format!("no key: {e}"))?;
+    let own = format!("surface-{name}");
+    let files = crate::connectors::files_of(s, &own, config);
     let spawned = crate::confine::spawn(
-        tokio::process::Command::new(program)
-            .env_clear()
-            .envs(crate::connectors::connector_env())
-            .env("SEIKIKA_SURFACE_PROTOCOL", PROTOCOL)
-            .env("SEIKIKA_SURFACE_CONFIG", config.to_string())
-            .env("SEIKIKA_SURFACE_KEY", &key)
-            .env("SEIKIKA_API_URL", api)
-            .stdin(Stdio::null())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::inherit())
-            .kill_on_drop(true),
+        command(program, config, api, &key).stderr(Stdio::inherit()),
         s.config.connector_confinement,
+        files.as_ref(),
     );
+    crate::connectors::keep_files(s, &own, files);
     let mut child = match spawned {
         Ok((child, _)) => child,
         Err(e) if crate::confine::is_refused(&e) => {
@@ -222,25 +303,7 @@ async fn run_once(
         }
         Err(e) => return Err(format!("cannot start: {e}")),
     };
-    let mut lines = BufReader::new(child.stdout.take().ok_or("no stdout")?);
-    let first = tokio::time::timeout(READY_TIMEOUT, capped_line(&mut lines)).await;
-    let addr = match first {
-        Ok(Ok(Some(line))) => ready_address(&line),
-        Ok(Ok(None)) => Err("it exited before saying where it listens".into()),
-        Ok(Err(e)) => Err(e.to_string()),
-        Err(_) => Err(format!(
-            "it did not say where it listens within {}s",
-            READY_TIMEOUT.as_secs()
-        )),
-    };
-    let addr = match addr {
-        Ok(a) => a,
-        Err(e) => {
-            let _ = child.start_kill();
-            let _ = child.wait().await;
-            return Err(e);
-        }
-    };
+    let (addr, mut lines) = listening(&mut child).await?;
     tracing::info!(surface = %name, %addr, "surface listening at /x/{name}/");
     s.surfaces.set(name, Some(Live { addr, key }));
     // Later stdout lines are the surface's to say; a closed pipe is not an exit.
@@ -327,8 +390,10 @@ fn forwardable(name: &HeaderName) -> bool {
             | "cf-access-jwt-assertion"
             | "x-seikika-user"
             | "x-seikika-connector"
+            | crate::signin::CSRF_HEADER
             | KEY_HEADER
             | USER_HEADER
+            | SCOPE_HEADER
             | PREFIX_HEADER
     )
 }
@@ -385,6 +450,11 @@ async fn proxy(
             format!("this portal declares no surface {name}"),
         );
     };
+    // As on `/v1`: before the first snapshot nobody can be matched to a catalog user, and that is
+    // no fault of the caller's.
+    if s.snapshot().is_none() {
+        return crate::routes::not_ready(&s);
+    }
     let prefix = format!("/x/{name}");
     let exchange = s
         .surfaces
@@ -405,7 +475,8 @@ async fn proxy(
         Ok(c) => c,
         Err(r) => return r,
     };
-    forward_request(&s, name, &prefix, caller, req).await
+    let limit = model.max_request_mib.unwrap_or(MAX_REQUEST_MIB);
+    forward_request(&s, name, &prefix, limit, caller, req).await
 }
 
 /// Forward the request with a delegated read credential for the authenticated caller.
@@ -413,7 +484,8 @@ async fn forward_request(
     s: &AppState,
     name: &str,
     prefix: &str,
-    caller: crate::access::Caller,
+    limit: u8,
+    caller: crate::access::Person,
     req: Request,
 ) -> Response {
     let Some(live) = s.surfaces.get(name) else {
@@ -429,13 +501,13 @@ async fn forward_request(
     };
     let method = req.method().clone();
     let req_headers = req.headers().clone();
-    let body = match axum::body::to_bytes(req.into_body(), MAX_BODY).await {
+    let body = match axum::body::to_bytes(req.into_body(), usize::from(limit) << 20).await {
         Ok(b) => b,
         Err(_) => {
             return problem(
                 StatusCode::PAYLOAD_TOO_LARGE,
                 "body-too-large",
-                format!("a request to a surface is at most {MAX_BODY} bytes"),
+                format!("a request to {name} is at most {limit} MiB"),
             );
         }
     };
@@ -453,13 +525,7 @@ async fn forward_request(
             );
         }
     };
-    let headers = forwarded(
-        &req_headers,
-        delegation.token(),
-        &live.key,
-        &caller.user,
-        prefix,
-    );
+    let headers = forwarded(&req_headers, delegation.token(), &live.key, &caller, prefix);
     match client()
         .request(method, url)
         .headers(headers)
@@ -477,14 +543,23 @@ async fn surface_caller(
     s: &AppState,
     exchange: Option<&exchange::Exchange>,
     headers: &HeaderMap,
-) -> Result<crate::access::Caller, Response> {
+) -> Result<crate::access::Person, Response> {
     let Some(token) = exchange::surface_bearer(headers) else {
-        return s.caller(headers).await;
+        let caller = s.person(headers).await?;
+        // A surface answers a caller, never another surface or itself.
+        if caller.method == "surface" {
+            return Err(problem(
+                StatusCode::FORBIDDEN,
+                "insufficient-scope",
+                "a surface credential reads /v1 only",
+            ));
+        }
+        return Ok(caller);
     };
     let id = exchange
         .and_then(|exchange| exchange.identity(token))
         .ok_or_else(exchange::invalid)?;
-    s.caller_for_identity(id).await
+    s.person_for_identity(&id)
 }
 
 /// 503 with `Retry-After`, while a surface is starting or restarting.
@@ -513,7 +588,13 @@ fn target(uri: &axum::http::Uri, addr: SocketAddr, prefix: &str) -> Option<Strin
 
 /// The caller's headers a surface may see, and the four core sets: the credential, the
 /// surface's key, the caller and the mount.
-fn forwarded(from: &HeaderMap, token: &str, key: &str, user: &str, prefix: &str) -> HeaderMap {
+fn forwarded(
+    from: &HeaderMap,
+    token: &str,
+    key: &str,
+    caller: &crate::access::Person,
+    prefix: &str,
+) -> HeaderMap {
     let mut headers = HeaderMap::new();
     for (k, v) in from {
         if forwardable(k) {
@@ -524,9 +605,12 @@ fn forwarded(from: &HeaderMap, token: &str, key: &str, user: &str, prefix: &str)
     for (k, v) in [
         ("authorization", bearer.as_str()),
         (KEY_HEADER, key),
-        (USER_HEADER, user),
+        (USER_HEADER, caller.user.as_str()),
         (PREFIX_HEADER, prefix),
-    ] {
+    ]
+    .into_iter()
+    .chain(caller.scope.map(|scope| (SCOPE_HEADER, scope)))
+    {
         if let Ok(v) = HeaderValue::from_str(v) {
             headers.insert(HeaderName::from_static(k), v);
         }
@@ -580,6 +664,21 @@ fn relay(answer: reqwest::Response, delegation: seikika_authz::authn::Delegation
 mod tests {
     use super::*;
 
+    /// The rules have their own test in `confine::files`. Here a server starts the surface.
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    async fn a_shared_server_starts_a_surface_that_cannot_read_its_files() {
+        use crate::confine::files::tests::Probe;
+        let probe = Probe::new();
+        for (config, allowed) in Probe::servers() {
+            let state = crate::connectors::tests::reference_state(config);
+            let program = probe.program.to_str().unwrap();
+            let ended = run_once(&state, "costs", program, &serde_json::json!({}), "").await;
+            assert!(ended.unwrap_err().contains("exited before"));
+            assert_eq!(probe.could(), allowed);
+        }
+    }
+
     #[test]
     fn a_ready_line_must_name_a_loopback_address_and_this_protocol() {
         assert_eq!(
@@ -627,6 +726,7 @@ mod tests {
             "proxy-authorization",
             KEY_HEADER,
             USER_HEADER,
+            SCOPE_HEADER,
             PREFIX_HEADER,
         ] {
             assert!(!forwardable(&HeaderName::from_static(h)), "{h}");

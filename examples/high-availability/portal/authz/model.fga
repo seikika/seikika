@@ -1,0 +1,16 @@
+model
+  schema 1.1
+
+type user
+
+type portal
+  relations
+    define admin: [user]
+    define viewer: [user:*]
+
+type component
+  relations
+    define portal: [portal]
+    define can_view: viewer from portal
+    define can_view_details: viewer from portal
+    define can_refresh: admin from portal

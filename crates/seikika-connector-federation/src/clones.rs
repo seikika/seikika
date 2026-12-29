@@ -52,13 +52,15 @@ fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
 /// clone of another URL is replaced. Returns the commit.
 pub(crate) fn sync(root: &Path, s: &Source) -> Result<String, String> {
     let dir = root.join(&s.key);
+    std::fs::create_dir_all(root).map_err(|e| format!("{}: {e}", root.display()))?;
+    let _moving = seikika_model::federation::lock_clone(&dir)
+        .map_err(|e| format!("cannot lock {}: {e}", dir.display()))?;
     if dir.join(".git").is_dir()
         && git(&dir, &["remote", "get-url", "origin"]).ok().as_deref() != Some(s.url.as_str())
     {
         std::fs::remove_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     }
     if !dir.join(".git").is_dir() {
-        std::fs::create_dir_all(root).map_err(|e| format!("{}: {e}", root.display()))?;
         // Preserve the commit history and refs while fetching blobs on demand from HTTP remotes.
         // The checkout below materializes the configured branch without checking out the default branch first.
         let mut args = vec!["clone", "-q", "--no-checkout"];
@@ -147,6 +149,15 @@ mod tests {
         assert_ne!(first, second);
         assert_eq!(std::fs::read_to_string(root.join("alpha/a")).unwrap(), "2");
         assert!(!root.join("alpha/stray").exists());
+        // Reads of one clone at the same moment take turns.
+        std::thread::scope(|scope| {
+            let reads: Vec<_> = (0..4)
+                .map(|_| scope.spawn(|| (0..8).try_for_each(|_| sync(&root, &s).map(drop))))
+                .collect();
+            for read in reads {
+                assert_eq!(read.join().unwrap(), Ok(()));
+            }
+        });
         let missing = Source {
             branch: "nope".into(),
             ..s

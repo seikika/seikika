@@ -1,5 +1,5 @@
 // Probes every story of a built Storybook at desktop (1280×800) and mobile (390×844), light and
-// dark: no script errors, no serious or critical axe-core violation (WCAG 2.0–2.2 A and AA, which
+// dark: no script errors, no failed `play` function, no serious or critical axe-core violation (WCAG 2.0–2.2 A and AA, which
 // includes target-size), and no sideways scroll at 390 px. Exit 1 on any failure.
 //
 //   node scripts/probe.mjs storybook-static [--filter openfga] [--out probe.json] [--failures DIR]
@@ -252,6 +252,19 @@ const contracts = {
     await page.keyboard.press("Enter");
     assert.equal(await page.evaluate(() => document.activeElement?.id), "review-journey-4");
     await page.getByRole("heading", { name: "Examine an assessment" }).waitFor();
+    // Reviewers see the map inside Storybook, where a link that leaves the canvas loses their place.
+    const around = await page.context().newPage();
+    await around.goto(base + "/");
+    const map = around.frameLocator("#storybook-preview-iframe");
+    await map.getByRole("link", { name: /Examine an assessment/ }).press("Enter");
+    await map.locator("#review-journey-4:focus").waitFor();
+    assert.equal(new URL(around.url()).searchParams.get("path"), "/story/start-here--review-map");
+    await map.getByRole("link", { name: /Decide on a request/ }).press("Enter");
+    await map.locator("#review-journey-10:focus").waitFor();
+    // The previews load after the jump, and none of them may take the focus.
+    await around.waitForTimeout(3000);
+    assert.equal(await map.locator("#review-journey-10:focus").count(), 1, "a preview took the keyboard focus");
+    await around.close();
     const links = page.getByRole("link", { name: /^Open interactive story:/ });
     const labels = await links.evaluateAll(nodes => nodes.map(node => node.getAttribute("aria-label")));
     assert.ok(labels.length > 0, "The review map offers story links");
@@ -275,21 +288,143 @@ const contracts = {
       await frame.getByText("Suggested change").first().waitFor();
     }
   },
+  // The probe does not see a play function fail, so these check where each play ends.
+  "hosted-portal--create-service-conditions": async (page) => {
+    const where = page.getByRole("group", { name: "Where it runs" });
+    await page.waitForFunction(() => [...document.querySelectorAll("input")].some(input => input.value === "acme-ledger"));
+    assert.equal(await where.getByLabel("AWS account").count(), 0, "a field of the other cloud is hidden");
+    assert.equal(await where.getByLabel("Region").inputValue(), "europe-west1");
+    await where.getByLabel("Cloud (required)").selectOption({ label: "Amazon Web Services" });
+    assert.equal(await where.getByLabel("AWS account").inputValue(), "123456789012", "the typed value comes back");
+    await page.getByRole("group", { name: "Resilience" }).waitFor();
+  },
+  "hosted-portal--create-service-problems": async (page) => {
+    const invalid = page.locator('[aria-invalid="true"]');
+    await invalid.nth(2).waitFor();
+    assert.deepEqual(await invalid.evaluateAll(nodes => nodes.map(node => node.getAttribute("aria-describedby").split(" ")
+      .every(id => document.getElementById(id)))), [true, true, true], "each problem is connected to its field");
+  },
+  "hosted-portal--create-service-done": async (page) => {
+    await page.getByRole("link", { name: "Open the repository" }).waitFor();
+    assert.equal(await page.getByRole("link", { name: /git@/ }).count(), 0, "only a web address is a link");
+  },
+  "hosted-portal--home-without-scorecards": async (page) => {
+    const body = page.locator("#report-body");
+    await body.getByRole("heading", { name: "What your teams own" }).waitFor();
+    assert.deepEqual(await body.locator("tbody a").allTextContents(), ["Importer", "Ledger"]);
+    assert.equal(await body.getByText("No campaigns or scorecards", { exact: false }).count(), 0, "no verdict where nothing is rated");
+    // The reader finds an entity by typing its name, with the keyboard alone.
+    const search = page.getByRole("combobox", { name: "Search", exact: true });
+    await search.fill("ledg");
+    await page.getByRole("option", { name: /^Ledger Component/ }).waitFor();
+    await search.press("ArrowDown");
+    assert.equal(await search.getAttribute("aria-activedescendant"), "portal-suggestion-0");
+    await search.press("Escape");
+    assert.equal(await search.getAttribute("aria-expanded"), "false");
+    const account = page.getByRole("button", { name: /^Account:/ });
+    await account.click();
+    await page.getByRole("radio", { name: "Dark" }).check();
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), "dark");
+    await page.getByRole("radio", { name: "Same as device" }).check();
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), undefined);
+    await page.keyboard.press("Escape");
+    assert.equal(await account.getAttribute("aria-expanded"), "false");
+  },
+  "hosted-portal--entity-with-missing-references": async (page) => {
+    const notice = page.getByRole("note").filter({ hasText: "not in the catalog" });
+    await notice.waitFor();
+    assert.deepEqual(await notice.locator("li").allTextContents(), ["Owner: group:gone", "Depends on: resource:mainframe"]);
+  },
+  "hosted-portal--home-in-good-order": async (page) => {
+    await page.getByText("What your teams own was last read from its sources").waitFor();
+  },
+  "hosted-portal--component-cards": async (page) => {
+    const first = page.locator(".kind-cards > *").first();
+    await first.waitFor();
+    const { height } = page.viewportSize();
+    const { y } = await first.boundingBox();
+    assert(y < height, `the first component starts ${Math.round(y - height)} px below the first screen`);
+  },
+  "hosted-portal--component-list": async (page) => {
+    // A phone keeps the filters behind one button, so that the list starts on the first screen.
+    if (page.viewportSize().width <= 600) await page.getByRole("button", { name: "Filters", exact: true }).click();
+    await page.getByRole("combobox", { name: "Lifecycle" }).selectOption("deprecated");
+    await page.getByRole("link", { name: "Importer" }).waitFor();
+    assert.equal(await page.getByRole("link", { name: "Ledger" }).count(), 0);
+  },
   "hosted-portal--entity-details-different-snapshot": async (page) => {
-    await page.getByText("Connector freshness and action access is not available for the displayed snapshot. Update the portal data and try again.").waitFor();
+    // Pressing Refresh leads here for a moment. A button that went away would lose the keyboard focus.
+    await page.getByRole("button", { name: "Refresh", exact: true }).waitFor();
+    await page.getByText("The catalog changed since this page was loaded. Update it to see connector freshness and action access.").waitFor();
     await page.getByRole("button", { name: "Update portal data for details" }).waitFor();
-    assert.equal(await page.getByText("Connector freshness and action access", { exact: true }).count(), 0);
+    assert.equal(await page.getByText("Where this was read from, and what you can request", { exact: true }).count(), 0);
+  },
+  "hosted-portal--announcement-banner": async (page) => {
+    await page.getByRole("complementary", { name: "Announcement" }).getByRole("button", { name: "Dismiss" }).click();
+    await page.getByRole("complementary", { name: "Announcement" }).waitFor({ state: "detached" });
+    await page.locator("#report-body:focus").waitFor();
+  },
+  "hosted-portal--entity-tool-panels": async (page) => {
+    await page.getByText("The tool refused the portal's token").waitFor();
+    await page.getByText("older than it should be").waitFor();
+    const again = page.getByRole("button", { name: "Read again: Builds" });
+    await again.click();
+    await page.waitForFunction(() => document.activeElement?.getAttribute("aria-label") === "Read again: Builds" && !document.activeElement.disabled);
+  },
+  "hosted-portal--entity-tool-panels-unavailable": async (page) => {
+    await page.getByRole("button", { name: "Retry tool panels" }).click();
+    await page.getByRole("heading", { name: "Builds" }).waitFor();
+    await page.locator("#report-body:focus").waitFor();
+  },
+  "hosted-portal--documentation-page": async (page) => {
+    await page.getByRole("heading", { name: "Restart the service" }).waitFor();
+    await page.getByText("Owned by").waitFor();
+    await page.locator(".docs-contents").waitFor();
+    await page.getByText("Tell the payments team before you restart during the day.").waitFor();
+  },
+  "hosted-portal--action-run-timed-out": async (page) => {
+    await page.getByText("The work may still finish.").first().waitFor();
+  },
+  "hosted-portal--tech-radar": async (page) => {
+    await page.getByRole("link", { name: "Perl" }).waitFor();
+    await page.getByText("moved out").waitFor();
+    await page.getByRole("link", { name: "Perl" }).press("Enter");
+    await page.getByText("Do not start new work with it.").first().waitFor();
+  },
+  "hosted-portal--notifications": async (page) => {
+    await page.getByRole("button", { name: "Mark all as read" }).click();
+    await page.getByRole("button", { name: "Mark all as read" }).waitFor({ state: "detached" });
+    await page.locator("#notifications-heading:focus").waitFor();
+  },
+  "hosted-portal--notifications-unavailable": async (page) => {
+    await page.getByRole("button", { name: "Retry" }).click();
+    // The inbox still does not answer, so the reader stays at the button.
+    await page.getByRole("button", { name: "Retry" }).and(page.locator(":focus")).waitFor();
+    await page.keyboard.press("Enter");
+    await page.getByRole("button", { name: /^Mark as read/ }).first().waitFor();
+    assert.notEqual(await page.evaluate(() => document.activeElement?.tagName), "BODY", "the focus stays in the page after the inbox answers");
+  },
+  "hosted-portal--announcement-form": async (page) => {
+    await page.getByLabel("Title").fill("Payments moves on Sunday");
+    await page.getByRole("button", { name: "Announce" }).click();
+    await page.getByRole("button", { name: /^Mark as/ }).first().waitFor();
+    assert.notEqual(await page.evaluate(() => document.activeElement?.tagName), "BODY", "the focus stays in the page after announcing");
+  },
+  "hosted-portal--action-home": async (page) => {
+    await page.getByText("In order", { exact: true }).or(page.locator(".portal-attention-list")).first().waitFor();
+    assert.equal(await page.getByRole("heading", { name: "You are waiting for" }).count(), 0, "a finished request is not waiting");
   },
   "hosted-portal--entity-details-unavailable": async (page) => {
     await page.getByText("Connector freshness and action access could not be loaded.").waitFor();
     await page.getByRole("button", { name: "Retry connector details" }).click();
-    await page.getByText("Connector freshness and action access", { exact: true }).waitFor();
+    await page.getByText("Where this was read from, and what you can request", { exact: true }).waitFor();
     assert.equal(await page.getByText("Connector freshness and action access could not be loaded.").count(), 0);
+    assert(await page.locator(".portal-entity-tools:focus").count(), "focus continues at the details that replaced the button");
   },
   "hosted-portal--entity-ownership-restricted": async (page) => {
     await page.getByText("Ownership explanation is restricted for your account. Contact your portal operator if you need access.").waitFor();
     assert.equal(await page.getByRole("button", { name: "Retry ownership explanation" }).count(), 0);
-    await page.getByText("Connector freshness and action access", { exact: true }).waitFor();
+    await page.getByText("Where this was read from, and what you can request", { exact: true }).waitFor();
   },
   "hosted-portal--action-run-verified": async (page) => {
     await page.getByText("Target condition observed", { exact: true }).waitFor();
@@ -310,14 +445,7 @@ const contracts = {
     await page.getByText("Check the target and any external workflow or proposal. It can continue after the portal records cancellation.").waitFor();
   },
   "hosted-portal--action-dispatch-uncertain": async (page) => {
-    await page.getByLabel("Reason").fill("Review before launch");
-    await page.getByRole("button", { name: "Preview action" }).click();
-    await page.getByText("Approval required", { exact: true }).waitFor();
-    await page.getByRole("button", { name: "Submit for approval" }).click();
-    await page.getByText("Awaiting approval from group:payments.").waitFor();
-    await page.getByRole("button", { name: "Preview action" }).click();
-    await page.getByText("Approval required", { exact: true }).waitFor();
-    await page.getByRole("button", { name: "Submit for approval" }).click();
+    // The story sends two requests, and the portal cannot confirm the second.
     await page.getByRole("alert").getByText(/may have been submitted.*Contact your portal operator/).waitFor();
     const history = page.getByRole("link", { name: "Check recent runs for this target" });
     await history.waitFor();
@@ -343,10 +471,15 @@ const contracts = {
     await page.getByRole("button", { name: "Retry" }).click();
     await page.getByRole("region", { name: "Search results" }).getByText("Checkout", { exact: true }).waitFor();
   },
+  "hosted-portal--tokens-only": async (page) => {
+    const alert = page.getByRole("alert");
+    await alert.getByText("This portal cannot be opened in a browser yet", { exact: true }).waitFor();
+    assert.equal(await page.getByRole("link", { name: "Sign in", exact: true }).count(), 0);
+  },
   "hosted-portal--session-expired": async (page) => {
     const alert = page.getByRole("alert");
-    await alert.getByText("Authentication required").waitFor();
-    assert.equal(await alert.getByRole("link", { name: "Sign in to continue" }).getAttribute("href"), "/report");
+    await alert.getByText("Sign in to continue", { exact: true }).waitFor();
+    assert.equal(await alert.getByRole("link", { name: "Sign in", exact: true }).getAttribute("href"), "/report");
     assert.equal(await alert.getByRole("button", { name: "Retry" }).count(), 0);
     assert.doesNotMatch(await alert.innerText(), /\?as=/);
   },
@@ -364,7 +497,8 @@ const contracts = {
   "hosted-portal--operations-unavailable": async (page) => {
     await page.getByRole("heading", { name: "Operations", exact: true }).waitFor();
     await page.getByRole("button", { name: "Retry" }).click();
-    await page.getByText("No diagnostics to show.").waitFor();
+    await page.getByText("No problems found").waitFor();
+    assert.equal(await page.evaluate(() => document.activeElement?.id), "report-body", "focus continues at the content that replaced the button");
     await page.reload();
     await page.getByText("Operations unavailable", { exact: true }).waitFor();
     await page.getByRole("button", { name: "Retry" }).waitFor();
@@ -468,7 +602,7 @@ const contracts = {
   },
   "hosted-portal--meta-scorecard": async (page) => {
     const body = page.locator("#report-body");
-    await body.getByText("CEL filter over", { exact: false }).waitFor();
+    await body.getByText("Filter with an expression", { exact: true }).waitFor();
     await body.locator('#kind-list a[href="#scorecard/readiness"]').click();
     await body.getByRole("heading", { name: "Production readiness", exact: true }).waitFor();
     await body.getByRole("button", { name: "Refresh", exact: true }).waitFor();
@@ -480,7 +614,7 @@ const contracts = {
     await body.getByRole("link", { name: /^All (meta-standard )?campaigns$/ }).click();
     await page.waitForURL(url => url.hash.startsWith("#campaigns"));
     await body.locator('a[href="#campaign/production"]').first().waitFor();
-    assert.equal(await body.getByText("CEL filter over", { exact: false }).count(), 0);
+    assert.equal(await body.getByText("Filter with an expression", { exact: true }).count(), 0);
   },
   "states-no-data-yet--overview": async page => {
     const body = page.locator("#report-body");
@@ -540,14 +674,14 @@ const contracts = {
     assert.match(await branch.innerText(), /How to fix it/);
     assert.equal(await branch.locator("li").count(), 2);
     const release = branch.locator("li").filter({ hasText:"release.yaml" });
-    assert.match(await branch.innerText(), /2 of 11 items failed/);
+    assert.match(await branch.innerText(), /2 of 11 entities failed/);
     await release.getByRole("button",{name:"Share finding"}).click();
     const address = await page.getByLabel("View link").inputValue();
     const target = new URL(address, page.url());
     assert.match(target.hash, /entity=.*release.yaml&edition=[a-f0-9]{64}$/);
     await page.keyboard.press("Escape");
     await page.evaluate(hash => { location.hash = hash; }, target.hash);
-    const back = branch.getByRole("link",{name:/Back to all 2 items/});
+    const back = branch.getByRole("link",{name:/Back to all 2 entities/});
     await back.waitFor();
     assert.equal(await branch.locator("li").count(), 1);
     assert.match(await branch.locator("ul").innerText(), /release.yaml/);
@@ -618,7 +752,7 @@ const contracts = {
   },
   "pages-seikika-for-seikika--overview": async (page) => {
     await page.locator(".briefing").getByText("10,293 of 11,405").waitFor();
-    await page.getByText(/10 of 13 standards at silver or above/).waitFor();
+    await page.getByText(/10 of 13 scorecards of the repository at silver or above/).waitFor();
     await page.getByText(/meta-standard checks passed/).waitFor();
     // The inventory remains searchable below the brief: each kind names its first members, and a search narrows them.
     const body = page.locator("#report-body");
@@ -700,7 +834,7 @@ const contracts = {
     assert.ok(await body.locator(".lvchip-card").evaluateAll(links => links.every(link =>
       link.scrollWidth <= link.clientWidth + 1 && link.scrollHeight <= link.clientHeight + 1 &&
       getComputedStyle(link).textOverflow !== "ellipsis")), "Show complete scorecard names");
-    assert.match(await body.locator(".lvchips-total").first().innerText(), /Outside scope · Maintained language checks/);
+    assert.match(await body.locator(".lvchips-total").first().innerText(), /Not in scope · Maintained language checks/);
     for (const [i, passed] of [6, 1].entries()) {
       const chip = body.locator(".lvchip").nth(i);
       assert.equal(await chip.locator(".lvchip-top").innerText(), "Top level");
@@ -1029,7 +1163,7 @@ const contracts = {
     await readiness.waitFor();
     assert.match(await readiness.innerText(), /Production readiness/);
     assert.equal(await page.getByRole("link", { name: "Operations" }).getAttribute("href"), "/ops");
-    const search = page.getByRole("searchbox", { name: "Search", exact: true });
+    const search = page.getByRole("combobox", { name: "Search", exact: true });
     await search.fill("checkout");
     await search.press("Enter");
     await page.getByRole("row").filter({ hasText: "Checkout" }).first().waitFor();
@@ -1127,6 +1261,12 @@ async function check(page, story, view) {
     const report = root.querySelector("#report-body");
     return !report || !!report.querySelector(".view, .report-actions, .portal-decisions, .fd")?.firstElementChild;
   }, null, { timeout: 15000 });
+  // Storybook shows a story whose own interaction (`play`) failed, so ask it how the story ended.
+  await page.waitForFunction(() => window.__STORYBOOK_ADDONS_CHANNEL__?.last("storyFinished"), null, { timeout: 15000 });
+  const interaction = await page.evaluate(() => {
+    const thrown = window.__STORYBOOK_ADDONS_CHANNEL__.last("playFunctionThrewException")?.[0];
+    return thrown && (thrown.message ?? String(thrown)).split("\n")[0];
+  });
   await page.waitForTimeout(100);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   // Text squeezed into a column a few letters wide ("r u n" in a flex callout) overflows nothing,
@@ -1146,6 +1286,12 @@ async function check(page, story, view) {
     }
     return out;
   });
+  // A page that fits a phone can still hide columns inside a box that scrolls sideways. Pages people
+  // write and the grid, which has its own controls, may scroll. A list that the portal lays out may not.
+  const cut = view.viewport.width >= 600 || !story.id.startsWith("hosted-portal--") ? [] : await page.evaluate(() =>
+    [...document.querySelectorAll("main table")].filter(table => !table.closest(".doc-page, .grid-scroll"))
+      .filter(table => [table, table.parentElement].some(box => box.scrollWidth > box.clientWidth + 1 && getComputedStyle(box).overflowX !== "visible"))
+      .map(table => table.getAttribute("aria-label") ?? table.caption?.textContent ?? table.className));
   await page.addScriptTag({ content: axeSource });
   const axe = await page.evaluate(async (tags) => {
     const r = await window.axe.run(document, { resultTypes: ["violations"], runOnly: { type: "tag", values: tags } });
@@ -1154,9 +1300,12 @@ async function check(page, story, view) {
       .map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.length, first: v.nodes[0] && v.nodes[0].target.join(" > ") }));
   }, TAGS);
   const failures = [
-    ...errors.map((e) => "script error: " + e),
+    // Storybook also logs a failed interaction, followed by the whole page.
+    ...errors.filter((e) => !interaction || !e.includes(interaction)).map((e) => "script error: " + e),
+    ...(interaction ? ["the story's play function failed: " + interaction] : []),
     ...axe.map((v) => `axe ${v.id} (${v.impact}) on ${v.nodes} node(s), first ${v.first}`),
     ...(view.viewport.width < 600 && overflow > 0 ? ["scrolls sideways by " + overflow + " px"] : []),
+    ...cut.map(name => "a table is cut off on a phone: " + name),
     ...(stacked.length ? ["text squeezed into a narrow column: " + stacked.slice(0, 3).map((s) => JSON.stringify(s)).join(", ")] : []),
     ...(await contracts[story.id]?.(page) ?? []),
   ];

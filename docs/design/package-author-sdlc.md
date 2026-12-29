@@ -49,9 +49,9 @@ Three couplings make the gap structural:
    itself. It checks versions and reports missing ones (`seikika doctor`). A package emits a
    `mise.toml` fragment with pinned, checksummed tools, and CI uses the same file.
 5. **Score the SDLCs** (§4). `.seikika/sdlc/` declares each layer's stages, with their exit criteria,
-   commands, checks, status and gaps. The first run confirms the critique: `maintainer/release`,
-   `package-author/package` and `package-author/distribute` are **missing**, and every
-   `build-connector` stage is **partial** for the reason above.
+   commands, checks, status and gaps. The first run confirmed the critique: `maintainer/release`,
+   `package-author/package` and `package-author/distribute` were **missing**. Since then all three
+   have checks. The catalog lists what is still open for each stage.
 
 ## 2. Four layers
 

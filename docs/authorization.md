@@ -149,6 +149,12 @@ Most catalogs are **public by default**, and Seikika keeps that default: the shi
 Kinds, facts and scorecards declare **facets**: named groups of fields, each guarded by a permission
 in the model.
 
+**Built: readers named by group (D01MAVGR827VKDRDBAX04BYE6CC).** Today a facet is `public`, `operator` (portal
+admins) or owner-only. `authz.readers` adds the members of named groups as readers of given fields or scorecard
+parts, on entities they may view. [`access.rs`](../crates/seikika-api/src/access.rs) decides it with the facet, once
+for each person rather than for each entity. A permission of its own for each facet, as in the sketches below, is not
+built.
+
 **Information-flow rules** (enforced by the circuit, [incremental-computation.md](./design/incremental-computation.md) §3):
 - Every circuit column carries a **facet label**.
 - A derived value (rule outcome, `calc`/`mirror`/`aggregate` property, roll-up, `explain` text,
@@ -214,6 +220,15 @@ publishes as deltas. OpenFGA never receives writes, so tuples exist once, as der
 | Contract | `Authorizer` (v1-spec §7.1): an external OpenFGA, or the linked variant below, can replace the co-process |
 | The view's contract | Each column holds what OpenFGA's own write would store, because some reads filter on a column and others don't. `user_type` follows `tuple.GetUserTypeFromUser`: usersets and wildcards (`*`, `type:*`) are `userset`. Labelling `user:*` as `user` made `can_view` checks deny intermittently, more often as the run went on (fixed 2026-11-21; [research log](./research-log/2026-11-21-openfga-wrong-denials.md)). M3 acceptance step 9 checks every row |
 | Not yet tested over the view | Conditions, wildcards other than `user:*`, `ListUsers` at scale (Phase 0 spike) |
+
+**Checks answered without a call (D01MAP3HSZ6WC7N5ZJVVH3G7HJ1, D01MAP66R46NGTG323CG1DYY687).** Each snapshot
+carries an index of its own tuples ([`graph.rs`](../crates/seikika-authz/src/graph.rs)). A read
+fenced to the snapshot takes its answer from the index when the relation is built from direct types,
+usersets, wildcards, `or`, `and`, `but not`, computed relations and `from`. An `and` or `but not` with
+a loop below it, such as groups that contain each other, is left to OpenFGA, as are unusual names,
+more than 20 nested relations and, on Postgres, requests that are not fenced.
+[Random models](../crates/seikika-authz/tests/graph.rs) check that the two agree.
+`SEIKIKA_AUTHZ_CHECKS=openfga` turns the index off and `verify` compares the two in service.
 
 #### Alternative kept for Q11: OpenFGA linked in-process as a Go module
 
@@ -424,7 +439,8 @@ boundary.**
 | Mode | How | Notes |
 |---|---|---|
 | **Identity-aware proxy** (recommended for the UI and API) | Google **IAP** (`x-goog-iap-jwt-assertion`), Cloudflare **Access** (`Cf-Access-Jwt-Assertion`, per-application AUD), or generic JWKS-verified headers for Pomerium, oauth2-proxy and similar | Seikika **always verifies the signed JWT** (signature, `aud`, issuer, expiry). Google notes signed headers protect against requests that bypass the proxy. Identity maps to a `User` entity by external id or email |
-| **OIDC** (built-in) | Standard authorization-code flow | For deployments without a proxy |
+| **OIDC** (built-in) | Standard authorization-code flow with PKCE and a server-side session | For deployments without a proxy (D01MAP487Y245V9DAXKZNEXCKNY, [browser-sign-in.md](./design/browser-sign-in.md)) |
+| **GitHub** (built-in) | GitHub.com's OAuth flow with PKCE, the same session, and the account's id matched to a `User`'s `externalIds` | For teams whose only shared account is GitHub (D01MAP987FEWP484WMBDM9Q7YC3) |
 | **Agents / MCP** | MCP OAuth 2.1, PATs, or the proxy's programmatic access (IAP service-account tokens, Access service tokens) | Browser-only proxy flows don't suit agents, so the MCP endpoint may use a separate hostname or path with OAuth |
 | **CI** | GitHub OIDC tokens | Repo-scoped principals |
 
@@ -438,8 +454,9 @@ boundary.**
 - Revocation latency is a published metric and alert ([plan.md](./plan.md) §6).
 - Seikika keeps each OpenFGA decision with the snapshot it was made in, not for a TTL. Every tuple
   is derived, so tuples change only when a snapshot is published, and the next snapshot starts with
-  no decisions: a revoked grant is denied by the first read of that snapshot. Only the instance that
-  wrote the snapshot's tuples keeps decisions (a follower may ask before the leader writes). OpenFGA's
+  no decisions: a revoked grant is denied by the first read of that snapshot. On Postgres every
+  instance keeps decisions, and serves a read only if its snapshot is still the installed one once
+  the read has finished. OpenFGA's
   own TTL caches stay off: with them, a new entity read through `min_snapshot` stayed hidden for the
   10 s TTL. On the Backstage comparison's 1k catalog, kept decisions raised checked entity reads
   from about 1,300 to about 140,000 per second

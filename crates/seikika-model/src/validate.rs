@@ -4,6 +4,7 @@
 //! authority and file checks are additional.
 
 mod collections;
+mod form;
 
 mod traits;
 
@@ -30,9 +31,12 @@ pub fn validate_portal(path: &Path) -> Result<Report, LoadError> {
         warnings.extend(null_comparisons(m, &src.manifest_file));
         warnings.extend(optional_evidence(m, &src.manifest_file));
         warnings.extend(approvers_by_login(m, &src.manifest_file));
+        warnings.extend(without_effect(m, &src.manifest_file));
+        as_written(m, &mut warnings);
         src.relocate(&mut warnings);
         report.warnings = warnings;
         let mut file_errors = check_files(&src.root, &src.manifest_file, m);
+        as_written(m, &mut file_errors);
         src.relocate(&mut file_errors);
         errors.extend(file_errors);
     }
@@ -119,6 +123,50 @@ pub fn deprecated_reads(m: &Manifest, file: &str) -> Vec<Diagnostic> {
         }
     }
     out
+}
+
+/// Settings that the schema accepts and nothing reads yet (`setting.no-effect`). `file` labels the
+/// diagnostics.
+pub fn without_effect(m: &Manifest, file: &str) -> Vec<Diagnostic> {
+    let mut paths: Vec<(String, &str)> = Vec::new();
+    if m.ui.as_ref().is_some_and(|ui| !ui.bundles.is_empty()) {
+        paths.push(("/ui/bundles".into(), "ui.bundles"));
+    }
+    for (i, kind) in m.kinds.iter().enumerate() {
+        if !kind.write_back.is_empty() {
+            paths.push((format!("/kinds/{i}/writeBack"), "writeBack"));
+        }
+    }
+    for (i, action) in m.actions.iter().enumerate() {
+        let promoted = action.mcp.as_ref().and_then(|v| v.get("promote"));
+        if promoted.is_some() {
+            paths.push((format!("/actions/{i}/mcp/promote"), "mcp.promote"));
+        }
+        if names_an_unknown_widget(&action.inputs) {
+            paths.push((format!("/actions/{i}/inputs"), "x-seikika-widget"));
+        }
+    }
+    paths
+        .into_iter()
+        .map(|(path, setting)| Diagnostic {
+            code: "setting.no-effect",
+            file: file.to_owned(),
+            path,
+            message: format!("{setting} has no effect in this release"),
+        })
+        .collect()
+}
+
+/// Whether an input schema names a widget anywhere that no form knows. `textarea` is known.
+fn names_an_unknown_widget(schema: &Value) -> bool {
+    match schema {
+        Value::Object(o) => {
+            o.get("x-seikika-widget").is_some_and(|w| w != "textarea")
+                || o.values().any(names_an_unknown_widget)
+        }
+        Value::Array(items) => items.iter().any(names_an_unknown_widget),
+        _ => false,
+    }
 }
 
 /// A forge that says who people are (`identity: true`) but lists no approvers' account ids
@@ -247,7 +295,7 @@ pub fn validate_source(src: &Source) -> (Option<Manifest>, Vec<Diagnostic>) {
         manifest.field_origins = src.field_origins();
         manifest.review_sources = src.review_sources();
         manifest.review_files = src.review_files();
-        src.resolve_connector_paths(manifest);
+        src.resolve_program_paths(manifest);
         if let Some(branding) = manifest.portal.branding.as_mut()
             && let Err(message) = branding.resolve_logo(&src.root)
         {
@@ -320,13 +368,24 @@ pub fn validate_manifest(doc: &Value, file: &str) -> (Option<Manifest>, Vec<Diag
             );
         }
     }
+    v.readers(&manifest);
     v.federated_display(&manifest);
     v.report_federation(&manifest);
     v.identity(&manifest);
     v.form_subset(&manifest);
     v.executors(&manifest);
     v.cel(&manifest);
+    as_written(&manifest, &mut v.errors);
     (Some(manifest), v.errors)
+}
+
+/// Point each diagnostic about a part that an extension adds to a kind at the extension.
+fn as_written(m: &Manifest, diagnostics: &mut [Diagnostic]) {
+    for d in diagnostics {
+        if let Some(path) = m.written_at(&d.path) {
+            d.path = path;
+        }
+    }
 }
 
 struct Checker {
@@ -692,7 +751,7 @@ impl Checker {
             self.about_expressions(ki, k, about);
         }
         if let Some(page) = &d.page {
-            self.page_spec(ki, k, page);
+            self.page_spec(m, ki, k, page);
             // A tier 2 page adds and removes sections that `questions` and `hide` may name.
             let patched = crate::page::resolve(k);
             sections = crate::page::section_ids(&patched.page);
@@ -763,8 +822,12 @@ impl Checker {
 
     /// A kind's tier 2 `page`: the page-spec shape, a template that ships, sections that exist,
     /// blocks that exist, and display expressions that parse and read the kind's own fields.
-    fn page_spec(&mut self, ki: usize, k: &crate::manifest::Kind, page: &Value) {
+    fn page_spec(&mut self, m: &Manifest, ki: usize, k: &crate::manifest::Kind, page: &Value) {
         let at = format!("/kinds/{ki}/display/page");
+        let count = |page: &Value| page["sections"].as_array().map_or(0, Vec::len);
+        let own = m.display.as_ref().and_then(|d| d.pages.get(&k.name));
+        // The portal's own sections stand last (`page::arrange`), and it wrote them elsewhere.
+        let theirs = count(page).saturating_sub(own.map_or(0, count));
         let errors = schema::errors(schema::page_spec(), page);
         if !errors.is_empty() {
             for (path, message) in errors {
@@ -796,7 +859,10 @@ impl Checker {
             .flatten()
             .enumerate()
         {
-            let here = format!("{at}/sections/{si}");
+            let here = match si.checked_sub(theirs) {
+                Some(si) => format!("/display/pages/{}/sections/{si}", k.name),
+                None => format!("{at}/sections/{si}"),
+            };
             if self.page_section(k, template, &mut ids, &here, s) {
                 self.page_blocks(k, &here, s);
             }
@@ -1193,6 +1259,66 @@ impl Checker {
         });
     }
 
+    /// Every part that `authz.readers` opens exists, and is one that its facet restricts: naming
+    /// readers for an open field would look like a restriction and be none.
+    fn readers(&mut self, m: &Manifest) {
+        let grants = m.authz.iter().flat_map(|a| &a.readers).enumerate();
+        for (gi, grant) in grants {
+            for (kind, fields) in &grant.fields {
+                let path = format!("/authz/readers/{gi}/fields/{kind}");
+                let Some(definition) = m.kinds.iter().find(|k| &k.name == kind) else {
+                    self.push(
+                        "xref.kind",
+                        path,
+                        format!("authz readers: unknown kind {kind}"),
+                    );
+                    continue;
+                };
+                for (i, name) in fields.iter().enumerate() {
+                    let why = match definition.fields.get(name).map(|f| f.facet.as_deref()) {
+                        None => format!("authz readers: {kind} has no field {name}"),
+                        Some(None | Some("public")) => format!(
+                            "authz readers: everyone who may view a {kind} reads its {name}; give the field a facet to restrict it"
+                        ),
+                        Some(_) => continue,
+                    };
+                    self.push("authz.readers", format!("{path}/{i}"), why);
+                }
+            }
+            for (name, parts) in &grant.scorecards {
+                let path = format!("/authz/readers/{gi}/scorecards/{name}");
+                let Some(card) = m.scorecards.iter().find(|c| &c.name == name) else {
+                    self.push(
+                        "xref.scorecard",
+                        path,
+                        format!("authz readers: unknown scorecard {name}"),
+                    );
+                    continue;
+                };
+                for (i, part) in parts.iter().enumerate() {
+                    if card.facet(part) == "public" {
+                        self.push(
+                            "authz.readers",
+                            format!("{path}/{i}"),
+                            format!("authz readers: everyone who may view the entity reads the {part} of {name}; give it a facet to restrict it"),
+                        );
+                    }
+                }
+                let summary = "summary".to_owned();
+                if parts.iter().any(|p| p == "details")
+                    && !parts.contains(&summary)
+                    && card.facet("summary") != "public"
+                {
+                    self.push(
+                        "authz.readers",
+                        path,
+                        format!("authz readers: the details of {name} give its level away, and its summary is restricted; name summary too"),
+                    );
+                }
+            }
+        }
+    }
+
     fn traversal(&mut self, m: &Manifest, start: usize, field: &str, steps: &[String]) {
         let mut reachable = BTreeSet::from([m.kinds[start].name.as_str()]);
         for (i, step) in steps.iter().enumerate() {
@@ -1265,6 +1391,14 @@ impl Checker {
             "/surfaces",
             m.surfaces.iter().map(|s| s.name.as_str()),
         );
+        self.duplicates(
+            "webhook",
+            "/notifications/webhooks",
+            m.notifications
+                .iter()
+                .flat_map(|n| &n.webhooks)
+                .map(|w| w.name.as_str()),
+        );
 
         for (ci, c) in m.connectors.iter().enumerate() {
             for rec in c.refresh.keys().chain(c.freshness.keys()) {
@@ -1281,6 +1415,8 @@ impl Checker {
             }
         }
 
+        self.document_sources(m);
+        self.workload_sources(m);
         for (ki, k) in m.kinds.iter().enumerate() {
             let mut provided: BTreeSet<String> = BTreeSet::from(["native".to_string()]);
             for (i, r) in k.map.iter().enumerate() {
@@ -1345,6 +1481,10 @@ impl Checker {
                         format!("/kinds/{ki}/sources/fields/{field}"),
                         format!("kind {}: sources for undeclared field {field}", k.name),
                     );
+                }
+                // An extension's own sources were checked where they are written, as it was folded.
+                if k.fields.get(field).is_some_and(|f| f.namespace.is_some()) {
+                    continue;
                 }
                 for s in list {
                     if !provided.contains(s) {
@@ -1426,6 +1566,7 @@ impl Checker {
         self.rubrics(m, &kinds);
         self.kind_groups(m, &kinds);
         self.collections(m, &kinds);
+        self.panels(m, &kinds);
         let tracks: BTreeSet<&str> = m.tracks.iter().map(|t| t.name.as_str()).collect();
         let scorecards: BTreeMap<&str, &crate::manifest::Scorecard> =
             m.scorecards.iter().map(|s| (s.name.as_str(), s)).collect();
@@ -1553,6 +1694,20 @@ impl Checker {
                     format!("/campaigns/{ci}"),
                     format!("campaign {}: start {start} is after end {end}", c.name),
                 );
+            }
+            if let Some(r) = &c.reminders {
+                for (asked, needs, given) in [
+                    (r.start, "start", &c.start),
+                    (!r.days_before.is_empty(), "end", &c.end),
+                ] {
+                    if asked && given.is_none() {
+                        self.push(
+                            "campaign.date",
+                            format!("/campaigns/{ci}/reminders"),
+                            format!("campaign {}: these reminders need its `{needs}`", c.name),
+                        );
+                    }
+                }
             }
             if c.includes.is_empty() {
                 self.push(
@@ -2292,7 +2447,8 @@ impl Checker {
     /// `{entity}` and `{inputs.<name>}` for a declared input. Anything else in braces would be
     /// committed literally.
     fn placeholders(&mut self, ai: usize, a: &crate::manifest::Action) {
-        let declared = |n: &str| a.inputs.pointer(&format!("/properties/{n}")).is_some();
+        let known = crate::action_inputs::declared(&a.inputs);
+        let declared = |n: &str| known.contains(n);
         for (field, inputs) in [("branch", false), ("message", true)] {
             let Some(t) = a.executor.get(field).and_then(Value::as_str) else {
                 continue;
@@ -2326,115 +2482,95 @@ impl Checker {
         }
     }
 
-    /// D58: action inputs must stay within the form-renderable subset (docs/design/minimal-ui.md §4).
-    fn form_subset(&mut self, m: &Manifest) {
-        for (ai, a) in m.actions.iter().enumerate() {
-            let base = format!("/actions/{ai}/inputs");
-            if a.inputs.get("type").and_then(Value::as_str) != Some("object") {
-                self.push(
-                    "form.inputs",
-                    base.clone(),
-                    format!("action {}: inputs must be an object", a.name),
-                );
+    /// Each document rule reads a record kind that a declared connector sends.
+    fn document_sources(&mut self, m: &Manifest) {
+        for (ki, k) in m.kinds.iter().enumerate() {
+            for (di, d) in k.documents.iter().enumerate() {
+                let (conn, rec) = d.from_parts();
+                // A package offers documents from any connector that sends them. Unlike a kind's
+                // map, a kind without documents still works, so a portal need not have one.
+                if conn == crate::entries::ANY {
+                    continue;
+                }
+                let mut named = m.connectors.iter().filter(|c| c.name == conn);
+                if !named.any(|c| c.records.iter().any(|r| r == rec)) {
+                    self.push(
+                        "xref.document-from",
+                        format!("/kinds/{ki}/documents/{di}/from"),
+                        format!(
+                            "kind {}: documents from {} name no connector whose records list {rec}",
+                            k.name, d.from
+                        ),
+                    );
+                }
             }
-            self.form_node(&a.inputs, &format!("action {} inputs", a.name), &base, 0);
         }
     }
 
-    fn form_node(&mut self, node: &Value, label: &str, ptr: &str, depth: usize) {
-        const KEYS: &[&str] = &[
-            "type",
-            "title",
-            "description",
-            "default",
-            "examples",
-            "enum",
-            "enumFrom",
-            "minLength",
-            "maxLength",
-            "pattern",
-            "format",
-            "minimum",
-            "maximum",
-            "items",
-            "minItems",
-            "maxItems",
-            "uniqueItems",
-            "properties",
-            "required",
-            "x-seikika-widget",
-        ];
-        const SCALAR: &[&str] = &["string", "integer", "number", "boolean"];
-        let Some(obj) = node.as_object() else {
-            self.push(
-                "form.subset",
-                ptr.to_string(),
-                format!("{label}: must be a schema object"),
-            );
-            return;
-        };
-        // A form never sends fields it doesn't show, so closing an object is within the subset.
-        let closed = obj.get("type").and_then(Value::as_str) == Some("object")
-            && obj.get("additionalProperties") == Some(&Value::Bool(false));
-        let bad: Vec<&str> = obj
-            .keys()
-            .map(String::as_str)
-            .filter(|k| !KEYS.contains(k) && !(closed && *k == "additionalProperties"))
-            .collect();
-        if !bad.is_empty() {
-            let hints: Vec<String> = bad
+    /// Each workload rule reads a record kind that a declared connector sends. A wildcard may match
+    /// none: a package can offer workloads to portals that read no cluster.
+    fn workload_sources(&mut self, m: &Manifest) {
+        for (ki, k) in m.kinds.iter().enumerate() {
+            let Some(rule) = &k.workloads else { continue };
+            let sent = m
+                .connectors
                 .iter()
-                .filter_map(|k| crate::split_value_hint(k, &obj[*k]))
-                .collect();
-            self.push(
-                "form.subset",
-                ptr.to_string(),
-                if hints.is_empty() {
-                    format!("{label}: keywords outside the form subset: {bad:?}")
-                } else {
-                    format!("{label}: {}", hints.join("; "))
-                },
-            );
+                .any(|c| c.records.iter().any(|r| rule.reads(&c.name, r)));
+            if !sent && !rule.from.starts_with("*/") {
+                self.push(
+                    "xref.workloads-from",
+                    format!("/kinds/{ki}/workloads/from"),
+                    format!(
+                        "kind {}: workloads from {} name no connector whose records list it",
+                        k.name, rule.from
+                    ),
+                );
+            }
         }
-        match obj.get("type").and_then(Value::as_str) {
-            Some("object") => {
-                if depth > 1 {
+    }
+
+    /// Each panel has a name of its own, known kinds and a record kind that a declared connector
+    /// sends. As with workloads, a wildcard may match none.
+    fn panels(&mut self, m: &Manifest, kinds: &BTreeMap<&str, usize>) {
+        self.duplicates("panel", "/panels", m.panels.iter().map(|p| p.name.as_str()));
+        for (pi, p) in m.panels.iter().enumerate() {
+            for (ki, k) in p.kinds.iter().enumerate() {
+                if !kinds.contains_key(k.as_str()) {
                     self.push(
-                        "form.subset",
-                        ptr.to_string(),
-                        format!("{label}: objects may be nested one level only"),
-                    );
-                }
-                if let Some(props) = obj.get("properties").and_then(Value::as_object) {
-                    for (name, sub) in props {
-                        self.form_node(
-                            sub,
-                            &format!("{label}.{name}"),
-                            &format!("{ptr}/properties/{name}"),
-                            depth + 1,
-                        );
-                    }
-                }
-            }
-            Some("array") => {
-                let item = obj
-                    .get("items")
-                    .and_then(|i| i.get("type"))
-                    .and_then(Value::as_str);
-                if !item.is_some_and(|t| SCALAR.contains(&t)) {
-                    self.push(
-                        "form.subset",
-                        ptr.to_string(),
-                        format!("{label}: arrays must hold scalars"),
+                        "xref.kind",
+                        format!("/panels/{pi}/kinds/{ki}"),
+                        format!("panel {}: unknown kind {k}", p.name),
                     );
                 }
             }
-            Some(t) if SCALAR.contains(&t) => {}
-            other => self.push(
-                "form.subset",
-                ptr.to_string(),
-                format!("{label}: unsupported type {other:?}"),
-            ),
+            let sent = m
+                .connectors
+                .iter()
+                .any(|c| c.records.iter().any(|r| p.reads(&c.name, r)));
+            if !sent && !p.from.starts_with("*/") {
+                self.push(
+                    "xref.panel-from",
+                    format!("/panels/{pi}/from"),
+                    format!(
+                        "panel {}: {} names no connector whose records list it",
+                        p.name, p.from
+                    ),
+                );
+            }
+            // Only connector settings are filled in from the environment, so a link would be lost.
+            let link = p.link.as_deref().unwrap_or_default();
+            for (at, expr) in [("show", p.show.as_str()), ("link", link)] {
+                if expr.contains("${env:") || expr.contains("${secret:") {
+                    self.push(
+                        "panel.placeholder",
+                        format!("/panels/{pi}/{at}"),
+                        format!(
+                            "panel {}: `{at}` cannot read the environment; write the tool's address itself",
+                            p.name
+                        ),
+                    );
+                }
+            }
         }
     }
 
@@ -2457,6 +2593,21 @@ impl Checker {
                     ));
                 }
             }
+            for (di, d) in k.documents.iter().enumerate() {
+                exprs.push((format!("/kinds/{ki}/documents/{di}/id"), &d.id, Site::Map));
+                exprs.push((
+                    format!("/kinds/{ki}/documents/{di}/document"),
+                    &d.document,
+                    Site::Map,
+                ));
+            }
+            if let Some(w) = &k.workloads {
+                exprs.push((
+                    format!("/kinds/{ki}/workloads/select"),
+                    &w.select,
+                    Site::Workloads,
+                ));
+            }
             for (fname, f) in &k.fields {
                 if let Some(e) = &f.computed {
                     exprs.push((
@@ -2471,6 +2622,7 @@ impl Checker {
                 }
             }
         }
+        exprs.extend(panel_expressions(m));
         for (si, s) in m.scorecards.iter().enumerate() {
             if let Some(e) = &s.applies_to {
                 exprs.push((format!("/scorecards/{si}/appliesTo"), e, Site::Scorecard));
@@ -2594,6 +2746,23 @@ impl Checker {
     }
 }
 
+/// The CEL of each panel, with where it is and what it may read.
+fn panel_expressions(m: &Manifest) -> Vec<(String, &str, Site)> {
+    let mut exprs = Vec::new();
+    for (pi, p) in m.panels.iter().enumerate() {
+        let given = [
+            ("select", Some(p.select.as_str()), Site::Workloads),
+            ("show", Some(p.show.as_str()), Site::PanelShow),
+            ("key", p.key.as_deref(), Site::PanelKey),
+            ("link", p.link.as_deref(), Site::PanelLink),
+        ];
+        for (name, e, site) in given {
+            exprs.extend(e.map(|e| (format!("/panels/{pi}/{name}"), e, site)));
+        }
+    }
+    exprs
+}
+
 /// Every expression that reads `entity`, with where it is and the kind it reads.
 fn entity_expressions(m: &Manifest) -> Vec<(String, &str, &str)> {
     let mut reads: Vec<(String, &str, &str)> = Vec::new();
@@ -2602,6 +2771,14 @@ fn entity_expressions(m: &Manifest) -> Vec<(String, &str, &str)> {
             if let Some(e) = &f.computed {
                 reads.push((format!("/kinds/{ki}/fields/{fname}/computed"), e, &k.name));
             }
+        }
+        if let Some(w) = &k.workloads {
+            reads.push((format!("/kinds/{ki}/workloads/select"), &w.select, &k.name));
+        }
+    }
+    for (pi, p) in m.panels.iter().enumerate() {
+        for kind in &p.kinds {
+            reads.push((format!("/panels/{pi}/select"), &p.select, kind));
         }
     }
     for (si, s) in m.scorecards.iter().enumerate() {

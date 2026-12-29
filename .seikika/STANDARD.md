@@ -78,7 +78,7 @@ Scorecard `vs-backstage-security` over `Product` entities, owned by group:mainta
 | `anonymous-mcp` | client-access | measured | `entity.anonymousMcpRefused` | MCP reads the same catalog as the API, so an unauthenticated MCP endpoint is a side door around every access rule the API enforces. | Authenticate /mcp as the REST API does, in crates/seikika-api/src/mcp.rs. |
 | `client-cannot-delete` | client-access | measured | `entity.clientCannotDelete` | A read client's token ends up in scripts and agent configs; if it can delete entities, a leaked token becomes lost data. Backstage is scored on its read-only REST token; its MCP-capable token can still delete. [Two-token adjudication](https://github.com/seikika/seikika/blob/main/experiments/backstage-compare/ADJUDICATION.md#r35-is-the-two-token-arrangement-fair-to-backstage-p4) | Keep entity writes to connectors' ingest; offer no DELETE in crates/seikika-api/src/routes.rs. |
 | `loopback-by-default` | client-access | measured | `entity.loopbackByDefault` | A server bound to every interface is reachable from the whole network before anyone has configured its auth. Both products' shipped images listen on every interface, so both fail. | Bind 127.0.0.1 unless `--listen` says otherwise, in crates/seikika-cli/src/main.rs. |
-| `owner-only-fields` | client-access | measured | `entity.ownerOnlyFields` | Without field-level access, a sensitive field is either shown to every signed-in user or kept out of the catalog; a filter that can test a hidden value leaks it anyway. | Keep facets and their filter guard in crates/seikika-api/src/access.rs, pinned by crates/seikika-api/tests/authz.rs. |
+| `owner-only-fields` | client-access | measured | `entity.ownerOnlyFields` | Without field-level access, a sensitive field is either shown to every signed-in user or kept out of the catalog; a filter that can test a hidden value leaks it anyway. | Keep facets and their filter guard in crates/seikika-api/src/access.rs, pinned by crates/seikika-serve/tests/authz.rs. |
 | `extension-process-isolated` | bronze | measured | `entity.extensionProcessIsolated` | An extension inside the server's process can read its memory and crash or stall it, so one bad integration takes the portal down. Backstage's threat model says there is no boundary between plugins on one host. | Run every connector as its own process, as docs/design/connector-control.md says. |
 | `extension-credential-isolated` | bronze | measured | `entity.extensionCredentialIsolated` | An extension that holds the server's database or authorization credentials can read and rewrite everything, so one compromised integration is a compromised portal. Rescored to fail for both: a same-user connector read OpenFGA's memory on a host without Yama. [Credential isolation round 3](https://github.com/seikika/seikika/blob/main/experiments/backstage-compare/RESULTS.md#credential-isolation-round-3), [Adjudication R3.3](https://github.com/seikika/seikika/blob/main/experiments/backstage-compare/ADJUDICATION.md#r33-credential-isolation-f7-against-581be50) | Start connectors with a cleared environment and an allowlist, in crates/seikika-api/src/connectors.rs. |
 
@@ -245,9 +245,9 @@ Applies when `entity.layer == 'user'`.
 | Rule | Level | Basis | Passes when | Why | Fix |
 |---|---|---|---|---|---|
 | `has-help` | bronze | measured | `has(entity.about) && entity.about.size() >= 10 && entity.about.matches('[\\p{L}\\p{N}]')` | `--help` is the first thing an agent runs on an unfamiliar command; without help text it has to guess what the command does or read the source. | Give the command's variant in `crates/seikika-cli/src/main.rs` a `///` doc comment of at least 10 characters including a letter or number. Inspect the result with `seikika <command> --help`. |
-| `structured-output` | bronze | measured | `(entity.name == 'mcp' \|\| entity.structuredOutput) && entity.checkedCalls > 0` | Scripts need a parseable result and a successful exit. A flag alone cannot prove either. The bridge must preserve the JSON-RPC response. | Support `-o json` or the MCP stdio bridge. Parse a real invocation in crates/seikika-api/tests/mcp.rs and run `python3 scripts/user-contracts.py` with the built CLI on PATH. |
+| `structured-output` | bronze | measured | `(entity.name == 'mcp' \|\| entity.structuredOutput) && entity.checkedCalls > 0` | Scripts need a parseable result and a successful exit. A flag alone cannot prove either. The bridge must preserve the JSON-RPC response. | Support `-o json` or the MCP stdio bridge. Parse a real invocation in crates/seikika-serve/tests/mcp.rs and run `python3 scripts/user-contracts.py` with the built CLI on PATH. |
 | `args-described` | silver | measured | `entity.undocumentedArgs.size() == 0` | An undescribed flag leaves an agent to guess its format and default from its name; a wrong guess is a failed run or a quietly different result. | Add a /// doc comment to each argument in the evidence. |
-| `exercised` | silver | measured | `entity.checkedCalls > 0 && entity.checkedTool == (entity.name == 'mcp' ? 'get' : entity.mcpTool)` | A parser can accept the wrong result. Users need the operation the CLI promises, including the expected fields and values. | In crates/seikika-api/tests/mcp.rs compare the CLI result with the corresponding direct call on the same fixture. Exercise the stdio bridge with get. Rerun `python3 scripts/user-contracts.py` with the built CLI on PATH. |
+| `exercised` | silver | measured | `entity.checkedCalls > 0 && entity.checkedTool == (entity.name == 'mcp' ? 'get' : entity.mcpTool)` | A parser can accept the wrong result. Users need the operation the CLI promises, including the expected fields and values. | In crates/seikika-serve/tests/mcp.rs compare the CLI result with the corresponding direct call on the same fixture. Exercise the stdio bridge with get. Rerun `python3 scripts/user-contracts.py` with the built CLI on PATH. |
 
 ## MCP tools
 
@@ -265,7 +265,7 @@ Scorecard `user-mcp` over `McpTool` entities, owned by group:maintainers. `seiki
 | `annotated` | bronze | measured | `has(entity.annotations.readOnlyHint) && entity.annotations.readOnlyHint == !(entity.name in ['refresh_entity', 'run_action', 'record_standard_decision'])` | Clients use readOnlyHint for approval decisions. A write incorrectly marked as a read can bypass that decision. [Authorization and MCP](https://github.com/seikika/seikika/blob/main/docs/authorization.md) | Check the operation against crates/seikika-api/src/mcp.rs. Mark refreshes, action execution and recorded decisions as writes. Check tools/list and update both tests and policy when adding a write. |
 | `inputs-described` | silver | measured | `entity.undescribedProperties.size() == 0` | An agent fills a tool's inputs from the schema it is given; without descriptions it guesses formats and defaults. The fresh-agent run had to read the REST handlers to work out 15 of them. | Add a description to each input property in the evidence (crates/seikika-api/src/mcp.rs). |
 | `documented` | silver | measured | `'docs/v1-spec.md' in entity.documentedIn` | The v1 spec is the contract users build against, so a tool missing there carries no promise. Naming that file, not any doc, stops common names such as `get` passing on a stray mention. | List the tool, in backticks, in docs/v1-spec.md §7.3. |
-| `contract-tested` | gold | measured | `entity.checkedCalls > 0` | A script can mention a tool without calling it. Only a successful direct response in a passing contract suite earns credit. A CLI call or an expected error cannot substitute for it. [Thresholds](https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md) | Send a direct tools/call request in crates/seikika-api/tests/mcp.rs and assert the expected structuredContent against the fixture. Run `python3 scripts/user-contracts.py` with the built CLI on PATH. |
+| `contract-tested` | gold | measured | `entity.checkedCalls > 0` | A script can mention a tool without calling it. Only a successful direct response in a passing contract suite earns credit. A CLI call or an expected error cannot substitute for it. [Thresholds](https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md) | Send a direct tools/call request in crates/seikika-serve/tests/mcp.rs and assert the expected structuredContent against the fixture. Run `python3 scripts/user-contracts.py` with the built CLI on PATH. |
 
 ## First-party connectors
 
@@ -305,7 +305,7 @@ Applies when `has(entity.tool)`.
 | Rule | Level | Basis | Passes when | Why | Fix |
 |---|---|---|---|---|---|
 | `reported` | bronze | measured | `entity.tool == 'llvm-cov' && entity.linePercent >= 0 && entity.linePercent <= 100` | A coverage score with no report is a guess. The bronze check is only that llvm-cov produced a line percent for this crate. [Thresholds and levels](https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md) | Run scripts/rust_coverage.py. It calls llvm-cov from the llvm-tools component listed in rust-toolchain.toml and records the total on the crate. |
-| `lines-covered` | silver | measured | `entity.uncoveredLineCount == 0` | Silver is every counted line in the crate, not a lower target. On 2026-12-02 decode("T===") returned Ok. After the fix the crate still had counted lines with no hit, including b64.rs lines 12, 26, 31, 36, 43 and 57. A lower floor would have hidden the padding bug and those lines. [Thresholds and levels](https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md) | Add a failing test for a path in the evidence, under that crate, run it, then make that test pass. python3 scripts/rust_coverage.py CRATE reruns the crate's job with the cargo test arguments in its CRATES entry. |
+| `lines-covered` | silver | measured | `entity.uncoveredLineCount == 0` | Silver is every counted line in the crate, not a lower target. On 2026-12-02 decode("T===") returned Ok. After the fix the crate still had counted lines with no hit, including b64.rs lines 12, 26, 31, 36, 43 and 57. A lower floor would have hidden the padding bug and those lines. [Thresholds and levels](https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md) | Add a failing test for a path in the evidence, under that crate, run it, then make that test pass. python3 scripts/rust_coverage.py CRATE reruns the crate's job with the cargo test arguments in its CRATES entry. With --new origin/main before CRATE it lists only the uncovered lines the branch added. |
 
 ## Python package line coverage
 
@@ -584,6 +584,24 @@ Scorecard `maintainer-page-intent` over `UiPage` entities, owned by group:mainta
 | `alternative-explained` | declared | measured | `entity.alternativeExists && entity.reason != ''` | Naming a concrete alternative makes duplication open to challenge. | Identify a nearby page and explain why extending it would leave the task unmet. |
 | `direct-example` | illustrated | measured | `entity.stories.size() > 0` | A reader should be able to open the relevant destination for review. | Provide a direct Storybook example using the shared report or portal helper. |
 | `review-journey` | mapped | measured | `entity.mapped.exists(s, s in entity.stories)` | Unlinked examples can escape a journey review. | Connect an example to a meaningful task and state in the review map. |
+
+## Page use, judged by reviewers
+
+An agent that did not build the page uses it in Seikika's own portal and judges it against page-experience: no open finding is bronze, a current review is silver, and a clean, cited review with no doubts is gold. It advises rather than gates.
+
+**Why:** Pages that passed every automated check with invented data took over a minute to load, named an owner without a page and listed 5 of a team's 106 things in Seikika's own portal. Someone has to use the real thing.
+
+See [Review a page in our own portal](https://github.com/seikika/seikika/blob/main/docs/design/page-inventory.md#review-a-page-in-our-own-portal), [The comparison these lessons come from](https://github.com/seikika/seikika/blob/main/docs/audits/portal-and-backstage-2026-12-26.md).
+
+Scorecard `review-page` over `UiPage` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+Applies when `entity.entry`.
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `no-open-findings` | bronze | judged | `entity.reviewFailing.size() == 0` | A reader meets a known fault each time they open the page. | Read the suggestion for each listed criterion in .seikika/assessments/page-experience/, change the page, then have someone who did not make the change assess it again. |
+| `assessed` | silver | judged | `entity.reviewState == 'fresh'` | A review speaks for the page it saw, not for a later one. | Start `scripts/self-portal.sh serve --quick`, then have an agent that did not build the page follow `seikika assess brief page:<name> --portal .seikika` and run `seikika assess check .seikika`. |
+| `passes-review` | gold | judged | `entity.reviewState == 'fresh' && entity.reviewFailing.size() == 0 && entity.reviewUncited.size() == 0 && entity.reviewUnsure.size() == 0` | A page is good when someone who used it can say so for every criterion and show what they saw. | Settle each listed criterion: fix the page, find the evidence an unsure verdict needs, or quote the source at its path and line. Then assess again. |
 
 ## Agent plugin packages
 
@@ -1560,6 +1578,7 @@ Change a standard by changing these parameters in the portal's `seikika.yaml`.
 - `../packages/package-contract`
   - `guides`: `"npm/site/src/content/docs/packages"`
   - `name`: `"maintainer-package-contract"`
+  - `packages`: `["packages/*","packages/tools/*"]`
   - `track`: `"maintainer"`
 - `../packages/sarif`
   - `campaignEnd`: `"2026-12-18"`

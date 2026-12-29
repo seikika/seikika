@@ -171,6 +171,7 @@ impl Exchange {
                 expires_at: Some(claims.exp),
                 ..Limits::default()
             },
+            holder: None,
         })
     }
 }

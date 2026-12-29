@@ -1,48 +1,87 @@
 apiVersion: seikika.com/assessment/v1
 entity: sdlc-stage:user/discover
 rubric: sdlc-stage-quality
-subjectHash: 271fab1ee3dd
+subjectHash: 9217e7ee0a4e
 rubricHash: b1c40c7a36a1a39118b954ed3fb431375cce6339c61e3b4d4e5011195db2f3b2
 assessor:
   kind: agent
-  name: Codex release crate and stage assessor
-  model: GPT-6
-contributors: [cursor-assessor-22, Codex, Codex v0.6 release evidence reviewer]
-at: 2026-12-05
+  name: Claude Code 0.21.0 release assessor
+  model: claude-opus-5-6
+contributors:
+  - cursor-assessor-22
+  - Codex
+  - Codex v0.6 release evidence reviewer
+  - Codex release crate and stage assessor
+at: 2026-12-28T03:25:08Z
 verdicts:
   - criterion: executable-exit
+    revision: 1
     verdict: pass
     reason: >-
-      The MCP tests in crates/seikika-api/tests/mcp.rs exercise the served
-      tools and scripts/m4-acceptance.sh checks served CLI reads and browser
-      access. crates/seikika-api/src/mcp.rs forwards caller headers through
-      the same authorization path as REST.
-    revision: 1
+      The MCP tests call every tool on a served portal and compare the answers
+      of the command line with them, for the same caller. All of them passed
+      here. They fail when an answer or a permission differs. M4 adds a
+      browser and real connectors.
+    quotes:
+    - path: scripts/user-contracts.py
+      line: 1
+      text: >-
+        """Report direct MCP and CLI consumer checks only after the full suite
+        passes."""
+    - path: scripts/m4-acceptance.sh
+      line: 136
+      text: echo "3. A1 (CLI → MCP owner_of as alice)"
   - criterion: agent-can-complete
+    revision: 1
     verdict: pass
     reason: >-
-      docs/design/user-sdlc.md documents read commands and local fixture use.
-      get and search help both expose the endpoint, principal and output
-      options an agent needs to query an authorized portal.
-    revision: 1
+      I read a person with seikika get from a portal that I started from
+      fixtures, using only the help text. search, owner and the MCP bridge
+      take the same options for address and caller.
+    quotes:
+    - path: docs/design/user-sdlc.md
+      line: 48
+      text: >-
+        | **Discover** | Find tools, entities and actions | MCP `tools/list`
+        with schemas and annotations; `list_actions`; `/v1/views/home` | ✅ |
   - criterion: reuses-artifacts
+    revision: 1
     verdict: pass
     reason: >-
-      Existing CLI or MCP clients query the running portal over documented
-      endpoints. docs/design/user-sdlc.md shows no build or SDK installation
-      step for discovery.
-    revision: 1
+      The installed command and any MCP client read a running portal. Nothing
+      is built.
+    quotes:
+    - path: docs/design/user-sdlc.md
+      line: 37
+      text: '| Agent (in a harness) | MCP (`/mcp`, or `seikika mcp` over stdio)'
   - criterion: decoupled-from-core
+    revision: 1
     verdict: pass
     reason: >-
-      The built-in search/get/owner tooling reads kinds and relations from the
-      portal, as described in docs/design/user-sdlc.md. Discovering a new
-      entity does not require implementing a core command.
-    revision: 1
+      Kinds, relations and actions come from the portal's manifest, so a new
+      kind can be found without a change to Seikika.
+    quotes:
+    - path: docs/design/user-sdlc.md
+      line: 20
+      text: '- MCP, REST and CLI over one authorization path;'
   - criterion: fast-feedback
+    revision: 1
     verdict: pass
     reason: >-
-      docs/design/maintainer-sdlc.md §3 records the local M4 acceptance test
-      at 7.9 seconds, including the connector-backed read, authorization and
-      browser checks in scripts/m4-acceptance.sh.
-    revision: 1
+      A portal from fixtures was ready in 0.6 seconds and answered at once.
+      The document on the maintainer's cycle gives 7.9 seconds for M4, with a
+      browser and permissions.
+    quotes:
+    - path: docs/design/user-sdlc.md
+      line: 63
+      text: >-
+        On 2026-12-28 `seikika serve --fixtures examples/reference-portal` was
+        ready 0.6 s after its
+    - path: docs/design/maintainer-sdlc.md
+      line: 65
+      text: >-
+        | `scripts/m4-acceptance.sh` (Postgres, OpenFGA, three connectors,
+        Chromium) | 7.9 s |
+summary: >-
+  Every way to look something up gives the same answer under the same
+  permissions, and an agent can try it locally in a second.

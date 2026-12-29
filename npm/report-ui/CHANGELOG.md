@@ -1,5 +1,30 @@
 # @seikika/astro-report
 
+## 0.11.0
+
+### Minor Changes
+
+- The home page says when what your teams own was last read from its sources (`read_at` in `GET /v1/views/home`). The table of a catalog kind starts higher in the hosted portal, a finished request opens what it made, and `DataGrid` has a `compact` prop. The Backstage package labels direct dependents "Used directly by".
+- API pages show an example of each JSON body with a copy button, made from the schema where the author gave none. A `Group` has a `description`, an `email` and `links`, which the Backstage package fills. After you send a request, the page follows it from approval to the checked result. While the portal loads, it shows its name and the page you are opening. Operations lists every entity that names something the catalog lacks, including its owner.
+- The hosted portal opens on what your teams own. Search suggests entities, documentation and API operations while you type, and an account menu holds your name, the theme and sign-out. An `owner` field that holds a group or user id names the entity's owner. A page lists the names it uses that are not in the catalog.
+- The home page of a portal starts with what needs the reader: approvals, requests that failed, urgent messages, failing rules, and entities of their teams that refer to something missing or deprecated. It also says what was checked and found in good order, and which requests still wait for somebody else. Lifecycles such as `experimental` and `deprecated` stand out in lists and on entity pages. `@seikika/ui/entity` exports `lifecycleTone` for the same purpose.
+- The hosted portal works better on a phone: filters open from one button so the list starts on the first screen, and the tables in Operations and Kubernetes become labelled rows. The home page reads up to 1,000 messages and says when older ones were not read. Opening another page loads the newest catalog by itself. When the server is down, the page says when its data was loaded. Documentation pages show their owner and lifecycle, and code blocks have a copy button. A field that lists links shows them as links. The keyboard focus stays in place after a retry, a dismissed announcement and changes in the inbox. Portal setup is listed only for administrators.
+
+### Patch Changes
+
+- The GitHub connector can create a repository from a versioned template as a previewed and approved action. Set `templates` in its configuration. The catalog records the template version each repository came from. Start from `examples/create-service`.
+  
+  The action run page links to its target in the catalog and to the result in the source system.
+- The portal can send notifications by email, to a Slack incoming webhook and to any receiver of signed webhooks. Configure them under `notifications` in the manifest; they need Postgres. A message holds the title and a link, and access is checked again before it is sent. Webhooks reach public addresses only, unless `SEIKIKA_NOTIFY_INTERNAL` allows a host and port. People can mute a connector and turn email off in their notification settings.
+- The portal has an inbox. It shows approvals that wait on you, how your action runs ended, and messages from connectors, with read and unread state. People see a notification only while they may view the entity it is about. Set `notify: true` on a connector to let it send. Read the inbox with `seikika notifications`, the `list_notifications` MCP tool or `GET /v1/notifications`.
+- In the report, the page of a standard's track, campaign or rubric links back to the list that holds it, from its breadcrumb, its kind and the list beside it, and the menu highlights that list. They used to point at the meta-standard side, which leaves the item out.
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+- Updated dependencies
+  - @seikika/ui@0.6.0
+
 ## 0.10.1
 
 ### Patch Changes

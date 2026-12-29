@@ -2,7 +2,7 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from collect import ROOT, SITE, Artifact, cargo_metadata, measure, metadata_gaps, readme_links
+from collect import ROOT, SITE, Artifact, cargo_metadata, checkout_gaps, measure, metadata_gaps, readme_links
 from verify import CARD, check
 
 
@@ -57,6 +57,22 @@ class DistributionTest(unittest.TestCase):
             page.write_text(page.read_text().replace(SITE, "https://preview.example"))
             self.assertTrue(score()["guideGaps"])
 
+    def test_a_checkout_shows_a_wrong_link_before_the_site_is_built(self):
+        with TemporaryDirectory(dir=ROOT / "target") as folder:
+            path = Path(folder) / "seikika-package.yaml"
+            name = path.parent.name
+            artifact = Artifact("packages/" + name, "package", path, "https://listing", {"name": name})
+            entry = {"guide": "/packages/new/", "task": "Run a check", "url": "https://listing"}
+            readme = path.parent / "README.md"
+            for text, gaps in [
+                ("[Run a check](https://seikika.com/packages/new/)", 0),
+                ("[Run a check](https://seikika.com/next/packages/new/)", 0),
+                ("[Click here](https://seikika.com/packages/new/)", 1),
+                ("[Run a check](https://seikika.com/other/)", 1),
+            ]:
+                readme.write_text(text)
+                self.assertEqual(len(checkout_gaps(artifact, entry)), gaps, text)
+
     def test_package_promotion_requires_the_published_guide_and_tag(self):
         with TemporaryDirectory(dir=ROOT / "target") as folder:
             root = Path(folder)
@@ -92,6 +108,38 @@ class DistributionTest(unittest.TestCase):
             self.assertTrue(score()["adoptionGaps"])
             build("", "v1.0.0")
             self.assertFalse(score()["guideGaps"] or score()["adoptionGaps"])
+
+    def test_a_new_connector_needs_the_stable_guide_from_its_first_release(self):
+        with TemporaryDirectory(dir=ROOT / "target") as folder:
+            root = Path(folder)
+            target = "https://crates.io/crates/seikika-connector-sample"
+            artifact = Artifact("seikika-connector-sample", "cargo", root / "Cargo.toml", target, {})
+            entry = {"guide": "/connectors/sample/", "task": "Run a check", "url": target}
+            release = {"version": "1.0.0", "binaries": []}
+            readme = root / "README.md"
+            readme.write_text(f"[Run a check]({SITE}/connectors/sample/)")
+
+            def gaps():
+                measured = measure(artifact, entry, root, release, "abc")
+                return measured["guideGaps"] or measured["adoptionGaps"]
+
+            def build(route):
+                page = root / route[1:] / "index.html"
+                page.parent.mkdir(parents=True)
+                page.write_text(
+                    f'<link rel="canonical" href="{SITE}{route}"><main><a href="{target}">Crate</a></main>'
+                )
+
+            self.assertTrue(gaps())
+            build("/next/connectors/sample/")
+            self.assertFalse(gaps())
+            readme.write_text(f"[Run a check]({SITE}/next/connectors/sample/)")
+            self.assertTrue(gaps())
+            readme.write_text(f"[Run a check]({SITE}/connectors/sample/)")
+            release["binaries"].append(artifact.name)
+            self.assertTrue(gaps())
+            build("/connectors/sample/")
+            self.assertFalse(gaps())
 
     def test_gate_rejects_missing_subjects_skips_fixtures_and_unknowns(self):
         report = {

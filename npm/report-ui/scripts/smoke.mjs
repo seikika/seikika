@@ -50,14 +50,14 @@ async function checkReferenceGroups(page) {
   return reference;
 }
 
-// A snapshot published between loading the report and filtering it: the page says so, and
-// updating applies the filter.
+// A snapshot published between loading the report and filtering it: the page loads the newer
+// report and applies the filter by itself.
 async function checkSnapshotAdvance(browser, portalOrigin, catalog) {
   const records = (await readFile(join(fixture, "fixtures/github.ndjson"), "utf8")).split("\n").filter(Boolean).map(JSON.parse);
   const record = records.find(({ kind, data }) => kind === "repository" && data.name === "checkout-web");
   record.data.default_branch_protected = !record.data.default_branch_protected;
   const page = await browser.newPage();
-  page.setDefaultTimeout(15_000); // the page looks for a newer snapshot every 10 seconds
+  page.setDefaultTimeout(15_000);
   page.on("response", recordSnapshots);
   // Hold the filter's request here, where a failed check ends the run through its cleanup.
   let held;
@@ -74,9 +74,7 @@ async function checkSnapshotAdvance(browser, portalOrigin, catalog) {
   const published = await fetch(`${portalOrigin}/v1/entities/${encodeURIComponent(id)}?min_snapshot=${version}`, { headers: { "x-seikika-user": "alice" } });
   assert(published.ok, `The updated snapshot was published: ${published.status}`);
   await request.continue();
-  await page.getByRole("alert").getByText("Update to the newer snapshot to apply this filter.").waitFor();
-  await page.getByRole("button", { name: "Newer data — update" }).click();
-  await page.getByText(/^1 repositor(y|ies)$/).waitFor(); // of five, so the filter applied
+  await page.getByText(/^1 repositor(y|ies)$/).waitFor({ state: "attached" }); // of five, so the filter applied
   await page.getByRole("link", { name: /Payments API|payments-api/ }).last().waitFor();
   assert.equal(await page.getByRole("alert").count(), 0);
   await page.close();
@@ -150,13 +148,13 @@ try {
   page.on("pageerror", error => errors.push(error.message));
   await page.goto(entityUrl);
   await page.locator("#root").getByRole("heading", { name: "Payments API" }).waitFor();
-  await page.locator("#root .asof code").waitFor();
-  // The header names the owner as a reader says it; the facts keep the id.
-  await page.locator('#root a[title="group:payments"]', { hasText: /^payments$/ }).first().waitFor();
-  await page.getByRole("searchbox", { name: "Search", exact: true }).fill("payments");
-  await page.getByRole("searchbox", { name: "Search", exact: true }).press("Enter");
+  await page.locator("#root .portal-entity-tools").waitFor();
+  // The header names the owner by its title and keeps the id.
+  await page.locator('#root a[title="group:payments"]', { hasText: /^Payments$/ }).first().waitFor();
+  await page.getByRole("combobox", { name: "Search", exact: true }).fill("payments");
+  await page.getByRole("combobox", { name: "Search", exact: true }).press("Enter");
   await page.getByRole("heading", { name: /Search.*payments/ }).waitFor();
-  await page.getByRole("link", { name: id, exact: true }).waitFor();
+  await page.getByRole("link", { name: "Payments API", exact: true }).waitFor();
   await page.getByRole("tab", { name: "Assessments", exact: true }).click();
   await page.getByRole("heading", { name: "No assessment runs yet" }).waitFor();
   await page.getByRole("link", { name: "Rubrics 0" }).click();
@@ -179,11 +177,13 @@ try {
   assert.equal(await page.getByText("alice@acme.example", { exact: true }).count(), 0);
   await page.goto(portalOrigin + "/report/?as=dave#entity/user%3Aalice");
   await page.getByText("alice@acme.example", { exact: true }).waitFor();
-  await page.getByRole("link", { name: "Operations" }).click();
+  await page.getByRole("tab", { name: "Operations" }).click();
   await page.getByRole("heading", { name: "Connectors", exact: true }).waitFor();
   const livePages = await browser.newPage();
   await livePages.goto(portalOrigin + "/?as=dave#scorecards");
   await livePages.getByRole("heading", { name: "Scorecards", exact: true }).waitFor();
+  // The page says its name while it loads. The menu is whole once the data is there.
+  await livePages.getByRole("tab", { name: /^(Scorecards|Standards)\b/ }).waitFor();
   const liveTabs = await livePages.getByRole("tab").evaluateAll(tabs => tabs.map(tab => tab.id));
   await livePages.close();
 
@@ -197,7 +197,9 @@ try {
   await page.getByRole("heading", { name: "Payments API" }).waitFor();
   // The owner claim and the ownership record both link the group, by its name, with its id as the title.
   await page.locator('dl a[title="group:payments"]', { hasText: /^Payments$/ }).first().waitFor();
-  assert.deepEqual(await page.getByRole("tab").evaluateAll(tabs => tabs.map(tab => tab.id)), liveTabs);
+  // The portal adds its own sections. Every section of the report is in both.
+  const offlineTabs = await page.getByRole("tab").evaluateAll(tabs => tabs.map(tab => tab.id));
+  assert.deepEqual(offlineTabs.filter(tab => !liveTabs.includes(tab)), []);
   await page.getByRole("tab", { name: /^(Scorecards|Standards)\b/ }).click();
   await page.getByRole("heading", { name: "Scorecards", exact: true }).waitFor();
   await page.keyboard.press("Home");

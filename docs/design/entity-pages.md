@@ -113,7 +113,7 @@ rules in the way, or `none`) and each rule's outcome, basis, fix and evidence.
 
 | Fact | Rule |
 |---|---|
-| `owner` | The `ownership` field, else the kind's `owner`, else the portal's owner, with `source` naming which. A free-form `owner` field is not used: an action's `owner` is its publisher |
+| `owner` | The `ownership` field, else an `owner` field that holds a `group:` or `user:` id, else the kind's `owner`, else the portal's owner, with `source` naming which. Any other `owner` text is not used: an action's `owner` is its publisher ([D01MAR9PRQCEN49DJ3R5G8EBKBF](../decisions/D01MAR9PRQCEN49DJ3R5G8EBKBF.md)) |
 | `location` | `sourceUrl`, else `repositoryUrl` (and `path`, `branch`), else `path` inside the portal's `repository` policy (`{url, branch}`). Only `http` and `https` addresses |
 | `next` | The report UI's rule, moved to Rust: unrun checks at or below the held level come first; then the failing rules at or below the next level. `waived` passes; `skipped` and `unknown` never block |
 
@@ -220,6 +220,10 @@ cards and grids as well as pages ([kind-display.md](./kind-display.md)).
   `owner` and `location`, `num`, and its `params` with each `${…}` already evaluated by the core.
   The host leaves it out of an entity that lacks a `requires` field. `validate` cannot check
   `requires`, because the module is bundled after the manifest is read, so the check is at runtime.
+- **Asking the portal** (D01MATS2NYFCHPM0EMMPC1A7NGC). In a served portal the props have `fetch(path, init)`, which sends the
+  request to the portal's own origin as the signed-in reader, with what a change needs, and refuses another origin.
+  In a report file it is `undefined`. A block also has `hide()`. After it, the block is gone, and so is its section
+  when that has no other block. Returning `false` from `mount` does the same at once.
 - **A page** renders one native `<slot name="SECTION">` per section of the kind's resolved page,
   and the host draws each section into its slot. It receives the block props plus `sections`. A
   page that renders a missing, extra or duplicate slot falls back to the standard page, so a page
@@ -388,6 +392,10 @@ kindExtensions:
 display:
   focus: ci                     # level 2: our namespace first
   namespaces: {order: [design, ci], hide: []}
+  pages:                        # sections on the page of a kind that a package defines
+    Service:
+      sections:
+      - {id: feedback, after: good, question: What do people say?, blocks: [{acme/feedback: {}}]}
 ```
 
 | Layer | Written by | May set |
@@ -396,8 +404,12 @@ display:
 | kind's package | the kind's owner: the steward for a shared term, or the qualifier's owner for a distinct one | the kind's keys (`summary`, `about`, `facts`, `relations`, `page`) |
 | extension packages | each namespace owner | `namespaces.<their namespace>` only; `validate` rejects anything else |
 | an aliased source's kind package | that kind's owner | `facets.<their kind>`: how their own fields read on the steward's page |
-| viewing portal | its operator | everything, including `focus` and `namespaces.order`/`hide` |
+| viewing portal | its operator | everything, including `focus`, `namespaces.order`/`hide` and `pages` |
 | code | the viewing portal's operator | blocks and pages (tier 3) |
+
+`display.pages.KIND` takes `extends` and `sections`, and patches the page after the kind's own `display.page`, as one
+more `page` in the same words (D01MATS2NYFCHPM0EMMPC1A7NGC). `validate` names what the operator wrote, such as
+`/display/pages/Service/sections/0/after`.
 
 The viewing portal's packages count, as well as the sources'. Kumo's `dashboard` gets the CTO
 office's Service display even though Kumo doesn't include the catalog package.

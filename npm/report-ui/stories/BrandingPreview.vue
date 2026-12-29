@@ -16,7 +16,7 @@ const data = { ...fixture(starter), portal: `${props.name} engineering standards
 const request: PortalApi = async (path) => {
   const snapshot = String(data.snapshot);
   if (path.startsWith("/v1/views/report")) return { status: 200, body: { ...data, viewer: "alex" }, snapshot };
-  if (path === "/v1/views/home") return { status: 200, body: { owned: [] }, snapshot };
+  if (path === "/v1/views/home") return { status: 200, body: { teams: [], owned: [] }, snapshot };
   if (path === "/v1/snapshot") return { status: 200, body: { snapshot }, snapshot };
   return { status: 204, body: null, snapshot };
 };

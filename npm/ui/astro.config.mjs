@@ -13,6 +13,7 @@ export default defineConfig({
       });
     },
   }] },
-  outDir: "../../crates/seikika-api/ui-dist",
+  // scripts/assets.mjs completes this build and moves it to crates/seikika-api/ui-dist.
+  outDir: "./dist",
   build: { assets: "assets", inlineStylesheets: "never" },
 });

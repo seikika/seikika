@@ -12,7 +12,13 @@
   - npm/report-ui/stories/s4s.stories.ts
   - npm/report-ui/stories/openfga.stories.ts
   - npm/report-ui/stories/assessments.stories.ts
+  - npm/report-ui/stories/docs.stories.ts
+  - npm/report-ui/stories/federation.stories.ts
+  - npm/report-ui/stories/maps.stories.ts
+  - npm/report-ui/stories/openfga-unmeasured.stories.ts
+  - npm/report-ui/stories/starter-empty.stories.ts
   - npm/report-ui/stories/report.ts
+  - npm/report-ui/.storybook/main.ts
   - npm/report-ui/.storybook/manager.ts
   - npm/report-ui/.storybook/preview.ts
   limitations: >-

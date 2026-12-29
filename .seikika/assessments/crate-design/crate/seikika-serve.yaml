@@ -1,0 +1,116 @@
+apiVersion: seikika.com/assessment/v1
+entity: crate:seikika-serve
+rubric: crate-design
+subjectHash: 31e8e8043150
+rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
+assessor:
+  kind: agent
+  name: Claude Code 0.21.0 release assessor
+  model: claude-opus-5-6
+at: 2026-12-28T02:58:46Z
+verdicts:
+  - criterion: one-responsibility
+    revision: 1
+    verdict: pass
+    reason: >-
+      The crate docs say it runs a portal: what seikika serve, push and token
+      create do. The code is that and no more. It reads the settings, opens
+      the store, starts OpenFGA, puts the capabilities into the server and
+      keeps a background server alive. docs/v1-spec.md §4 had no row for the
+      crate; the change that adds this review adds one.
+    quotes:
+    - path: crates/seikika-serve/src/lib.rs
+      line: 1
+      text: >-
+        //! Runs a portal: what `seikika serve`, `seikika push` and `seikika
+        token create` do.
+    - path: docs/v1-spec.md
+      line: 101
+      text: >-
+        | `seikika-serve` | Runs a portal: what `seikika serve`, `push` and
+        `token create` do, and all that a server links |
+  - criterion: small-contract
+    revision: 1
+    verdict: pass
+    reason: >-
+      Only the command line depends on it. It calls about a dozen functions of
+      three modules, all documented, with settings as paths and strings, so no
+      type of a database or an engine comes out. Two helpers do not belong to
+      running a portal: the command line also takes shell_path and sha256_hex
+      from here, for init and the lock file.
+    quotes:
+    - {path: crates/seikika-serve/src/lib.rs, line: 10, text: pub mod server;}
+    - path: crates/seikika-cli/src/init.rs
+      line: 3
+      text: use seikika_serve::manifest::shell_path;
+    - path: crates/seikika-cli/src/install.rs
+      line: 67
+      text: pub(crate) use seikika_serve::manifest::sha256_hex as hex;
+  - criterion: replaceable-defaults
+    revision: 1
+    verdict: fail
+    reason: >-
+      The server receives a dyn Authorizer and a dyn Store, but the start
+      names both defaults. start_authz calls OpenFga::start_bound and joins
+      the store ID of OpenFGA to a Postgres transaction, and token lookup and
+      sessions wrap a PgStore. Another authorization engine or durable store
+      would change this crate. The seam that is missing belongs to the
+      authorization and store crates.
+    suggestion: >-
+      Let the authorization crate offer one initializer that takes the store
+      and does what is specific to the engine.
+    since: 2026-12-28
+    quotes:
+    - path: crates/seikika-serve/src/server.rs
+      line: 416
+      text: let fga = seikika_authz::OpenFga::start_bound(
+    - path: crates/seikika-serve/src/server.rs
+      line: 425
+      text: seikika_authz::openfga::install_tuple_view_on(&mut tx, &store).await?;
+    - path: crates/seikika-serve/src/server.rs
+      line: 95
+      text: struct PgPats(seikika_store::PgStore);
+  - criterion: tests-match-risk
+    revision: 1
+    verdict: fail
+    reason: >-
+      The riskiest paths decide who gets in. I removed ten protections one at
+      a time and ran the tests here, those of the command line and the two
+      that need Postgres. Eight losses failed a test: OpenFGA stores that
+      disagree, readers named in a model without members, the holder of a
+      stored token, TLS to the database, development sign-in off loopback, the
+      server's memory, and two in the background server. Two went unnoticed.
+      Postgres returns an ended token on purpose, so that it is refused as
+      expired, and the line that passes its end on is the only thing that ends
+      it. No test covers that line, nor the one that refuses a stored scope
+      this release does not know. The code does both correctly today.
+    suggestion: >-
+      Beside the test for the holder, store a token that has ended and one
+      with an unknown scope, and require that neither signs anybody in.
+    since: 2026-12-28
+    quotes:
+    - path: crates/seikika-serve/src/server.rs
+      line: 117
+      text: 'expires_at: grant.expires_at.map(|at| at.max(0).cast_unsigned()),'
+    - path: crates/seikika-serve/src/server.rs
+      line: 104
+      text: >-
+        // A scope this build doesn't know narrows the token to nothing rather
+        than widening it.
+    - path: crates/seikika-store/src/pg.rs
+      line: 1317
+      text: >-
+        /// token is returned too, so it is refused as expired rather than as
+        unknown. An error means
+    - path: crates/seikika-serve/src/server/database_tests.rs
+      line: 11
+      text: async fn a_stored_token_answers_as_its_first_holder() {
+    - path: crates/seikika-serve/src/server/database_tests.rs
+      line: 43
+      text: async fn a_database_that_names_two_openfga_stores_stops_the_start() {
+    - path: crates/seikika-cli/tests/serve.rs
+      line: 293
+      text: fn a_detached_server_that_is_killed_takes_openfga_with_it() {
+summary: >-
+  What a server needs is in one place with a small interface. The end of a
+  stored token depends on a line that no test covers.

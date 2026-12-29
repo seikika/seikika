@@ -1,0 +1,54 @@
+connectors:
+  - name: tech-insights
+    package: builtin:http
+    runtime: in-image
+    config:
+      tool: Tech Insights
+      url: ${param:url}
+      auth: ${param:auth}
+      kinds:
+        tech-insights-facts:
+          get:
+            path: /catalog/entities/by-query
+            query:
+              filter: ${param:filter}
+              limit: '500'
+              fields: kind,metadata.name,metadata.namespace
+          items: response.items
+          next:
+            cursor:
+              query: cursor
+              value: "has(response.pageInfo.nextCursor) ? response.pageInfo.nextCursor : null"
+          with:
+            facts:
+              path: /tech-insights/facts/latest
+              query:
+                entity: >-
+                  {{ item.kind + ':' + (has(item.metadata.namespace) ? item.metadata.namespace : 'default') + '/' + item.metadata.name }}
+                ids: "{{ '${param:retrievers}'.split(',').map(r, r.trim()) }}"
+          id: >-
+            'entity:' + item.kind + ':' + (has(item.metadata.namespace) ?
+            item.metadata.namespace : 'default') + '/' + item.metadata.name
+          record: >-
+            {'kind': item.kind, 'namespace': has(item.metadata.namespace) ?
+            item.metadata.namespace : 'default', 'name': item.metadata.name,
+            'facts': with.facts}
+    records: [tech-insights-facts]
+    freshness: {tech-insights-facts: '${param:freshness}'}
+
+kindExtensions:
+  - kind: ${param:kind}
+    namespace: techInsights
+    owner: ${param:owner}
+    description: What Backstage's Tech Insights last knew about it.
+    fields:
+      retrievers:
+        type: object
+        description: >-
+          The newest answer of each fact retriever, by its id: facts, and the
+          timestamp and version of the retriever's run.
+    sources: {default: [connector:tech-insights]}
+    map:
+    - from: tech-insights/tech-insights-facts
+      id: ${param:id}
+      set: "{'retrievers': record.facts}"

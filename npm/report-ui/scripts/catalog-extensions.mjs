@@ -72,9 +72,9 @@ async function checkSlowBundle(browser, url, search = false) {
     });
     await page.goto(url, { waitUntil: "commit" });
     if (search) {
-      const result = page.getByRole("link", { name: "repository:payments-api", exact: true });
+      const result = page.getByRole("link", { name: "Payments API", exact: true });
       await result.waitFor();
-      assert.deepEqual(listReads, ["title,displayName,ownership,owner"]);
+      assert.deepEqual(listReads, ["title,displayName,name,description,ownership,owner"]);
       assert.equal(requested, 0, "search does not load catalog components");
       await result.click();
     } else {
@@ -110,12 +110,12 @@ async function checkSearchAudience(browser, live, guest) {
     });
     await page.goto(live + "/report#search?q=public");
     if (guest) {
-      await page.getByRole("link", { name: "repository:public", exact: true }).waitFor();
-      assert.deepEqual(reads, ["title,displayName,ownership,owner", null]);
+      await page.getByRole("link", { name: "Public", exact: true }).waitFor();
+      assert.deepEqual(reads, ["title,displayName,name,description,ownership,owner", null]);
       assert.equal(await page.getByRole("columnheader", { name: "Owner" }).count(), 0);
     } else {
       await page.getByRole("alert").getByText("Forbidden", { exact: true }).waitFor();
-      assert.deepEqual(reads, ["title,displayName,ownership,owner"]);
+      assert.deepEqual(reads, ["title,displayName,name,description,ownership,owner"]);
     }
   } finally { await page.close(); }
 }
@@ -190,6 +190,16 @@ async function checkVersion2(page) {
   }
   assert.equal(await host.locator(":scope > [data-section]").evaluateAll(nodes => nodes.filter(n => !n.assignedSlot).length), 0,
     "every drawn section is placed by the page");
+}
+
+// A block asks the portal as the reader, and takes its section with it when it has nothing to say.
+async function checkReaderBlock(page, live) {
+  const section = page.locator('[data-section="for-you"]');
+  await page.goto(live + "/?as=alice#entity/githubapp%3Arenovate");
+  await section.getByText("Alice looks after this app.").waitFor();
+  await page.goto(live + "/?as=dave#entity/githubapp%3Arenovate");
+  await page.getByText("renovate asks for these permissions.", { exact: true }).waitFor();
+  await section.waitFor({ state: "detached" });
 }
 
 async function checkCatalog() {
@@ -270,12 +280,14 @@ async function checkCatalog() {
   await checkSearchAudience(browser, live, false);
   await checkExample(page, entityUrl, true);
   const assignments = page.waitForResponse(r => new URL(r.url()).pathname === "/v1/rebellion");
-  await page.getByRole("link", { name: "Standard decisions", exact: true }).click();
+  await page.getByRole("tab", { name: "Standard decisions", exact: true }).click();
   assert.equal((await assignments).status(), 200);
   await page.getByRole("heading", { name: "Standard decisions", exact: true }).waitFor();
   await page.evaluate(() => { location.hash = "standard-decisions?entity=repository%3Aabsent-fixture"; });
   await page.getByText(/No visible standard assignments match this scope/).waitFor();
   console.log("PASS live entity SSR, localized fields, controls, projection, keyboard, responsive grids and remount");
+  await checkReaderBlock(page, live);
+  console.log("PASS a block that asks the portal as the reader, and leaves the page");
   if (process.env.SEIKIKA_OPENFGA_BIN) {
     await page.goto(live + "/?as=erin#entity/user%3Aalice");
     await valueOf(page, "email").locator(".redacted").waitFor();
@@ -357,7 +369,7 @@ async function checkCatalog() {
   }
   assert.match(await valueOf(page, "secret").innerText(), /Permission required/);
   assert.match(await valueOf(page, "nullable").innerText(), /—/);
-  assert.match(await valueOf(page, "list").innerText(), /a, b/);
+  assert.match(await valueOf(page, "list").innerText(), /^a\s+b$/);
   assert.match(await valueOf(page, "tier").innerText(), /1/);
   assert.equal(await valueOf(page, "ownerClaim").getByRole("link").getAttribute("href"), "#entity/group%3Apayments");
   const failed = page.locator('[data-catalog-extension="test/bad-layout"]');

@@ -78,6 +78,8 @@ pub struct Preview {
     /// What the executor wants back with the run (a connector's `plan`). The confirm token
     /// covers it.
     pub plan: Option<Value>,
+    /// The connector that lists the effects could not be asked, so `effects` leaves them out.
+    pub unreached: bool,
 }
 
 pub use crate::machine::Outcome;
@@ -268,6 +270,7 @@ pub(crate) struct Spawned {
     pub(crate) ok: bool,
     pub(crate) code: Option<i32>,
     pub(crate) stdout: String,
+    stderr: String,
 }
 
 impl Spawned {
@@ -333,7 +336,15 @@ pub(crate) fn spawn(
         connector::RUN_TIMEOUT
     };
     let input = context_json(ctx, phase).to_string();
-    crate::http::block(bounded_command(cmd, input, timeout, 1 << 20))?
+    let out = crate::http::block(bounded_command(cmd, input, timeout, 1 << 20))??;
+    if !out.ok {
+        // What it said may hold a secret, so whoever runs the portal reads it, not the requester.
+        let lines: Vec<&str> = out.stderr.lines().collect();
+        for line in &lines[lines.len().saturating_sub(20)..] {
+            eprintln!("seikika: action {} ({phase}): {line}", ctx.action);
+        }
+    }
+    Ok(out)
 }
 
 /// Read both streams concurrently with stdin delivery and the deadline.
@@ -396,10 +407,11 @@ async fn bounded_command(
     })
     .await;
     match completed {
-        Ok(Ok(((), stdout, _, status))) => Ok(Spawned {
+        Ok(Ok(((), stdout, stderr, status))) => Ok(Spawned {
             ok: status.success(),
             code: status.code(),
             stdout: String::from_utf8_lossy(&stdout).into_owned(),
+            stderr: String::from_utf8_lossy(&stderr).into_owned(),
         }),
         other => {
             stop_group();
@@ -627,6 +639,45 @@ mod process_budget_tests {
                 .unwrap()
                 .contains("output limit")
         );
+    }
+
+    /// The requester learns the status only, and whoever runs the portal reads the rest in its log.
+    #[test]
+    fn what_a_failed_command_said_is_in_the_log_alone() {
+        const ALONE: &str = "SEIKIKA_TEST_FAILED_COMMAND";
+        let name = "executor::process_budget_tests::what_a_failed_command_said_is_in_the_log_alone";
+        if std::env::var_os(ALONE).is_none() {
+            let test = Command::new(std::env::current_exe().unwrap())
+                .args(["--exact", name, "--nocapture"])
+                .env(ALONE, "1")
+                .output()
+                .unwrap();
+            let log = String::from_utf8_lossy(&test.stderr);
+            assert!(test.status.success(), "{log}");
+            assert!(log.contains("action restart (run): line 21"), "{log}");
+            assert!(log.contains("(run): line 2\n"), "{log}");
+            assert!(!log.contains("(run): line 1\n"), "the last 20: {log}");
+            return;
+        }
+        let ctx = Context {
+            run_id: None,
+            portal: "demo".into(),
+            action: "restart".into(),
+            action_version: "sha256:1".into(),
+            entity: json!({"id": "service:api"}),
+            inputs: Map::new(),
+            actor: "user:ana".into(),
+            approved_by: vec![],
+            related: Map::new(),
+            grant: None,
+            cwd: std::env::temp_dir(),
+            plan: None,
+            idempotent: false,
+        };
+        let script = "for n in $(seq 21); do echo line $n >&2; done; exit 3";
+        let argv = ["sh", "-c", script].map(str::to_owned);
+        let out = spawn(&argv, &ctx, "run", &ctx.cwd, &[]).unwrap();
+        assert_eq!(out.failure(), "command exited with status 3");
     }
 
     #[tokio::test]

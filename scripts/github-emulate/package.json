@@ -7,9 +7,10 @@
     "node": "24"
   },
   "scripts": {
-    "test": "node --test connector.test.mjs"
+    "test": "node --test connector.test.mjs scaffold.test.mjs"
   },
   "devDependencies": {
+    "ajv": "8.20.0",
     "emulate": "0.15.0"
   }
 }

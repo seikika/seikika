@@ -35,7 +35,10 @@ backend:
           subject: seikika-catalog
         accessRestrictions:
           - plugin: catalog
+            permissionAttribute: {action: read}
 ```
+
+Without `permissionAttribute`, the token can also register and delete locations.
 
 If you narrow `accessRestrictions` by permission, keep `catalog.entity.read`. Backstage answers a token without it with an empty catalog, not an error, and the connector refuses an empty catalog unless `allowEmpty` is set.
 
@@ -76,6 +79,15 @@ connectors:
 ```
 
 Every offered kind supports a refresh by `external_ids`. Declare the ones your portal refreshes.
+
+A running portal reads Backstage once, when the connector starts, unless you set `freshness`. Add an interval for each record kind to read it again on a schedule:
+
+```yaml
+    freshness:
+      backstage-component: 15m
+      backstage-group: 15m
+      backstage-user: 15m
+```
 
 ## Record kinds
 

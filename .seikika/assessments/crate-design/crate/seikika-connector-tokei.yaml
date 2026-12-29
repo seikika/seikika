@@ -1,46 +1,87 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connector-tokei
 rubric: crate-design
-subjectHash: 10f43bd06e8d
+subjectHash: 7eea0c1b211b
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex v0.11.0 crate-design assessor, model: GPT-6}
-at: 2026-12-11
-verdicts:
-  - criterion: one-responsibility
-    verdict: pass
-    reason: >-
-      crates/seikika-connector-tokei/src/main.rs documents language summaries,
-      code-unit counts and opt-in source-file counts. All three describe
-      source composition. Its tests check enabled kinds, per-file identity and
-      exclusions.
-  - criterion: small-contract
-    verdict: pass
-    reason: >-
-      It is a binary target with no public items and no dependent crates (the
-      brief lists none); portals reach it only through the connector protocol
-      via seikika_connect::sdk::Source and run_stdio.
-  - criterion: replaceable-defaults
-    verdict: pass
-    reason: >-
-      tokei, globset and ignore are private to src/main.rs; the records
-      documented in the crate docs carry only Seikika-shaped JSON (counts,
-      ids, unit paths), so another counter could replace tokei without
-      changing the languages package or any crate.
-  - criterion: tests-match-risk
-    verdict: pass
-    reason: >-
-      crates/seikika-connector-tokei/src/tests.rs covers malformed
-      configuration, exclusion, per-unit counts, aliases and unknown IDs. Its
-      file fixture checks Rust line counts, the Rust display name and slug,
-      and the Markdown slug for a file with an embedded Rust block. CI
-      exercises the connector protocol via the tokei task in
-      .github/workflows/ci.yml.
-summary: >-
-  A single-purpose connector binary that keeps tokei behind the connector
-  protocol, with direct tests for its configuration and counting paths and
-  conformance tests for its protocol.
+assessor:
+  kind: agent
+  name: Claude Code 0.21.0 release assessor
+  model: claude-opus-5-6
 contributors:
   - claude-code
   - Codex v0.7.0 release assessor
   - Codex v0.10.0 release assessor
   - Codex v0.11.0 crate-design assessor
+  - Claude Code 0.20.0 release assessor
+at: 2026-12-27T20:45:43Z
+verdicts:
+  - criterion: one-responsibility
+    revision: 1
+    verdict: pass
+    reason: >-
+      The crate docs describe language summaries, code-unit counts and
+      optional source-file counts. All three report source composition. Since
+      the last review only the manifest changed: it takes ignore from the
+      workspace.
+    quotes:
+    - path: crates/seikika-connector-tokei/src/main.rs
+      line: 1
+      text: >-
+        //! The `tokei` connector (in-image, stdio): lines of code, comments and
+        blanks per language,
+  - criterion: small-contract
+    revision: 1
+    verdict: pass
+    reason: >-
+      It is a binary target and no workspace crate depends on it. Portals
+      reach it only through the connector protocol, via Source and run_stdio.
+    quotes:
+    - path: crates/seikika-connector-tokei/src/main.rs
+      line: 39
+      text: use seikika_connect::sdk::{Out, Source, run_stdio};
+  - criterion: replaceable-defaults
+    revision: 1
+    verdict: pass
+    reason: >-
+      It wraps no default the charter names. tokei, globset and ignore are
+      private to src/main.rs. Records hold counts, IDs and paths under
+      Seikika's own language slugs, so another counter could replace tokei
+      without changing a crate. The documented type names and options are
+      tokei's own, so operators would notice such a change.
+    quotes:
+    - path: crates/seikika-connector-tokei/src/main.rs
+      line: 149
+      text: 'fn slug(name: &str) -> String {'
+    - path: crates/seikika-connector-tokei/src/main.rs
+      line: 10
+      text: >-
+        //! - `types`: tokei language names to count, such as `["Rust",
+        "TypeScript"]`; all by default.
+  - criterion: tests-match-risk
+    revision: 1
+    verdict: pass
+    reason: >-
+      Riskiest first: configuration that selects the wrong files, then counts
+      and identities. src/tests.rs rejects invalid configuration, skips
+      excluded paths, checks per-unit counts and reports unknown IDs as not
+      found. All tests passed here. CI runs the protocol conformance cards on
+      the built binary. I found no test for the inaccurate flag that marks a
+      file that could not be read.
+    quotes:
+    - path: crates/seikika-connector-tokei/src/tests.rs
+      line: 166
+      text: fn rejects_invalid_configuration() {
+    - path: crates/seikika-connector-tokei/src/tests.rs
+      line: 46
+      text: fn counts_each_language_and_skips_excluded_paths() {
+    - path: crates/seikika-connector-tokei/src/tests.rs
+      line: 93
+      text: fn breaks_counts_down_by_unit() {
+    - path: .github/workflows/ci.yml
+      line: 198
+      text: >-
+        mise run test:connector tokei .seikika
+        target/debug/seikika-connector-tokei
+summary: >-
+  A single-purpose connector binary that keeps tokei behind the connector
+  protocol, with direct tests for its configuration and counting paths.

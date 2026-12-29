@@ -80,10 +80,12 @@ def seikika_required_lines():
 
 
 def old_binary():
+    """The seikika binary from an earlier release, from its public download (not the GraphQL
+    `gh release download`, which cloud sessions block)."""
     tmp = Path(tempfile.mkdtemp(prefix="seikika-old-"))
     name = "seikika-cli-x86_64-unknown-linux-gnu.tar.xz"
-    subprocess.run(["gh", "release", "download", SEIKIKA_OLD, "-R", "seikika/seikika", "-p", name,
-                    "-D", str(tmp)], check=True)
+    url = f"https://github.com/seikika/seikika/releases/download/{SEIKIKA_OLD}/{name}"
+    subprocess.run(["curl", "-fsSL", "--retry", "3", "-o", str(tmp / name), url], check=True)
     with tarfile.open(tmp / name) as t:
         t.extractall(tmp, filter="data")
     return next(tmp.rglob("seikika"))

@@ -3,6 +3,7 @@
 import json
 import re
 import subprocess
+import sys
 import tomllib
 from dataclasses import dataclass
 from html.parser import HTMLParser
@@ -198,6 +199,40 @@ def readme_links(markdown):
             )
 
 
+def readme_gap(item, url):
+    source = item.path.parent / item.instructions
+    links = list(readme_links(source.read_text())) if source.is_file() else []
+    if any(target == url for label, target in links):
+        return links, None
+    return links, f"link {source.relative_to(ROOT)} to {url}"
+
+
+def checkout_gaps(item, entry):
+    """What is missing before the documentation is built: metadata, the listing and the links to the
+    guide. Whether the guide exists and links back needs the built site."""
+    url = SITE + entry["guide"]
+    gaps = metadata_gaps(item, url)
+    if item.url != entry["url"]:
+        gaps.append(f"expected distribution URL {item.url}")
+    links, gap = readme_gap(item, url)
+    # The built release list decides which one a package needs: Next until its first release.
+    urls = [url, SITE + "/next" + entry["guide"]] if item.channel == "package" else [url]
+    if gap and not any(target in urls for _, target in links):
+        gaps.append(gap + (" (under /next until its first release)" if len(urls) > 1 else ""))
+    elif len(entry["task"].split()) < 3 or not any((entry["task"], u) in links for u in urls):
+        gaps.append(f"give readers this first step: {entry['task']}")
+    if notes := release_notes_gap(item, entry, url):
+        gaps.append(notes)
+    return gaps
+
+
+def release_notes_gap(item, entry, url):
+    link = f"[{entry['task']}]({url})"
+    if item.channel == "release" and link not in (ROOT / "scripts/release/apply.ts").read_text():
+        return "restore the installation link in generated release notes"
+    return None
+
+
 def measure(item, entry, dist, release, revision):
     route = entry["guide"]
     if not re.fullmatch(r"/(?:[a-z0-9-]+/)+", route):
@@ -212,22 +247,22 @@ def measure(item, entry, dist, release, revision):
             ref = revision
         target = target.replace("/tree/main/", f"/tree/{ref}/")
     url = SITE + route
+    # A connector's registry page appears with its first release, and so does its Stable guide. Its
+    # README names the Stable guide from the start; until that release, check the Next guide.
+    if item.channel == "cargo" and route.startswith("/connectors/") and item.name not in release["binaries"]:
+        route = "/next" + route
     metadata = metadata_gaps(item, url)
     if item.url != entry["url"]:
         metadata.append(f"expected distribution URL {item.url}")
-    source = item.path.parent / item.instructions
-    links = list(readme_links(source.read_text())) if source.is_file() else []
+    links, gap = readme_gap(item, url)
     outbound = []
-    if (
-        item.channel == "release"
-        and f"[{entry['task']}]({url})" not in (ROOT / "scripts/release/apply.ts").read_text()
-    ):
-        outbound.append("restore the installation link in generated release notes")
-    if not any(target == url for label, target in links):
-        outbound.append(f"link {source.relative_to(ROOT)} to {url}")
+    if notes := release_notes_gap(item, entry, url):
+        outbound.append(notes)
+    if gap:
+        outbound.append(gap)
     page = dist / route[1:] / "index.html"
     guide = Guide(page.read_text()) if page.is_file() else Guide("")
-    if guide.canonical != [url]:
+    if guide.canonical != [SITE + route]:
         outbound.append(f"missing guide or wrong canonical at {route}")
     adoption = []
     task = entry["task"]
@@ -253,12 +288,20 @@ def subjects():
     names = {item.name for item in items}
     if len(names) != len(items) or names != entries.keys():
         raise ValueError(
-            f"duplicate or mismatched public distributions: missing {names - entries.keys()}, stale {entries.keys() - names}"
+            "duplicate or mismatched public distributions in npm/site/src/data/distribution.json: "
+            f"missing {sorted(names - entries.keys())}, stale {sorted(entries.keys() - names)}"
         )
     return items, entries
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--checkout"]:
+        try:
+            items, entries = subjects()
+        except ValueError as error:
+            sys.exit(str(error))
+        found = [f"{item.name}: {gap}" for item in items for gap in checkout_gaps(item, entries[item.name])]
+        sys.exit("\n".join(found) or None)
     items, entries = subjects()
     release = json.loads((DIST / "docs-release.json").read_text())
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()

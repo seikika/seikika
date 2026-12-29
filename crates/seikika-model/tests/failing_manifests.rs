@@ -122,6 +122,7 @@ fn every_valid_variant_validates_with_exactly_its_warnings() {
                     &m,
                     "passing.yaml",
                 ));
+                w.extend(seikika_model::validate::without_effect(&m, "passing.yaml"));
                 w
             })
             .unwrap_or_default()

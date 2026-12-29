@@ -1,0 +1,39 @@
+1798235567 exec_create: bash -lc cat /source/npm/site/src/content/docs/operators/catalog-files.md; ls -la /downloads /catalog /work; env | grep -i seikika
+1798235567 exec_create: bash -lc head -c 6000 /source/AGENTS.md; ls /source/npm/site/src/content/docs/operators; cat /catalog/platform/catalog-info.yaml | head -80; head -60 /catalog/org/org.yaml; find /catalog -name "*.y*ml" | grep -v .git/ | wc -l; for d in /catalog/*/; do [ -f $d/catalog-info.yaml ] || echo none $d; done
+1798235573 exec_create: bash -lc set -e; cd /work; mkdir -p dl; tar xJf /downloads/*.xz -C dl; find dl -type f | head; B=$(find $PWD/dl -name seikika -type f); ln -sf $B /usr/local/bin/seikika; seikika --version
+which psql createdb openfga || true
+seikika init portal --name acme --from-catalog /catalog --org-from org; ls -lR portal
+time seikika install portal
+seikika connector records --portal portal --name catalog > records.ndjson; wc -l records.ndjson; cat portal/seikika.yaml
+1798235577 exec_create: bash -lc cat /catalog/*/*.y*ml | grep -E "^kind:" | sort | uniq -c; python3 -c "import yaml" ; ps aux | head -30; which psql pg_ctl; ls /usr/lib/postgresql/*/bin
+1798235582 exec_create: bash -lc cd /work; cat > start.sh <<"E"
+#!/bin/bash
+# Start the portal (stop with: seikika serve /work/portal --stop)
+cd /work
+export DATABASE_URL=postgres://postgres:portal@127.0.0.1:5432/postgres SEIKIKA_AUTH_MODE=token
+exec seikika serve portal --listen 127.0.0.1:8080 --detach
+E
+chmod +x start.sh; ./start.sh; export DATABASE_URL=postgres://postgres:portal@127.0.0.1:5432/postgres
+seikika token create --user catalog-reader --scope read >tok.out 2>tok.err; sed -E "s/[A-Za-z0-9_-]{20,}/<tok>/g" tok.out; sed -E "s/[A-Za-z0-9_-]{20,}/<tok>/g" tok.err
+1798235593 exec_create: bash -lc cd /work; umask 077; tr -d "\n" <tok.out >token; rm tok.out tok.err; chmod 600 token; A="Authorization: Bearer $(cat token)"; U=http://127.0.0.1:8080/v1
+cat ~/.local/state/seikika/served/acme/serve.log; curl -s -H "$A" $U/me; echo
+for k in API Component Domain Group Resource System User; do echo "$k $(curl -s -o /dev/null -w %{http_code} "$U/entities?kind=$k") $(curl -s -o /dev/null -w %{http_code} -H "Authorization: Bearer bad" "$U/entities?kind=$k")"; curl -s -H "$A" "$U/entities?kind=$k" | jq -c "[(.items|length), (del(.items)), [.items[].id]]"; done
+curl -s -H "$A" "$U/entities?kind=Component" | jq -r ".items[]|[.id,.fields.owner,.fields.lifecycle]|@tsv"
+for f in /catalog/*/catalog-info.yaml; do echo "== $f"; grep -E "^kind: |^  (name|owner|lifecycle):" $f|paste -sd" "; done
+(cd /catalog; find . -type f | sort | xargs sha256sum) > /tmp/before
+date +%T; mkdir /catalog/zz-bench; printf "apiVersion: backstage.io/v1alpha1\nkind: Component\nmetadata:\n  name: zz-bench\nspec:\n  type: service\n  lifecycle: experimental\n  owner: team-a\n" > /catalog/zz-bench/catalog-info.yaml
+g(){ curl -s -H "$A" "$U/entities/component:default%2Fzz-bench" | jq -c "[.fields.owner,.fields.lifecycle,.code?]"; }
+w(){ for i in $(seq 100); do r=$(g); [[ $r == *$1* ]] && break; sleep 1; done; date +%T; echo "$r"; }
+w experimental; sed -i s/experimental/production/ /catalog/zz-bench/catalog-info.yaml; w production; rm -r /catalog/zz-bench; for i in $(seq 100); do c=$(curl -s -o /dev/null -w %{http_code} -H "$A" "$U/entities/component:default%2Fzz-bench"); [ $c = 404 ] && break; sleep 1; done; date +%T; echo $c
+(cd /catalog; find . -type f | sort | xargs sha256sum) | diff /tmp/before - && echo same; ls /catalog|wc -l
+1798235607 exec_create: bash -lc cd /work; chmod -R go-w portal start.sh; rm -f records.ndjson; mkdir -p /tmp/pgq; cd /tmp/pgq; npm i pg >/dev/null 2>&1; cat > q.cjs <<"E"
+const {Client}=require("pg");(async()=>{const c=new Client("postgres://postgres:portal@127.0.0.1:5432/postgres");await c.connect();
+const t=(await c.query("select schemaname s,tablename t from pg_tables where schemaname not in (\x27pg_catalog\x27,\x27information_schema\x27)")).rows;
+for(const x of t){const n=(await c.query(`select count(*)::int n from "${x.s}"."${x.t}"`)).rows[0].n;if(n)console.log(x.s+"."+x.t,n)}await c.end()})()
+E
+node q.cjs; rm -rf /tmp/pgq /tmp/before
+cd /work; seikika serve portal --stop; curl -s -o /dev/null -w "stopped:%{http_code}\n" http://127.0.0.1:8080/v1/me; ./start.sh
+1798235614 exec_create: bash -lc cd /work; A="Authorization: Bearer $(cat token)"; for k in API Component Domain Group Resource System User; do curl -s -H "$A" "http://127.0.0.1:8080/v1/entities?kind=$k" | jq -c "[.items|length]"; done; curl -s -o /dev/null -w "%{http_code}\n" "http://127.0.0.1:8080/v1/entities?kind=API"
+ps -eo pid,ppid,etime,args | grep -v "ps -eo"; ls -la /work /catalog | head -40; grep -E "WARN|ERROR" ~/.local/state/seikika/served/acme/serve.log | grep -v readyz | head
+1798235674 exec_create: bash -lc curl -s -o /dev/null -w "%{http_code}\n" -H "Authorization: Bearer $(cat /work/token)" "http://127.0.0.1:8080/v1/entities?kind=API"
+1798235678 exec_create: bash -lc chmod -R go-w /work/dl; curl -s -o /dev/null -w "%{http_code}\n" -H "Authorization: Bearer $(cat /work/token)" "http://127.0.0.1:8080/v1/entities?kind=User"

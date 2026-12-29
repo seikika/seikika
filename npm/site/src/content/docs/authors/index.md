@@ -38,7 +38,28 @@ From the [Seikika source checkout](/start/install/#build-from-source), run:
 seikika test packages/github-actions/tests
 ```
 
-Look for passing expectations that cover both passing and failing rule outcomes. Run `seikika validate` on a portal that includes your package to check its fragments and parameter values. If the rules need a tool, declare its version and run `seikika doctor` in the consuming portal.
+Look for passing expectations that cover both passing and failing rule outcomes. List each test file under `tests` in the test portal's manifest. If the command prints `0 passed, 0 failed`, no file is listed.
+
+To test a connector's mapping, save its records as a fixture with the connector's name, such as `directory`:
+
+```bash
+mkdir -p portal/fixtures portal/tests
+seikika connector records --name directory --portal portal \
+  > portal/fixtures/directory.ndjson
+```
+
+Then assert on an entity in `portal/tests/teams.test.yaml`, and add `tests: [tests/teams.test.yaml]` to the manifest:
+
+```yaml
+name: teams
+assert:
+  - name: payments has a title
+    expect: entity('team:payments').title == 'Payments'
+```
+
+A test or a rule reads an entity's fields, not its relations. To check a relation, also store it as a field, such as `parentId`.
+
+Run `seikika validate` on a portal that includes your package to check its fragments and parameter values. If the rules need a tool, declare its version and run `seikika doctor` in the consuming portal.
 
 ## Share the package and pin it
 
@@ -46,13 +67,13 @@ Publish the package directory in a Git repository. In the consuming portal's man
 
 ```yaml
 include:
-  - package: github:seikika/seikika/packages/github-actions@0.19.0
+  - package: github:seikika/seikika/packages/github-actions@0.20.0
     with: {githubOrg: acme, githubRepo: payments, failRateBronze: 15}
 ```
 
-This package needs a workspace connector that reports `workflow` and `action-ref` records. Copy the connector configuration from the [package's test portal](https://github.com/seikika/seikika/blob/v0.19.0/packages/github-actions/tests/seikika.yaml) and install the binaries and tools named in the [package README](https://github.com/seikika/seikika/tree/main/packages/github-actions).
+This package needs a workspace connector that reports `workflow` and `action-ref` records. Copy the connector configuration from the [package's test portal](https://github.com/seikika/seikika/blob/v0.20.0/packages/github-actions/tests/seikika.yaml) and install the binaries and tools named in the [package README](https://github.com/seikika/seikika/tree/main/packages/github-actions).
 
-The include pins the package to a release. Seikika resolves a version such as `@0.19.0` to the Git tag `v0.19.0`, which must contain the package directory. To pin a commit instead, use its full SHA after the `@`. Use a relative path such as `../packages/github-actions` to work on a package in the same checkout. For consumers who can't read your repository, publish the package to a container registry instead. [Distribute packages through a container registry](/authors/registries/)
+The include pins the package to a release. Seikika resolves a version such as `@0.20.0` to the Git tag `v0.20.0`, which must contain the package directory. To pin a commit instead, use its full SHA after the `@`. Use a relative path such as `../packages/github-actions` to work on a package in the same checkout. For consumers who can't read your repository, publish the package to a container registry instead. [Distribute packages through a container registry](/authors/registries/)
 
 From the consuming portal directory, run:
 
@@ -64,7 +85,7 @@ seikika doctor .
 
 Commit `seikika.lock` with the manifest. The lock records the package content hash. On a clean CI runner, use `seikika install --frozen` to fill the cache from the committed lock. [Gate pull requests](/operators/ci/) describes how the report action uses the lock.
 
-For the publishing checklist and release handoff, see [Package author development lifecycle](https://github.com/seikika/seikika/blob/main/docs/design/package-author-sdlc.md). Package distribution uses Git or local paths. The OCI registry mirror remains planned.
+For the publishing checklist and release handoff, see [Package author development lifecycle](https://github.com/seikika/seikika/blob/main/docs/design/package-author-sdlc.md). Distribute a package through Git, a local path or a [container registry](/authors/registries/).
 
 ## When an adopter finds a defect
 
