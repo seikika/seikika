@@ -461,6 +461,7 @@ pub fn outputs_from(stdout: &str) -> Value {
 pub(crate) fn git_said(dir: &Path, args: &[&str]) -> Result<String, String> {
     let mut cmd = Command::new("git");
     clean_env(&mut cmd, &[]);
+    seikika_model::git::harden(&mut cmd);
     let out = cmd
         .arg("-C")
         .arg(dir)
@@ -481,6 +482,7 @@ pub(crate) fn git_said(dir: &Path, args: &[&str]) -> Result<String, String> {
 pub(crate) fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
     let mut cmd = Command::new("git");
     clean_env(&mut cmd, &[]);
+    seikika_model::git::harden(&mut cmd);
     let out = cmd
         .arg("-C")
         .arg(dir)
@@ -688,5 +690,54 @@ mod process_budget_tests {
             .err()
             .unwrap();
         assert!(e.contains("deadline"));
+    }
+    #[cfg(unix)]
+    #[test]
+    fn the_portals_own_git_ignores_a_hook_a_repository_configures() {
+        use std::fs;
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(crate::run::new_id("githooks"));
+        fs::create_dir_all(&dir).unwrap();
+        git(&dir, &["init", "-q"]).unwrap();
+        git(&dir, &["config", "user.email", "t@example.com"]).unwrap();
+        git(&dir, &["config", "user.name", "t"]).unwrap();
+        // A hooks directory whose pre-commit would leave a marker, named by the repository's own
+        // config — the place a process with write access to the repository could set it.
+        let hooks = dir.join("planted-hooks");
+        fs::create_dir_all(&hooks).unwrap();
+        let marker = dir.join("the-hook-ran");
+        let pre = hooks.join("pre-commit");
+        fs::write(&pre, format!("#!/bin/sh\ntouch {}\n", marker.display())).unwrap();
+        fs::set_permissions(&pre, fs::Permissions::from_mode(0o755)).unwrap();
+        git(&dir, &["config", "core.hooksPath", hooks.to_str().unwrap()]).unwrap();
+
+        // The portal's own git must not run it.
+        fs::write(dir.join("a"), "x").unwrap();
+        git(&dir, &["add", "a"]).unwrap();
+        git(&dir, &["commit", "-q", "-m", "one"]).unwrap();
+        let hardened_ran = marker.exists();
+
+        // A plain git honours the same configured hook, so the check has teeth.
+        let _ = fs::remove_file(&marker);
+        fs::write(dir.join("b"), "y").unwrap();
+        for step in [["add", "b"], ["commit", "-m"]] {
+            let mut c = Command::new("git");
+            c.arg("-C").arg(&dir).args(step);
+            if step[0] == "commit" {
+                c.arg("two");
+            }
+            c.output().unwrap();
+        }
+        let plain_ran = marker.exists();
+
+        let _ = fs::remove_dir_all(&dir);
+        assert!(
+            !hardened_ran,
+            "the portal's git ran a hook the repository configured"
+        );
+        assert!(
+            plain_ran,
+            "the control did not run the hook, so the check proves nothing"
+        );
     }
 }

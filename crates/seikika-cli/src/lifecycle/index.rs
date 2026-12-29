@@ -9,8 +9,8 @@ fn git(root: &Path, args: &[&str]) -> Result<String, String> {
             command.env_remove(name);
         }
     }
+    seikika_model::git::harden(&mut command);
     let out = command
-        .args(["-c", "core.hooksPath=/dev/null"])
         .current_dir(root)
         .args(args)
         .output()
