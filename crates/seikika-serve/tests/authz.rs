@@ -1270,6 +1270,38 @@ async fn assert_decision_projections(url: &str, actor: &str) -> Value {
     report
 }
 
+// Reconstruct the entity tools from the two responses the portal originally used.
+async fn entity_tools(url: &str, id: &str, user: &str) -> Value {
+    let page = format!("{url}/v1/views/entity/{id}");
+    let (status, full) = get(&page, user).await;
+    assert_eq!(status, 200, "{full}");
+    assert_eq!(full["entity"]["id"], id);
+    assert!(full["fixes"]["ownership"].is_object());
+    assert!(full["relations"].is_object());
+    let restricted: serde_json::Map<_, _> = full["scorecards"]
+        .as_object()
+        .unwrap()
+        .iter()
+        .filter(|(_, score)| score["level"]["redacted"] == true)
+        .map(|(name, score)| (name.clone(), score["level"].clone()))
+        .collect();
+    let (status, decisions) = get(&format!("{url}/v1/rebellion"), user).await;
+    assert_eq!(status, 200, "{decisions}");
+    let assigned = decisions["assignments"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|a| a["binding"]["scope"] == id);
+    let expected = json!({
+        "snapshot": full["snapshot"], "actions": full["actions"], "freshness": full["freshness"],
+        "refreshable": full["refreshable"], "restricted": restricted, "assigned": assigned
+    });
+    let (status, tools) = get(&format!("{page}?view=tools"), user).await;
+    assert_eq!(status, 200, "{tools}");
+    assert_eq!(tools, expected);
+    tools
+}
+
 #[tokio::test]
 async fn dissent_requires_both_score_facets_or_an_explicit_grant() {
     let root = std::env::temp_dir().join(format!("seikika-fga-decisions-{}", std::process::id()));
@@ -1300,6 +1332,10 @@ async fn dissent_requires_both_score_facets_or_an_explicit_grant() {
     };
     write_policy(&bindings);
     let configure = |doc: &mut Value, publish_successor: bool| {
+        // Keep connector freshness fixed between the full and projected reads.
+        for connector in doc["connectors"].as_array_mut().unwrap() {
+            connector["runtime"] = json!("remote");
+        }
         let cards = doc["scorecards"].as_array_mut().unwrap();
         let index = cards
             .iter()
@@ -1344,6 +1380,25 @@ async fn dissent_requires_both_score_facets_or_an_explicit_grant() {
     assert_eq!(admin["assignments"].as_array().unwrap().len(), 3);
     let (_, delegate) = get(&endpoint, "alice").await;
     assert_eq!(delegate["cases"].as_array().unwrap().len(), bindings.len());
+    let id = "repository:checkout-web";
+    let observer_tools = entity_tools(&url, id, "erin").await;
+    assert_eq!(observer_tools["assigned"], true);
+    assert_eq!(
+        observer_tools["restricted"]["private-summary"]["redacted"],
+        true
+    );
+    assert_eq!(
+        entity_tools(&url, "repository:ledger", "erin").await["assigned"],
+        false
+    );
+    // Only the hidden assignment remains. A delegate can still review it.
+    write_policy(&bindings[1..2]);
+    assert_eq!(entity_tools(&url, id, "erin").await["assigned"], false);
+    assert_eq!(entity_tools(&url, id, "alice").await["assigned"], true);
+    let admin_tools = entity_tools(&url, id, "dave").await;
+    assert_eq!(admin_tools["assigned"], true);
+    assert_eq!(admin_tools["restricted"], json!({}));
+    write_policy(&bindings);
     let (status, _) = get(&format!("{endpoint}/ownership/history"), "bob").await;
     assert_eq!(status, 404);
     let report = assert_decision_projections(&url, "bob").await;

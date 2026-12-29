@@ -186,6 +186,7 @@ async fn what_the_policy_hides_is_named_nowhere() {
             "/v1/entities/{}/graph",
             "/v1/entities/{}/explain?field=owner",
             "/v1/views/entity/{}",
+            "/v1/views/entity/{}?view=tools",
             "/v1/actions?entity={}",
             "/e/{}",
         ] {
