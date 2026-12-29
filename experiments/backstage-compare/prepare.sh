@@ -46,10 +46,10 @@ if ! docker image inspect "$image" >/dev/null 2>&1 && ! docker pull -q "$image";
   context=$release/image
   rm -rf "$context" && mkdir -p "$context/bin/amd64"
   git -C "$root" show "$SEIKIKA_RELEASE:image/Dockerfile" >"$context/Dockerfile"
-  git -C "$root" show "$SEIKIKA_RELEASE:scripts/stage-image-archives.sh" |
-    sed -n '/for binary in/,/; do/p' | grep -oE 'seikika[a-z-]*|"\$checkout"' |
-    sed 's/"$checkout"/seikika-facts/' | sort -u |
+  git -C "$root" show "$SEIKIKA_RELEASE:scripts/stage-image-archives.sh" >"$context/stage.sh"
+  bash "$context/stage.sh" --list "" "$SEIKIKA_RELEASE" |
     while read -r name; do cp "$release/bin/$name" "$context/bin/amd64/"; done
+  rm -f "$context/stage.sh"
   proxy=()
   if [ -n "${HTTPS_PROXY:-}" ]; then
     # Behind a TLS-inspecting proxy, as in a cloud session: no Debian mirror, so the packages the

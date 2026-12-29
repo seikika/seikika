@@ -113,8 +113,8 @@ seikika:
   capMcpRead:
     value: true
     evidence: >-
-      27 MCP tools, 24 read-only (surface.py, effort branch 72b2424d), adding
-      panels, workload_activity and workload_logs
+      27 MCP tools, 24 read-only (surface.py, released v0.20.0), including panels,
+      search, workloads/workload_activity/workload_logs and the action tools
   contributors:
     value: 4
     evidence: >-
