@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-api
 rubric: crate-design
-subjectHash: f7e3fdb4a053
+subjectHash: 202d38a598b1
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor:
   kind: agent
@@ -25,7 +25,7 @@ contributors:
   - Codex 0.17 release assessor
   - Codex 0.18.1 release assessor
   - Claude Code 0.20.0 release assessor
-at: 2026-12-28T02:58:46Z
+at: 2026-12-29T10:09:31Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
