@@ -26,17 +26,14 @@ records:
     check: crates/seikika-connector-backstage/src/model.rs
     scope: [crates/seikika-connector-backstage/src/model.rs]
   - id: backstage-distribution-boundary
-    name: Backstage packaging and extension boundary
+    name: Verify the Backstage distribution boundary
     decision: D01M96M10XSZJYC4C76G674BR14
     decisionDoc: docs/decisions/D01M96M10XSZJYC4C76G674BR14.md
     statement: >-
       Keep Backstage plugins out of the host and ship the adapters outside the
       server image.
-    basis: unguarded
-    reason: >-
-      The catalog and connector tests exercise protocol behavior. Neither
-      inspects the final image or establishes the absence of plugin loading.
-      Review image contents and runtime entry points on packaging changes.
+    basis: measured
+    check: .github/workflows/image-rehearsal.yml
     scope:
     - scripts/stage-image-archives.sh
     - image/Dockerfile

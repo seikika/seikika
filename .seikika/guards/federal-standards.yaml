@@ -1,6 +1,6 @@
 records:
   - id: federal-results-stay-authoritative
-    name: federal-results-stay-authoritative
+    name: check_parity
     decision: D01M9B0BAC7RW41SFP4631CCCC2
     decisionDoc: docs/decisions/D01M9B0BAC7RW41SFP4631CCCC2.md
     statement: >-
@@ -12,7 +12,7 @@ records:
     - npm/report-ui/src/lib/federation.ts
     - crates/seikika-api/src/report/standards.rs
   - id: federal-comparisons-require-matching-version
-    name: federal-comparisons-require-matching-version
+    name: assert.equal(await mismatch.count(), 0);
     decision: D01M9B0BAC7RW41SFP4631CCCC2
     decisionDoc: docs/decisions/D01M9B0BAC7RW41SFP4631CCCC2.md
     statement: >-

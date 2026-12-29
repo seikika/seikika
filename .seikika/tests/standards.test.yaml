@@ -866,6 +866,8 @@ assert:
       'repo:acme/focused').rules['constituents-at-least-gold'] == 'pass' &&
       score('maintainer-repo', 'repo:acme/partial').level == 'bronze' &&
       score('maintainer-repo',
+      'repo:acme/partial').rules['constituents-at-least-gold'] == 'fail' &&
+      score('maintainer-repo',
       'repo:acme/partial').rules['constituents-at-least-silver'] == 'fail' &&
       score('maintainer-repo', 'repo:acme/unsafe').level == 'none' &&
       score('maintainer-repo',

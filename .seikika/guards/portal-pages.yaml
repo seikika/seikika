@@ -11,7 +11,7 @@ records:
     check: crates/seikika-model/tests/display_keys.rs
     scope: [crates/seikika-model/src/page.rs]
   - id: components-ask-as-the-reader
-    name: a component asks the portal as its reader, and leaves the page
+    name: checkReaderBlock
     decision: D01MATS2NYFCHPM0EMMPC1A7NGC
     decisionDoc: docs/decisions/D01MATS2NYFCHPM0EMMPC1A7NGC.md
     statement: >-

@@ -8,6 +8,8 @@ on:
       - .github/actions/build-embedded-ui/**
       - dist-workspace.toml
       - image/**
+      - crates/seikika-connector-backstage/**
+      - crates/seikika-surface-backstage/**
       - mise.toml
       - scripts/image-rollback-acceptance.sh
       - scripts/stage-image-archives.sh
@@ -123,6 +125,34 @@ jobs:
             status=0
             usage=$("${run[@]}" --entrypoint seikika-connector-scim "$image" 2>&1) || status=$?
             [[ $status == 2 && $usage == *"usage: seikika-connector-scim --seikika"* ]]
+          done
+      - name: Verify the Backstage distribution boundary
+        shell: bash
+        run: |
+          for arch in amd64 arm64; do
+            image="seikika-rehearsal:$arch"
+            docker image inspect "$image" | jq -e '
+              .[0].Config | .Entrypoint == ["seikika"] and .Cmd == ["serve", "/portal"]'
+            run=(docker run --rm --platform "linux/$arch" --network none --entrypoint sh)
+            # Only the filesystem scan needs to see directories private to root.
+            "${run[@]}" --user 0 "$image" -ec '
+              files=$(find / -xdev \( -iname "*backstage*" -o -name node_modules \) -print)
+              test -z "$files" || { echo "$files" >&2; exit 1; }
+            '
+            "${run[@]}" "$image" -ec '
+              mkdir -p /tmp/fixture/plugins/sentinel
+              cd /tmp/fixture
+              echo "apiVersion: seikika.com/v1alpha1
+              portal: {name: sentinel, title: Sentinel, owner: group:platform, seikika: \"0.1\"}" >seikika.yaml
+              echo "{\"name\":\"sentinel\",\"main\":\"index.js\"}" >plugins/sentinel/package.json
+              echo "require(\"fs\").writeFileSync(\"/tmp/loaded\", \"unexpected\")" >plugins/sentinel/index.js
+              seikika validate .
+              if [ "$(uname -m)" = x86_64 ]; then
+                seikika serve . --listen 127.0.0.1:8080 --detach
+                curl -fsS http://127.0.0.1:8080/readyz
+              fi
+              test ! -e /tmp/loaded
+            '
           done
       # The new version is not released yet, so the latest release is the one before it.
       - name: Deploy over the previous release and go back

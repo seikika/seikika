@@ -2,6 +2,8 @@
 //! Configured fields can also check program names and which documents mention an entry.
 //! The declaration command adds CI evidence separately, after hashing the original entry.
 
+mod binding;
+
 use crate::measure::{string_list, strings};
 use regex::Regex;
 use serde_json::{Value, json};
@@ -207,13 +209,18 @@ fn unresolved(root: &Path, entry: &Value, fields: &[String]) -> Vec<String> {
 
 /// Documents in `fields` that exist but never mention the entry's `name` (case-insensitive): a
 /// shared design doc listed for a stage it doesn't describe.
-fn not_naming(root: &Path, entry: &Value, fields: &[String]) -> Vec<String> {
+fn not_naming(kind: &str, root: &Path, entry: &Value, fields: &[String]) -> Vec<String> {
     let name = entry["name"].as_str().unwrap_or_default().to_lowercase();
     values(entry, fields)
         .filter(|v| {
             let path = v.split('#').next().unwrap_or(v);
-            std::fs::read_to_string(root.join(path))
-                .is_ok_and(|text| name.is_empty() || !text.to_lowercase().contains(&name))
+            std::fs::read_to_string(root.join(path)).is_ok_and(|text| {
+                if kind == "decision-guard" {
+                    !binding::resolves(root, entry, path, &text)
+                } else {
+                    name.is_empty() || !text.to_lowercase().contains(&name)
+                }
+            })
         })
         .map(str::to_owned)
         .collect()
@@ -231,7 +238,7 @@ impl Source {
             data["unresolvedCommands"] = json!(unresolved(root, e, &self.commands));
         }
         if !self.naming.is_empty() {
-            let silent = not_naming(root, e, &self.naming);
+            let silent = not_naming(&self.kind, root, e, &self.naming);
             let missing = missing(root, e, &self.naming);
             // Documents that exist and name the entry: what describes it.
             let named: Vec<&str> = values(e, &self.naming)

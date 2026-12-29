@@ -1,6 +1,6 @@
 records:
   - id: report-check-brief
-    name: the report distinguishes failed checks from missing evidence
+    name: probe.mjs::probe
     decision: D01M9R2YQ71SVAFYARSECDSPJN8
     decisionDoc: docs/decisions/D01M9R2YQ71SVAFYARSECDSPJN8.md
     statement: >-

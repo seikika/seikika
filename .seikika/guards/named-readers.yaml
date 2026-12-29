@@ -1,9 +1,7 @@
 # Guards for groups named as readers of a restricted part. See reserved-kinds.yaml for the format.
 records:
   - id: named-readers-gain-only-what-is-named
-    name: >-
-      a group named as a reader gains the parts it is named for and nothing
-      else
+    name: a_named_group_reads_the_parts_it_is_named_for
     decision: D01MAVGR827VKDRDBAX04BYE6CC
     decisionDoc: docs/decisions/D01MAVGR827VKDRDBAX04BYE6CC.md
     statement: >-

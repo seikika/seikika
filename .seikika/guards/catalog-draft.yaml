@@ -1,7 +1,7 @@
 # Guard for `seikika catalog draft`. See reserved-kinds.yaml for the format.
 records:
   - id: catalog-draft-never-changes-a-file
-    name: catalog_draft_never_changes_a_file
+    name: catalog_draft_writes_what_codeowners_and_memberships_say
     decision: D01MATZ7AE4P42DRXV68Z6B7JX9
     decisionDoc: docs/decisions/D01MATZ7AE4P42DRXV68Z6B7JX9.md
     statement: >-

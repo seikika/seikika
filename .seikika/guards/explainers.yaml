@@ -1,7 +1,7 @@
 # Guards for the pictures that explain Seikika. See reserved-kinds.yaml for the format.
 records:
   - id: core-links-no-connector
-    name: a connector or surface linked into the core fails
+    name: a connector, a surface or the command line linked into the core fails
     decision: D01MARC6N546GGPQ37NTQ4F9GHB
     decisionDoc: docs/decisions/D01MARC6N546GGPQ37NTQ4F9GHB.md
     statement: >-

@@ -1,7 +1,7 @@
 # Guards for Seikika's own portal as a reader meets it. See reserved-kinds.yaml for the format.
 records:
   - id: entry-pages-work-on-real-records
-    name: an entry page that opens late, overflows a phone or leads nowhere fails
+    name: entryPages
     decision: D01MASCTRJA9Z03WBTBWYJTVQFD
     decisionDoc: docs/decisions/D01MASCTRJA9Z03WBTBWYJTVQFD.md
     statement: >-

@@ -1,7 +1,7 @@
 # Guards for the maintainer-retrospective decision. See reserved-kinds.yaml for the format.
 records:
   - id: ci-local-reads-ci-yml
-    name: ci-local.one-list
+    name: test_every_expression_can_be_evaluated
     decision: D01MASA671JDC82786A8VK650PK
     decisionDoc: docs/decisions/D01MASA671JDC82786A8VK650PK.md
     statement: >-
