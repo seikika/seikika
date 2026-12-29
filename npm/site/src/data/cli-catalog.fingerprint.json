@@ -3044,7 +3044,7 @@
     },
     {
       "name": "refresh_entity",
-      "description": "Ask the connectors behind an entity to re-read it; returns once the fresh data is visible.",
+      "description": "Ask the connectors behind an entity to re-read it; returns once the fresh data is visible, or fails and says how far it came, after about 45 seconds.",
       "cliCommands": [
         "refresh"
       ],

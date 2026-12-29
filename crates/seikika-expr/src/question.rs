@@ -6,7 +6,7 @@ use crate::eval::{Expr, ExprValue};
 use cel::common::ast::{CallExpr, EntryExpr, Expr as Ast, IdedExpr, LiteralValue, operators};
 use cel::{Context, Env, ExecutionError, RuntimeOptions};
 use regex::Regex;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -43,6 +43,15 @@ thread_local! {
     };
     /// The patterns of the question that this thread evaluates.
     static PATTERNS_IN_USE: RefCell<Arc<[Regex]>> = RefCell::new(Arc::new([]));
+    static ASKED: Cell<u64> = const { Cell::new(0) };
+}
+
+/// How many questions this thread has evaluated (work on another thread is not in it), for tests that
+/// none is asked about something hidden.
+/// Do not put it in an answer: it tells how much there is.
+#[doc(hidden)]
+pub fn asked() -> u64 {
+    ASKED.get()
 }
 
 /// Processor time that this thread has used. Not the time that passed: on a busy machine a quick
@@ -107,6 +116,7 @@ impl Question {
 
     /// Evaluate it with `vars` bound.
     pub fn eval(&self, vars: &[(&str, &ExprValue)]) -> Result<ExprValue, Unanswered> {
+        ASKED.set(ASKED.get() + 1);
         let began = worked();
         let too_long = || worked().saturating_sub(began) >= LONGEST_RUN;
         let answer = ROOT.with(|root| {
@@ -293,6 +303,15 @@ mod tests {
         let question = Question::compile(source).unwrap_or_else(|e| panic!("{source}: {e}"));
         let answer = question.eval(&[("entity", &entity())])?;
         Ok(answer.as_bool().unwrap())
+    }
+
+    /// A test that nothing hidden is asked about relies on this.
+    #[test]
+    fn every_evaluation_counts_also_one_that_fails() {
+        let before = asked();
+        assert!(Question::compile("true").unwrap().eval(&[]).is_ok());
+        assert!(Question::compile("missing").unwrap().eval(&[]).is_err());
+        assert_eq!(asked() - before, 2);
     }
 
     #[test]
