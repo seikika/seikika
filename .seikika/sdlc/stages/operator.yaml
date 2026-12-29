@@ -42,7 +42,7 @@ records:
     intent: Catch schema, reference and CEL errors before anything runs.
     exitCriterion: seikika validate reports 0 errors.
     commands: [seikika validate]
-    checks: [scripts/validate-parity.py]
+    checks: [crates/seikika-maintainer-facts/examples/execution/parity.rs]
     references: [examples/reference-portal, examples/repo-portal-starter]
     docs: [docs/v1-spec.md]
     status: built

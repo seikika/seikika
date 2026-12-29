@@ -166,10 +166,9 @@ SH
 
 @test "parity aborts with the actual error when the isolated Python oracle cannot import its deps" {
   python3 -m venv --without-pip "$BATS_TEST_TMPDIR/isolated"
-  # Let the driver import yaml before the isolated child discards PYTHONPATH.
-  touch "$BATS_TEST_TMPDIR/yaml.py"
-  run env PYTHONPATH="$BATS_TEST_TMPDIR" "$BATS_TEST_TMPDIR/isolated/bin/python3" \
-    "$repo/scripts/validate-parity.py" "$BATS_TEST_TMPDIR/unused-cli"
+  run env SEIKIKA_PARITY_PYTHON="$BATS_TEST_TMPDIR/isolated/bin/python3" \
+    cargo run --quiet --locked --manifest-path "$repo/Cargo.toml" \
+    -p seikika-maintainer-facts --example execution -- parity
   [ "$status" -eq 2 ]
   [[ "$output" == *"Python oracle failed"* ]]
   [[ "$output" == *"No module named 'jsonschema'"* ]]

@@ -4,6 +4,8 @@
 //! The user-contracts mode verifies the MCP suite against the CLI inventory.
 //! The task-runs mode checks root task commands against the Git index.
 
+#[path = "execution/parity.rs"]
+mod parity;
 #[path = "execution/task_runs.rs"]
 mod task_runs;
 #[path = "execution/user_contracts.rs"]
@@ -19,6 +21,7 @@ type Cases = BTreeMap<(String, String), Vec<String>>;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     match env::args().nth(1).as_deref() {
+        Some("parity") => return parity::run(),
         Some("task-runs") => return task_runs::run(),
         Some("user-contracts") => return user_contracts::run(),
         Some(other) => return Err(format!("unknown check: {other}").into()),

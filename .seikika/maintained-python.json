@@ -219,7 +219,6 @@
     "maintainer-python:scripts/test_line_coverage.py",
     "maintainer-python:scripts/test_retro.py",
     "maintainer-python:scripts/test_starter_portal.py",
-    "maintainer-python:scripts/validate-parity.py",
     "maintainer-python:verification/assurance/ablation.py",
     "maintainer-python:verification/assurance/check.py",
     "maintainer-python:verification/assurance/score.py",

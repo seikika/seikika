@@ -99,7 +99,7 @@ caching) comes back only when these numbers regress (D44, [developer-velocity.md
 | Unit | Crate tests (CEL conversion, lazy lists, CODEOWNERS parsing, hub coalescing, DSL conversion, JWT verification) | Local behaviour | `mise run test:rust` (`cargo test`); one crate with every feature: `mise run test:rust:crate CRATE`; some crates with their test binaries side by side, after `mise run build` and without doc tests: `mise run test:rust:quick CRATE...`; the ignored tests that need Postgres, on a throwaway server: `mise run test:postgres [NAME]` |
 | Line coverage | One record per package: each crate in `CRATES` in `scripts/rust_coverage.py` (`seikika-secrets`, `-expr`, `-model`, `-derive`, `-connect-core`, `-org`: crates whose own tests need no Postgres, OpenFGA, network or tool on PATH, D01M96Z5JVK381Y9S8H89TM7NRJ), the infrastructure standards package, and each npm package the `node --test` suites load | Which counted lines in that package ran; a crate counts only its own `src/` lines under its own tests | `python3 scripts/rust_coverage.py` (outside CI it prints its last records while no file that these tests read has changed; `--fresh` measures again), `python3 scripts/py_coverage.py`, `node scripts/js-coverage.mjs` |
 | Contract | JSON Schemas for manifest, connector and executor messages; golden protocol transcripts | Wire formats | `seikika validate`, `tools/validate.py` |
-| Parity | `seikika validate` vs `tools/validate.py` on 25 accept/reject cases | Validator equivalence | `mise run check:parity` (`scripts/validate-parity.py`) |
+| Parity | `seikika validate` vs `tools/validate.py` on the shared accept/reject cases | Validator equivalence | `mise run check:parity` |
 | **Differential** | Rust pipeline output byte-identical to `tools/reference.py` (P2) | Derived-state semantics | `cargo test -p seikika-derive` |
 | Property | Generated portals: arrival order never changes the derived output (P1); merged fields, provenance, relations and scores equal an oracle computed from the records (P3) | Derived-state semantics beyond the reference portal | `cargo test -p seikika-derive --test properties`; explore further with `PROPTEST_CASES` and `PROPTEST_RNG_SEED` |
 | Authorization | Reference `.fga.yaml` through the Authorizer; DSL converter vs `fga model transform` | Model semantics | `cargo test -p seikika-authz` |
@@ -306,7 +306,7 @@ The reference requirements have hashes for Linux x86-64 with Python 3.13. Instal
 ```sh
 mise exec -- uv venv --allow-existing --python 3.13 .venv
 mise exec -- uv pip sync --python .venv --require-hashes examples/reference-portal/tools/requirements.txt
-mise exec -- .venv/bin/python scripts/validate-parity.py
+SEIKIKA_PARITY_PYTHON="$PWD/.venv/bin/python" mise run check:parity
 ```
 
 See the [mise adoption decision](../decisions/D01M8BJDPAP97XH4AQSQCN1C0X2.md).
