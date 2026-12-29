@@ -171,7 +171,6 @@
     "maintainer-python:scripts/check-mise.py",
     "maintainer-python:scripts/check-pins.py",
     "maintainer-python:scripts/check-shell.py",
-    "maintainer-python:scripts/check-task-runs.py",
     "maintainer-python:scripts/check-writing.py",
     "maintainer-python:scripts/check-yaml.py",
     "maintainer-python:scripts/ci-changes.py",
