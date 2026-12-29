@@ -43,7 +43,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if receipts.is_empty() {
         return Err("no Rust contracts".into());
     }
-    let mut report = json!({"rust":receipts});
+    let mut report = json!({"rust":receipts,"guards":guard_receipts(&binaries, &observed)?});
     if env::var_os("GITHUB_ACTIONS").is_some() {
         if env::var("GITHUB_JOB")? != "rust-workspace"
             || env::var("SEIKIKA_REQUIRE_OPENFGA")? != "1"
@@ -81,6 +81,66 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         serde_json::to_vec_pretty(&report)?,
     )?;
     Ok(())
+}
+
+// A selector must identify a case that actually passed in the workspace job.
+// Disposable database cases have a separate runner resolved by the facts collector.
+fn guard_receipts(
+    binaries: &BTreeMap<String, PathBuf>,
+    observed: &Cases,
+) -> Result<Vec<Value>, Box<dyn std::error::Error>> {
+    let mut receipts = Vec::new();
+    for file in fs::read_dir(".seikika/guards")? {
+        let path = file?.path();
+        if !path.extension().is_some_and(|ext| ext == "yaml") {
+            continue;
+        }
+        let doc: Value = serde_norway::from_str(&fs::read_to_string(path)?)?;
+        for guard in doc["records"].as_array().ok_or("missing records")? {
+            let Some(file) = guard["check"].as_str().filter(|s| s.ends_with(".rs")) else {
+                continue;
+            };
+            let selector = guard["name"].as_str().ok_or("missing test selector")?;
+            let source = fs::read_to_string(file)?;
+            let (target, case) = selected(file, &source, selector)?;
+            if guard.get("runner").is_some() {
+                if !observed.iter().any(|((bin, name), statuses)| {
+                    name == &case
+                        && binaries.get(bin) == Some(&PathBuf::from(&target))
+                        && matches!(statuses.as_slice(), [status] if status.starts_with("ignored"))
+                }) {
+                    return Err(format!(
+                        "{file}: expected explicitly ignored database case {case}"
+                    )
+                    .into());
+                }
+                continue;
+            }
+            let passed = verify(&target, &[case], binaries, observed)?;
+            receipts.push(json!({"guard":guard["id"],"file":file,"passed":passed}));
+        }
+    }
+    receipts.sort_by_key(|r| r["guard"].to_string());
+    Ok(receipts)
+}
+
+fn selected(file: &str, source: &str, selector: &str) -> Result<(String, String), String> {
+    let mut cases = expected(file, source)?
+        .into_iter()
+        .filter(|name| name.rsplit("::").next() == Some(selector));
+    let Some(name) = cases.next().filter(|_| cases.next().is_none()) else {
+        return Err(format!("{file}: missing or ambiguous selector {selector}"));
+    };
+    if let Some((parent, module)) = file.rsplit_once('/')
+        && parent.contains("/tests/")
+        && module != "main.rs"
+    {
+        return Ok((
+            format!("{parent}/main.rs"),
+            format!("{}::{name}", module.trim_end_matches(".rs")),
+        ));
+    }
+    Ok((file.to_owned(), name))
 }
 
 // Conventional Rust module paths. An unsupported layout needs an explicit
@@ -218,6 +278,28 @@ fn verify(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn guard_selectors_require_one_case_and_use_the_integration_target() {
+        let file = "crates/sdk/tests/probes/compat.rs";
+        let source = "#[test] fn checks() {}";
+        assert_eq!(
+            selected(file, source, "checks").unwrap(),
+            (
+                "crates/sdk/tests/probes/main.rs".into(),
+                "compat::checks".into()
+            )
+        );
+        assert!(selected(file, source, "check").is_err());
+        assert!(
+            selected(
+                file,
+                &format!("{source} mod inner {{ {source} }}"),
+                "checks"
+            )
+            .is_err()
+        );
+    }
 
     #[test]
     fn absent_ignored_truncated_duplicate_and_wrong_binary_fail() {

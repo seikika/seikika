@@ -1,7 +1,9 @@
 # Guards for the task runner decision. See reserved-kinds.yaml for the format.
 records:
   - id: task-runners-ci-calls-tasks
-    name: ci-calls-tasks
+    name: >-
+      a check CI runs directly fails ci-calls-tasks with the command as
+      evidence
     decision: D01M94XJB5Q7H95Y1S8HVWW5G2P
     decisionDoc: docs/decisions/D01M94XJB5Q7H95Y1S8HVWW5G2P.md
     statement: >-
@@ -11,7 +13,7 @@ records:
     check: .seikika/tests/standards.test.yaml
     scope: [mise.toml, .github/workflows, .github/actions, packages/task-runner]
   - id: task-runners-stage-tasks
-    name: stage-tasks
+    name: a required stage with no tagged task fails stage-tasks
     decision: D01M94XJB5Q7H95Y1S8HVWW5G2P
     decisionDoc: docs/decisions/D01M94XJB5Q7H95Y1S8HVWW5G2P.md
     statement: >-
@@ -34,7 +36,7 @@ records:
     - mise.toml
     - crates/seikika-maintainer-facts/src/agentsmd.rs
   - id: task-runners-portable-bodies
-    name: portable
+    name: shell syntax fails portable; a Windows variant and a Unix-only task pass
     decision: D01M94XJB5Q7H95Y1S8HVWW5G2P
     decisionDoc: docs/decisions/D01M94XJB5Q7H95Y1S8HVWW5G2P.md
     statement: >-

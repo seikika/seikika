@@ -24,5 +24,30 @@
     "receipt": "benchmark/controls.json",
     "replayCommand": "mise run verification:benchmark",
     "replayFiles": ["openclausespec/impact.py", "verification/trial/evidence/policy/suite.yaml", "verification/trial/evidence/policy/twelve.yaml"]
+  },
+  {
+    "id": "local-starter",
+    "claim": "Warm filesystem time for one fresh process using the repo starter on this host.",
+    "task": "From 211d1ed3 plus this harness, validate the starter and report on nine Markdown files among 10 or 10000 tracked content files plus portal configuration.",
+    "artifact": "JSON CLI version, size and wall time samples from scripts/local_perf.py.",
+    "measurement": "Discard one warmup per case. Take the median of five successful invocations including output capture. Require a live repository at level none and nine bronze document rows on each report.",
+    "unit": "milliseconds",
+    "threshold": "Investigate medians over 50 ms for version, 250 ms for validation, 1000 and 5000 ms for small and large reports or over 10% slower than the previous release. Advisory only.",
+    "limits": ["No build, cold disk, full maintainer report, memory or server claim. Extra text files increase inventory size without increasing document scores."],
+    "sharedConditions": ["Run both release bundles on the same idle host and checkout in alternating order. Fixed starter, Git history and generated content. No report cache."],
+    "heldOut": "Open calibration. Maintainers inspect raw JSON before comparing versions.",
+    "controlRoles": {"targetMiss": "missing", "invalidSuccess": "fixture", "positive": "complete"},
+    "expected": {"wrongGrade": false, "missing": false, "fixture": false, "complete": true},
+    "observations": {
+      "missing": {"pointer": "/missing", "equals": true},
+      "wrongGrade": {"pointer": "/wrongGrade", "equals": true},
+      "fixture": {"pointer": "/fixture", "equals": true},
+      "complete": {"pointer": "/complete", "equals": true}
+    },
+    "graderFile": "scripts/local_perf.py",
+    "benchmarkSource": "scripts/local_perf.py",
+    "receipt": "benchmark/local-controls.json",
+    "replayCommand": "python3 -B scripts/local_perf.py --controls",
+    "replayFiles": ["scripts/local.py", "examples/repo-portal-starter/seikika.yaml"]
   }
 ]

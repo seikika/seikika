@@ -142,6 +142,34 @@ pub(crate) fn binding_visible(
             .is_none_or(|pin| pin == &rebellion::rule_digest(card, rule))
 }
 
+/// Whether the entity page can link to a visible assignment. The policy alone
+/// decides this. Missing or unreadable policy leaves the optional link hidden.
+pub(crate) async fn has_assignment(
+    state: &AppState,
+    caller: &Caller,
+    id: &str,
+    kind: &str,
+    visibility: Visibility,
+) -> bool {
+    let Some(root) = &state.config.report_root else {
+        return false;
+    };
+    let Ok(policy) = policy(root.clone()).await else {
+        return false;
+    };
+    policy.assignments.iter().any(|a| {
+        a.binding.scope == id
+            && binding_visible(
+                &state.manifest,
+                a,
+                Some(kind),
+                Some(&caller.subject),
+                &caller.reader,
+                visibility,
+            )
+    })
+}
+
 async fn visible_assignments<'a>(
     state: &AppState,
     caller: &Caller,

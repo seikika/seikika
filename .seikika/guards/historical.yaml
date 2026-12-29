@@ -329,7 +329,7 @@ records:
     check: crates/seikika-cli/tests/ratchet.rs
     scope: [crates/seikika-cli/src]
   - id: history-d01m7y0pqvzqxk8jkpm5584af3f
-    name: scale gate
+    name: scale-gate.py::main
     decision: D01M7Y0PQVZQXK8JKPM5584AF3F
     decisionDoc: docs/decisions/D01M7Y0PQVZQXK8JKPM5584AF3F.md
     statement: >-
@@ -679,7 +679,7 @@ records:
     check: scripts/js-coverage.test.mjs
     scope: [scripts/js-coverage.mjs]
   - id: history-d01m8tsppnhcgc2kgwjqxkp2kkc
-    name: packed UI consumer
+    name: packedTarball
     decision: D01M8TSPPNHCGC2KGWJQXKP2KKC
     decisionDoc: docs/decisions/D01M8TSPPNHCGC2KGWJQXKP2KKC.md
     statement: >-

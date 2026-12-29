@@ -3925,13 +3925,6 @@
           "tests-pass"
         ]
       },
-      "crate:seikika-capabilities": {
-        "level": "gold",
-        "unknown": [
-          "clippy-clean",
-          "tests-pass"
-        ]
-      },
       "crate:seikika-cli": {
         "failing": {
           "simple-functions": 2
@@ -8233,6 +8226,9 @@
       "task:mise:setup": {
         "level": "gold"
       },
+      "task:mise:setup:seikika": {
+        "level": "gold"
+      },
       "task:mise:storybook:build": {
         "level": "gold"
       },
@@ -8804,9 +8800,6 @@
         "level": "gold"
       },
       "assessment:crate-design/crate:seikika-authz": {
-        "level": "gold"
-      },
-      "assessment:crate-design/crate:seikika-capabilities": {
         "level": "gold"
       },
       "assessment:crate-design/crate:seikika-cli": {

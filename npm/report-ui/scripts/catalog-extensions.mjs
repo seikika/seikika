@@ -278,7 +278,22 @@ async function checkCatalog() {
   await checkSlowBundle(browser, live + "/report?as=alice#search?q=payments-api", true);
   await checkSearchAudience(browser, live, true);
   await checkSearchAudience(browser, live, false);
+  await writeFile(join(fixture, "rebellion-policy.json"), JSON.stringify({
+    adopter: "acme",
+    assignments: [{ id: "ownership", issuer: "org", standard: "release", revision: "r1",
+      scope: "repository:payments-api", scorecard: "ownership", rule: "has-owner", delegates: ["alice"] }],
+  }));
+  const toolReads = [];
+  const recordTools = request => {
+    const url = new URL(request.url());
+    if (url.pathname === "/v1/rebellion" || url.pathname.startsWith("/v1/views/entity/"))
+      toolReads.push(url.pathname + url.search);
+  };
+  page.on("request", recordTools);
   await checkExample(page, entityUrl, true);
+  await page.getByRole("link", { name: "Review assigned standards" }).waitFor();
+  page.off("request", recordTools);
+  assert(toolReads.length > 0 && toolReads.every(path => path.startsWith("/v1/views/entity/") && path.endsWith("?view=tools")), toolReads.join(", "));
   const assignments = page.waitForResponse(r => new URL(r.url()).pathname === "/v1/rebellion");
   await page.getByRole("tab", { name: "Standard decisions", exact: true }).click();
   assert.equal((await assignments).status(), 200);

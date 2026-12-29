@@ -14,11 +14,11 @@ const API = 'seikika-api';
 const lines = file => readFileSync(file, 'utf8').split('\n').length - 1;
 const isTest = file => /(^|\/)tests?(\/|\.rs$)/.test(file);
 
-/** What the program that serves a portal puts together: it depends on them, and the server does not. */
-const CAPABILITIES = 'seikika-capabilities';
+/** What a portal shows beside its catalog. It is in the crate that serves a portal, and not in the core. */
+const CAPABILITIES = 'crates/seikika-serve/src/capabilities';
 
 /** The crates a served portal needs whatever it shows: the program that serves it and all it depends on,
- * without test dependencies and capabilities. */
+ * without test dependencies. */
 export function coreCrates(packages, root = 'seikika-serve') {
   const byName = new Map(packages.map(p => [p.name, p]));
   if (!byName.has(root)) throw new Error(`the workspace has no ${root}`);
@@ -26,8 +26,8 @@ export function coreCrates(packages, root = 'seikika-serve') {
   for (const name of core) {
     for (const dep of byName.get(name).dependencies) {
       if (dep.kind === 'dev' || !byName.has(dep.name)) continue;
-      if (name !== root && dep.name === CAPABILITIES) throw new Error(`${name} depends on ${CAPABILITIES}: only ${root} may`);
-      if (dep.name !== CAPABILITIES) core.add(dep.name);
+      if (dep.name === root) throw new Error(`${name} depends on ${root}, which has the capabilities`);
+      core.add(dep.name);
     }
   }
   return [...core].sort();
@@ -54,6 +54,11 @@ export function placeCore(parts, core, modules) {
   place('server module', modules, part => part.api ?? []);
 }
 
+/** The capabilities that the crate around them can name: none, because it may only ask for the list. */
+export function openCapabilities(source) {
+  return [...source.matchAll(/^\s*pub(?:\([^)]*\))?\s+(?:mod|use)\s+([^;{]+)/gm)].map(m => m[1].trim());
+}
+
 /** What a rule of the design forbids: a connector, a surface or the command line inside the core. */
 export function checkBoundary(core) {
   const inside = core.filter(name => /^seikika-(connector|surface|cli)(-|$)/.test(name));
@@ -66,6 +71,8 @@ function measure(repo) {
     { cwd: repo, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'inherit'] }));
   const core = coreCrates(packages);
   checkBoundary(core);
+  const open = openCapabilities(readFileSync(join(repo, CAPABILITIES, 'mod.rs'), 'utf8'));
+  if (open.length) throw new Error(`${CAPABILITIES}/mod.rs opens ${open.join(', ')} to the server: keep each capability private`);
 
   const rust = glob => globSync(glob, { cwd: repo }).map(f => f.replaceAll('\\', '/')).filter(f => !isTest(f));
   const apiSrc = `crates/${API}/src`;
@@ -74,11 +81,11 @@ function measure(repo) {
   placeCore(authored.parts, core, modules);
 
   const sum = files => [...new Set(files)].reduce((n, f) => n + lines(join(repo, f)), 0);
-  /** A crate, a package or example, a file, or a module that is `name.rs`, `name/`, or both. */
+  /** A crate without the capabilities, a package or example, a file, or a module that is `name.rs`, `name/`, or both. */
   const filesAt = path => {
     const at = join(repo, path);
     const found = path.endsWith('.rs') || path.endsWith('.yaml') ? (existsSync(at) ? [path] : [])
-      : path.startsWith('crates/') && !path.includes('/src/') ? rust(`${path}/src/**/*.rs`)
+      : path.startsWith('crates/') && !path.includes('/src/') ? rust(`${path}/src/**/*.rs`).filter(f => !f.startsWith(`${CAPABILITIES}/`))
         : path.startsWith('crates/') ? [...rust(`${path}/**/*.rs`), ...(existsSync(at + '.rs') ? [path + '.rs'] : [])]
           : globSync([`${path}/seikika-package.yaml`, `${path}/fragments/*.yaml`, `${path}/*/seikika-package.yaml`, `${path}/*/fragments/*.yaml`], { cwd: repo });
     if (!found.length) throw new Error(`architecture.json: ${path} has no code. It was moved or removed`);

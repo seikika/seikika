@@ -1,6 +1,6 @@
 records:
   - id: tool-discovery-evidence
-    name: tool-discovery.evidence
+    name: discovery_without_a_policy_is_actionable_and_deterministic
     decision: D01M9KCN6THBGZ755SK39TT3XXT
     decisionDoc: docs/decisions/D01M9KCN6THBGZ755SK39TT3XXT.md
     statement: >-
@@ -20,7 +20,7 @@ records:
     check: crates/seikika-cli/tests/standards_coverage.rs
     scope: [crates/seikika-cli/src/coverage/standards/overview.rs]
   - id: portable-run-outcomes
-    name: tool-discovery.portable-run-outcomes
+    name: accepts_opaque_producers_and_rejects_nonportable_sources
     decision: D01M9KWWKTH36FJNF9AENB75S6D
     decisionDoc: docs/decisions/D01M9KWWKTH36FJNF9AENB75S6D.md
     statement: >-

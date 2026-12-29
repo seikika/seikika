@@ -31,10 +31,19 @@ NEEDED_GB = 2
 HASHED = re.compile(r"^(?P<name>.+)-(?P<hash>[0-9a-z]{13,16})$")
 
 
+def modified_and_size(path: Path) -> tuple[float, int]:
+    """Zeros for a file that another build or clean-up removed after it was listed."""
+    try:
+        found = path.stat()
+    except FileNotFoundError:
+        return 0, 0
+    return found.st_mtime, found.st_size
+
+
 def size(path: Path) -> int:
     if path.is_dir():
-        return sum(f.stat().st_size for f in path.rglob("*") if f.is_file() and not f.is_symlink())
-    return path.stat().st_size
+        return sum(modified_and_size(f)[1] for f in path.rglob("*") if f.is_file() and not f.is_symlink())
+    return modified_and_size(path)[1]
 
 
 def origins(profile: Path) -> dict[str, tuple[str, ...]]:
@@ -57,7 +66,7 @@ def stale(entries: list[Path], origin: dict[str, tuple[str, ...]]) -> list[Path]
             groups[m["name"], origin.get(m["hash"], ())].append(p)
     out: list[Path] = []
     for paths in groups.values():
-        paths.sort(key=lambda p: p.stat().st_mtime)
+        paths.sort(key=lambda p: modified_and_size(p)[0])
         out.extend(paths[:-1])
     return out
 
@@ -118,9 +127,12 @@ def clean(target: Path, dry_run: bool) -> None:
         if dry_run:
             print(p)
         elif p.is_dir():
-            shutil.rmtree(p)
+            try:
+                shutil.rmtree(p)
+            except FileNotFoundError:
+                pass  # another clean-up is removing it too
         else:
-            p.unlink()
+            p.unlink(missing_ok=True)
     verb = "would free" if dry_run else "freed"
     print(f"{verb} {freed / 1e9:.1f} GB in {len(paths)} stale outputs under {target}")
 

@@ -600,7 +600,7 @@ async fn local_store(
 
 /// What a served portal shows and answers beside its catalog.
 pub fn capabilities() -> Vec<Arc<dyn seikika_api::capability::Capability>> {
-    seikika_capabilities::all()
+    crate::capabilities::all()
 }
 
 /// Validate and serve a portal until shutdown.

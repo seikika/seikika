@@ -93,7 +93,7 @@ async fn readable(
     if !vis.view || !p.derived.entities.contains_key(entity) {
         return Err(missing(&format!("no entity {entity}")));
     }
-    Ok(crate::part::<Documents>(p)
+    Ok(crate::capabilities::part::<Documents>(p)
         .of(entity)
         .iter()
         .filter(|d| d.readable(&caller.reader, vis))
@@ -151,7 +151,7 @@ async fn all(State(s): S, headers: HeaderMap, Query(q): Query<Snap>) -> Response
         Ok(turn) => turn,
         Err(refused) => return refused.answer(),
     };
-    let ids: BTreeSet<&str> = crate::part::<Documents>(&p)
+    let ids: BTreeSet<&str> = crate::capabilities::part::<Documents>(&p)
         .iter()
         .map(|(id, _)| id.as_str())
         .collect();
@@ -159,7 +159,7 @@ async fn all(State(s): S, headers: HeaderMap, Query(q): Query<Snap>) -> Response
         Ok(v) => v,
         Err(r) => return r,
     };
-    let items: Vec<Value> = crate::part::<Documents>(&p)
+    let items: Vec<Value> = crate::capabilities::part::<Documents>(&p)
         .iter()
         .filter_map(|(id, documents)| {
             let vis = *visible.get(id.as_str())?;

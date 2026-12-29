@@ -1,5 +1,6 @@
 //! What a portal shows beside its catalog. The server knows none of it: each module implements
-//! [`Capability`], and uses nothing of the server but `seikika_api::capability`.
+//! [`Capability`], and uses nothing of the server but `seikika_api::capability`. The modules are
+//! private, so the rest of this crate can only list them.
 
 mod documents;
 mod panels;
@@ -11,7 +12,7 @@ use serde_json::{Value, json};
 use std::sync::Arc;
 
 /// Every capability, in the order they take their turns.
-pub fn all() -> Vec<Arc<dyn Capability>> {
+pub(crate) fn all() -> Vec<Arc<dyn Capability>> {
     vec![
         Arc::<documents::DocumentPages>::default(),
         Arc::<panels::ToolPanels>::default(),

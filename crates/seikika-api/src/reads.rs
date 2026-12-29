@@ -738,8 +738,14 @@ fn connector_freshness(s: &AppState, p: &Published, id: &str) -> Vec<Value> {
         .collect()
 }
 
-/// `GET /v1/views/entity/{id}` — the entity page in one request.
-pub async fn view_entity(State(s): S, headers: HeaderMap, Path(id): Path<String>) -> Response {
+/// `GET /v1/views/entity/{id}` — the full page by default. With `?view=tools`
+/// the portal already has the report and only needs the live controls.
+pub async fn view_entity(
+    State(s): S,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(query): Query<BTreeMap<String, String>>,
+) -> Response {
     if crate::public_catalog::guest(&s, &headers) {
         return crate::public_catalog::entity(&s, &id, false);
     }
@@ -747,58 +753,70 @@ pub async fn view_entity(State(s): S, headers: HeaderMap, Path(id): Path<String>
         Ok(read) => read,
         Err(r) => return r,
     };
+    let p = &read.snapshot;
+    let caller = &read.caller;
+    let e = &p.derived.entities[&id];
+    let vis = read.visibility();
+    let mut actions = Vec::new();
+    for a in s.manifest.actions.iter().filter(|a| a.kind == e.kind) {
+        let allowed = s.allowed(caller, &a.permission, &id).await.unwrap_or(false);
+        actions.push(json!({"name": a.name, "description": a.description, "allowed": allowed, "permission": a.permission}));
+    }
+    let refreshable = match crate::connectors::may_refresh(&s, caller, &id).await {
+        Ok(allowed) => {
+            allowed && !crate::connectors::refreshable(&s, p, caller, &id, e, vis).is_empty()
+        }
+        Err(r) => return r,
+    };
+    let mut body = json!({"snapshot": p.snapshot_id, "actions": actions,
+        "refreshable": refreshable, "freshness": connector_freshness(&s, p, &id)});
+    if query.get("view").is_some_and(|view| view == "tools") {
+        let mut restricted = serde_json::Map::new();
+        for sc in &s.manifest.scorecards {
+            let guard = Guard::score(sc, "summary");
+            if !vis.allows(&caller.reader, guard)
+                && p.derived
+                    .scores
+                    .get(&sc.name)
+                    .is_some_and(|rows| rows.contains_key(&id))
+            {
+                restricted.insert(
+                    sc.name.clone(),
+                    crate::access::redacted(&p.derived, &id, guard),
+                );
+            }
+        }
+        body["restricted"] = Value::Object(restricted);
+        body["assigned"] =
+            json!(crate::rebellion::has_assignment(&s, caller, &id, &e.kind, vis).await);
+        return crate::routes::unkept(crate::routes::with_snapshot(p, body));
+    }
     let Some(entity) = read.shaped(None) else {
         return missing_entity(&id);
     };
-    let scores = read.scores();
-    let p = &read.snapshot;
-    let caller = &read.caller;
-    let fixes: BTreeMap<String, BTreeMap<String, Option<String>>> = s
-        .manifest
-        .scorecards
-        .iter()
-        .map(|sc| {
-            (
-                sc.name.clone(),
-                sc.rules
-                    .iter()
-                    .map(|r| (r.name.clone(), r.fix.clone()))
-                    .collect(),
-            )
-        })
-        .collect();
     let (mut out_rel, in_rel) =
         match relation_arrays(&s, p, caller, &id, Incoming::WithFields, Some(50)).await {
             Ok(r) => r,
             Err(r) => return r,
         };
     out_rel.sort_by_key(|v| v.to_string());
-    let mut actions = Vec::new();
-    for a in s
+    let fixes: BTreeMap<_, BTreeMap<_, _>> = s
         .manifest
-        .actions
+        .scorecards
         .iter()
-        .filter(|a| a.kind == p.derived.entities[&id].kind)
-    {
-        let allowed = s.allowed(caller, &a.permission, &id).await.unwrap_or(false);
-        actions.push(json!({"name": a.name, "description": a.description, "allowed": allowed, "permission": a.permission}));
-    }
-    let refreshable = match crate::connectors::may_refresh(&s, caller, &id).await {
-        Ok(allowed) => {
-            allowed && {
-                let e = &p.derived.entities[&id];
-                !crate::connectors::refreshable(&s, p, caller, &id, e, read.visibility()).is_empty()
-            }
-        }
-        Err(r) => return r,
-    };
-    Json(
-        json!({"snapshot": p.snapshot_id, "entity": entity, "scorecards": scores, "fixes": fixes,
-                "relations": {"out": out_rel, "in": in_rel}, "actions": actions,
-                "refreshable": refreshable,
-                "freshness": connector_freshness(&s, p, &id), "viewer": viewer(caller)}),
-    )
-    .into_response()
+        .map(|sc| {
+            (
+                &sc.name,
+                sc.rules.iter().map(|r| (&r.name, &r.fix)).collect(),
+            )
+        })
+        .collect();
+    body["entity"] = entity;
+    body["scorecards"] = Value::Object(read.scores());
+    body["fixes"] = json!(fixes);
+    body["relations"] = json!({"out": out_rel, "in": in_rel});
+    body["viewer"] = viewer(caller);
+    Json(body).into_response()
 }
 
 fn viewer(c: &Caller) -> Value {

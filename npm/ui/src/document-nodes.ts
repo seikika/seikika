@@ -3,7 +3,7 @@ import CopyButton from "./components/CopyButton.vue";
 import DocumentDiagram from "./diagrams";
 
 /**
- * A node of a parsed page (crates/seikika-capabilities/src/documents/markdown.rs). Pages are written by
+ * A node of a parsed page (crates/seikika-serve/src/capabilities/documents/markdown.rs). Pages are written by
  * anyone who can edit a repository, so this renderer builds only the elements it names below and
  * puts every string in a text node or a checked attribute. Never pass a page to `v-html`.
  */
