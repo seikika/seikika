@@ -24,7 +24,7 @@ class Adoption(unittest.TestCase):
         portal.mkdir(parents=True)
         package = root / "packages/task-runner"
         package.mkdir(parents=True)
-        for name in ("adoption.yaml", "clippy.py", "discover.py", "list-tasks.py",
+        for name in ("adoption.yaml", "discover.py", "list-tasks.py",
                      "javascript.mjs", "checks.json"):
             shutil.copyfile(PACKAGE / name, package / name)
         config = yaml.safe_load((ROOT / ".seikika/adoption/seikika.yaml").read_text())
@@ -58,7 +58,8 @@ class Adoption(unittest.TestCase):
                    "--baseline", ".seikika/adoption/" + baseline]
             cmd += ["--update"] if update else ["--ci", "--fail-on-unknown"]
             result = subprocess.run(cmd, cwd=root, capture_output=True, text=True,
-                                    env={**os.environ, "SEIKIKA_CONNECTORS_DIR": str(BIN)})
+                                    env={**os.environ, "SEIKIKA_CONNECTORS_DIR": str(BIN),
+                                         "PATH": str(BIN) + os.pathsep + os.environ["PATH"]})
             self.assertEqual(result.returncode, expected, result.stdout + result.stderr)
 
         report(0, update=True)

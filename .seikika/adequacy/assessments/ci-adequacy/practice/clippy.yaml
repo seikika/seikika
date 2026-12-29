@@ -109,8 +109,6 @@ verdicts:
       text: >-
         | Workspace packages with clean default-feature Clippy results | 40/40 |
         40/40 |
-    - path: packages/task-runner/clippy.py
-      line: 32
-      text: >-
-        if seen != set(meta["workspace_members"]) or not events or not
-        events[-1].get("success"):
+    - path: crates/seikika-facts/src/clippy.rs
+      line: 98
+      text: 'if seen.len() != members.len() || !finished {'
