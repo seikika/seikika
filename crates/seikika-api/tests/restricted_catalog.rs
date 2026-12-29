@@ -434,3 +434,277 @@ fn the_tuples_its_model_tests_use_are_the_ones_it_derives() {
     let kept: Vec<Value> = serde_json::from_slice(&kept).unwrap();
     assert_eq!(derived.tuples, kept);
 }
+
+mod graphql {
+    use super::*;
+
+    #[tokio::test]
+    async fn batches_keep_order_visibility_and_independent_errors() {
+        let Some(s) = start().await else { return };
+        let requests = json!([
+            {"operationName":"PortalStatus"},
+            {"operationName":"EntityHistory","variables":{"id":COMPONENT}},
+            {"operationName":"EntityTools","variables":{"id":COMPONENT,"rated":false}},
+            {"operationName":"Ownership","variables":{"id":RESTRICTED}},
+            {"operationName":"PortalUnread"}
+        ]);
+        let (status, body) = call(&s, SAM, Method::POST, "/v1/graphql", &requests).await;
+        assert_eq!(status, 200, "{body}");
+        let results: Vec<Value> = serde_json::from_str(&body).unwrap();
+        assert_eq!(results.len(), 5);
+        let published = &results[0]["data"]["portalStatus"];
+        assert_eq!(published["admin"], false);
+        assert!(published["snapshot"].is_string());
+        let entity = &results[2]["data"]["entity"];
+        assert_eq!(entity["snapshot"], published["snapshot"]);
+        assert_eq!(entity["actions"][0]["allowed"], false);
+        assert!(entity.get("assigned").is_none());
+        assert!(results[4]["data"]["unread"]["unread"].is_number());
+        for index in [1, 3] {
+            assert_eq!(results[index]["errors"][0]["extensions"]["status"], 404);
+            assert!(results[index]["data"].is_null());
+        }
+        assert!(!body.contains(RESTRICTED));
+        let mixed = json!([
+            {"operationName":"EntityTools","variables":{"id":RESTRICTED}},
+            {"operationName":"Ownership"},
+            {"operationName":"PortalStatus"}
+        ]);
+        let (status, body) = call(&s, SAM, Method::POST, "/v1/graphql", &mixed).await;
+        assert_eq!(status, 200, "{body}");
+        let results: Vec<Value> = serde_json::from_str(&body).unwrap();
+        assert_eq!(results[0], json!({"data":{"entity":null}}));
+        assert!(results[1]["errors"].is_array());
+        assert_eq!(results[2]["data"]["portalStatus"], *published);
+    }
+
+    #[tokio::test]
+    async fn only_bounded_groups_of_registered_page_reads_are_accepted() {
+        let Some(s) = start().await else { return };
+        let status = json!({"operationName":"PortalStatus"});
+        for request in [
+            json!([status, status]),
+            json!([status,{"operationName":"PortalHome","query":"query PortalHome { me }"}]),
+            json!([status,{"operationName":"Unknown"}]),
+            json!([status,{"operationName":"Search","variables":{"q":"test"}}]),
+            json!([status,{"operationName":"PortalUnread"},{"operationName":"PortalHome"},
+                {"operationName":"EntityTools"},{"operationName":"EntityHistory"},{"operationName":"Ownership"}]),
+        ] {
+            let (code, body) = call(&s, ADA, Method::POST, "/v1/graphql", &request).await;
+            assert_eq!(code, 400, "{request} {body}");
+            assert_eq!(
+                serde_json::from_str::<Value>(&body).unwrap()["code"],
+                "invalid-batch"
+            );
+        }
+    }
+
+    #[test]
+    fn report_only_tokens_cannot_run_portal_operations() {
+        use seikika_authz::authn::Scope;
+        assert!(Scope::Read.allows("POST", "/v1/graphql"));
+        assert!(!Scope::ReportRead.allows("POST", "/v1/graphql"));
+        assert!(!Scope::Read.allows("POST", "/v1/rebellion"));
+    }
+
+    #[tokio::test]
+    async fn portal_documents_select_only_the_requested_projection() {
+        let Some(s) = start().await else { return };
+        let run = async |name: &str, variables: Value| {
+            let request = json!({"operationName": name, "variables": variables});
+            let (status, body) = call(&s, SAM, Method::POST, "/v1/graphql", &request).await;
+            assert_eq!(status, 200, "{name}: {body}");
+            let answer: Value = serde_json::from_str(&body).unwrap();
+            assert!(answer.get("errors").is_none(), "{name}: {answer}");
+            answer["data"].clone()
+        };
+        let home = run("PortalHome", json!({})).await;
+        let status = run("PortalStatus", json!({})).await;
+        assert!(home["home"]["teams"].is_array());
+        assert!(home["home"].get("kinds").is_none());
+        assert_eq!(status["portalStatus"]["admin"], false);
+        assert_eq!(status["portalStatus"]["snapshot"], home["home"]["snapshot"]);
+        let tools = run("EntityTools", json!({"id": COMPONENT,"rated":false})).await;
+        assert!(tools["entity"].get("assigned").is_none());
+        assert!(tools["entity"].get("fixes").is_none());
+        let found = run("Search", json!({"q":"payments","cursor":null})).await;
+        let rows = found["entities"]["items"].as_array().unwrap();
+        assert!(rows.iter().any(|row| row["id"] == COMPONENT));
+        assert!(rows.iter().all(|row| row.get("provenance").is_none()));
+        let hidden = run("Search", json!({"q":RESTRICTED})).await;
+        assert_eq!(hidden["entities"]["items"], json!([]));
+        assert_eq!(
+            run("Radar", json!({})).await["entities"]["items"],
+            json!([])
+        );
+
+        for name in [
+            "ScorecardHistory",
+            "CampaignHistory",
+            "Ownership",
+            "EntityHistory",
+        ] {
+            let request = json!({"operationName":name, "variables":{"id":"missing", "days":30}});
+            let (status, body) = call(&s, SAM, Method::POST, "/v1/graphql", &request).await;
+            assert_eq!(status, 404, "{name}: {body}");
+        }
+    }
+
+    #[tokio::test]
+    async fn rejects_untrusted_documents_and_bad_variables() {
+        let Some(s) = start().await else { return };
+        let bad = json!({"operationName":"EntityTools","variables":{"rated":true}});
+        let (status, body) = call(&s, SAM, Method::POST, "/v1/graphql", &bad).await;
+        assert_eq!(status, 200);
+        let response: Value = serde_json::from_str(&body).unwrap();
+        assert!(response["errors"].is_array());
+        assert!(response["data"].is_null());
+        let huge = json!({"operationName":"Search","variables":{"q":"x".repeat(8192)}});
+        assert_eq!(
+            call(&s, SAM, Method::POST, "/v1/graphql", &huge).await.0,
+            413
+        );
+        let mutation = json!({"query":"mutation { remove }"});
+        let (status, body) = call(&s, SAM, Method::POST, "/v1/graphql", &mutation).await;
+        if cfg!(feature = "graphql-poc") {
+            assert_eq!(status, 200);
+            assert!(serde_json::from_str::<Value>(&body).unwrap()["errors"].is_array());
+        } else {
+            assert_eq!(status, 400);
+        }
+    }
+
+    #[cfg(feature = "graphql-poc")]
+    async fn query(state: &Arc<seikika_api::AppState>, user: &str, id: &str, query: &str) -> Value {
+        let request = json!({"query": query, "variables": {"id": id}});
+        let (status, body) = call(state, user, Method::POST, "/v1/graphql", &request).await;
+        assert_eq!(status, 200, "{body}");
+        serde_json::from_str(&body).unwrap()
+    }
+
+    #[tokio::test]
+    async fn tools_match_the_entity_page_and_visible_assignments() {
+        let root = tempfile::tempdir().unwrap();
+        let policy = json!({"adopter":"acme", "assignments":[{
+            "id":"private", "issuer":"org", "standard":"release", "revision":"r1",
+            "scope":COMPONENT, "scorecard":"private", "rule":"check", "delegates":[JUN]
+        }]});
+        std::fs::write(
+            root.path().join("rebellion-policy.json"),
+            policy.to_string(),
+        )
+        .unwrap();
+        let config = seikika_api::Config {
+            report_root: Some(root.path().into()),
+            ..Default::default()
+        };
+        let private = |m: &mut seikika_model::Manifest| {
+            m.scorecards.push(
+                serde_json::from_value(json!({
+                    "name":"private", "kind":"Component", "owner":"group:acme/platform",
+                    "levels":["ready"], "facets":{"summary":"operator","details":"operator"},
+                    "rules":[{"name":"check","level":"ready","check":"true","fix":"internal"}]
+                }))
+                .unwrap(),
+            );
+        };
+        let Some(s) = start_changed(config, private).await else {
+            return;
+        };
+        let tools =
+            json!({"operationName":"EntityTools","variables":{"id":COMPONENT,"rated":true}});
+        for (user, assigned) in [(SAM, false), (JUN, true), (ADA, true)] {
+            let (_, page) = get(&s, user, "/v1/views/entity/component:acme%2Fpayments").await;
+            let page: Value = serde_json::from_str(&page).unwrap();
+            let (_, decisions) = get(&s, user, "/v1/rebellion").await;
+            let decisions: Value = serde_json::from_str(&decisions).unwrap();
+            assert_eq!(
+                decisions["assignments"].as_array().unwrap().len(),
+                usize::from(assigned)
+            );
+            let restricted = if user == ADA {
+                json!({})
+            } else {
+                let marker = &page["scorecards"]["private"]["level"];
+                assert_eq!(marker["redacted"], true);
+                json!({"private": marker})
+            };
+            let (status, body) = call(&s, user, Method::POST, "/v1/graphql", &tools).await;
+            assert_eq!(status, 200, "{body}");
+            assert_eq!(
+                serde_json::from_str::<Value>(&body).unwrap(),
+                json!({"data":{"entity":{
+                    "snapshot":page["snapshot"], "refreshable":page["refreshable"],
+                    "assigned":assigned, "restricted":restricted,
+                    "actions":page["actions"], "freshness":page["freshness"]
+                }}})
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn registered_operations_apply_the_same_access_checks() {
+        let Some(s) = start_with(seikika_api::Config {
+            auth_mode: "token".into(),
+            ..Default::default()
+        })
+        .await
+        else {
+            return;
+        };
+        for id in [RESTRICTED, "component:acme/missing"] {
+            let request = json!({"operationName":"EntityTools","variables":{"id":id}});
+            let (status, body) = call(&s, SAM, Method::POST, "/v1/graphql", &request).await;
+            assert_eq!(status, 200);
+            assert_eq!(
+                serde_json::from_str::<Value>(&body).unwrap(),
+                json!({"data":{"entity":null}})
+            );
+        }
+        for request in [
+            json!({"operationName":"PortalHome","query":"{ me }"}),
+            json!({"operationName":"Other"}),
+        ] {
+            assert_eq!(
+                call(&s, ADA, Method::POST, "/v1/graphql", &request).await.0,
+                400
+            );
+        }
+        let ops = json!({"operationName":"PortalOperations"});
+        assert_eq!(
+            call(&s, SAM, Method::POST, "/v1/graphql", &ops).await.0,
+            403
+        );
+        assert_eq!(
+            call(&s, ADA, Method::POST, "/v1/graphql", &ops).await.0,
+            200
+        );
+    }
+
+    #[cfg(feature = "graphql-poc")]
+    #[tokio::test]
+    async fn callers_choose_fields_but_cannot_discover_hidden_entities() {
+        let Some(s) = start().await else { return };
+        let narrow = "query($id: String!) { entity(id: $id) { actions { allowed } } }";
+        for (user, allowed) in [(SAM, false), (JUN, true)] {
+            assert_eq!(
+                query(&s, user, COMPONENT, narrow).await,
+                json!({"data":{"entity":{"actions":[{"allowed":allowed}]}}})
+            );
+        }
+        for id in [RESTRICTED, "component:acme/missing"] {
+            assert_eq!(
+                query(&s, SAM, id, narrow).await,
+                json!({"data":{"entity":null}})
+            );
+        }
+        let invalid = "query($id: String!) { entity(id: $id) { unknownField } }";
+        let answer = query(&s, SAM, COMPONENT, invalid).await;
+        assert!(
+            answer["errors"][0]["message"]
+                .as_str()
+                .unwrap()
+                .contains("unknownField")
+        );
+    }
+}

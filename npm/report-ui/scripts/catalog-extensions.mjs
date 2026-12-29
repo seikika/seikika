@@ -68,13 +68,14 @@ async function checkSlowBundle(browser, url, search = false) {
     const listReads = [];
     page.on("request", request => {
       const address = new URL(request.url());
-      if (address.pathname === "/v1/entities") listReads.push(address.searchParams.get("fields"));
+      if (address.pathname === "/v1/entities") listReads.push("REST");
+      if (address.pathname === "/v1/graphql" && request.postDataJSON().operationName === "Search") listReads.push("Search");
     });
     await page.goto(url, { waitUntil: "commit" });
     if (search) {
       const result = page.getByRole("link", { name: "Payments API", exact: true });
       await result.waitFor();
-      assert.deepEqual(listReads, ["title,displayName,name,description,ownership,owner"]);
+      assert.deepEqual(listReads, ["Search"]);
       assert.equal(requested, 0, "search does not load catalog components");
       await result.click();
     } else {
@@ -100,22 +101,24 @@ async function checkSearchAudience(browser, live, guest) {
   const page = await browser.newPage();
   try {
     const reads = [];
+    await page.route("**/v1/graphql", route => {
+      if (route.request().postDataJSON().operationName !== "Search") return route.continue();
+      reads.push("Search");
+      return route.fulfill({ status: guest ? 401 : 403, json: { title: "Forbidden" } });
+    });
     await page.route("**/v1/entities?**", async route => {
-      const fields = new URL(route.request().url()).searchParams.get("fields");
-      reads.push(fields);
-      if (!guest) return route.fulfill({ status: 403, json: { title: "Forbidden" } });
-      if (fields) return route.fulfill({ status: 400, json: { code: "public-catalog-query" } });
+      reads.push(new URL(route.request().url()).searchParams.get("fields"));
       return route.fulfill({ json: { items: [{ id: "repository:public", fields: { title: "Public" } }],
         viewer: { method: "guest" } } });
     });
     await page.goto(live + "/report#search?q=public");
     if (guest) {
       await page.getByRole("link", { name: "Public", exact: true }).waitFor();
-      assert.deepEqual(reads, ["title,displayName,name,description,ownership,owner", null]);
+      assert.deepEqual(reads, ["Search", null]);
       assert.equal(await page.getByRole("columnheader", { name: "Owner" }).count(), 0);
     } else {
       await page.getByRole("alert").getByText("Forbidden", { exact: true }).waitFor();
-      assert.deepEqual(reads, ["title,displayName,name,description,ownership,owner"]);
+      assert.deepEqual(reads, ["Search"]);
     }
   } finally { await page.close(); }
 }
@@ -124,6 +127,16 @@ async function checkSearchAudience(browser, live, guest) {
 const valueOf = (page, name) => page.locator(`dt[data-field="${name}"]`).locator("+ dd");
 
 async function checkExample(page, url, live = false) {
+  const eager = [];
+  const track = request => {
+    const { pathname } = new URL(request.url());
+    if (pathname === "/v1/rebellion" || pathname.startsWith("/v1/views/entity/")) eager.push(pathname);
+    if (pathname === "/v1/graphql") {
+      const ops = [request.postDataJSON()].flat().map(op => op.operationName);
+      if (ops.includes("EntityTools")) eager.push(ops);
+    }
+  };
+  if (live) page.on("request", track);
   await page.goto(url);
   const toggle = page.getByRole("button", { name: "Show UTC" });
   await toggle.waitFor();
@@ -135,7 +148,12 @@ async function checkExample(page, url, live = false) {
   await layout.locator('[slot="facts"]').getByRole("heading", { name: "Fields", exact: true }).waitFor();
   await layout.locator('[slot="actions"]').getByRole("link", { name: "Preview actions for Payments API" }).waitFor();
   assert.match(await layout.locator('[slot="scores"]').innerText(), /scorecard|level|bronze/i);
-  if (live) await layout.locator('[slot="context"]').getByRole("button", { name: "Refresh" }).waitFor();
+  if (live) {
+    await layout.locator('[slot="context"]').getByRole("button", { name: "Refresh" }).waitFor();
+    page.off("request", track);
+    assert.equal(eager.length, 1);
+    assert(eager[0].includes("EntityTools") && eager[0].includes("EntityHistory"));
+  }
   for (const [name, iso, text] of [
     ["releasedAt", "2024-03-10T07:00:00.000Z", /10 mars 2024.*8:00:00/],
     ["nextReviewAt", "2024-11-03T06:30:00.000Z", /3 nov\. 2024.*7:30:00/],

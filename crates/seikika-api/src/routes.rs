@@ -2,7 +2,8 @@
 //! snapshot info, health, metrics and the operator export used for differential checks.
 
 use crate::access::{Caller, Guard, Visibility};
-use crate::reads::{Incoming, readable_relations, relation_arrays};
+use crate::graphql::{self, documents};
+use crate::reads::{Incoming, readable_relations};
 use crate::state::{AppState, Published, parse_min_snapshot};
 use crate::turns::Turn;
 use aws_lc_rs::constant_time::verify_slices_are_equal;
@@ -14,7 +15,7 @@ use axum::{Json, Router};
 use seikika_expr::{ExprValue, Question, Unanswered};
 use seikika_store::NativeValue;
 use serde::Deserialize;
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -30,6 +31,10 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/healthz", get(|| async { "ok" }))
         .route("/readyz", get(readyz))
         .route("/metrics", get(metrics))
+        .route(
+            "/v1/graphql",
+            post(graphql::execute).layer(axum::extract::DefaultBodyLimit::max(8192)),
+        )
         .route("/v1/snapshot", get(snapshot_info))
         .route("/v1/entities", get(list_entities))
         .route("/v1/entities/{id}", get(get_entity))
@@ -463,41 +468,27 @@ struct SnapQuery {
 }
 
 async fn snapshot_info(State(s): S, headers: HeaderMap, Query(q): Query<SnapQuery>) -> Response {
-    let caller = match s.caller(&headers).await {
-        Ok(caller) => caller,
-        Err(response) => return response,
-    };
-    let p = match snapshot_for(&s, q.min_snapshot.as_deref()).await {
-        Ok(p) => p,
-        Err(r) => return r,
-    };
-    let mut body = json!({"snapshot": p.snapshot_id, "input_version": p.input_version,
-        "manifest_hash": s.manifest_hash,
-        "reading": crate::connectors::reading(&s, p.input_version)});
-    if caller.reader.admin {
-        body["unreadable"] = json!(crate::connectors::unreadable(&s));
-        body["recompute_ms"] = json!(p.recompute.as_millis() as u64);
-        body["entities"] = json!(p.derived.entities.len());
-        body["tuples"] = json!(p.derived.tuples.len());
-        body["orphans"] = json!(p.derived.orphans);
-        body["diagnostics"] = json!(p.derived.diagnostics);
-    }
-    let mut response = with_snapshot(&p, body);
-    response.headers_mut().insert(
-        header::CACHE_CONTROL,
-        HeaderValue::from_static("private, no-store"),
-    );
-    response
+    graphql::rest(
+        s,
+        headers,
+        q.min_snapshot.as_deref(),
+        documents::SNAPSHOT,
+        Value::Null,
+    )
+    .await
 }
 
-#[derive(Deserialize)]
-struct ListQuery {
+#[derive(Deserialize, serde::Serialize, async_graphql::InputObject)]
+#[graphql(rename_fields = "snake_case")]
+pub(crate) struct ListQuery {
     kind: Option<String>,
     filter: Option<String>,
     fields: Option<String>,
     cursor: Option<String>,
     limit: Option<usize>,
     q: Option<String>,
+    #[graphql(skip)]
+    #[serde(skip_serializing)]
     min_snapshot: Option<String>,
     /// `relations`: each item also has `inbound` and `outbound` (relation → ids), as
     /// `GET /v1/entities/{id}` does, limited to entities the caller may see.
@@ -662,69 +653,69 @@ async fn list_entities(State(s): S, headers: HeaderMap, Query(q): Query<ListQuer
             q.limit,
         );
     }
+    graphql::rest(
+        s,
+        headers,
+        q.min_snapshot.as_deref(),
+        documents::ENTITIES,
+        json!({"filter":q, "relations": q.include.as_deref() == Some("relations")}),
+    )
+    .await
+}
+
+pub(crate) async fn list_authenticated_entities(
+    read: &graphql::Read,
+    q: ListQuery,
+) -> Result<ListPage, Response> {
     let relations = match q.include.as_deref() {
         None => false,
         Some("relations") => true,
         Some(other) => {
-            return problem(
+            return Err(problem(
                 StatusCode::BAD_REQUEST,
                 "bad-include",
                 format!("include={other}: the one value is relations"),
-            );
+            ));
         }
     };
-    list_authenticated_entities(s, headers, q, relations).await
-}
-
-async fn list_authenticated_entities(
-    s: Arc<AppState>,
-    headers: HeaderMap,
-    q: ListQuery,
-    relations: bool,
-) -> Response {
-    let caller = match s.caller(&headers).await {
-        Ok(c) => c,
-        Err(r) => return r,
-    };
-    let p = match snapshot_for(&s, q.min_snapshot.as_deref()).await {
-        Ok(p) => p,
-        Err(r) => return r,
-    };
+    let s = &read.state;
+    let p = &read.snapshot;
+    let caller = &read.caller;
     // Even parsing a filter is work. So is asking for permission to compare titles.
     let mut kinds = s.manifest.kinds.iter();
     let slow =
-        q.filter.is_some() || q.q.is_some() && kinds.any(|kind| restricts_title(&s, &kind.name));
-    let turn = match slow {
+        q.filter.is_some() || q.q.is_some() && kinds.any(|kind| restricts_title(s, &kind.name));
+    let turn = match slow && !read.page_turn {
         true => match s.turns.start(&caller.user, s.config.filter_page).await {
             Ok(turn) => Some(turn),
-            Err(refused) => return refused.answer(),
+            Err(refused) => return Err(refused.answer()),
         },
         false => None,
     };
     let filter = match q.filter.as_deref().map(Question::compile).transpose() {
         Ok(f) => f,
         Err(e) => {
-            return problem(
+            return Err(problem(
                 StatusCode::BAD_REQUEST,
                 "bad-filter",
                 format!("the filter cannot be used: {e}"),
-            );
+            ));
         }
     };
-    let candidates = list_candidates(&s, &p, &q, filter.as_ref());
+    let candidates = list_candidates(s, p, &q, filter.as_ref());
     let matcher = filter.map(|question| ListFilter {
-        s: &s,
-        p: &p,
-        caller: &caller,
+        s,
+        p,
+        caller,
         question,
         policy: ExprValue::from_json(&Value::Object(s.manifest.policies.clone())),
         truthy: ExprValue::from_json(&Value::Bool(true)),
         wants_scores: q.filter.as_deref().is_some_and(|f| f.contains("scores")),
     });
     let mut listing = Listing {
-        s: &s,
-        p: &p,
-        caller: &caller,
+        s,
+        p,
+        caller,
         fields: q
             .fields
             .as_deref()
@@ -736,13 +727,10 @@ async fn list_authenticated_entities(
         items: Vec::new(),
         seen: None,
     };
-    let next = match listing.fill(candidates.into_iter()).await {
-        Ok(next) => next,
-        Err(r) => return r,
-    };
+    let next = listing.fill(candidates.into_iter()).await?;
     // The rest needs no turn: let the next filter run.
     let Listing { items, .. } = listing;
-    page(&s, &p, &caller, items, next, relations).await
+    page(s, p, caller, items, next, relations).await
 }
 
 /// One page of a list while it is filled.
@@ -848,26 +836,62 @@ impl<'a> Listing<'a> {
     }
 }
 
-/// A list page, with each item's relations when asked for.
+#[derive(async_graphql::SimpleObject)]
+pub(crate) struct ListPage {
+    snapshot: String,
+    items: Vec<ListItem>,
+    next_cursor: Option<String>,
+}
+
+/// Shape an already authorized batch without a visibility lookup per row.
+struct ListItem(Value);
+
+#[async_graphql::Object]
+impl ListItem {
+    async fn id(&self) -> async_graphql::Result<&str> {
+        self.0["id"]
+            .as_str()
+            .ok_or_else(|| "missing entity id".into())
+    }
+    async fn kind(&self) -> async_graphql::Result<&str> {
+        self.0["kind"]
+            .as_str()
+            .ok_or_else(|| "missing entity kind".into())
+    }
+    async fn fields(&self) -> &Value {
+        &self.0["fields"]
+    }
+    async fn provenance(&self) -> &Value {
+        &self.0["provenance"]
+    }
+    async fn inbound(&self) -> Option<&Value> {
+        self.0.get("inbound")
+    }
+    async fn outbound(&self) -> Option<&Value> {
+        self.0.get("outbound")
+    }
+}
+
 async fn page(
     s: &AppState,
     p: &Published,
-    caller: &crate::access::Caller,
+    caller: &Caller,
     mut items: Vec<Value>,
     next: Option<String>,
     relations: bool,
-) -> Response {
-    if relations && let Err(r) = with_relations(s, p, caller, &mut items).await {
-        return r;
+) -> Result<ListPage, Response> {
+    if relations {
+        with_relations(s, p, caller, &mut items).await?;
     }
-    with_snapshot(
-        p,
-        json!({"snapshot": p.snapshot_id, "items": items, "next_cursor": next}),
-    )
+    Ok(ListPage {
+        snapshot: p.snapshot_id.clone(),
+        items: items.into_iter().map(ListItem).collect(),
+        next_cursor: next,
+    })
 }
 
 /// Group visible relations by name, retaining empty declared inbound lists.
-async fn with_relations(
+pub(crate) async fn with_relations(
     s: &AppState,
     p: &Published,
     caller: &crate::access::Caller,
@@ -904,64 +928,12 @@ async fn with_relations(
     Ok(())
 }
 
-/// One authenticated entity read. Keep the visibility decision with the snapshot
-/// it describes. The router retries the whole read if publication races it.
-pub(crate) struct EntityRead<'a> {
-    state: &'a AppState,
-    id: &'a str,
-    pub(crate) caller: Caller,
-    pub(crate) snapshot: Arc<Published>,
-    pub(crate) visibility: Visibility,
-}
-
-impl EntityRead<'_> {
-    pub(crate) fn visibility(&self) -> Visibility {
-        self.visibility
-    }
-
-    pub(crate) fn shaped(&self, fields: Option<&[&str]>) -> Option<Value> {
-        self.state.shape_entity(
-            &self.snapshot,
-            &self.caller,
-            self.id,
-            self.visibility,
-            fields,
-        )
-    }
-
-    pub(crate) fn scores(&self) -> Map<String, Value> {
-        self.state
-            .shape_scores(&self.snapshot, &self.caller, self.id, self.visibility)
-    }
-}
-
 pub(crate) fn missing_entity(id: &str) -> Response {
     problem(
         StatusCode::NOT_FOUND,
         "not-found",
         format!("no entity {id}"),
     )
-}
-
-pub(crate) async fn read_entity<'a>(
-    state: &'a AppState,
-    headers: &HeaderMap,
-    id: &'a str,
-    min: Option<&str>,
-) -> Result<EntityRead<'a>, Response> {
-    let caller = state.caller(headers).await?;
-    let snapshot = snapshot_for(state, min).await?;
-    let visibility = state.visibility(&caller, &[id]).await?[0];
-    if !visibility.view || !snapshot.derived.entities.contains_key(id) {
-        return Err(missing_entity(id));
-    }
-    Ok(EntityRead {
-        state,
-        id,
-        caller,
-        snapshot,
-        visibility,
-    })
 }
 
 #[derive(Deserialize)]
@@ -976,27 +948,15 @@ async fn get_entity(
     headers: HeaderMap,
     Path(id): Path<String>,
     Query(q): Query<GetQuery>,
-) -> Result<Response, Response> {
-    let read = read_entity(&s, &headers, &id, q.min_snapshot.as_deref()).await?;
-    let fields: Option<Vec<&str>> = q
-        .fields
-        .as_deref()
-        .map(|f| f.split(',').map(str::trim).collect());
-    let mut body = read
-        .shaped(fields.as_deref())
-        .ok_or_else(|| missing_entity(&id))?;
-    with_relations(
-        &s,
-        &read.snapshot,
-        &read.caller,
-        std::slice::from_mut(&mut body),
+) -> Response {
+    graphql::rest(
+        s,
+        headers,
+        q.min_snapshot.as_deref(),
+        documents::ENTITY,
+        json!({"id":id, "fields":q.fields}),
     )
-    .await?;
-    body["snapshot"] = json!(read.snapshot.snapshot_id);
-    // For a program that keeps data of its own about the entity, and shows it to the owners only.
-    body["caller"] = json!({"seesOwnerFacet":
-        read.visibility.allows(&read.caller.reader, crate::access::Guard::rule(Some("owner")))});
-    Ok(with_snapshot(&read.snapshot, body))
+    .await
 }
 
 #[derive(Deserialize)]
@@ -1021,8 +981,8 @@ async fn entity_page(
     {
         headers.insert("x-seikika-user", value);
     }
-    let entity = match read_entity(&s, &headers, &id, None).await {
-        Ok(read) => read.shaped(None),
+    let entity = match graphql::page_entity(s.clone(), &headers, &id).await {
+        Ok(entity) => Some(entity),
         Err(r) if r.status() == StatusCode::NOT_FOUND => None,
         // The page asks the reader to sign in. A link from another site lands here signed out even
         // with a live session, whose cookie is `SameSite=Strict`; the page's own requests carry it.
@@ -1051,12 +1011,15 @@ async fn entity_scorecards(
     headers: HeaderMap,
     Path(id): Path<String>,
     Query(q): Query<SnapQuery>,
-) -> Result<Response, Response> {
-    let read = read_entity(&s, &headers, &id, q.min_snapshot.as_deref()).await?;
-    Ok(with_snapshot(
-        &read.snapshot,
-        json!({"entity": id, "snapshot": read.snapshot.snapshot_id, "scorecards": read.scores()}),
-    ))
+) -> Response {
+    graphql::rest(
+        s,
+        headers,
+        q.min_snapshot.as_deref(),
+        documents::ENTITY_SCORES,
+        json!({"id":id}),
+    )
+    .await
 }
 
 /// The entity view (`seikika.com/view/v1`) as the caller may see it.
@@ -1065,22 +1028,15 @@ async fn entity_view(
     headers: HeaderMap,
     Path(id): Path<String>,
     Query(q): Query<SnapQuery>,
-) -> Result<Response, Response> {
-    let read = read_entity(&s, &headers, &id, q.min_snapshot.as_deref()).await?;
-    let entity = read.shaped(None).ok_or_else(|| missing_entity(&id))?;
-    let (outbound, inbound) = relation_arrays(
-        &s,
-        &read.snapshot,
-        &read.caller,
-        &id,
-        Incoming::Declared,
-        None,
+) -> Response {
+    graphql::rest(
+        s,
+        headers,
+        q.min_snapshot.as_deref(),
+        documents::ENTITY_VIEW,
+        json!({"id":id}),
     )
-    .await?;
-    let relations = json!({"in": inbound, "out": outbound});
-    let mut body = crate::view::entity_view(&s.manifest, &entity, &read.scores(), relations);
-    body["snapshot"] = json!(read.snapshot.snapshot_id);
-    Ok(with_snapshot(&read.snapshot, body))
+    .await
 }
 
 #[derive(Deserialize)]
@@ -1526,38 +1482,18 @@ fn header<'a>(headers: &'a HeaderMap, name: &str) -> Option<&'a str> {
 
 /// The reference-format outputs of the current snapshot (operator export for differential checks).
 async fn ops_derived(State(s): S, headers: HeaderMap, Query(q): Query<SnapQuery>) -> Response {
-    match s.caller(&headers).await {
-        Ok(c) if c.reader.admin => {}
-        Ok(c) => {
-            return problem(
-                StatusCode::FORBIDDEN,
-                "forbidden",
-                format!("{} is not a portal admin", c.user),
-            );
-        }
-        Err(r) => return r,
-    }
-    let p = match snapshot_for(&s, q.min_snapshot.as_deref()).await {
-        Ok(p) => p,
-        Err(r) => return r,
-    };
-    let files: Map<String, Value> = p
-        .derived
-        .reference_files()
-        .into_iter()
-        .map(|(k, v)| (k.to_owned(), Value::String(v)))
-        .collect();
-    with_snapshot(&p, json!({"snapshot": p.snapshot_id, "files": files}))
+    graphql::rest(
+        s,
+        headers,
+        q.min_snapshot.as_deref(),
+        documents::DERIVED,
+        Value::Null,
+    )
+    .await
 }
 
 async fn me(State(s): S, headers: HeaderMap) -> Response {
-    match s.caller(&headers).await {
-        Ok(c) => Json(
-            json!({"user": c.user, "subject": c.subject, "method": c.method, "admin": c.reader.admin}),
-        )
-        .into_response(),
-        Err(r) => r,
-    }
+    graphql::account(s, headers, documents::ME, Value::Null).await
 }
 
 /// Shaped scorecards reduced to `{card: {level, rules: {rule: outcome}}}` for filters (a redacted

@@ -142,6 +142,34 @@ pub(crate) fn binding_visible(
             .is_none_or(|pin| pin == &rebellion::rule_digest(card, rule))
 }
 
+/// Whether the entity page can link to a visible assignment. The policy alone
+/// decides this. Missing or unreadable policy leaves the optional link hidden.
+pub(crate) async fn has_assignment(
+    state: &AppState,
+    caller: &Caller,
+    id: &str,
+    kind: &str,
+    visibility: Visibility,
+) -> bool {
+    let Some(root) = &state.config.report_root else {
+        return false;
+    };
+    let Ok(policy) = policy(root.clone()).await else {
+        return false;
+    };
+    policy.assignments.iter().any(|a| {
+        a.binding.scope == id
+            && binding_visible(
+                &state.manifest,
+                a,
+                Some(kind),
+                Some(&caller.subject),
+                &caller.reader,
+                visibility,
+            )
+    })
+}
+
 async fn visible_assignments<'a>(
     state: &AppState,
     caller: &Caller,
@@ -203,20 +231,29 @@ fn case_view(
     value
 }
 
-pub(crate) async fn list(
-    State(state): State<Arc<AppState>>,
-    headers: HeaderMap,
-) -> Result<Response, Response> {
-    let caller = state.caller(&headers).await?;
+pub(crate) async fn list(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Response {
+    crate::graphql::rest(
+        state,
+        headers,
+        None,
+        crate::graphql::documents::DECISIONS,
+        Value::Null,
+    )
+    .await
+}
+
+pub(crate) async fn list_data(read: &crate::graphql::Read) -> Result<Value, Response> {
+    let state = &read.state;
+    let caller = read.caller.clone();
     let root = state.config.report_root.clone().ok_or_else(missing_root)?;
     let p = match policy(root.clone()).await {
         Ok(policy) => policy,
         Err(response_error) if response_error.status() == StatusCode::NOT_FOUND => {
-            return Ok(response(json!({"assignments":[],"cases":[]})));
+            return Ok(json!({"assignments":[],"cases":[]}));
         }
         Err(error) => return Err(error),
     };
-    let visible = visible_assignments(&state, &caller, &p.assignments).await?;
+    let visible = visible_assignments(state, &caller, &p.assignments).await?;
     let assignments: Vec<_> = visible
         .iter()
         .map(|a| {
@@ -247,9 +284,7 @@ pub(crate) async fn list(
         .iter()
         .map(|case| case_view(case, &p, &holds))
         .collect();
-    Ok(response(
-        json!({"adopter":p.adopter,"assignments":assignments,"cases":cases}),
-    ))
+    Ok(json!({"adopter":p.adopter,"assignments":assignments,"cases":cases}))
 }
 
 pub(crate) async fn act(
@@ -297,8 +332,23 @@ pub(crate) async fn history(
     State(state): State<Arc<AppState>>,
     headers: HeaderMap,
     Path(id): Path<String>,
-) -> Result<Response, Response> {
-    let caller = state.caller(&headers).await?;
+) -> Response {
+    crate::graphql::rest(
+        state,
+        headers,
+        None,
+        crate::graphql::documents::DECISION_HISTORY,
+        json!({"id":id}),
+    )
+    .await
+}
+
+pub(crate) async fn history_data(
+    read: &crate::graphql::Read,
+    id: String,
+) -> Result<Value, Response> {
+    let state = &read.state;
+    let caller = read.caller.clone();
     let root = state.config.report_root.clone().ok_or_else(missing_root)?;
     let read_root = root.clone();
     let case_id = id.clone();
@@ -316,12 +366,12 @@ pub(crate) async fn history(
                 )
         })
         .ok_or_else(unavailable)?;
-    if visible_assignments(&state, &caller, std::slice::from_ref(assignment))
+    if visible_assignments(state, &caller, std::slice::from_ref(assignment))
         .await?
         .is_empty()
     {
         return Err(unavailable());
     }
     let events = blocking(move || rebellion::history_for(&root, &caller.subject, &id)).await?;
-    Ok(response(json!({"events":events})))
+    Ok(json!({"events":events}))
 }

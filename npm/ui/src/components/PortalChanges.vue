@@ -2,13 +2,13 @@
 /** The days on which this entity's results changed, newest first. */
 import { computed, ref } from "vue";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
-import { usePortalRequest } from "../requests";
+import { usePortalQuery } from "../graphql";
 
 interface Change { day: string; scorecard: string; from: string; to: string; rules: { rule: string; from: string | null; to: string | null }[] }
 const props = defineProps<{ id: string; snapshot?: string | number | null; titles?: Record<string, { title?: string | null; rules?: Record<string, { title?: string | null }> | null }> }>();
 const SHOWN = 5;
 const all = ref(false);
-const { result } = usePortalRequest(() => "/v1/entities/" + encodeURIComponent(props.id) + "/history", { revalidate: true, scope: () => props.snapshot });
+const { result } = usePortalQuery(() => ["EntityHistory", { id: props.id }], { scope: () => props.snapshot });
 const changes = computed<Change[]>(() => result.value?.status === 200 ? result.value.body.changes : []);
 const date = (day: string) => new Date(day + "T00:00:00Z").toLocaleDateString([], { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 </script>

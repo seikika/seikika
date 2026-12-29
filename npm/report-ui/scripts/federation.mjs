@@ -326,10 +326,13 @@ try {
     pending = false;
     return route.fulfill({ json: report });
   });
-  await page.route("**/v1/entities?*", route => {
-    const next = new URL(route.request().url()).searchParams.has("cursor");
-    return route.fulfill({ json: { items: (next ? ids.slice(50) : ids.slice(0, 50)).map(id =>
-      ({ id, fields: { title: "Match " + id } })), snapshot: 1, next_cursor: next ? null : "50" } });
+  await page.route("**/v1/graphql", route => {
+    const { operationName, variables } = route.request().postDataJSON();
+    if (operationName !== "Search") return route.continue();
+    const next = variables.cursor;
+    const entities = { items: (next ? ids.slice(50) : ids.slice(0, 50)).map(id =>
+      ({ id, fields: { title: "Match " + id } })), snapshot: 1, next_cursor: next ? null : "50" };
+    return route.fulfill({ headers: { "x-seikika-snapshot": "1" }, json: { data: { entities } } });
   });
   await page.goto(live + "/report/?as=fixture#search?q=Match");
   const tree = page.getByRole("tree", { name: "Scope" });

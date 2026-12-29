@@ -39,6 +39,12 @@ async function browserSample(browser, url, mode) {
   const context = await browser.newContext({ serviceWorkers: "block", viewport: { width: 1280, height: 900 } });
   try {
     const page = await context.newPage();
+    const searches = [];
+    page.on("response", response => {
+      if (new URL(response.url()).pathname === "/v1/graphql" && response.request().postDataJSON().operationName === "Search") {
+        searches.push(response.request().sizes());
+      }
+    });
     if (shaped) {
       const session = await context.newCDPSession(page);
       await session.send("Network.enable");
@@ -87,6 +93,7 @@ async function browserSample(browser, url, mode) {
         documentBytes: performance.getEntriesByType("navigation")[0].encodedBodySize,
       };
     });
+    for (const sizes of await Promise.all(searches)) cold.searchBytes += sizes.responseBodySize;
     if (mode !== "entity") return cold;
     await page.evaluate(() => {
       location.hash = "entity/group%3Apayments";

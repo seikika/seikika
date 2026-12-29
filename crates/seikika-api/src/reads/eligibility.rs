@@ -1,11 +1,7 @@
 //! Explain one subject's membership independently of its rule outcomes.
 
 use super::{AppState, Caller, Guard, Published, problem};
-use axum::{
-    Json,
-    http::StatusCode,
-    response::{IntoResponse, Response},
-};
+use axum::{http::StatusCode, response::Response};
 use seikika_model::manifest::Scorecard;
 use serde_json::json;
 
@@ -15,10 +11,10 @@ pub(super) async fn explain(
     caller: &Caller,
     card: &Scorecard,
     id: &str,
-) -> Response {
+) -> Result<serde_json::Value, Response> {
     let visibility = match state.visibility(caller, &[id]).await {
         Ok(result) => result[0],
-        Err(error) => return error,
+        Err(error) => return Err(error),
     };
     let Some(entity) = snapshot
         .derived
@@ -26,7 +22,11 @@ pub(super) async fn explain(
         .get(id)
         .filter(|_| visibility.view)
     else {
-        return problem(StatusCode::NOT_FOUND, "not-found", "no such entity");
+        return Err(problem(
+            StatusCode::NOT_FOUND,
+            "not-found",
+            "no such entity",
+        ));
     };
     let matches = state
         .manifest
@@ -65,5 +65,5 @@ pub(super) async fn explain(
         result["score"] =
             super::shape_score(&snapshot.derived, caller, id, visibility, card, score);
     }
-    Json(result).into_response()
+    Ok(result)
 }
