@@ -615,7 +615,7 @@ run = "cargo test --locked -p seikika-authz -p seikika-api -p seikika-serve"
 tags = ["seikika:maintainer:test"]
 
 [tasks."test:rust:quick"]
-description = "Run the tests of some crates with their binaries side by side, e.g. `mise run test:rust:quick seikika-cli seikika-api` (no doc tests; `test:rust` runs all)"
+description = "Run the tests of some crates with their binaries side by side, e.g. `mise run test:rust:quick seikika-cli seikika-api`, or only those whose path contains a name with `--only NAME` (no doc tests; `test:rust` runs all)"
 run = "scripts/test-crates.sh"
 tags = ["seikika:maintainer:test"]
 

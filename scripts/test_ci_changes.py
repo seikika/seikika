@@ -371,6 +371,13 @@ class ThisRepository(unittest.TestCase):
         jobs["rust-workspace"]["result"] = "skipped"
         self.assertFalse(ready())
 
+    def test_only_main_waits_for_an_arm_mac(self):
+        runner = yaml.safe_load(self.ci)["jobs"]["embedded-ui-portability"]["strategy"]["matrix"]["runner"]
+        lists = re.fullmatch(
+            r"\$\{\{ fromJSON\(github\.event_name == 'push' && '(.+)' \|\| '(.+)'\) \}\}", runner)
+        self.assertEqual(json.loads(lists[1]), ["windows-2025", "macos-15-intel", "macos-15"])
+        self.assertEqual(json.loads(lists[2]), ["windows-2025", "macos-15-intel"])
+
     def test_deployment_defaults_is_covered_by_the_two_producers(self):
         contracts = yaml.safe_load((ROOT / ".seikika/testing/contracts.yaml").read_text())
         contract = next(c for c in contracts if c["id"] == "product-security-deployment-defaults")
