@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-shared-publication
 rubric: testing-contract-quality
-subjectHash: 51332c8a6536
+subjectHash: 79e83f89b6e2
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
 assessor:
   kind: agent
@@ -24,7 +24,7 @@ contributors:
   - Codex 0.18.1 release assessor
   - Claude Code production readiness reviewer
   - Codex 0.20 startup review
-at: 2026-12-29T15:33:11Z
+at: 2026-12-29T21:37:12Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -120,12 +120,12 @@ verdicts:
       connections, so they still contend in the database. A silent host is
       imitated by a proxy that keeps connections open and passes nothing on.
       M2 and M3 passed on this version, again after the capabilities moved
-      into seikika-serve, and again with OpenFGA 1.23.1. M3 stops when one of
-      its ports is taken. A reviewer of 0.20 found that it needs a host that
-      collects ended child processes, or its shutdown check fails. All
-      instances share one database server, and no listed test moves to a
-      standby. Default recomputation is covered, and the incremental mode
-      needs separate evidence.
+      into seikika-serve, with OpenFGA 1.23.1, and after the change to how a
+      server stops. M3 stops when one of its ports is taken. A reviewer of
+      0.20 found that it needs a host that collects ended child processes, or
+      its shutdown check fails. All instances share one database server, and
+      no listed test moves to a standby. Default recomputation is covered, and
+      the incremental mode needs separate evidence.
     quotes:
     - path: crates/seikika-store/tests/publication.rs
       line: 733

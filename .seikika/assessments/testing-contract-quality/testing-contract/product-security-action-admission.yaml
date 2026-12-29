@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-action-admission
 rubric: testing-contract-quality
-subjectHash: 0bcd57b20bcc
+subjectHash: 49f439ba330b
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
 assessor:
   kind: agent
@@ -22,7 +22,7 @@ contributors:
   - Codex 0.18.1 release assessor
   - Claude Code production readiness reviewer
   - Codex 0.20 startup review
-at: 2026-12-29T15:33:11Z
+at: 2026-12-29T21:37:12Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -36,7 +36,9 @@ verdicts:
       run must go on, and its outcome must be stored once. I removed the code
       that keeps such an outcome, and the script failed. A run that became
       blocked and one sent to a stopping instance have tests too.
-      connector-ha-acceptance.py kills and freezes the leading instance.
+      connector-ha-acceptance.py kills and freezes the leading instance. A
+      command that outlasts a stopping server is ended, and its run is
+      recorded as unknown.
     quotes:
     - path: scripts/action-durability-acceptance.py
       line: 290

@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-connector-isolation
 rubric: testing-contract-quality
-subjectHash: 9d54402de281
+subjectHash: 2adbf8b85613
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
 assessor:
   kind: agent
@@ -24,7 +24,7 @@ contributors:
   - Claude Code production operations author (citations only)
   - Claude Code production readiness reviewer
   - Claude Code 0.20.0 release assessor
-at: 2026-12-29T15:33:11Z
+at: 2026-12-29T21:37:12Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -34,9 +34,9 @@ verdicts:
       memory, variables, the settings of OpenFGA, a mounted directory, the
       approval key, the state directory, another connector's temporary files,
       the files that hold the server's own credentials, and the settings and
-      programs of its user. The code behind those rules is the same as at an
-      earlier review, when taking out the file rules, the credential files and
-      the settings one at a time each made a test fail. A start that is
+      programs of its user. What a connector may read and write is now worked
+      out before it starts. I let it read everything and then write the
+      settings and the portal, and tests failed each time. A start that is
       interrupted while OpenFGA comes up must leave neither the process nor
       the directory with its settings, and a test sends the signal at
       different moments.
@@ -48,7 +48,7 @@ verdicts:
       line: 74
       text: fn a_same_user_process_cannot_read_the_server_environment() {
     - path: crates/seikika-cli/tests/serve.rs
-      line: 495
+      line: 666
       text: fn a_shared_server_signs_only_with_the_key_it_is_given() {
     - path: crates/seikika-cli/tests/serve.rs
       line: 112
@@ -57,18 +57,18 @@ verdicts:
         a_mounted_secrets_directory_stops_the_server_before_any_connector_starts()
         {
     - path: crates/seikika-api/src/connectors.rs
-      line: 1747
+      line: 1767
       text: async fn a_started_connector_has_only_the_listed_variables() {
     - path: crates/seikika-authz/src/openfga.rs
       line: 1073
       text: async fn the_datastore_uri_and_key_are_in_no_file() {
     - path: crates/seikika-api/src/connectors.rs
-      line: 1781
+      line: 1802
       text: >-
         async fn a_shared_server_starts_a_connector_that_cannot_read_its_files()
         {
     - path: crates/seikika-api/src/surfaces.rs
-      line: 670
+      line: 693
       text: >-
         async fn a_shared_server_starts_a_surface_that_cannot_read_its_files() {
     - path: crates/seikika-api/src/confine/files.rs
@@ -105,7 +105,7 @@ verdicts:
       line: 337
       text: assert!(!confined, "a confined connector signalled a sibling");
     - path: crates/seikika-api/src/connectors.rs
-      line: 1757
+      line: 1778
       text: let out = started.unwrap().unwrap().wait_with_output().await.unwrap();
     - path: crates/seikika-cli/tests/serve.rs
       line: 130
@@ -133,12 +133,11 @@ verdicts:
       ran here on 6.18. The tests of file access need Linux 6.2 and fail on an
       older kernel where CI requires Landlock. The interrupted start uses a
       stand-in for OpenFGA that takes long to start. The test of OpenFGA's
-      settings runs on Linux only. Since that run one line of server.rs
-      changed, which names where the list of capabilities is. The server tests
-      and security-smoke.py passed again after it, and once more with OpenFGA
-      1.23.1. In that round the test of the approval key failed once, when its
-      server did not stop. It then passed 90 times in a row, and now prints
-      the reason.
+      settings runs on Linux only. All 187 passed again after the file rules
+      moved. The server tests and security-smoke.py passed again after it, and
+      once more with OpenFGA 1.23.1. In that round the test of the approval
+      key failed once in 91 runs, when its server did not stop. A likely cause
+      is fixed since, and the test prints the reason.
     quotes:
     - path: crates/seikika-api/src/confine.rs
       line: 258
