@@ -277,7 +277,6 @@
         "short-functions": [
           "0fc05491",
           "1b87e5fa",
-          "307c1f57",
           "6ad3e4ac",
           "f1ed5fb6"
         ],
@@ -3896,7 +3895,7 @@
         "failing": {
           "bounded-complexity": 2,
           "no-huge-functions": 2,
-          "short-functions": 5,
+          "short-functions": 4,
           "simple-functions": 2
         },
         "level": "bronze",
@@ -4289,6 +4288,9 @@
     "maintainer-decision-guard": {},
     "maintainer-decision-links": {},
     "maintainer-dependency": {
+      "dependency:cargo:async-graphql": {
+        "level": "gold"
+      },
       "dependency:cargo:async-trait": {
         "level": "gold"
       },
@@ -5479,6 +5481,9 @@
       "doc:experiments/graphify-monorepo-ab/README.md": {
         "level": "silver"
       },
+      "doc:experiments/graphql/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/handbook-study/README.md": {
         "level": "silver"
       },
@@ -6047,6 +6052,9 @@
         "level": "gold"
       },
       "example:experiments/graphify-monorepo-ab/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/graphql/README.md": {
         "level": "gold"
       },
       "example:experiments/handbook-study/README.md": {

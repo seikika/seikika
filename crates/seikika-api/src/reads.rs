@@ -606,106 +606,125 @@ pub(crate) fn explanation(read: &Entity, q: ExplainQuery) -> Result<Value, Respo
             })
         };
         if let Some(a) = spec.authority.as_ref().filter(|a| quoted(a)) {
-            // Ownership evidence (D17): the claim, the CODEOWNERS rules for the path, and the rule.
-            let owners = seikika_derive::codeowners_for(e.fields.get(&a.rules), &a.path);
-            let status = e
-                .fields
-                .get(field)
-                .and_then(|v| v.get("status"))
-                .and_then(Value::as_str)
-                .unwrap_or("none");
-            let claim = e.fields.get(&a.claim);
-            let why = match status {
-                "verified" => format!(
-                    "the claim {} is backed by CODEOWNERS for {} ({})",
-                    claim.unwrap_or(&Value::Null),
-                    a.path,
-                    owners.join(" ")
-                ),
-                "unverified" => format!(
-                    "the claim {} is not applied: CODEOWNERS for {} names {}, not the claimed team",
-                    claim.unwrap_or(&Value::Null),
-                    a.path,
-                    if owners.is_empty() {
-                        "nobody".into()
-                    } else {
-                        owners.join(" ")
-                    }
-                ),
-                "inferred" => format!(
-                    "no catalog-info claim; CODEOWNERS for {} names exactly one team ({})",
-                    a.path,
-                    owners.join(" ")
-                ),
-                _ => format!(
-                    "no catalog-info claim and no single CODEOWNERS team for {}",
-                    a.path
-                ),
-            };
-            let fix = match status {
-                "verified" => Value::Null,
-                "unverified" => json!(format!(
-                    "Make the claimed team a code owner of {} in CODEOWNERS, or change spec.owner to a team that is",
-                    a.path
-                )),
-                _ => json!(format!(
-                    "Add {} with spec.owner, and make that team a code owner of the file",
-                    a.path
-                )),
-            };
-            body["authority"] = json!({"type": a.ty, "status": status, "claim": claim, "codeowners_for_path": owners,
-                                       "path": a.path, "explanation": why, "fix": fix});
+            body["authority"] = ownership_evidence(e, field, a);
         }
         return Ok(body);
     }
     if let Some(rule) = &q.rule {
-        let (card, rname) = rule.split_once('/').unwrap_or((rule.as_str(), ""));
-        let Some(sc) = s.manifest.scorecards.iter().find(|x| x.name == card) else {
-            return Err(problem(
-                StatusCode::NOT_FOUND,
-                "not-found",
-                format!("no scorecard {card}"),
-            ));
-        };
-        let Some(r) = sc.rules.iter().find(|x| x.name == rname) else {
-            return Err(problem(
-                StatusCode::NOT_FOUND,
-                "not-found",
-                format!("{card} has no rule {rname}"),
-            ));
-        };
-        let scores = read.scores();
-        let outcome = &scores
-            .get(card)
-            .map(|c| c["rules"].clone())
-            .unwrap_or(Value::Null);
-        let hidden = outcome.get("redacted").is_some();
-        let observed: BTreeMap<String, Value> = if hidden {
-            BTreeMap::new()
-        } else {
-            fields_read(&r.check)
-                .into_iter()
-                .map(|f| {
-                    (
-                        f.clone(),
-                        shaped["fields"].get(&f).cloned().unwrap_or(Value::Null),
-                    )
-                })
-                .collect()
-        };
-        return Ok(
-            json!({"entity": id, "scorecard": card, "rule": rname, "snapshot": p.snapshot_id,
-            "level": r.level, "check": r.check, "fix": r.fix,
-            "outcome": if hidden { outcome.clone() } else { outcome[rname]["outcome"].clone() },
-            "evidence": if hidden { Value::Null } else { outcome[rname].get("evidence").cloned().unwrap_or(Value::Null) },
-            "observed": observed}),
-        );
+        return rule_explanation(read, rule, &shaped);
     }
     Err(problem(
         StatusCode::BAD_REQUEST,
         "bad-request",
         "pass field= or rule=<scorecard>/<rule>",
     ))
+}
+
+fn ownership_evidence(
+    e: &seikika_derive::Entity,
+    field: &str,
+    a: &seikika_model::manifest::Authority,
+) -> Value {
+    // Ownership evidence (D17): the claim, the CODEOWNERS rules for the path, and the rule.
+    let owners = seikika_derive::codeowners_for(e.fields.get(&a.rules), &a.path);
+    let status = e
+        .fields
+        .get(field)
+        .and_then(|v| v.get("status"))
+        .and_then(Value::as_str)
+        .unwrap_or("none");
+    let claim = e.fields.get(&a.claim);
+    let why = match status {
+        "verified" => format!(
+            "the claim {} is backed by CODEOWNERS for {} ({})",
+            claim.unwrap_or(&Value::Null),
+            a.path,
+            owners.join(" ")
+        ),
+        "unverified" => format!(
+            "the claim {} is not applied: CODEOWNERS for {} names {}, not the claimed team",
+            claim.unwrap_or(&Value::Null),
+            a.path,
+            if owners.is_empty() {
+                "nobody".into()
+            } else {
+                owners.join(" ")
+            }
+        ),
+        "inferred" => format!(
+            "no catalog-info claim; CODEOWNERS for {} names exactly one team ({})",
+            a.path,
+            owners.join(" ")
+        ),
+        _ => format!(
+            "no catalog-info claim and no single CODEOWNERS team for {}",
+            a.path
+        ),
+    };
+    let fix = match status {
+        "verified" => Value::Null,
+        "unverified" => json!(format!(
+            "Make the claimed team a code owner of {} in CODEOWNERS, or change spec.owner to a team that is",
+            a.path
+        )),
+        _ => json!(format!(
+            "Add {} with spec.owner, and make that team a code owner of the file",
+            a.path
+        )),
+    };
+    json!({"type": a.ty, "status": status, "claim": claim, "codeowners_for_path": owners,
+           "path": a.path, "explanation": why, "fix": fix})
+}
+
+#[expect(
+    clippy::result_large_err,
+    reason = "preserve the HTTP status, body and headers for REST callers"
+)]
+fn rule_explanation(read: &Entity, rule: &str, shaped: &Value) -> Result<Value, Response> {
+    let id = &read.id;
+    let s = &read.state;
+    let p = &read.snapshot;
+    let (card, rname) = rule.split_once('/').unwrap_or((rule, ""));
+    let Some(sc) = s.manifest.scorecards.iter().find(|x| x.name == card) else {
+        return Err(problem(
+            StatusCode::NOT_FOUND,
+            "not-found",
+            format!("no scorecard {card}"),
+        ));
+    };
+    let Some(r) = sc.rules.iter().find(|x| x.name == rname) else {
+        return Err(problem(
+            StatusCode::NOT_FOUND,
+            "not-found",
+            format!("{card} has no rule {rname}"),
+        ));
+    };
+    let scores = read.scores();
+    let outcome = &scores
+        .get(card)
+        .map(|c| c["rules"].clone())
+        .unwrap_or(Value::Null);
+    let hidden = outcome.get("redacted").is_some();
+    let observed: BTreeMap<String, Value> = if hidden {
+        BTreeMap::new()
+    } else {
+        fields_read(&r.check)
+            .into_iter()
+            .map(|f| {
+                (
+                    f.clone(),
+                    shaped["fields"].get(&f).cloned().unwrap_or(Value::Null),
+                )
+            })
+            .collect()
+    };
+    Ok(
+        json!({"entity": id, "scorecard": card, "rule": rname, "snapshot": p.snapshot_id,
+            "level": r.level, "check": r.check, "fix": r.fix,
+            "outcome": if hidden { outcome.clone() } else { outcome[rname]["outcome"].clone() },
+            "evidence": if hidden { Value::Null } else { outcome[rname].get("evidence").cloned().unwrap_or(Value::Null) },
+            "observed": observed}),
+    )
 }
 
 /// Query of an action input's options: the entity and a search string.
@@ -974,17 +993,7 @@ pub(crate) async fn home_data(
         Value::Null
     };
     let scorecards = if selection.field("scorecards").exists() {
-        s.manifest
-            .scorecards
-            .iter()
-            .map(|sc| {
-                crate::report::with_scorecard_target(
-                    &s.manifest,
-                    sc,
-                    json!({"name":sc.name,"kind":sc.kind}),
-                )
-            })
-            .collect()
+        home_scorecards(s)
     } else {
         Vec::new()
     };
@@ -1004,6 +1013,20 @@ pub(crate) async fn home_data(
         scorecards,
         campaigns,
     })
+}
+
+fn home_scorecards(s: &AppState) -> Vec<Value> {
+    s.manifest
+        .scorecards
+        .iter()
+        .map(|sc| {
+            crate::report::with_scorecard_target(
+                &s.manifest,
+                sc,
+                json!({"name":sc.name,"kind":sc.kind}),
+            )
+        })
+        .collect()
 }
 
 /// How many entities of each kind `caller` may see.
