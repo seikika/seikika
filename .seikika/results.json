@@ -1157,6 +1157,16 @@
         "portable": [
           "e8fba728"
         ]
+      },
+      "task:mise:test:postgres": {
+        "portable": [
+          "d5c8b34c"
+        ]
+      },
+      "task:mise:test:rust:quick": {
+        "portable": [
+          "41ef9e93"
+        ]
       }
     },
     "meta-connector": {
@@ -8343,6 +8353,12 @@
       "task:mise:test:portal": {
         "level": "gold"
       },
+      "task:mise:test:postgres": {
+        "failing": {
+          "portable": 1
+        },
+        "level": "bronze"
+      },
       "task:mise:test:product": {
         "level": "gold"
       },
@@ -8378,6 +8394,12 @@
       },
       "task:mise:test:rust:crate": {
         "level": "gold"
+      },
+      "task:mise:test:rust:quick": {
+        "failing": {
+          "portable": 1
+        },
+        "level": "bronze"
       },
       "task:mise:test:rust:receipts": {
         "level": "gold"

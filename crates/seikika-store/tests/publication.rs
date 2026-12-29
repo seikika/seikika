@@ -640,6 +640,7 @@ async fn trimming_history_keeps_the_latest_rows_the_published_snapshot_and_every
 #[tokio::test]
 #[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL"]
 async fn only_a_database_that_may_answer_later_is_unavailable() {
+    PgStore::connect(&database_url()).await.unwrap(); // creates the tables
     let db = writer("unavailable").await;
     let ingest = async || {
         let record = json!({"type":"record", "kind":"document", "externalId":"u", "data":{}});
