@@ -1,15 +1,20 @@
 # Keep the three ecosystems maintainer-supply-chain scores (cargo, npm, github-actions).
 version: 2
+# No automatic rebases. The merge queue tests a pull request on the newest main anyway, and each
+# rebase starts every check again: on 2026-12-29 that took 39% of the runner minutes while other
+# changes waited over half an hour for a runner. Comment `@dependabot rebase` on one with a conflict.
 updates:
   - package-ecosystem: cargo
     directory: /
     schedule: {interval: weekly}
+    rebase-strategy: disabled
     groups:
       cargo-minor-and-patch: {patterns: ["*"], update-types: [minor, patch]}
   # The fuzz targets' own lockfile (fuzz/ is not a workspace member).
   - package-ecosystem: cargo
     directory: /fuzz
     schedule: {interval: weekly}
+    rebase-strategy: disabled
     # A newer minimum is written in the root Cargo.toml, which fuzz/ reaches through its path
     # dependencies, without the root Cargo.lock. Every `--locked` build then fails (#895).
     versioning-strategy: lockfile-only
@@ -24,6 +29,7 @@ updates:
   - package-ecosystem: cargo
     directory: /experiments/derived-state-scale
     schedule: {interval: weekly}
+    rebase-strategy: disabled
     groups:
       experiment-cargo-minor-and-patch:
         patterns: ["*"]
@@ -31,6 +37,7 @@ updates:
   - package-ecosystem: cargo
     directory: /experiments/evidence-contract/implementations/rust
     schedule: {interval: weekly}
+    rebase-strategy: disabled
     groups:
       evidence-cargo-minor-and-patch:
         patterns: ["*"]
@@ -39,6 +46,7 @@ updates:
   - package-ecosystem: npm
     directory: /
     schedule: {interval: weekly}
+    rebase-strategy: disabled
     ignore:
     # Review compiler majors with vue-tsc. Keep security proposals eligible.
     - dependency-name: typescript
@@ -50,6 +58,7 @@ updates:
   - package-ecosystem: npm
     directory: /experiments/typescript-builder
     schedule: {interval: weekly}
+    rebase-strategy: disabled
     ignore:
     # Move Node and its types together after choosing the supported runtime.
     - dependency-name: '@types/node'
@@ -61,6 +70,7 @@ updates:
   - package-ecosystem: npm
     directories: [/scripts/github-emulate, /scripts/playwright-ci]
     schedule: {interval: weekly}
+    rebase-strategy: disabled
     groups:
       scripts-npm-minor-and-patch:
         patterns: ["*"]
@@ -68,6 +78,7 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule: {interval: weekly}
+    rebase-strategy: disabled
     groups:
       # All CodeQL steps in a workflow must use the same release.
       codeql-actions: {patterns: [github/codeql-action, github/codeql-action/*]}

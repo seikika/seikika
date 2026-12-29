@@ -101,8 +101,13 @@ core_schemas() {
 generated .seikika/core-schemas.json core_schemas
 
 # Backstage's template engine, bundled for the connector that runs templates.
-if node npm/scaffold-engine/build.mjs --check >/dev/null 2>&1; then
+if node npm/scaffold-engine/build.mjs --check >"$tmp/engine" 2>&1; then
   echo "ok      crates/seikika-scaffold/engine"
+elif ! grep -q '^stale in' "$tmp/engine"; then
+  # The build itself failed, so nothing is known about the files.
+  stale+=("crates/seikika-scaffold/engine")
+  echo "FAIL    crates/seikika-scaffold/engine: $(grep -m1 -i 'error' "$tmp/engine" || tail -1 "$tmp/engine")"
+  echo "        After a change of pnpm-lock.yaml, run pnpm install --frozen-lockfile, then rerun"
 elif $write; then
   node npm/scaffold-engine/build.mjs
   echo "wrote   crates/seikika-scaffold/engine"
