@@ -337,7 +337,8 @@ class ThisRepository(unittest.TestCase):
         for job, block in self.blocks.items():
             for step in block.split("\n      - ")[1:]:
                 if base in step or "HEAD^1" in step.partition("run:")[2] and "\n        if:" in step:
-                    self.assertIn("github.event_name == 'merge_group'", step, f"{job}: {step[:60]}")
+                    said = " ".join(step.split())  # The YAML formatter wraps long conditions.
+                    self.assertIn("github.event_name == 'merge_group'", said, f"{job}: {step[:60]}")
 
     def test_always_run_jobs_do_not_wait_for_the_selection(self):
         for job in ci_changes.ALWAYS:
