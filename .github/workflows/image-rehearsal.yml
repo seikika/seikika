@@ -8,6 +8,7 @@ on:
       - .github/actions/build-embedded-ui/**
       - dist-workspace.toml
       - image/**
+      - experiments/backstage-compat/adapters/**
       - crates/seikika-connector-backstage/**
       - crates/seikika-surface-backstage/**
       - mise.toml
@@ -135,15 +136,19 @@ jobs:
               .[0].Config | .Entrypoint == ["seikika"] and .Cmd == ["serve", "/portal"]'
             run=(docker run --rm --platform "linux/$arch" --network none --entrypoint sh)
             # Only the filesystem scan needs to see directories private to root.
-            "${run[@]}" --user 0 "$image" -ec '
-              files=$(find / -xdev \( -iname "*backstage*" -o -name node_modules \) -print)
+            "${run[@]}" -i --user 0 "$image" -es <<'SCAN'
+              test -x /usr/local/bin/seikika-connector-backstage
+              test -x /usr/local/bin/seikika-surface-backstage
+              files=$(find / -xdev \( -iname "*backstage*" -o -name node_modules -o -name "*.cjs" \) \
+                ! -path /usr/local/bin/seikika-connector-backstage \
+                ! -path /usr/local/bin/seikika-surface-backstage -print)
               test -z "$files" || { echo "$files" >&2; exit 1; }
-            '
-            "${run[@]}" "$image" -ec '
+          SCAN
+            "${run[@]}" -i "$image" -es <<'PROBE'
               mkdir -p /tmp/fixture/plugins/sentinel
               cd /tmp/fixture
-              echo "apiVersion: seikika.com/v1alpha1
-              portal: {name: sentinel, title: Sentinel, owner: group:platform, seikika: \"0.1\"}" >seikika.yaml
+              printf '%s\n' 'apiVersion: seikika.com/v1alpha1' \
+                "portal: {name: sentinel, title: Sentinel, owner: group:platform, seikika: \"0.1\"}" >seikika.yaml
               echo "{\"name\":\"sentinel\",\"main\":\"index.js\"}" >plugins/sentinel/package.json
               echo "require(\"fs\").writeFileSync(\"/tmp/loaded\", \"unexpected\")" >plugins/sentinel/index.js
               seikika validate .
@@ -152,7 +157,7 @@ jobs:
                 curl -fsS http://127.0.0.1:8080/readyz
               fi
               test ! -e /tmp/loaded
-            '
+          PROBE
           done
       # The new version is not released yet, so the latest release is the one before it.
       - name: Deploy over the previous release and go back

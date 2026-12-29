@@ -30,13 +30,14 @@ records:
     decision: D01M96M10XSZJYC4C76G674BR14
     decisionDoc: docs/decisions/D01M96M10XSZJYC4C76G674BR14.md
     statement: >-
-      Keep Backstage plugins out of the host and ship the adapters outside the
-      server image.
+      Keep Backstage plugins, the provider host and the backend module outside
+      the server image. Ship the native catalog connector and surface.
     basis: measured
     check: .github/workflows/image-rehearsal.yml
     scope:
     - scripts/stage-image-archives.sh
     - image/Dockerfile
+    - experiments/backstage-compat/adapters
     - crates/seikika-connector-backstage
     - crates/seikika-surface-backstage
   - id: map-rules-over-every-entry

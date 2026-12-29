@@ -214,7 +214,7 @@ fn not_naming(kind: &str, root: &Path, entry: &Value, fields: &[String]) -> Vec<
     values(entry, fields)
         .filter(|v| {
             let path = v.split('#').next().unwrap_or(v);
-            std::fs::read_to_string(root.join(path)).is_ok_and(|text| {
+            std::fs::read_to_string(root.join(path)).map_or(kind == "decision-guard", |text| {
                 if kind == "decision-guard" {
                     !binding::resolves(root, entry, path, &text)
                 } else {
@@ -254,6 +254,26 @@ impl Source {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_live_but_unrelated_check_does_not_resolve_a_guard() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let src = sources(&json!({"data":[{"kind":"decision-guard","globs":["guards.yaml"],"naming":["policy","check"]}]})).unwrap().remove(0);
+        let mut entry = json!({"basis":"measured","name":"test_pin","check":"test_release.py"});
+        let silent = |e: &Value| src.measure(root, "guards.yaml", e)["notNaming"].clone();
+        std::fs::write(root.join("test_release.py"), "def test_pin(): pass").unwrap();
+        std::fs::write(
+            root.join("test_lines.py"),
+            "# test_pin\ndef test_lines(): pass",
+        )
+        .unwrap();
+        assert_eq!(silent(&entry), json!([]));
+        entry["check"] = json!("test_lines.py");
+        assert_eq!(silent(&entry), json!(["test_lines.py"]));
+        std::fs::write(root.join("test_lines.py"), [0xff]).unwrap();
+        assert_eq!(silent(&entry), json!(["test_lines.py"]));
+    }
 
     #[test]
     fn specification_changes_only_invalidate_the_referenced_section() {
