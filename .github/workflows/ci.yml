@@ -6,6 +6,9 @@ on:
   # Label changes don't start or cancel ci: Dependabot labels its PRs just after opening them.
   # fresh-assessments.yml re-runs ci when `require-fresh-assessments` changes.
   pull_request: {types: [opened, synchronize, reopened]}
+  # The merge queue asks for these checks on the commit it is about to put on main. That commit's
+  # first parent, `merge_group.base_sha`, is main or the entry ahead in the queue.
+  merge_group: {types: [checks_requested], branches: [main]}
 permissions: {contents: read}
 # PR updates supersede old PR runs. Each main SHA needs its own result because
 # the publishers require green CI for that exact merge.
@@ -43,7 +46,7 @@ jobs:
       # Off pull requests the outputs stay empty, and each gated job runs unless one says `false`.
       - name: The gated jobs this change can affect
         id: select
-        if: ${{ github.event_name == 'pull_request' }}
+        if: ${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' }}
         run: mise run check:ci-changes HEAD^1 >> "$GITHUB_OUTPUT"
   rust:
     # Builds the workspace and runs the checks that need cargo itself (OpenFGA and Landlock tests,
@@ -128,24 +131,24 @@ jobs:
       - name: Compare adopted clauses with the pull request base
         id: amendments
         # A failed portable check is when reviewers most need the amendment report.
-        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        if: ${{ !cancelled() && (github.event_name == 'pull_request' || github.event_name == 'merge_group') }}
         env:
-          BASE: ${{ github.event.pull_request.base.sha }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
         run: |
           prior=$(mktemp -d)
           git archive "$BASE" verification/standards | tar -x -C "$prior"
           mise run check:amendments -- "$prior/verification" verification openclausespec/reference.py > "$RUNNER_TEMP/amendments.json"
       - name: Preserve amendment evidence including prior policy rejections
-        if: ${{ !cancelled() && steps.amendments.outcome != 'skipped' && github.event_name == 'pull_request' }}
+        if: ${{ !cancelled() && steps.amendments.outcome != 'skipped' && (github.event_name == 'pull_request' || github.event_name == 'merge_group') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: amendments
           path: ${{ runner.temp }}/amendments.json
           if-no-files-found: error
       - name: Admit benchmark conclusions and plan inspections
-        if: ${{ github.event_name == 'pull_request' }}
+        if: ${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' }}
         env:
-          BASE: ${{ github.event.pull_request.base.sha }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
         run: |
           mise run check:claims -- "$BASE"
           phase=change
@@ -156,7 +159,7 @@ jobs:
           mise run assessments:inspect -- --phase "$phase" --base "$BASE" > "$RUNNER_TEMP/inspection.json"
           jq '{phase, revision, counts, outside, holds, demandMinutes, remaining, unmapped: (.unmapped | length)}' "$RUNNER_TEMP/inspection.json" >> "$GITHUB_STEP_SUMMARY"
       - name: Preserve inspection demand and deferred work
-        if: ${{ github.event_name == 'pull_request' }}
+        if: ${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: inspection
@@ -283,14 +286,14 @@ jobs:
           PIN: ${{ steps.inventory.outputs.pin }}
         run: mise run data:read-fixture "$ARTIFACT" "$PIN"
       - name: Review tooling for file types introduced by a pull request
-        if: ${{ github.event_name == 'pull_request' }}
-        env: {BASE_SHA: "${{ github.event.pull_request.base.sha }}"}
+        if: ${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' }}
+        env: {BASE_SHA: "${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}"}
         run: |
           base=$(git merge-base "$BASE_SHA" HEAD)
           mise run check:tool-coverage "$base" >> "$GITHUB_STEP_SUMMARY"
       - name: Schema contracts stay compatible with the merge base
-        if: ${{ github.event_name == 'pull_request' }}
-        env: {BASE_SHA: "${{ github.event.pull_request.base.sha }}"}
+        if: ${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' }}
+        env: {BASE_SHA: "${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}"}
         run: mise run check:schema-contracts "$(git merge-base "$BASE_SHA" HEAD)"
       - name: Rehearse benchmark authoring in the portal and a clean consumer
         run: |
@@ -510,6 +513,11 @@ jobs:
           # When the API refuses (a burst of merges exhausts the token's rate limit, friction #505), the
           # event's labels stand in, so the read cannot fail this required job.
           REQUIRE_FRESH_ASSESSMENTS=false
+          queue=false
+          # The queue's branch names the pull request; its event does not.
+          if [[ "$GITHUB_REF" =~ ^refs/heads/gh-readonly-queue/main/pr-([0-9]+)- ]]; then
+            queue=true PR_NUMBER=${BASH_REMATCH[1]}
+          fi
           if [[ -n "$PR_NUMBER" ]]; then
             if ! labels=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq '.labels[].name'); then
               echo "::warning::could not read the pull request's labels; using the labels from the event that started the run"
@@ -518,7 +526,7 @@ jobs:
             if grep -qx require-fresh-assessments <<< "$labels"; then REQUIRE_FRESH_ASSESSMENTS=true; fi
           fi
           release_preflight=false
-          if [[ "$GITHUB_REF" == refs/heads/main || "$GITHUB_HEAD_REF" == changeset-release/version-packages ]]; then
+          if [[ "$GITHUB_REF" == refs/heads/main || "$queue" == true || "$GITHUB_HEAD_REF" == changeset-release/version-packages ]]; then
             release_preflight=$(node scripts/release/merged.ts portable-preflight)
           fi
           if [[ "$REQUIRE_FRESH_ASSESSMENTS" == "true" ]]; then
@@ -534,8 +542,8 @@ jobs:
         run: mise run check:assess-brief > /dev/null
       - name: Hold workflow edits while the approved version awaits its tag
         if: >-
-          github.event_name == 'pull_request' && github.repository ==
-          'seikika/seikika'
+          (github.event_name == 'pull_request' || github.event_name ==
+          'merge_group') && github.repository == 'seikika/seikika'
         run: |
           set -eo pipefail
           if git diff --quiet HEAD^1 HEAD -- .github/workflows; then exit 0; fi
@@ -563,9 +571,9 @@ jobs:
         run: |
           mise run check:release-learning
       - name: Plan PR assessments and run selected repository probes
-        if: ${{ github.event_name == 'pull_request' }}
+        if: ${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' }}
         env:
-          ASSESSMENT_BASE: ${{ github.event.pull_request.base.sha }}
+          ASSESSMENT_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
         run: |
           evidence="$RUNNER_TEMP/assessment-rust"
           mkdir -p "$evidence"
@@ -573,7 +581,7 @@ jobs:
           mise run assessments:check -- --base "$ASSESSMENT_BASE" --evidence-dir "$evidence" \
             --only onboarding --only acceptance-diagnostics --only sdk-docs
       - name: Archive PR plan and repository probe evidence
-        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        if: ${{ !cancelled() && (github.event_name == 'pull_request' || github.event_name == 'merge_group') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: assessment-rust
@@ -1226,16 +1234,16 @@ jobs:
           python3 -m pip install --require-hashes -r
           examples/reference-portal/tools/requirements.txt
       - name: Record assessment evidence for changed report states
-        if: ${{ github.event_name == 'pull_request' }}
+        if: ${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' }}
         env:
-          ASSESSMENT_BASE: ${{ github.event.pull_request.base.sha }}
+          ASSESSMENT_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           # The story probe takes up to 277 seconds on a normal runner, too near the default of 300.
           SEIKIKA_ASSESSMENT_SECONDS: "600"
         run: >-
           mise run assessments:check -- --base "$ASSESSMENT_BASE" --evidence-dir
           "$RUNNER_TEMP/assessment-ui" --only report-states --only module-coupling
       - name: Archive report state evidence
-        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        if: ${{ !cancelled() && (github.event_name == 'pull_request' || github.event_name == 'merge_group') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: assessment-ui

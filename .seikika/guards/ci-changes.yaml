@@ -1,4 +1,4 @@
-# Guards for the path-aware CI decision. See reserved-kinds.yaml for the format.
+# Guards for the path-aware CI and merge queue decisions. See reserved-kinds.yaml for the format.
 records:
   - id: ci-changes-jobs-classified
     name: ci.jobs-classified
@@ -22,3 +22,13 @@ records:
     basis: measured
     check: scripts/test_ci_changes.py
     scope: [scripts/ci-changes.py]
+  - id: ci-changes-merge-queue
+    name: ci.merge-queue
+    decision: D01MAZK36GAHJ0DWJ3SCNVX4NP3
+    decisionDoc: docs/decisions/D01MAZK36GAHJ0DWJ3SCNVX4NP3.md
+    statement: >-
+      ci.yml runs for the merge queue, and each of its steps that compares
+      with the base of a pull request also compares with the queue's base.
+    basis: measured
+    check: scripts/test_ci_changes.py
+    scope: [.github/workflows/ci.yml]
