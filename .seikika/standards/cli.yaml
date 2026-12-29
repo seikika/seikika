@@ -229,8 +229,8 @@ scorecards:
         JSON response for seikika ' + entity.name]
       fix: >-
         Support `-o json` or the MCP stdio bridge. Parse a real invocation in
-        crates/seikika-serve/tests/mcp.rs and run `python3
-        scripts/user-contracts.py` with the built CLI on PATH.
+        crates/seikika-serve/tests/mcp.rs and run `mise run
+        check:reference:cli`.
       rationale: >-
         Scripts need a parseable result and a successful exit. A flag alone
         cannot prove either. The bridge must preserve the JSON-RPC response.
@@ -252,8 +252,8 @@ scorecards:
       fix: >-
         In crates/seikika-serve/tests/mcp.rs compare the CLI result with the
         corresponding direct call on the same fixture. Exercise the stdio bridge
-        with get. Rerun `python3 scripts/user-contracts.py` with the built CLI
-        on PATH.
+        with get. Run `mise run check:reference:cli` to verify the complete
+        inventory.
       rationale: >-
         A parser can accept the wrong result. Users need the operation the CLI
         promises, including the expected fields and values.
@@ -342,8 +342,8 @@ scorecards:
       evidence: "['no checked direct tools/call result for ' + entity.name]"
       fix: >-
         Send a direct tools/call request in crates/seikika-serve/tests/mcp.rs
-        and assert the expected structuredContent against the fixture. Run
-        `python3 scripts/user-contracts.py` with the built CLI on PATH.
+        and assert the expected structuredContent against the fixture. Run `mise
+        run check:reference:cli`.
       rationale: >-
         A script can mention a tool without calling it. Only a successful direct
         response in a passing contract suite earns credit. A CLI call or an

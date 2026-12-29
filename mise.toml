@@ -42,11 +42,23 @@ cargo-dist = "0.34.0"
 # Full reports, generated artifacts and integration checks use the checkout build.
 _.path = ["{{config_root}}/target/debug"]
 
-# Only fixture and tool setup tasks opt into the release. CI always exercises this checkout.
+# Local checks default to released binaries. CI always exercises this checkout.
 [vars]
 seikika_release = "0.20.0"
 fixture_bin = "{% if env.CI | default(value='') or env.SEIKIKA_SOURCE | default(value='') == '1' %}debug{% else %}local/{{vars.seikika_release}}{% endif %}"
 fixture_setup = "{% if vars.fixture_bin == 'debug' %}build:rust{% else %}setup:seikika{% endif %}"
+
+seikika_commit = "106076cf9c116dfb56412ef9d162bdcc2e40a9a6"
+local_skip = "runner,sdk-docs,rust-coverage,py-coverage,js-coverage,workflow-inventory,ci-lint,github-actions,maintainer-openssf,maintainer-writing,maintainer-task-runner,maintainer-language-checks,module-coupling,maintainer-advisories"
+report_setup = "{% if vars.fixture_bin == 'debug' %}build:rust{% else %}setup:maintainer{% endif %}"
+report_cli = "{% if vars.fixture_bin == 'debug' %}seikika{% else %}python3 -B scripts/local.py{% endif %}"
+report_skip = "{% if vars.fixture_bin == 'debug' %}--skip runner,github-actions{% endif %}"
+report_mode = "{% if vars.fixture_bin == 'debug' %}--baseline .seikika/results.json{% endif %}"
+
+[tasks."setup:maintainer"]
+description = "Install the release bundle and its internal maintainer connector from GitHub Actions"
+run = "python3 -B scripts/local.py setup-maintainer"
+tags = ["seikika:maintainer:build"]
 
 [tasks."setup:seikika"]
 description = "Install or verify the released CLI and matching connectors for local checks"
@@ -603,7 +615,7 @@ run = "cargo test --locked -p seikika-authz -p seikika-api -p seikika-serve"
 tags = ["seikika:maintainer:test"]
 
 [tasks."test:rust:quick"]
-description = "Run the tests of some crates with their binaries side by side, e.g. `mise run test:rust:quick seikika-cli seikika-api` (no doc tests; `test:rust` runs all)"
+description = "Run the tests of some crates with their binaries side by side, e.g. `mise run test:rust:quick seikika-cli seikika-api`, or only those whose path contains a name with `--only NAME` (no doc tests; `test:rust` runs all)"
 run = "scripts/test-crates.sh"
 tags = ["seikika:maintainer:test"]
 
@@ -874,7 +886,7 @@ description = "Validate, test and derive the reference portal with the built CLI
 depends = ["build:rust"]
 run = [
   "cargo test --locked -p seikika-cli --test test_output",
-  "python3 scripts/user-contracts.py",
+  "cargo run --quiet --locked -p seikika-maintainer-facts --example execution -- user-contracts",
 ]
 env = { SEIKIKA_REQUIRE_OPENFGA = "1", SEIKIKA_BIN = "{{config_root}}/target/debug/seikika" }
 tags = ["seikika:maintainer:test"]
@@ -1356,9 +1368,10 @@ run = "seikika tools install .seikika --via pip"
 tags = ["seikika:operator:build-connector"]
 
 [tasks."seikika:report"]
-description = "Score this repository and ratchet against the committed baseline"
-depends = ["build:rust"]
-run = "seikika report .seikika --skip runner,github-actions --baseline .seikika/results.json"
+description = "Preview local scores or run the source baseline check in CI"
+depends = ["{{vars.report_setup}}"]
+env._.path = ["{{config_root}}/target/{{vars.fixture_bin}}"]
+run = "{{vars.report_cli}} report .seikika {{vars.report_skip}} {{vars.report_mode}}"
 tags = ["seikika:operator:monitor"]
 
 [tasks."seikika:report:update"]
@@ -1368,9 +1381,10 @@ run = "seikika report .seikika --skip runner,github-actions --baseline .seikika/
 tags = ["seikika:operator:monitor"]
 
 [tasks."seikika:assess"]
-description = "Check the committed agent assessments are fresh and well-formed"
-depends = ["build:rust"]
-run = "seikika assess check .seikika --skip runner,github-actions"
+description = "Check assessments against local facts or the full source inventory in CI"
+depends = ["{{vars.report_setup}}"]
+env._.path = ["{{config_root}}/target/{{vars.fixture_bin}}"]
+run = "{{vars.report_cli}} assess check .seikika {{vars.report_skip}}"
 tags = ["seikika:operator:monitor"]
 
 [tasks."seikika:package:test"]

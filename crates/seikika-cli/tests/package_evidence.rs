@@ -235,3 +235,103 @@ fn a_broken_named_suite_cannot_supply_package_credit() {
         1
     );
 }
+
+fn mutations(path: &Path) -> Value {
+    let out = Command::new(env!("CARGO_BIN_EXE_seikika"))
+        .arg("test")
+        .arg(path)
+        .args(["--mutations", "--format", "json"])
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    serde_json::from_slice::<Value>(&out.stdout).unwrap()["mutations"].take()
+}
+
+#[test]
+fn matching_packages_prove_only_the_edits_their_own_suites_kill() {
+    let dir = tempfile::tempdir().unwrap();
+    let suite = alternate(dir.path());
+    let root = dir.path().join("portal");
+    let initial = mutations(&root);
+    assert_eq!(initial[0]["status"], "killed");
+    assert_eq!(initial[0]["portal"]["status"], "untested");
+    assert_eq!(initial[0]["package"]["name"], "sizes");
+    assert_eq!(initial[1]["status"], "survived");
+    assert_eq!(mutations(&suite)[0]["package"], Value::Null);
+    write(
+        &suite.join("fixture-sets/other/fixtures/things.ndjson"),
+        &FIXTURES
+            .lines()
+            .next()
+            .unwrap()
+            .replace("\"size\":1", "\"size\":3"),
+    );
+    let file = suite.join("tests/other.yaml");
+    let tests = std::fs::read_to_string(&file)
+        .unwrap()
+        .replace("== 'fail'", "== 'pass'")
+        .replace("== 'none'", "== 'bronze'");
+    write(&file, &tests);
+    let updated = mutations(&root);
+    assert_eq!(updated[1]["package"]["status"], "killed");
+    assert!(
+        updated[1]["witness"]
+            .as_str()
+            .unwrap()
+            .starts_with("sizes / tests/other.yaml")
+    );
+    write(
+        &file,
+        &format!("{tests}\n  - {{name: broken, expect: 'false'}}\n"),
+    );
+    assert_eq!(mutations(&root)[0]["status"], "untested");
+}
+
+#[test]
+fn mutations_do_not_cross_threshold_or_scope_overrides() {
+    for parameter in [", with: {max: 2}", ", with: {scope: 'entity.size > 2'}"] {
+        let dir = tempfile::tempdir().unwrap();
+        let edits = mutations(&portal(dir.path(), parameter));
+        assert_eq!(edits.as_array().unwrap().len(), 2);
+        assert!(
+            edits
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|e| e["package"].is_null() && e["status"] == "untested")
+        );
+    }
+}
+
+#[test]
+fn renamed_cards_require_the_same_installed_fragment() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = portal(dir.path(), ", with: {label: consumer}");
+    let pkg = dir.path().join("sizes");
+    write(
+        &pkg.join("seikika-package.yaml"),
+        &format!(
+            "{PACKAGE}  label: {{type: string, default: small, description: Scorecard name.}}\n"
+        ),
+    );
+    let fragment = FRAGMENT.replace("name: small\n", "name: ${param:label}\n");
+    write(&pkg.join("fragments/sizes.yaml"), &fragment);
+    let edits = mutations(&root);
+    assert_eq!(edits[0]["scorecard"], "consumer");
+    assert_eq!(edits[0]["package"]["scorecard"], "small");
+    assert_eq!(edits[0]["status"], "killed");
+
+    // A test portal pointing at a different copy is not this package's evidence.
+    let copy = dir.path().join("copy");
+    write(&copy.join("seikika-package.yaml"), PACKAGE);
+    write(&copy.join("fragments/sizes.yaml"), FRAGMENT);
+    write(
+        &pkg.join("tests/seikika.yaml"),
+        &TEST_PORTAL.replace("package: ..", "package: ../../copy"),
+    );
+    assert_eq!(mutations(&root)[0]["package"], Value::Null);
+}

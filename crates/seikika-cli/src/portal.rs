@@ -14,6 +14,8 @@ pub struct Local {
     pub fixture_records: BTreeMap<String, BTreeMap<String, usize>>,
     /// The directory of each package the portal includes (D01M99N8QYMHMHDV1N7H97AV9EZ).
     pub packages: Vec<PathBuf>,
+    /// Package scorecard to installed fragment and file-local definition pointer.
+    pub card_files: BTreeMap<String, (PathBuf, String)>,
 }
 
 /// Use the same independent expectations for each isolated fixture population.
@@ -56,11 +58,25 @@ pub fn load(path: &Path) -> Result<Local, String> {
         }
     }
     let derived = derive_fixtures(&src.root, &manifest, &snapshot);
+    let card_files = src.document["scorecards"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .enumerate()
+        .filter_map(|(i, c)| {
+            let name = c["name"].as_str()?;
+            let at = format!("/scorecards/{i}");
+            let file = src.package_file(&at)?;
+            let (_, pointer) = src.locate(&at);
+            Some((name.to_owned(), (file.canonicalize().ok()?, pointer)))
+        })
+        .collect();
     Ok(Local {
         root: src.root,
         manifest,
         derived,
         fixture_records,
         packages: src.packages,
+        card_files,
     })
 }

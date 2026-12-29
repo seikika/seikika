@@ -1,6 +1,10 @@
 //! Reconcile the workspace job's libtest transcript with the Rust sources named
 //! in correctness contracts. Cargo's artifact stream disambiguates binaries with
 //! the same target name. Never infer success from a suite total or a test list.
+//! The user-contracts mode verifies the MCP suite against the CLI inventory.
+
+#[path = "execution/user_contracts.rs"]
+mod user_contracts;
 
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -11,6 +15,9 @@ use syn::Item;
 type Cases = BTreeMap<(String, String), Vec<String>>;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    if env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("user-contracts")) {
+        return user_contracts::run();
+    }
     let contracts: Vec<Value> =
         serde_norway::from_str(&fs::read_to_string(".seikika/testing/contracts.yaml")?)?;
     let temp = PathBuf::from(

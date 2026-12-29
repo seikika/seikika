@@ -90,7 +90,6 @@ sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio",
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal", "sync", "time", "process", "io-util", "io-std", "net", "fs"] }
 seikika-api = { path = "crates/seikika-api", version = "=0.20.0" }
 seikika-secrets = { path = "crates/seikika-secrets", version = "=0.20.0" }
-seikika-capabilities = { path = "crates/seikika-capabilities", version = "=0.20.0" }
 seikika-serve = { path = "crates/seikika-serve", version = "=0.20.0" }
 seikika-telemetry = { path = "crates/seikika-telemetry", version = "=0.20.0" }
 # Operational telemetry (D6, plan §6.3): OTel contract + Prometheus /metrics.

@@ -136,7 +136,7 @@ pub(super) fn entries(document: &Document) -> Vec<Entry> {
 
 /// Entities as search entries, made once per snapshot.
 pub(super) fn entities<'a>(manifest: &Manifest, p: &'a Published) -> &'a [(String, Entry)] {
-    crate::part::<Documents>(p)
+    crate::capabilities::part::<Documents>(p)
         .entities
         .get_or_init(|| entity_entries(manifest, p))
 }
@@ -282,7 +282,7 @@ pub(super) fn matches(manifest: &Manifest, p: &Published, query: &Query) -> Vec<
             consider(id, entry, At::Entity(at));
         }
     }
-    let wanted = crate::part::<Documents>(p)
+    let wanted = crate::capabilities::part::<Documents>(p)
         .iter()
         .filter(|(id, _)| query.wants_entity(p, id));
     for (id, document) in wanted.flat_map(|(id, all)| all.iter().map(move |d| (id, d))) {

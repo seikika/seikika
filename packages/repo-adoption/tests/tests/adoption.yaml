@@ -92,3 +92,29 @@ assert:
     expect: >-
       score('repo-adoption','portal:healthy').rules['assurance'] == 'pass' &&
       score('repo-adoption','portal:starter').rules['assurance'] == 'fail'
+  - name: repo-adoption component-coverage on portal:bad-quote
+    expect: >-
+      score('repo-adoption', 'portal:bad-quote').rules['component-coverage']
+      == 'fail'
+  - name: repo-adoption connector-gaps on portal:bad-quote
+    expect: >-
+      score('repo-adoption', 'portal:bad-quote').rules['connector-gaps'] ==
+      'fail'
+  - name: repo-adoption connector-reuse on portal:bad-quote
+    expect: >-
+      score('repo-adoption', 'portal:bad-quote').rules['connector-reuse'] ==
+      'fail'
+  - name: repo-adoption regression-feedback on portal:bad-quote
+    expect: >-
+      score('repo-adoption', 'portal:bad-quote').rules['regression-feedback']
+      == 'fail'
+  - name: repo-adoption shared-policy on portal:bad-quote
+    expect: >-
+      score('repo-adoption', 'portal:bad-quote').rules['shared-policy'] ==
+      'fail'
+  - name: A peer with complete evidence cannot establish local assurance
+    expect: score('repo-adoption', 'portal:peer').rules['assurance'] == 'fail'
+  - name: Declaring both meta kinds still leaves an unscored scorecard family
+    expect: >-
+      score('repo-adoption', 'portal:peer').rules['standards-for-standards']
+      == 'fail'

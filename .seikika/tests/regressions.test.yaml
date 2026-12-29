@@ -1,0 +1,163 @@
+name: Rule outcome regressions
+assert:
+  - name: >-
+      maintainer-agent-doc has-commands on
+      agent-doc:agents/demo/partial/AGENTS.md
+    expect: >-
+      score('maintainer-agent-doc',
+      'agent-doc:agents/demo/partial/AGENTS.md').rules['has-commands'] ==
+      'fail'
+  - name: maintainer-benchmark paths-exist on benchmark:demo-placeholders
+    expect: >-
+      score('maintainer-benchmark',
+      'benchmark:demo-placeholders').rules['paths-exist'] == 'fail'
+  - name: maintainer-benchmark sound-method on benchmark:demo-unregistered
+    expect: >-
+      score('maintainer-benchmark',
+      'benchmark:demo-unregistered').rules['sound-method'] == 'pass'
+  - name: >-
+      maintainer-ci-reliability fail-rate-under-10 on
+      workflow:.github/workflows/ci.yml
+    expect: >-
+      score('maintainer-ci-reliability',
+      'workflow:.github/workflows/ci.yml').rules['fail-rate-under-10'] ==
+      'fail'
+  - name: >-
+      maintainer-ci-reliability fail-rate-under-10 on
+      workflow:.github/workflows/demo/unsafe.yml
+    expect: >-
+      score('maintainer-ci-reliability',
+      'workflow:.github/workflows/demo/unsafe.yml').rules['fail-rate-under-10']
+      == 'fail'
+  - name: >-
+      maintainer-ci-reliability fail-rate-under-5 on
+      workflow:.github/workflows/demo/unsafe.yml
+    expect: >-
+      score('maintainer-ci-reliability',
+      'workflow:.github/workflows/demo/unsafe.yml').rules['fail-rate-under-5']
+      == 'fail'
+  - name: >-
+      maintainer-ci-security actionlint-clean on
+      workflow:actions/report/action.yml
+    expect: >-
+      score('maintainer-ci-security',
+      'workflow:actions/report/action.yml').rules['actionlint-clean'] ==
+      'pass'
+  - name: maintainer-crate has-tests on crate:seikika-derive
+    expect: >-
+      score('maintainer-crate', 'crate:seikika-derive').rules['has-tests'] ==
+      'fail'
+  - name: maintainer-crate tests-pass on crate:fixture-undocumented
+    expect: >-
+      score('maintainer-crate',
+      'crate:fixture-undocumented').rules['tests-pass'] == 'unknown'
+  - name: maintainer-dependency locked on dependency:cargo:unsafe
+    expect: >-
+      score('maintainer-dependency',
+      'dependency:cargo:unsafe').rules['locked'] == 'fail'
+  - name: maintainer-dependency version-bounded on dependency:cargo:unsafe
+    expect: >-
+      score('maintainer-dependency',
+      'dependency:cargo:unsafe').rules['version-bounded'] == 'fail'
+  - name: maintainer-skill states-boundaries on skill:plugins/demo/partial
+    expect: >-
+      score('maintainer-skill',
+      'skill:plugins/demo/partial').rules['states-boundaries'] == 'fail'
+  - name: >-
+      maintainer-standard-package public-guide on
+      standard-package:packages/demo-silent/seikika-package.yaml
+    expect: >-
+      score('maintainer-standard-package',
+      'standard-package:packages/demo-silent/seikika-package.yaml').rules['public-guide']
+      == 'fail'
+  - name: maintainer-task-runner-tasks destructive-confirmed on task:just:bundle
+    expect: >-
+      score('maintainer-task-runner-tasks',
+      'task:just:bundle').rules['destructive-confirmed'] == 'pass'
+  - name: maintainer-task-runner-tasks inputs-declared on task:just:bundle
+    expect: >-
+      score('maintainer-task-runner-tasks',
+      'task:just:bundle').rules['inputs-declared'] == 'pass'
+  - name: meta-campaign bounded on campaign:demo/wish
+    expect: score('meta-campaign', 'campaign:demo/wish').rules['bounded'] == 'fail'
+  - name: meta-campaign has-milestone on campaign:demo/wish
+    expect: >-
+      score('meta-campaign', 'campaign:demo/wish').rules['has-milestone'] ==
+      'fail'
+  - name: >-
+      meta-rule no-nested-loops on
+      rule:acme/github-app-hygiene/only-approved-apps
+    expect: >-
+      score('meta-rule',
+      'rule:acme/github-app-hygiene/only-approved-apps').rules['no-nested-loops']
+      == 'pass'
+  - name: meta-rule no-nested-loops on rule:demo/sprawling/everything
+    expect: >-
+      score('meta-rule',
+      'rule:demo/sprawling/everything').rules['no-nested-loops'] == 'fail'
+  - name: >-
+      meta-rule pins-both-outcomes on
+      rule:seikika/meta-rule/pins-both-outcomes
+    expect: >-
+      score('meta-rule',
+      'rule:seikika/meta-rule/pins-both-outcomes').rules['pins-both-outcomes']
+      == 'fail'
+  - name: >-
+      meta-scorecard fixtures-show-the-ladder on
+      scorecard:seikika/maintainer-docs
+    expect: >-
+      score('meta-scorecard',
+      'scorecard:seikika/maintainer-docs').rules['fixtures-show-the-ladder']
+      == 'pass'
+  - name: operator-cli has-help on command:push
+    expect: score('operator-cli', 'command:push').rules['has-help'] == 'fail'
+  - name: repo-adoption assigned-files on portal:seikika
+    expect: >-
+      score('repo-adoption', 'portal:seikika').rules['assigned-files'] ==
+      'fail'
+  - name: repo-adoption assurance on portal:seikika
+    expect: score('repo-adoption', 'portal:seikika').rules['assurance'] == 'fail'
+  - name: repo-adoption replayable-inputs on portal:seikika-doubt
+    expect: >-
+      score('repo-adoption',
+      'portal:seikika-doubt').rules['replayable-inputs'] == 'fail'
+  - name: repo-adoption standards-for-standards on portal:seikika
+    expect: >-
+      score('repo-adoption',
+      'portal:seikika').rules['standards-for-standards'] == 'fail'
+  - name: review-crate passes-review on crate:fixture-undocumented
+    expect: >-
+      score('review-crate',
+      'crate:fixture-undocumented').rules['passes-review'] == 'fail'
+  - name: review-portal passes-review on portal:seikika-flagged
+    expect: >-
+      score('review-portal', 'portal:seikika-flagged').rules['passes-review']
+      == 'fail'
+  - name: review-rubric no-doubts on rubric:seikika/crate-design
+    expect: >-
+      score('review-rubric', 'rubric:seikika/crate-design').rules['no-doubts']
+      == 'fail'
+  - name: review-rubric passes-review on rubric:seikika/judged-flagged
+    expect: >-
+      score('review-rubric',
+      'rubric:seikika/judged-flagged').rules['passes-review'] == 'fail'
+  - name: review-scorecard passes-review on scorecard:seikika/maintainer-docs
+    expect: >-
+      score('review-scorecard',
+      'scorecard:seikika/maintainer-docs').rules['passes-review'] == 'fail'
+  - name: review-sdlc-stage passes-review on sdlc-stage:demo-gap/alias
+    expect: >-
+      score('review-sdlc-stage',
+      'sdlc-stage:demo-gap/alias').rules['passes-review'] == 'fail'
+  - name: sdlc-layer stages-declared on sdlc:demo-gap
+    expect: score('sdlc-layer', 'sdlc:demo-gap').rules['stages-declared'] == 'fail'
+  - name: sdlc-stage has-exit-check on sdlc-stage:demo-gap/pack
+    expect: >-
+      score('sdlc-stage', 'sdlc-stage:demo-gap/pack').rules['has-exit-check']
+      == 'fail'
+  - name: user-cli structured-output on command:owner-empty
+    expect: >-
+      score('user-cli', 'command:owner-empty').rules['structured-output'] ==
+      'unknown'
+  - name: A page with no example fails review
+    expect: score('review-page', 'page:no-example').rules['passes-review'] == 'fail'

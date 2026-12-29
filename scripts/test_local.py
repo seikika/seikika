@@ -1,5 +1,7 @@
 """Offline release selection checks plus a live starter smoke test when a bundle is provided."""
 
+import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -8,6 +10,8 @@ import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
+
+import zipfile
 
 import local
 import local_perf
@@ -48,14 +52,26 @@ class Local(unittest.TestCase):
             self.assertEqual(
                 test.args[0], [self.folder / "seikika", "test", ".seikika"]
             )
-            self.assertEqual(local.main(["preview"]), 0)
+            with patch.object(local, "install_maintainer"):
+                self.assertEqual(local.main(["preview"]), 0)
             report = call.call_args
             self.assertEqual(
                 validate.args[0], [self.folder / "seikika", "validate", ".seikika"]
             )
             self.assertIn("--cache", report.args[0])
             self.assertIn("rust-coverage", report.args[0][-1].split(","))
-            self.assertIn("maintainer", report.args[0][-1].split(","))
+            skipped = set(report.args[0][-1].split(","))
+            self.assertIn("sdk-docs", skipped)
+            self.assertTrue(
+                skipped.isdisjoint(
+                    {
+                        "maintainer",
+                        "surfaces",
+                        "maintainer-shell",
+                        "maintainer-review",
+                    }
+                )
+            )
             env = report.kwargs["env"]
             self.assertEqual(env["SEIKIKA_CONNECTORS_DIR"], str(self.folder))
             self.assertEqual(env["PATH"].split(os.pathsep)[0], str(self.folder))
@@ -63,6 +79,114 @@ class Local(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, "manifest"):
                 local.main(["quick"])
             call.assert_called_once()
+
+    def test_internal_artifact(self):
+        self.folder.mkdir(parents=True)
+        archive = io.BytesIO()
+        with zipfile.ZipFile(archive, "w") as bundle:
+            bundle.writestr(local.MAINTAINER, b"connector")
+        data = archive.getvalue()
+        name = local.artifact_name()
+        item = dict(
+            id=2,
+            name=name,
+            expired=False,
+            workflow_run=dict(id=1),
+            digest="sha256:" + hashlib.sha256(data).hexdigest(),
+        )
+        run = dict(
+            head_branch="main",
+            event="push",
+            path=local.WORKFLOW,
+            head_repository=dict(full_name="seikika/seikika"),
+        )
+
+        def download(path):
+            return {
+                f"artifacts?name={name}&per_page=100": json.dumps(
+                    dict(artifacts=[item])
+                ),
+                "runs/1": json.dumps(run),
+                "artifacts/2/zip": data,
+            }[path]
+
+        with patch.object(local, "github", side_effect=download) as fetch:
+            for change in (
+                dict(event="pull_request"),
+                dict(path="other"),
+                dict(head_branch="dev"),
+            ):
+                with (
+                    patch.dict(run, change),
+                    self.assertRaisesRegex(SystemExit, "trusted"),
+                ):
+                    local.install_maintainer(self.folder)
+            with (
+                patch.dict(item, digest="bad"),
+                self.assertRaisesRegex(SystemExit, "Checksum"),
+            ):
+                local.install_maintainer(self.folder)
+            binary = self.folder / local.MAINTAINER
+            self.assertFalse(binary.exists())
+            local.install_maintainer(self.folder)
+            self.assertTrue(os.access(binary, os.X_OK))
+            fetch.reset_mock()
+            local.install_maintainer(self.folder)
+            fetch.assert_not_called()
+            binary.write_bytes(b"corrupt")
+            local.install_maintainer(self.folder)
+            self.assertEqual(binary.read_bytes(), b"connector")
+
+    @patch.object(local, "verify")
+    @patch.object(local, "install_maintainer")
+    def test_local_views(self, install, verify):
+        with patch.object(local.subprocess, "call", return_value=0) as call:
+            for args in (
+                ["report"],
+                ["assess", "check", "--queue"],
+                ["assess", "findings"],
+                ["assess", "brief", "page:overview"],
+                ["assess", "refresh", "page:overview"],
+            ):
+                self.assertEqual(local.main(args), 0)
+                command = call.call_args.args[0]
+                self.assertIn(".seikika", command)
+                self.assertEqual(command[-2:], ["--skip", local.SKIP])
+                self.assertNotIn("--baseline", command)
+            for args in (
+                ["assess", "check", "other"],
+                ["assess", "brief", "page:x", "--portal=other"],
+                ["report", ".seikika", "--fixtures"],
+            ):
+                local.main(args)
+                self.assertEqual(call.call_args.args[0][1:], args)
+            self.assertEqual(install.call_count, 5)
+            call.reset_mock()
+            with self.assertRaisesRegex(SystemExit, "source"):
+                local.main(
+                    [
+                        "report",
+                        ".seikika",
+                        "--fixtures",
+                        "--baseline",
+                        ".seikika/results.json",
+                        "--update",
+                    ]
+                )
+            with self.assertRaisesRegex(SystemExit, "source"):
+                local.main(
+                    [
+                        "report",
+                        "./.seikika/",
+                        "--fixtures",
+                        "--baseline=.seikika/results.json",
+                        "--update",
+                    ]
+                )
+            call.assert_not_called()
+            for flag in ("--ci", "--update", "--baseline=x", "--require-fresh"):
+                with self.assertRaisesRegex(SystemExit, "source"):
+                    local.main(["report", flag])
 
     def test_missing_release_never_builds_or_falls_back(self):
         with self.assertRaisesRegex(SystemExit, "setup"):
@@ -126,7 +250,11 @@ class Local(unittest.TestCase):
             self.assertEqual(dependencies(task), ["setup:seikika"])
             self.assertEqual(dependencies(task, CI="true"), ["build:rust"])
             self.assertEqual(dependencies(task, SEIKIKA_SOURCE="1"), ["build:rust"])
-        for task in ("seikika:report", "seikika:report:update", "report:self"):
+        for task in ("seikika:report", "seikika:assess"):
+            self.assertEqual(dependencies(task), ["setup:maintainer"])
+            self.assertEqual(dependencies(task, CI="true"), ["build:rust"])
+            self.assertEqual(dependencies(task, SEIKIKA_SOURCE="1"), ["build:rust"])
+        for task in ("seikika:report:update", "report:self"):
             self.assertEqual(dependencies(task), ["build:rust"])
 
     def test_controls(self):

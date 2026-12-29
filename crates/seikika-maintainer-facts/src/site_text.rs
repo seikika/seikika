@@ -110,6 +110,17 @@ pub(crate) fn stale_releases(text: &str, root: &Path) -> Vec<String> {
     release_hits(text, current_release(root), &notes)
 }
 
+/// Whether the words just before the match give the version to something else, as in `The
+/// repository's latest release is 0.19.0` on a page that compares Seikika with it.
+fn of_another_product(line: &str, caps: &regex::Captures) -> bool {
+    let before = caps.get(0).map_or("", |m| &line[..m.start()]).trim_end();
+    before
+        .strip_suffix("'s")
+        .or_else(|| before.strip_suffix("’s"))
+        .and_then(|owner| owner.split_whitespace().next_back())
+        .is_some_and(|owner| !owner.to_ascii_lowercase().contains("seikika"))
+}
+
 fn release_hits(text: &str, current: Option<(u64, u64)>, notes: &str) -> Vec<String> {
     let Some((major, minor)) = current else {
         return Vec::new();
@@ -126,6 +137,9 @@ fn release_hits(text: &str, current: Option<(u64, u64)>, notes: &str) -> Vec<Str
                 let (Some(a), Some(b)) = (caps.get(1), caps.get(2)) else {
                     continue;
                 };
+                if of_another_product(line, &caps) {
+                    continue;
+                }
                 let (Ok(a), Ok(b)) = (a.as_str().parse::<u64>(), b.as_str().parse::<u64>()) else {
                     continue;
                 };
@@ -334,6 +348,19 @@ The Singer specification 0.3.0 CLI.
         );
         assert_eq!(hits[0], "line 1: 0.2 in `Seikika 0.2`, current release 0.7");
         assert!(release_hits(page, None, "").is_empty());
+    }
+
+    #[test]
+    fn the_latest_release_of_another_product_is_not_a_seikika_release() {
+        let page = "\
+The repository's latest release is 0.19.0; the YAML itself says `version: 0.3.2`.
+Airbyte’s latest is 0.19.0.
+Seikika's latest release is 0.19.0.
+The latest release is 0.19.0.
+";
+        let hits = release_hits(page, Some((0, 21)), "");
+        let lines: Vec<&str> = hits.iter().map(|h| h.split(':').next().unwrap()).collect();
+        assert_eq!(lines, ["line 3", "line 4"], "{hits:#?}");
     }
 
     #[test]

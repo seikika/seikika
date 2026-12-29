@@ -8,7 +8,6 @@ from the repository root.
 | --- | --- |
 | [seikika-api](seikika-api/README.md) | Serves a configured portal over HTTP and the Model Context Protocol (MCP). |
 | [seikika-authz](seikika-authz/README.md) | Identifies callers and checks what they can access in a portal. |
-| [seikika-capabilities](seikika-capabilities/README.md) | Holds documents, tool panels and workloads, which plug into the server without being part of it. |
 | [seikika-cli](seikika-cli/README.md) | Builds the `seikika` command. |
 | [seikika-connect](seikika-connect/README.md) | Defines how Seikika and connectors exchange records and commands. |
 | [seikika-connect-core](seikika-connect-core/README.md) | Holds the connector control channel's rules without I/O, so the server and the browser sandbox run the same code. |

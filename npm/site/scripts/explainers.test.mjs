@@ -2,23 +2,28 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { checkBoundary, coreCrates, placeCore } from './architecture-data.mjs';
+import { checkBoundary, coreCrates, openCapabilities, placeCore } from './architecture-data.mjs';
 import { carryOver, guideSteps, inline, verdict } from './backstage-move-data.mjs';
 import { flowLayout } from '../../ui-kit/src/flow-map.ts';
 
 const crate = (name, ...deps) => ({ name, dependencies: deps.map(d => typeof d === 'string' ? { name: d, kind: null } : d) });
 const load = file => JSON.parse(readFileSync(new URL(`../src/data/${file}`, import.meta.url), 'utf8'));
 
-test('the core is what serving a portal links, without capabilities, test dependencies or outside crates', () => {
-  const packages = [crate('seikika-serve', 'seikika-api', 'seikika-capabilities', 'serde', { name: 'seikika-connector-x', kind: 'dev' }),
+test('the core is what serving a portal links, without test dependencies or outside crates', () => {
+  const packages = [crate('seikika-serve', 'seikika-api', 'serde', { name: 'seikika-connector-x', kind: 'dev' }),
     crate('seikika-api', 'seikika-model'), crate('seikika-model'), crate('seikika-connector-x', 'seikika-model'),
-    crate('seikika-capabilities', 'seikika-api'), crate('seikika-cli', 'seikika-serve')];
+    crate('seikika-cli', 'seikika-serve')];
   assert.deepEqual(coreCrates(packages), ['seikika-api', 'seikika-model', 'seikika-serve']);
 });
 
 test('a server crate that depends on a capability fails', () => {
-  const packages = [crate('seikika-serve', 'seikika-api'), crate('seikika-api', 'seikika-capabilities'), crate('seikika-capabilities')];
-  assert.throws(() => coreCrates(packages), /seikika-api depends on seikika-capabilities/);
+  const packages = [crate('seikika-serve', 'seikika-api'), crate('seikika-api', 'seikika-serve')];
+  assert.throws(() => coreCrates(packages), /seikika-api depends on seikika-serve/);
+});
+
+test('a capability that the rest of its crate can name fails', () => {
+  assert.deepEqual(openCapabilities('mod documents;\nuse crate::x;\npub(crate) fn all() {}\n'), []);
+  assert.deepEqual(openCapabilities('pub(crate) mod documents;\npub mod panels;\npub use workloads::Live;\n'), ['documents', 'panels', 'workloads::Live']);
 });
 
 test('a connector, a surface or the command line linked into the core fails', () => {

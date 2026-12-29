@@ -101,8 +101,13 @@ core_schemas() {
 generated .seikika/core-schemas.json core_schemas
 
 # Backstage's template engine, bundled for the connector that runs templates.
-if node npm/scaffold-engine/build.mjs --check >/dev/null 2>&1; then
+if node npm/scaffold-engine/build.mjs --check >"$tmp/engine" 2>&1; then
   echo "ok      crates/seikika-scaffold/engine"
+elif ! grep -q '^stale in' "$tmp/engine"; then
+  # The build itself failed, so nothing is known about the files.
+  stale+=("crates/seikika-scaffold/engine")
+  echo "FAIL    crates/seikika-scaffold/engine: $(grep -m1 -i 'error' "$tmp/engine" || tail -1 "$tmp/engine")"
+  echo "        After a change of pnpm-lock.yaml, run pnpm install --frozen-lockfile, then rerun"
 elif $write; then
   node npm/scaffold-engine/build.mjs
   echo "wrote   crates/seikika-scaffold/engine"
@@ -205,7 +210,7 @@ if [[ -n "${SEIKIKA_BIN_DIR:-}" ]]; then
   echo "SKIPPED MCP and CLI consumer checks: they compile tests, and SEIKIKA_BIN_DIR asks for no build"
 else
   listed "MCP and CLI consumer checks in crates/seikika-serve/tests/mcp.rs" \
-    env SEIKIKA_BIN="$seikika" python3 scripts/user-contracts.py
+    env SEIKIKA_BIN="$seikika" cargo run --quiet --locked -p seikika-maintainer-facts --example execution -- user-contracts
 fi
 
 # Tool pins (mise run check:pins:portal): mise.toml's [tools] is the source of truth, so a pin
