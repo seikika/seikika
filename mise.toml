@@ -17,7 +17,7 @@ python = "3.13"
 go = "1.27.4"
 uv = "0.13.9"
 "pypi:yamark" = "0.6.1"
-openfga = "1.22.1"
+openfga = "1.23.1"
 "github:openfga/cli" = { version = "0.8.2", matching = "fga_" }
 "aqua:rhysd/actionlint" = "1.7.12"
 "aqua:vale-cli/vale" = "3.32.0"

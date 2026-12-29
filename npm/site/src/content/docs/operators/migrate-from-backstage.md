@@ -45,7 +45,7 @@ You need:
 - a Backstage backend that serves `/api/catalog/entities/by-query`, and permission to change its `app-config.yaml`
 - Bash, `curl`, `jq`, and a machine that can reach the backend
 - Seikika's CLI and these programs from the same release, on your `PATH`: `seikika-connector-assessments`, `seikika-connector-runner`, `seikika-connector-backstage` and `seikika-surface-backstage` ([installation](/start/install/#install-a-connector))
-- for step 5, the [OpenFGA server](https://github.com/openfga/openfga/releases/tag/v1.22.1), which Seikika starts to answer permission checks
+- for step 5, the [OpenFGA server](https://github.com/openfga/openfga/releases/tag/v1.23.1), which Seikika starts to answer permission checks
 
 ## 1. Give Seikika a read-only token
 

@@ -61,34 +61,34 @@ pub fn first_party(program: &str) -> Spec {
 }
 
 /// The OpenFGA release this build is tested with; the server image carries the same one.
-pub const OPENFGA_VERSION: &str = "1.22.1";
+pub const OPENFGA_VERSION: &str = "1.23.1";
 
 /// OpenFGA's archive names and their SHA-256, by Rust target.
 const OPENFGA_ARCHIVES: [(&str, &str, &str); 5] = [
     (
         "x86_64-unknown-linux-gnu",
         "linux_amd64",
-        "80d2d4b582762c02dc86b1246f7f6f54d6854259727b36e5b5c43ba90792814a",
+        "57a3d933d4b1545279b5a5503acc72a45de90a68f915745b8a4e27d4f7f97545",
     ),
     (
         "aarch64-unknown-linux-gnu",
         "linux_arm64",
-        "57678dc8697a224cc867081993d3a3676e005ce19d787463c913c73aed75cf5c",
+        "ba8f9334950fb37e598f8ef54abae7c2eb273bdccd2110ce54e53f71b0c06474",
     ),
     (
         "x86_64-apple-darwin",
         "darwin_amd64",
-        "8586aeaaa7ce259b368bc9037d432ba71c832bcf5653ec83ccc5ed4298bf3ec9",
+        "87e6452207ad8bd0a10f95dc17f139bd9462d7f1929bf443c304670abe0f1f43",
     ),
     (
         "aarch64-apple-darwin",
         "darwin_arm64",
-        "4d64ccd3ead676e3b13154bb32372421f3cd4735eda0211f5d0b7d244c689b90",
+        "12958c494da1cb76002ffdefc5f51bfaa31987200465ae52afbc483636ab0e7e",
     ),
     (
         "x86_64-pc-windows-msvc",
         "windows_amd64",
-        "ff80f3848453e3ff6e42f33ea33225369fbedf5f7e721412626ce138b15a8707",
+        "ade654c40bb75d7ba9b23aec1de9735270c77bb623f3d011187aca55a599bd04",
     ),
 ];
 
