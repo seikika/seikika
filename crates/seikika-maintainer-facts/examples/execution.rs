@@ -1,5 +1,5 @@
-//! Reconcile the workspace job's libtest transcript with the Rust sources named
-//! in correctness contracts. Cargo's artifact stream disambiguates binaries with
+//! Reconcile what each test binary of the workspace job printed (scripts/test-receipt.sh keeps it)
+//! with the Rust sources named in correctness contracts. Cargo's artifact stream disambiguates binaries with
 //! the same target name. Never infer success from a suite total or a test list.
 //! The user-contracts mode verifies the MCP suite against the CLI inventory.
 
@@ -25,7 +25,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .filter(|v| !v.is_empty())
             .ok_or("missing RUNNER_TEMP")?,
     );
-    let observed = results(&fs::read_to_string(temp.join("workspace.log"))?);
+    let mut observed = Cases::new();
+    let receipts = temp.join("receipts");
+    let printed = fs::read_dir(&receipts).map_err(|e| format!("{}: {e}", receipts.display()))?;
+    for receipt in printed {
+        let path = receipt?.path();
+        let binary = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .ok_or("bad receipt name")?;
+        results(binary, &fs::read_to_string(&path)?, &mut observed);
+    }
     let cargo = std::process::Command::new("cargo")
         .args(["test", "--locked", "--no-run", "--message-format=json"])
         .stderr(std::process::Stdio::inherit())
@@ -214,35 +224,24 @@ fn artifacts(text: &str) -> Result<BTreeMap<String, PathBuf>, String> {
     Ok(binaries)
 }
 
-fn results(log: &str) -> Cases {
-    let mut observed = Cases::new();
-    let mut target = None;
+/// The outcomes in what one binary printed, or none unless its suite passed.
+fn results(binary: &str, printed: &str, observed: &mut Cases) {
     let mut pending = Vec::new();
-    for line in log.lines() {
-        if let Some(run) = line.trim_start().strip_prefix("Running ") {
-            pending.clear();
-            target = run
-                .strip_suffix(')')
-                .and_then(|s| s.rsplit_once('/'))
-                .map(|(_, name)| name);
-        } else if let Some(binary) = target {
-            if let Some((case, status)) = line
-                .strip_prefix("test ")
-                .and_then(|s| s.split_once(" ... "))
-            {
-                pending.push((case, status));
-            } else if line.starts_with("test result: ok. ") {
-                for (case, status) in pending.drain(..) {
-                    observed
-                        .entry((binary.into(), case.into()))
-                        .or_default()
-                        .push(status.into());
-                }
-                target = None;
+    for line in printed.lines() {
+        if let Some((case, status)) = line
+            .strip_prefix("test ")
+            .and_then(|s| s.split_once(" ... "))
+        {
+            pending.push((case, status));
+        } else if line.starts_with("test result: ok. ") {
+            for (case, status) in pending.drain(..) {
+                observed
+                    .entry((binary.into(), case.into()))
+                    .or_default()
+                    .push(status.into());
             }
         }
     }
-    observed
 }
 
 fn verify(
@@ -316,20 +315,34 @@ mod tests {
             ("checkout-1".into(), "crates/checkout/src/lib.rs".into()),
             ("other-2".into(), "crates/other/src/lib.rs".into()),
         ]);
-        let log = "     Running unittests src/lib.rs (target/debug/deps/checkout-1)\ntest add::tests::rejects ... ok\ntest result: ok. 1 passed; 0 failed\n";
-        let run = |log: &str| verify(file, &names, &bins, &results(log));
+        let log = "running 1 test\ntest add::tests::rejects ... ok\n\ntest result: ok. 1 passed; 0 failed\n";
+        let observed = |binary: &str, log: &str| {
+            let mut observed = Cases::new();
+            results(binary, log, &mut observed);
+            observed
+        };
+        let run = |log: &str| verify(file, &names, &bins, &observed("checkout-1", log));
         assert_eq!(run(log).unwrap()[0]["case"], "add::tests::rejects");
+        assert!(verify(file, &names, &bins, &observed("other-2", log)).is_err());
         for bad in [
             log.replace(" ... ok", " ... ignored"),
             log.replace(" ... ok", " ... FAILED"),
-            log.replace("checkout-1", "other-2"),
             log.replace("rejects", "skips"),
             log.replace("result: ok", "result: FAILED"),
+            log.replace("test result", ""),
             log.repeat(2),
         ] {
             assert!(run(&bad).is_err(), "{bad}");
         }
         assert!(expected(file, "fn unused() {}").is_err());
-        assert!(verify("crates/checkout/src/main.rs", &names, &bins, &results(log)).is_err());
+        assert!(
+            verify(
+                "crates/checkout/src/main.rs",
+                &names,
+                &bins,
+                &observed("checkout-1", log)
+            )
+            .is_err()
+        );
     }
 }

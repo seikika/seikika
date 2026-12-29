@@ -78,9 +78,11 @@ function to a successful libtest result. Missing, ignored, duplicate and
 failed cases block the receipt. A workspace result for a mutation contract
 is supplemental. Inspect the mutation workflow for the actual mutation run.
 
-For a local replay, set `RUNNER_TEMP` to a fresh temporary directory, capture
-both output streams of `mise run test:rust` in `$RUNNER_TEMP/workspace.log`
-and run `mise run test:rust:receipts` only after the suite exits successfully.
+For a local replay, set `RUNNER_TEMP` to a fresh temporary directory and
+`SEIKIKA_TEST_RECEIPTS` to a new directory `receipts` in it. Name
+[scripts/test-receipt.sh](../../scripts/test-receipt.sh) as Cargo's runner for your
+platform, as `ci.yml` does, and run `mise run test:rust`. Run `mise run
+test:rust:receipts` only after the suite exits successfully.
 Keep the checkout, toolchain and build flags unchanged between commands.
 A local receipt lacks the Actions identity and service guarantees.
 The receipt covers Rust cases in the catalog, including the service probes

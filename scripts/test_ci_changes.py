@@ -12,6 +12,7 @@ job, each gated job is wired to the `changes` job, and some everyday changes sel
 import importlib.util
 import json
 from pathlib import Path
+import os
 import re
 import subprocess
 import tempfile
@@ -397,7 +398,8 @@ class ThisRepository(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "output"
             output.touch()
-            env = {"RUNNER_TEMP": directory, "GITHUB_OUTPUT": str(output),
+            env = {"RUNNER_TEMP": directory, "SEIKIKA_TEST_RECEIPTS": directory + "/receipts",
+                   "PATH": os.environ["PATH"], "GITHUB_OUTPUT": str(output),
                    "GITHUB_SHA": "abc", "GITHUB_RUN_ID": "91", "GITHUB_RUN_ATTEMPT": "2"}
             for failed in ("test:rust", "test:rust:receipts", ""):
                 stub = 'mise() { [[ "$2" != "' + failed + '" ]]; }\n'
