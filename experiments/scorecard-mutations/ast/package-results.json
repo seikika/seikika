@@ -1,0 +1,2513 @@
+{
+  "health-campaign/closed-on-time/drop-left@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / switching to draft cannot erase an overdue or completed campaign"
+  },
+  "health-campaign/closes-when-met/drop-left@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / switching to draft cannot erase an overdue or completed campaign"
+  },
+  "health-campaign/closes-when-met/drop-right@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a campaign left open past its end and the grace period fails health, a closed one passes"
+  },
+  "health-campaign/closes-when-met/edge@root.1.2.0": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / health-campaign closes-when-met on campaign:demo/met"
+  },
+  "health-campaign/closes-when-met/edge@root.1.2.1": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / health-campaign closes-when-met on campaign:demo/met"
+  },
+  "health-campaign/closes-when-met/invert@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / health-campaign closes-when-met on campaign:demo/met"
+  },
+  "maintainer-action-deps/pinned-everywhere/drop-left@root": {
+    "original_status": "survived",
+    "package": "github-actions",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "survived",
+    "status": "survived",
+    "witness": null
+  },
+  "maintainer-action-deps/pinned-everywhere/edge@root.0": {
+    "original_status": "survived",
+    "package": "github-actions",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "survived",
+    "status": "survived",
+    "witness": null
+  },
+  "maintainer-agent-doc/checks-run-in-ci/drop-left@root": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / maintainer-agent-doc checks-run-in-ci on agent-doc:agents/demo/unsafe/CLAUDE.md"
+  },
+  "maintainer-agent-doc/has-commands/edge@root.1": {
+    "original_status": "error",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/regressions.test.yaml / maintainer-agent-doc has-commands on agent-doc:agents/demo/partial/AGENTS.md"
+  },
+  "maintainer-benchmark/paths-exist/drop-left@root": {
+    "original_status": "error",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/regressions.test.yaml / maintainer-benchmark paths-exist on benchmark:demo-placeholders"
+  },
+  "maintainer-benchmark/sound-method/drop-left@root": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/regressions.test.yaml / maintainer-benchmark sound-method on benchmark:demo-unregistered"
+  },
+  "maintainer-ci-reliability/fail-rate-under-10/drop-left@root": {
+    "original_status": "error",
+    "package": "github-actions",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/regressions.test.yaml / maintainer-ci-reliability fail-rate-under-10 on workflow:.github/workflows/demo/unsafe.yml"
+  },
+  "maintainer-ci-reliability/fail-rate-under-10/drop-right@root": {
+    "original_status": "error",
+    "package": "github-actions",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/regressions.test.yaml / maintainer-ci-reliability fail-rate-under-10 on workflow:.github/workflows/ci.yml"
+  },
+  "maintainer-ci-reliability/fail-rate-under-20/edge@root": {
+    "original_status": "survived",
+    "package": "github-actions",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / maintainer-ci-reliability fail-rate-under-20 on workflow:.github/workflows/demo/unsafe.yml"
+  },
+  "maintainer-ci-reliability/fail-rate-under-5/drop-left@root": {
+    "original_status": "survived",
+    "package": "github-actions",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/regressions.test.yaml / maintainer-ci-reliability fail-rate-under-5 on workflow:.github/workflows/demo/unsafe.yml"
+  },
+  "maintainer-ci-reliability/fail-rate-under-5/edge@root.0": {
+    "original_status": "survived",
+    "package": "github-actions",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / maintainer-ci-reliability fail-rate-under-5 on workflow:.github/workflows/demo/slow.yml"
+  },
+  "maintainer-ci-reliability/fail-rate-under-5/edge@root.1": {
+    "original_status": "survived",
+    "package": "github-actions",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / maintainer-ci-reliability fail-rate-under-5 on workflow:.github/workflows/demo/steady.yml"
+  },
+  "maintainer-ci-reliability/main-not-stuck-red/edge@root": {
+    "original_status": "survived",
+    "package": "github-actions",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / maintainer-ci-reliability main-not-stuck-red on workflow:.github/workflows/demo/unsafe.yml"
+  },
+  "maintainer-ci-reliability/still-running/drop-left@root": {
+    "original_status": "survived",
+    "package": "github-actions",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "survived",
+    "status": "survived",
+    "witness": null
+  },
+  "maintainer-ci-security/actionlint-clean/drop-left@root": {
+    "original_status": "survived",
+    "package": "github-actions",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/regressions.test.yaml / maintainer-ci-security actionlint-clean on workflow:actions/report/action.yml"
+  },
+  "maintainer-ci-security/least-privilege-token/drop-left@root": {
+    "original_status": "survived",
+    "package": "github-actions",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / A misplaced permissions block in action metadata cannot grant a workflow token"
+  },
+  "maintainer-ci-speed/cancels-superseded-runs/drop-left@root": {
+    "original_status": "survived",
+    "package": "github-actions",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / maintainer-ci-speed cancels-superseded-runs on workflow:.github/workflows/demo/slow.yml"
+  },
+  "maintainer-ci-speed/cancels-superseded-runs/drop-right@root": {
+    "original_status": "survived",
+    "package": "github-actions",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / maintainer-ci-speed cancels-superseded-runs on workflow:.github/workflows/demo/steady.yml"
+  },
+  "maintainer-ci-speed/fast-feedback/edge@root": {
+    "original_status": "survived",
+    "package": "github-actions",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / maintainer-ci-speed fast-feedback on workflow:.github/workflows/demo/slow.yml"
+  },
+  "maintainer-connector/closes-snapshots/drop-left@root": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / maintainer-connector closes-snapshots on connector:crates/demo/focused"
+  },
+  "maintainer-connector/exercised-in-ci/drop-right@root": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / maintainer-connector exercised-in-ci on connector:crates/demo/focused"
+  },
+  "maintainer-connector/exercised-in-ci/edge@root.1.1": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / maintainer-connector exercised-in-ci on connector:crates/demo/partial"
+  },
+  "maintainer-connector/speaks-the-protocol/drop-right@root": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / maintainer-connector speaks-the-protocol on connector:crates/demo/focused"
+  },
+  "maintainer-crate/has-tests/drop-right@root": {
+    "original_status": "error",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/regressions.test.yaml / maintainer-crate has-tests on crate:seikika-derive"
+  },
+  "maintainer-crate/tests-pass/drop-left@root": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/regressions.test.yaml / maintainer-crate tests-pass on crate:fixture-undocumented"
+  },
+  "maintainer-crate/tests-pass/drop-right@root": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/edges.test.yaml / maintainer-crate tests-pass on crate:seikika-connector-git-files"
+  },
+  "maintainer-crate/tests-pass/edge@root.0.0.1": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / maintainer-crate tests-pass on crate:seikika-expr"
+  },
+  "maintainer-decision-guard/catches-something/drop-right@root": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / maintainer-decision-guard catches-something on decision-guard:mismatch"
+  },
+  "maintainer-decision-guard/names-the-breach/drop-left@root": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / maintainer-decision-guard names-the-breach on decision-guard:measured"
+  },
+  "maintainer-decision-guard/names-the-breach/drop-right@root": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / maintainer-decision-guard names-the-breach on decision-guard:mismatch"
+  },
+  "maintainer-dependency/locked/edge@root": {
+    "original_status": "error",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/regressions.test.yaml / maintainer-dependency locked on dependency:cargo:unsafe"
+  },
+  "maintainer-dependency/version-bounded/drop-left@root": {
+    "original_status": "error",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/regressions.test.yaml / maintainer-dependency version-bounded on dependency:cargo:unsafe"
+  },
+  "maintainer-dependency/version-bounded/drop-right@root": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "survived",
+    "status": "survived",
+    "witness": null
+  },
+  "maintainer-dependency/version-bounded/edge@root.1": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "survived",
+    "status": "survived",
+    "witness": null
+  },
+  "maintainer-js-coverage/reported/drop-right@root": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "survived",
+    "status": "survived",
+    "witness": null
+  },
+  "maintainer-package-contract/no-dead-parameters/drop-left@root": {
+    "original_status": "survived",
+    "package": "package-contract",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / maintainer-package-contract no-dead-parameters on package:pkg-fixture/unused"
+  },
+  "maintainer-package-contract/no-dead-parameters/drop-right@root": {
+    "original_status": "survived",
+    "package": "package-contract",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / maintainer-package-contract no-dead-parameters on package:pkg-fixture/missing"
+  },
+  "maintainer-package-contract/parameters-described/drop-left@root": {
+    "original_status": "survived",
+    "package": "package-contract",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / maintainer-package-contract parameters-described on package:pkg-fixture/unused"
+  },
+  "maintainer-package-contract/parameters-described/drop-right@root": {
+    "original_status": "survived",
+    "package": "package-contract",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / maintainer-package-contract parameters-described on package:pkg-fixture/missing"
+  },
+  "maintainer-package/ci-installs-from-the-lockfile/drop-left@root": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / maintainer-package ci-installs-from-the-lockfile on package-json:packages/demo/focused/package.json"
+  },
+  "maintainer-page-intent/destination-matched/drop-left@root": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / maintainer-page-intent destination-matched on page:ready"
+  },
+  "maintainer-page-intent/destination-matched/drop-right@root": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "survived",
+    "status": "survived",
+    "witness": null
+  },
+  "maintainer-page-intent/task-stated/drop-left@root": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / maintainer-page-intent task-stated on page:ready"
+  },
+  "maintainer-page-intent/task-stated/drop-right@root": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / maintainer-page-intent task-stated on page:no-task"
+  },
+  "maintainer-plugin/manifest-valid/drop-left@root": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / maintainer-plugin manifest-valid on plugin:plugins/demo/focused"
+  },
+  "maintainer-plugin/mcp-declared/drop-left@root": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "survived",
+    "status": "survived",
+    "witness": null
+  },
+  "maintainer-product-security/checks-in-ci/edge@root.1.0": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / maintainer-product-security checks-in-ci on testing-contract:product-security-deployment-defaults"
+  },
+  "maintainer-py-coverage/reported/drop-right@root": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "survived",
+    "status": "survived",
+    "witness": null
+  },
+  "maintainer-rust-coverage/reported/drop-right@root": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "survived",
+    "status": "survived",
+    "witness": null
+  },
+  "maintainer-site/titled/drop-left@root": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / maintainer-site titled on site-page:npm/site/src/content/docs/index.md"
+  },
+  "maintainer-skill/description-says-when/drop-left@root": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / maintainer-skill description-says-when on skill:plugins/demo/unsafe"
+  },
+  "maintainer-skill/description-says-when/drop-right@root": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / maintainer-skill description-says-when on skill:plugins/demo/partial"
+  },
+  "maintainer-skill/description-says-when/edge@root.0.1": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / maintainer-skill description-says-when on skill:plugins/demo/focused"
+  },
+  "maintainer-skill/description-says-when/edge@root.1": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / maintainer-skill description-says-when on skill:plugins/demo/partial"
+  },
+  "maintainer-skill/one-level-deep/edge@root.1": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / maintainer-skill one-level-deep on skill:plugins/demo/focused"
+  },
+  "maintainer-skill/states-boundaries/edge@root": {
+    "original_status": "error",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/regressions.test.yaml / maintainer-skill states-boundaries on skill:plugins/demo/partial"
+  },
+  "maintainer-skill/within-body-budget/edge@root.0": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / maintainer-skill within-body-budget on skill:plugins/demo/focused"
+  },
+  "maintainer-skill/within-body-budget/edge@root.1": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / maintainer-skill within-body-budget on skill:plugins/demo/focused"
+  },
+  "maintainer-standard-package/public-guide/drop-right@root": {
+    "original_status": "error",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/regressions.test.yaml / maintainer-standard-package public-guide on standard-package:packages/demo-silent/seikika-package.yaml"
+  },
+  "maintainer-storybook-review/evidence-resolves/drop-left@root": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / maintainer-storybook-review evidence-resolves on storybook-review:good"
+  },
+  "maintainer-storybook-review/scope-declared/drop-right@root": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / maintainer-storybook-review scope-declared on storybook-review:good"
+  },
+  "maintainer-task-runner-tasks/destructive-confirmed/drop-left@root": {
+    "original_status": "survived",
+    "package": "task-runner",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/regressions.test.yaml / maintainer-task-runner-tasks destructive-confirmed on task:just:bundle"
+  },
+  "maintainer-task-runner-tasks/inputs-declared/drop-left@root": {
+    "original_status": "survived",
+    "package": "task-runner",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/regressions.test.yaml / maintainer-task-runner-tasks inputs-declared on task:just:bundle"
+  },
+  "maintainer-task-runner-tasks/short-body/edge@root": {
+    "original_status": "survived",
+    "package": "task-runner",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / maintainer-task-runner-tasks short-body on task:just:bundle"
+  },
+  "maintainer-task-runner/docs-name-tasks/drop-left@root": {
+    "original_status": "survived",
+    "package": "task-runner",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / maintainer-task-runner docs-name-tasks on task-runner:just:justfile"
+  },
+  "maintainer-task-runner/docs-name-tasks/drop-right@root": {
+    "original_status": "survived",
+    "package": "task-runner",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / maintainer-task-runner docs-name-tasks on task-runner:mise:mise.toml"
+  },
+  "maintainer-task-runner/formatted/drop-left@root": {
+    "original_status": "survived",
+    "package": "task-runner",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "survived",
+    "status": "survived",
+    "witness": null
+  },
+  "maintainer-task-runner/formatted/drop-right@root": {
+    "original_status": "survived",
+    "package": "task-runner",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / maintainer-task-runner formatted on task-runner:just:justfile"
+  },
+  "maintainer-testing/evidence-resolves/drop-left@root": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / maintainer-testing evidence-resolves on testing-contract:verified"
+  },
+  "meta-assessment/assessor-named/drop-left@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a fail without a suggestion, or an unnamed assessor, fails bronze"
+  },
+  "meta-assessment/assessor-named/drop-right@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a fail without a suggestion, or an unnamed assessor, fails bronze"
+  },
+  "meta-assessment/assessor-named/invert@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / an assessment that cites a source for every verdict reaches gold"
+  },
+  "meta-assessment/cites-everything/edge@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / an assessment that cites a source for every verdict reaches gold"
+  },
+  "meta-assessment/cites-everything/invert@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / an assessment that cites a source for every verdict reaches gold"
+  },
+  "meta-assessment/cites-for-findings/edge@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / an assessment that cites a source for every verdict reaches gold"
+  },
+  "meta-assessment/cites-for-findings/invert@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / an assessment that cites a source for every verdict reaches gold"
+  },
+  "meta-assessment/qualified-assessor/drop-left@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / an assessor the rubric's calibration did not qualify stops at bronze"
+  },
+  "meta-assessment/qualified-assessor/drop-right@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / meta-assessment qualified-assessor on assessment:crate-design/crate:seikika-derive"
+  },
+  "meta-assessment/qualified-assessor/invert@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / meta-assessment qualified-assessor on assessment:crate-design/crate:seikika-derive"
+  },
+  "meta-assessment/quotes-hold/edge@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / an assessment that cites a source for every verdict reaches gold"
+  },
+  "meta-assessment/quotes-hold/invert@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / an assessment that cites a source for every verdict reaches gold"
+  },
+  "meta-assessment/suggests-fixes/edge@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / an assessment that cites a source for every verdict reaches gold"
+  },
+  "meta-assessment/suggests-fixes/invert@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / an assessment that cites a source for every verdict reaches gold"
+  },
+  "meta-campaign/bounded/drop-left@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/regressions.test.yaml / meta-campaign bounded on campaign:demo/wish"
+  },
+  "meta-campaign/bounded/drop-right@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a campaign longer than the limit stops at bronze"
+  },
+  "meta-campaign/bounded/edge@root.1.1": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / meta-campaign bounded on campaign:demo/sprint"
+  },
+  "meta-campaign/dated/drop-left@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a campaign with no track, outcome or end is none"
+  },
+  "meta-campaign/dated/drop-right@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "survived",
+    "status": "survived",
+    "witness": null
+  },
+  "meta-campaign/dated/invert@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a short, dated campaign in a track with a milestone reaches gold"
+  },
+  "meta-campaign/described/invert@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a short, dated campaign in a track with a milestone reaches gold"
+  },
+  "meta-campaign/has-milestone/drop-left@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/regressions.test.yaml / meta-campaign has-milestone on campaign:demo/wish"
+  },
+  "meta-campaign/has-milestone/drop-right@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a final target alone cannot replace an intermediate checkpoint"
+  },
+  "meta-campaign/has-milestone/edge@root.1.0": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/mutations.test.yaml / meta-campaign has-milestone on campaign:demo/sprint"
+  },
+  "meta-campaign/has-milestone/edge@root.1.1.0": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / meta-campaign has-milestone on campaign:demo/met"
+  },
+  "meta-campaign/has-milestone/edge@root.1.1.1": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a final target alone cannot replace an intermediate checkpoint"
+  },
+  "meta-campaign/has-milestone/invert@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/regressions.test.yaml / meta-campaign has-milestone on campaign:demo/wish"
+  },
+  "meta-campaign/in-track/drop-left@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a campaign with no track, outcome or end is none"
+  },
+  "meta-campaign/in-track/drop-right@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "survived",
+    "status": "survived",
+    "witness": null
+  },
+  "meta-campaign/in-track/invert@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a short, dated campaign in a track with a milestone reaches gold"
+  },
+  "meta-connector/freshness-declared/edge@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a connector that maps, fixtures, bounds and refreshes every record reaches gold"
+  },
+  "meta-connector/freshness-declared/invert@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a connector that maps, fixtures, bounds and refreshes every record reaches gold"
+  },
+  "meta-connector/has-fixtures/drop-left@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "survived",
+    "status": "survived",
+    "witness": null
+  },
+  "meta-connector/has-fixtures/drop-right@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / ten records of one kind cannot substitute for the missing second kind"
+  },
+  "meta-connector/has-fixtures/edge@root.0": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "survived",
+    "status": "survived",
+    "witness": null
+  },
+  "meta-connector/records-mapped/edge@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / connectors need mappings and fixtures, then freshness, then refresh"
+  },
+  "meta-connector/records-mapped/invert@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / connectors need mappings and fixtures, then freshness, then refresh"
+  },
+  "meta-connector/refreshable/invert@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a connector that maps, fixtures, bounds and refreshes every record reaches gold"
+  },
+  "meta-field/described/invert@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / fields climb from populated to described to shaped"
+  },
+  "meta-field/has-shape/invert@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / fields climb from populated to described to shaped"
+  },
+  "meta-field/populated-in-fixtures/edge@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / object fields are opaque and empty fields fail bronze"
+  },
+  "meta-field/populated-in-fixtures/invert@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / fields climb from populated to described to shaped"
+  },
+  "meta-finding/current-question/invert@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "untested",
+    "status": "killed",
+    "witness": "meta-scoring / tests/reviews.yaml / A finding on the current question that quotes its evidence reaches silver"
+  },
+  "meta-finding/shows-evidence/edge@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "untested",
+    "status": "killed",
+    "witness": "meta-scoring / tests/reviews.yaml / A finding whose criterion the rubric revised must be answered again and quoted"
+  },
+  "meta-finding/shows-evidence/invert@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "untested",
+    "status": "killed",
+    "witness": "meta-scoring / tests/reviews.yaml / A finding on the current question that quotes its evidence reaches silver"
+  },
+  "meta-kind/described/invert@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "untested",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a described, tested kind in the fixtures stops at silver while a field is undescribed"
+  },
+  "meta-kind/fields-described/edge@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "untested",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a described, tested kind in the fixtures stops at silver while a field is undescribed"
+  },
+  "meta-kind/fields-described/invert@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "untested",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a described, tested kind in the fixtures stops at silver while a field is undescribed"
+  },
+  "meta-kind/fields-within-budget/edge@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "untested",
+    "status": "killed",
+    "witness": "meta-scoring / tests/edges.yaml / meta-kind fields-within-budget at 30"
+  },
+  "meta-kind/fields-within-budget/invert@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "untested",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a kind over the field budget fails fields-within-budget, a lean one passes"
+  },
+  "meta-kind/in-fixtures/edge@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "untested",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a kind no fixture or test reaches fails bronze, and says so"
+  },
+  "meta-kind/in-fixtures/invert@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "untested",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a described, tested kind in the fixtures stops at silver while a field is undescribed"
+  },
+  "meta-kind/tested/invert@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "untested",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a described, tested kind in the fixtures stops at silver while a field is undescribed"
+  },
+  "meta-portal/judges-each-chain-once/edge@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / the root ranks a portal with unscored standards none, a nested rubric bronze, an over-budget graph silver and a sound one gold"
+  },
+  "meta-portal/judges-each-chain-once/invert@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / the root ranks a portal with unscored standards none, a nested rubric bronze, an over-budget graph silver and a sound one gold"
+  },
+  "meta-portal/scores-every-part/edge@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / the root ranks a portal with unscored standards none, a nested rubric bronze, an over-budget graph silver and a sound one gold"
+  },
+  "meta-portal/scores-every-part/invert@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / the root ranks a portal with unscored standards none, a nested rubric bronze, an over-budget graph silver and a sound one gold"
+  },
+  "meta-portal/scores-standards/drop-left@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / meta-portal scores-standards on portal:seikika"
+  },
+  "meta-portal/scores-standards/drop-right@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / meta-portal scores-standards on portal:peer"
+  },
+  "meta-portal/scores-standards/invert@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / meta-portal scores-standards on portal:seikika"
+  },
+  "meta-portal/within-budget/edge@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/edges.yaml / meta-portal within-budget at 1000"
+  },
+  "meta-portal/within-budget/invert@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / the root ranks a portal with unscored standards none, a nested rubric bronze, an over-budget graph silver and a sound one gold"
+  },
+  "meta-rubric/described/invert@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / rubrics climb from described and exercised, to guided, to discriminating"
+  },
+  "meta-rubric/discriminates/edge@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / rubrics climb from described and exercised, to guided, to discriminating"
+  },
+  "meta-rubric/discriminates/invert@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / rubrics climb from described and exercised, to guided, to discriminating"
+  },
+  "meta-rubric/exercised/drop-left@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / rubrics climb from described and exercised, to guided, to discriminating"
+  },
+  "meta-rubric/exercised/drop-right@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / unused paired examples need a current cited review without unresolved findings"
+  },
+  "meta-rubric/exercised/edge@root.0.0": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/reviews.yaml / a fabricated quote cannot qualify unused examples or earn review gold"
+  },
+  "meta-rubric/exercised/edge@root.0.1": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/reviews.yaml / a fabricated quote cannot qualify unused examples or earn review gold"
+  },
+  "meta-rubric/exercised/edge@root.1.0": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / unused paired examples need a current cited review without unresolved findings"
+  },
+  "meta-rubric/exercised/invert@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/reviews.yaml / a fabricated quote cannot qualify unused examples or earn review gold"
+  },
+  "meta-rubric/guided/edge@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / rubrics climb from described and exercised, to guided, to discriminating"
+  },
+  "meta-rubric/guided/invert@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / rubrics climb from described and exercised, to guided, to discriminating"
+  },
+  "meta-rubric/judgement-only/edge@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a criterion a rule could decide fails judgement-only, and a hint alone does not"
+  },
+  "meta-rubric/judgement-only/invert@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a criterion a rule could decide fails judgement-only, and a hint alone does not"
+  },
+  "meta-rubric/one-question/edge@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a costly rubric with a compound question fails form and budget"
+  },
+  "meta-rubric/one-question/invert@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a costly rubric with a compound question fails form and budget"
+  },
+  "meta-rubric/short/edge@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "survived",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / meta-rubric short on rubric:demo/local-over"
+  },
+  "meta-rubric/short/invert@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a costly rubric with a compound question fails form and budget"
+  },
+  "meta-rubric/within-budget/drop-left@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / the same 402 verdicts exceed either budget when one group owns them all"
+  },
+  "meta-rubric/within-budget/drop-right@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / the same 402 verdicts exceed either budget when one group owns them all"
+  },
+  "meta-rubric/within-budget/edge@root.0": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / meta-rubric within-budget on rubric:demo/sharp"
+  },
+  "meta-rubric/within-budget/edge@root.1": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / meta-rubric within-budget on rubric:demo/sharp"
+  },
+  "meta-rubric/within-budget/invert@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / meta-rubric within-budget on rubric:demo/sharp"
+  },
+  "meta-rule/always-explains/drop-left@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a check without evidence fails always-explains"
+  },
+  "meta-rule/always-explains/drop-right@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a path cannot rescue padded advice or an empty evidence list"
+  },
+  "meta-rule/always-explains/invert@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a path cannot rescue padded advice or an empty evidence list"
+  },
+  "meta-rule/both-outcomes-on-fixtures/drop-right@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / an untested rule that never fails on the fixtures stops below bronze"
+  },
+  "meta-rule/both-outcomes-on-fixtures/edge@root.1": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / an untested rule that never fails on the fixtures stops below bronze"
+  },
+  "meta-rule/boundary-fixtures/edge@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a well-made rule whose tests pin both outcomes reaches gold; one pinned only failing doesn't"
+  },
+  "meta-rule/boundary-fixtures/invert@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a well-made rule whose tests pin both outcomes reaches gold; one pinned only failing doesn't"
+  },
+  "meta-rule/decided-on-fixtures/edge@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a rule that never evaluates on fixtures, with a two-word fix, fails every bronze rule"
+  },
+  "meta-rule/decided-on-fixtures/invert@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a well-made rule whose tests pin both outcomes reaches gold; one pinned only failing doesn't"
+  },
+  "meta-rule/evidence-tracks-check/invert@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a well-made rule whose tests pin both outcomes reaches gold; one pinned only failing doesn't"
+  },
+  "meta-rule/explains-fix/drop-left@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a rule that never evaluates on fixtures, with a two-word fix, fails every bronze rule"
+  },
+  "meta-rule/explains-fix/drop-right@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a path cannot rescue padded advice or an empty evidence list"
+  },
+  "meta-rule/explains-fix/edge@root.0": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a fix at the five-word floor passes"
+  },
+  "meta-rule/explains-fix/invert@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a path cannot rescue padded advice or an empty evidence list"
+  },
+  "meta-rule/explains-why/invert@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a well-made rule whose tests pin both outcomes reaches gold; one pinned only failing doesn't"
+  },
+  "meta-rule/fix-names-a-place/invert@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a well-made rule whose tests pin both outcomes reaches gold; one pinned only failing doesn't"
+  },
+  "meta-rule/no-nested-loops/drop-left@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "error",
+    "package_before": "error",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/regressions.test.yaml / meta-rule no-nested-loops on rule:demo/sprawling/everything"
+  },
+  "meta-rule/no-nested-loops/drop-right@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / meta-rule no-nested-loops on rule:demo/sprawling/present"
+  },
+  "meta-rule/no-nested-loops/edge@root.0": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/regressions.test.yaml / meta-rule no-nested-loops on rule:acme/github-app-hygiene/only-approved-apps"
+  },
+  "meta-rule/no-nested-loops/edge@root.1.1": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a well-made rule whose tests pin both outcomes reaches gold; one pinned only failing doesn't"
+  },
+  "meta-rule/no-nested-loops/invert@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/regressions.test.yaml / meta-rule no-nested-loops on rule:acme/github-app-hygiene/only-approved-apps"
+  },
+  "meta-rule/pins-both-outcomes/drop-left@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "error",
+    "package_before": "error",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/regressions.test.yaml / meta-rule pins-both-outcomes on rule:seikika/meta-rule/pins-both-outcomes"
+  },
+  "meta-rule/pins-both-outcomes/drop-right@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / meta-rule pins-both-outcomes on rule:demo/sprawling/present"
+  },
+  "meta-rule/pins-both-outcomes/invert@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/regressions.test.yaml / meta-rule pins-both-outcomes on rule:seikika/meta-rule/pins-both-outcomes"
+  },
+  "meta-rule/readable/edge@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / meta-rule readable on rule:demo/sprawling/present"
+  },
+  "meta-rule/readable/invert@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / meta-rule readable on rule:demo/sprawling/present"
+  },
+  "meta-rule/tested/invert@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a well-made rule whose tests pin both outcomes reaches gold; one pinned only failing doesn't"
+  },
+  "meta-scorecard/concise-title/edge@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/edges.yaml / meta-scorecard concise-title at 32"
+  },
+  "meta-scorecard/concise-title/invert@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a scorecard in a track with a short title and short levels passes the new form rules"
+  },
+  "meta-scorecard/described/invert@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a scorecard is described, its fixture ladder needs a real level beside none, and gold needs a fixture at every level"
+  },
+  "meta-scorecard/every-rule-tested/edge@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / always-explains, every-rule-tested and the rest of the meta rules are pinned here too"
+  },
+  "meta-scorecard/every-rule-tested/invert@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / always-explains, every-rule-tested and the rest of the meta rules are pinned here too"
+  },
+  "meta-scorecard/explains-why/invert@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a scorecard with a rationale explains why; one without fails silver"
+  },
+  "meta-scorecard/fixtures-reach-every-level/invert@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a scorecard is described, its fixture ladder needs a real level beside none, and gold needs a fixture at every level"
+  },
+  "meta-scorecard/fixtures-show-the-ladder/drop-left@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/regressions.test.yaml / meta-scorecard fixtures-show-the-ladder on scorecard:seikika/maintainer-docs"
+  },
+  "meta-scorecard/fixtures-show-the-ladder/drop-right@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a scorecard is described, its fixture ladder needs a real level beside none, and gold needs a fixture at every level"
+  },
+  "meta-scorecard/fixtures-show-the-ladder/edge@root.0": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/regressions.test.yaml / meta-scorecard fixtures-show-the-ladder on scorecard:seikika/maintainer-docs"
+  },
+  "meta-scorecard/fixtures-show-the-ladder/edge@root.1.0": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a scorecard is described, its fixture ladder needs a real level beside none, and gold needs a fixture at every level"
+  },
+  "meta-scorecard/fixtures-show-the-ladder/invert@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/regressions.test.yaml / meta-scorecard fixtures-show-the-ladder on scorecard:seikika/maintainer-docs"
+  },
+  "meta-scorecard/in-track/drop-left@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a scorecard with no track, a long title and a crowded level fails them"
+  },
+  "meta-scorecard/in-track/drop-right@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "survived",
+    "status": "survived",
+    "witness": null
+  },
+  "meta-scorecard/in-track/invert@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a scorecard in a track with a short title and short levels passes the new form rules"
+  },
+  "meta-scorecard/short-levels/edge@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/edges.yaml / meta-scorecard short-levels at 7"
+  },
+  "meta-scorecard/short-levels/invert@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a scorecard in a track with a short title and short levels passes the new form rules"
+  },
+  "meta-scorecard/tested/invert@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / the meta scorecard scores its own rules (no further level)"
+  },
+  "meta-track/described/invert@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a described track with a scorecard, a link and few open campaigns reaches gold"
+  },
+  "meta-track/explains-why/edge@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a track that links no goal document stops at bronze"
+  },
+  "meta-track/explains-why/invert@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a described track with a scorecard, a link and few open campaigns reaches gold"
+  },
+  "meta-track/focused/edge@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / meta-track focused on track:demo/focused"
+  },
+  "meta-track/focused/invert@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / meta-track focused on track:demo/focused"
+  },
+  "meta-track/has-scorecards/edge@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / an undescribed track with no scorecard is none"
+  },
+  "meta-track/has-scorecards/invert@root": {
+    "original_status": "untested",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a described track with a scorecard, a link and few open campaigns reaches gold"
+  },
+  "meta-voice/rules-heard/edge@root.1": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / meta-voice rules-heard on portal:seikika"
+  },
+  "meta-waiver/bounded/edge@root.2.1": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / meta-waiver bounded on waiver:demo/ready/tested/service:held"
+  },
+  "meta-waiver/mitigated-is-checked/drop-left@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a waiver that holds, is needed and is bounded reaches gold; a mitigated one whose controls pass does too"
+  },
+  "meta-waiver/mitigated-is-checked/drop-right@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a waiver that holds, is needed and is bounded reaches gold; a mitigated one whose controls pass does too"
+  },
+  "meta-waiver/mitigated-is-checked/invert@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a waiver that holds, is needed and is bounded reaches gold; a mitigated one whose controls pass does too"
+  },
+  "meta-waiver/not-lapsed/drop-left@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a waiver that holds, is needed and is bounded reaches gold; a mitigated one whose controls pass does too"
+  },
+  "meta-waiver/not-lapsed/drop-right@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "survived",
+    "status": "survived",
+    "witness": null
+  },
+  "meta-waiver/not-lapsed/invert@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a waiver that holds, is needed and is bounded reaches gold; a mitigated one whose controls pass does too"
+  },
+  "meta-waiver/still-needed/invert@root": {
+    "original_status": "survived",
+    "package": "meta-scoring",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "meta-scoring / tests/meta-standards.yaml / a waiver that holds, is needed and is bounded reaches gold; a mitigated one whose controls pass does too"
+  },
+  "operator-cli/has-help/drop-left@root": {
+    "original_status": "error",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/regressions.test.yaml / operator-cli has-help on command:push"
+  },
+  "release-security/executable-evidence/edge@root.1.0": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / release-security executable-evidence on testing-contract:product-security-deployment-defaults"
+  },
+  "release-security/release-review/drop-right@root": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / release-security release-review on testing-contract:product-security-reviewed"
+  },
+  "repo-adoption/assigned-files/drop-left@root": {
+    "original_status": "survived",
+    "package": "repo-adoption",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "repo-adoption / tests/adoption.yaml / Tests and language inventory cannot leak from the local portal into a sibling"
+  },
+  "repo-adoption/assigned-files/drop-right@root": {
+    "original_status": "survived",
+    "package": "repo-adoption",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/regressions.test.yaml / repo-adoption assigned-files on portal:seikika"
+  },
+  "repo-adoption/assigned-files/edge@root.0": {
+    "original_status": "survived",
+    "package": "repo-adoption",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "repo-adoption / tests/adoption.yaml / Tests and language inventory cannot leak from the local portal into a sibling"
+  },
+  "repo-adoption/assigned-files/edge@root.1": {
+    "original_status": "survived",
+    "package": "repo-adoption",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "repo-adoption / tests/adoption.yaml / Verified checkout reaches gold"
+  },
+  "repo-adoption/assigned-files/invert@root": {
+    "original_status": "survived",
+    "package": "repo-adoption",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/regressions.test.yaml / repo-adoption assigned-files on portal:seikika"
+  },
+  "repo-adoption/assurance/drop-left@root": {
+    "original_status": "survived",
+    "package": "repo-adoption",
+    "package_after": "killed",
+    "package_before": "survived",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "repo-adoption / tests/adoption.yaml / A peer with complete evidence cannot establish local assurance"
+  },
+  "repo-adoption/assurance/drop-right@root": {
+    "original_status": "survived",
+    "package": "repo-adoption",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/regressions.test.yaml / repo-adoption assurance on portal:seikika"
+  },
+  "repo-adoption/assurance/edge@root.1": {
+    "original_status": "survived",
+    "package": "repo-adoption",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/regressions.test.yaml / repo-adoption assurance on portal:seikika"
+  },
+  "repo-adoption/assurance/invert@root": {
+    "original_status": "survived",
+    "package": "repo-adoption",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/regressions.test.yaml / repo-adoption assurance on portal:seikika"
+  },
+  "repo-adoption/component-coverage/drop-left@root": {
+    "original_status": "survived",
+    "package": "repo-adoption",
+    "package_after": "killed",
+    "package_before": "survived",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "repo-adoption / tests/adoption.yaml / repo-adoption component-coverage on portal:bad-quote"
+  },
+  "repo-adoption/component-coverage/drop-right@root": {
+    "original_status": "survived",
+    "package": "repo-adoption",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "repo-adoption / tests/adoption.yaml / A current review earns credit for recording findings without approving them"
+  },
+  "repo-adoption/component-coverage/invert@root": {
+    "original_status": "survived",
+    "package": "repo-adoption",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "repo-adoption / tests/adoption.yaml / Verified checkout reaches gold"
+  },
+  "repo-adoption/connector-gaps/drop-left@root": {
+    "original_status": "survived",
+    "package": "repo-adoption",
+    "package_after": "killed",
+    "package_before": "survived",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "repo-adoption / tests/adoption.yaml / repo-adoption connector-gaps on portal:bad-quote"
+  },
+  "repo-adoption/connector-gaps/drop-right@root": {
+    "original_status": "survived",
+    "package": "repo-adoption",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "repo-adoption / tests/adoption.yaml / A current review earns credit for recording findings without approving them"
+  },
+  "repo-adoption/connector-gaps/invert@root": {
+    "original_status": "survived",
+    "package": "repo-adoption",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "repo-adoption / tests/adoption.yaml / Verified checkout reaches gold"
+  },
+  "repo-adoption/connector-reuse/drop-left@root": {
+    "original_status": "survived",
+    "package": "repo-adoption",
+    "package_after": "killed",
+    "package_before": "survived",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "repo-adoption / tests/adoption.yaml / repo-adoption connector-reuse on portal:bad-quote"
+  },
+  "repo-adoption/connector-reuse/drop-right@root": {
+    "original_status": "survived",
+    "package": "repo-adoption",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "repo-adoption / tests/adoption.yaml / A current review earns credit for recording findings without approving them"
+  },
+  "repo-adoption/connector-reuse/invert@root": {
+    "original_status": "survived",
+    "package": "repo-adoption",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "repo-adoption / tests/adoption.yaml / Verified checkout reaches gold"
+  },
+  "repo-adoption/execution-coverage/drop-left@root": {
+    "original_status": "survived",
+    "package": "repo-adoption",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "repo-adoption / tests/adoption.yaml / Only the local portal can use the execution evidence"
+  },
+  "repo-adoption/execution-coverage/drop-right@root": {
+    "original_status": "survived",
+    "package": "repo-adoption",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "repo-adoption / tests/bronze.yaml / A checked Go subject cannot replace the missing Rust subject"
+  },
+  "repo-adoption/execution-coverage/edge@root.1": {
+    "original_status": "survived",
+    "package": "repo-adoption",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "repo-adoption / tests/adoption.yaml / Only the local portal can use the execution evidence"
+  },
+  "repo-adoption/execution-coverage/invert@root": {
+    "original_status": "survived",
+    "package": "repo-adoption",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "repo-adoption / tests/adoption.yaml / Only the local portal can use the execution evidence"
+  },
+  "repo-adoption/inventory/edge@root": {
+    "original_status": "survived",
+    "package": "repo-adoption",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "repo-adoption / tests/adoption.yaml / Tests and language inventory cannot leak from the local portal into a sibling"
+  },
+  "repo-adoption/regression-feedback/drop-left@root": {
+    "original_status": "survived",
+    "package": "repo-adoption",
+    "package_after": "killed",
+    "package_before": "survived",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "repo-adoption / tests/adoption.yaml / repo-adoption regression-feedback on portal:bad-quote"
+  },
+  "repo-adoption/regression-feedback/drop-right@root": {
+    "original_status": "survived",
+    "package": "repo-adoption",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "repo-adoption / tests/adoption.yaml / A current review earns credit for recording findings without approving them"
+  },
+  "repo-adoption/regression-feedback/invert@root": {
+    "original_status": "survived",
+    "package": "repo-adoption",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "repo-adoption / tests/adoption.yaml / Verified checkout reaches gold"
+  },
+  "repo-adoption/replayable-inputs/drop-left@root": {
+    "original_status": "survived",
+    "package": "repo-adoption",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/regressions.test.yaml / repo-adoption replayable-inputs on portal:seikika-doubt"
+  },
+  "repo-adoption/replayable-inputs/drop-right@root": {
+    "original_status": "survived",
+    "package": "repo-adoption",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "repo-adoption / tests/adoption.yaml / Declaring meta cards and retaining only one of two record kinds is insufficient"
+  },
+  "repo-adoption/replayable-inputs/edge@root.0": {
+    "original_status": "survived",
+    "package": "repo-adoption",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/regressions.test.yaml / repo-adoption replayable-inputs on portal:seikika-doubt"
+  },
+  "repo-adoption/replayable-inputs/edge@root.1": {
+    "original_status": "survived",
+    "package": "repo-adoption",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "repo-adoption / tests/adoption.yaml / Verified checkout reaches gold"
+  },
+  "repo-adoption/replayable-inputs/invert@root": {
+    "original_status": "survived",
+    "package": "repo-adoption",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/regressions.test.yaml / repo-adoption replayable-inputs on portal:seikika-doubt"
+  },
+  "repo-adoption/shared-policy/drop-left@root": {
+    "original_status": "survived",
+    "package": "repo-adoption",
+    "package_after": "killed",
+    "package_before": "survived",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "repo-adoption / tests/adoption.yaml / repo-adoption shared-policy on portal:bad-quote"
+  },
+  "repo-adoption/shared-policy/drop-right@root": {
+    "original_status": "survived",
+    "package": "repo-adoption",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "repo-adoption / tests/adoption.yaml / Uncertain maintenance remains open"
+  },
+  "repo-adoption/shared-policy/invert@root": {
+    "original_status": "survived",
+    "package": "repo-adoption",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "repo-adoption / tests/adoption.yaml / Verified checkout reaches gold"
+  },
+  "repo-adoption/standards-for-standards/drop-left@root": {
+    "original_status": "survived",
+    "package": "repo-adoption",
+    "package_after": "survived",
+    "package_before": "survived",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/regressions.test.yaml / repo-adoption standards-for-standards on portal:seikika"
+  },
+  "repo-adoption/standards-for-standards/drop-right@root": {
+    "original_status": "survived",
+    "package": "repo-adoption",
+    "package_after": "killed",
+    "package_before": "survived",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "repo-adoption / tests/adoption.yaml / Declaring both meta kinds still leaves an unscored scorecard family"
+  },
+  "repo-adoption/standards-for-standards/invert@root": {
+    "original_status": "survived",
+    "package": "repo-adoption",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/regressions.test.yaml / repo-adoption standards-for-standards on portal:seikika"
+  },
+  "repo-adoption/tested-standard/edge@root": {
+    "original_status": "survived",
+    "package": "repo-adoption",
+    "package_after": "killed",
+    "package_before": "killed",
+    "portal_after": "survived",
+    "status": "killed",
+    "witness": "repo-adoption / tests/adoption.yaml / Tests and language inventory cannot leak from the local portal into a sibling"
+  },
+  "review-crate/passes-review/drop-left@root": {
+    "original_status": "error",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/regressions.test.yaml / review-crate passes-review on crate:fixture-undocumented"
+  },
+  "review-crate/passes-review/drop-right@root": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / review-crate passes-review on crate:seikika-derive"
+  },
+  "review-portal/passes-review/drop-left@root": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/regressions.test.yaml / review-portal passes-review on portal:seikika-flagged"
+  },
+  "review-rubric/no-doubts/drop-left@root": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/regressions.test.yaml / review-rubric no-doubts on rubric:seikika/crate-design"
+  },
+  "review-rubric/passes-review/drop-left@root": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/regressions.test.yaml / review-rubric passes-review on rubric:seikika/judged-flagged"
+  },
+  "review-rubric/passes-review/drop-right@root": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / review-rubric passes-review on rubric:seikika/judged-clean"
+  },
+  "review-scorecard/no-doubts/drop-right@root": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / review-scorecard no-doubts on scorecard:seikika/operator-cli"
+  },
+  "review-scorecard/passes-review/drop-left@root": {
+    "original_status": "error",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/regressions.test.yaml / review-scorecard passes-review on scorecard:seikika/maintainer-docs"
+  },
+  "review-sdlc-stage/passes-review/drop-left@root": {
+    "original_status": "error",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/regressions.test.yaml / review-sdlc-stage passes-review on sdlc-stage:demo-gap/alias"
+  },
+  "review-sdlc-stage/passes-review/drop-right@root": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / review-sdlc-stage passes-review on sdlc-stage:demo-done/plan"
+  },
+  "sdlc-layer/stages-declared/drop-right@root": {
+    "original_status": "error",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/regressions.test.yaml / sdlc-layer stages-declared on sdlc:demo-gap"
+  },
+  "sdlc-stage/has-exit-check/edge@root": {
+    "original_status": "error",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/regressions.test.yaml / sdlc-stage has-exit-check on sdlc-stage:demo-gap/pack"
+  },
+  "sdlc-stage/has-exit-criterion/edge@root.0": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / sdlc-stage has-exit-criterion on sdlc-stage:demo-done/plan"
+  },
+  "user-cli/exercised/drop-left@root": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "survived",
+    "status": "survived",
+    "witness": null
+  },
+  "user-cli/exercised/edge@root.0": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "survived",
+    "status": "survived",
+    "witness": null
+  },
+  "user-cli/has-help/edge@root.0.1": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/assurance.test.yaml / user-cli has-help on command:owner"
+  },
+  "user-cli/structured-output/drop-right@root": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "killed",
+    "status": "killed",
+    "witness": "tests/regressions.test.yaml / user-cli structured-output on command:owner-empty"
+  },
+  "user-cli/structured-output/edge@root.1": {
+    "original_status": "survived",
+    "package": null,
+    "package_after": null,
+    "package_before": null,
+    "portal_after": "survived",
+    "status": "survived",
+    "witness": null
+  }
+}

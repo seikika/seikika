@@ -1158,3 +1158,5 @@ tests:
   - tests/outcomes.test.yaml
   - tests/mixed.test.yaml
   - tests/mutations.test.yaml
+  - tests/regressions.test.yaml
+  - tests/assurance.test.yaml

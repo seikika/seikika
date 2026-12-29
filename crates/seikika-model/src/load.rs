@@ -102,7 +102,7 @@ impl Source {
     }
 
     pub(crate) fn review_files(&self) -> BTreeMap<(String, String), PathBuf> {
-        self.review_paths(|o| o.package_file.as_ref())
+        self.review_paths(|o| o.review_root.as_ref().and(o.package_file.as_ref()))
     }
 
     fn review_paths(
@@ -191,6 +191,11 @@ impl Source {
             }
         }
         fields
+    }
+
+    /// Installed fragment that supplied a value, independently of review opt-in.
+    pub fn package_file(&self, pointer: &str) -> Option<&Path> {
+        self.origin(pointer)?.package_file.as_deref()
     }
 
     /// The file and file-local pointer for a pointer into the merged document: the included file
@@ -633,11 +638,11 @@ fn include_package(
         )?;
         for origin in &mut origins[first..] {
             let collection = origin.merged.split('/').nth(1);
-            if collection == Some("connectors") {
+            if matches!(collection, Some("connectors" | "scorecards" | "rubrics")) {
                 origin.package_file = Some(fragment.path.clone());
-            } else if reviews && matches!(collection, Some("scorecards" | "rubrics")) {
+            }
+            if reviews && matches!(collection, Some("scorecards" | "rubrics")) {
                 origin.review_root = Some(dir.clone());
-                origin.package_file = Some(fragment.path.clone());
             }
         }
         included.push(fragment.label);
@@ -1129,14 +1134,31 @@ mod tests {
             std::fs::write(root.join("seikika.json"),json!({"include":[{"package":"pkg","reviews":value}],"scorecards":[{"name":"local"}]}).to_string()).unwrap();
             load(root)
         };
-        assert!(portal(json!(false)).unwrap().review_sources().is_empty());
+        let untrusted = portal(json!(false)).unwrap();
+        assert!(untrusted.review_sources().is_empty());
+        assert!(untrusted.review_files().is_empty());
+        let fragment = pkg.join("fragments/review.yaml");
+        assert_eq!(untrusted.package_file("/scorecards/0"), None);
+        assert_eq!(
+            untrusted.package_file("/scorecards/1"),
+            Some(fragment.as_path())
+        );
+        assert_eq!(
+            untrusted.package_file("/rubrics/0/name"),
+            Some(fragment.as_path())
+        );
+        assert_eq!(untrusted.locate("/scorecards/1").1, "/scorecards/0");
         assert!(
             portal(json!("true"))
                 .unwrap_err()
                 .to_string()
                 .contains("boolean")
         );
-        let sources = portal(json!(true)).unwrap().review_sources();
+        let trusted = portal(json!(true)).unwrap();
+        let files = trusted.review_files();
+        assert_eq!(files.len(), 2);
+        assert!(files.values().all(|path| *path == fragment));
+        let sources = trusted.review_sources();
         assert_eq!(sources.len(), 2);
         assert_eq!(sources[&("Scorecard".into(), "remote".into())], pkg);
         assert_eq!(sources[&("Rubric".into(), "rating".into())], pkg);

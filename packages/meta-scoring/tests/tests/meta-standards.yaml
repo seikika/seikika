@@ -818,3 +818,5 @@ assert:
       == 'fail' &&
       score('meta-rule','rule:file-size-package/module-size/within-limit').evidence['boundary-fixtures']
       == ['pin fail at lines = 801']
+  - name: meta-rubric short on rubric:demo/local-over
+    expect: score('meta-rubric', 'rubric:demo/local-over').rules['short'] == 'pass'
