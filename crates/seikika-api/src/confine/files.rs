@@ -51,12 +51,13 @@ impl FileAccess {
 /// Looks up a variable of the server's environment.
 type Env<'a> = dyn Fn(&str) -> Option<OsString> + 'a;
 
-/// What one connector may not do, and its own directory. Dropping it removes the directory.
+/// What one connector may do, and its own directory. Dropping it removes the directory.
+/// Making it looks through directories, which a slow disk can hold up.
 pub(crate) struct Files {
-    /// Neither read nor written.
-    hidden: Vec<PathBuf>,
-    /// Read, not written: what decides what the server runs or serves.
-    fixed: Vec<PathBuf>,
+    /// What it may read: everything that is not hidden from it.
+    readable: Vec<PathBuf>,
+    /// What it may write: also not what decides what the server runs or serves.
+    writable: Vec<PathBuf>,
     /// Its own, although a hidden directory holds them.
     own: Vec<PathBuf>,
     home: Option<tempfile::TempDir>,
@@ -117,9 +118,16 @@ impl Files {
         let mut fixed = settings_of_programs(env);
         fixed.extend(root);
         fixed.push(seikika_model::package::cache_dir());
+        let (mut readable, mut writable) = (Vec::new(), Vec::new());
+        if crate::confine::files_available() {
+            let root = Path::new("/");
+            all_but(root, &hidden, &mut readable);
+            hidden.extend(fixed.iter().map(|p| resolved(p)));
+            all_but(root, &hidden, &mut writable);
+        }
         Files {
-            hidden,
-            fixed: fixed.iter().map(|p| resolved(p)).collect(),
+            readable,
+            writable,
             own,
             home,
         }
@@ -195,7 +203,6 @@ fn resolved(path: &Path) -> PathBuf {
 }
 
 /// The highest paths that together hold everything except what is in `avoid`.
-#[cfg(any(target_os = "linux", test))]
 fn all_but(top: &Path, avoid: &[PathBuf], out: &mut Vec<PathBuf>) {
     if avoid.iter().any(|a| top.starts_with(a)) {
         return;
@@ -214,12 +221,11 @@ fn all_but(top: &Path, avoid: &[PathBuf], out: &mut Vec<PathBuf>) {
 
 #[cfg(target_os = "linux")]
 mod rules {
-    use super::{Files, all_but};
+    use super::Files;
     use landlock::{
         ABI, AccessFs, BitFlags, CompatLevel, Compatible as _, Ruleset, RulesetAttr as _,
         RulesetCreated, RulesetCreatedAttr as _, RulesetError, path_beneath_rules,
     };
-    use std::path::Path;
 
     /// The rights that a rule can give back in full. Before Linux 6.2 no file could move between
     /// directories, or be cut, under any rule.
@@ -250,17 +256,11 @@ mod rules {
         ruleset: RulesetCreated,
         files: &Files,
     ) -> Result<RulesetCreated, RulesetError> {
-        let root = Path::new("/");
-        let mut readable = Vec::new();
-        all_but(root, &files.hidden, &mut readable);
-        let kept: Vec<_> = files.hidden.iter().chain(&files.fixed).cloned().collect();
-        let mut writable = Vec::new();
-        all_but(root, &kept, &mut writable);
         ruleset
             // Names say little, and without this nobody could list a directory above a hidden one.
-            .add_rules(path_beneath_rules([root], AccessFs::ReadDir))?
-            .add_rules(path_beneath_rules(readable, read()))?
-            .add_rules(path_beneath_rules(writable, write()))?
+            .add_rules(path_beneath_rules(["/"], AccessFs::ReadDir))?
+            .add_rules(path_beneath_rules(&files.readable, read()))?
+            .add_rules(path_beneath_rules(&files.writable, write()))?
             .add_rules(path_beneath_rules(&files.own, read() | write()))
     }
 }

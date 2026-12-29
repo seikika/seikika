@@ -101,27 +101,42 @@ pub fn spawn(s: &Arc<AppState>, api: String) {
         }
         return;
     }
-    for surface in &s.manifest.surfaces {
-        if let Some(config) = &surface.token_exchange {
-            match exchange::Exchange::from_config(&s.manifest.portal.name, &surface.name, config) {
-                Ok(exchange) => {
-                    if let Ok(mut exchanges) = s.surfaces.exchanges.lock() {
-                        exchanges.insert(surface.name.clone(), Arc::new(exchange));
-                    }
-                }
-                Err(error) => {
-                    tracing::error!(surface = %surface.name, error, "surface token exchange unavailable");
+    for surface in s.manifest.surfaces.clone() {
+        let (state, api) = (s.clone(), api.clone());
+        tokio::spawn(async move {
+            let (name, of) = (surface.name.clone(), state.clone());
+            // Finding a secret can call a remote service, so it stays off the async workers.
+            let found = tokio::task::spawn_blocking(move || prepare(&of, &surface)).await;
+            if let Ok((program, config)) = found {
+                supervise(state, name, program, config, api).await;
+            }
+        });
+    }
+}
+
+/// The program and the resolved configuration of a surface, once its token exchange is set up.
+fn prepare(
+    s: &AppState,
+    surface: &seikika_model::manifest::Surface,
+) -> (String, serde_json::Value) {
+    if let Some(config) = &surface.token_exchange {
+        match exchange::Exchange::from_config(&s.manifest.portal.name, &surface.name, config) {
+            Ok(exchange) => {
+                if let Ok(mut exchanges) = s.surfaces.exchanges.lock() {
+                    exchanges.insert(surface.name.clone(), Arc::new(exchange));
                 }
             }
+            Err(error) => {
+                tracing::error!(surface = %surface.name, error, "surface token exchange unavailable");
+            }
         }
-        let program = program_of(surface);
-        let config = crate::connectors::resolve_config(
-            &surface.name,
-            surface.config.as_ref().unwrap_or(&serde_json::Value::Null),
-        );
-        let (state, name, api) = (s.clone(), surface.name.clone(), api.clone());
-        tokio::spawn(async move { supervise(state, name, program, config, api).await });
     }
+    let program = program_of(surface);
+    let config = crate::connectors::resolve_config(
+        &surface.name,
+        surface.config.as_ref().unwrap_or(&serde_json::Value::Null),
+    );
+    (program, config)
 }
 
 /// The program that `serve` starts for this surface.
@@ -288,7 +303,8 @@ async fn run_once(
 ) -> Result<Option<std::process::ExitStatus>, String> {
     let key = new_key().map_err(|e| format!("no key: {e}"))?;
     let own = format!("surface-{name}");
-    let files = crate::connectors::files_of(s, &own, config);
+    let files = crate::connectors::files_of(s, &own, config).await;
+    let files = files.map_err(|e| format!("cannot start: {e}"))?;
     let spawned = crate::confine::spawn(
         command(program, config, api, &key).stderr(Stdio::inherit()),
         s.config.connector_confinement,
@@ -470,6 +486,13 @@ async fn proxy(
             Some(exchange) => exchange.issue(req).await,
             None => unavailable(name),
         };
+    }
+    // Its secret may still be on the way, which is no fault of the token's.
+    if model.token_exchange.is_some()
+        && exchange.is_none()
+        && exchange::surface_bearer(req.headers()).is_some()
+    {
+        return unavailable(name);
     }
     let caller = match surface_caller(&s, exchange.as_deref(), req.headers()).await {
         Ok(c) => c,

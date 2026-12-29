@@ -132,6 +132,7 @@ pub async fn ask(
         &config,
         std::process::Stdio::inherit(),
     )
+    .await
     .unwrap_or_else(|| Err(io::Error::other("it may not start unconfined")))
     .map_err(|e| failed(format!("cannot start it: {e}")))?;
     // The process is killed when `child` is dropped, also when the reader goes away.
