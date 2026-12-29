@@ -521,6 +521,12 @@ mod graphql {
         assert!(home["home"].get("kinds").is_none());
         assert_eq!(status["portalStatus"]["admin"], false);
         assert_eq!(status["portalStatus"]["snapshot"], home["home"]["snapshot"]);
+        let default_tools = run("EntityTools", json!({"id": COMPONENT})).await;
+        assert_eq!(
+            default_tools,
+            run("EntityTools", json!({"id": COMPONENT, "rated": true})).await
+        );
+        assert!(default_tools["entity"]["assigned"].is_boolean());
         let tools = run("EntityTools", json!({"id": COMPONENT,"rated":false})).await;
         assert!(tools["entity"].get("assigned").is_none());
         assert!(tools["entity"].get("fixes").is_none());

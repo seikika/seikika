@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-connector-isolation
 rubric: testing-contract-quality
-subjectHash: 705a81f26957
+subjectHash: 9ccde361c812
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
 assessor:
   kind: agent
@@ -24,7 +24,7 @@ contributors:
   - Claude Code production operations author (citations only)
   - Claude Code production readiness reviewer
   - Claude Code 0.20.0 release assessor
-at: 2026-12-28T03:24:46Z
+at: 2026-12-29T01:48:52Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -133,7 +133,9 @@ verdicts:
       ran here on 6.18. The tests of file access need Linux 6.2 and fail on an
       older kernel where CI requires Landlock. The interrupted start uses a
       stand-in for OpenFGA that takes long to start. The test of OpenFGA's
-      settings runs on Linux only.
+      settings runs on Linux only. Since that run one line of server.rs
+      changed, which names where the list of capabilities is. The server tests
+      and security-smoke.py passed again after it.
     quotes:
     - path: crates/seikika-api/src/confine.rs
       line: 258

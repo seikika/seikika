@@ -12,6 +12,6 @@ records:
     basis: measured
     check: crates/seikika-serve/tests/documents.rs
     scope:
-    - crates/seikika-capabilities/src/documents/mod.rs
-    - crates/seikika-capabilities/src/documents/routes.rs
-    - crates/seikika-capabilities/src/documents/search.rs
+    - crates/seikika-serve/src/capabilities/documents/mod.rs
+    - crates/seikika-serve/src/capabilities/documents/routes.rs
+    - crates/seikika-serve/src/capabilities/documents/search.rs

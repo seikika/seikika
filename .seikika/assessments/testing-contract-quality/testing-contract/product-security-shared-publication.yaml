@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-shared-publication
 rubric: testing-contract-quality
-subjectHash: 3c46a707edf6
+subjectHash: a4eb719e9ab2
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
 assessor:
   kind: agent
@@ -24,7 +24,7 @@ contributors:
   - Codex 0.18.1 release assessor
   - Claude Code production readiness reviewer
   - Codex 0.20 startup review
-at: 2026-12-28T03:24:47Z
+at: 2026-12-29T01:48:52Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -119,12 +119,12 @@ verdicts:
       revocation case runs two instances in one process, each with its own
       connections, so they still contend in the database. A silent host is
       imitated by a proxy that keeps connections open and passes nothing on.
-      M2 and M3 passed on this version. M3 stops when one of its ports is
-      taken. A reviewer of 0.20 found that it needs a host that collects ended
-      child processes, or its shutdown check fails. All instances share one
-      database server, and no listed test moves to a standby. Default
-      recomputation is covered, and the incremental mode needs separate
-      evidence.
+      M2 and M3 passed on this version, and again after the capabilities moved
+      into seikika-serve. M3 stops when one of its ports is taken. A reviewer
+      of 0.20 found that it needs a host that collects ended child processes,
+      or its shutdown check fails. All instances share one database server,
+      and no listed test moves to a standby. Default recomputation is covered,
+      and the incremental mode needs separate evidence.
     quotes:
     - path: crates/seikika-store/tests/publication.rs
       line: 732

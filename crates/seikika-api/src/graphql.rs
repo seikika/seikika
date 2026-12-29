@@ -223,7 +223,15 @@ fn operation(request: &Request, dev: bool) -> Option<Request> {
         return None;
     };
     op.operation_name = request.operation_name.clone();
-    Some(op.variables(request.variables.clone()))
+    op.variables = request.variables.clone();
+    // async-graphql evaluates @include against supplied variables before applying
+    // document defaults. Make the registered operation's default visible there too.
+    if request.query.is_empty() && op.operation_name.as_deref() == Some("EntityTools") {
+        op.variables
+            .entry(async_graphql::Name::new("rated"))
+            .or_insert(async_graphql::Value::Boolean(true));
+    }
+    Some(op)
 }
 
 async fn run(read: &mut Read, request: &BatchRequest) -> Result<BatchResponse, Response> {
