@@ -288,6 +288,177 @@ fn a_detached_server_answers_once_started_and_is_gone_once_stopped() {
     let _ = std::fs::remove_dir_all(&state);
 }
 
+/// Ends a server also when its test fails.
+struct Ended(Child);
+
+impl Drop for Ended {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+impl Ended {
+    /// Ask it to stop, and wait for its exit until `within` has passed.
+    fn stop(&mut self, within: Duration) -> Option<std::process::ExitStatus> {
+        let pid = self.0.id().to_string();
+        assert!(Command::new("kill").arg(pid).status().unwrap().success());
+        let deadline = Instant::now() + within;
+        loop {
+            let status = self.0.try_wait().unwrap();
+            if status.is_some() || Instant::now() > deadline {
+                return status;
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    }
+}
+
+/// A portal named `name` with `rest` in its manifest.
+fn portal(name: &str, rest: &str) -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    let version = concat!(
+        env!("CARGO_PKG_VERSION_MAJOR"),
+        ".",
+        env!("CARGO_PKG_VERSION_MINOR")
+    );
+    let manifest = format!(
+        "apiVersion: seikika.com/v1alpha1\nportal: {{name: {name}, owner: 'group:owners', seikika: '{version}'}}\n{rest}"
+    );
+    std::fs::write(dir.path().join("seikika.yaml"), manifest).unwrap();
+    dir
+}
+
+/// Serve `dir` with its state inside it and one second to stop. One async worker, as on a small
+/// machine: a call that blocks it would keep the server from noticing the signal.
+fn serve(dir: &Path, addr: &str, log: &Path) -> Command {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_seikika"));
+    command
+        .args(["serve", dir.to_str().unwrap(), "--listen", addr])
+        .env("TOKIO_WORKER_THREADS", "1")
+        .env("SEIKIKA_SHUTDOWN_GRACE_SECONDS", "1")
+        .env("SEIKIKA_STATE_DIR", dir.join("state"))
+        .env("NO_PROXY", "127.0.0.1")
+        .env("no_proxy", "127.0.0.1")
+        .env_remove("DATABASE_URL")
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(std::fs::File::create(log).unwrap());
+    command
+}
+
+/// A stalled disk holds a thread up as well, for instance while a connector is about to start.
+#[test]
+fn a_server_stops_while_a_secret_store_does_not_answer() {
+    let vault = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    vault.set_nonblocking(true).unwrap();
+    let dir = portal(
+        "waits",
+        "connectors:\n  - {name: slow, package: 'builtin:slow', runtime: in-image, records: [thing], \
+         config: {token: '${secret:token}'}}\n",
+    );
+    let log = dir.path().join("log");
+    let addr = format!("127.0.0.1:{}", free_port());
+    let vault_addr = format!("http://{}", vault.local_addr().unwrap());
+    let mut server = Ended(
+        serve(dir.path(), &addr, &log)
+            .env("SEIKIKA_VAULT_ADDR", vault_addr)
+            .env("SEIKIKA_VAULT_TOKEN", "token")
+            .env_remove("SEIKIKA_CONNECTORS")
+            .spawn()
+            .unwrap(),
+    );
+    let said = || std::fs::read_to_string(&log).unwrap();
+    let deadline = Instant::now() + Duration::from_secs(30);
+    // It is held open and never answered, which the server waits 15 seconds for.
+    let _asked = loop {
+        match vault.accept() {
+            Ok(asked) => break asked,
+            Err(_) => assert!(Instant::now() < deadline, "no secret asked for: {}", said()),
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    };
+    let status = server.stop(Duration::from_secs(12));
+    assert!(
+        status.is_some_and(|s| s.success()),
+        "{status:?}: {}",
+        said()
+    );
+    assert!(said().contains("work still in progress"), "{}", said());
+}
+
+/// Its run is recorded as ended, so the command may not go on.
+#[test]
+fn a_server_that_stops_ends_the_command_of_a_running_action() {
+    let dir = portal(
+        "acts",
+        "connectors:\n  - {name: things, package: 'builtin:git-files', runtime: remote, records: [thing]}\n\
+         kinds:\n  - {name: Thing, identityFrom: ['connector:things'], fields: {}, sources: {default: ['connector:things']}, \
+         map: [{from: things/thing, id: \"'thing:' + record.name\", set: '{}'}]}\n\
+         actions:\n  - name: long\n    kind: Thing\n    description: Takes longer than the server waits.\n    \
+         inputs: {type: object, properties: {}}\n    unverified: true\n    \
+         executor: {type: command, run: 'echo $$ > PID.new; mv PID.new PID; exec sleep 60'}\n",
+    );
+    let (file, pid) = (dir.path().join("seikika.yaml"), dir.path().join("pid"));
+    let manifest = std::fs::read_to_string(&file).unwrap();
+    std::fs::write(&file, manifest.replace("PID", pid.to_str().unwrap())).unwrap();
+    std::fs::create_dir(dir.path().join("fixtures")).unwrap();
+    std::fs::write(
+        dir.path().join("fixtures/things.ndjson"),
+        "{\"type\":\"record\",\"kind\":\"thing\",\"externalId\":\"thing:a\",\"data\":{\"name\":\"a\"}}\n",
+    )
+    .unwrap();
+    let log = dir.path().join("log");
+    let addr = format!("127.0.0.1:{}", free_port());
+    let mut server = Ended(
+        serve(dir.path(), &addr, &log)
+            .arg("--fixtures")
+            .env("SEIKIKA_CONNECTORS", "off")
+            .spawn()
+            .unwrap(),
+    );
+    wait_until_ready(&mut server.0, &addr, &log);
+    let request = |path: &str, body: Value| -> Value {
+        use std::io::{Read, Write};
+        let mut s = std::net::TcpStream::connect(&addr).unwrap();
+        let body = body.to_string();
+        write!(
+            s,
+            "POST /v1/actions/long/{path} HTTP/1.0\r\nHost: {addr}\r\nx-seikika-user: alice\r\n\
+             content-type: application/json\r\ncontent-length: {}\r\n\r\n{body}",
+            body.len()
+        )
+        .unwrap();
+        let mut answer = String::new();
+        s.read_to_string(&mut answer).unwrap();
+        let body = answer.split_once("\r\n\r\n").unwrap().1;
+        serde_json::from_str(body).expect(&answer)
+    };
+    let asked = serde_json::json!({"entity": "thing:a", "inputs": {}});
+    let preview = request("previews", asked.clone());
+    let mut run = asked;
+    run["confirm_token"] = preview["confirm_token"].clone();
+    let run = request("runs", run);
+    let deadline = Instant::now() + Duration::from_secs(30);
+    let pid = loop {
+        if let Ok(pid) = std::fs::read_to_string(&pid) {
+            break pid.trim().to_owned();
+        }
+        assert!(Instant::now() < deadline, "{preview} {run}");
+        std::thread::sleep(Duration::from_millis(20));
+    };
+    // A process that ended but was not reaped yet has no command line.
+    let cmdline = format!("/proc/{pid}/cmdline");
+    let runs = || std::fs::read(&cmdline).is_ok_and(|line| line.starts_with(b"sleep"));
+    let status = server.stop(Duration::from_secs(20));
+    assert!(status.is_some_and(|s| s.success()), "{status:?}");
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while runs() {
+        assert!(Instant::now() < deadline, "the command goes on");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
 /// OpenFGA would keep its database connections if it outlived the server.
 #[test]
 fn a_detached_server_that_is_killed_takes_openfga_with_it() {
