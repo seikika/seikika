@@ -1,7 +1,7 @@
 # Guards for the docs site's interactive pages. See reserved-kinds.yaml for the format.
 records:
   - id: docs-islands-have-browser-tests
-    name: every hydrated island is named in a testing contract
+    name: islands
     decision: D01M93JVAV12TTB7CKM6G1D0P96
     decisionDoc: docs/decisions/D01M93JVAV12TTB7CKM6G1D0P96.md
     statement: >-
@@ -12,9 +12,7 @@ records:
     check: npm/site/scripts/check-islands.mjs
     scope: [npm/site/src/components, npm/site/src/pages]
   - id: docs-sandboxes-edit-in-codemirror
-    name: >-
-      the docs sandboxes edit code in CodeMirror, and Escape then Tab leaves
-      it
+    name: docs-simulators.mjs::check
     decision: D01M949J9E8ZHE2Q9BGZ25S097S
     decisionDoc: docs/decisions/D01M949J9E8ZHE2Q9BGZ25S097S.md
     statement: >-

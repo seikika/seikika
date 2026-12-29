@@ -53,7 +53,7 @@ records:
     - .seikika/writing-skill.json
     - npm/site/src/content/docs/maintainers/writing.md
   - id: writing-profiles
-    name: profile
+    name: test-writing.mjs::profile
     decision: D01MA2RFK8RV8SFNN168JWM9KF1
     decisionDoc: docs/decisions/D01MA2RFK8RV8SFNN168JWM9KF1.md
     statement: >-

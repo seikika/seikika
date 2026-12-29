@@ -106,6 +106,8 @@ class AssessmentTests(unittest.TestCase):
         for path, criterion in (
             (".github/workflows/plan.yml", "remote-plan-readers"),
             ("actions/plan/action.yml", "remote-plan-readers"),
+            ("crates/example/Cargo.toml", "third-party-permissions"),
+            ("examples/port-federation/README.md", "third-party-permissions"),
             ("npm/site/src/data/connectors.ts", "connector-distinct-decisions"),
         ):
             with self.subTest(path=path):

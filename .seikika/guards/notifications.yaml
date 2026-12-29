@@ -1,9 +1,7 @@
 # Guards for the portal's inbox. See reserved-kinds.yaml for the format.
 records:
   - id: campaign-reminders
-    name: >-
-      a campaign tells each owner once a day it names, and only what is still
-      to do
+    name: a_campaign_reminds_the_owners_of_what_falls_short
     decision: D01MATXESGDPZ9P5MZPDRYVCXZ2
     decisionDoc: docs/decisions/D01MATXESGDPZ9P5MZPDRYVCXZ2.md
     statement: >-
@@ -21,6 +19,7 @@ records:
       revisions become visible in order.
     basis: measured
     check: crates/seikika-store/tests/notifications.rs
+    runner: scripts/m2-acceptance.sh
     scope: [crates/seikika-store/src/notifications.rs]
   - id: notifications-follow-access
     name: notifications_reach_only_people_who_may_view_the_entity
@@ -35,7 +34,7 @@ records:
     - crates/seikika-api/src/notifications.rs
     - crates/seikika-api/src/notifications
   - id: notifications-leave-checked-and-once
-    name: notification-delivery-acceptance
+    name: notification-delivery-acceptance.py::main
     decision: D01MAP8Q8W4SFN23K5W7HQYB1HZ
     decisionDoc: docs/decisions/D01MAP8Q8W4SFN23K5W7HQYB1HZ.md
     statement: >-

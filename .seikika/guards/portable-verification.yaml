@@ -1,6 +1,6 @@
 records:
   - id: portable-verification
-    name: verification.portal-boundary
+    name: check_governance
     decision: D01M9NB60FNCE6X9MDGRKZFMZTE
     decisionDoc: docs/decisions/D01M9NB60FNCE6X9MDGRKZFMZTE.md
     statement: >-

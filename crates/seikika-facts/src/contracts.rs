@@ -91,7 +91,8 @@ impl<'a> Contracts<'a> {
                     workflow == Some(path) && entry["ciCommands"].is_object() && missing.is_empty()
                 } else {
                     self.configured_for(&ci, path, field == "tests")
-                        && (field != "tests" || rust_source_selected(self.root, path))
+                        && (!matches!(field.as_str(), "tests" | "check")
+                            || rust_source_selected(self.root, path))
                 };
                 if !selected {
                     missing.push(path.to_owned());

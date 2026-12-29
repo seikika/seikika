@@ -2,7 +2,7 @@
 # format.
 records:
   - id: documents-share-entity-permissions
-    name: documents_share_entity_permissions
+    name: a_document_facet_hides_pages_links_and_search_results
     decision: D01MANV7038F095X46PTNC0SZRP
     decisionDoc: docs/decisions/D01MANV7038F095X46PTNC0SZRP.md
     statement: >-

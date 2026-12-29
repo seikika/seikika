@@ -2,7 +2,7 @@
 # format.
 records:
   - id: workloads-share-entity-permissions
-    name: workloads are shown only to those who may view the entity
+    name: workloads_are_shown_to_whoever_may_view_the_entity_and_no_one_else
     decision: D01MAP48TAJWBHMQ4JQ8W2V42N0
     decisionDoc: docs/decisions/D01MAP48TAJWBHMQ4JQ8W2V42N0.md
     statement: >-
@@ -13,7 +13,7 @@ records:
     check: crates/seikika-serve/tests/authz.rs
     scope: [crates/seikika-capabilities/src/workloads/mod.rs]
   - id: container-values-stay-in-the-cluster
-    name: what a container was given or printed never leaves the connector
+    name: what_a_container_was_given_or_printed_never_leaves_the_connector
     decision: D01MAP48TAJWBHMQ4JQ8W2V42N0
     decisionDoc: docs/decisions/D01MAP48TAJWBHMQ4JQ8W2V42N0.md
     statement: >-
@@ -27,7 +27,7 @@ records:
     - crates/seikika-connector-kubernetes/src/model.rs
     - crates/seikika-connector-kubernetes/src/problems.rs
   - id: cloud-credentials-stay-in-the-connector
-    name: a credential used to sign in to a managed cluster is never told or kept
+    name: each_cloud_signs_in_for_every_read_and_no_credential_is_told
     decision: D01MAP93VM49DAFWRTGPMQ6WZZJ
     decisionDoc: docs/decisions/D01MAP93VM49DAFWRTGPMQ6WZZJ.md
     statement: >-
@@ -38,9 +38,7 @@ records:
     check: crates/seikika-connector-kubernetes/tests/connector.rs
     scope: [crates/seikika-connector-kubernetes/src/signin.rs]
   - id: logs-are-opt-in-and-never-stored
-    name: >-
-      container logs are shown only where an operator allows them, and are
-      never stored
+    name: live_reads_follow_the_workloads_permission_and_logs_need_their_own
     decision: D01MAQJ18FJ068B95VXAW1ER76V
     decisionDoc: docs/decisions/D01MAQJ18FJ068B95VXAW1ER76V.md
     statement: >-

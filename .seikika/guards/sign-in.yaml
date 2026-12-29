@@ -1,7 +1,7 @@
 # Guards for browser sign-in and what a hidden entity reveals. See reserved-kinds.yaml for the format.
 records:
   - id: sign-in-verifies-the-answer
-    name: a sign-in answer that fails any check opens no session
+    name: an_id_token_that_fails_a_check_signs_nobody_in
     decision: D01MAP487Y245V9DAXKZNEXCKNY
     decisionDoc: docs/decisions/D01MAP487Y245V9DAXKZNEXCKNY.md
     statement: >-
@@ -14,7 +14,7 @@ records:
     - crates/seikika-authz/src/signin.rs
     - crates/seikika-api/src/signin.rs
   - id: github-sign-in-by-account-id
-    name: a GitHub account signs in only by its account id
+    name: a_github_account_signs_in_as_the_user_with_its_id
     decision: D01MAP987FEWP484WMBDM9Q7YC3
     decisionDoc: docs/decisions/D01MAP987FEWP484WMBDM9Q7YC3.md
     statement: >-
@@ -26,7 +26,7 @@ records:
     - crates/seikika-authz/src/signin/github.rs
     - crates/seikika-api/src/access.rs
   - id: sessions-change-with-csrf
-    name: a session changes nothing without its CSRF token
+    name: a_change_needs_the_csrf_token_and_this_origin
     decision: D01MAP487Y245V9DAXKZNEXCKNY
     decisionDoc: docs/decisions/D01MAP487Y245V9DAXKZNEXCKNY.md
     statement: >-
@@ -36,7 +36,7 @@ records:
     check: crates/seikika-api/tests/signin.rs
     scope: [crates/seikika-api/src/access.rs]
   - id: hidden-reads-as-missing
-    name: a hidden entity is answered as a missing one
+    name: what_the_policy_hides_is_named_nowhere
     decision: D01MAP487Z3MHQY5PH9FQQFGGWF
     decisionDoc: docs/decisions/D01MAP487Z3MHQY5PH9FQQFGGWF.md
     statement: >-

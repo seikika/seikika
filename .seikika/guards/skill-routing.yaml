@@ -1,6 +1,6 @@
 records:
   - id: operator-routing
-    name: Operator routing
+    name: operator_router_links_its_guides_and_shows_a_working_validation_example
     decision: D01MA6CSPPSJNZ92ZAD4ZVK55NR
     decisionDoc: docs/decisions/D01MA6CSPPSJNZ92ZAD4ZVK55NR.md
     statement: Keep one operator entry point with working guides and a tested example.
@@ -8,7 +8,9 @@ records:
     check: crates/seikika-cli/tests/init.rs
     scope: [plugins/seikika-operator/skills]
   - id: cli-discovery
-    name: CLI discovery
+    name: >-
+      if (!usage?.startsWith(`seikika ${name}`)) throw new Error(`Missing
+      usage for ${name}`);
     decision: D01MA6CSPPSJNZ92ZAD4ZVK55NR
     decisionDoc: docs/decisions/D01MA6CSPPSJNZ92ZAD4ZVK55NR.md
     statement: Every advertised command must be reachable through the CLI help tree.
