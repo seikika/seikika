@@ -103,6 +103,16 @@ class CleanTargetTest(unittest.TestCase):
         self.assertNotIn(self.new, found)
         self.assertNotIn(newer, found)
 
+    def test_a_file_that_another_run_removes_meanwhile_is_no_error(self):
+        listed = [self.old, self.new, self.target / "debug" / "deps" / "ratchet-2222222222222222"]
+        self.assertFalse(listed[2].exists())
+        found = clean_target.stale(listed, {})
+        self.assertNotIn(self.new, found)
+        with mock.patch.object(clean_target, "candidates", return_value=found):
+            clean_target.clean(self.target, dry_run=False)
+        self.assertTrue(self.new.exists())
+        self.assertFalse(self.old.exists())
+
     def test_a_missing_target_is_an_error(self):
         self.assertEqual(clean_target.main([str(Path(self.tmp.name) / "nope")]), 2)
 
