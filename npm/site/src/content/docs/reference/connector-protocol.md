@@ -83,7 +83,7 @@ To leave out an item that is wrong, do not send it, and say why with a `log` mes
 
 | Situation | What to send |
 | --- | --- |
-| A `refresh` requests `external_ids` | Acknowledge it. Send a `record` or a `not_found` for each distinct requested ID. Complete the command. In the Next edition, a requested ID without an answer turns `succeeded` into `partial`. A targeted read leaves unrelated records alone. |
+| A `refresh` requests `external_ids` | Acknowledge it. Send a `record` or a `not_found` for each distinct requested ID. Complete the command. In the Next edition, `succeeded` becomes `partial` if a requested ID got no answer, and `failed` if none did. A `delete` is an answer too. A targeted read leaves unrelated records alone. |
 | Upstream confirms a requested ID is absent | Send `not_found` with the command ID, kind, and `externalId`. |
 | Upstream times out or returns a service error | Complete with status `failed` and a list of errors, for example `"errors":[{"code":"upstream","message":"Inventory returned HTTP 503"}]`. |
 | The host cancels work or its deadline passes | Bound upstream I/O. A connector that interrupts a command can complete it as `cancelled`. The serial SDKs check deadlines between callbacks and process pending input after the current callback returns. |
