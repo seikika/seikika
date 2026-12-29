@@ -111,4 +111,4 @@ verdicts:
         40/40 |
     - path: crates/seikika-facts/src/clippy.rs
       line: 98
-      text: 'if seen.len() != members.len() || !finished {'
+      text: if seen.len() != members.len() || !finished {
