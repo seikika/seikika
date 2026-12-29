@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-derive
 rubric: crate-design
-subjectHash: 7ebecd0104fc
+subjectHash: e2edb44a4d1b
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor:
   kind: agent
@@ -18,7 +18,7 @@ contributors:
   - Codex v0.15.0 release assessor
   - Codex 0.16 graph release assessor
   - Claude Code 0.20.0 release assessor
-at: 2026-12-28T04:08:57Z
+at: 2026-12-29T15:33:11Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
@@ -28,7 +28,8 @@ verdicts:
       public compose module also assembles views across built portals, which
       crates/seikika-cli/src/report/tree.rs calls and crates/seikika-org uses.
       The docs still do not mention that second job. The checks of mappings
-      that are new since the last review belong to derivation.
+      belong to derivation, and so does scoring a card again after one check
+      was edited, which is new.
     suggestion: >-
       Document both single-portal derivation and cross-portal composition in
       the crate contract, including which inputs and callers each serves.
@@ -108,10 +109,11 @@ verdicts:
       limit on a long plan, and a test failed each time. The rule has a test
       for both orders of arrival and for a claim that is withdrawn. Access
       after an edit and the comparison of incremental with full derivation are
-      tested as before. All tests passed here. The portal shows such an owner
-      as unverified and gives no reason: derivation reports no message for it.
-      The JSON writer now copies plain text whole. Its test fails when an
-      escape is left out.
+      tested as before. Scoring a card again after an edit is new, and a test
+      fails when the gaps in an inventory are not applied to it. All tests
+      passed here. The portal shows such an owner as unverified and gives no
+      reason: derivation reports no message for it. The JSON writer now copies
+      plain text whole. Its test fails when an escape is left out.
     quotes:
     - path: crates/seikika-derive/tests/reference.rs
       line: 300

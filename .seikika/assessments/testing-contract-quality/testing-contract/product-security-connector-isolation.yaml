@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-connector-isolation
 rubric: testing-contract-quality
-subjectHash: 9ccde361c812
+subjectHash: 9d54402de281
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
 assessor:
   kind: agent
@@ -24,7 +24,7 @@ contributors:
   - Claude Code production operations author (citations only)
   - Claude Code production readiness reviewer
   - Claude Code 0.20.0 release assessor
-at: 2026-12-29T01:48:52Z
+at: 2026-12-29T15:33:11Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -135,7 +135,10 @@ verdicts:
       stand-in for OpenFGA that takes long to start. The test of OpenFGA's
       settings runs on Linux only. Since that run one line of server.rs
       changed, which names where the list of capabilities is. The server tests
-      and security-smoke.py passed again after it.
+      and security-smoke.py passed again after it, and once more with OpenFGA
+      1.23.1. In that round the test of the approval key failed once, when its
+      server did not stop. It then passed 90 times in a row, and now prints
+      the reason.
     quotes:
     - path: crates/seikika-api/src/confine.rs
       line: 258

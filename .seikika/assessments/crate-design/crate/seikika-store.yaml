@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-store
 rubric: crate-design
-subjectHash: 962bbc3f60dd
+subjectHash: 8c62ba161a48
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor:
   kind: agent
@@ -15,7 +15,7 @@ contributors:
   - Codex v0.8.0 release assessor
   - claude-code
   - Codex 0.20 startup review
-at: 2026-12-27T20:55:34Z
+at: 2026-12-29T15:33:11Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
@@ -64,7 +64,7 @@ verdicts:
         pub async fn authz_bootstrap(&self) -> Result<Transaction<'_, Postgres>,
         StoreError> {
     - path: crates/seikika-api/src/state.rs
-      line: 620
+      line: 610
       text: let (open, idle) = (pg.pool.size(), pg.pool.num_idle() as u32);
   - criterion: replaceable-defaults
     revision: 1
@@ -86,7 +86,7 @@ verdicts:
       line: 124
       text: 'pub trait Store: Send + Sync {'
     - path: crates/seikika-api/src/state.rs
-      line: 242
+      line: 230
       text: 'pub pg: Option<PgStore>,'
     - path: crates/seikika-store/tests/contract.rs
       line: 362
@@ -116,7 +116,7 @@ verdicts:
       line: 110
       text: async fn a_former_leader_stores_nothing() {
     - path: crates/seikika-store/tests/publication.rs
-      line: 1031
+      line: 1032
       text: async fn ended_sessions_and_revoked_tokens_name_nobody() {
     - path: crates/seikika-store/tests/served_policies.rs
       line: 64
@@ -125,7 +125,7 @@ verdicts:
       line: 373
       text: async fn a_token_keeps_its_first_holder() {
     - path: crates/seikika-store/tests/publication.rs
-      line: 939
+      line: 940
       text: async fn the_database_ends_a_transaction_that_does_not_go_on() {
     - path: scripts/m2-acceptance.sh
       line: 159

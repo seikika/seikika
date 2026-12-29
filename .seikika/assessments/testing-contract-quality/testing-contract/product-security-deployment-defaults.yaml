@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-deployment-defaults
 rubric: testing-contract-quality
-subjectHash: d3edc6220b53
+subjectHash: 407928e7f20b
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
 assessor:
   kind: agent
@@ -24,7 +24,7 @@ contributors:
   - Codex 0.18.1 release assessor
   - Claude Code production readiness reviewer
   - Codex 0.20 startup review
-at: 2026-12-29T01:48:52Z
+at: 2026-12-29T15:33:11Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -108,7 +108,9 @@ verdicts:
       read openfga. The build itself now stops if the server could read that
       program. Reachability from outside depends on the deployment's network.
       Since then one line of server.rs changed, which names where the list of
-      capabilities is, and security-smoke.py and serve.rs passed again.
+      capabilities is, and security-smoke.py and serve.rs passed again. The
+      image now has OpenFGA 1.23.1, and GitHub built it and ran a portal from
+      it.
     quotes:
     - path: scripts/security-smoke.py
       line: 104

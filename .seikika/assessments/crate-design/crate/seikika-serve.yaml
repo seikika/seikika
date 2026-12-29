@@ -1,13 +1,13 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-serve
 rubric: crate-design
-subjectHash: 022679522f3d
+subjectHash: beb51255ada1
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor:
   kind: agent
   name: Claude Code 0.21.0 release assessor
   model: claude-opus-5-6
-at: 2026-12-29T01:48:52Z
+at: 2026-12-29T15:33:11Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
@@ -94,7 +94,8 @@ verdicts:
       seven protections that decide who sees a page, a log or a panel failed a
       test when removed. Six smaller losses went unnoticed, among them whether
       a refresh reads the records behind a panel again. Their code has not
-      changed since, and the same tests pass here.
+      changed since, and the same tests pass here. A refresh that a connector
+      calls a success without an answer is now tested as a failure.
     suggestion: >-
       Beside the test for the holder, store a token that has ended and one
       with an unknown scope, and require that neither signs anybody in. Then
