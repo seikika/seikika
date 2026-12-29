@@ -32,7 +32,7 @@ A connector that runs outside the portal can use the load balancer's address. Ea
 
 ## Set the stop time
 
-An instance that receives SIGTERM reports that it is not ready and refuses new actions with HTTP 503. It answers the requests that arrive meanwhile and asks clients to open a new connection. It waits for the actions it is running, then hands the connectors over, answers what is left and exits. It waits up to `SEIKIKA_SHUTDOWN_GRACE_SECONDS`, which is 8 by default.
+An instance that receives SIGTERM reports that it is not ready and refuses new actions with HTTP 503. It answers the requests that arrive meanwhile and asks clients to open a new connection. It waits for the actions it is running, then hands the connectors over, answers what is left and exits. It waits up to `SEIKIKA_SHUTDOWN_GRACE_SECONDS`, which is 8 by default. The exit can take up to 4 seconds longer, for example when a disk is stalled or a secret store does not answer.
 
 Set your platform to wait longer than that before it kills the process. On Kubernetes, `terminationGracePeriodSeconds` must cover the `preStop` delay, the grace period and a few seconds more.
 

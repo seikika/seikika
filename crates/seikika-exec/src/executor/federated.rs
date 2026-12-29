@@ -236,6 +236,7 @@ fn child_run(
     extra: &[&str],
     env: &[String],
 ) -> Result<Value, String> {
+    super::COMMANDS.open()?;
     let dir = portal_repo_dir(portal);
     let mut cmd = Command::new(program);
     clean_env(&mut cmd, env);
