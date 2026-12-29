@@ -862,10 +862,10 @@ tags = ["seikika:maintainer:verify"]
 description = "Validate, test and derive the reference portal with the built CLI and compare its expected outputs"
 depends = ["build:rust"]
 run = [
-  "python3 scripts/check-reference-cli.py",
+  "cargo test --locked -p seikika-cli --test test_output",
   "python3 scripts/user-contracts.py",
 ]
-env = { SEIKIKA_BIN = "{{config_root}}/target/debug/seikika" }
+env = { SEIKIKA_REQUIRE_OPENFGA = "1", SEIKIKA_BIN = "{{config_root}}/target/debug/seikika" }
 tags = ["seikika:maintainer:test"]
 
 [tasks."test:pnpm-expo"]
