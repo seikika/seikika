@@ -11,9 +11,9 @@ LABEL org.opencontainers.image.source="https://github.com/seikika/seikika"
 LABEL org.opencontainers.image.url="https://seikika.com/"
 LABEL org.opencontainers.image.documentation="https://seikika.com/operators/deploy/"
 ARG TARGETARCH
-ARG OPENFGA_VERSION=1.22.1
-ARG OPENFGA_SHA256_amd64=80d2d4b582762c02dc86b1246f7f6f54d6854259727b36e5b5c43ba90792814a
-ARG OPENFGA_SHA256_arm64=57678dc8697a224cc867081993d3a3676e005ce19d787463c913c73aed75cf5c
+ARG OPENFGA_VERSION=1.23.1
+ARG OPENFGA_SHA256_amd64=57a3d933d4b1545279b5a5503acc72a45de90a68f915745b8a4e27d4f7f97545
+ARG OPENFGA_SHA256_arm64=ba8f9334950fb37e598f8ef54abae7c2eb273bdccd2110ce54e53f71b0c06474
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates curl git xz-utils \
  && rm -rf /var/lib/apt/lists/*

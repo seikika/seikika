@@ -19,7 +19,7 @@ Follow a request from the demo in its [live runtime dashboard](/demo/observabili
 
 ## Run a local portal
 
-Run a portal with practice data and find out why a repository has no verified owner. You need a Bash terminal, a [Seikika source checkout and CLI](/start/install/#build-from-source), and the [OpenFGA server binary](https://github.com/openfga/openfga/releases/tag/v1.22.1). The example uses OpenFGA to show the same permission checks a deployed portal can apply.
+Run a portal with practice data and find out why a repository has no verified owner. You need a Bash terminal, a [Seikika source checkout and CLI](/start/install/#build-from-source), and the [OpenFGA server binary](https://github.com/openfga/openfga/releases/tag/v1.23.1). The example uses OpenFGA to show the same permission checks a deployed portal can apply.
 
 ## 1. Start the portal
 

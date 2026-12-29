@@ -9,7 +9,7 @@ bin=$(cd "${1:?usage: host.sh BIN_DIR}" && pwd)
 root=$(cd "$(dirname "$0")/../.." && pwd)
 WORK=${DEPLOYMENT_WORK:-/var/tmp/seikika-deployment}
 HOST=seikika-deployment-host
-OPENFGA=1.22.1
+OPENFGA=1.23.1
 failed=0
 on() { docker exec -i "$HOST" "$@"; }
 say() { # met|MISSED, what
