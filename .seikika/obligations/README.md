@@ -421,7 +421,7 @@ the package in a clean starter. All 21 bundled reviews passed. Breaking a
 local rule's repair instructions failed `explains-fix`. Restoring them left
 local reviews and charter adoption with the consumer.
 
-With the built CLI on PATH, run `python3 scripts/user-contracts.py`. The
+With the built CLI on PATH, run `cargo run --quiet --locked -p seikika-maintainer-facts --example execution -- user-contracts`. The
 passing suite emitted 22 direct tool records and 13 command comparisons.
 A wrapper that returned `{"wrong":1}` for `owner` with exit zero failed the
 comparison and emitted no records. A skipped runner leaves these checks

@@ -863,7 +863,7 @@ description = "Validate, test and derive the reference portal with the built CLI
 depends = ["build:rust"]
 run = [
   "cargo test --locked -p seikika-cli --test test_output",
-  "python3 scripts/user-contracts.py",
+  "cargo run --quiet --locked -p seikika-maintainer-facts --example execution -- user-contracts",
 ]
 env = { SEIKIKA_REQUIRE_OPENFGA = "1", SEIKIKA_BIN = "{{config_root}}/target/debug/seikika" }
 tags = ["seikika:maintainer:test"]

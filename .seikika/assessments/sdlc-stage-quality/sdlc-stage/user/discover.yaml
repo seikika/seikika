@@ -23,11 +23,11 @@ verdicts:
       here. They fail when an answer or a permission differs. M4 adds a
       browser and real connectors.
     quotes:
-    - path: scripts/user-contracts.py
+    - path: crates/seikika-maintainer-facts/examples/execution/user_contracts.rs
       line: 1
       text: >-
-        """Report direct MCP and CLI consumer checks only after the full suite
-        passes."""
+        //! Report direct MCP and CLI consumer checks only after the full suite
+        passes.
     - path: scripts/m4-acceptance.sh
       line: 136
       text: echo "3. A1 (CLI → MCP owner_of as alice)"

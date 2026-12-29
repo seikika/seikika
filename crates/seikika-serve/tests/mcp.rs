@@ -160,7 +160,7 @@ fn observed(kind: &str, name: &str) {
     }
 }
 
-// The API crate can run without a CLI build. scripts/user-contracts.py supplies
+// The server tests can run without a CLI build. The user-contracts runner supplies
 // the consumer binary and checks the complete command and tool inventory.
 async fn cli_json(url: &str, args: &[&str]) -> Value {
     use std::process::Stdio;

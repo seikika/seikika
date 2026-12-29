@@ -38,11 +38,11 @@ verdicts:
       line: 224
       text: >-
         (entity.name == 'mcp' || entity.structuredOutput) && entity.checkedCalls
-    - path: scripts/user-contracts.py
+    - path: crates/seikika-maintainer-facts/examples/execution/user_contracts.rs
       line: 1
       text: >-
-        """Report direct MCP and CLI consumer checks only after the full suite
-        passes."""
+        //! Report direct MCP and CLI consumer checks only after the full suite
+        passes.
   - criterion: hard-to-game
     revision: 2
     verdict: pass

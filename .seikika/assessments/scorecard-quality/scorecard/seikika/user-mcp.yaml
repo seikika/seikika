@@ -49,11 +49,11 @@ verdicts:
       writes and is not in the list fails the rule only if it says so itself.
       The test of the server's list has the same three names.
     quotes:
-    - path: scripts/user-contracts.py
+    - path: crates/seikika-maintainer-facts/examples/execution/user_contracts.rs
       line: 1
       text: >-
-        """Report direct MCP and CLI consumer checks only after the full suite
-        passes."""
+        //! Report direct MCP and CLI consumer checks only after the full suite
+        passes.
     - path: .seikika/standards/cli.yaml
       line: 302
       text: (entity.name in ['refresh_entity', 'run_action',

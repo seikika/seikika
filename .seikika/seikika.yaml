@@ -862,7 +862,17 @@ connectors:
           - --message-format=json
           parse: clippy
         - name: user-contracts
-          command: [python3, scripts/user-contracts.py]
+          command:
+          - cargo
+          - run
+          - --quiet
+          - --locked
+          - -p
+          - seikika-maintainer-facts
+          - --example
+          - execution
+          - --
+          - user-contracts
           parse: ndjson
           kinds: [mcp-calls, cli-calls]
     records: [test, clippy, mcp-calls, cli-calls]
