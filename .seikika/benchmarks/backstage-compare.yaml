@@ -72,8 +72,13 @@ records:
       e66526c, scorecards 581be50 (Seikika 581be50)
     designer: the agent that wrote the README and ran the rounds
     adjudicator: >-
-      a fresh agent that designed no part of it and changed nothing,
-      2026-11-23 (ADJUDICATION.md)
+      round 3: a fresh agent that designed no part of it and changed nothing,
+      2026-11-23 (ADJUDICATION.md). 0.20.0 round: two independent agents that
+      saw the records, raw per-run JSON and pre-registered rules but not the
+      runner's conclusions, 2026-12-29; both reproduced the verdict exactly
+      with no record value unsupported by the raw data and nothing overturned,
+      and both flagged one stale evidence string (capNotifications), since
+      corrected; reports in /mnt/project-files/backstage-effort/scored-0.20.0/
     fitAudit: >-
       rounds 1 and 2: the pre-freeze commits fit but were undisclosed (now
       disclosed); 916f596 fits with its uses corrected to the MCP query tool,

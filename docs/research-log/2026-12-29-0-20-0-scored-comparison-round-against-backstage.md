@@ -84,6 +84,22 @@ Two fixes, neither touching measurement logic (recorded in the benchmark entry's
 
 Both are reported as maintainer-SDLC friction.
 
+## Independent adjudication (2026-12-29)
+
+Two fresh agents each adjudicated independently, given the records, the raw per-run JSON, facts.yaml
+and the pre-registered rules but not this write-up or any runner conclusion. **Both reproduced the
+verdict exactly** — 8 of 9 factors ahead-or-parity, behind only on Capabilities via `community` —
+with **no record value unsupported by the raw data and nothing overturned**. Both recomputed the
+5-run 10k medians and confirmed every performance figure is the exact median, and that footprint,
+instances, surface, sandbox and upgrade match the records field-for-field.
+
+They flagged one correction, which does not change any outcome: the `capNotifications` evidence
+string was stale ("on the effort branch, not yet on a release") and has been corrected to cite the
+released v0.20.0. They also noted (not overturns) that `federates: false` is conservative/possibly
+stale, that Supply chain and the `rollback-steps` rule are relative wins while Seikika still fails
+those absolute bars, and that the `rollback-steps` parity margin is thin. Reports:
+`/mnt/project-files/backstage-effort/scored-0.20.0/adjudication.md`.
+
 ## Method and provenance
 
 - `WORK=/tmp/bc SEIKIKA_RELEASE=v0.20.0 ./prepare.sh` (archives checksum-verified; image built
