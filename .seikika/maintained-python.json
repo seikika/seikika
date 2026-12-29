@@ -151,7 +151,6 @@
     "maintainer-python:packages/sarif/tests/coverage.py",
     "maintainer-python:packages/shell/check-shell.py",
     "maintainer-python:packages/sre/examples/prometheus/readiness.py",
-    "maintainer-python:packages/task-runner/clippy.py",
     "maintainer-python:packages/task-runner/discover.py",
     "maintainer-python:packages/task-runner/list-tasks.py",
     "maintainer-python:packages/task-runner/review.py",
