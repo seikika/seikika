@@ -33,7 +33,7 @@ records:
     check: scripts/test_ci_changes.py
     scope: [.github/workflows/ci.yml]
   - id: ci-changes-arm-mac
-    name: ci.arm-mac
+    name: test_only_main_waits_for_an_arm_mac
     decision: D01M96TKCBNA3SX4678JFVTJXWF
     decisionDoc: docs/decisions/D01M96TKCBNA3SX4678JFVTJXWF.md
     statement: >-
