@@ -1,0 +1,56 @@
+name: Maintainer connector
+on:
+  push:
+    branches: [main]
+    paths: [mise.toml, .github/workflows/maintainer-connector.yml]
+  pull_request:
+    paths:
+      - mise.toml
+      - .github/workflows/maintainer-connector.yml
+      - scripts/local.py
+  schedule: [{cron: 23 5 * * 2}]
+  workflow_dispatch:
+permissions: {contents: read}
+concurrency:
+  group: "${{ github.workflow }}-${{ github.ref }}"
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-22.04"]' || '["ubuntu-22.04","ubuntu-22.04-arm","macos-15","macos-15-intel","windows-2025"]') }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    defaults: {run: {shell: bash}}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: {python-version: '3.13'}
+      - name: Read the reviewed release pin
+        id: pin
+        run: |
+          python -c 'import tomllib; p=tomllib.load(open("mise.toml","rb"))["vars"]; print("sha="+p["seikika_commit"]); print("tag=v"+p["seikika_release"])' >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ steps.pin.outputs.tag }}
+          path: target/released-source
+      - name: Build only the connector from the verified tag
+        working-directory: target/released-source
+        env:
+          EXPECTED: ${{ steps.pin.outputs.sha }}
+          CARGO_PROFILE_RELEASE_LTO: "false"
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED"
+          cargo build --locked --release -p seikika-maintainer-facts
+      - name: Save the internal binary for local reporting
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: maintainer-${{ steps.pin.outputs.sha }}-${{ runner.os }}-${{ runner.arch }}
+          path: target/released-source/target/release/seikika-connector-maintainer${{ runner.os == 'Windows' && '.exe' || '' }}
+          if-no-files-found: error
+          retention-days: 30
