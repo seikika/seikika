@@ -37,6 +37,7 @@ async fn start() -> String {
         }],
         "surfaces": [
             {"name": "echo", "package": ECHO, "config": {"greeting": "hello"}},
+            {"name": "large", "package": ECHO, "maxRequestMiB": 2},
             {"name": "missing", "package": dir.join("no-such-program").display().to_string()},
         ],
     });
@@ -51,10 +52,11 @@ async fn start() -> String {
         debounce: Duration::from_millis(20),
         ..Default::default()
     };
-    let authn = seikika_authz::authn::Authenticator::new(
-        seikika_authz::authn::AuthConfig::from_env(seikika_authz::authn::Mode::Dev),
-        None,
+    let mut auth = seikika_authz::authn::AuthConfig::from_env(seikika_authz::authn::Mode::Dev);
+    (auth.static_pats, auth.pat_limits, _) = seikika_authz::authn::parse_static_pats(
+        "deploys=tbx_reads;scope=read, parent=tbx_report;scope=report:read",
     );
+    let authn = seikika_authz::authn::Authenticator::new(auth, None);
     let state =
         seikika_api::app_state_with(m.unwrap(), &src.document, store, None, config, authn, None);
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -83,6 +85,7 @@ async fn echo(url: &str, path: &str) -> Value {
         .header("cookie", "portal-session=secret")
         .header("seikika-user", "user:root")
         .header("seikika-surface-key", "guess")
+        .header("seikika-scope", "read")
         .header("accept", "application/json")
         .send()
         .await
@@ -90,6 +93,37 @@ async fn echo(url: &str, path: &str) -> Value {
         .json()
         .await
         .unwrap()
+}
+
+#[tokio::test]
+async fn a_token_that_only_reads_may_use_a_surface() {
+    let url = start().await;
+    let client = reqwest::Client::new();
+    // POST too: Backstage's clients read many entities with one.
+    for method in [reqwest::Method::GET, reqwest::Method::POST] {
+        let answer = client
+            .request(method.clone(), format!("{url}/x/echo/entities"))
+            .bearer_auth("tbx_reads")
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(answer.status(), 200, "{method}");
+        let got: Value = answer.json().await.unwrap();
+        assert_eq!(got["user"], "user:deploys");
+        assert_eq!(got["scope"], "read", "a surface may keep data of its own");
+        assert_eq!(got["writeRefused"]["code"], "insufficient-scope", "{got}");
+    }
+    let report = client
+        .get(format!("{url}/x/echo/entities"))
+        .bearer_auth("tbx_report")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        report.status(),
+        403,
+        "a report reader reads the report only"
+    );
 }
 
 #[tokio::test]
@@ -108,6 +142,7 @@ async fn a_surface_gets_the_request_and_a_credential_that_reads_as_the_caller() 
     // Core's view of the caller, not the caller's claim.
     assert_eq!(got["user"], "user:ada");
     assert_eq!(got["me"]["user"], "user:ada", "{got}");
+    assert_eq!(got["scope"], Value::Null, "a session has no limit: {got}");
     // The credential reads; it does not write.
     assert_eq!(
         got["writeRefused"],
@@ -241,12 +276,26 @@ async fn a_body_is_forwarded_up_to_its_limit() {
         .await
         .unwrap();
     assert_eq!(posted["method"], "POST");
-    let huge = client
-        .post(format!("{url}/x/echo/"))
-        .header("x-seikika-user", "ada")
-        .body(vec![b'x'; (1 << 20) + 1])
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(huge.status(), 413);
+    let post = async |surface: &str, bytes: usize| {
+        client
+            .post(format!("{url}/x/{surface}/"))
+            .header("x-seikika-user", "ada")
+            .body(vec![b'x'; bytes])
+            .send()
+            .await
+            .unwrap()
+            .status()
+    };
+    assert_eq!(post("echo", (1 << 20) + 1).await, 413);
+    // `large` sets its own limit. It may still be starting.
+    let mut status = post("large", (1 << 20) + 1).await;
+    for _ in 0..100 {
+        if status != 503 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        status = post("large", (1 << 20) + 1).await;
+    }
+    assert_eq!(status, 200);
+    assert_eq!(post("large", (2 << 20) + 1).await, 413);
 }

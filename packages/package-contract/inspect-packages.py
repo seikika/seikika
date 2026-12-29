@@ -215,6 +215,20 @@ def negated(text, at):
     return NEGATED.search(before + " ") is not None
 
 
+def used_parameters(fragment_text, params):
+    """The names the fragments read. A default is read with its parameter, so what it names counts too."""
+    found = set()
+    pending = PARAM.findall(fragment_text)
+    while pending:
+        name = pending.pop()
+        if name not in found:
+            found.add(name)
+            declared = params.get(name)
+            if isinstance(declared, dict):
+                pending += PARAM.findall(json.dumps(declared.get("default")))
+    return found
+
+
 def inspect(root, directory, guides, others=frozenset()):
     manifest = yaml.safe_load((directory / "seikika-package.yaml").read_text(encoding="utf-8")) or {}
     if not isinstance(manifest, dict):
@@ -226,7 +240,7 @@ def inspect(root, directory, guides, others=frozenset()):
     params = params if isinstance(params, dict) else {}
     fragments = fragment_paths(directory, manifest)
     fragment_text = "\n".join(p.read_text(encoding="utf-8") for p in fragments)
-    referenced = set(PARAM.findall(fragment_text))
+    referenced = used_parameters(fragment_text, params)
     documents = []
     for path in fragments:
         try:

@@ -1,0 +1,5 @@
+# Who belongs to which team. The portal reads groups and users from this repository only.
+apiVersion: backstage.io/v1alpha1
+kind: Location
+metadata: {name: org}
+spec: {targets: [./teams.yaml, ./people.yaml]}

@@ -63,3 +63,19 @@ impl Backoff {
         self.step_ms
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_step_doubles_to_its_limit_and_a_stable_session_resets_it() {
+        let mut backoff = Backoff::new(100, 350, 1_000);
+        let mut steps = vec![backoff.step_ms()];
+        for session in [0, 999, 0, 1_000] {
+            backoff.next_delay(session, 0);
+            steps.push(backoff.step_ms());
+        }
+        assert_eq!(steps, [100, 200, 350, 350, 200]);
+    }
+}

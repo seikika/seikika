@@ -14,6 +14,7 @@
 //! |---|---|---|
 //! | `origin` | `portal` | Named in each entity's `backstage.io/managed-by-location`, as `seikika:<origin>` |
 //! | `maxAge` | `30` | Seconds a caller's catalog is reused while the snapshot is unchanged |
+//! | `deployment` | none | The Backstage deployment whose entities keep the references they have there |
 //! | `kinds` | Backstage's own | The portal's kinds to serve, or `"*"` for every kind, Seikika's own included |
 
 mod catalog;
@@ -24,7 +25,7 @@ use axum::extract::rejection::JsonRejection;
 use axum::extract::{Path, RawQuery, State};
 use axum::http::{Method, StatusCode, Uri};
 use axum::response::{IntoResponse, Response};
-use catalog::{Filter, Order, View, project};
+use catalog::{Filter, Order, View, project, set_definition, wants_definition};
 use seikika_surface::{Caller, CoreError, Surface};
 use serde_json::{Value, json};
 use std::collections::HashMap;
@@ -33,6 +34,11 @@ use std::time::{Duration, Instant};
 
 /// The most `/v1` items read per page.
 const PAGE: usize = 1000;
+/// The page of `by-query` for a client that names no limit, as Backstage's own code has it. Its API
+/// description says 20, and a script that reads one page would then miss entities without notice.
+const DEFAULT_LIMIT: usize = 200;
+/// API definitions read at once for one answer.
+const DEFINITIONS: usize = 16;
 /// Callers whose catalogs are kept; the least recently built goes first.
 const CALLERS: usize = 64;
 
@@ -122,7 +128,12 @@ impl App {
         for kind in kinds {
             self.read(caller, &snapshot, kind, &mut items).await?;
         }
-        let view = Arc::new(View::build(&items, &snapshot, &self.config.origin));
+        let view = Arc::new(View::build(
+            &items,
+            &snapshot,
+            &self.config.origin,
+            self.config.deployment.as_deref(),
+        ));
         *built = Some(Built {
             view: view.clone(),
             at: Instant::now(),
@@ -160,6 +171,69 @@ impl App {
                 Some(next) if Some(next) != cursor.as_deref() => cursor = Some(next.to_owned()),
                 _ => return Ok(()),
             }
+        }
+    }
+
+    /// The entities at `list`, reduced to `fields`, each API with its definition. The portal keeps
+    /// definitions as documents, apart from the catalog, so they are read when an answer has them.
+    async fn answer(
+        self: &Arc<Self>,
+        caller: &Caller,
+        view: &View,
+        list: impl IntoIterator<Item = usize>,
+        fields: &[String],
+    ) -> Result<Vec<Value>, Response> {
+        if !wants_definition(fields) {
+            let page = list.into_iter().map(|i| &view.entities[i]);
+            return Ok(page.map(|e| project(e, fields)).collect());
+        }
+        let mut entities: Vec<Value> = Vec::new();
+        let mut wanted = Vec::new();
+        for i in list {
+            let entity = &view.entities[i];
+            if let Some(path) = view.definition_path(i) {
+                wanted.push((entities.len(), path));
+            }
+            entities.push(entity.clone());
+        }
+        for some in wanted.chunks(DEFINITIONS) {
+            let mut reads = tokio::task::JoinSet::new();
+            for (at, path) in some {
+                let (app, caller, at) = (self.clone(), caller.clone(), *at);
+                let path = format!(
+                    "{path}?source_text=true&min_snapshot={}",
+                    encode(&view.snapshot)
+                );
+                reads.spawn(async move { (at, app.surface.get(&caller, &path).await) });
+            }
+            while let Some(read) = reads.join_next().await {
+                match read {
+                    Ok((at, Ok(document))) => {
+                        if let Some(text) = document["source_text"].as_str() {
+                            set_definition(&mut entities[at], text);
+                        }
+                    }
+                    // The API has no definition, which the entity already says.
+                    Ok((_, Err(e))) if e.status == 404 => {}
+                    Ok((_, Err(e))) => return Err(from_core(&e)),
+                    Err(e) => {
+                        return Err(error(
+                            StatusCode::INTERNAL_SERVER_ERROR,
+                            "Error",
+                            e.to_string(),
+                        ));
+                    }
+                }
+            }
+        }
+        Ok(entities.iter().map(|e| project(e, fields)).collect())
+    }
+
+    /// One whole entity.
+    async fn one(self: &Arc<Self>, caller: &Caller, view: &View, i: usize) -> Response {
+        match self.answer(caller, view, [i], &[]).await {
+            Ok(mut one) => ok(one.remove(0)),
+            Err(r) => r,
         }
     }
 
@@ -294,13 +368,14 @@ async fn entities(State(app): S, caller: Caller, RawQuery(q): RawQuery) -> Respo
     let mut list = view.matching(&q.filter());
     view.order(&mut list, &orders);
     let fields = q.fields();
-    let page: Vec<Value> = list
+    let page = list
         .into_iter()
         .skip(offset)
-        .take(limit.unwrap_or(usize::MAX))
-        .map(|i| project(&view.entities[i], &fields))
-        .collect();
-    ok(Value::Array(page))
+        .take(limit.unwrap_or(usize::MAX));
+    match app.answer(&caller, &view, page, &fields).await {
+        Ok(page) => ok(Value::Array(page)),
+        Err(r) => r,
+    }
 }
 
 /// A `by-query` cursor: the query it pages, and where the page starts. Its text is that query
@@ -420,7 +495,7 @@ fn order_fields(values: &[String]) -> Result<Vec<Order>, String> {
 async fn by_query(State(app): S, caller: Caller, RawQuery(q): RawQuery) -> Response {
     let q = Query(params(q.as_deref()));
     let (state, limit, orders) = match Cursor::from_query(&q).and_then(|state| {
-        let limit = q.number("limit")?.unwrap_or(20);
+        let limit = q.number("limit")?.unwrap_or(DEFAULT_LIMIT);
         let orders = order_fields(&state.order_field)?;
         Ok((state, limit, orders))
     }) {
@@ -445,12 +520,11 @@ async fn by_query(State(app): S, caller: Caller, RawQuery(q): RawQuery) -> Respo
     view.order(&mut list, &orders);
     let total = list.len();
     let fields = q.fields();
-    let items: Vec<Value> = list
-        .iter()
-        .skip(state.offset)
-        .take(limit)
-        .map(|i| project(&view.entities[*i], &fields))
-        .collect();
+    let page = list.iter().copied().skip(state.offset).take(limit);
+    let items = match app.answer(&caller, &view, page, &fields).await {
+        Ok(items) => items,
+        Err(r) => return r,
+    };
     let mut page_info = serde_json::Map::new();
     let next = state.offset.saturating_add(limit);
     // A zero limit has no next page: its cursor would name this one again.
@@ -516,13 +590,18 @@ async fn by_refs(
     };
     let admitted: std::collections::HashSet<usize> =
         view.matching(&q.filter()).into_iter().collect();
-    let items: Vec<Value> = refs
+    let found: Vec<Option<usize>> = refs
         .iter()
-        .map(|r| {
-            view.by_ref(r)
-                .filter(|i| admitted.contains(i))
-                .map_or(Value::Null, |i| project(&view.entities[i], &fields))
-        })
+        .map(|r| view.by_ref(r).filter(|i| admitted.contains(i)))
+        .collect();
+    let listed = found.iter().copied().flatten();
+    let mut entities = match app.answer(&caller, &view, listed, &fields).await {
+        Ok(entities) => entities.into_iter(),
+        Err(r) => return r,
+    };
+    let items: Vec<Value> = found
+        .iter()
+        .map(|i| i.and_then(|_| entities.next()).unwrap_or_default())
         .collect();
     ok(json!({"items": items}))
 }
@@ -538,7 +617,7 @@ async fn by_name(
     };
     let text = format!("{kind}:{namespace}/{name}");
     match view.by_ref(&text) {
-        Some(i) => ok(view.entities[i].clone()),
+        Some(i) => app.one(&caller, &view, i).await,
         None => not_found(format!("No entity named '{}' found", text.to_lowercase())),
     }
 }
@@ -555,8 +634,11 @@ async fn ancestry(
     let text = format!("{kind}:{namespace}/{name}");
     match view.by_ref(&text) {
         // Every entity is its own root: the portal, not a location entity, produced it.
-        Some(i) => ok(json!({"rootEntityRef": view.key(i),
-            "items": [{"entity": view.entities[i], "parentEntityRefs": []}]})),
+        Some(i) => match app.answer(&caller, &view, [i], &[]).await {
+            Ok(one) => ok(json!({"rootEntityRef": view.key(i),
+                "items": [{"entity": one[0], "parentEntityRefs": []}]})),
+            Err(r) => r,
+        },
         None => not_found(format!("No entity named '{}' found", text.to_lowercase())),
     }
 }
@@ -567,7 +649,7 @@ async fn by_uid(State(app): S, caller: Caller, Path(uid): Path<String>) -> Respo
         Err(r) => return r,
     };
     match view.by_uid(&uid) {
-        Some(i) => ok(view.entities[i].clone()),
+        Some(i) => app.one(&caller, &view, i).await,
         None => not_found(format!("No entity with uid {uid}")),
     }
 }
@@ -620,6 +702,24 @@ async fn refresh(
     }
 }
 
+/// Backstage lists the locations that people registered. A portal has none, because its connectors
+/// name its sources.
+async fn locations(_: Caller) -> Response {
+    ok(json!([]))
+}
+
+/// Backstage's newer predicate queries, which its client sends only when it is given a `query`.
+async fn no_predicates(uri: Uri) -> Response {
+    error(
+        StatusCode::NOT_IMPLEMENTED,
+        "NotImplementedError",
+        format!(
+            "POST {}: this catalog does not evaluate predicate queries; send GET with filter",
+            uri.path()
+        ),
+    )
+}
+
 async fn unsupported(method: Method, uri: Uri) -> Response {
     error(
         StatusCode::NOT_IMPLEMENTED,
@@ -635,7 +735,7 @@ fn routes(app: Arc<App>) -> Router {
     use axum::routing::{get, post};
     let catalog = Router::new()
         .route("/entities", get(entities))
-        .route("/entities/by-query", get(by_query))
+        .route("/entities/by-query", get(by_query).post(no_predicates))
         .route("/entities/by-refs", post(by_refs))
         .route("/entities/by-name/{kind}/{namespace}/{name}", get(by_name))
         .route(
@@ -643,8 +743,9 @@ fn routes(app: Arc<App>) -> Router {
             get(ancestry),
         )
         .route("/entities/by-uid/{uid}", get(by_uid))
-        .route("/entity-facets", get(facets))
+        .route("/entity-facets", get(facets).post(no_predicates))
         .route("/refresh", post(refresh))
+        .route("/locations", get(locations).fallback(unsupported))
         .fallback(unsupported)
         .layer(axum::extract::DefaultBodyLimit::max(MAX_BODY))
         .with_state(app);
@@ -659,6 +760,8 @@ fn routes(app: Arc<App>) -> Router {
 struct Config {
     origin: String,
     max_age: Duration,
+    /// The Backstage deployment whose entities keep the references they have there.
+    deployment: Option<String>,
     /// The kinds to serve; `None` serves every kind.
     kinds: Option<Vec<String>>,
 }
@@ -678,10 +781,10 @@ impl Config {
     fn parse(c: &Value) -> Result<Config, String> {
         if let Some(unknown) = c.as_object().and_then(|m| {
             m.keys()
-                .find(|k| !matches!(k.as_str(), "origin" | "maxAge" | "kinds"))
+                .find(|k| !matches!(k.as_str(), "origin" | "maxAge" | "deployment" | "kinds"))
         }) {
             return Err(format!(
-                "config has no key {unknown}: the keys are origin, maxAge and kinds"
+                "config has no key {unknown}: the keys are origin, maxAge, deployment and kinds"
             ));
         }
         let origin = match &c["origin"] {
@@ -694,6 +797,11 @@ impl Config {
             v => v
                 .as_u64()
                 .ok_or("config maxAge must be a whole number of seconds")?,
+        };
+        let deployment = match &c["deployment"] {
+            Value::Null => None,
+            Value::String(s) if !s.is_empty() => Some(s.clone()),
+            _ => return Err("config deployment must be a non-empty string".into()),
         };
         let kinds = match &c["kinds"] {
             Value::Null => Some(DEFAULT_KINDS.map(str::to_owned).to_vec()),
@@ -709,6 +817,7 @@ impl Config {
         Ok(Config {
             origin,
             max_age: Duration::from_secs(max_age),
+            deployment,
             kinds,
         })
     }

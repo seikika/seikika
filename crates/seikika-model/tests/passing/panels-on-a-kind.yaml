@@ -1,0 +1,16 @@
+why: >-
+  A package can offer a panel to portals that do not collect its records,
+  so a wildcard source may match no connector.
+patch:
+  /panels:
+    - name: builds
+      title: Builds
+      kinds: [Service]
+      from: '*/ci-build'
+      select: entity.path
+      key: record.project
+      show: "{'title': record.name, 'facts': [['Branch', record.branch]]}"
+      link: "'https://ci.example/' + key"
+      empty: Nothing was built
+      facet: owner
+warn: []

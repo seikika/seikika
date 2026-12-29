@@ -23,6 +23,17 @@ fn example() -> PathBuf {
 }
 
 async fn start() -> Option<Arc<seikika_api::AppState>> {
+    start_with(seikika_api::Config::default()).await
+}
+
+async fn start_with(config: seikika_api::Config) -> Option<Arc<seikika_api::AppState>> {
+    start_changed(config, |_| {}).await
+}
+
+async fn start_changed(
+    config: seikika_api::Config,
+    change: impl FnOnce(&mut seikika_model::Manifest),
+) -> Option<Arc<seikika_api::AppState>> {
     let openfga = std::process::Command::new(seikika_authz::openfga::binary())
         .arg("version")
         .output();
@@ -37,6 +48,8 @@ async fn start() -> Option<Arc<seikika_api::AppState>> {
     let src = seikika_model::load::load(&example()).unwrap();
     let (manifest, problems) = seikika_model::validate_manifest(&src.document, "seikika.yaml");
     assert!(problems.is_empty());
+    let mut manifest = manifest.unwrap();
+    change(&mut manifest);
     let dsl = std::fs::read_to_string(example().join("authz/model.fga")).unwrap();
     let fga = seikika_authz::OpenFga::start(
         seikika_authz::Datastore::Memory,
@@ -48,14 +61,14 @@ async fn start() -> Option<Arc<seikika_api::AppState>> {
     let store = seikika_store::load_fixtures(&example()).unwrap();
     let config = seikika_api::Config {
         debounce: Duration::from_millis(1),
-        ..Default::default()
+        ..config
     };
     let authn = seikika_authz::authn::Authenticator::new(
         seikika_authz::authn::AuthConfig::from_env(seikika_authz::authn::Mode::Dev),
         None,
     );
     let state = seikika_api::app_state_with(
-        manifest.unwrap(),
+        manifest,
         &src.document,
         Arc::new(seikika_store::SharedMem(Mutex::new(store))),
         None,
@@ -111,6 +124,7 @@ fn refresh_of(id: &str) -> seikika_connect::hub::Request {
         body: None,
         idempotent: false,
         keep_records: false,
+        accept_removals: None,
     }
 }
 
@@ -257,6 +271,155 @@ async fn what_the_policy_hides_is_named_nowhere() {
         for name in ["fraud", "payments-db"] {
             assert!(!body.to_lowercase().contains(name), "{uri} names {name}");
         }
+    }
+}
+
+/// The home page counts what its reader may see, not what there is.
+#[tokio::test]
+async fn home_counts_only_visible_entities() {
+    let Some(s) = start().await else {
+        return;
+    };
+    let counts = async |user: &str| {
+        let (status, body) = get(&s, user, "/v1/views/home").await;
+        assert_eq!(status, 200, "{body}");
+        let home: Value = serde_json::from_str(&body).unwrap();
+        let listed = get(&s, user, "/v1/entities?kind=Component&limit=200")
+            .await
+            .1;
+        let listed: Value = serde_json::from_str(&listed).unwrap();
+        assert_eq!(
+            home["kinds"]["Component"],
+            listed["items"].as_array().unwrap().len()
+        );
+        home["kinds"]["Component"].as_u64()
+    };
+    assert!(counts(SAM).await < counts(ADA).await);
+}
+
+/// A text search compares only what the caller may read.
+#[tokio::test]
+async fn a_restricted_title_is_found_by_who_may_read_it() {
+    let restrict = |manifest: &mut seikika_model::Manifest| {
+        let mut kinds = manifest.kinds.iter_mut();
+        let component = kinds.find(|k| k.name == "Component").unwrap();
+        component.fields.get_mut("title").unwrap().facet = Some("owner".into());
+    };
+    let Some(s) = start_changed(seikika_api::Config::default(), restrict).await else {
+        return;
+    };
+    let found = async |user: &str, text: &str| {
+        let (status, body) = get(&s, user, &format!("/v1/entities?q={text}")).await;
+        assert_eq!(status, 200, "{body}");
+        body.contains(&format!("\"id\":\"{COMPONENT}\""))
+    };
+    // Sam may view the component. Its title is `Payments API`, which its id does not contain.
+    assert!(found(SAM, "acme/payments").await);
+    assert!(!found(SAM, "payments%20api").await);
+    assert!(found(JUN, "payments%20api").await);
+}
+
+/// Nothing that a filter does may depend visibly on an entity that the caller may not see.
+#[tokio::test]
+async fn a_slow_filter_tells_nothing_about_hidden_entities() {
+    // Each page ends at the first chance.
+    let config = seikika_api::Config {
+        filter_page: Duration::ZERO,
+        ..Default::default()
+    };
+    let Some(s) = start_with(config).await else {
+        return;
+    };
+    let enc = |text: &str| {
+        let bytes = text.bytes();
+        bytes.map(|b| format!("%{b:02X}")).collect::<String>()
+    };
+    let turns = |n: usize| {
+        let list = vec!["0"; n].join(",");
+        format!("[{list}].all(a, [{list}].all(b, [{list}].all(c, true)))")
+    };
+    let list = async |user: &str, filter: &str, cursor: Option<&str>| {
+        let mut uri = format!("/v1/entities?filter={}", enc(filter));
+        if let Some(cursor) = cursor {
+            uri += &format!("&cursor={}", enc(cursor));
+        }
+        get(&s, user, &uri).await
+    };
+    // Too much work for one entity: refused for who may see it, and unmentioned for who may not.
+    let probe = format!("entity.id == '{RESTRICTED}' && {}", turns(24));
+    let uri = format!("/v1/entities?q=fraud&filter={}", enc(&probe));
+    assert_eq!(get(&s, ADA, &uri).await.0, 422);
+    assert_eq!(get(&s, SAM, &uri).await.0, 200);
+    let mut cursor = None;
+    loop {
+        let (status, body) = list(SAM, &probe, cursor.as_deref()).await;
+        assert_eq!(status, 200, "{body}");
+        let page: Value = serde_json::from_str(&body).unwrap();
+        assert_eq!(page["items"], json!([]));
+        match page["next_cursor"].as_str() {
+            Some(next) => cursor = Some(next.to_owned()),
+            None => break,
+        }
+    }
+    // Nor does the time tell: the filter does not run on what Sam may not see. A busy machine only
+    // adds to a time, so the best of many tries is compared, taken in turn, until it is clear.
+    let costly = format!("{} && entity.id == '{RESTRICTED}'", turns(20));
+    let mut best = [Duration::MAX; 3];
+    let mut clear = false;
+    for round in 0..200 {
+        let asked = [
+            (SAM, "nothing-has-this-name"),
+            (SAM, "fraud"),
+            (ADA, "fraud"),
+        ];
+        for (best, (user, name)) in best.iter_mut().zip(asked) {
+            let uri = format!(
+                "/v1/entities?kind=Component&q={name}&filter={}",
+                enc(&costly)
+            );
+            let began = std::time::Instant::now();
+            let (status, body) = get(&s, user, &uri).await;
+            *best = began.elapsed().min(*best);
+            assert_eq!(status, 200, "{body}");
+            let found = user == ADA && name == "fraud";
+            assert_eq!(body.contains("fraud"), found, "{body}");
+        }
+        let [absent, hidden, visible] = best;
+        clear = hidden.saturating_sub(absent) * 4 < visible.saturating_sub(absent);
+        if clear && round >= 9 {
+            break;
+        }
+    }
+    assert!(clear, "absent, hidden and visible took {best:?}");
+    // Every entity takes a while, so there are many pages. Together they are the whole list, and no
+    // cursor names what is hidden.
+    let slow = turns(20);
+    for (user, sees) in [(ADA, true), (SAM, false)] {
+        let (_, whole) = get(&s, user, "/v1/entities?limit=1000").await;
+        let whole: Value = serde_json::from_str(&whole).unwrap();
+        let ids = |page: &Value| -> Vec<String> {
+            let items = page["items"].as_array().unwrap();
+            items
+                .iter()
+                .map(|e| e["id"].as_str().unwrap().to_owned())
+                .collect()
+        };
+        let (mut seen, mut cursor, mut pages) = (Vec::new(), None::<String>, 0);
+        loop {
+            let (status, body) = list(user, &slow, cursor.as_deref()).await;
+            assert_eq!(status, 200, "{body}");
+            assert!(sees || !body.contains("fraud"), "{body}");
+            let page: Value = serde_json::from_str(&body).unwrap();
+            seen.extend(ids(&page));
+            pages += 1;
+            match page["next_cursor"].as_str() {
+                Some(next) => cursor = Some(next.to_owned()),
+                None => break,
+            }
+        }
+        assert_eq!(seen, ids(&whole));
+        assert_eq!(seen.contains(&RESTRICTED.to_owned()), sees);
+        assert!(pages > 2, "{pages}");
     }
 }
 

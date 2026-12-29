@@ -1,45 +1,96 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connector-gitlab
 rubric: crate-design
-subjectHash: 90153cb20506
+subjectHash: 0ad73bfd9434
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
-assessor: {kind: agent, name: Codex v0.10.0 release assessor, model: GPT-6}
-at: 2026-12-10
+assessor:
+  kind: agent
+  name: Claude Code 0.21.0 release assessor
+  model: claude-opus-5-6
+contributors: [Codex release candidate assessor, Codex v0.10.0 release assessor]
+at: 2026-12-28T02:58:46Z
 verdicts:
   - criterion: one-responsibility
+    revision: 1
     verdict: pass
     reason: >-
-      The crate README and crate docs in
-      crates/seikika-connector-gitlab/src/main.rs describe GitLab group and
-      project inventory. The optional ciLint mode enriches the same project
-      record with diagnostics and the audited revision.
+      The crate connects one GitLab to a portal: it reads groups, members and
+      projects, checks the CI configuration when asked, and runs the Backstage
+      software templates that a portal names. Running templates is new since
+      the last review. The crate docs describe it, and the work itself is in
+      seikika-templates. The GitHub connector has the same two halves.
+    quotes:
+    - path: crates/seikika-connector-gitlab/src/main.rs
+      line: 1
+      text: >-
+        //! The `gitlab` connector (in-image, stdio): a GitLab group's subgroups
+        with their members, and
+    - path: crates/seikika-connector-gitlab/src/main.rs
+      line: 24
+      text: >-
+        //! Actions: each name in `templates` runs a Backstage software template
+        that is in a project of this
   - criterion: small-contract
+    revision: 1
     verdict: pass
     reason: >-
-      The stdio Source in crates/seikika-connector-gitlab/src/main.rs
-      advertises group and project and implements scoped refresh.
-      examples/gitlab-fleet-ci/seikika.yaml consumes project facts. The GitLab
-      HTTP client and response handling stay inside the binary.
+      It is a binary without public items, and no crate depends on it. Portals
+      reach it through Source and run_stdio. The settings and the four record
+      kinds are in the crate docs.
+    quotes:
+    - path: crates/seikika-connector-gitlab/src/main.rs
+      line: 31
+      text: use seikika_connect::sdk::{Out, Source, run_stdio};
   - criterion: replaceable-defaults
+    revision: 1
     verdict: pass
     reason: >-
-      crates/seikika-connector-gitlab/src/main.rs accepts url, apiUrl and
-      group through connector configuration. It returns Seikika records
-      through run_stdio, so the catalog and scoring code do not import reqwest
-      or GitLab response types.
+      It wraps no default that the charter names. The HTTP client is a private
+      field, and records carry JSON only. Templates are run through the
+      interface of seikika-templates, which is Seikika's own.
+    quotes:
+    - path: crates/seikika-connector-gitlab/src/main.rs
+      line: 42
+      text: 'http: reqwest::Client,'
+    - path: crates/seikika-connector-gitlab/src/main.rs
+      line: 32
+      text: use seikika_templates::{
   - criterion: tests-match-risk
-    verdict: unsure
+    revision: 1
+    verdict: pass
     reason: >-
-      crates/seikika-connector-gitlab/src/main.rs tests pinned lint, failed
-      provider reads and access levels.
-      examples/gitlab-fleet-ci/acceptance-gitlab.py verifies three in-group
-      outcomes. Neither directly checks a scoped refresh by ID for an archived
-      project or a project outside the configured group. The new capability
-      test verifies that the reported kind set follows configuration. That
-      check leaves the archived and out-of-group refresh cases open.
-    suggestion: >-
-      Set ciLint to true and exercise scoped project refresh with an archived
-      in-group ID and an active out-of-group ID. Assert both are reported as
-      not found and neither emits a record.
-summary: ''
-contributors: [Codex release candidate assessor, Codex v0.10.0 release assessor]
+      The three small losses of the last review have a test: a template whose
+      branch is missing fails the read, templates need a token, and an unknown
+      action is an error. I broke each rule again, and the test failed each
+      time. A refresh of single projects and groups answers only what a full
+      read would list. Refused lint answers stay unknown, and members below
+      the lowest access are left out. Running a template is tested in CI
+      against a real GitLab. I read those tests and did not run them, because
+      this machine has no Docker. All tests of the crate passed here.
+    quotes:
+    - path: crates/seikika-connector-gitlab/src/main.rs
+      line: 747
+      text: async fn a_template_is_reported_with_its_commit_or_fails_the_read() {
+    - path: crates/seikika-connector-gitlab/src/main.rs
+      line: 681
+      text: async fn a_refresh_reports_only_what_a_full_read_would() {
+    - path: crates/seikika-connector-gitlab/src/main.rs
+      line: 594
+      text: >-
+        async fn
+        audit_pins_lint_to_the_branch_commit_and_keeps_provider_failures_unknown()
+        {
+    - path: crates/seikika-connector-gitlab/src/main.rs
+      line: 787
+      text: >-
+        fn a_group_lists_active_members_at_the_minimum_access_with_its_parent()
+        {
+    - path: scripts/gitlab/templates.test.mjs
+      line: 132
+      text: >-
+        test('a template creates a project with its settings, as the preview
+        said', async () => {
+summary: >-
+  One connector for one GitLab. A refresh reports what a full read would,
+  and templates that cannot be read are errors. Running them is tested
+  only against a real GitLab in CI.

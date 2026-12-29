@@ -1,9 +1,12 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:action-lifecycle
 rubric: testing-contract-quality
-subjectHash: 0f28f519af00
+subjectHash: f84d8a384783
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex 0.18.1 release assessor, model: GPT-6}
+assessor:
+  kind: agent
+  name: Claude Code 0.21.0 release assessor
+  model: claude-opus-5-6
 contributors:
   - Codex release 0.5 assessor
   - Codex release contract reviewer
@@ -16,55 +19,91 @@ contributors:
   - Codex v0.12.0 release assessor
   - Codex execution evidence review
   - Codex 0.18.1 release assessor
-at: 2026-12-25T21:37:09Z
+  - Claude Code 0.20.0 release assessor
+at: 2026-12-27T21:21:55Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
     verdict: pass
     reason: >-
-      scripts/m5-acceptance.sh runs a repository change, a federated approval
-      and a rejected run through the CLI. It also covers a stale preview, a
-      forged grant and a push rejected by the origin.
+      scripts/m5-acceptance.sh covers each refusal through the CLI or the
+      served portal: a stale preview, invalid inputs, a missing approval, the
+      requester or an unlisted person approving, a forged grant, a rejection
+      and a push the origin refuses. The approved paths cover a local command,
+      a pull request, a fleet change and a push to main. Inputs that depend on
+      other inputs are new; their types and refusals have unit tests in
+      crates/seikika-cli/src/run.rs and crates/seikika-exec/src/check.rs.
+      Presenting a genuine grant twice is covered by
+      crates/seikika-cli/tests/federation_threats.rs. The contract lists
+      neither.
     quotes:
     - path: scripts/m5-acceptance.sh
-      line: 194
+      line: 202
       text: a refused approval or forged grant changed the origin branch
+    - path: scripts/m5-acceptance.sh
+      line: 404
+      text: a rejected push changed main
+    - path: scripts/m5-acceptance.sh
+      line: 452
+      text: a rejected run changed main
+    - path: crates/seikika-cli/src/run.rs
+      line: 1486
+      text: fn an_input_takes_the_type_of_the_condition_that_holds() {
+    - path: crates/seikika-exec/src/check.rs
+      line: 290
+      text: fn an_input_whose_condition_does_not_hold_is_refused() {
+    - path: crates/seikika-cli/tests/federation_threats.rs
+      line: 95
+      text: fn an_approval_grant_starts_one_run_not_one_per_presentation() {
   - criterion: meaningful-oracles
     revision: 2
     verdict: pass
     reason: >-
-      An unchanged commit on both sides of a refusal is stronger than the
-      action's own status. A handler could report refusal after pushing to the
-      wrong repository. The fixture compares the child HEAD, worktree status
-      and origin ref after refused requests. For an approved push it checks
-      the author, requester and approver trailers as well as the landed file.
-      The full local lifecycle rehearsal passed on 0.18.1 with informational
-      logging enabled. The resolver test compares a hidden child offer with a
-      nonexistent action. The served test also compares the returned body and
-      checks an authorized owner. The local CLI supplies an unrestricted
-      predicate, so CLI refusal checks alone cannot verify this boundary.
+      The script reads the origin's ref with Git before and after each group
+      of refusals and compares it, so a command that reports a refusal after
+      pushing would fail. For the forged grant it also compares the child's
+      HEAD and worktree. For an approved push it reads the landed file, the
+      author and the requester and approver trailers from the bare repository.
+      The CLI resolves actions with a predicate that allows everything, so
+      these checks say nothing about hidden children. A served test compares
+      those answers.
     quotes:
     - path: scripts/m5-acceptance.sh
-      line: 195
+      line: 203
       text: a refused approval or forged grant changed the child checkout
-    - path: crates/seikika-exec/src/federation.rs
-      line: 683
-      text: assert_eq!(hidden.replace("deploy", "nothing"), missing);
+    - path: scripts/m5-acceptance.sh
+      line: 386
+      text: the org portal's clone should commit as Seikika
     - path: crates/seikika-api/tests/restricted_catalog.rs
-      line: 182
+      line: 196
       text: assert_eq!(body.replace(hidden, &missing), nobody, "{uri}");
-    - path: crates/seikika-api/tests/restricted_catalog.rs
-      line: 184
-      text: assert_eq!(owner, 200, "{uri} for its owner");
-    - path: crates/seikika-cli/src/run.rs
-      line: 468
-      text: >-
-        let schema = federation::resolve(all, d, name, o.entity.as_deref(), &|_|
-        true)
   - criterion: reliable-execution
     revision: 2
     verdict: pass
     reason: >-
-      scripts/m5-acceptance.sh uses independent local Git origins and actual
-      ref updates. That keeps the distinction between a proposal and its
-      merge, which an in-memory success callback would erase.
+      The script uses separate bare Git repositories as origins, real pushes
+      and a pre-receive hook that refuses one. A proposal, its merge and its
+      landing stay distinct, which an in-memory success callback would hide.
+      The whole script passed on this version. It now stops before setup when
+      one of its two ports is taken, so it cannot test an older server by
+      accident. The origins are local paths, so a forge's own branch
+      protection and authentication are outside it. An upgrade that replaces
+      the program during a run was tried by hand by the author of #994 and the
+      reviewer of 0.20, and M5 passed; no automatic test does it, and a moment
+      without a file at that path would still interrupt a run.
+    quotes:
+    - path: scripts/m5-acceptance.sh
+      line: 15
+      text: require_free_ports "$API" "$API2"
+    - path: scripts/fixtures/free-ports.sh
+      line: 8
+      text: if (exec 3<>"/dev/tcp/${address%:*}/${address##*:}") 2>/dev/null; then
+    - path: scripts/m5-acceptance.sh
+      line: 51
+      text: git init -q --bare -b main "$WORK/origin-$r.git"
+    - path: scripts/m5-acceptance.sh
+      line: 393
+      text: echo "main is protected"
+summary: >-
+  Every refusal leaves the origin as it was, read with Git and not from
+  the reply. The whole script passed on this version.

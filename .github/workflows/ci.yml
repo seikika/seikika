@@ -74,8 +74,17 @@ jobs:
         run: mise run test:coverage-records
       - name: clean-target.py removes only replaced build outputs
         run: mise run test:clean-target
+      - name: ci-local.py can read this workflow, and retro.py counts its cost
+        run: |
+          mise run test:ci-local
+          mise run test:retro
       - name: ci-changes.py selects the jobs a pull request's files can affect
         run: mise run test:ci-changes
+      # Here and not in `ui`, which does not run for the browser scripts in examples/ and experiments/.
+      - name: >-
+          Browser scripts wait for the new page and use the browser the
+          environment names
+        run: mise run check:browser-waits
       - name: >-
           Every pinned tool version (CI downloads, dist, pnpm, Python
           requirements) agrees with mise.toml
@@ -190,39 +199,7 @@ jobs:
           # Every other instance, a package's second instance of a connector included (#424).
           mise run test:connector-registrations .seikika
       - name: Example portals register their connector kinds without upstream services
-        env:
-          GITHUB_API_URL: http://127.0.0.1:9
-          ARGOCD_URL: http://127.0.0.1:9
-          ARGOCD_PUBLIC_URL: http://127.0.0.1:9
-          ACME_BACKSTAGE_URL: http://127.0.0.1:9
-          GLOBEX_BACKSTAGE_URL: http://127.0.0.1:9
-          INITECH_BACKSTAGE_URL: http://127.0.0.1:9
-          GITLAB_URL: http://127.0.0.1:9
-          GITLAB_GROUP: example
-          GITLAB_TOKEN: fixture
-          ACME_PORT_URL: http://127.0.0.1:9
-          GLOBEX_PORT_URL: http://127.0.0.1:9
-          SEIKIKA_SECRET_ACME_PORT_ID: fixture
-          SEIKIKA_SECRET_ACME_PORT_SECRET: fixture
-          SEIKIKA_SECRET_GLOBEX_PORT_ID: fixture
-          SEIKIKA_SECRET_GLOBEX_PORT_SECRET: fixture
-          SINGER_TAP: ${{ github.workspace }}/examples/singer/tap/replay-tap.sh
-          SERVICES_CSV: ${{ github.workspace }}/examples/singer/tap/services.csv
-        run: |
-          set -euo pipefail
-          PORT_JOURNAL_DIR=$(mktemp -d)
-          export PORT_JOURNAL_DIR
-          trap 'rmdir "$PORT_JOURNAL_DIR"' EXIT
-          for manifest in examples/*/seikika.yaml; do
-            case "$manifest" in
-              # Secret references for connector binaries the repository does not build yet.
-              examples/secret-vault-gcp/seikika.yaml) continue ;;
-              # The consumer rehearsal copies the missing vendored package into a scratch portal.
-              examples/standard-skill-consumer/seikika.yaml) continue ;;
-            esac
-            printf '\n%s\n' "$manifest"
-            mise run test:connector-registrations "$manifest"
-          done
+        run: mise run check:example-registrations
       # The docs site's connector sandbox runs these cards in the browser on
       # crates/seikika-connect-wasm. Both kits must report the failures cards.json lists, the
       # guided tour's claims must hold, and the simulation must replay to the hashes sim.rs pins.
@@ -349,12 +326,14 @@ jobs:
           their releases, SHA-256-pinned (no compile, D90), and the pinned RustSec
           database
         run: |
-          scripts/ci-tools.sh "$RUNNER_TEMP/tools" openfga actionlint scorecard osv-scanner rustsec-osv shellcheck shfmt bats opa
+          scripts/ci-tools.sh "$RUNNER_TEMP/tools" openfga actionlint scorecard osv-scanner rustsec-osv shellcheck shfmt bats opa promtool
           echo "SEIKIKA_OPENFGA_BIN=$RUNNER_TEMP/tools/openfga" >> "$GITHUB_ENV"
           echo "OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY=$RUNNER_TEMP/tools" >> "$GITHUB_ENV"
           echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"
       - name: Infrastructure receipt, release gate and destructive change tests
         run: mise run test:infrastructure
+      - name: Alert rules fire for the faults they are for
+        run: mise run check:alerts
       - name: Exercise product security through the CLI
         id: smoke
         shell: bash
@@ -421,6 +400,8 @@ jobs:
           mise run test:starter-portal
           mise run test:portal examples/repo-portal-starter
           mise run test:portal examples/mixed-software-inventory
+          mise run test:portal examples/backstage-migration
+          mise run test:portal examples/backstage-files
           for t in examples/github-org-federation examples/github-org-federation/children/*; do
             mise run test:portal "$t"
           done
@@ -432,7 +413,7 @@ jobs:
           cargo fetch --locked --target "$(rustc -vV | sed -n 's/^host: //p')"
           mise run check:adoption
           mise run test:retrospectives
-          for t in packages/*/tests; do
+          for t in packages/*/tests packages/tools/*/tests; do
             mise run test:portal "$t"
           done
           mise run test:portal packages/repository-catalog/tests/github
@@ -652,7 +633,7 @@ jobs:
     needs: changes
     if: ${{ needs.changes.outputs.crates-archives != 'false' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     env: {CARGO_PROFILE_DEV_DEBUG: "0", CARGO_INCREMENTAL: "0"}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -748,13 +729,18 @@ jobs:
       - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
       - name: GitHub connector integration with Emulate
         run: mise run test:github-connector
+      - name: Install the Backstage scaffolder that templates are compared with
+        working-directory: experiments/backstage-templates/engine
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Test the comparison of Backstage templates
+        run: mise run test:backstage-templates
   acceptance:
     needs: changes
     if: ${{ needs.changes.outputs.acceptance != 'false' }}
     # The acceptance scripts (M2–M5: Postgres, OpenFGA, connectors, a browser, actions) in their own job, so a
     # failure here doesn't hide the checks in the `rust` jobs.
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false}
@@ -777,6 +763,21 @@ jobs:
           Argo CD acceptance (the argocd connector's conformance and a verified
           sync through seikika run, against the stand-in Argo CD; no network)
         run: mise run acceptance:argocd
+      - name: >-
+          Kubernetes acceptance (the kubernetes connector's conformance, each
+          component's workloads through a served portal, and no value a container
+          was given or printed; against a stand-in API server)
+        run: mise run acceptance:kubernetes
+      - name: >-
+          Tool panels acceptance (the http connector's conformance, and what each
+          tool package asks its tool and shows on a component's page through a
+          served portal; against stand-ins, no network)
+        run: mise run acceptance:tool-panels
+      - name: Install the Jira client that the stand-in's answers are tested against
+        working-directory: experiments/tool-panels
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Read the stand-in's Jira answers with jira.js
+        run: mise run test:jira-answers
       - name: >-
           Singer acceptance (the singer adapter's conformance and a live read of
           the example's tap through seikika report; no network)
@@ -843,6 +844,31 @@ jobs:
           M4 acceptance (real connectors only, A1–A5, A11 in a browser, SCIM
           revocation, conformance kit)
         run: PGDIR=$RUNNER_TEMP/pg4 mise run acceptance:m4
+      - name: Install the OpenID provider that sign-in is tested against
+        working-directory: experiments/browser-sign-in
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: >-
+          Sign-in and permissions (a moved Backstage permission policy, and
+          browser sign-in against a certified provider with two replicas)
+        run: mise run acceptance:sign-in
+      - name: >-
+          Documentation (a TechDocs folder, OpenAPI files, search, permissions and
+          a hostile page in a browser)
+        run: mise run acceptance:docs
+      - name: >-
+          Seikika's own portal (the pages readers start from, with this
+          repository's real records, on a desktop and a phone)
+        run: mise run acceptance:self-pages
+      - name: >-
+          Create a service (a repository from a template of ours and from a
+          Backstage template: preview, approval, the repository and its catalog
+          entry, against Emulate and in a browser)
+        run: |
+          npm --prefix scripts/github-emulate ci --ignore-scripts --no-audit --no-fund
+          : "${PLAYWRIGHT_CHROMIUM_EXECUTABLE:=$(node -p 'require("playwright").chromium.executablePath()')}"
+          export PLAYWRIGHT_CHROMIUM_EXECUTABLE
+          mise run acceptance:create-service
+          mise run acceptance:backstage-templates
       - name: >-
           Service catalog (Grafana container, Cloudflare/GitHub emulators, and
           browser)
@@ -868,8 +894,9 @@ jobs:
       - uses: ./.github/actions/build-embedded-ui # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
       - run: >-
           cargo build --locked -p seikika-cli -p seikika-connector-gitlab -p
-          seikika-connector-assessments -p seikika-connector-federation -p
-          seikika-connector-runner -p seikika-facts
+          seikika-connector-github -p seikika-connector-assessments -p
+          seikika-connector-federation -p seikika-connector-runner -p
+          seikika-facts
       - name: GitLab CE 19.6.1 and a shell runner with seikika mounted
         run: mise run acceptance:gitlab:harness up
       - name: >-
@@ -878,6 +905,12 @@ jobs:
           group approvers through the gitlab connector, portal identity from ID
           tokens)
         run: mise run acceptance:gitlab
+      - name: Backstage templates that publish to GitLab
+        run: |
+          npm --prefix scripts/github-emulate ci --ignore-scripts --no-audit --no-fund
+          mise run acceptance:gitlab:templates
+      - name: Backstage templates that change Gitea, Argo CD and Kubernetes
+        run: mise run acceptance:template-places
       - name: Install Chromium for the adoption report checkpoints
         run: >-
           pnpm --filter @seikika/astro-report exec playwright install --with-deps
@@ -1156,8 +1189,6 @@ jobs:
       - run: mise run check:coupling
       # Repeats part of the language coverage step, so that CI runs every task `mise run check` does.
       - run: mise run lint:js
-      - name: Find browser-test reads that can see the previous page
-        run: mise run check:browser-waits
       - name: Test the coupling and browser-wait checks and the design-audit server
         run: mise run test:check-scripts
       - run: mise run build:ui

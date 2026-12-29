@@ -11,6 +11,9 @@
 // npm/report-ui/scripts/browser-wait.mjs. A read that is settled on purpose takes a
 // `// settled: <reason>` comment on its line.
 //
+// It also finds scripts that launch Chromium without reading PLAYWRIGHT_CHROMIUM_EXECUTABLE. They
+// fail where the installed browser is not the build that their Playwright expects.
+//
 //   node scripts/check-browser-waits.mjs [FILE...]   (default: every tracked browser script but unit tests)
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -41,8 +44,18 @@ export function findRaces(source) {
   return races;
 }
 
+/** The line in `source` that launches Chromium, if it ignores the browser that the environment names.
+ * @param {string} source
+ */
+export function findFixedLaunch(source) {
+  if (source.includes("PLAYWRIGHT_CHROMIUM_EXECUTABLE")) return 0;
+  const code = source.replace(/^[ \t]*\/\/.*$/gm, "");
+  const launch = /\bchromium\s*\.\s*launch\w*\(/.exec(code);
+  return launch ? code.slice(0, launch.index).split("\n").length : 0;
+}
+
 function browserScripts() {
-  return execFileSync("git", ["ls-files", "*.mjs"], { encoding: "utf8" }).split("\n")
+  return execFileSync("git", ["ls-files", "*.mjs", "*.cjs"], { encoding: "utf8" }).split("\n")
     // Unit tests (`*.test.mjs`) drive no browser; this checker's own test holds browser code in strings.
     .filter(file => file && !file.endsWith(".test.mjs") && /\bgetByRole\(|\bchromium\b/.test(readFileSync(file, "utf8")));
 }
@@ -53,6 +66,15 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const { file, line, action, text } of findings) {
     console.log(`${file}:${line}: reads without waiting after the action on line ${action}: ${text.slice(0, 120)}`);
   }
-  console.log(`${files.length} browser scripts: ${findings.length} read(s) that may see the previous page.`);
-  process.exit(findings.length ? 1 : 0);
+  const launches = files.flatMap(file => {
+    // A benchmark's harness stays as it ran, and runs in an image with a browser of its own.
+    if (/^experiments\/[^/]+\/harness\//.test(file)) return [];
+    const line = findFixedLaunch(readFileSync(file, "utf8"));
+    return line ? [`${file}:${line}`] : [];
+  });
+  for (const place of launches) {
+    console.log(`${place}: pass executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined, so another installed browser can run it`);
+  }
+  console.log(`${files.length} browser scripts: ${findings.length} read(s) that may see the previous page, ${launches.length} launch(es) that ignore PLAYWRIGHT_CHROMIUM_EXECUTABLE.`);
+  process.exit(findings.length + launches.length ? 1 : 0);
 }

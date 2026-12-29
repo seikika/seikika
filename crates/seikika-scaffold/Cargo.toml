@@ -1,0 +1,28 @@
+[package]
+name = "seikika-scaffold"
+description = "Seikika: runs a Backstage software template: its expressions, steps, files and outputs, without a scaffolder."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage = "https://seikika.com/connectors/github/"
+documentation = "https://docs.rs/seikika-scaffold"
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+ignore.workspace = true
+rquickjs.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+url.workspace = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+seikika-model.workspace = true
+serde_norway.workspace = true
+serde_json = { workspace = true, features = ["raw_value"] }
+sha2.workspace = true
+tar.workspace = true

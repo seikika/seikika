@@ -608,3 +608,475 @@ fn check_guidance_versions(mut m: seikika_model::Manifest, file: &Path) {
         .push_str(" Changed.");
     assert_eq!(reviews(&m).unwrap().len(), 20);
 }
+
+/// The example's repositories: `org` defines the groups and users, and `web` tries to add mallory
+/// to the administrators' group.
+fn example_catalog() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/backstage-files")
+}
+
+fn init_catalog(temp: &Scratch, args: &[&str]) -> Output {
+    let repos = example_catalog().join("repos");
+    let mut all = vec!["init", "portal", "--from-catalog", repos.to_str().unwrap()];
+    all.extend(args);
+    temp.command(&all, "")
+}
+
+#[test]
+fn init_writes_a_valid_shared_portal_from_catalog_files() {
+    let temp = Scratch::new();
+    let admin = ["--org-from", "org", "--admin", "Grace@acme.example"];
+    let output = init_catalog(&temp, &[&admin[..], &["--name", "acme"]].concat());
+    let said = String::from_utf8_lossy(&output.stdout);
+    assert!(output.status.success(), "{output:?}");
+    assert!(
+        said.contains("Administrator: user:grace@acme.example."),
+        "{said}"
+    );
+    assert!(said.contains("seikika token create --user catalog-reader --scope read"));
+
+    let portal = temp.0.join("portal");
+    let written = fs::read_to_string(portal.join("seikika.yaml")).unwrap();
+    assert!(!written.contains("__NAME__") && !written.contains("__ADMIN__"));
+    let manifest: Value = serde_norway::from_str(&written).unwrap();
+    assert_eq!(manifest["portal"]["owner"], "group:default/platform");
+    let config = &manifest["connectors"][0]["config"];
+    assert_eq!(config["backstage"]["orgFrom"], json!(["org"]));
+    assert_eq!(
+        config["paths"],
+        json!(["catalog-info.yaml"]),
+        "a Location names the rest"
+    );
+    let tuples = &manifest["authz"]["tuples"][0]["static"];
+    assert_eq!(tuples[1]["user"], "user:grace@acme.example");
+    let model = fs::read_to_string(portal.join("authz/model.fga")).unwrap();
+    let example = fs::read_to_string(example_catalog().join("authz/model.fga")).unwrap();
+    assert_eq!(model, example, "the example's tests cover this policy");
+
+    let named = Scratch::new();
+    let output = init_catalog(&named, &[&admin[..], &["--name", "true"]].concat());
+    assert!(output.status.success(), "{output:?}");
+    let odd = fs::read_to_string(named.0.join("portal/seikika.yaml")).unwrap();
+    let odd: Value = serde_norway::from_str(&odd).unwrap();
+    assert_eq!(odd["portal"]["name"], "true");
+
+    // The published package, from the checkout, so that the test needs no network.
+    let pinned = concat!(
+        "package: github:seikika/seikika/packages/backstage@v",
+        env!("CARGO_PKG_VERSION")
+    );
+    assert!(written.contains(pinned), "{written}");
+    let local = written.replace(pinned, "package: ./packages/backstage");
+    let package = example_catalog().join("../../packages/backstage");
+    copy_package(&package, &portal.join("packages/backstage"));
+    fs::write(portal.join("seikika.yaml"), local).unwrap();
+    temp.ok(&["validate", "portal"], "");
+}
+
+#[test]
+fn init_from_catalog_files_never_guesses_who_gets_access() {
+    let temp = Scratch::new();
+    let refused = |args: &[&str], expected: &[&str]| {
+        let output = init_catalog(&temp, args);
+        let said = String::from_utf8_lossy(&output.stderr);
+        assert_eq!(output.status.code(), Some(2), "{args:?}: {said}");
+        for text in expected {
+            assert!(said.contains(text), "{args:?} should say {text}: {said}");
+        }
+        assert!(!temp.0.join("portal").exists(), "nothing is written");
+    };
+    refused(
+        &[],
+        &[
+            "--org-from is needed",
+            "org (2 groups, 2 people)",
+            "web (1 groups",
+        ],
+    );
+    refused(
+        &["--org-from", "org", "--admin", "grace"],
+        &[
+            "no group or person",
+            "ada@acme.example, grace@acme.example",
+            "every member an administrator",
+            "group:default/platform",
+        ],
+    );
+    refused(
+        &["--org-from", "payments", "--admin", "ada@acme.example"],
+        &["defines no groups or users"],
+    );
+    refused(
+        &["--org-from", "org", "--owner", "nobody"],
+        &["defines no such group", "group:default/"],
+    );
+    // `web` lists mallory as a member, but no repository the operator trusts defines that person.
+    refused(
+        &["--org-from", "org", "--admin", "mallory@acme.example"],
+        &["no group or person"],
+    );
+}
+
+#[test]
+fn init_from_catalog_files_names_no_administrator_by_itself() {
+    let temp = Scratch::new();
+    let output = init_catalog(&temp, &["--org-from", "org"]);
+    let said = String::from_utf8_lossy(&output.stdout);
+    assert!(output.status.success(), "{output:?}");
+    assert!(said.contains("Administrator: none"), "{said}");
+    let owner = "Portal owner: group:maintainers, a group that org does not define.";
+    assert!(said.contains(owner), "{said}");
+    let text = fs::read_to_string(temp.0.join("portal/seikika.yaml")).unwrap();
+    let manifest: Value = serde_norway::from_str(&text).unwrap();
+    let tuples = &manifest["authz"]["tuples"][0]["static"];
+    let tuples = tuples.as_array().unwrap();
+    assert_eq!(tuples.len(), 1, "only that everyone may read: {tuples:?}");
+    assert_eq!(tuples[0]["relation"], "viewer");
+}
+
+#[test]
+fn init_from_catalog_files_takes_the_portal_owner_by_its_short_name() {
+    let temp = Scratch::new();
+    let output = init_catalog(&temp, &["--org-from", "org", "--owner", "platform"]);
+    let said = String::from_utf8_lossy(&output.stdout);
+    assert!(output.status.success(), "{output:?}");
+    assert!(
+        said.contains("Portal owner: group:default/platform."),
+        "{said}"
+    );
+    assert!(said.contains("Administrator: none"), "{said}");
+}
+
+#[cfg(unix)]
+#[test]
+fn init_writes_files_that_strangers_cannot_change() {
+    use std::os::unix::fs::PermissionsExt as _;
+    let temp = Scratch::new();
+    let repos = example_catalog().join("repos");
+    let init = "umask 0000; exec \"$0\" init portal --from-catalog \"$1\" --org-from org";
+    let output = Command::new("sh")
+        .args(["-c", init, env!("CARGO_BIN_EXE_seikika")])
+        .arg(repos)
+        .current_dir(&temp.0)
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    for name in ["", "seikika.yaml", "authz", "authz/model.fga"] {
+        let file = temp.0.join("portal").join(name);
+        let mode = fs::metadata(&file).unwrap().permissions().mode();
+        assert_eq!(mode & 0o002, 0, "{} has mode {mode:o}", file.display());
+    }
+}
+
+#[test]
+fn init_from_catalog_files_accepts_a_group_and_finds_other_file_names() {
+    let temp = Scratch::new();
+    let org = temp.0.join("repos/people");
+    fs::create_dir_all(&org).unwrap();
+    let team = "apiVersion: backstage.io/v1alpha1\nkind: Group\nmetadata: {name: 'Core # 1', namespace: ops}\n";
+    fs::write(org.join("org.yaml"), team).unwrap();
+    fs::write(org.join("ci.yaml"), "on: push\n").unwrap();
+    let admin = ["--admin", "group:default/ops/core # 1"];
+    let args = ["init", "portal", "--from-catalog", "repos"];
+    // One repository with people is still the operator's to name: its writers decide access.
+    let output = temp.command(&[&args[..], &admin[..]].concat(), "");
+    let said = String::from_utf8_lossy(&output.stderr);
+    assert!(said.contains("--org-from is needed"), "{said}");
+    assert!(!temp.0.join("portal").exists(), "nothing is written");
+    let org = ["--org-from", "people"];
+    temp.ok(&[&args[..], &org[..], &admin[..]].concat(), "");
+    let text = fs::read_to_string(temp.0.join("portal/seikika.yaml")).unwrap();
+    let manifest: Value = serde_norway::from_str(&text).unwrap();
+    assert_eq!(
+        manifest["connectors"][0]["config"]["paths"],
+        json!(["catalog-info.yaml", "org.yaml"])
+    );
+    let tuples = &manifest["authz"]["tuples"][0]["static"];
+    assert_eq!(tuples[1]["user"], "group:default/ops/core # 1#member");
+    assert_eq!(manifest["portal"]["owner"], "group:default/ops/core # 1");
+}
+
+#[test]
+fn init_from_catalog_files_works_without_groups_and_lists_people_first() {
+    let temp = Scratch::new();
+    let write = |repo: &str, text: &str| {
+        let file = temp.0.join("repos").join(repo).join("catalog-info.yaml");
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(file, format!("apiVersion: backstage.io/v1alpha1\n{text}\n")).unwrap();
+    };
+    write(
+        "web",
+        "kind: Component\nmetadata: {name: web}\nspec: {type: website}",
+    );
+    let args = ["init", "portal", "--from-catalog", "repos"];
+    let output = temp.command(&[&args[..], &["--admin", "ada@acme.example"]].concat(), "");
+    let said = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        said.contains("no repository defines a group or user"),
+        "{said}"
+    );
+    let said = temp.ok(&args, "");
+    assert!(
+        said.contains("nobody can sign in to this portal yet"),
+        "{said}"
+    );
+    let text = fs::read_to_string(temp.0.join("portal/seikika.yaml")).unwrap();
+    let manifest: Value = serde_norway::from_str(&text).unwrap();
+    assert_eq!(
+        manifest["connectors"][0]["config"]["backstage"]["orgFrom"],
+        json!([])
+    );
+
+    // More repositories with a group than the message lists, and one with a person.
+    for n in 0..12 {
+        write(&format!("a{n:02}"), "kind: Group\nmetadata: {name: x}");
+    }
+    write(
+        "people",
+        "kind: User\nmetadata: {name: ada}\nspec: {profile: {email: ada@acme.example}}",
+    );
+    let output = temp.command(&["init", "other", "--from-catalog", "repos"], "");
+    let said = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        said.contains("users: people (0 groups, 1 people), a00"),
+        "{said}"
+    );
+}
+
+#[test]
+fn init_from_catalog_files_tells_which_files_in_folders_are_not_read() {
+    let temp = Scratch::new();
+    let write = |path: &str, text: &str| {
+        let file = temp.0.join("repos").join(path);
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(file, text).unwrap();
+    };
+    let entity = |kind: &str, name: &str, spec: &str| {
+        format!(
+            "apiVersion: backstage.io/v1alpha1\nkind: {kind}\nmetadata: {{name: {name}}}\nspec: {{{spec}}}\n"
+        )
+    };
+    let component = |name: &str| entity("Component", name, "type: service");
+    write("org/teams/catalog-info.yaml", &entity("Group", "x", ""));
+    write("mono/services/a/catalog-info.yaml", &component("a"));
+    write(
+        "mono/template/catalog-info.yaml",
+        &component("'${{ values.name }}'"),
+    );
+    let init = |more: &[&str]| {
+        let _ = fs::remove_dir_all(temp.0.join("portal"));
+        let args = ["init", "portal", "--from-catalog", "repos"];
+        temp.command(&[&args[..], &["--org-from", "org"], more].concat(), "")
+    };
+    let output = init(&[]);
+    let said = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(2), "{said}");
+    assert!(
+        said.contains(
+            "mono/services/a/catalog-info.yaml, org/teams/catalog-info.yaml: add --also-path"
+        ),
+        "{said}"
+    );
+    assert!(
+        said.contains("--also-path 'services/**/catalog-info.yaml'"),
+        "{said}"
+    );
+    assert_eq!(init(&["--also-path", "../x"]).status.code(), Some(2));
+
+    let output = init(&["--also-path", "teams/catalog-info.yaml"]);
+    let said = String::from_utf8_lossy(&output.stdout);
+    assert!(output.status.success(), "{output:?}");
+    assert!(
+        said.contains("not read by themselves: mono/services/a/catalog-info.yaml."),
+        "{said}"
+    );
+    let text = fs::read_to_string(temp.0.join("portal/seikika.yaml")).unwrap();
+    let manifest: Value = serde_norway::from_str(&text).unwrap();
+    assert_eq!(
+        manifest["connectors"][0]["config"]["paths"],
+        json!(["catalog-info.yaml", "teams/catalog-info.yaml"])
+    );
+
+    // A Location adds them, through a second one too.
+    let targets = "targets: ['./services/all.yaml']";
+    write(
+        "mono/catalog-info.yaml",
+        &entity("Location", "mono", targets),
+    );
+    let targets = "target: './*/catalog-info.yaml'";
+    write(
+        "mono/services/all.yaml",
+        &entity("Location", "all", targets),
+    );
+    let output = init(&["--also-path", "teams/*.yaml"]);
+    let said = String::from_utf8_lossy(&output.stdout);
+    assert!(output.status.success(), "{output:?}");
+    assert!(!said.contains("not read by themselves"), "{said}");
+}
+
+/// Three repositories with owners written in the ways GitHub accepts, one that already has a
+/// file, and three whose owner nobody can tell.
+fn repositories_without_files(temp: &Scratch) {
+    let files = [
+        (
+            "web/CODEOWNERS",
+            "* @acme/Web-Team @grace\n/docs/ @acme/writers\n",
+        ),
+        (
+            "api/.github/CODEOWNERS",
+            "* @acme/old\n* @grace @acme/platform # last rule wins\n",
+        ),
+        ("api/CODEOWNERS", "* @acme/ignored\n"),
+        ("Shop/docs/CODEOWNERS", "* @acme/web-team\n"),
+        ("kept/catalog-info.yaml", "mine\n"),
+        ("kept/CODEOWNERS", "* @acme/platform\n"),
+        ("bare/README.md", "# Bare\n"),
+        ("personal/CODEOWNERS", "* @grace\n"),
+        ("partial/CODEOWNERS", "/docs/ @acme/writers\n"),
+    ];
+    for (name, text) in files {
+        let file = temp.0.join("repos").join(name);
+        fs::create_dir_all(file.parent().unwrap()).unwrap();
+        fs::write(file, text).unwrap();
+    }
+}
+
+fn drafted(temp: &Scratch, name: &str) -> Vec<Value> {
+    let text = fs::read_to_string(temp.0.join("repos").join(name)).unwrap();
+    serde_norway::Deserializer::from_str(&text)
+        .map(|doc| <Value as serde::Deserialize>::deserialize(doc).unwrap())
+        .filter(|doc| !doc.is_null())
+        .collect()
+}
+
+#[test]
+fn catalog_draft_writes_what_codeowners_and_memberships_say() {
+    let temp = Scratch::new();
+    repositories_without_files(&temp);
+    let list = "team,email\n@acme/Web-Team, Grace@acme.example\nplatform,grace@acme.example\nplatform,\"ada@acme.example\"\nplatform,ada@other.example\n";
+    fs::write(temp.0.join("teams.csv"), list).unwrap();
+    let draft = ["catalog", "draft", "repos", "--members", "teams.csv"];
+
+    let said = temp.ok(&[&draft[..], &["--dry-run"]].concat(), "");
+    assert!(
+        said.contains("Would write catalog-info.yaml in 3 repositories"),
+        "{said}"
+    );
+    assert!(said.contains("\n  web: web-team\n"), "{said}");
+    assert!(
+        !temp.0.join("repos/org").exists() && !temp.0.join("repos/web/catalog-info.yaml").exists()
+    );
+
+    let said = temp.ok(&draft, "");
+    for part in [
+        "Left alone: 1 repositories",
+        "bare (no CODEOWNERS)",
+        "personal (its owner is no team)",
+        "partial (no owner for all files)",
+    ] {
+        assert!(said.contains(part), "{part}: {said}");
+    }
+    for (repo, owner) in [
+        ("web", "web-team"),
+        ("api", "platform"),
+        ("Shop", "web-team"),
+    ] {
+        let docs = drafted(&temp, &format!("{repo}/catalog-info.yaml"));
+        assert_eq!(docs[0]["metadata"]["name"], repo);
+        assert_eq!(docs[0]["spec"]["owner"], owner);
+        assert_eq!(docs[0]["spec"]["lifecycle"], "unknown");
+    }
+    assert_eq!(
+        fs::read_to_string(temp.0.join("repos/kept/catalog-info.yaml")).unwrap(),
+        "mine\n"
+    );
+    assert!(!temp.0.join("repos/bare/catalog-info.yaml").exists());
+
+    let org = drafted(&temp, "org/org.yaml");
+    let users: Vec<_> = org.iter().filter(|d| d["kind"] == "User").collect();
+    assert_eq!(users.len(), 3, "{org:?}");
+    let grace = users
+        .iter()
+        .find(|u| u["metadata"]["name"] == "grace")
+        .unwrap();
+    assert_eq!(grace["spec"]["memberOf"], json!(["platform", "web-team"]));
+    let two = users.iter().filter(|u| {
+        u["metadata"]["name"]
+            .as_str()
+            .unwrap()
+            .starts_with("ada.at.")
+    });
+    assert_eq!(two.count(), 2, "two people share a local part");
+
+    // A repository added later gets its file, and the groups and users stay as they are.
+    let before = fs::read_to_string(temp.0.join("repos/org/org.yaml")).unwrap();
+    fs::create_dir_all(temp.0.join("repos/late")).unwrap();
+    let late = "* @acme/new-team @acme/platform\n";
+    fs::write(temp.0.join("repos/late/CODEOWNERS"), late).unwrap();
+    let said = temp.ok(&["catalog", "draft", "repos"], "");
+    for part in [
+        "Wrote catalog-info.yaml in 1 repositories",
+        "  late: new-team (CODEOWNERS also names platform)",
+        "Left alone: org/org.yaml.\nGroups to add to it: new-team.",
+    ] {
+        assert!(said.contains(part), "{part}: {said}");
+    }
+    let after = fs::read_to_string(temp.0.join("repos/org/org.yaml")).unwrap();
+    assert_eq!(before, after);
+
+    // `init` accepts what was written, and names the repositories that have no file.
+    fs::remove_dir_all(temp.0.join("repos/kept")).unwrap();
+    let said = temp.ok(
+        &[
+            "init",
+            "portal",
+            "--from-catalog",
+            "repos",
+            "--org-from",
+            "org",
+            "--owner",
+            "platform",
+        ],
+        "",
+    );
+    assert!(
+        said.contains("Portal owner: group:default/platform."),
+        "{said}"
+    );
+    assert!(said.contains("in 5 repositories"), "{said}");
+    assert!(said.contains("No catalog file at the top of: "), "{said}");
+}
+
+#[test]
+fn catalog_draft_refuses_a_list_it_cannot_read() {
+    let temp = Scratch::new();
+    repositories_without_files(&temp);
+    for (list, why) in [
+        ("", "no `team,email` lines"),
+        ("platform,ada\n", "no `team,email` lines"),
+        (
+            "platform,ada@acme.example\nplatform,grace\n",
+            "line 2: `grace` is not an email",
+        ),
+        (
+            "platform ada@acme.example\n",
+            "line 1: write one `team,email`",
+        ),
+        (
+            "our team,ada@acme.example\n",
+            "line 1: `our team` cannot name a group",
+        ),
+    ] {
+        fs::write(temp.0.join("teams.csv"), list).unwrap();
+        let output = temp.command(&["catalog", "draft", "repos", "--members", "teams.csv"], "");
+        let said = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            !output.status.success() && said.contains(why),
+            "{why}: {said}"
+        );
+        assert!(
+            !temp.0.join("repos/org").exists(),
+            "{why}: nothing is written"
+        );
+    }
+}

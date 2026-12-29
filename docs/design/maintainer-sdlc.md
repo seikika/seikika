@@ -34,7 +34,9 @@ and assess the evidence for high-consequence behaviors.
 | **Design review** (`design-review`) | For a change readers see: story probes, then a blind panel of three auditors over two reference portals, until the stop rule holds (D01M87PSM9YQGGW3YQ5X4XCJP63) | `report-ui` (`npm run probe`), [design-audit](./design-audit.md) |
 | **Record** | Results in [research-log/](../research-log/README.md), one file per entry; decisions in [decisions.md](../decisions/README.md); spec status in v1-spec §3 | Working rules in AGENTS.md |
 | **Ship** | Open a focused PR against current `main` and merge after checks (D01M8BGV74Y3HZ8FGVER94F2JXG) | GitHub Actions |
+| **Rehearse CI** | `python3 scripts/ci-local.py start`, then `wait`. It runs the ci.yml jobs your change selects, against HEAD merged into the base, and leaves out only what needs GitHub, Docker or another operating system. `start --failed` after a committed fix builds the job again, then repeats what failed. It also repeats earlier steps whose files in `RUNNER_TEMP` changed since, and after `stop` or a full disk it runs what the round had not reached. `ready` says just before a push whether the base moved since. The docs site's job of pages.yml runs too. A session that runs as root repeats two tests as `nobody`, because they return early for root. Scale-gate instruction counts vary by about 1% between CPUs, so a result close to its 2% limit needs CI's own run | [`scripts/ci-local.py`](../../scripts/ci-local.py) |
 | **Monitor** | CI on every push; the scale budget and acceptance jobs catch regressions | `.github/workflows/ci.yml` |
+| **Improve the loop** | A daily retrospective fixes what cost sessions the most time | [maintainer-retrospectives.md](./maintainer-retrospectives.md), `mise run retro:evidence` |
 
 Before committing, maintainers run Open Code Review locally against a candidate built from the Git index. They resolve findings and record the reviewed base and result trees in the commit message. Run `seikika report .seikika/commit-review --all` to inspect the evidence for HEAD. [Workflow and commands](../../packages/local-code-review/README.md)
 
@@ -84,6 +86,9 @@ them side by side and gives the same results. CI still runs `cargo test`. Cargo 
 executables and incremental sessions an edit replaces; after a long session,
 `python3 scripts/clean-target.py` keeps the newest of each (it freed 8.0 GB of a 22 GB target).
 
+To measure a change under load, build with `cargo build --profile quick -p seikika-cli`. It optimises
+as a release build does, without link-time optimisation. Publish numbers from a release build only.
+
 The workspace has 13 crates. The deferred velocity tooling (hakari, affected-test selection, result
 caching) comes back only when these numbers regress (D44, [developer-velocity.md](./developer-velocity.md)).
 
@@ -92,7 +97,7 @@ caching) comes back only when these numbers regress (D44, [developer-velocity.md
 | Level | Check | Proves | Command |
 |---|---|---|---|
 | Unit | Crate tests (CEL conversion, lazy lists, CODEOWNERS parsing, hub coalescing, DSL conversion, JWT verification) | Local behaviour | `mise run test:rust` (`cargo test`); one crate with every feature: `mise run test:rust:crate CRATE` |
-| Line coverage | One record per package: each crate in `CRATES` in `scripts/rust_coverage.py` (`seikika-secrets`, `-expr`, `-model`, `-derive`, `-connect-core`, `-org`: crates whose own tests need no Postgres, OpenFGA, network or tool on PATH, D01M96Z5JVK381Y9S8H89TM7NRJ), the infrastructure standards package, and each npm package the `node --test` suites load | Which counted lines in that package ran; a crate counts only its own `src/` lines under its own tests | `python3 scripts/rust_coverage.py`, `python3 scripts/py_coverage.py`, `node scripts/js-coverage.mjs` |
+| Line coverage | One record per package: each crate in `CRATES` in `scripts/rust_coverage.py` (`seikika-secrets`, `-expr`, `-model`, `-derive`, `-connect-core`, `-org`: crates whose own tests need no Postgres, OpenFGA, network or tool on PATH, D01M96Z5JVK381Y9S8H89TM7NRJ), the infrastructure standards package, and each npm package the `node --test` suites load | Which counted lines in that package ran; a crate counts only its own `src/` lines under its own tests | `python3 scripts/rust_coverage.py` (outside CI it prints its last records while no file that these tests read has changed; `--fresh` measures again), `python3 scripts/py_coverage.py`, `node scripts/js-coverage.mjs` |
 | Contract | JSON Schemas for manifest, connector and executor messages; golden protocol transcripts | Wire formats | `seikika validate`, `tools/validate.py` |
 | Parity | `seikika validate` vs `tools/validate.py` on 25 accept/reject cases | Validator equivalence | `mise run check:parity` (`scripts/validate-parity.py`) |
 | **Differential** | Rust pipeline output byte-identical to `tools/reference.py` (P2) | Derived-state semantics | `cargo test -p seikika-derive` |
@@ -110,7 +115,7 @@ caching) comes back only when these numbers regress (D44, [developer-velocity.md
 | Build output | Hosted UI and offline report assets | CI builds both from source and checks that Git ignores them | CI `ui` job |
 | Types and freshness | Shared Vue kit, hosted UI, report and package catalog | Astro documents and embedded assets are current | `mise run check:web`, `mise run build:ui` (`pnpm check`, `pnpm build`) |
 | Story probe | Every UI story across both fixtures and viewports, in light and dark | No serious accessibility violation, sideways scroll, or script error. A failure names the probe line and Playwright's last steps; with `--failures DIR` (CI: `SEIKIKA_PROBE_FAILURES`, uploaded as `probe-failures`) it leaves a screenshot per failing view | `mise run storybook:build`, `mise run storybook:probe` |
-| Browser waits | Every tracked browser script | No `count()`, `allTextContents()` or other non-waiting read between an action and the next wait, where it can read the page the action left; poll with `waitForCount` from `npm/report-ui/scripts/browser-wait.mjs` | `mise run check:browser-waits` |
+| Browser waits | Every tracked browser script | A launch reads `PLAYWRIGHT_CHROMIUM_EXECUTABLE`. No `count()`, `allTextContents()` or other non-waiting read between an action and the next wait, where it can read the page the action left; poll with `waitForCount` from `npm/report-ui/scripts/browser-wait.mjs` | `mise run check:browser-waits` |
 | Standards | Seikika for Seikika scorecards over crates, docs, CLI and MCP, gated by the CI ratchet | Scorecard fixtures pass and improvements are recorded in the baseline | `mise run seikika:check`; `mise run seikika:report` [runs the ratchet locally](../../.seikika/README.md#run-it) |
 
 Each row is recorded with its result in [research-log/](../research-log/README.md) when a milestone
@@ -196,6 +201,11 @@ The repository's [mise config](../../mise.toml) uses the Rust version and compon
 `rust-toolchain.toml` and selects Node 24 and Python 3.13 to match CI. Use an activated mise
 shell or run commands with `mise exec --`.
 
+`scripts/check-generated.sh` also checks the lists that a person keeps and a new part must join: a server
+module in `architecture.json`, a published artifact in `distribution.json`, a connector's record kinds in
+the example portals, and an MCP tool or command in the consumer checks. It names the missing entry
+(friction #908).
+
 After building the CLI and connectors, set up the pinned tools for `scripts/check-generated.sh`
 and the shell tests from the repository root.
 
@@ -238,9 +248,12 @@ grow with every branch built: one long session reached 15 GB in `target/debug/in
 before builds failed with "No space left on device" (friction #525). Where disk is tight, build
 with `CARGO_INCREMENTAL=0`, as CI does; test-only rebuilds cost no noticeable time without it.
 Rust test binaries in `target/debug/deps` can accumulate even with incremental compilation off
-(friction #539). Before building, `scripts/check-generated.sh` warns above 5 GiB in `incremental`
-or 10 GiB in `deps`. Run `python3 scripts/clean-target.py --dry-run` to see which build outputs it
-can reclaim. Once Cargo is idle, run `python3 scripts/clean-target.py` to remove those outputs.
+(friction #539). `scripts/check-generated.sh` and the `build:rust`, `test:rust`, `test:rust:crate` and
+`lint:rust` tasks therefore run `python3 scripts/clean-target.py --when-low` before Cargo. With less
+than 10 GB free and no Cargo running, it removes the outputs that an edit replaced. With less than
+2 GB left after that, it stops and says why, because Cargo would blame the linker (friction #911).
+To free disk earlier, run `python3 scripts/clean-target.py` once Cargo is idle; `--dry-run` lists
+what it would remove.
 
 The checks are mise tasks, so AGENTS.md and CI name the same task
 ([task-runners.md](./task-runners.md), D01M94XJB5Q7H95Y1S8HVWW5G2P). `mise tasks ls` lists them with
@@ -271,7 +284,7 @@ For the maintainer test stage, require the OpenFGA integration tests locally as 
 With mise activated, run:
 
 ```sh
-SEIKIKA_REQUIRE_OPENFGA=1 cargo test --locked -p seikika-authz -p seikika-api
+SEIKIKA_REQUIRE_OPENFGA=1 cargo test --locked -p seikika-authz -p seikika-api -p seikika-serve
 ```
 
 The reference requirements have hashes for Linux x86-64 with Python 3.13. Install them in a virtual environment and use its Python for parity checks.

@@ -1,0 +1,86 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:setup-ab-3
+rubric: benchmark-claim-fit
+subjectHash: ff2d39089743
+rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
+assessor:
+  kind: agent
+  name: Claude Code independent claim-fit reviewer (after the run)
+  model: claude-opus-5-6
+at: 2026-12-25T15:44:00Z
+verdicts:
+  - criterion: claim-task-alignment
+    revision: 1
+    verdict: pass
+    reason: >-
+      The claim is the cost for a fresh agent, with a guide for this task, to
+      set up a portal that passes six checks. Ten fresh agents did that, and
+      all ten opened their guide. Time also counts the agents' own waiting and
+      testing, so it can move while setup stays the same: one agent polled a
+      wrong URL for over two minutes. An existing Backstage app, a catalog
+      read from GitHub or a catalog that differs from the guides could change
+      the real cost without changing this result. The results name the local
+      disk, the guides' fit and the one run that decides time. The claim
+      covers this build, catalog and pair of guides, not ease of setup in
+      general.
+    quotes:
+    - path: experiments/setup-ab-3/RESULTS.md
+      line: 12
+      text: Inconclusive does not mean equal, and it does not mean faster.
+    - path: experiments/setup-ab-3/RESULTS.md
+      line: 53
+      text: edits arrive fast only from local disk
+  - criterion: grader-validity
+    revision: 1
+    verdict: pass
+    reason: >-
+      I reran controls.py on a new PostgreSQL 16 container. Both correct
+      stand-ins passed, all twelve faulty ones failed, and every check matched
+      the committed receipt. In a copy I added eight faults for each product:
+      any token accepted, a wrong lifecycle, a missing user, no groups, a
+      missing API, new repositories ignored, edits ignored, and only the first
+      snapshot stored. All sixteen failed on the check I expected. I also set
+      up a real portal with the tested Seikika programs. It passed once it had
+      read the catalog, and failed in the first second, before it had. I did
+      not grade a real Backstage. The grader still accepts extra entities,
+      removed entities that stay, and an owner of the wrong kind. The task
+      does not ask for removals. It does not check product versions, which the
+      adjudicator did by hand.
+    quotes:
+    - path: experiments/setup-ab/harness/grade.py
+      line: 165
+      text: checks["follows"], detail["followedAfterSeconds"] = len(done) == 2, done
+    - path: experiments/setup-ab/README.md
+      line: 125
+      text: The grader does not object to extra entities
+  - criterion: fairness-and-replay
+    revision: 1
+    verdict: pass
+    reason: >-
+      The runtime, model and effort are named, and the prompts differ only in
+      the product's own words. The frozen files are unchanged except the
+      README's link to the results. analyze.py reproduces analysis.json, and
+      my own test gives the same p values. The logs show the registered order.
+      The losses on tokens and calls survive dropping any one run. Time does
+      not: with s4 dropped and not replaced it would pass for Seikika. Keeping
+      s4 follows the rule and goes against the sponsor. The guides' fit, and
+      the changes made to each arm, are recorded. The weak point is the
+      inputs. The designer copied time and tokens by hand, so I could not
+      check the tokens, or the model and effort as launched. The host log
+      misses four calls, which the results say.
+    suggestion: >-
+      Have the harness write the usage figures, the model and the effort for
+      each run, keep each agent's final report, and find why the host log
+      misses calls.
+    quotes:
+    - path: experiments/setup-ab-3/RESULTS.md
+      line: 51
+      text: One run decides T1.
+    - path: experiments/setup-ab-3/RESULTS.md
+      line: 56
+      text: Nobody but the designer could check the token figures
+summary: >-
+  The task fits the narrow claim, the grader rejects the faults that the
+  task names, and the labels follow from the table. Seikika lost on tokens
+  and tool calls, and time was inconclusive. The token figures rest on the
+  designer's hand copy, and one run decides the time label.

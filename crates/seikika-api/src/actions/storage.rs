@@ -2,8 +2,12 @@
 //! stays with the worker during dispatch. Readers always use committed records.
 use super::{Run, runs_dir};
 use crate::AppState;
+use crate::notifications::run_changes;
 use crate::state::{LocalPublicationGuard, PermissionGuard};
-use seikika_store::pg::{PgRunLease, RECONCILABLE_STATES};
+use seikika_connect::core::check::replace_nul;
+use seikika_store::notifications::FileInbox;
+use seikika_store::pg::{Inbox, PgRunLease, RECONCILABLE_STATES};
+use std::borrow::Cow;
 use std::fs::{self, File};
 use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
@@ -17,6 +21,53 @@ pub(super) enum RunLease {
 fn error(e: impl std::fmt::Display) -> String {
     e.to_string()
 }
+
+/// What Postgres can store of a run: it has no NUL, which the output of a command can hold.
+fn storable(run: &Run) -> Result<Cow<'_, Run>, String> {
+    let mut doc = serde_json::to_value(run).map_err(error)?;
+    if !replace_nul(&mut doc) {
+        return Ok(Cow::Borrowed(run));
+    }
+    serde_json::from_value(doc).map(Cow::Owned).map_err(error)
+}
+
+/// Store what a run did. When the connection that owned the run was lost meanwhile, as in a restart
+/// of the database, take the run again. Nobody else can know what it did.
+pub(super) async fn keep_outcome(
+    s: &AppState,
+    mut held: RunLease,
+    run: &Run,
+) -> Result<(), String> {
+    let Err(mut problem) = held.save_outcome(run).await else {
+        return Ok(());
+    };
+    if s.pg.is_none() {
+        return Err(problem);
+    }
+    drop(held);
+    for _ in 0..OUTCOME_TRIES {
+        let again = async {
+            let Some(mut lease) = lease(s, &run.id).await? else {
+                return Err("another worker has the run".into());
+            };
+            match get(s, &run.id).await? {
+                Some(now) if now.is_terminal() && !now.was_interrupted() => Ok(()),
+                Some(_) => lease.save_outcome(run).await,
+                None => Err("the run is not stored".into()),
+            }
+        };
+        match again.await {
+            Ok(()) => return Ok(()),
+            Err(e) => problem = e,
+        }
+        tokio::time::sleep(OUTCOME_RETRY).await;
+    }
+    Err(problem)
+}
+
+/// For ten minutes in all.
+const OUTCOME_TRIES: u32 = 300;
+const OUTCOME_RETRY: std::time::Duration = std::time::Duration::from_secs(2);
 
 fn safe_id(id: &str) -> bool {
     id.starts_with("run_")
@@ -46,8 +97,10 @@ async fn blocking<T: Send + 'static>(
     tokio::task::spawn_blocking(f).await.map_err(error)?
 }
 
-/// How often [`FileLease::acquire`] tries a held lock, and how long it waits between tries.
-const LOCK_ATTEMPTS: u32 = 20;
+/// How often [`FileLease::acquire`] tries a held lock, and how long it waits between tries. About a
+/// second in all: whoever holds it may be writing the run and its notifications to a slow disk, as
+/// a server does for the waiting runs when it starts.
+const LOCK_ATTEMPTS: u32 = 200;
 const LOCK_RETRY: std::time::Duration = std::time::Duration::from_millis(5);
 
 #[derive(Clone)]
@@ -100,10 +153,15 @@ impl FileLease {
         run: &Run,
         publication: Option<LocalPublicationGuard>,
     ) -> Result<(), String> {
-        let id = run.id.clone();
-        let doc = serde_json::to_vec(run).map_err(error)?;
+        let run = run.clone();
         self.write(publication, move |directory| {
-            write_file(directory, &id, &doc)
+            write_file(
+                directory,
+                &run.id,
+                &serde_json::to_vec(&run).map_err(error)?,
+            )?;
+            notify(directory, &run);
+            Ok(())
         })
         .await
     }
@@ -184,7 +242,16 @@ fn file_records(directory: &Path, portal: &str, unfinished_only: bool) -> Result
     Ok(runs)
 }
 
-pub(super) fn private_directory(directory: &Path) -> Result<(), String> {
+pub(crate) fn private_directory(directory: &Path) -> Result<(), String> {
+    make_private(directory).map_err(|e| {
+        format!(
+            "{}: {e}; set SEIKIKA_STATE_DIR to a directory this server can write",
+            directory.display()
+        )
+    })
+}
+
+fn make_private(directory: &Path) -> Result<(), String> {
     let mut builder = fs::DirBuilder::new();
     builder.recursive(true);
     #[cfg(unix)]
@@ -204,6 +271,17 @@ pub(super) fn private_directory(directory: &Path) -> Result<(), String> {
     Ok(())
 }
 
+/// Send what the saved run calls for. The run is already committed, so a failure here is logged
+/// and `actions::renotify` sends it at the next start.
+fn notify(runs: &Path, run: &Run) {
+    let Some(directory) = runs.parent() else {
+        return;
+    };
+    if let Err(e) = FileInbox::new(directory).notify(&run.portal, &run_changes(run)) {
+        tracing::error!(error = %e, run = run.id, "could not notify about a run");
+    }
+}
+
 fn write_file(directory: &Path, id: &str, doc: &[u8]) -> Result<(), String> {
     let mut file = tempfile::NamedTempFile::new_in(directory).map_err(error)?;
     file.write_all(doc).map_err(error)?;
@@ -215,6 +293,11 @@ fn write_file(directory: &Path, id: &str, doc: &[u8]) -> Result<(), String> {
         .map_err(error)
 }
 
+/// Count the state a stored run has reached.
+pub(super) fn record_run(run: &Run) {
+    seikika_telemetry::catalog::record_run(&run.action, &run.state);
+}
+
 impl RunLease {
     pub(super) async fn admit(
         &mut self,
@@ -223,7 +306,13 @@ impl RunLease {
         generation: i64,
         guard: &PermissionGuard,
     ) -> Result<bool, String> {
+        let run = &*storable(run)?;
         let doc = serde_json::to_string(run).map_err(error)?;
+        let changes = run_changes(run);
+        let inbox = Inbox {
+            portal: &run.portal,
+            changes: &changes,
+        };
         match self {
             Self::Postgres(pg) => pg
                 .admit(
@@ -231,14 +320,14 @@ impl RunLease {
                     seikika_exec::run::token_issued(token).ok_or("invalid confirmation")? as i64,
                     &run.id,
                     &doc,
-                    &run.snapshot,
-                    generation,
+                    (&run.snapshot, generation),
+                    inbox,
                 )
                 .await
                 .map_err(error),
             Self::Files(lease) => {
                 let token = token.to_owned();
-                let id = run.id.clone();
+                let run = run.clone();
                 lease
                     .write(Some(guard.local.clone()), move |directory| {
                         // Older versions stored random run IDs plus a separate token journal.
@@ -256,13 +345,14 @@ impl RunLease {
                             _ => {}
                         }
                         if directory
-                            .join(format!("{id}.json"))
+                            .join(format!("{}.json", run.id))
                             .try_exists()
                             .map_err(error)?
                         {
                             return Ok(false);
                         }
-                        write_file(directory, &id, doc.as_bytes())?;
+                        write_file(directory, &run.id, doc.as_bytes())?;
+                        notify(directory, &run);
                         Ok(true)
                     })
                     .await
@@ -276,28 +366,66 @@ impl RunLease {
         snapshot: &crate::Published,
         guard: &PermissionGuard,
     ) -> Result<(), String> {
+        let run = &*storable(run)?;
+        let changes = run_changes(run);
         match self {
             Self::Postgres(pg) => {
                 let doc = serde_json::to_string(run).map_err(error)?;
                 pg.save_authorized(
                     &run.id,
                     &doc,
-                    &snapshot.snapshot_id,
-                    snapshot.permission_generation,
+                    (&snapshot.snapshot_id, snapshot.permission_generation),
+                    Inbox {
+                        portal: &run.portal,
+                        changes: &changes,
+                    },
                 )
                 .await
-                .map_err(error)
+                .map_err(error)?;
             }
-            Self::Files(lease) => lease.save(run, Some(guard.local.clone())).await,
+            Self::Files(lease) => lease.save(run, Some(guard.local.clone())).await?,
         }
+        record_run(run);
+        Ok(())
     }
 
+    /// Store a run that has reached a state.
     pub(super) async fn save(&mut self, run: &Run) -> Result<(), String> {
+        self.save_again(run).await?;
+        record_run(run);
+        Ok(())
+    }
+
+    /// Store what a run did, waiting for the database as long as it takes.
+    pub(super) async fn save_outcome(&mut self, run: &Run) -> Result<(), String> {
+        let run = &*storable(run)?;
+        if let Self::Postgres(pg) = self {
+            let doc = serde_json::to_string(run).map_err(error)?;
+            let changes = run_changes(run);
+            let inbox = Inbox {
+                portal: &run.portal,
+                changes: &changes,
+            };
+            pg.save_outcome(&run.id, &doc, inbox).await.map_err(error)?;
+            record_run(run);
+            return Ok(());
+        }
+        self.save(run).await
+    }
+
+    /// Store a run whose state has not changed since it was stored last.
+    pub(super) async fn save_again(&mut self, run: &Run) -> Result<(), String> {
+        let run = &*storable(run)?;
+        let changes = run_changes(run);
         match self {
-            Self::Postgres(pg) => pg
-                .save(&run.id, &serde_json::to_string(run).map_err(error)?)
-                .await
-                .map_err(error),
+            Self::Postgres(pg) => {
+                let doc = serde_json::to_string(run).map_err(error)?;
+                let inbox = Inbox {
+                    portal: &run.portal,
+                    changes: &changes,
+                };
+                pg.save(&run.id, &doc, inbox).await.map_err(error)
+            }
             Self::Files(lease) => lease.save(run, None).await,
         }
     }

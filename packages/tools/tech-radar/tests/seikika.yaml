@@ -1,0 +1,11 @@
+# The package over what the connector read from a radar like Backstage's sample, whose rings are in
+# capitals. The entry zig is on no ring yet, and names an area that the file does not list.
+apiVersion: seikika.com/v1alpha1
+portal:
+  name: tool-tech-radar-package
+  owner: group:maintainers
+  seikika: "0.1"
+include:
+  - package: ..
+    with: {url: https://example.com/radar.json, owner: group:default/platform}
+tests: [radar.test.yaml]

@@ -35,9 +35,11 @@ function containerEnvironment(env) {
   const publicCatalog = env.SEIKIKA_PUBLIC_REPOSITORIES
     ? { SEIKIKA_PUBLIC_REPOSITORIES: env.SEIKIKA_PUBLIC_REPOSITORIES }
     : {};
-  const predecessor = env.SEIKIKA_REPLACES_POLICY
-    ? { SEIKIKA_REPLACES_POLICY: env.SEIKIKA_REPLACES_POLICY }
-    : {};
+  // The build approves each policy change, so a new one must not take over by itself.
+  const predecessor = {
+    SEIKIKA_POLICY_CHANGES: "approved",
+    ...(env.SEIKIKA_REPLACES_POLICY && { SEIKIKA_REPLACES_POLICY: env.SEIKIKA_REPLACES_POLICY }),
+  };
   const organization = Object.fromEntries(
     GITHUB_APP_BINDINGS.filter(name => env[name]).map(name => [name, env[name]]),
   );

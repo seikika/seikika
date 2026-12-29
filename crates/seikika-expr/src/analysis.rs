@@ -121,7 +121,7 @@ fn entries(entries: &[cel::common::ast::IdedEntryExpr]) -> Vec<&IdedExpr> {
         .collect()
 }
 
-/// Whether the default CEL context declares `name`, as a global or a member function.
+/// Whether an expression of a portal's owner may call `name`, as a global or a member function.
 pub fn declared(name: &str) -> bool {
     static CACHE: OnceLock<std::sync::Mutex<std::collections::HashMap<String, bool>>> =
         OnceLock::new();
@@ -138,7 +138,7 @@ pub fn declared(name: &str) -> bool {
     // such overload" rather than "undeclared reference" when the function exists.
     let probe = |src: String| match cel::Program::compile(&src) {
         Ok(p) => !matches!(
-            p.execute(&cel::Context::default()),
+            p.execute(&crate::eval::library()),
             Err(cel::ExecutionError::UndeclaredReference(_))
         ),
         Err(_) => true, // not a plain identifier; let evaluation decide
@@ -175,6 +175,11 @@ pub fn analyse(expr: &str) -> Result<Analysis, String> {
 /// conjuncts of that form, either way round. An entity the expression accepts has every one of
 /// them, so a caller may narrow candidates by them before evaluating it.
 pub fn required_equalities(expr: &str) -> Vec<(String, String)> {
+    cel::Program::compile(expr).map_or_else(|_| Vec::new(), |p| equalities_in(p.expression()))
+}
+
+/// [`required_equalities`] of an expression that is parsed already.
+pub(crate) fn equalities_in(expr: &IdedExpr) -> Vec<(String, String)> {
     fn walk(e: &IdedExpr, out: &mut Vec<(String, String)>) {
         let Expr::Call(c) = &e.expr else { return };
         match (c.func_name.as_str(), c.target.is_none(), c.args.as_slice()) {
@@ -201,9 +206,7 @@ pub fn required_equalities(expr: &str) -> Vec<(String, String)> {
             .then(|| (s.field.clone(), v.inner().to_owned()))
     }
     let mut out = Vec::new();
-    if let Ok(p) = cel::Program::compile(expr) {
-        walk(p.expression(), &mut out);
-    }
+    walk(expr, &mut out);
     out
 }
 
@@ -411,6 +414,10 @@ mod tests {
             unguarded_null_comparisons("entity.items.all(i, entity.x != null)"),
             ["x"]
         );
+        assert_eq!(
+            unguarded_null_comparisons("[{'none': entity.x == null}, P{a: entity.y == null}]"),
+            ["x", "y"]
+        );
         for none in [
             "has(entity.system)",
             "entity.system != ''",
@@ -465,8 +472,8 @@ mod tests {
     fn finds_undeclared_functions() {
         // Both reached Seikika for Seikika's manifests and failed only at evaluation time.
         assert_eq!(
-            analyse("entity.xs.join(', ')").unwrap().undeclared,
-            ["join"]
+            analyse("semver(entity.version)").unwrap().undeclared,
+            ["semver"]
         );
         assert_eq!(
             analyse("[[1], [2]].flatten()").unwrap().undeclared,
@@ -475,6 +482,7 @@ mod tests {
         for ok in [
             "entity.s.startsWith('a')",
             "entity.s.matches('^a')",
+            "entity.xs.join(', ')",
             "string(1)",
             "size([1])",
             "has(entity.x)",

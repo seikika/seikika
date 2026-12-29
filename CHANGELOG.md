@@ -2,6 +2,193 @@
 
 ## Unreleased
 
+## 0.20.0
+
+[Install the CLI and matching connectors](https://seikika.com/start/install/).
+
+### Minor Changes
+
+- A portal administrator can announce something to everyone, on the notifications page or with `POST /v1/announcements`. It is a banner on each page until the reader dismisses it or its time ends, and it stays in the inbox. The page of a Group or User also lists what it owns when the catalog came from Backstage.
+- A shared portal that approves its child portals' actions needs `federation.signingKey`, the name of an environment variable that holds its signing key. It no longer keeps a key of its own in its state directory. If yours did, create a new key with `openssl rand -hex 32`, replace the old one in each child's `federation.acceptApprovalsFrom`, and delete `served/<portal>/signing-key` from the state directory. Until then the portal serves as before, and children's actions that need its approval stay blocked. `seikika run` in a checkout and a server in `dev` mode are unchanged.
+  
+  On Linux, Seikika passes settings to OpenFGA in memory when it can create and reopen an anonymous file. Otherwise it uses a private temporary file. Each start of OpenFGA gets its own key, and the server checks that it reached OpenFGA before it uses that key.
+- Check adjacent integer decisions in rule fixtures and reconcile expected subjects with tracked paths. Repository onboarding now requires both checks for Gold. Update the CLI alongside the packages to supply assurance evidence.
+- The Backstage-compatible API can answer as the Backstage it replaces. Set `deployment` on the `backstage` surface: entities keep the references they have in that Backstage, in every namespace and for people, and `spec` spells references as the descriptor does. Annotations, links, labels, custom metadata, extra `spec` fields and API definitions are served where Backstage has them. A page of `by-query` without a limit has 200 entities, as in Backstage, and `GET /locations` returns an empty list. A component keeps its relation to an API that Backstage names and could not load, so a client that asks who uses that API gets the same answer.
+  
+  The Backstage package keeps the whole descriptor of every entity under `backstage`, except the annotations and labels of people. A domain has `subdomainOf`, and an API can depend on something. Two accounts with one email stay one person, whom both references find, and the log names them.
+  
+  A personal access token with the `read` scope can use surfaces. Before, it got HTTP 403 there.
+- A portal can read Backstage catalog files with no Backstage running, groups and users included.
+  
+  - The git-files connector's `backstage` setting sends the records the Backstage connector sends, so the Backstage package maps them and entity ids stay the same. It resolves short references, and follows path patterns and `Location` entities within a repository.
+  - Groups and users are read only from the repositories `backstage.orgFrom` names. While the connector retains its state, a competing declaration cannot displace the original repository.
+  - When a catalog file breaks, the connector keeps its last good records if available. Other known entries continue to update. A key written twice is such an error, because a missing `---` between two entities reads that way. The log and `failed_reads` in `GET /v1/connectors` name the file. An error in a file that had groups or users, or that names other files, keeps all groups and users as they were. With Postgres, an ordinary restart preserves that state.
+  - **Before upgrading or changing connector settings, repair broken catalog files and resolve duplicate declarations.** These changes and restarts without Postgres can clear the saved history. The portal defers new entries that might conflict with an unreadable file in another repository. When two repositories still claim an entity and no prior holder is known, it chooses neither. Check owners and access before reopening the portal.
+  - `splitKinds` logs the kinds it leaves out.
+  - `seikika connector records` names a rejected record, the field and the fix, and prints the connector's warnings. The server logs a connector's warnings and errors at their level.
+  - `seikika serve` says to create the database when it does not exist.
+- A shared portal can sign people in from the browser with an OpenID Connect provider, without an access proxy. Set `SEIKIKA_OIDC_CLIENT_ID` and `SEIKIKA_PUBLIC_URL` with `SEIKIKA_AUTH_MODE=oidc`. Sessions are kept on the server, so signing out ends them on every replica.
+  
+  Action lists, action previews and entity refreshes no longer reveal the name or existence of an entity the caller may not see. `GET /v1/actions?entity=` now lists only that entity under `entities`. An action or a field write on a hidden entity is refused as if the entity did not exist. `GET /v1/commands/{id}` shows callers who are not administrators only the status, counts and snapshot.
+  
+  `examples/backstage-permissions` moves a Backstage permission policy to an authorization model, with tests.
+- A portal can show component documentation and API definitions, and search both.
+  
+  - `kinds[].documents[]` attaches Markdown pages, OpenAPI definitions, text and images to an entity. Readers need the entity's permission and, when set, the rule's facet.
+  - The git-files connector's `documents: true` reads an existing Backstage TechDocs folder and API `spec.definition` files. MkDocs does not run.
+  - The portal has a Documentation page, API reference pages, and pages and operations in search. `GET /v1/docs`, `/v1/entities/{id}/docs` and `/v1/search` serve them.
+  - The Backstage package shows each API's definition. Its `techdocs` parameter adds TechDocs from a git-files connector.
+- The container image has every connector and surface that a release builds. A portal that names `builtin:backstage`, `builtin:gitlab`, `builtin:kubernetes` or another of the eleven that were missing now runs in a container without a build step of your own. The compressed image is about 34 MB larger. `seikika install` also works in a Dockerfile that builds on the image, for packages and connectors from elsewhere. The image also starts a portal that has no database, which failed with "Permission denied". The image works in `/portal`, so a relative path such as `root: ./catalog` finds the portal's own files, as it does when you run `seikika serve .` there.
+- A portal that runs connectors can run on several instances that share one Postgres database.
+  
+  - One instance runs the connectors. Another takes over about 10 seconds after a crash, or in under a second when the first is stopped. An action that was in progress is not run twice.
+  - On SIGTERM an instance refuses new actions with HTTP 503 and finishes those it is running, for up to `SEIKIKA_SHUTDOWN_GRACE_SECONDS` (8 by default).
+  - `GET /v1/connectors` shows which instance runs the connectors in `control`.
+  - Stop the old instance before the first upgrade to this release. Later upgrades can replace instances one at a time.
+  - A connector whose first read fails is read again after 10 seconds, with waits that double up to 10 minutes. `GET /v1/connectors` lists failed reads with their error.
+  - A request to preview, run, approve or cancel an action no longer fails with HTTP 503 when the catalog is published while the server prepares it. The server prepares it again on the new catalog.
+  - An approval that arrives before a connector registers again, for example after a restart, answers HTTP 503 with `connector-unavailable`. Before, it could fail the run as `preview_stale`.
+  - A run that needs no approval answers the same while its connector is not registered. Before, it was recorded and failed at once. Preview it again when the connector is back: the first preview could not list its effects.
+  - A run in a child portal's clone no longer fails when the parent portal reads the same clone at that moment.
+- The GitHub connector can create a repository from a versioned template as a previewed and approved action. Set `templates` in its configuration. The catalog records the template version each repository came from. Start from `examples/create-service`.
+  
+  The action run page links to its target in the catalog and to the result in the source system.
+- Check expected subjects for imported scorecards and surface execution gaps in the repository onboarding checklist.
+- People can sign in to a shared portal with their GitHub.com accounts. Set `SEIKIKA_AUTH_MODE=github` with `SEIKIKA_GITHUB_CLIENT_ID`, `SEIKIKA_GITHUB_CLIENT_SECRET` and `SEIKIKA_PUBLIC_URL`. A person is the catalog `User` whose `externalIds` contain `github-id:` and their numeric account ID, or `github-node-id:` and their GraphQL node ID.
+  
+  The Backstage package's `githubIds` parameter reads those IDs from the `github.com/user-id` annotations of the connector entry you name. A map rule can now read `connector`, the name of the entry that delivered the record.
+- One downloaded program is enough to serve a portal.
+  
+  - `seikika install` also fetches the `builtin:` connectors and surfaces this machine lacks, from the release of the CLI, and pins them in `seikika.lock`. For a portal with permissions it fetches the OpenFGA server and checks it against a digest in the CLI. It uses programs that are already beside the CLI or on `PATH`. A program it cannot fetch is a warning, and a download that does not match its digest is an error.
+  - `openfga` is found beside the CLI and in the install cache, so `SEIKIKA_OPENFGA_BIN` is needed only for another copy.
+  - `--admin` is optional for `seikika init --from-catalog`. Without it the portal has no administrator. `--org-from` is still required.
+  - The printed steps create a token for a program, which needs no person in the catalog.
+  - The server's log holds colour codes only when it goes to a terminal, so the file that `serve --detach` writes is plain text.
+  - `seikika init` writes files that only the operator and their group can change, also under a umask that lets everyone. With `--from-catalog` it says so when no named repository defines the portal's owner.
+- A portal keeps serving through stops, outages, load and upgrades.
+  
+  - An upgrade with unchanged files becomes ready without `SEIKIKA_REPLACES_POLICY`, from 0.17 and 0.19 too. If the database serves another policy, `/readyz` answers with the code `policy-not-approved` and says what to do.
+  - On SIGTERM the server answers every request that has arrived before it exits.
+  - When the database cannot answer or accepts no writes, requests get HTTP 503 with `Retry-After` in at most a few seconds. Permission checks without an answer are a 503 too; they were a 502.
+  - OpenFGA is started again when it ends.
+  - A connection whose request stops arriving is closed after 30 seconds.
+  - With several instances, a read waits for a change that another instance has published. It used to get a 503.
+  - A read that reaches an instance before its first catalog is loaded waits up to 5 seconds for it.
+  - When the database host is lost, work that waits for an answer from it ends within seconds, so the portal goes on as soon as another host takes over. A database that only stalls for a few seconds interrupts nothing. Reads and catalog changes need fewer round trips to the database, also when two instances publish at the same time.
+  - When Postgres does not confirm changes because its synchronous standby is away, reads go on and a change, an action or an approval gets HTTP 503 within about 30 seconds. A batch from a connector also gets an answer in that time on a portal with one instance. Changes that waited could take all database connections of an instance, and its reads failed with them. Each instance keeps 2 more connections for reads.
+  - When the portal cannot confirm that an action was stored, the error names its run, so you can look before you try again. So does the error for a confirm token that was already used.
+  - With several instances, all of them start on a change at the same time. Reads that arrive during a change wait about half as long. Each instance asks the database for changes ten times a second instead of once.
+  - `/metrics` has `seikika_connector_failed_reads` and `seikika_connector_freshness_seconds` for each source. `ops/alerts` has rules for failing and slow requests, failed publications, sources that fail or are read too seldom, a full connection pool and missing metrics. Requests whose sender gave up are counted with status 499.
+  - When a built-in connector's process ends, its successor reads the kinds without a `freshness` policy again. A full read that fails is tried again until one succeeds.
+  - A record that is too large for a connector's frame is left out with a warning, and the other records arrive. NUL characters in a connector's message are replaced, and a record whose id is longer than 2,000 bytes is quarantined.
+  - Blocks in documentation pages take memory in proportion to the page.
+  - A panel or workload rule that reads a field of a `kindExtensions` namespace is withheld from callers who may not read every field of that namespace.
+  - `/v1/views/home` counts only the entities that the caller may see.
+  - A search that races a catalog change starts again at once. It could take over 10 seconds.
+  - An instance stays ready while the catalog keeps changing, as long as it keeps publishing.
+  - A text search in `/v1/entities` compares a title only for callers who may read it.
+  - A filter on `/v1/entities` and in the MCP tool `query` can no longer hold up other requests. One that does too much work for one entity gets HTTP 422 with the code `filter-too-expensive`. Patterns of `matches` must be literal strings, and lists written inside `all`, `exists`, `map` and `filter` hold only literals. A slow filter's page may end early with a `next_cursor`.
+  - Filters nest brackets at most 9 deep.
+  - A caller who sends many costly filters at once waits for their own, and gets HTTP 429 with the code `too-many-filters` and `Retry-After` when too many wait. The same holds for `/v1/search`, `/v1/docs`, tool panels, graphs, scorecards, campaigns, collections and the reads under `/v1/views/`.
+  - One person uses at most 4 of the 8 live reads that an instance runs at once. That it was busy is no longer repeated to later readers of a panel.
+  - A stored panel reads at most 5,000 records and says when there are more.
+  - A team's panels and `/v1/views/home` leave out entities whose owner the caller may not see.
+  - The Rust SDK sends a remote connector's large result in several requests, and `/v1/ingest` accepts a batch of up to 8 MiB instead of 2 MiB.
+  - With the `backstage` setting, what one repository's `Location` names on GitHub can no longer fail the read of the other repositories. The connector keeps at most 64 MiB of descriptor files for each repository, and a repository without commits counts as empty.
+  - Each instance's OpenFGA opens at most 10 database connections instead of 30. `OPENFGA_DATASTORE_MAX_OPEN_CONNS` changes that. The server warns at start when the database accepts too few.
+  - The database keeps the newest 500 input versions and snapshot summaries. Migration 0011 runs at the first start.
+  - `/metrics` reports HTTP requests, database connections, failed publications, permission decisions, action runs and connector lag. `seikika_snapshot_lag_seconds` is now 0 while nothing waits to be published, so an alert on it no longer fires on a quiet portal.
+- The kubernetes connector can sign in to Amazon EKS, Google GKE and Azure AKS with the identity the portal runs as. Set `signIn` in its config. It gets a short-lived token for each read, so there is no key to store. In the Backstage package, set `workloadsNamespaces` to fix the one namespace each component may show workloads from.
+- A component's page shows the events and the current CPU and memory use of its Kubernetes workloads, read from the cluster when someone opens them. It can also show pod logs. Logs are off until you set `logs` in the kind's `workloads` rule, or `workloadsLogs` in the Backstage package, and let the connector read `pods/log`. The portal stores none of these. Apply `read-only.yaml` again to let the connector read events and metrics. Connectors can answer questions of their own with the new `read` command.
+- A component's page shows what it runs in Kubernetes: each workload's state, pods and problems. Add the new kubernetes connector for each cluster. It needs list access only and reads no Secrets or logs. Catalogs that carry Backstage's Kubernetes annotations work unchanged through the Backstage package. Start from `examples/kubernetes`.
+- `seikika token list` prints the access tokens in a portal's database, and `seikika token revoke` ends some of them by ID or all of one user's. The next request with a revoked token gets HTTP 401. `seikika token create` prints the ID to revoke.
+- The portal can send notifications by email, to a Slack incoming webhook and to any receiver of signed webhooks. Configure them under `notifications` in the manifest; they need Postgres. A message holds the title and a link, and access is checked again before it is sent. Webhooks reach public addresses only, unless `SEIKIKA_NOTIFY_INTERNAL` allows a host and port. People can mute a connector and turn email off in their notification settings.
+- Operations, search, Home and Documentation answer what reviewers of Seikika's own portal could not find out.
+  
+  - Operations says each problem in a sentence with its next step, and keeps codes and places in a detail. It waits until every source was read before it reports what the catalog lacks, and it names connectors that delivered nothing.
+  - Items that a source reports and another source leaves out are listed under "Left out of the catalog", with the connectors on both sides. They are no longer counted as problems. `GET /v1/views/ops` has them by kind as `unlisted`.
+  - Search finds a thing by part of its name before the files below its folder. It says how many matches there are when it shows fifty, names assessments and findings after what they judged, shows the owner that the item's own page shows, and asks for a word when it has none.
+  - Home says how many more things a team answers for because they name no owner. Going back finds the table scrolled to the row that was opened. `DataGrid` does this for a grid with a `place`.
+  - Notifications lists the requests that wait for the reader's approval first, read or not, until they are given. It names actions and items as Home does. Older messages stay open on the way back, and an error is said where the reader is.
+  - Links under "On this page" lead to their section again, and the list stays open on the way back. Documentation says how many items of a kind have pages. An address that nothing has is explained.
+  - The connections page uses names and words where it showed ids and field names.
+  - Catalog cards say how many entities at a level are not confirmed yet. A campaign without any result waits for scorecards instead of showing 0%.
+- Pages of a large catalog open faster. An entity page that uses expressions converted the whole entity again for each one; it now does so once. Record kinds that one connector job prints are read together instead of one run for each.
+  
+  - The workspace connector's files jobs accept `documents: true` and send the text of Markdown files, so a portal over one repository can show its handbook.
+  - While sources are still being read, every page says how many and fills in by itself. "Nothing right now", "Not found" and "No entities match" no longer stand for "not read yet". `GET /v1/snapshot` has the count as `reading`, and `unreadable` for administrators.
+  - Operations opens with its problems, groups ids of one kind that no source lists, and names each source that could not be read with its error. `GET /v1/views/ops` has them as `failed_reads`, and what a connector warned about as `warnings`. Home tells administrators how many there are.
+  - Going back returns to the same place and link, with the search or filter as it was. Focus stays in the page after an update, a refresh or taking an announcement back.
+  - An announcement that was not sent keeps its draft, and Notifications says when the list could not be updated.
+  - Search finds the best match in the whole catalog first, not among the first fifty ids, and shows who answers for each result.
+  - Taking an announcement back asks once more, since it removes it for everyone.
+  - An entity's checks no longer count a rule that waits for its first review as failed.
+  - Documentation is listed by kind.
+  - A team's page lists everything the team owns, including standards, and matches the count on the home page.
+  - Long names no longer push search, Operations and entity pages past the edge of a phone, and search shows readable names for entities without a title.
+- The home page says when what your teams own was last read from its sources (`read_at` in `GET /v1/views/home`). The table of a catalog kind starts higher in the hosted portal, a finished request opens what it made, and `DataGrid` has a `compact` prop. The Backstage package labels direct dependents "Used directly by".
+- API pages show an example of each JSON body with a copy button, made from the schema where the author gave none. A `Group` has a `description`, an `email` and `links`, which the Backstage package fills. After you send a request, the page follows it from approval to the checked result. While the portal loads, it shows its name and the page you are opening. Operations lists every entity that names something the catalog lacks, including its owner.
+- Setting up a portal over existing Backstage catalog files takes one command, and edits arrive in seconds.
+  
+  - `seikika init --from-catalog DIR --org-from REPO --admin EMAIL` writes the connector, the permission policy and the administrator. It lists the choices when you leave out who may define groups or who administers, and never picks for you.
+  - The git-files connector notices when a file it read from a local checkout changes, or a repository is added or removed. Local checkouts no longer need `freshness`.
+  - Connectors written with the Rust SDK can implement `Source::changed` to ask for a full read when their source changes.
+- The hosted portal opens on what your teams own. Search suggests entities, documentation and API operations while you type, and an account menu holds your name, the theme and sign-out. An `owner` field that holds a group or user id names the entity's owner. A page lists the names it uses that are not in the catalog.
+- The home page of a portal starts with what needs the reader: approvals, requests that failed, urgent messages, failing rules, and entities of their teams that refer to something missing or deprecated. It also says what was checked and found in good order, and which requests still wait for somebody else. Lifecycles such as `experimental` and `deprecated` stand out in lists and on entity pages. `@seikika/ui/entity` exports `lifecycleTone` for the same purpose.
+- The portal has an inbox. It shows approvals that wait on you, how your action runs ended, and messages from connectors, with read and unread state. People see a notification only while they may view the entity it is about. Set `notify: true` on a connector to let it send. Read the inbox with `seikika notifications`, the `list_notifications` MCP tool or `GET /v1/notifications`.
+- The hosted portal works better on a phone: filters open from one button so the list starts on the first screen, and the tables in Operations and Kubernetes become labelled rows. The home page reads up to 1,000 messages and says when older ones were not read. Opening another page loads the newest catalog by itself. When the server is down, the page says when its data was loaded. Documentation pages show their owner and lifecycle, and code blocks have a copy button. A field that lists links shows them as links. The keyboard focus stays in place after a retry, a dismissed announcement and changes in the inbox. Portal setup is listed only for administrators.
+- The SCIM connector removes a user whom the identity provider deactivates or deletes from the portal and from every group that lists them. Before, a user sent with `active: false` stayed, and a deleted user stayed on the member list of their groups.
+- The SCIM connector follows a rename. When the identity provider changes a group's name or a user's `userName`, the connector removes the record under the old name and updates the groups that list the user. Before, the old group stayed in the portal with its members.
+- A component's page shows what the team's other tools know about it: GitHub, GitLab, Azure DevOps, Jenkins, Argo CD, SonarQube, PagerDuty, Sentry, Jira, Grafana, Datadog and GitHub's security alerts. Include the package for each tool from `packages/tools`. Each one but Datadog's reads the annotation of the tool's Backstage plugin, so catalogs work unchanged. A team's page gathers the open pull requests, alerts, incidents, issues and errors of everything the team owns. The new `http` connector reads any other JSON API from settings, and a manifest's `panels` rule shows the result. The portal also draws a tech radar from the file Backstage's plugin reads, shows decision records and READMEs among the documentation, and draws Mermaid diagrams. Start from `examples/tool-panels`.
+- The first reads after a catalog change no longer wait for OpenFGA when the snapshot's own relationships settle who may see what. A rule that uses `and` or `but not` still asks OpenFGA when groups below it contain each other. Set `SEIKIKA_AUTHZ_CHECKS=verify` to compare the two, or `openfga` to ask OpenFGA every time. Reads also share their Postgres publication checks, and a read of one entity no longer walks the whole catalog to find its relations.
+  
+  `seikika run --approve` in a checkout now ignores a group relationship the authorization model does not admit, as the server does. It also decides groups defined with `and` or `but not`, which it used to refuse.
+
+### Patch Changes
+
+- In the Backstage package, only an administrator reads an API's `providers` and `consumers`. Those fields list every component, also one that a reader may not see. The API's relations still name the components that the reader may see.
+- `seikika assess brief` and `seikika assess refresh` no longer run connectors that supply nothing to the entity, such as a runner that tests every crate. `assess brief` takes several entities and briefs them from one run. With `-o json`, several entities print an array. When `--skip` leaves out a connector that supplies the entity's kind, the error names it instead of saying only that there is no such entity.
+- `seikika serve --detach` returns once the portal has read its entities, not only once it answers. On a new database a token used right away no longer gets HTTP 403 `identity-unmapped`. It waits at most 15 seconds, and says so if a connector still reads. `/readyz` counts those connectors under `connectors.reading`.
+- Clearer answers while you set up a portal over catalog files.
+  
+  - `seikika init --from-catalog` lists the people it found, not only the groups, when you leave out `--admin`. It also says that a group makes every member an administrator.
+  - A portal's owner whose name has special characters no longer gives a manifest that cannot be read.
+  - A request such as `/v1/entities/component:default/web` still answers 404, and now says to write the slash as `%2F`.
+- Graph reads now report a permission service failure as HTTP 503. Hidden and missing entities still return HTTP 404.
+- A filtered catalog link opens on the current catalog. If the catalog changed while the page loaded, it asked the reader to update and showed no list.
+- When `seikika install --frozen` finds a package or connector that `seikika.lock` doesn't pin, the error now says how to pin it: run `seikika install` without `--frozen`, then commit the lockfile.
+- When GitHub's API refuses a dataset's artifact download, the error now gives the HTTP status it reports and says whether the cause was a rate limit, the token's access, a missing artifact or an expired one. It said only `dataset adapter failed` before.
+- `--help` no longer prints the values of `SEIKIKA_TOKEN`, `SEIKIKA_CONNECTOR_TOKEN` and `DATABASE_URL` when they are set in the environment.
+- `/metrics` has `seikika_connector_incomplete_read`, which is 1 while the last read of a kind left something out, such as a catalog file with an error. `ops/alerts` has a rule for it, `SeikikaSourceIncomplete`. Such a read does not count as failed, so `SeikikaSourceFails` does not report it.
+- The permission model that `seikika init --from-catalog` writes lets an entity's owners and the portal's administrators request actions on it. Before, everyone got HTTP 403 for every action.
+- `seikika init --from-catalog` includes the Backstage package of its own release. It named the package of 0.17.0, which has no `techdocs` parameter and no `annotations`, so documentation pages and tool panels could not be added to the new portal.
+  
+  The Git files connector now logs why it keeps the groups and users it had, for example when two files declare the same person. Before, only an administrator's `GET /v1/connectors` showed the reason, while someone who had been removed from a team kept their access.
+- The `github` and `git-files` connectors fail a read when GitHub answers 404 for a listing, such as after a credential loses access. They reported an empty organization before: the read counted as fresh, and a catalog with a single repository lost it. A service template whose tag is missing on GitHub.com is reported as not found. GKE sign-in asks for the scopes that Google's own plugin asks for. Notification email greets the mail server with the sender's domain. A failed sign-in request is logged with its cause.
+- Legacy checkout scans now run Cargo once for crates and dependencies and Expo once for apps and workspace records. Records still arrive in their original order.
+- Long documentation pages are read one after another, and the answers that wait for their readers have a limit. A person who opens many long pages at the same moment can get HTTP 429 with `Retry-After`. Short pages open meanwhile.
+- A connector's message to the owners of an entity reaches them when the catalog comes from Backstage, where the owner is in the `owner` field. Before, the portal accepted the message and nobody received it.
+- Assessment quotes and citations in a portal nested in its repository now resolve from the root of the Git checkout everywhere. Before, a report run from inside the portal looked for them under the portal, so its `quotes-hold` check rejected quotes that `seikika assess check` accepted. Briefs and quote errors now say where the paths start.
+  
+  Outside Git, the report now resolves them from the portal directory, as `seikika assess check` already did, or from its parent when the portal is `.seikika`. A report from an exported tree without `.git` can therefore stop finding files outside a nested portal.
+- `seikika describe portal --results` no longer says that a new waiver covers a passing rule when the committed results were recorded before the waiver. When those results already score another of the portal's waivers, its `outcome` is `unrecorded`, so meta-waiver's `still-needed` passes until the results are updated and then judges the waiver on them.
+- A portal starts even when another program takes the port meant for OpenFGA. It used to wait 20 seconds for a server that had already stopped, and then give up. Now it tries other ports, and says so if OpenFGA keeps stopping.
+- A shared portal restarts under another spelling of its path, or on another machine, without `SEIKIKA_REPLACES_POLICY`.
+  
+  - The policy digest leaves out the paths that Seikika adds itself, so the same files always give the same digest. A database that still holds the earlier digest of the same policy continues without a setting.
+  - When `seikika serve --detach` times out, it prints the server's warnings in place of its own requests, and `--stop` then finds the server.
+- `seikika assess check --queue` no longer runs connectors that no rubric reads, as the plain check already did. With `--with-briefs`, it still runs them, because a brief can include their facts. It first names them and prints the `--skip` option that leaves them out. Campaign queues run every connector as before.
+  
+  `seikika assess check --rubric` no longer reports valid assessments of other rubrics as invalid because it left out the connector behind their subjects. It can run more connectors than before. A run manifest now records the connectors a check left out as skipped.
+- Asking for a refresh while the catalog is being published now waits for the new snapshot. Before, the request was refused with 503 and the entity page showed an error.
+- Repeated graph and entity reads reuse relation lookups within a snapshot. The first read builds the lookups it needs, and each read still checks the caller's permissions.
+- Actions of federated child portals keep working after an upgrade replaces the `seikika` program at its path while a portal runs. On Linux their previews, runs and checks failed with `cannot start …/seikika (deleted)` until the portal was restarted. Restart the portal after an upgrade all the same, because it serves the old version until then.
+- Sign-in by email no longer refuses a person whose identity provider returns their email in another case than the catalog. Uppercase and lowercase ASCII letters now count as the same, and `/v1/me` and decision records use the catalog's spelling. If two catalog users have emails that differ only in case, each still needs the exact spelling.
+- Scorecard lists now count visible levels directly. Scorecard detail, view and eligibility requests prepare only the requested scorecard, reducing work when several cards score the same entity.
+- In the report, the page of a standard's track, campaign or rubric links back to the list that holds it, from its breadcrumb, its kind and the list beside it, and the menu highlights that list. They used to point at the meta-standard side, which leaves the item out.
+- When `seikika serve` cannot use its state directory, the error names the directory and `SEIKIKA_STATE_DIR`.
+- Entity views in the REST API and MCP now apply the same relationship visibility rules as catalog and graph reads.
+
 ## 0.19.0
 
 [Install the CLI and matching connectors](https://seikika.com/start/install/).

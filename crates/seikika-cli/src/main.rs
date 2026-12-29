@@ -3,13 +3,12 @@
 mod action_tests;
 mod assess;
 mod authoring;
+mod catalog_check;
 mod causes;
 mod client;
 mod connector_snapshot;
 mod contract;
 mod coverage;
-#[cfg(unix)]
-mod detach;
 mod display;
 mod fixture_sets;
 mod init;
@@ -20,18 +19,24 @@ mod meta;
 mod model;
 mod oci;
 mod package_evidence;
+mod plan;
 mod portal;
 mod rebellion;
 mod report;
 mod resolve;
+mod resync;
 mod run;
-mod server;
 mod standards_graph;
+mod template;
 mod tools;
+mod verify;
 mod voice;
 mod waivers;
 
 use clap::{CommandFactory, Parser, Subcommand, ValueEnum};
+#[cfg(unix)]
+use seikika_serve::detach;
+use seikika_serve::server;
 
 /// mimalloc, not the system allocator: the recompute allocates from every thread, and glibc's
 /// malloc was 38% of its profile (docs/research-log/2026-11-20-scale-profile.md).
@@ -65,6 +70,13 @@ enum Command {
         /// Create a ratchet and pinned GitHub workflow for a command that prints SARIF (JSON argv).
         #[arg(long, conflicts_with = "yes")]
         ratchet_sarif: Option<String>,
+        #[command(flatten)]
+        catalog: init::catalog_files::Options,
+    },
+    /// Write the Backstage catalog files that repositories lack, or check a change to them.
+    Catalog {
+        #[command(subcommand)]
+        command: CatalogCommand,
     },
     /// Validate a portal: manifest schema, cross-references, action input forms, CEL, files and
     /// fixtures. Exit code 0 when valid, 1 when there are errors, 2 when it can't be loaded.
@@ -95,26 +107,18 @@ enum Command {
         format: Format,
     },
     /// Show what a manifest change would do: two recomputes over the same inputs, then a diff.
-    Plan {
-        /// The portal with the changed manifest (the "after").
-        #[arg(default_value = ".")]
-        path: PathBuf,
-        /// Compare against this manifest file (the "before"); the portal's manifest is the "after".
-        #[arg(long)]
-        base: PathBuf,
-        /// Use the portal's fixtures (the only mode until M6 adds --remote).
-        #[arg(long, default_value_t = true)]
-        local: bool,
-        /// Output format: Markdown for PR comments, or JSON.
-        #[arg(long, value_enum, default_value_t = PlanFormat::Md)]
-        format: PlanFormat,
-    },
+    /// The inputs are the portal's fixtures, or with --remote the records of a running portal.
+    Plan(plan::Options),
+    /// Check a deployed portal: that it is ready, runs this checkout's manifest and access model,
+    /// refuses callers without a credential, holds a catalog, reads its sources and answers agents.
+    /// Needs an administrator. Exits with 1 when a check fails.
+    Verify(verify::Options),
     /// Run the server: snapshot loop + REST API. Uses Postgres when --database-url (or
     /// DATABASE_URL) is set, otherwise an in-memory store (optionally preloaded with fixtures).
     ///
     /// Sign-in: on a loopback address callers say who they are (`--as user:<id>` on `seikika run
     /// --url` and the reads); elsewhere they need a token. `SEIKIKA_AUTH_MODE` overrides (`dev`,
-    /// `token`, `iap-google`, `cloudflare-access`, `oidc`).
+    /// `token`, `iap-google`, `cloudflare-access`, `oidc`, `github`).
     ///
     /// Connectors: each in-image connector starts in its own Landlock domain. On a host without
     /// Landlock, `SEIKIKA_CONNECTOR_CONFINEMENT=best-effort` (the default) starts it unconfined
@@ -122,13 +126,16 @@ enum Command {
     ///
     /// State: without a database, action runs are kept in `SEIKIKA_STATE_DIR` (default
     /// `~/.local/state/seikika`) under `served/<portal>/runs` and survive a restart. A portal with
-    /// `federation.children` keeps their clones under `federation/` there, and, unless
-    /// `federation.signingKey` names a variable, its approval signing key in
-    /// `served/<portal>/signing-key`; the key children pin is printed at start and by `seikika run
-    /// --url <server>`.
+    /// `federation.children` keeps their clones under `federation/` there.
+    ///
+    /// Approvals: a portal that approves its children's actions signs them with the key in the
+    /// variable that `federation.signingKey` names. In `dev` mode it can keep a key in
+    /// `served/<portal>/signing-key` instead. The key children pin is printed at start and by
+    /// `seikika run --url <server>`.
     ///
     /// Stop it with Ctrl-C or SIGTERM. `--detach` runs it in the background instead: it returns once
-    /// the server answers, printing its URL, pid, log and approval key, and `--stop` stops it.
+    /// the server answers and has read its entities, for at most 15 seconds more, printing its URL,
+    /// pid, log and approval key, and starts it again after a crash. `--stop` stops it.
     Serve(Box<ServeArgs>),
     /// Score a repository locally: run the portal's in-image connectors once (or use its fixtures),
     /// recompute, and print every scorecard with the evidence for failing rules. With --baseline,
@@ -230,7 +237,7 @@ enum Command {
         #[command(flatten)]
         remote: Remote,
     },
-    /// Who owns an entity and why (CODEOWNERS evidence).
+    /// Who owns an entity, and why where CODEOWNERS files are read.
     Owner {
         /// Entity id.
         id: String,
@@ -308,6 +315,18 @@ enum Command {
         #[command(flatten)]
         remote: Remote,
     },
+    /// Your inbox in the portal: approvals waiting on you, how your runs ended, and what
+    /// connectors sent you.
+    Notifications {
+        /// Include what you have already read.
+        #[arg(long)]
+        all: bool,
+        /// Maximum number of results.
+        #[arg(long)]
+        limit: Option<u8>,
+        #[command(flatten)]
+        remote: Remote,
+    },
     /// A stdio MCP server bridging to the portal's /mcp endpoint.
     Mcp {
         #[command(flatten)]
@@ -355,7 +374,9 @@ enum Command {
     /// Fetch the portal's packages (`github:` from git, `oci://` from a registry with your Docker
     /// credentials, or `github:` from SEIKIKA_PACKAGE_MIRROR) and its released executable
     /// connectors for this platform, verify them against seikika.lock (pinning them the first
-    /// time), and unpack them into the cache.
+    /// time), and unpack them into the cache. It also fetches the first-party connectors this
+    /// machine lacks from the release of this CLI, and the OpenFGA server when the portal has
+    /// permissions.
     Install {
         /// A portal directory (containing seikika.yaml) or a manifest file.
         #[arg(default_value = ".")]
@@ -392,6 +413,11 @@ enum Command {
         #[command(subcommand)]
         command: contract::Command,
     },
+    /// Bring Backstage software templates to a portal.
+    Template {
+        #[command(subcommand)]
+        command: template::Command,
+    },
     /// Inventory checkouts and review their tools, or install the tools pinned by a portal.
     Tools {
         #[command(subcommand)]
@@ -414,27 +440,7 @@ enum Command {
 enum AssessWhat {
     /// What to judge an entity on: the rubric's criteria, the entity's facts, its subject hash, and
     /// a template and file path for the assessment.
-    Brief {
-        #[command(flatten)]
-        replay: report::portable::Replay,
-        /// Entity id, e.g. rule:portal/user-mcp/contract-tested.
-        entity: String,
-        /// Rubric name (default: the only rubric for the entity's kind).
-        #[arg(long)]
-        rubric: Option<String>,
-        /// A portal directory (containing seikika.yaml) or a manifest file.
-        #[arg(long, default_value = ".")]
-        portal: PathBuf,
-        /// Use the portal's fixtures instead of running its connectors.
-        #[arg(long)]
-        fixtures: bool,
-        /// Connectors not to run (comma-separated), e.g. a slow runner.
-        #[arg(long, value_delimiter = ',')]
-        skip: Vec<String>,
-        /// Output: md (instructions for an agent, default) or json.
-        #[arg(short = 'o', long, default_value = "md")]
-        output: String,
-    },
+    Brief(assess::Brief),
     /// Validate the portal's assessments/ files and list, per rubric, which entities are assessed
     /// (fresh), assessed against an older version (stale), or not assessed (missing).
     Check(assess::Check),
@@ -489,7 +495,7 @@ enum AssessWhat {
         #[arg(long, default_value = "seikika-assessments")]
         connector: String,
         /// That connector's token.
-        #[arg(long, env = "SEIKIKA_CONNECTOR_TOKEN")]
+        #[arg(long, env = "SEIKIKA_CONNECTOR_TOKEN", hide_env_values = true)]
         token: Option<String>,
     },
 }
@@ -524,6 +530,7 @@ const CLI_MCP_TOOLS: &[(&str, &str)] = &[
     ("campaign", "campaign_report"),
     ("refresh", "refresh_entity"),
     ("actions", "list_actions"),
+    ("notifications", "list_notifications"),
 ];
 
 #[derive(clap::Args, Clone)]
@@ -532,7 +539,7 @@ struct Remote {
     #[arg(long, env = "SEIKIKA_URL", default_value = "http://127.0.0.1:8080")]
     url: String,
     /// Personal access token.
-    #[arg(long, env = "SEIKIKA_TOKEN")]
+    #[arg(long, env = "SEIKIKA_TOKEN", hide_env_values = true)]
     token: Option<String>,
     /// Dev servers only: act as this user.
     #[arg(long = "as", env = "SEIKIKA_AS")]
@@ -555,15 +562,16 @@ impl Remote {
 #[derive(Subcommand)]
 enum ConnectorCommand {
     /// Run the conformance kit against a connector binary in in-image (stdio) mode. Its config
-    /// comes from the portal manifest (with --config overriding it as JSON). With --all, check
-    /// every in-image connector instance's registration instead.
+    /// comes from the portal manifest (with --config overriding it as JSON). With --all, start
+    /// every in-image connector instance and surface of the portal instead.
     Test {
         /// The connector's name in the manifest.
         #[arg(long, required_unless_present = "all")]
         name: Option<String>,
         /// Start every in-image connector instance in the portal with its own config, and check
         /// only its `register` message: that its capabilities name just that instance's `records`
-        /// kinds. Each instance's program is found as `serve` finds it. Runs no resync.
+        /// kinds. Start every surface with its own config too, and check that it says where it
+        /// listens. Each program is found as `serve` finds it. Runs no resync.
         #[arg(long, conflicts_with_all = ["name", "config", "program"])]
         all: bool,
         /// Portal directory or manifest.
@@ -576,6 +584,22 @@ enum ConnectorCommand {
         #[arg(required_unless_present = "all", last = true)]
         program: Vec<String>,
     },
+    /// Read one kind of a portal's connector in full now, as an administrator. The portal keeps the
+    /// records when a read leaves out nearly all of a kind; --accept-removals lets that read
+    /// remove them.
+    Resync {
+        /// The connector's name in the manifest.
+        name: String,
+        /// The record kind to read.
+        #[arg(long)]
+        kind: String,
+        /// Remove the records that the source no longer has, up to this many. Take the number
+        /// from what this command says is kept, after you have checked the source.
+        #[arg(long, value_name = "COUNT")]
+        accept_removals: Option<usize>,
+        #[command(flatten)]
+        remote: Remote,
+    },
     /// Run one resync of a portal's connector and print its records (NDJSON): what a tool
     /// reported before any rule reads it. Lint records carry `command`, which reproduces their
     /// findings with the tool alone.
@@ -586,6 +610,10 @@ enum ConnectorCommand {
         /// Portal directory or manifest.
         #[arg(long, default_value = ".")]
         portal: PathBuf,
+        /// Exit with 1 after printing the records when the connector logs an error, such as a file
+        /// that it cannot read. For a check in CI.
+        #[arg(long)]
+        strict: bool,
     },
     /// Drive a connector binary over stdio: one `resync` of the named kinds, print each `record`
     /// as NDJSON (`kind`, `externalId`, `data`). No portal required — for local dumps while
@@ -644,6 +672,17 @@ enum ToolsCommand {
 }
 
 #[derive(Subcommand)]
+enum CatalogCommand {
+    /// Draft a `catalog-info.yaml` for each repository from its CODEOWNERS, and one file with the
+    /// groups and users from a list of memberships. A file that exists is never changed.
+    Draft(init::catalog_draft::Options),
+    /// Check a change to a repository's catalog files before it is merged. Exits with 1 when the
+    /// merge would remove or freeze an entity, or give it to somebody by mistake, and says in
+    /// which file. In a pull request on GitHub or a merge request on GitLab it needs no options.
+    Check(catalog_check::Options),
+}
+
+#[derive(Subcommand)]
 enum TokenCommand {
     /// Create a token for a user (the subject: a login or an email) and print it once.
     Create {
@@ -654,15 +693,37 @@ enum TokenCommand {
         #[arg(long)]
         label: Option<String>,
         /// Narrow the token to one scope: `report:read` lets it read the report and nothing
-        /// else (a parent portal's reader token); `read` lets it read `/v1` and ask for
-        /// refreshes, and write nothing.
+        /// else (a parent portal's reader token); `read` lets it read `/v1`, ask for
+        /// refreshes and use surfaces, such as the Backstage-compatible API, and write nothing.
         #[arg(long)]
         scope: Option<String>,
         /// Refuse the token after this long: a whole number and s, m, h or d (`90d`).
         #[arg(long)]
         expires_in: Option<String>,
         /// The portal's Postgres, where token hashes are stored.
-        #[arg(long, env = "DATABASE_URL")]
+        #[arg(long, env = "DATABASE_URL", hide_env_values = true)]
+        database_url: String,
+    },
+    /// List the tokens in the database: whose they are, and whether they still work.
+    List {
+        /// Only this subject's tokens.
+        #[arg(long)]
+        user: Option<String>,
+        /// The portal's Postgres, where token hashes are stored.
+        #[arg(long, env = "DATABASE_URL", hide_env_values = true)]
+        database_url: String,
+    },
+    /// Revoke tokens, from the next request on: some by id, or all of one user's.
+    Revoke {
+        /// Ids that `seikika token list` prints.
+        #[arg(required_unless_present = "user", conflicts_with = "user")]
+        ids: Vec<String>,
+        /// Revoke every token of this subject. A person can hold one under a login and another
+        /// under an email.
+        #[arg(long)]
+        user: Option<String>,
+        /// The portal's Postgres, where token hashes are stored.
+        #[arg(long, env = "DATABASE_URL", hide_env_values = true)]
         database_url: String,
     },
 }
@@ -767,6 +828,11 @@ fn read_call(c: &Command) -> Option<(&Remote, &'static str, serde_json::Value)> 
         } => (remote, "campaign_report", json!({"campaign": name})),
         Command::Refresh { id, remote } => (remote, "refresh_entity", json!({"id": id})),
         Command::Actions { id, remote } => (remote, "list_actions", json!({"id": id})),
+        Command::Notifications { all, limit, remote } => (
+            remote,
+            "list_notifications",
+            json!({"all": all, "limit": limit}),
+        ),
         _ => return None,
     })
 }
@@ -812,6 +878,8 @@ fn serve_command(o: ServeArgs) -> ExitCode {
             o.store_command,
             o.fixtures,
         );
+    } else if o.keep {
+        return detach::keep(&o.path, &listen, o.fixtures);
     }
     #[cfg(not(unix))]
     if o.stop || o.detach {
@@ -837,19 +905,29 @@ struct ServeArgs {
     #[arg(long, env = "SEIKIKA_LISTEN")]
     listen: Option<String>,
     /// Postgres URL; without it the store is in memory and lost on exit.
-    #[arg(long, env = "DATABASE_URL")]
+    #[arg(long, env = "DATABASE_URL", hide_env_values = true)]
     database_url: Option<String>,
     /// A store adapter to keep the inputs in instead: a command speaking store protocol 1 on
     /// stdin and stdout, split on whitespace (for example `python3 sqlite_store.py inputs.db`).
-    #[arg(long, env = "SEIKIKA_STORE_COMMAND", conflicts_with = "database_url")]
+    #[arg(
+        long,
+        env = "SEIKIKA_STORE_COMMAND",
+        hide_env_values = true,
+        conflicts_with = "database_url"
+    )]
     store_command: Option<String>,
     /// In-memory mode only: load the portal's fixtures at start.
     #[arg(long)]
     fixtures: bool,
     /// Start in the background and return once it answers. The pid and log are kept in
     /// `served/<portal>/` under the state directory, so it survives the shell that started it.
+    /// A server that crashes is started again. After a reboot, start it yourself or let the
+    /// system's service manager run `seikika serve` without this option.
     #[arg(long, conflicts_with = "stop")]
     detach: bool,
+    /// What `--detach` runs: keep a server running.
+    #[arg(long, hide = true, conflicts_with_all = ["stop", "detach"])]
+    keep: bool,
     /// Stop the server `--detach` started for this portal, and wait for it to exit.
     #[arg(long)]
     stop: bool,
@@ -896,32 +974,33 @@ fn main() -> ExitCode {
     if let Some((remote, tool, args)) = read_call(&command) {
         return client::tool(&remote.target(), tool, args, &remote.output);
     }
+    dispatch(command)
+}
+
+fn dispatch(command: Command) -> ExitCode {
     match command {
         Command::Init {
             path,
             yes,
             ratchet_sarif,
-        } => init::run(&path, yes, ratchet_sarif.as_deref())
+            catalog,
+        } => init::run(&path, yes, ratchet_sarif.as_deref(), &catalog)
             .map(|()| ExitCode::SUCCESS)
             .unwrap_or_else(fail),
+        Command::Catalog { command } => catalog(&command),
         Command::Validate { path, format, tree } => validate(&path, format, tree),
         Command::Test { path, format } => test(&path, format),
-        Command::Plan {
-            path, base, format, ..
-        } => plan(&path, &base, format),
+        Command::Plan(o) => plan::run(&o),
+        Command::Verify(o) => verify::run(&o),
         Command::Derive { path, out } => derive(&path, out.as_deref()),
         Command::Resolve(o) => resolve::run(o).unwrap_or_else(fail),
-        Command::Describe { what: None } => describe(),
-        Command::Describe {
-            what: Some(DescribeWhat::Portal { portals, results }),
-        } => meta::describe(&portals, &results)
-            .map(|()| ExitCode::SUCCESS)
-            .unwrap_or_else(fail),
+        Command::Describe { what } => describe_command(what),
         Command::Assess { what } => assess_command(*what),
         Command::Install { path, frozen } => install::install(&path, frozen),
         Command::Doctor { path, mise } => install::doctor(&path, mise),
         Command::Tools { command } => tools_command(command),
         Command::Contract { command } => contract::run(command),
+        Command::Template { command } => template::command(command).unwrap_or_else(fail),
         Command::Identity { path } => identity(&path),
         Command::Vendor { spec, portal } => install::vendor(&spec, &portal),
         Command::Serve(o) => serve_command(*o),
@@ -946,6 +1025,15 @@ fn main() -> ExitCode {
     }
 }
 
+fn describe_command(what: Option<DescribeWhat>) -> ExitCode {
+    match what {
+        None => describe(),
+        Some(DescribeWhat::Portal { portals, results }) => meta::describe(&portals, &results)
+            .map(|()| ExitCode::SUCCESS)
+            .unwrap_or_else(fail),
+    }
+}
+
 fn connector_command(command: ConnectorCommand) -> ExitCode {
     match command {
         ConnectorCommand::Test {
@@ -963,7 +1051,23 @@ fn connector_command(command: ConnectorCommand) -> ExitCode {
             config.as_deref(),
             &program,
         ),
-        ConnectorCommand::Records { name, portal } => report::connector_records(&portal, &name),
+        ConnectorCommand::Resync {
+            name,
+            kind,
+            accept_removals,
+            remote,
+        } => resync::run(
+            &remote.target(),
+            &name,
+            &kind,
+            accept_removals,
+            &remote.output,
+        ),
+        ConnectorCommand::Records {
+            name,
+            portal,
+            strict,
+        } => report::connector_records(&portal, &name, strict),
         ConnectorCommand::Drive {
             kinds,
             config,
@@ -989,6 +1093,23 @@ fn token_command(command: TokenCommand) -> ExitCode {
             expires_in.as_deref(),
             &database_url,
         ),
+        TokenCommand::List { user, database_url } => {
+            server::list_tokens(user.as_deref(), &database_url)
+        }
+        TokenCommand::Revoke {
+            ids,
+            user,
+            database_url,
+        } => server::revoke_tokens(&ids, user.as_deref(), &database_url),
+    }
+}
+
+fn catalog(command: &CatalogCommand) -> ExitCode {
+    match command {
+        CatalogCommand::Draft(options) => init::catalog_draft::run(options)
+            .map(|()| ExitCode::SUCCESS)
+            .unwrap_or_else(fail),
+        CatalogCommand::Check(options) => catalog_check::run(options),
     }
 }
 
@@ -1049,6 +1170,13 @@ fn test(path: &std::path::Path, format: Format) -> ExitCode {
             );
         }
         println!("{} passed, {failed} failed", results.len() - failed);
+    }
+    if results.is_empty() && authz_tests.is_empty() {
+        if !local.manifest.tests.is_empty() {
+            eprintln!("the files under `tests` in the manifest hold no test");
+            return ExitCode::from(1);
+        }
+        eprintln!("no tests: list test files under `tests` or `authz.tests` in the manifest");
     }
     let authz_failed = authz_failures(&local.root, &authz_tests, format);
     if failed == 0 && authz_failed == 0 {
@@ -1115,33 +1243,6 @@ fn authz_failures(root: &std::path::Path, tests: &[String], format: Format) -> u
         }
     }
     authz_failed
-}
-
-fn plan(path: &std::path::Path, base: &std::path::Path, format: PlanFormat) -> ExitCode {
-    use seikika_derive::DerivedState;
-    let after = match portal::load(path) {
-        Ok(l) => l,
-        Err(e) => return fail(e),
-    };
-    let base_src = match seikika_model::load::load(base) {
-        Ok(s) => s,
-        Err(e) => return fail(e),
-    };
-    let before_m = match portal::manifest_from(&base_src) {
-        Ok(m) => m,
-        Err(e) => return fail(format!("base manifest is invalid:\n{e}")),
-    };
-    let snapshot = match seikika_store::load_fixtures(&after.root) {
-        Ok(s) => s.snapshot(),
-        Err(e) => return fail(e),
-    };
-    let before = seikika_derive::FullRecompute.recompute(&before_m, &snapshot);
-    let diff = seikika_derive::plan::diff(&before_m, &before, &after.manifest, &after.derived);
-    match format {
-        PlanFormat::Md => print!("{}", diff.markdown()),
-        PlanFormat::Json => println!("{}", serde_json::to_string_pretty(&diff).unwrap()),
-    }
-    ExitCode::SUCCESS
 }
 
 fn derive(path: &std::path::Path, out: Option<&std::path::Path>) -> ExitCode {
@@ -1370,7 +1471,7 @@ fn connector_test(
     let Some(c) = manifest.connectors.iter().find(|c| c.name == name) else {
         return fail(format!("no connector {name} in the manifest"));
     };
-    let mut cfg = kit_config(c);
+    let mut cfg = kit_config(&c.name, c.config.as_ref());
     if let Some(extra) = config {
         match serde_json::from_str::<serde_json::Value>(extra) {
             Ok(serde_json::Value::Object(m)) => cfg.as_object_mut().unwrap().extend(m),
@@ -1406,12 +1507,12 @@ fn connector_test(
     }
 }
 
-/// A connector's config for a kit run. `${env:…}` and `${secret:…}` resolve as `serve` resolves
+/// The config of a connector or surface for a kit run. `${env:…}` and `${secret:…}` resolve as `serve` resolves
 /// them; when they can't (a kit run against a mock, say), the connector gets the references as
 /// written.
-fn kit_config(c: &seikika_model::manifest::Connector) -> serde_json::Value {
-    let written = c.config.clone().unwrap_or(serde_json::json!({}));
-    let cfg = seikika_api::connectors::resolve_config(&c.name, &written);
+fn kit_config(name: &str, config: Option<&serde_json::Value>) -> serde_json::Value {
+    let written = config.cloned().unwrap_or(serde_json::json!({}));
+    let cfg = seikika_api::connectors::resolve_config(name, &written);
     if cfg.as_object().is_some_and(|m| m.is_empty()) {
         written
     } else {
@@ -1420,7 +1521,8 @@ fn kit_config(c: &seikika_model::manifest::Connector) -> serde_json::Value {
 }
 
 /// `seikika connector test --all`: every in-image instance's registration against its own
-/// `records:`, so a package's second instance of a connector is checked too (#424).
+/// `records:`, so a package's second instance of a connector is checked too (#424), and every
+/// surface's start, which alone reads its config.
 fn connector_test_all(portal: &std::path::Path) -> ExitCode {
     let manifest = match seikika_model::load::load(portal)
         .map_err(|e| e.to_string())
@@ -1440,7 +1542,7 @@ fn connector_test_all(portal: &std::path::Path) -> ExitCode {
         let program = seikika_api::connectors::connector_program(c);
         let envs = vec![(
             "SEIKIKA_CONNECTOR_CONFIG".to_owned(),
-            kit_config(c).to_string(),
+            kit_config(&c.name, c.config.as_ref()).to_string(),
         )];
         let results = rt.block_on(seikika_connect::conformance::register(
             &program,
@@ -1465,6 +1567,7 @@ fn connector_test_all(portal: &std::path::Path) -> ExitCode {
         "{} of {instances} in-image connector instances registered as declared",
         instances - failed
     );
+    failed += surfaces_that_fail(&manifest, &rt);
     if failed == 0 {
         ExitCode::SUCCESS
     } else {
@@ -1472,26 +1575,35 @@ fn connector_test_all(portal: &std::path::Path) -> ExitCode {
     }
 }
 
+/// Start each surface with its config; how many do not say where they listen.
+fn surfaces_that_fail(manifest: &seikika_model::Manifest, rt: &tokio::runtime::Runtime) -> usize {
+    let surfaces = &manifest.surfaces;
+    let mut failed = 0;
+    for s in surfaces {
+        let program = seikika_api::surfaces::program_of(s);
+        let config = kit_config(&s.name, s.config.as_ref());
+        match rt.block_on(seikika_api::surfaces::check(&program, &config)) {
+            Ok(()) => println!("PASS  surface {} ({})", s.name, s.package),
+            Err(e) => {
+                failed += 1;
+                println!("FAIL  surface {} ({}): {e}", s.name, s.package);
+            }
+        }
+    }
+    if !surfaces.is_empty() {
+        println!(
+            "{} of {} surfaces started",
+            surfaces.len() - failed,
+            surfaces.len()
+        );
+    }
+    failed
+}
+
 /// Dispatch `seikika assess …`.
 fn assess_command(what: AssessWhat) -> ExitCode {
     match what {
-        AssessWhat::Brief {
-            replay,
-            entity,
-            rubric,
-            portal,
-            fixtures,
-            skip,
-            output,
-        } => assess::brief(
-            &replay,
-            &portal,
-            &entity,
-            rubric.as_deref(),
-            fixtures,
-            &skip,
-            &output,
-        ),
+        AssessWhat::Brief(options) => assess::brief(&options),
         AssessWhat::Check(options) => assess::check(options),
         AssessWhat::Impact(options) => assess::impact(&options),
         AssessWhat::Findings(options) => assess::findings(&options),
@@ -1577,7 +1689,7 @@ fn describe() -> ExitCode {
     }
     let mut out = Vec::new();
     walk(&Cli::command(), "", &mut out);
-    for t in seikika_api::mcp::builtin_tools()
+    for t in seikika_api::mcp::builtin_tools(&server::capabilities())
         .as_array()
         .into_iter()
         .flatten()
@@ -1618,6 +1730,28 @@ fn mcp_input_descriptions_must_contain_text() {
         undescribed_mcp_inputs(props.as_object().unwrap()),
         ["blank", "missing", "number"]
     );
+}
+
+/// Help text is pasted into issues and logs, so it must not show what a secret variable holds.
+#[cfg(test)]
+#[test]
+fn help_hides_the_values_of_secret_variables() {
+    fn shown(command: &clap::Command, found: &mut Vec<String>) {
+        for arg in command.get_arguments() {
+            let name = arg.get_env().and_then(|v| v.to_str()).unwrap_or_default();
+            let secret = name.ends_with("_TOKEN")
+                || matches!(name, "DATABASE_URL" | "SEIKIKA_STORE_COMMAND");
+            if secret && !arg.is_hide_env_values_set() {
+                found.push(format!("{} {name}", command.get_name()));
+            }
+        }
+        for sub in command.get_subcommands() {
+            shown(sub, found);
+        }
+    }
+    let mut found = Vec::new();
+    shown(&<Cli as clap::CommandFactory>::command(), &mut found);
+    assert!(found.is_empty(), "{found:?}");
 }
 
 #[cfg(test)]

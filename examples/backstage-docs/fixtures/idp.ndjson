@@ -1,0 +1,6 @@
+{"type":"record","kind":"group","externalId":"scim:g/platform","data":{"slug":"platform","displayName":"Platform","members":["dave"]}}
+{"type":"record","kind":"group","externalId":"scim:g/payments","data":{"slug":"payments","displayName":"Payments","members":["alice"]}}
+{"type":"record","kind":"group","externalId":"scim:g/ledger","data":{"slug":"ledger","displayName":"Ledger","members":["bob"]}}
+{"type":"record","kind":"user","externalId":"scim:u/alice","data":{"login":"alice","name":"Alice"}}
+{"type":"record","kind":"user","externalId":"scim:u/bob","data":{"login":"bob","name":"Bob"}}
+{"type":"record","kind":"user","externalId":"scim:u/dave","data":{"login":"dave","name":"Dave"}}

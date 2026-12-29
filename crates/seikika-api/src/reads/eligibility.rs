@@ -1,6 +1,6 @@
 //! Explain one subject's membership independently of its rule outcomes.
 
-use super::{AppState, Caller, Published, problem};
+use super::{AppState, Caller, Guard, Published, problem};
 use axum::{
     Json,
     http::StatusCode,
@@ -40,10 +40,7 @@ pub(super) async fn explain(
         .and_then(|rows| rows.get(id));
     let (status, reason) = if !matches {
         ("excluded", "kind is outside the scorecard target")
-    } else if !visibility.allows_facet(
-        caller.admin,
-        Some(crate::access::score_facet(card, "summary")),
-    ) {
+    } else if !visibility.allows(&caller.reader, Guard::score(card, "summary")) {
         ("restricted", "scorecard scope is restricted")
     } else {
         match score {
@@ -64,12 +61,9 @@ pub(super) async fn explain(
             "subjectKind":entity.kind, "eligibility":status, "reason":reason, "appliesTo":card.applies_to,
         }),
     );
-    if matches
-        && let Some(score) = state
-            .shape_scores(snapshot, caller, id, visibility)
-            .remove(&card.name)
-    {
-        result["score"] = score;
+    if matches && let Some(score) = score {
+        result["score"] =
+            super::shape_score(&snapshot.derived, caller, id, visibility, card, score);
     }
     Json(result).into_response()
 }

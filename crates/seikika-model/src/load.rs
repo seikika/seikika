@@ -62,6 +62,27 @@ pub struct Source {
     pub packages: Vec<PathBuf>,
 }
 
+impl Source {
+    /// The document without what the core adds, except its permission tuples, and without the
+    /// directory a parent keeps its children's clones in. The same files give the same value
+    /// however their path is spelled, whichever machine reads them, and whichever release.
+    pub fn declared(&self) -> Value {
+        let mut doc = self.document.clone();
+        crate::reserved::remove_kinds(&mut doc);
+        crate::reserved::remove_connectors(&self.root, &self.manifest_file, &mut doc);
+        crate::federation::remove_clones_dir(&self.root, &mut doc);
+        doc
+    }
+
+    /// The document as 0.19 and earlier loaded it from the same path. Their policy digest covered
+    /// all of it, so this is how a database they wrote names this portal's policy.
+    pub fn as_loaded_by_0_19(&self) -> Value {
+        let mut doc = self.document.clone();
+        crate::reserved::as_in_0_19(&mut doc);
+        doc
+    }
+}
+
 /// One value merged from an included file: its pointer in the merged document, the file, and its
 /// pointer in that file.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -197,29 +218,40 @@ impl Source {
             .max_by_key(|o| o.merged.len())
     }
 
-    pub(crate) fn resolve_connector_paths(&self, manifest: &mut crate::Manifest) {
+    /// Resolve the relative program paths of connectors and surfaces against the file that
+    /// declares them.
+    pub(crate) fn resolve_program_paths(&self, manifest: &mut crate::Manifest) {
         for (i, connector) in manifest.connectors.iter_mut().enumerate() {
-            let package = connector.package.as_str();
-            let path = Path::new(package);
-            if path.has_root()
-                || package.starts_with("builtin:")
-                || package.starts_with("github:")
-                || !package.contains(std::path::is_separator)
-            {
-                continue;
-            }
-            let file = match self.origin(&format!("/connectors/{i}/package")) {
-                Some(origin) => origin
-                    .package_file
-                    .clone()
-                    .unwrap_or_else(|| self.root.join(&origin.file)),
-                None => self.root.join(&self.manifest_file),
-            };
-            connector.resolved_package = file
-                .parent()
-                .and_then(|dir| std::path::absolute(dir.join(path)).ok())
-                .map(|p| p.display().to_string());
+            connector.resolved_package =
+                self.program_path(&connector.package, &format!("/connectors/{i}/package"));
         }
+        for (i, surface) in manifest.surfaces.iter_mut().enumerate() {
+            // Up to 0.20 these started at the working directory, so one that is only there counts.
+            surface.resolved_package = self
+                .program_path(&surface.package, &format!("/surfaces/{i}/package"))
+                .filter(|p| Path::new(p).exists() || !Path::new(&surface.package).exists());
+        }
+    }
+
+    /// The absolute path of a program that `package` names by a relative one, declared at `at`.
+    fn program_path(&self, package: &str, at: &str) -> Option<String> {
+        let path = Path::new(package);
+        if path.has_root()
+            || package.starts_with("builtin:")
+            || package.starts_with("github:")
+            || !package.contains(std::path::is_separator)
+        {
+            return None;
+        }
+        let file = match self.origin(at) {
+            Some(origin) => origin
+                .package_file
+                .clone()
+                .unwrap_or_else(|| self.root.join(&origin.file)),
+            None => self.root.join(&self.manifest_file),
+        };
+        let absolute = std::path::absolute(file.parent()?.join(path)).ok()?;
+        Some(absolute.display().to_string())
     }
 
     /// Point each diagnostic labelled with the root manifest at the file its value came from.
@@ -567,10 +599,14 @@ fn include_package(
         return Err(err(e));
     }
     let dir = crate::package::locate(root, spec);
-    let lock: Value = std::fs::read_to_string(root.join("seikika.lock"))
-        .ok()
-        .and_then(|t| serde_json::from_str(&t).ok())
-        .unwrap_or(Value::Null);
+    // A damaged file is not the same as none: its pins would go unchecked.
+    let lock: Value = match std::fs::read_to_string(root.join("seikika.lock")) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Value::Null,
+        text => text
+            .map_err(|e| e.to_string())
+            .and_then(|text| serde_json::from_str(&text).map_err(|e| e.to_string()))
+            .map_err(|e| err(format!("seikika.lock cannot be read: {e}")))?,
+    };
     if let Some(pinned) = lock["packages"][spec].as_str() {
         let got = crate::package::content_hash(&dir);
         if got != pinned {
@@ -824,6 +860,116 @@ mod tests {
         let conflict = load(&root).unwrap_err().to_string();
         assert!(conflict.contains("pkg:fragments/tools.yaml") && conflict.contains("/connectors"));
         std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_surface_starts_at_the_file_that_declares_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        std::fs::create_dir(root.join("surfaces")).unwrap();
+        let surface = |name, package| json!({"name": name, "package": package});
+        std::fs::write(
+            root.join("seikika.json"),
+            json!({
+                "apiVersion": "seikika.com/v1alpha1",
+                "portal": {"name": "demo", "owner": "group:maintainers", "seikika": "0.1"},
+                "include": ["surfaces/own.json"],
+                // The tests run in the crate's directory, which has this file and the portal does
+                // not: up to 0.20 a surface started there.
+                "surfaces": [surface("earlier", "src/lib.rs"), surface("shipped", "builtin:backstage")],
+            })
+            .to_string(),
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("surfaces/own.json"),
+            json!({"surfaces": [surface("own", "./serve")]}).to_string(),
+        )
+        .unwrap();
+        let (manifest, errors) = crate::validate_source(&load(root).unwrap());
+        assert!(errors.is_empty(), "{errors:?}");
+        let manifest = manifest.unwrap();
+        let resolved = |name: &str| {
+            let surface = manifest.surfaces.iter().find(|s| s.name == name).unwrap();
+            surface
+                .resolved_package
+                .clone()
+                .map(std::path::PathBuf::from)
+        };
+        assert_eq!(resolved("own"), Some(root.join("surfaces/serve")));
+        assert_eq!(resolved("earlier"), None);
+        assert_eq!(resolved("shipped"), None);
+    }
+
+    #[test]
+    fn a_portal_declares_the_same_however_its_path_is_spelled() {
+        let dir = tempfile::tempdir().unwrap();
+        for copy in ["one", "two"] {
+            let root = dir.path().join(copy);
+            std::fs::create_dir(&root).unwrap();
+            std::fs::write(
+                root.join("seikika.json"),
+                json!({
+                    "apiVersion": "seikika.com/v1alpha1",
+                    "portal": {"name": "demo", "owner": "group:maintainers", "seikika": "0.1"},
+                    "federation": {"children": [{"git": "https://example.com/child.git"}]},
+                    "connectors": [{"name": "files", "package": "builtin:git-files",
+                        "runtime": "in-image", "config": {"root": "/srv"}, "records": ["thing"]}],
+                })
+                .to_string(),
+            )
+            .unwrap();
+        }
+        let at = |path: &str| load(&dir.path().join(path)).unwrap();
+        let one = at("one");
+        assert_ne!(one.document, at("one/../two").document);
+        assert_eq!(one.declared(), at("one/../two").declared());
+
+        // What the portal declares still counts, under a name of the core's too.
+        for (field, value) in [
+            ("/connectors/0/config/root", json!("/elsewhere")),
+            ("/connectors/0/reserved", json!(true)),
+        ] {
+            let mut changed = at("one");
+            match changed.document.pointer_mut(field) {
+                Some(found) => *found = value,
+                None => changed.document["connectors"][0]["reserved"] = value,
+            }
+            assert_ne!(one.declared(), changed.declared(), "{field}");
+        }
+        let core = one.document["connectors"].as_array().unwrap();
+        let ours = core.iter().position(|c| c["reserved"] == true).unwrap();
+        let mut changed = at("one");
+        changed.document["connectors"][ours]["config"]["root"] = json!("/etc");
+        assert_ne!(one.declared(), changed.declared());
+    }
+
+    #[test]
+    fn a_portal_declares_none_of_the_kinds_a_release_brings() {
+        let dir = tempfile::tempdir().unwrap();
+        let portal = |kinds: Value| {
+            let doc = json!({
+                "apiVersion": "seikika.com/v1alpha1",
+                "portal": {"name": "demo", "owner": "group:maintainers", "seikika": "0.1"},
+                "connectors": [{"name": "idp", "package": "builtin:scim", "runtime": "remote",
+                    "records": ["group"]}],
+                "kinds": kinds,
+            });
+            std::fs::write(dir.path().join("seikika.json"), doc.to_string()).unwrap();
+            load(dir.path()).unwrap()
+        };
+        let own = json!({"name": "Service", "fields": {"title": {"type": "string"}}});
+        let group = json!({"name": "Group", "identityFrom": ["connector:idp"],
+            "sources": {"default": ["connector:idp"]}});
+        let loaded = portal(json!([group, own]));
+        assert!(loaded.document["kinds"].as_array().unwrap().len() > 2);
+        assert_eq!(loaded.declared()["kinds"], json!([group, own]));
+
+        // What the portal says about a kind it binds still counts.
+        let mut titled = group.clone();
+        titled["title"] = json!("Squads");
+        let declared = portal(json!([titled, own])).declared();
+        assert_eq!(declared["kinds"], json!([titled, own]));
     }
 
     #[test]

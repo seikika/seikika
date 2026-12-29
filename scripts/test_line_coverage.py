@@ -17,10 +17,26 @@ import time
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from line_coverage import coverage_records, python_source, rust_sources
+from line_coverage import added_lines, coverage_records, new_uncovered, python_source, rust_sources
 
 
 ROOT = "/repo"
+
+
+class NewLinesTest(unittest.TestCase):
+    def test_only_uncovered_lines_the_branch_added_are_listed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            git = ["git", "-C", tmp, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"]
+            source = Path(tmp, "a.rs")
+            subprocess.run([*git, "init", "-q", "-b", "main"], check=True)
+            source.write_text("old 1\nold 2\n")
+            subprocess.run([*git, "add", "."], check=True)
+            subprocess.run([*git, "commit", "-qm", "base"], check=True)
+            # Line 1 pushes both old lines down, so their numbers alone look new.
+            source.write_text("new 1\nold 1\nold 2\n  new 2\n")
+            added = added_lines("main", Path(tmp))
+            self.assertEqual(added, {"a.rs": {1, 4}})
+            self.assertEqual(new_uncovered(["a.rs:2-4", "b.rs:1"], added, Path(tmp)), ["a.rs:4: new 2"])
 
 
 class LineCoverageTest(unittest.TestCase):
@@ -143,6 +159,115 @@ class LineCoverageTest(unittest.TestCase):
         self.assertCountEqual(calls, [first, second, third])
         self.assertEqual([json.loads(line)["data"]["name"] for line in output.getvalue().splitlines()],
                          [first, second])
+
+    def test_rust_records_are_reused_only_while_what_the_tests_read_is_unchanged(self):
+        import rust_coverage as coverage
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "checkout"
+            for path in ("crates/a.rs", ".seikika/results.json", "docs/design/a.md", "docs/decisions/a.md",
+                         "scripts/rust_coverage.py", "scripts/line_coverage.py", "scripts/other.py"):
+                (root / path).parent.mkdir(parents=True, exist_ok=True)
+                (root / path).write_text("one\n")
+            (root / ".gitignore").write_text("target/\n")
+            for args in (["init", "-q"], ["add", "-A"]):
+                subprocess.run(["git", *args], cwd=root, check=True)
+            target = Path(directory) / "target"
+            target.mkdir()
+            measured, partial = [], []
+
+            def measure(name, args, env, tmp, dest):
+                measured.append(name)
+                return [{"name": name} | ({} if partial else {"linePercent": 100})]
+
+            def runs(*args, **env):
+                measured.clear()
+                clean = {k: v for k, v in os.environ.items() if k != "CI"}
+                here = os.getcwd()
+                output = io.StringIO()
+                with (
+                    mock.patch.object(coverage, "ROOT", root),
+                    mock.patch.object(coverage, "measure", measure),
+                    mock.patch.dict(os.environ, clean | {"CARGO_TARGET_DIR": str(target)} | env, clear=True),
+                    contextlib.redirect_stdout(output), contextlib.redirect_stderr(io.StringIO()),
+                ):
+                    (target / "coverage").mkdir(exist_ok=True)
+                    try:
+                        self.assertEqual(coverage.main(list(args), keep=True), 0)
+                    finally:
+                        os.chdir(here)
+                self.assertEqual([json.loads(line)["externalId"] for line in output.getvalue().splitlines()],
+                                 [f"crate:{name}" for name in coverage.CRATES])
+                return bool(measured)
+
+            def index():
+                return subprocess.check_output(["git", "status", "--porcelain"], cwd=root, text=True)
+
+            self.assertTrue(runs())
+            self.assertFalse(runs())
+            for path in (".seikika/results.json", "docs/decisions/new.md", "scripts/other.py"):
+                (root / path).write_text("two\n")
+                self.assertFalse(runs(), path)
+            for path in ("crates/a.rs", "docs/design/new.md", "new-directory/a", "scripts/line_coverage.py"):
+                (root / path).parent.mkdir(exist_ok=True)
+                (root / path).write_text("two\n")
+                before = index()
+                self.assertTrue(runs(), path)
+                self.assertEqual(index(), before, "the caller's index changed")
+                self.assertFalse(runs(), path)
+            (root / "crates/a.rs").unlink()
+            self.assertTrue(runs())
+            self.assertTrue(runs("--fresh"))
+            self.assertTrue(runs(CI="true"))
+            for setting in ("RUSTFLAGS", "PROPTEST_CASES", "SEIKIKA_TIMINGS", "CARGO_PROFILE_DEV_OPT_LEVEL"):
+                self.assertTrue(runs(**{setting: "1"}), setting)
+            self.assertTrue(runs())
+            marker = root / "target/rust-coverage-reused"
+            marker.unlink()
+            self.assertFalse(runs(SEIKIKA_CONNECTOR_CONFIG="{}"))
+            self.assertTrue(marker.exists())
+            marker.unlink()
+            subprocess.run(["git", "update-index", "--split-index"], cwd=root, check=True)
+            before = sorted(path.name for path in (root / ".git").iterdir())
+            self.assertTrue(runs("--fresh"))
+            self.assertFalse(marker.exists(), "a measurement said it was reused")
+            self.assertEqual(sorted(path.name for path in (root / ".git").iterdir()), before)
+            subprocess.run(["git", "update-index", "--assume-unchanged", "docs/design/a.md"], cwd=root, check=True)
+            self.assertTrue(runs())
+            self.assertTrue(runs(), "Git cannot see changes of a file with this mark")
+            subprocess.run(["git", "update-index", "--no-assume-unchanged", "docs/design/a.md"], cwd=root, check=True)
+            with mock.patch.object(Path, "replace", side_effect=OSError("disk full")):
+                self.assertTrue(runs("--fresh"))
+            (target / "coverage/records.json").write_text("{")
+            self.assertTrue(runs())
+            self.assertFalse(runs())
+            partial.append(True)
+            self.assertTrue(runs("--fresh"))
+            self.assertTrue(runs(), "records without a result were used")
+
+    def test_a_failed_or_overtaken_rust_run_is_not_kept(self):
+        import rust_coverage as coverage
+
+        with tempfile.TemporaryDirectory() as directory:
+            env = {k: v for k, v in os.environ.items() if k != "CI"} | {"CARGO_TARGET_DIR": directory}
+            kept = Path(directory) / "coverage/records.json"
+            kept.parent.mkdir()
+            here = os.getcwd()
+            self.addCleanup(os.chdir, here)
+            for measured, keys in ((7, ["a", "a"]), (None, ["a", "b"]), (None, [None, None])):
+                with (
+                    mock.patch.object(coverage, "measure",
+                                      lambda name, *_: measured or [{"name": name}]),
+                    mock.patch.object(coverage, "inputs", side_effect=keys),
+                    mock.patch.dict(os.environ, env, clear=True),
+                    contextlib.redirect_stdout(io.StringIO()),
+                ):
+                    self.assertEqual(coverage.main([], keep=True), measured or 0)
+                self.assertFalse(kept.exists())
+            with (mock.patch.object(coverage, "measure", lambda name, *_: [{"name": name, "linePercent": 1}]),
+                  mock.patch.dict(os.environ, env, clear=True), contextlib.redirect_stdout(io.StringIO())):
+                self.assertEqual(coverage.main([]), 0)
+            self.assertFalse(kept.exists(), "only the command keeps records")
 
     def test_publish_once_stages_a_revision_bound_complete_roster(self):
         import self_evidence as publisher

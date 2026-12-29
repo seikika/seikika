@@ -241,10 +241,12 @@ fn claims_path(
         let record = ExprValue::from_json(&r.data);
         let observed =
             ExprValue::from_json(&r.observed_at.as_deref().map_or(Value::Null, Value::from));
+        let connector = ExprValue::from_json(&Value::from(r.connector.as_str()));
         project
             .eval(&[
                 ("record", &record),
                 ("observedAt", &observed),
+                ("connector", &connector),
                 ("policy", policy),
             ])
             .and_then(|value| value.to_json())

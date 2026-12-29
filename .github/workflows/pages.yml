@@ -100,6 +100,10 @@ jobs:
           # report:self installs zizmor in its Python environment. This is a new shell.
           export PATH="$RUNNER_TEMP/tools:$RUNNER_TEMP/tools/python/bin:$PATH"
           command -v zizmor
+          # The scan reads every public repository, so its share of the API quota is worth knowing (#505).
+          quota() { gh api rate_limit --jq '.resources.core | "GitHub API quota: \(.used) of \(.limit) used"' || echo 'GitHub API quota: unknown'; }
+          quota
+          trap quota EXIT
           for attempt in 1 2; do
             output=$(mktemp -d "$RUNNER_TEMP/organization.XXXXXX")
             log="$output/build.log"

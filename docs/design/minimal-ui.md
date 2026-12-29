@@ -6,8 +6,7 @@ contract in [v1-spec.md](../v1-spec.md) §7.6. Planned here because it changes t
 
 > **Implementation status (M4 done; campaigns D01M7Y11G0YZT23W26Z9D3XW68Y):** the read pages (home, entity, scorecard, campaign, ops) over the
 > `/v1/views/*` endpoints, embedded in the binary with a strict CSP, with refresh and redaction
-> markers. **Not yet:** the `/v1/events` SSE stream (the UI polls `/v1/snapshot`), generated action
-> forms and approvals (M5), `@seikika/ui` and Storybook stories.
+> markers. **Not yet:** the `/v1/events` SSE stream (the UI polls `/v1/snapshot`).
 
 ---
 
@@ -33,9 +32,13 @@ Planning it exposed four API needs that v1-spec lacked:
 | Route | Page | For | Data (one request) | Interactions |
 |---|---|---|---|---|
 | `/` | **Home** | Everyone | `GET /v1/views/home`: my teams, their entities with failing rules, my runs, approvals waiting for me | Search box; jump to items |
-| `/search?q=` | **Search** | Everyone | `GET /v1/entities?q=` (Postgres full-text) | Filter by kind; keyboard navigation |
+| `/search?q=` | **Search** | Everyone | `GET /v1/entities?q=` (Postgres full-text) and `GET /v1/search` for pages and API operations | Filter by kind; keyboard navigation |
+| `#docs`, `#docs?entity=&page=&focus=` | **Documentation** | Everyone signed in | `GET /v1/docs`, `GET /v1/entities/{id}/docs` and one page ([documents.md](./documents.md)) | Page list; next and previous; one API operation at a time |
 | `/c/:kind` | **Catalog list** | Everyone | `GET /v1/entities?kind=&filter=&fields=` | Column choice from the kind's fields; CEL filter box with examples; URL holds state |
 | `/e/:id` | **Entity page** | Everyone | `GET /v1/views/entity/{id}`: fields with provenance, ownership evidence, relations (both directions, capped), scorecard summaries and details (facet-shaped), available actions, snapshot and per-connector freshness | **Refresh** (command → progress → new snapshot); edit **native** fields inline (revision, reason); open an action |
+| `/e/:id` (section) | **Workloads** | Whoever may view the entity | `GET /v1/entities/{id}/workloads` ([kubernetes-workloads.md](./kubernetes-workloads.md)) | Open a workload's pods, services and addresses; **Refresh** reads them again. Its events, CPU, memory and, where allowed, logs are read from the cluster when opened |
+| `/e/:id` (section) | **Tools** | Whoever may view the entity and holds the panel's facet | `GET /v1/entities/{id}/panels`, then one request for each panel ([tool-panels.md](./tool-panels.md)) | Open a line in its tool; **Read again** asks the tool |
+| `#tech-radar` | **Tech radar** | Everyone, if a kind has `ringOrder` and `quadrantOrder` | `GET /v1/entities?kind=Technology` | Open an entry from the drawing or the list beneath it |
 | `/e/:id/scorecards/:name` | **Rule details** | Owners (details facet) | Included in the entity view | Fix text, observed values, `explain` link |
 | `/s/:name` | **Scorecard** | Everyone (summaries) | `GET /v1/views/scorecard/{name}`: level distribution, entities by level, worst rules | Filter by team |
 | `/cgn/:name` | **Campaign** | Everyone | `GET /v1/views/campaign/{name}`: progress vs target, entities not meeting includes | Open included scorecards |
@@ -43,16 +46,19 @@ Planning it exposed four API needs that v1-spec lacked:
 | `/runs/:id` | **Run** | Requester, approvers, owners | `GET /v1/runs/{id}` + SSE events | Timeline including "checking the result"; cancel; final state with snapshot |
 | `/runs` | **My runs** | Everyone | `GET /v1/runs?mine=true` | — |
 | `/approvals` | **Approvals** | Approvers | `GET /v1/approvals?mine=true` | Approve or reject with a comment (D57) |
-| `/ops` | **Operations** | Portal admins (`operator` facet) | `GET /v1/views/ops`: snapshot lag and recompute time, connectors (registration, heartbeat, last sync, errors), pending commands, diagnostics (map errors, unverified claims, orphans, held deletes) | Trigger resync; open diagnostics |
+| `/ops` | **Operations** | Portal admins (`operator` facet) | `GET /v1/views/ops`: snapshot lag and recompute time, connectors (registration, heartbeat, last sync, errors), pending commands, diagnostics (map errors, unverified claims, held deletes), and by kind what one source reports and the listing source leaves out (`unlisted`) | Trigger resync; open diagnostics |
 
 The catalog includes a [schema map and direct entity connections](catalog-maps/opportunities.md) (D01M9G59GF9TW9PFK0HERD6EFZ1). Both read the current snapshot.
 
-**Deferred in the minimal UI (v1):** general graph querying, docs reader, dashboards (users build them over MCP,
+**Deferred in the minimal UI (v1):** general graph querying, dashboards (users build them over MCP,
 D19), editing git- or connector-sourced fields (an explanation and a link to the source instead), and
 admin configuration of any kind (D2).
 
 ## 3. Behaviour that must hold on every page
 
+- **Reading honesty:** `/v1/snapshot` counts the sources whose first read is not in the catalog yet
+  (`reading`). Until it is zero every page says so, takes each newer snapshot without asking, and says
+  "Not read yet" instead of "Not found". Operations and, for administrators, Home name the sources that failed.
 - **Snapshot honesty:** every page shows its snapshot "as of" time. When the event stream reports a
   newer snapshot, a non-intrusive "Newer data — update" appears; after a refresh or run, the page
   moves to the snapshot the command or run returned (read-your-writes, P8).
@@ -67,20 +73,55 @@ admin configuration of any kind (D2).
 
 ## 4. Generated action forms (D58)
 
-Action inputs must use a **form-renderable subset** of JSON Schema, checked by `seikika validate`:
+Action inputs must use a **form-renderable subset** of JSON Schema, checked by `seikika validate`.
+It holds what a form converted from a Backstage software template needs
+([D01MAT7Y5M6MQYNVJY82821M1WH](../decisions/D01MAT7Y5M6MQYNVJY82821M1WH.md)):
 
 | Allowed | Rendered as |
 |---|---|
-| `string` (+ `minLength`, `maxLength`, `pattern`, `format: date | email | uri | entity-ref`) | Text field; `entity-ref` becomes an entity combobox with search |
-| `string` + `enum` or `enumFrom` | Combobox with labels, descriptions and disabled reasons from the options endpoint |
+| `string` (+ `minLength`, `maxLength`, `pattern`, `format`) | Text field. The browser checks lengths and `pattern`; the server also checks `format` |
+| `string` with `x-seikika-widget: textarea` | Text field with several lines. A widget name the form does not know changes nothing |
+| `string` with `x-seikika-entities: [Kind, …]` | Text field that suggests entities of those kinds by name and submits the id. Other text is accepted |
+| `enum` (+ `enumNames`, one label for each value) or `enumFrom` | Select |
 | `integer` / `number` (+ bounds) | Number field |
-| `boolean` | Switch |
-| `array` of an allowed scalar (+ `minItems`, `maxItems`, `uniqueItems`) | Multi-select or tag input |
-| `object` one level deep, with `required`, and `additionalProperties: false` ([D01M86J769VGE6K5FJJQ76EP4AA](../decisions/D01M86J769VGE6K5FJJQ76EP4AA.md)) | Field group; inputs that aren't declared are refused either way |
-| `description`, `title`, `default`, `examples`; `x-seikika-widget` for a registered widget | Help text, defaults, placeholders; field widgets (tier 2) |
+| `boolean` | Checkbox; an optional one without a default is a select with "Not specified" |
+| `array` whose `items` have an `enum` (+ `enumNames`) | Group of checkboxes |
+| `array` of strings | Text area with one entry on each line. With `x-seikika-entities` on `items`, a search field adds entities to it |
+| `array` of another scalar | JSON text |
+| `object` one level deep, with `required`, and `additionalProperties: false` ([D01M86J769VGE6K5FJJQ76EP4AA](../decisions/D01M86J769VGE6K5FJJQ76EP4AA.md)) | Field group. Inputs that aren't declared are refused either way. Without `properties` it stays JSON text |
+| `title`, `description`, `default`, `x-seikika-placeholder` | Label, help text, starting value, placeholder. `examples` is accepted and not shown |
 
-Not allowed in v1: `oneOf`/`anyOf`/`allOf`, `if/then/else`, nested arrays, `$ref`, free-form
+Two keywords apply to the whole form and are allowed only on `inputs` itself:
+
+| Keyword | Meaning |
+|---|---|
+| `allOf: [{if, then, else?}]` | Fields that apply only while a condition holds |
+| `x-seikika-sections: [{title, description?, inputs}]` | Groups and orders the fields. Each input is in at most one section, unlisted inputs come last, and a section with nothing to show is left out |
+
+**Conditions.** `if` compares inputs with constants: `properties: {<input>: {const | enum | not: {const |
+enum}}}` and `required`, combined with `allOf`, `anyOf` and `not`. JSON Schema decides, so a comparison
+passes for a missing input; add `required` when it must be there. `then` and `else` take `properties` and
+`required`, with the field rules above. One input can have another schema in each branch. `enumFrom` stays
+at the top level, because its options are computed for each entity before anyone fills in the form. With
+`allOf`, `additionalProperties: false` on `inputs` is an error: JSON Schema would refuse every input that a
+branch adds.
+
+| Who | Does |
+|---|---|
+| Validator | Refuses a condition or a section that names an input the action does not have, and a kind that the portal does not declare |
+| Server | Fills in the defaults of branches that hold, repeatedly, since one default can make another branch hold. Refuses an input whose branch does not hold and says when it applies. `crates/seikika-model/src/action_inputs.rs` decides, for previews, the CLI and MCP |
+| Form | Shows a conditional field after the input that decides about it. Never sends a hidden field, and restores its value when the condition holds again. `npm/report-ui/src/lib/action-form.ts` decides |
+
+The server does not check that a value of an `x-seikika-entities` field exists. An error would tell the
+requester about entities that they may not see. The suggestions come from the catalog the page already
+holds for its reader. An action that needs a real entity checks it in its executor.
+
+Not allowed: `oneOf`, a condition inside a nested object or a branch, nested arrays, `$ref`, free-form
 objects. Actions that need more use an operator UI bundle (tier 3).
+
+**Outputs.** A run whose `outputs` hold `links: [{title, url, icon?}]` or `text: [{title, content}]` shows
+them on its progress and details pages. Only an `http` or `https` address becomes a link. Text is shown as
+it is, without Markdown or HTML, because an executor's output is not trusted markup.
 
 ## 5. Packaging and security
 
@@ -96,7 +137,7 @@ objects. Actions that need more use an operator UI bundle (tier 3).
 
 | Method and path | Purpose |
 |---|---|
-| `GET /v1/views/home` | Home composite for the caller |
+| `GET /v1/views/home` | Home composite for the caller; `read_at` is the oldest last full read behind what their teams own, or null when one source was never read in full |
 | `GET /v1/views/entity/{id}` | Entity page composite (facet-shaped; relations capped with cursors) |
 | `GET /v1/views/scorecard/{name}` | Scorecard composite |
 | `GET /v1/views/campaign/{name}` | Campaign composite |

@@ -1,0 +1,29 @@
+# SonarQube on a component’s page
+
+Shows a project’s quality gate and measures from SonarQube Server or SonarQube Cloud. It holds settings and no code or standards. Portal operators can use it without writing a connector.
+[Set up tool panels](https://seikika.com/next/operators/tool-panels/)
+
+1. Store `sonarqube-token`, a user token that may browse the project, in your [secret store](https://seikika.com/operators/secrets/).
+2. Include the package. Replace `REVISION` with the full ID of the commit you reviewed.
+
+```yaml
+include:
+  - package: github:seikika/seikika/packages/tools/sonarqube@REVISION
+    with:
+      url: https://sonarqube.example.com
+```
+
+3. Annotate a component with `sonarqube.org/project-key`: the project’s key.
+
+```yaml
+metadata:
+  annotations:
+    sonarqube.org/project-key: payments
+```
+
+4. Run `seikika install` and `seikika validate`, restart the portal and open the component.
+   The panel shows its quality gate, coverage, bugs and more measures.
+
+The manifest describes [every setting](seikika-package.yaml). [`tests/`](tests/seikika.yaml) is the smallest
+portal that can include the package: check it with `seikika test packages/tools/sonarqube/tests`.
+[`examples/tool-panels`](../../../examples/tool-panels/README.md) runs it against a stand-in of the tool.

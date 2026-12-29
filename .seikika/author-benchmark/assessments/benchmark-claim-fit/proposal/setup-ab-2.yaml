@@ -1,0 +1,80 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:setup-ab-2
+rubric: benchmark-claim-fit
+subjectHash: aeb08ebd60cd
+rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
+assessor:
+  kind: agent
+  name: Claude Code independent design reviewer (after the run)
+  model: claude-opus-5-6
+at: 2026-12-25T13:23:58Z
+verdicts:
+  - criterion: claim-task-alignment
+    revision: 1
+    verdict: pass
+    reason: >-
+      The claim is the cost for a fresh agent, with a guide for this task, to
+      set up a portal that passes six checks. Ten fresh agents did that, and
+      all ten opened their guide. Two things move the costs without saying
+      much about the products. Each guide sets its own refresh interval, so
+      much of the time is waiting. All five Backstage agents also took an
+      optional module that the task does not need. The results say both. The
+      claim covers this build, catalog and pair of guides, not ease of setup
+      in general.
+    quotes:
+    - path: experiments/setup-ab-2/README.md
+      line: 97
+      text: It measures following a guide, more than finding a way.
+    - path: experiments/setup-ab-2/RESULTS.md
+      line: 37
+      text: All five also took its optional
+  - criterion: grader-validity
+    revision: 1
+    verdict: pass
+    reason: >-
+      I reran controls.py on a new PostgreSQL 16 container. Both correct
+      stand-ins passed, all twelve faulty ones failed, and every check matched
+      the committed receipt. In a copy I added six faults for each product:
+      any token accepted, a wrong lifecycle, a missing user, no groups, new
+      repositories ignored and edits ignored. All twelve failed on the check I
+      expected. I did not grade a real portal again. The grader still accepts
+      extra entities and does not check the product version. The adjudicator
+      checked versions by hand.
+    quotes:
+    - path: experiments/setup-ab-2/README.md
+      line: 106
+      text: The grader does not check product versions
+    - path: experiments/setup-ab/harness/grade.py
+      line: 165
+      text: checks["follows"], detail["followedAfterSeconds"] = len(done) == 2, done
+  - criterion: fairness-and-replay
+    revision: 1
+    verdict: pass
+    reason: >-
+      The README names the runtime, model and effort, which round 1 lacked.
+      The prompts differ only in the product's own words. analyze.py
+      reproduces analysis.json, and my own test gives the same p values. The
+      container logs show the registered order. The differences I found
+      between the arms are recorded, and the guides' fit favors Backstage. The
+      weak point is the inputs. The designer copied time and tokens by hand
+      and no transcript exists, so I could not check the tokens, or the model
+      and effort as launched. Time and tokens are both near the line, and
+      without b3 tokens would be a loss for Seikika. The results say so.
+    suggestion: >-
+      Have the harness write the usage figures, the model and the effort for
+      each run, and keep each agent's final report.
+    quotes:
+    - path: experiments/setup-ab-2/README.md
+      line: 88
+      text: Every agent is a Claude Code 2.1.358 subagent
+    - path: experiments/setup-ab-2/README.md
+      line: 109
+      text: the usage figures are copied by hand from its report for each agent.
+    - path: experiments/setup-ab-2/RESULTS.md
+      line: 46
+      text: Without b3, tokens would be a loss for Seikika.
+summary: >-
+  The task fits the narrow claim, the grader rejects the faults I tried,
+  and the labels follow from the table. Seikika lost on tool calls. The
+  time and token figures behind the two inconclusive labels rest on the
+  designer's hand copy.

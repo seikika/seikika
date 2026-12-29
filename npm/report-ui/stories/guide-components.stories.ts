@@ -6,6 +6,7 @@ import FeedbackPage from "./guide/pages/Feedback.vue";
 import StatTilesPage from "./guide/pages/StatTiles.vue";
 import OverlaysPage from "./guide/pages/Overlays.vue";
 import NavigationPage from "./guide/pages/Navigation.vue";
+import ExplainersPage from "./guide/pages/ExplainerPictures.vue";
 import FieldsPage from "./guide/pages/Fields.vue";
 
 export default { title: "Design system/Components", parameters: { layout: "fullscreen" } };
@@ -19,3 +20,4 @@ export const StatTiles = page(StatTilesPage, "Stat tiles");
 export const Overlays = page(OverlaysPage, "Overlays");
 export const Navigation = page(NavigationPage, "Navigation");
 export const Fields = page(FieldsPage, "Fields");
+export const Explainers = page(ExplainersPage, "Explainers");

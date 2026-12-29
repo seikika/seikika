@@ -19,7 +19,8 @@ something they rely on changes.
 The foundations exist today:
 - MCP, REST and CLI over one authorization path;
 - personal access tokens;
-- snapshot ids that make reads reproducible, and read-your-writes (`min_snapshot`);
+- snapshot ids that name the catalog version an answer came from, and read-your-writes
+  (`min_snapshot`). An older version cannot be read again, so tests use fixtures;
 - a dev portal that runs from fixtures.
 
 The parts that make layer 4 first-class are still to build:
@@ -53,11 +54,14 @@ The parts that make layer 4 first-class are still to build:
 | **Test** | Get deterministic reads | Run the portal with `seikika serve --fixtures` over committed fixtures | ✅ |
 | | Read your own writes | REST `min_snapshot` waits for at least the requested input version, then returns the current snapshot | ✅ |
 | | Test the hidden-data path | Facet redaction markers that say which relation is needed, so apps handle "hidden" explicitly | ✅ |
-| | Check contracts | Schema-checked MCP tool inputs; stable problem codes (`not-found`, `forbidden`, `snapshot-not-ready` …) | ✅ codes; every built-in MCP tool contract-tested over `tools/call` (`crates/seikika-api/tests/mcp.rs`, D65); a kit for users' own CI planned |
+| | Check contracts | Schema-checked MCP tool inputs; stable problem codes (`not-found`, `forbidden`, `snapshot-not-ready` …) | ✅ codes; every built-in MCP tool contract-tested over `tools/call` (`crates/seikika-serve/tests/mcp.rs`, D65); a kit for users' own CI planned |
 | | Test actions | Previews are side-effect free; confirm tokens; postconditions | Preview gate ✅ (M3); runs in M5 |
 | **Deploy** | Run the app with least privilege | PAT or service identity scoped by OpenFGA relations | PATs ✅; service identities planned |
 | **Monitor** | See usage and failures | `seikika_mcp_tool_calls_total`, audit of denials and runs | Partly (metrics planned per v1-spec §10.5) |
 | | Hear about changes | Versioned `/v1`, deprecation headers and notices, `seikika plan` listing removed MCP tools for operators | `/v1` ✅; policy planned (§4) |
+
+On 2026-12-28 `seikika serve --fixtures examples/reference-portal` was ready 0.6 s after its
+start, with a debug build from commit `e2deac76a`. A test can start its own portal.
 
 ## 4. Stability contract (proposed)
 

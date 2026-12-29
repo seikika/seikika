@@ -1,0 +1,30 @@
+model
+  schema 1.1
+
+type user
+
+type group
+  relations
+    define member: [user, group#member]
+
+type portal
+  relations
+    define admin: [user, group#member]
+    define viewer: [user:*]
+
+type component
+  relations
+    define portal: [portal]
+    define owner: [group]
+    define reader: [user:*]
+    define can_view: reader or can_view_details
+    define can_view_details: admin from portal or member from owner
+    define can_refresh: admin from portal or member from owner
+
+type api
+  relations
+    define portal: [portal]
+    define owner: [group]
+    define reader: [user:*]
+    define can_view: reader or can_view_details
+    define can_view_details: admin from portal or member from owner

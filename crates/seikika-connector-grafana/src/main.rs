@@ -362,6 +362,7 @@ async fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use seikika_connect::sdk::Opened;
 
     #[test]
     fn instant_query_requires_one_scalar_and_preserves_zero() {
@@ -383,5 +384,143 @@ mod tests {
             sample(&json!({"frames": [frame(json!([3])), frame(json!([4]))]})),
             ("unavailable", None)
         );
+    }
+
+    /// Answers each path with a status and a body, and any other with 404. Returns its address.
+    async fn serve(answers: Vec<(&'static str, u16, Value)>) -> String {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        tokio::spawn(async move {
+            while let Ok((mut stream, _)) = listener.accept().await {
+                let mut request = vec![0; 65_536];
+                let read = stream.read(&mut request).await.unwrap();
+                let request = String::from_utf8_lossy(&request[..read]).into_owned();
+                let answer = answers.iter().find(|(path, ..)| request.contains(path));
+                let (status, body) = answer.map_or((404, json!({})), |(_, s, b)| (*s, b.clone()));
+                let body = body.to_string();
+                let length = body.len();
+                let head =
+                    format!("HTTP/1.1 {status} x\r\ncontent-length: {length}\r\nconnection: close");
+                let answer = format!("{head}\r\n\r\n{body}");
+                stream.write_all(answer.as_bytes()).await.unwrap();
+                // Closing before the rest of the request is read could lose the answer.
+                stream.shutdown().await.unwrap();
+                let _ = stream.read_to_end(&mut Vec::new()).await;
+            }
+        });
+        url
+    }
+
+    /// Everything that a full read sends, and its error.
+    async fn read(source: &mut impl Source, kind: &str) -> (Vec<Value>, Option<String>) {
+        let mut work = Opened::resync(&json!({"features": ["open"]}), &[kind]).unwrap();
+        let command = json!({"command": "resync", "kinds": [kind]});
+        let result = source.handle(&command, work.out()).await;
+        let error = result.clone().err();
+        let sent = work.finish(result);
+        (sent, error)
+    }
+
+    /// The portal removes what a complete read leaves out, so a failed one must not look complete.
+    fn assert_failed((sent, error): (Vec<Value>, Option<String>), why: &str) {
+        assert!(
+            error.as_deref().is_some_and(|e| e.contains(why)),
+            "{why}: {error:?}"
+        );
+        assert_eq!(sent.last().unwrap()["status"], "failed", "{why}");
+        for message in &sent {
+            let kind = message["type"].as_str().unwrap();
+            assert!(
+                !["record", "delete", "snapshot_complete"].contains(&kind),
+                "{why}: {message}"
+            );
+        }
+    }
+
+    fn config(url: &str) -> Value {
+        json!({"url": url, "token": "t", "datasourceUid": "prom", "targets": {
+            "checkout@production": {"serviceName": "checkout", "dashboardUid": "board",
+                "metrics": [{"id": "A", "label": "Requests", "unit": "1",
+                    "expr": "up{service={{service}}}"}]}}})
+    }
+
+    fn source(config: Value) -> Result<Grafana, String> {
+        Grafana::new(serde_json::from_value(config).map_err(|e| e.to_string())?)
+    }
+
+    #[test]
+    fn a_configuration_that_cannot_work_is_refused() {
+        assert!(source(config("http://grafana.test")).is_ok());
+        let target = "/targets/checkout@production";
+        for (at, value, why) in [
+            ("/url", json!(null), "require url"),
+            ("/url", json!("ftp://grafana.test"), "HTTP(S) base URLs"),
+            (
+                "/url",
+                json!("http://me:pass@grafana.test"),
+                "without credentials",
+            ),
+            ("/datasourceUid", json!("a/b"), "datasourceUid"),
+            (
+                "/targets/checkout@production/dashboardUid",
+                json!("../x"),
+                "dashboardUid",
+            ),
+            (
+                "/targets/checkout@production/metrics",
+                json!([]),
+                "1–12 metrics",
+            ),
+            (
+                "/targets/checkout@production/metrics/0/expr",
+                json!("up"),
+                "{{service}}",
+            ),
+        ] {
+            let mut config = config("http://grafana.test");
+            *config.pointer_mut(at).unwrap_or_else(|| panic!("{at}")) = value;
+            let refused = source(config)
+                .err()
+                .unwrap_or_else(|| panic!("{at}: {why}"));
+            assert!(refused.contains(why), "{at}: {refused}");
+        }
+        let mut renamed = config("http://grafana.test");
+        let moved = renamed.pointer(target).unwrap().clone();
+        renamed["targets"] = json!({"checkout": moved});
+        assert!(source(renamed).is_err(), "a target names its environment");
+    }
+
+    #[tokio::test]
+    async fn a_refused_or_mismatched_answer_does_not_look_like_a_complete_read() {
+        const BOARD: &str = "/api/dashboards/uid/board";
+        const QUERY: &str = "/api/ds/query";
+        let board = json!({"dashboard": {"uid": "board"}});
+        let results = json!({"results": {}});
+        for (answers, why) in [
+            (vec![(BOARD, 401, json!({}))], "dashboard returned HTTP 401"),
+            (
+                vec![(BOARD, 200, json!({"dashboard": {"uid": "other"}}))],
+                "different dashboard UID",
+            ),
+            (
+                vec![(BOARD, 200, board.clone()), (QUERY, 403, json!({}))],
+                "query returned HTTP 403",
+            ),
+            (
+                vec![(BOARD, 200, board.clone()), (QUERY, 200, json!({}))],
+                "missing query results",
+            ),
+        ] {
+            let mut grafana = source(config(&serve(answers).await)).unwrap();
+            assert_failed(read(&mut grafana, KIND).await, why);
+        }
+        let answers = vec![(BOARD, 200, board), (QUERY, 200, results)];
+        let mut grafana = source(config(&serve(answers).await)).unwrap();
+        let (sent, error) = read(&mut grafana, KIND).await;
+        assert_eq!(error, None);
+        let types: Vec<_> = sent.iter().map(|m| m["type"].as_str().unwrap()).collect();
+        assert_eq!(types, ["open", "record", "snapshot_complete", "complete"]);
+        assert_eq!(sent[1]["data"]["metrics"][0]["status"], "unavailable");
     }
 }

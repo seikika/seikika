@@ -1,0 +1,104 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:setup-signin-ab
+rubric: benchmark-claim-fit
+subjectHash: a38b857d2bf3
+rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
+assessor:
+  kind: agent
+  name: Claude Code independent adjudicator of this benchmark (after the run)
+  model: claude-opus-5-6
+at: 2026-12-27
+verdicts:
+  - criterion: claim-task-alignment
+    revision: 1
+    verdict: fail
+    reason: >-
+      The claim is about agents whose documentation holds an equally complete
+      guide. From the files start that did not hold. The Backstage guide warns
+      that one malformed file stops the updates of every file its target
+      names, and offers no way to avoid it. All six Backstage agents tested or
+      acted on that, and five wrote a backend module. By my estimate from the
+      command logs, about 360 of the 566 seconds between the medians went to
+      this. So time moved with how the guide was written, not only with
+      setting up the product. The rest of the claim fits the task: 24 agents
+      set up portals with sign-in, a token and PostgreSQL. The results narrow
+      the claim and say that the phrase is too strong. The registered claim
+      still has it.
+    suggestion: >-
+      Register the claim for agents with "a guide for the task", and say that
+      the Backstage guide names a weakness without a remedy. Add the remedy
+      before anyone reuses the guide.
+    quotes:
+    - path: experiments/setup-signin-ab/guides/backstage-catalog-files.md
+      text: >-
+        One such file stops the updates of every file that the same `target`
+        names. Fix the file
+    - path: experiments/setup-signin-ab/proposals.json
+      text: whose product documentation holds an equally complete guide
+    - path: experiments/setup-signin-ab/RESULTS.md
+      text: is therefore too strong for this start
+  - criterion: grader-validity
+    revision: 1
+    verdict: fail
+    reason: >-
+      Defects that break the prompt still pass. I ran the grader from the
+      files start against a copy of the stand-in with added faults, for both
+      products, with a small substitute for the PostgreSQL container. The good
+      portal passed, and the claimed-identity and stranger faults failed as
+      they should. These passed every check: a portal that reads groups and
+      users once and never again, though point 2 asks for edits to any file; a
+      stranger whose session can read the catalog API while the page shows an
+      error; a search address that lists components without a credential; an
+      API that trusts another proxy's identity header; sign-in that works for
+      ada only; an extra component and user; and an owner of the wrong kind.
+      By its code, the grader also never tries a malformed file. The gap of
+      round 4 is closed. The tested Seikika program, started without an
+      authentication mode, answered 200 to the grader's own X-Seikika-User
+      header, so the grader now fails such a portal. I know of no scored run
+      with one of the faults I added, but the logs hold commands without
+      output, so I cannot rule them out. r04's portal kept the weakness with
+      malformed files and passed.
+    suggestion: >-
+      Edit a membership in org.yaml as well as one component, ask the API with
+      the stranger's session, try the other read addresses without a
+      credential, sign in a second person, and reject extra entities. Add a
+      control for each. Until then, name these gaps in the results.
+    quotes:
+    - path: experiments/setup-signin-ab/harness/grade.py
+      text: file = catalog / edit["file"]
+    - path: experiments/setup-signin-ab/harness/grade.py
+      text: '{"X-Seikika-User": "ada@acme.example"}'
+    - path: experiments/setup-signin-ab/prompts/seikika-files.md
+      text: >-
+        When someone edits a file there or adds a repository, the portal shows
+        it within five minutes without anyone running anything.
+  - criterion: fairness-and-replay
+    revision: 1
+    verdict: pass
+    reason: >-
+      The prompts differ only in product facts, and all 26 that ran equal the
+      frozen ones. Model, tools, machine, order and grader were the same. My
+      own exact test and Holm step give the published values and labels. Two
+      Backstage runs were dropped for listed faults, and no label changes with
+      either or both scored. The unequal guide is an advantage for Seikika
+      from the files start, and the results record it with two estimates. The
+      win survives the first and not the harshest. Three things are weak.
+      Nobody but the designer could check the tokens. The catalog and the
+      command logs are not published, so an outsider can replay the analysis
+      but not the runs. And the agents' working directories, which I read for
+      the adjudication, are gone from the machine now.
+    suggestion: >-
+      Save the runtime's usage report for each run, keep the output of
+      commands, and keep the working files until every review is done.
+    quotes:
+    - path: experiments/setup-signin-ab/RESULTS.md
+      text: We put in the warning, and not a way around it.
+    - path: experiments/setup-signin-ab/RESULTS.md
+      text: nobody else could check the tokens
+summary: >-
+  The published labels follow from the data: one win for Seikika on time
+  from catalog files, and five inconclusive tests. The registered claim
+  assumes equally complete guides, which was not so from that start, and
+  the results say it. The grader now catches a claimed identity, but it
+  passes portals that ignore edits to groups and users or leak the catalog
+  beside the addresses it tries.

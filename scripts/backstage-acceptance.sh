@@ -8,6 +8,7 @@
 #   - `seikika serve` answers Backstage's Catalog API over the merged catalog through the
 #     backstage surface, as the caller, and refuses writes;
 #   - with one deployment down, the report fails naming it, and `--skip` reports the others;
+#   - `seikika catalog draft` writes files that a portal reads with the owners CODEOWNERS names;
 #   - no token appears in any output or state.
 # The three deployments are always the test suite's stand-in Backstage
 # (crates/seikika-connector-backstage/examples/mock-backstage.rs), serving what a real
@@ -25,7 +26,7 @@ trap 'echo "FAIL: line $LINENO exited $?" >&2' ERR
 cd "$(dirname "$0")/.."
 if [ -z "${SEIKIKA_BIN_DIR:-}" ]; then
   # Portal loading injects the runner and assessments connectors alongside Backstage.
-  cargo build -q -p seikika-cli -p seikika-connector-assessments -p seikika-connector-runner \
+  cargo build -q -p seikika-cli -p seikika-connector-assessments -p seikika-connector-runner -p seikika-connector-git-files \
     -p seikika-facts -p seikika-connector-backstage -p seikika-surface-backstage
 fi
 BIN=$(cd "${SEIKIKA_BIN_DIR:-target/debug}" && pwd)
@@ -174,6 +175,30 @@ grep -qF "Backstage globex entity list: could not connect" "$WORK/outage.out" ||
 jq -e '.entities | has("component:acme/payments") and has("component:initech/tps-reports")
   and (keys | map(select(startswith("component:globex/"))) | length == 0)' \
   "$WORK/skip-web/report.json" >/dev/null || fail "--skip globex did not report Acme and Initech alone"
+
+echo "== repositories without catalog files: seikika catalog draft writes them, and the portal reads them"
+mkdir -p "$WORK/repos/web" "$WORK/repos/api" "$WORK/repos/bare"
+echo '* @acme/Platform' >"$WORK/repos/web/CODEOWNERS"
+echo '* @acme/web @acme/platform' >"$WORK/repos/api/CODEOWNERS"
+printf 'team,email\nplatform,grace@acme.example\n' >"$WORK/teams.csv"
+"$BIN/seikika" catalog draft "$WORK/repos" --members "$WORK/teams.csv" >"$WORK/draft.out" 2>&1 ||
+  fail "catalog draft: $(cat "$WORK/draft.out")"
+grep -qF "No file: bare (no CODEOWNERS)." "$WORK/draft.out" || fail "the draft does not name the repository without an owner"
+"$BIN/seikika" init "$WORK/drafted" --name acme --from-catalog "$WORK/repos" --org-from org --owner platform \
+  >"$WORK/init.out" 2>&1 || fail "init over the drafts: $(cat "$WORK/init.out")"
+# The package of this checkout, so that the check needs no network.
+mkdir "$WORK/drafted/packages"
+cp -r packages/backstage "$WORK/drafted/packages/"
+sed -i 's#github:seikika/seikika/packages/backstage@v[^}]*#./packages/backstage#' "$WORK/drafted/seikika.yaml"
+"$BIN/seikika" connector records --portal "$WORK/drafted" --name catalog >"$WORK/drafted.ndjson" 2>"$WORK/drafted.err" ||
+  fail "the drafts are not readable: $(tail -5 "$WORK/drafted.err")"
+drafted=$(jq -r '"\(.data.ref) \([.data.relations[]? | "\(.type):\(.target.name)"] | sort | join(","))"' "$WORK/drafted.ndjson" | sort)
+want="component:default/api ownedBy:web
+component:default/web ownedBy:platform
+group:default/platform hasMember:grace,ownerOf:web
+group:default/web ownerOf:api
+user:default/grace memberOf:platform"
+diff <(echo "$want") <(echo "$drafted") >"$WORK/drafted.diff" || fail "the drafts do not give the expected owners and members: $(cat "$WORK/drafted.diff")"
 
 # Reports, console output, the stand-ins' logs and the state; grep's 1 is clean, 2 is an error.
 for token in "$TOKEN" ${BACKSTAGE_TOKEN:+"$BACKSTAGE_TOKEN"}; do

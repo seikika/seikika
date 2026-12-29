@@ -1,0 +1,7 @@
+why: >-
+  Without a signing key the receiver could not tell the portal's requests
+  from forged ones.
+patch:
+  /notifications:
+    webhooks: [{name: pager, url: "${secret:pager-url}", inbox: user:pager}]
+expect: [schema /notifications/webhooks/0]

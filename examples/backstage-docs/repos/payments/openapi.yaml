@@ -1,0 +1,81 @@
+openapi: 3.0.3
+info:
+  title: Payments API
+  version: 1.4.0
+  description: Create, read and refund payments. Amounts are in **cents**.
+servers: [{url: https://payments.acme.example/v1}]
+security: [{bearerAuth: []}]
+tags: [{name: payments}, {name: refunds}]
+paths:
+  /payments:
+    post:
+      operationId: createPayment
+      tags: [payments]
+      summary: Charge a card
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewPayment'}
+            example: {amount: 1200, currency: EUR, cardToken: tok_visa}
+      responses:
+        201:
+          description: The payment was captured.
+          content:
+            application/json: {schema: {$ref: '#/components/schemas/Payment'}}
+        402: {description: The card was declined.}
+  /payments/{id}:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string}, description: The payment's id.}
+    get:
+      operationId: getPayment
+      tags: [payments]
+      summary: Read one payment
+      responses:
+        200:
+          description: The payment.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Payment'}
+  /payments/{id}/refunds:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: string}, description: The payment's id.}
+    post:
+      operationId: createRefund
+      tags: [refunds]
+      summary: Refund all or part of a payment
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: Reuse the same key when you retry.
+          schema: {type: string, maxLength: 64}
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                amount:
+                  type: integer
+                  minimum: 1
+                  description: Cents. Leave it out to refund the rest.
+      responses: {201: {description: The refund was accepted.}}
+components:
+  securitySchemes: {bearerAuth: {type: http, scheme: bearer}}
+  schemas:
+    NewPayment:
+      type: object
+      required: [amount, currency, cardToken]
+      properties:
+        amount: {type: integer, minimum: 1, description: In cents.}
+        currency: {type: string, enum: [EUR, USD]}
+        cardToken: {type: string}
+    Payment:
+      type: object
+      required: [id, status, amount]
+      properties:
+        id: {type: string}
+        status: {type: string, enum: [captured, refunded, failed]}
+        amount: {type: integer}
+        refunds: {type: array, items: {$ref: '#/components/schemas/Payment'}}

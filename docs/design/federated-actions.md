@@ -121,7 +121,7 @@ brackets.
 | **S5** | As a **security owner**, I want access-granting actions to need a maintainer's approval, never the requester's own | Company or repo | Where the credential is | A run is `awaiting_approval`; the requester's own approval is refused (`not-an-approver`); another maintainer's approval runs it [3, 7] | Built |
 | **S6** | As an **agent**, I want to discover, preview and run actions over MCP or the CLI, and be told "done" only when the effect is observed | Anywhere | Wherever the executor is | `preview_action` returns effects and a confirm token; `run_action` runs it; `get_run` ends `succeeded` with the verification [7] | Built |
 | **S7** | As an **approver at the org**, I want to approve a run once in the org portal and have the repo accept it, so a repo portal needs no approval service | Repo (approval rule) | The repo | The repo runs a parent's dispatch only with a grant the parent signed for that run, action version, inputs and effects, verified against the key the repo pinned in `acceptApprovalsFrom`; a forged grant is refused [7] | Built |
-| **S8** | As a **platform engineer**, I want "create a service" as a versioned golden path that records its template version | Company | Central | A `create` action whose postcondition is the new repo's entity, with the template version as a field | Designed (the `create` scope exists; no reference template yet) |
+| **S8** | As a **platform engineer**, I want "create a service" as a versioned golden path that records its template version | Company | Central | A `create` action whose postcondition is the new repo's entity, with the template version as a field | Built on GitHub ([examples/create-service](../../examples/create-service/README.md), checked by its `acceptance.mjs`), also from an existing Backstage template ([examples/backstage-templates](../../examples/backstage-templates/README.md)) |
 | **S9** | As a **repo owner**, I want "update from template" to open a pull request with the template's newer version, and a rule that flags drift | Template's package | The repo | A package `change` action (copier/cruft semantics), verified by the drift rule passing | Designed (S3's mechanism; no reference package yet) |
 | **S10** | As a **team lead**, I want my team's runbooks in a team package that only our repos include | Team package | Each including repo | The org portal offers the team's actions only on the repos that include the package [5] | Built (package actions flow up) |
 | **S11** | As a **developer**, I want to request a database by declaring it next to my code, fulfilled by a platform-owned action | Request in repo; fulfilment at the platform | Platform executor | — | Deferred: needs an action triggered by a record, not a person |
@@ -166,9 +166,12 @@ connector over clones it keeps under the state directory, the `Portal` kind,
 `federation.portals` and `runners.local.portals`. A served parent reads its children again
 before it lists, previews or runs an action, and brings a child's clone to its origin branch
 before the child previews or runs, so a key a child has just pinned and pushed counts on the next
-request. Without `federation.signingKey`, a parent keeps its own key at
-`<state>/served/<portal>/signing-key`, served or not, and returns it as `approval_key`; `seikika
-run` in its checkout, or with `--url <server>`, prints the line to pin. A child that can't be read is listed as `unreadable` with its
+request. A served parent signs with the key in the variable that `federation.signingKey` names, and
+returns its public half as `approval_key`. Without it, `seikika run` in a checkout and a server in
+`dev` mode keep a key at `<state>/served/<portal>/signing-key`, and any other server passes no
+approvals on
+([D01MAV7T41CK786NQKT4V1HWYZ7](../decisions/D01MAV7T41CK786NQKT4V1HWYZ7.md)).
+`seikika run` in its checkout, or with `--url <server>`, prints the line to pin. A child that can't be read is listed as `unreadable` with its
 error. In a child, an action on `kind: Portal` targets the repository's own portal, with no kind
 to declare.
 
@@ -336,7 +339,8 @@ lists, run by `seikika test`. A case under `runs:` names the action, the request
 inputs, who approves (`approve`, in order) and, optionally, a push the origin refuses
 (`rejectPush: <message>`). It expects a state (a run state, or `invalid`, `blocked`, `refused`),
 the approvals that were refused, text in the error, and each file's content on the base (`null`:
-absent). A file's `defaults` are the fields every case starts from: a case's own fields replace
+absent). A case of a `command` action says `runCommand: true`, because its program runs for real and
+only its checkout is a scratch copy. A file's `defaults` are the fields every case starts from: a case's own fields replace
 them, and its `inputs` merge into theirs key by key (`null` leaves one out), so a case states only
 what it varies. In round 4 of the actions benchmark the test files were the largest part of each
 Seikika run, about 70 lines in each of three repositories, mostly the same action, requester,

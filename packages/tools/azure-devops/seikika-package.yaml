@@ -1,0 +1,72 @@
+apiVersion: seikika.com/package/v0
+name: tool-azure-devops
+version: 0.20.0
+description: >-
+  Shows a repository's latest Azure Pipelines builds and active pull
+  requests. It reads the annotations Backstage's plugin reads.
+parameters:
+  kinds:
+    type: array
+    default: [Component]
+    description: The kinds of entity that show it.
+  url:
+    type: string
+    description: The organization, such as https://dev.azure.com/example.
+  auth:
+    type: object
+    default: {basic: {user: seikika, password: '${secret:azure-devops-token}'}}
+    description: >-
+      How the portal signs in: a personal access token that reads builds and
+      code. Azure DevOps ignores the user.
+  select:
+    type: string
+    default: >-
+      has(entity.annotations) && 'dev.azure.com/project-repo' in
+      entity.annotations && '${param:instance}' in ['',
+      'dev.azure.com/host-org' in entity.annotations ?
+      entity.annotations['dev.azure.com/host-org'] : 'default'] ?
+      entity.annotations['dev.azure.com/project-repo'] : null
+    description: CEL over the entity giving its repository, as project/repository.
+  suffix:
+    type: string
+    default: ''
+    description: >-
+      Added to the names of the connector and panels, such as -eu, so that a
+      portal can include the package again for another server.
+  heading:
+    type: string
+    default: ''
+    description: >-
+      Added to the panels' headings, such as " (Europe)", to tell two servers
+      apart.
+  pipelines:
+    type: string
+    default: >-
+      has(entity.annotations) && 'dev.azure.com/build-definition' in
+      entity.annotations && ('dev.azure.com/project' in entity.annotations ||
+      'dev.azure.com/project-repo' in entity.annotations) &&
+      '${param:instance}' in ['', 'dev.azure.com/host-org' in
+      entity.annotations ? entity.annotations['dev.azure.com/host-org'] :
+      'default'] ?
+      entity.annotations['dev.azure.com/build-definition'].split(',').map(d,
+      ('dev.azure.com/project' in entity.annotations ?
+      entity.annotations['dev.azure.com/project'] :
+      entity.annotations['dev.azure.com/project-repo'].split('/')[0]) + '/' +
+      d.trim()) : null
+    description: >-
+      CEL over the entity giving the pipelines to show in place of all those
+      of its repository, as project/pipeline.
+  instance:
+    type: string
+    default: ''
+    description: >-
+      Reads the components whose dev.azure.com/host-org is this, such as
+      dev.azure.com/example. A component without one is on default. Empty
+      reads every component, whichever server it names.
+  facet:
+    type: string
+    default: public
+    description: >-
+      Who sees it: public for anyone who may view the entity, owner for the
+      entity's owners and portal admins, operator for portal admins only.
+fragments: [fragments/*.yaml]

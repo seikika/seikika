@@ -50,6 +50,16 @@ kinds:
         linePercent: [connector:py-coverage]
         uncoveredLines: [connector:py-coverage]
         uncoveredLineCount: [connector:py-coverage]
+    documents:
+    - from: workspace/document
+      id: "'standard-package:' + record.directory + '/seikika-package.yaml'"
+      document: >-
+        !record.path.startsWith('packages/') ||
+        record.path.startsWith('packages/tools/') ||
+        record.path.startsWith('packages/portfolio/') ? null : {'path':
+        'README.md', 'format': record.format, 'content': record.content,
+        'source': policy.repository.url + '/blob/' + policy.repository.branch +
+        '/' + record.path}
     map:
     - from: maintainer/standard-package
       id: "'standard-package:' + record.path"

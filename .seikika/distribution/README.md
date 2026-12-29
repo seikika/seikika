@@ -29,6 +29,9 @@ package guide links to the exact Stable Git tag. Only packages absent from the
 published package inventory use the Next guide and the checkout commit instead.
 Provide both task links before the first release. Once listed, a package must
 pass on Stable even if the Next guide still works.
+A connector follows the same rule with one difference: its README links to the
+Stable guide from the start, because the registry shows that README only once the
+connector is released.
 
 GitHub Releases cover the binary
 archives and generated shell and PowerShell installers. The changelog generator

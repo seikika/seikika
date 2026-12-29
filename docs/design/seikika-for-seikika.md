@@ -49,6 +49,11 @@ What the experiment showed:
 | 2. Operator | The commands and docs operators use to build portals (and, through the [meta catalog](./meta-catalog.md), a portal's own configuration) | `operator-cli` |
 | 3. User | The contracts apps and agents rely on: MCP tools and read commands | `user-mcp`, `user-cli` |
 
+**The portal is for reading too.** `scripts/self-portal.sh serve --quick` serves the same catalog with its
+team, handbook and search. It is where a change to a page is tried on real records, and
+[a review of that page](./page-inventory.md#review-a-page-in-our-own-portal) is recorded
+([D01MASCTRJA9Z03WBTBWYJTVQFD](../decisions/D01MASCTRJA9Z03WBTBWYJTVQFD.md)).
+
 **The generalisation.** Nothing in the two connectors is specific to Seikika: Seikika-specific
 behaviour lives in the manifest's config and rules. So any team can run the same scorecards their
 fleet portal applies, locally, on one repository, before they push ("shift-left scorecards"). That
@@ -162,7 +167,7 @@ and not to game the checks. It had no knowledge of what failed.
 What it changed (reviewed, then committed with this experiment):
 - **Descriptions** for the 15 undescribed MCP input properties in `crates/seikika-api/src/mcp.rs`.
   Each one was taken from the REST handler's actual behaviour, with defaults.
-- **`crates/seikika-api/tests/mcp.rs`**: 5 contract tests that call every built-in tool with
+- **`crates/seikika-serve/tests/mcp.rs`**: 5 contract tests that call every built-in tool with
   `tools/call` and assert on both `structuredContent` and the Markdown:
   - `tools/list` checks names, hints and that every input is described;
   - reads, including A5 and field projection;

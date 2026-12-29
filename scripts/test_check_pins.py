@@ -69,7 +69,7 @@ class CheckPins(unittest.TestCase):
         self.assertIn("(bats): pins aqua:bats-core/bats-core 1.13.0", self.run_check()[1])
 
     def test_the_gofmt_archive_and_ci_use_the_go_pin(self):
-        self.edit("scripts/ci-tools.sh", "/dl/go1.27.4.linux-", "/dl/go1.27.3.linux-")
+        self.edit("scripts/ci-tools.sh", "-go1.27.4.linux-", "-go1.27.3.linux-")
         self.edit(".github/workflows/ci.yml", "go-version: 1.27.4", "go-version: 1.27.3")
         code, err = self.run_check()
         self.assertEqual(code, 1)

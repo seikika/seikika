@@ -1,5 +1,6 @@
 //! Interactive, offline scaffolding for the first-party connectors and standards packages.
 
+use seikika_serve::manifest::shell_path;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeSet;
@@ -7,6 +8,8 @@ use std::fs::{self, OpenOptions};
 use std::io::{self, BufRead, ErrorKind, StdinLock, StdoutLock, Write};
 use std::path::Path;
 
+pub mod catalog_draft;
+pub mod catalog_files;
 mod ratchet;
 
 const DEFAULT_NAME: &str = "portal";
@@ -372,12 +375,18 @@ impl Draft {
     }
 }
 
+/// Write a file that did not exist. It decides who has access, so only the operator and their
+/// group may change it, also where the umask would let everyone.
 fn write_new(path: &Path, manifest: &Path, text: &str) -> io::Result<()> {
-    fs::create_dir_all(path)?;
-    let mut file = OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(manifest)?;
+    let (mut dir, mut options) = (fs::DirBuilder::new(), OpenOptions::new());
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::{DirBuilderExt as _, OpenOptionsExt as _};
+        dir.mode(0o775);
+        options.mode(0o664);
+    }
+    dir.recursive(true).create(path)?;
+    let mut file = options.write(true).create_new(true).open(manifest)?;
     let result = file.write_all(text.as_bytes());
     drop(file);
     if result.is_err() {
@@ -413,8 +422,12 @@ pub fn run(
     path: &Path,
     yes: bool,
     ratchet_sarif: Option<&str>,
+    catalog: &catalog_files::Options,
 ) -> Result<(), Box<dyn std::error::Error>> {
     check_destination(path)?;
+    if catalog_files::create(path, catalog)? {
+        return Ok(());
+    }
     if let Some(command) = ratchet_sarif {
         return ratchet::create(path, command);
     }
@@ -595,19 +608,4 @@ fn next_steps(
         )?;
     }
     writeln!(output, "Start the portal with `seikika serve{arg}`.")
-}
-
-fn shell_path(path: &Path) -> String {
-    let text = path.to_string_lossy();
-    if path == Path::new(".") {
-        String::new()
-    } else if text
-        .bytes()
-        .all(|b| b.is_ascii_alphanumeric() || b"._/-".contains(&b))
-        && !text.starts_with('-')
-    {
-        format!(" {text}")
-    } else {
-        format!(" -- '{}'", text.replace('\'', "'\\''"))
-    }
 }

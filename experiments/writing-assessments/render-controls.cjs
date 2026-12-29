@@ -11,7 +11,7 @@ const { chromium } = requireForUI("playwright");
 
 async function run() {
   const browser = await chromium.launch({
-    ...(process.env.CHROMIUM_BIN ? { executablePath: process.env.CHROMIUM_BIN } : {}),
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || process.env.CHROMIUM_BIN || undefined,
     args: ["--no-sandbox"],
   });
   try {

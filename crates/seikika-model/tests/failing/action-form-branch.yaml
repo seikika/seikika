@@ -1,0 +1,32 @@
+expect:
+  - form.subset /actions/0/inputs/allOf/0/then/properties/region
+  - >-
+    form.subset
+    /actions/0/inputs/allOf/0/then/properties/deep/properties/deeper
+  - form.subset /actions/0/inputs/allOf/0/then/properties/either
+  - form.subset /actions/0/inputs/allOf/0/then/required
+  - form.subset /actions/0/inputs/allOf/0/else
+why: >-
+  Fields under a condition follow the same rules as the others. Their
+  options cannot be computed ahead for each entity, and conditions do not
+  nest.
+patch:
+  /actions:
+    - name: create-service
+      kind: Service
+      scope: create
+      description: Create a service from a template.
+      unverified: true
+      executor: {type: command, run: 'true'}
+      inputs:
+        type: object
+        properties: {provider: {type: string, enum: [aws, gcp]}}
+        allOf:
+          - if: {properties: {provider: {const: aws}}}
+            then:
+              properties:
+                region: {type: string, enumFrom: entity.regions}
+                deep: {type: object, properties: {deeper: {type: object}}}
+                either: {type: string, oneOf: [{const: a}]}
+              required: [accuont]
+            else: {allOf: []}

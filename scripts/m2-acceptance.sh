@@ -3,11 +3,14 @@
 #  1. fixtures sent through POST /v1/ingest give the same outputs as M1 (byte-identical files);
 #  2. min_snapshot gives read-your-writes;
 #  3. a restart loses nothing (same snapshot id, same outputs);
-#  4. the publisher wrote the derived tuples to Postgres.
+#  4. the publisher wrote the derived tuples to Postgres;
+#  5. to 7. several instances share the database: publication, actions and connector control;
+#  8. a read that leaves out nearly all of a kind removes nothing until an administrator accepts it.
 # Usage: scripts/m2-acceptance.sh   (needs Cargo, Postgres 16 binaries and a built target/debug/seikika)
 # PGPORT (default: a free port the kernel picks), PGBIN and PGDIR override the Postgres defaults.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+source scripts/fixtures/free-ports.sh
 PGBIN=${PGBIN:-/usr/lib/postgresql/16/bin}
 export PATH="$PGBIN:$PATH"
 PGDIR=${PGDIR:-/var/lib/postgresql/seikika-m2}
@@ -20,6 +23,7 @@ PORT=${PGPORT:-$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.
 }
 API=127.0.0.1:${API_PORT:-18080}
 URL=http://$API
+require_free_ports "$API"
 RUNAS=""
 [ "$(id -u)" = 0 ] && RUNAS="runuser -u postgres --"
 SEIKIKA=${SEIKIKA:-target/debug/seikika}
@@ -152,8 +156,110 @@ echo "5. concurrent writer and publisher contracts, and schema contracts, in an 
 SEIKIKA_TEST_DATABASE_URL="postgres://postgres@127.0.0.1:$PORT/publication_contract" \
   cargo test --locked -p seikika-store --test publication -- --ignored --test-threads=1
 SEIKIKA_TEST_DATABASE_URL="postgres://postgres@127.0.0.1:$PORT/publication_contract" \
+  cargo test --locked -p seikika-store --test served_policies -- --ignored
+SEIKIKA_TEST_DATABASE_URL="postgres://postgres@127.0.0.1:$PORT/publication_contract" \
   cargo test --locked -p seikika-store --test schema_contract_pg -- --ignored --test-threads=1
+SEIKIKA_TEST_DATABASE_URL="postgres://postgres@127.0.0.1:$PORT/publication_contract" \
+  cargo test --locked -p seikika-store --test notifications -- --ignored --test-threads=1
+SEIKIKA_TEST_DATABASE_URL="postgres://postgres@127.0.0.1:$PORT/publication_contract" \
+  cargo test --locked -p seikika-store --test history -- --ignored
+"$PGBIN/createdb" -h 127.0.0.1 -p "$PORT" -U postgres control_contract
+SEIKIKA_TEST_DATABASE_URL="postgres://postgres@127.0.0.1:$PORT/control_contract" \
+  cargo test --locked -p seikika-store --test control_pg -- --ignored --test-threads=1
+SEIKIKA_TEST_DATABASE_URL="postgres://postgres@127.0.0.1:$PORT/control_contract" \
+  cargo test --locked -p seikika-api --lib control::tests -- --ignored --test-threads=1
+"$PGBIN/createdb" -h 127.0.0.1 -p "$PORT" -U postgres snapshot_contract
+SEIKIKA_TEST_DATABASE_URL="postgres://postgres@127.0.0.1:$PORT/snapshot_contract" \
+  cargo test --locked -p seikika-api --lib state::tests -- --ignored --test-threads=1
+"$PGBIN/createdb" -h 127.0.0.1 -p "$PORT" -U postgres server_contract
+SEIKIKA_TEST_DATABASE_URL="postgres://postgres@127.0.0.1:$PORT/server_contract" \
+  cargo test --locked -p seikika-serve --lib server::database_tests -- --ignored --test-threads=1
 echo "6. durable action admission and recovery across two replicas"
 "$PGBIN/createdb" -h 127.0.0.1 -p "$PORT" -U postgres action_contract
 PATH="$PGBIN:$PATH" python3 scripts/action-durability-acceptance.py "$SEIKIKA" "postgres://postgres@127.0.0.1:$PORT/action_contract"
+echo "7. connector control shared by three instances that are killed, frozen and rolled"
+"$PGBIN/createdb" -h 127.0.0.1 -p "$PORT" -U postgres connector_control
+python3 scripts/connector-ha-acceptance.py "$SEIKIKA" "postgres://postgres@127.0.0.1:$PORT/connector_control"
+echo "8. a large removal waits for an administrator (seikika connector resync)"
+# The example that reads Backstage catalog files, in memory, with a file of 60 more components.
+mkdir -p "$WORK/copy/examples"
+cp -r packages "$WORK/copy/"
+cp -r examples/backstage-files "$WORK/copy/examples/"
+FILES=$WORK/copy/examples/backstage-files
+mkdir "$FILES/repos/batch"
+batch() { # write a catalog file with this many components
+  for i in $(seq "$1"); do
+    printf -- '---\napiVersion: backstage.io/v1alpha1\nkind: Component\nmetadata: {name: batch-%s}\n' "$i"
+    printf 'spec: {type: service, lifecycle: production, owner: platform}\n'
+  done >"$FILES/repos/batch/catalog-info.yaml"
+}
+resync() { # resync EXIT_CODE TEXT USER [ARGS]: the command's exit code, and a line it must print
+  local want=$1 text=$2 user=$3 code=0
+  shift 3
+  "$SEIKIKA" connector resync catalog --kind backstage-component --url "$URL" --as "$user" "$@" \
+    >"$WORK/resync.txt" 2>&1 || code=$?
+  if [ "$code" != "$want" ] || ! grep -qF -- "$text" "$WORK/resync.txt"; then
+    echo "resync as $user $*: exit code $code, wanted $want and: $text" >&2
+    cat "$WORK/resync.txt" >&2
+    exit 1
+  fi
+}
+verify() { # verify EXIT_CODE TEXT ARGS: the command's exit code, and a line it must print
+  local want=$1 text=$2 code=0
+  shift 2
+  "$SEIKIKA" verify "$FILES" --url "$URL" "$@" >"$WORK/verify.txt" 2>&1 || code=$?
+  if [ "$code" != "$want" ] || ! grep -qF -- "$text" "$WORK/verify.txt"; then
+    echo "verify $*: exit code $code, wanted $want and: $text" >&2
+    cat "$WORK/verify.txt" >&2
+    exit 1
+  fi
+}
+components() {
+  "$SEIKIKA" query --kind Component --url "$URL" --as grace@acme.example -o json |
+    grep -o '"component:default/batch-[0-9]*"' | sort -u | wc -l
+}
+batch 60
+kill "$SERVER_PID"
+wait "$SERVER_PID" 2>/dev/null || true
+PROGRAM=$(realpath "$SEIKIKA")
+( # its catalog files are at ./repos
+  unset DATABASE_URL SEIKIKA_CONNECTORS
+  cd "$FILES" && exec "$PROGRAM" serve . --listen "$API"
+) >>"$WORK/server.log" 2>&1 &
+SERVER_PID=$!
+ADMIN=grace@acme.example
+# Until the first reads are in, and with them who is an administrator.
+for _ in $(seq 100); do
+  "$SEIKIKA" connector resync catalog --kind backstage-component --url "$URL" --as "$ADMIN" >/dev/null 2>&1 && break
+  sleep 0.2
+done
+resync 0 succeeded "$ADMIN"
+[ "$(components)" = 60 ] || {
+  echo "the portal should hold 60 components, not $(components)" >&2
+  exit 1
+}
+if [ -n "${SEIKIKA_OPENFGA_BIN:-}" ]; then
+  verify 0 "runs this manifest and access model" --as "$ADMIN"
+  verify 1 "not an administrator's" --as ada@acme.example --timeout 0
+fi
+batch 1
+# Without OpenFGA, every caller of a development server is an administrator.
+[ -z "${SEIKIKA_OPENFGA_BIN:-}" ] || resync 2 "not a portal admin" ada@acme.example --accept-removals 59
+# The manifest is the running one, so a plan over the stored records finds nothing.
+"$SEIKIKA" plan "$FILES" --remote "$URL" --as "$ADMIN" >"$WORK/plan.txt"
+grep -qF "Compared over the records of $URL" "$WORK/plan.txt"
+grep -qx "No changes." "$WORK/plan.txt"
+resync 1 "--accept-removals 59" "$ADMIN"
+[ -z "${SEIKIKA_OPENFGA_BIN:-}" ] || verify 1 "catalog no longer reports 59 backstage-component" --as "$ADMIN" --timeout 0
+resync 1 "kept 59 of" "$ADMIN" --accept-removals 58
+[ "$(components)" = 60 ] || {
+  echo "a held removal took components: $(components) of 60 left" >&2
+  exit 1
+}
+resync 0 succeeded "$ADMIN" --accept-removals 59
+[ "$(components)" = 1 ] || {
+  echo "an accepted removal should leave 1 component, not $(components)" >&2
+  exit 1
+}
+echo "  59 of 60 kept, refused to a reader and for 58, removed for 59"
 echo "M2 acceptance: PASS"

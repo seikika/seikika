@@ -8,7 +8,14 @@ kinds:
     identityFrom: [connector:surfaces]
     display:
       summary: purpose
-      facts: [route, audience, task, alternative, stories, mapped]
+      facts:
+        - route
+        - audience
+        - task
+        - alternative
+        - stories
+        - mapped
+        - {field: reviewState, label: Experience review}
     fields:
       name: {type: string, description: Canonical destination key.}
       route: {type: string, description: Address pattern from the router.}
@@ -34,6 +41,46 @@ kinds:
         type: list
         items: string
         description: Examples selected for a review journey.
+      entry:
+        type: boolean
+        description: >-
+          Readers start here, so its experience is reviewed. Declared as @entry
+          beside the page's @pageId.
+      hash:
+        type: string
+        description: >-
+          The first 12 hex digits of a SHA-256 over the declaring file and the
+          files it imports from beside it. A change further away, such as a shared
+          style, does not make a review stale.
+      reviewState:
+        type: string
+        description: "page-experience assessment: fresh, stale or missing."
+        computed: >-
+          inbound.assessesUiPage.size() == 0 ? 'missing' :
+          (inbound.assessesUiPage[0].subjectHash == entity.hash &&
+          inbound.assessesUiPage[0].rubricValid &&
+          inbound.assessesUiPage[0].rubricCurrent ? 'fresh' : 'stale')
+      reviewFailing:
+        type: list
+        items: string
+        description: Criteria the page-experience assessment failed.
+        computed: >-
+          inbound.assessesUiPage.size() == 0 ? [] :
+          inbound.assessesUiPage[0].failing
+      reviewUnsure:
+        type: list
+        items: string
+        description: Criteria the assessor was unsure of.
+        computed: >-
+          inbound.assessesUiPage.size() == 0 ? [] :
+          inbound.assessesUiPage[0].unsure
+      reviewUncited:
+        type: list
+        items: string
+        description: Criteria whose reasons cite nothing that resolves in the repository.
+        computed: >-
+          inbound.assessesUiPage.size() == 0 ? [] :
+          inbound.assessesUiPage[0].uncited
     relations: {alternativeTo: {to: UiPage, many: false}}
     sources: {default: [connector:surfaces]}
     map:
@@ -46,7 +93,21 @@ kinds:
          'line': record.line, 'problems': record.problems, 'audience': record.audience,
          'task': record.task, 'purpose': record.purpose, 'alternative': record.alternative,
          'alternativeExists': record.alternativeExists, 'reason': record.reason,
-         'stories': record.stories, 'mapped': record.mapped}
+         'stories': record.stories, 'mapped': record.mapped,
+         'entry': has(record.entry) && record.entry, 'hash': has(record.hash) ? record.hash : ''}
+
+kindExtensions:
+  - kind: Assessment
+    namespace: s4sPage
+    owner: group:maintainers
+    description: The page an assessment judged.
+    relations: {assessesUiPage: {to: UiPage, many: false, unresolved: ignore}}
+    map:
+    - from: seikika-assessments/assessment
+      id: "'assessment:' + record.rubric + '/' + record.entity"
+      set: "{}"
+      relations:
+        assessesUiPage: "record.entity.startsWith('page:') ? [record.entity] : []"
 
 scorecards:
   - name: maintainer-page-intent
@@ -104,3 +165,189 @@ scorecards:
       fix: Connect an example to a meaningful task and state in the review map.
       rationale: Unlinked examples can escape a journey review.
     facets: {summary: public, details: public}
+
+  - name: review-page
+    title: Page use, judged by reviewers
+    kind: UiPage
+    owner: group:maintainers
+    track: maintainer
+    levels: [bronze, silver, gold]
+    ratchet: {advisory: true}
+    appliesTo: entity.entry
+    description: >-
+      An agent that did not build the page uses it in Seikika's own portal and
+      judges it against page-experience: no open finding is bronze, a current
+      review is silver, and a clean, cited review with no doubts is gold. It
+      advises rather than gates.
+    rationale: >-
+      Pages that passed every automated check with invented data took over a
+      minute to load, named an owner without a page and listed 5 of a team's
+      106 things in Seikika's own portal. Someone has to use the real thing.
+    links:
+    - title: Review a page in our own portal
+      url: https://github.com/seikika/seikika/blob/main/docs/design/page-inventory.md#review-a-page-in-our-own-portal
+    - title: The comparison these lessons come from
+      url: https://github.com/seikika/seikika/blob/main/docs/audits/portal-and-backstage-2026-12-26.md
+    rules:
+    - name: no-open-findings
+      level: bronze
+      check: entity.reviewFailing.size() == 0
+      evidence: >-
+        entity.reviewState == 'stale' ? entity.reviewFailing.map(c, c + ' (from
+        a stale review: re-assess to close it)') : entity.reviewFailing
+      fix: >-
+        Read the suggestion for each listed criterion in
+        .seikika/assessments/page-experience/, change the page, then have
+        someone who did not make the change assess it again.
+      rationale: A reader meets a known fault each time they open the page.
+    - name: assessed
+      level: silver
+      check: entity.reviewState == 'fresh'
+      evidence: >-
+        [entity.reviewState == 'stale' ? 'the page or the rubric changed since
+        the review' : 'not reviewed against page-experience']
+      fix: >-
+        Start `scripts/self-portal.sh serve --quick`, then have an agent that
+        did not build the page follow `seikika assess brief page:<name> --portal
+        .seikika` and run `seikika assess check .seikika`.
+      rationale: A review speaks for the page it saw, not for a later one.
+    - name: passes-review
+      level: gold
+      check: >-
+        entity.reviewState == 'fresh' && entity.reviewFailing.size() == 0 &&
+        entity.reviewUncited.size() == 0 && entity.reviewUnsure.size() == 0
+      evidence: >-
+        entity.reviewState != 'fresh' ? ['no current review'] :
+        entity.reviewFailing + entity.reviewUnsure.map(c, c + ' (unsure)') +
+        entity.reviewUncited.map(c, c + ' cites nothing that resolves')
+      fix: >-
+        Settle each listed criterion: fix the page, find the evidence an unsure
+        verdict needs, or quote the source at its path and line. Then assess
+        again.
+      rationale: >-
+        A page is good when someone who used it can say so for every criterion
+        and show what they saw.
+    facets: {summary: public, details: public}
+
+rubrics:
+  - name: page-experience
+    kind: UiPage
+    description: >-
+      Is this page good to use? Open the page's route in Seikika's own portal
+      (`scripts/self-portal.sh serve --quick`), not in Storybook: real names,
+      sizes and gaps are what invented data leaves out. Use it at 1280 and 390
+      CSS pixels, with a pointer and with the keyboard alone. Do the task in
+      the entity's `purpose`. Record in each reason what you did and what you
+      saw, and quote the source line behind it. The criteria come from
+      comparing Seikika's pages with Backstage's
+      (docs/audits/portal-and-backstage-2026-12-26.md) and from using them on
+      this repository. Someone who built or changed the page does not assess
+      it.
+    requireQuotes: true
+    links:
+    - title: How to run a review
+      url: https://github.com/seikika/seikika/blob/main/docs/design/page-inventory.md#review-a-page-in-our-own-portal
+    criteria:
+    - name: answers-first
+      revision: 1
+      question: >-
+        Does the first screen, at both widths, start to answer the question in
+        the page's purpose with this repository's real data?
+      guidance: >-
+        Wait for the page to settle, then stop before scrolling. Fail when the
+        first screen holds only navigation, controls or an introduction, when
+        what matters most is sorted below what matters least, or when a phone
+        needs sideways scrolling to read it.
+      examples:
+      - verdict: pass
+        case: >-
+          Documentation opens with the 497 pages of the repository's handbook,
+          then the 41 crates with one README each.
+        reason: The likeliest place to read comes first, at either width.
+      - verdict: fail
+        case: >-
+          On a phone, the catalog of a kind shows a title, a bar and six filters,
+          and the first item is a screen and a half down.
+        reason: A reader who came for an item sees none.
+    - name: honest-gaps
+      revision: 1
+      question: >-
+        Where something was not read, not run or left out, does the page say so
+        instead of reading as good news or as nothing?
+      guidance: >-
+        Open the page while the portal is still reading its sources, and compare
+        its counts with another page that counts the same things. Fail when an
+        unread source reads as "nothing waits", when a list leaves items out
+        without saying how many, or when two pages give one count differently.
+      examples:
+      - verdict: pass
+        case: >-
+          Home says that two sources have not been read yet, names them, and gives
+          the time of the oldest read for the rest.
+        reason: A reader knows what "nothing waits" does and does not cover.
+      - verdict: fail
+        case: >-
+          A team's page says "Owns 5" while Home lists 106 things for the same
+          team, and neither explains the difference.
+        reason: One of them is wrong, and the reader cannot tell which.
+    - name: leads-somewhere
+      revision: 1
+      question: >-
+        Can a reader get from each owner, item and problem the page names to
+        where they can act on it?
+      guidance: >-
+        Follow one of each. Accept a page, a contact, a source file or a command
+        to copy. Fail when a link ends at "not found", when an owner cannot be
+        reached, or when a problem does not say what to do next.
+      examples:
+      - verdict: pass
+        case: >-
+          The owner's name opens a page that says what the team answers for and
+          links to where an issue is opened.
+        reason: The reader ends at someone who can help.
+      - verdict: fail
+        case: >-
+          Every page names the owner "maintainers", and opening the name says that
+          no entity has that id.
+        reason: The one name that should lead to help leads nowhere.
+    - name: plain-words
+      revision: 1
+      question: >-
+        Would someone who never read Seikika's source understand each heading,
+        label and message on the first two screens?
+      guidance: >-
+        Read them out. Fail when an internal code or id stands where a name
+        exists, when a word has a sense only its author knows, or when one thing
+        has two names. Names of the repository's own files and crates are its
+        data, not labels.
+      examples:
+      - verdict: pass
+        case: A crate is listed as seikika-api under the heading Crate.
+        reason: The name a developer uses, with its kind beside it.
+      - verdict: fail
+        case: >-
+          A list shows crate:seikika-api and
+          standard-package:packages/sarif/seikika-package.yaml as the names of its
+          entries.
+        reason: These are catalog ids, not names a reader looks for.
+    - name: keeps-place
+      revision: 1
+      question: >-
+        After the reader filters, retries, dismisses or goes back, do they keep
+        their place, their input and the keyboard focus?
+      guidance: >-
+        Do each that the page offers with the keyboard alone, and once while the
+        catalog is updated underneath. Fail when focus falls to the top of the
+        page, when typed text or a filter is lost, or when the list jumps under
+        the reader. A page without any of these controls passes on Back alone.
+      examples:
+      - verdict: pass
+        case: >-
+          Dismissing a message moves focus to the next message, and Back returns
+          to the filtered list with its filter.
+        reason: The reader can go on without finding their place again.
+      - verdict: fail
+        case: >-
+          Pressing Try again removes the button, and the next Tab starts at the
+          top of the page.
+        reason: A keyboard reader walks the whole menu again.

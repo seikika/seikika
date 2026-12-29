@@ -5,6 +5,7 @@
 
 use seikika_derive::Derived;
 use seikika_expr::{Expr, ExprValue, with_vars};
+use seikika_model::action_inputs::{ActionInputs, declared};
 use seikika_model::manifest::Action;
 use serde_json::{Map, Value};
 
@@ -23,24 +24,15 @@ pub struct Checked {
     pub entity: Value,
 }
 
-/// Fill schema defaults for inputs the caller left out.
+/// Fill schema defaults for inputs the caller left out, those of conditions that hold included.
 pub fn with_defaults(action: &Action, inputs: &Map<String, Value>) -> Map<String, Value> {
-    let mut out = inputs.clone();
-    if let Some(props) = action.inputs.get("properties").and_then(Value::as_object) {
-        for (k, spec) in props {
-            if let Some(d) = spec.get("default")
-                && !out.contains_key(k)
-            {
-                out.insert(k.clone(), d.clone());
-            }
-        }
-    }
-    out
+    ActionInputs::new(&action.inputs).with_defaults(inputs)
 }
 
 /// Validate inputs against the action's `inputs` schema (JSON Schema draft 2020-12: `pattern`,
-/// `format`, lengths, ranges, `enum`, `items`), plus what the schema can't say: no inputs it
-/// doesn't declare, and `enumFrom` options computed for this entity.
+/// `format`, lengths, ranges, `enum`, `items`, conditions), plus what the schema can't say: no
+/// inputs it doesn't declare or whose condition does not hold, and `enumFrom` options computed for
+/// this entity.
 pub fn validate_inputs(
     action: &Action,
     derived: &Derived,
@@ -49,23 +41,23 @@ pub fn validate_inputs(
 ) -> Vec<String> {
     let name = &action.name;
     let mut errors = Vec::new();
-    let props = action
-        .inputs
-        .get("properties")
-        .and_then(Value::as_object)
-        .cloned()
-        .unwrap_or_default();
+    let known = ActionInputs::new(&action.inputs);
+    let active = known.active(inputs);
     for (k, v) in inputs {
-        let Some(spec) = props.get(k) else {
-            errors.push(seikika_model::split_value_hint(k, v).unwrap_or_else(|| {
+        let Some(specs) = active.get(k.as_str()) else {
+            errors.push(if let Some(when) = known.when(k) {
                 format!(
-                    "{k} is not an input of {name} (inputs: {})",
-                    props.keys().cloned().collect::<Vec<_>>().join(", ")
+                    "{k} is not an input of {name} for these values: it applies only when {when}"
                 )
-            }));
+            } else {
+                seikika_model::split_value_hint(k, v).unwrap_or_else(|| {
+                    let all: Vec<&str> = declared(&action.inputs).into_iter().collect();
+                    format!("{k} is not an input of {name} (inputs: {})", all.join(", "))
+                })
+            });
             continue;
         };
-        if spec.get("enumFrom").is_some() {
+        if specs.iter().any(|s| s.get("enumFrom").is_some()) {
             let opts = derived
                 .options
                 .get(name)
@@ -252,5 +244,81 @@ mod tests {
             "{e:?}"
         );
         assert!(e.iter().any(|x| x.starts_with("count: ")), "{e:?}");
+    }
+
+    fn hosting() -> Action {
+        serde_json::from_value(json!({
+            "name": "create-service", "kind": "Repository", "description": "d", "scope": "create",
+            "permission": "can_run_actions", "executor": {"type": "command", "run": "x"},
+            "unverified": true,
+            "inputs": {"type": "object", "required": ["provider"], "properties": {
+                "provider": {"type": "string", "enum": ["aws", "gcp"], "enumNames": ["Amazon", "Google"], "default": "aws"}},
+              "allOf": [
+                {"if": {"properties": {"provider": {"const": "aws"}}, "required": ["provider"]},
+                 "then": {"properties": {
+                    "region": {"type": "string", "enum": ["us-east-1", "eu-west-1"], "default": "us-east-1"},
+                    "account": {"type": "string", "pattern": "^[0-9]{12}$"}}, "required": ["account"]},
+                 "else": {"properties": {"region": {"type": "string", "enum": ["europe-west1"], "default": "europe-west1"}}}},
+                {"if": {"properties": {"region": {"const": "us-east-1"}}, "required": ["region"]},
+                 "then": {"properties": {"zone": {"type": "string", "default": "a"}}}}]}
+        }))
+        .unwrap()
+    }
+
+    /// The errors of a request, after its defaults, and what would be sent.
+    fn request(inputs: Value) -> (Value, Vec<String>) {
+        let action = hosting();
+        let sent = with_defaults(&action, inputs.as_object().unwrap());
+        let errors = validate_inputs(&action, &Derived::default(), "repository:a", &sent);
+        (Value::Object(sent), errors)
+    }
+
+    #[test]
+    fn conditional_inputs_apply_with_their_defaults() {
+        let (sent, errors) = request(json!({"account": "123456789012"}));
+        assert_eq!(errors, Vec::<String>::new());
+        assert_eq!(
+            sent,
+            json!({"provider": "aws", "region": "us-east-1", "zone": "a", "account": "123456789012"})
+        );
+        let (sent, errors) = request(json!({"provider": "gcp"}));
+        assert_eq!(errors, Vec::<String>::new());
+        assert_eq!(sent, json!({"provider": "gcp", "region": "europe-west1"}));
+    }
+
+    #[test]
+    fn an_input_whose_condition_does_not_hold_is_refused() {
+        let (_, errors) = request(json!({"provider": "gcp", "account": "123456789012"}));
+        assert_eq!(
+            errors,
+            [
+                "account is not an input of create-service for these values: it applies only when provider is aws"
+            ]
+        );
+        let (_, errors) = request(json!({"provider": "gcp", "acount": "1"}));
+        assert_eq!(
+            errors,
+            ["acount is not an input of create-service (inputs: account, provider, region, zone)"]
+        );
+    }
+
+    #[test]
+    fn a_conditional_input_meets_its_own_schema() {
+        let (_, errors) = request(json!({"provider": "aws"}));
+        assert!(
+            errors.len() == 1 && errors[0].contains("\"account\" is a required property"),
+            "{errors:?}"
+        );
+        let (_, errors) = request(json!({"account": "12"}));
+        assert!(
+            errors.len() == 1 && errors[0].starts_with("account: "),
+            "{errors:?}"
+        );
+        // One name, another schema on the other side of the condition.
+        let (_, errors) = request(json!({"provider": "gcp", "region": "us-east-1"}));
+        assert!(
+            errors.iter().any(|e| e.starts_with("region: ")),
+            "{errors:?}"
+        );
     }
 }

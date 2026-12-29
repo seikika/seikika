@@ -27,7 +27,7 @@ Open the dashboard in a browser context with empty storage. Generate a guest cat
 
 ## Data and operation
 
-The allowlist keeps read requests for `/`, `/search`, `/v1/views/home`, `/v1/entities`, `/healthz`, and `/readyz` for the `seikika-demo` resource. It drops other application records and keeps bounded HTTP attributes, the fixed request-completed log, trace correlation IDs, and the three named ingest and freshness metrics. Avoid adding new paths that contain identifiers or derive attributes from user input. Verify the boundary again after instrumenting a new route.
+The allowlist keeps read requests for `/`, `/search`, `/v1/views/home`, `/v1/entities`, `/healthz`, and `/readyz` for the `seikika-demo` resource. It drops other application records and keeps bounded HTTP attributes, the fixed request-completed log, trace correlation IDs, and the three named ingest and freshness metrics. Seikika traces a successful health probe only with `RUST_LOG=info,seikika_api::http_trace=debug`. Avoid adding new paths that contain identifiers or derive attributes from user input. Verify the boundary again after instrumenting a new route.
 
 The Container runs one instance with local storage. Dashboard provisioning is in Git and reloads on a replacement. Recent telemetry can disappear when the Container is replaced. This demo has no data durability objective or customer telemetry. For a production environment, use durable backends, private operator access, and monitoring for export failures and storage pressure. [Cloudflare Container storage](https://developers.cloudflare.com/containers/faq/) · [Grafana LGTM demo stack](https://grafana.com/docs/opentelemetry/docker-lgtm/)
 

@@ -1,0 +1,32 @@
+[package]
+name = "seikika-capabilities"
+description = "Seikika: what a portal shows beside its catalog, namely documents, tool panels and workloads."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage = "https://seikika.com/maintainers/architecture/"
+documentation = "https://docs.rs/seikika-capabilities"
+rust-version.workspace = true
+publish.workspace = true
+include = ["/LICENSE", "/README.md", "/src/**"]
+
+[dependencies]
+seikika-api.workspace = true
+seikika-connect.workspace = true
+seikika-derive.workspace = true
+seikika-expr.workspace = true
+seikika-model.workspace = true
+seikika-store.workspace = true
+seikika-telemetry.workspace = true
+axum.workspace = true
+futures-util.workspace = true
+pulldown-cmark.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+serde_norway.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+
+[lints]
+workspace = true

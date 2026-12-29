@@ -1,0 +1,81 @@
+apiVersion: seikika.com/assessment/v1
+entity: page:search
+rubric: page-experience
+subjectHash: acc4d34b8093
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
+assessor:
+  kind: agent
+  name: Claude Code 0.21.0 release assessor
+  model: claude-opus-5-6
+contributors: [search-reviewer-7]
+at: 2026-12-27T20:45:44Z
+verdicts:
+- criterion: answers-first
+  revision: 1
+  verdict: pass
+  reason: >-
+    Searched seikika-api and manifest at both widths. The crate seikika-api
+    is the first of 123 matches, in sight before scrolling, with its kind
+    and a sentence on what it is. While typing, a list under the box offers
+    matches with their kind.
+  quotes:
+  - path: npm/ui/src/components/PortalLiveView.vue
+    line: 335
+    text: <a :href="row.href">{{ row.label }}</a>
+- criterion: honest-gaps
+  revision: 1
+  verdict: pass
+  reason: >-
+    A search with more matches than it shows says "The best 50 of 123
+    matches. Add a word to narrow them". A name that does not exist says
+    that nothing matches, separately for entities and for documentation.
+    While the portal was still reading, the page said "No documentation read
+    so far matches".
+  quotes:
+  - path: npm/ui/src/components/PortalLiveView.vue
+    line: 323
+    text: >-
+      The best ${items.length} of ${matches.length.toLocaleString()} matches.
+      Add a word to narrow them
+  - path: npm/ui/src/components/PortalLiveView.vue
+    line: 321
+    text: Nothing that has been read so far matches
+- criterion: leads-somewhere
+  revision: 1
+  verdict: pass
+  reason: >-
+    Opened results with the keyboard at both widths, and each led to its
+    page with the focus on its heading. A search without matches suggests
+    other words and links to the catalog.
+  quotes:
+  - path: npm/ui/src/components/PortalLiveView.vue
+    line: 322
+    text: >-
+      Try fewer or other words, or <a href="#catalog">browse the catalog</a>.
+- criterion: plain-words
+  revision: 1
+  verdict: pass
+  reason: >-
+    Read the first two screens. Results carry names and a kind in words.
+    Where three results are all called seikika-api, each also shows its id
+    and one sentence about its kind, which tells the crate, the module and
+    the unit apart. "Reviewed file" says little alone, and gets its sentence
+    only when names repeat.
+  quotes:
+  - path: npm/ui/src/components/PortalLiveView.vue
+    line: 288
+    text: /** Two rows that read the same are told apart by their id. */
+- criterion: keeps-place
+  revision: 1
+  verdict: pass
+  reason: >-
+    Searched manifest, chose "Reviewed file 13" with the keyboard, opened a
+    result and went Back, at both widths. The filter was still on and the
+    focus was on that result in view.
+  quotes:
+  - path: npm/ui/src/components/PortalLiveView.vue
+    line: 286
+    text: onlyKind.value = history.state?.kept?.["search kind"] ?? "";
+summary: >-
+  Search finds a thing by name at once, says what it leaves out, and keeps
+  the filter by kind through opening a result.

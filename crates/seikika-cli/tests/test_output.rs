@@ -84,6 +84,38 @@ fn test_failures_name_the_file_and_the_reason() {
     std::fs::remove_dir_all(root).unwrap();
 }
 
+#[test]
+fn a_portal_without_tests_says_so_and_empty_test_files_fail() {
+    let root = tempfile::tempdir().unwrap();
+    write(
+        root.path(),
+        "seikika.yaml",
+        &MANIFEST.replace("tests: [tests/coverage.test.yaml]\n", ""),
+    );
+    write(root.path(), "standards/coverage.yaml", STANDARD);
+    let run = || {
+        let o = Command::new(env!("CARGO_BIN_EXE_seikika"))
+            .args(["test", root.path().to_str().unwrap()])
+            .output()
+            .unwrap();
+        let said = String::from_utf8_lossy(&o.stderr).into_owned();
+        (o.status.code(), said)
+    };
+    let (code, said) = run();
+    assert_eq!(code, Some(0), "{said}");
+    assert!(said.contains("no tests: list test files"), "{said}");
+
+    write(root.path(), "seikika.yaml", MANIFEST);
+    write(
+        root.path(),
+        "tests/coverage.test.yaml",
+        "name: coverage\nassert: []\n",
+    );
+    let (code, said) = run();
+    assert_eq!(code, Some(1), "{said}");
+    assert!(said.contains("hold no test"), "{said}");
+}
+
 const REFERENCE: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/../../examples/reference-portal"

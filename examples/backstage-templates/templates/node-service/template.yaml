@@ -1,0 +1,105 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: node-service
+  title: Node.js service
+  description: Create a Node.js service with tests, code owners and a catalog file.
+  tags: [recommended, node]
+spec:
+  owner: group:platform
+  type: service
+  parameters:
+    - title: About the service
+      required: [name, description, owner]
+      properties:
+        name:
+          title: Service name
+          type: string
+          pattern: ^[a-z][a-z0-9-]{1,38}[a-z0-9]$
+          ui:autofocus: true
+          ui:help: Lowercase letters, digits and hyphens.
+        description:
+          title: Description
+          type: string
+          maxLength: 200
+          ui:widget: textarea
+        owner:
+          title: Owner
+          type: string
+          ui:field: OwnerPicker
+          ui:options:
+            catalogFilter: {kind: Group}
+        store:
+          title: Database
+          type: string
+          default: none
+          oneOf:
+            - {const: none, title: No database}
+            - {const: postgres, title: PostgreSQL}
+      dependencies:
+        store:
+          oneOf:
+            - properties:
+                store: {const: none}
+            - properties:
+                store: {const: postgres}
+                tables:
+                  title: Tables
+                  description: One table name for each line.
+                  type: array
+                  items: {type: string}
+              required: [tables]
+    - title: Where it goes
+      required: [repoUrl]
+      properties:
+        repoUrl:
+          title: Repository
+          type: string
+          ui:field: RepoUrlPicker
+          ui:options:
+            allowedHosts: [github.com]
+            allowedOwners: [acme]
+  steps:
+    - id: fetch
+      name: Write the files
+      action: fetch:template
+      input:
+        url: ./skeleton
+        values:
+          name: ${{ parameters.name }}
+          description: ${{ parameters.description }}
+          owner: ${{ parameters.owner }}
+          tables: ${{ parameters.tables }}
+          destination: ${{ parameters.repoUrl | parseRepoUrl }}
+    - id: schema
+      name: Write the database schema
+      if: ${{ parameters.store === "postgres" }}
+      action: fetch:template
+      input:
+        url: ./postgres
+        targetPath: database
+        values: {tables: "${{ parameters.tables }}"}
+    - id: publish
+      name: Create the repository
+      action: publish:github
+      input:
+        repoUrl: ${{ parameters.repoUrl }}
+        description: ${{ parameters.description }}
+        defaultBranch: main
+        topics: [service, "${{ parameters.store }}"]
+    - id: register
+      name: Add it to the catalog
+      action: catalog:register
+      input:
+        repoContentsUrl: ${{ steps.publish.output.repoContentsUrl }}
+        catalogInfoPath: /catalog-info.yaml
+  output:
+    links:
+      - title: Open the repository
+        url: ${{ steps.publish.output.remoteUrl }}
+      - title: Open in the catalog
+        icon: catalog
+        entityRef: ${{ steps.register.output.entityRef }}
+    text:
+      - title: Next step
+        content: Clone **${{ parameters.name }}** and run `npm test`.

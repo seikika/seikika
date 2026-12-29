@@ -24,7 +24,7 @@ with tempfile.TemporaryDirectory() as directory:
     trace = Path(directory) / "calls"
     trace.touch()
     subprocess.run(
-        ["cargo", "test", "--quiet", "--locked", "-p", "seikika-api", "--test", "mcp"],
+        ["cargo", "test", "--quiet", "--locked", "-p", "seikika-serve", "--test", "mcp"],
         env=dict(os.environ, SEIKIKA_TEST_CLI=str(Path(cli).resolve()), SEIKIKA_USER_CONTRACTS=str(trace)),
         stdout=sys.stderr, check=True,
     )

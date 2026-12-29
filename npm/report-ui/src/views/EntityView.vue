@@ -2,6 +2,7 @@
 /**
  * Identify one record’s owner, evidence, checks and available actions.
  * @pageId entity
+ * @entry
  * @audience owner
  * @task inspect-record
  * @alternative overview.guide - The guide helps locate records by topic.

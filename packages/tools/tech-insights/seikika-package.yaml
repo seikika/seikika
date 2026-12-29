@@ -1,0 +1,47 @@
+apiVersion: seikika.com/package/v0
+name: tool-tech-insights
+version: 0.19.0
+description: >-
+  Reads the newest facts of Backstage's Tech Insights about each entity,
+  so that a scorecard here can check what its fact retrievers collect.
+parameters:
+  kind:
+    type: string
+    default: Component
+    description: The kind of entity that gets the facts.
+  url:
+    type: string
+    description: >-
+      The Backstage backend's API, such as
+      https://backstage.example.com/api.
+  auth:
+    type: object
+    default: {bearer: '${secret:backstage-token}'}
+    description: >-
+      How the portal signs in: a static token of the Backstage backend, which
+      may read the catalog and Tech Insights.
+  retrievers:
+    type: string
+    description: The ids of the fact retrievers to read, with commas between them.
+  filter:
+    type: string
+    default: kind=component
+    description: >-
+      Which entities to ask about, as a filter of Backstage's catalog API.
+      Each one is a request.
+  id:
+    type: string
+    default: "'component:' + record.namespace + '/' + record.name"
+    description: >-
+      CEL over the record giving the id of the entity here. The record has the
+      kind, namespace and name that Backstage knows the entity by.
+  owner:
+    type: string
+    description: >-
+      The group that answers for these facts, such as
+      group:default/platform.
+  freshness:
+    type: string
+    default: 1h
+    description: How often the facts are read.
+fragments: [fragments/*.yaml]

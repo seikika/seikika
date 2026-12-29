@@ -1,22 +1,47 @@
 # Guards for compatibility with Backstage and federation as connectors. See reserved-kinds.yaml
 # for the format.
 records:
-  - id: backstage-compat-stable-seams
-    name: backstage-compat-stable-seams
+  - id: backstage-catalog-read-only
+    name: facets_count_and_writes_are_refused
+    decision: D01M96M10XSZJYC4C76G674BR14
+    decisionDoc: docs/decisions/D01M96M10XSZJYC4C76G674BR14.md
+    statement: The catalog surface must reject writes and return read-only facets.
+    basis: measured
+    check: crates/seikika-surface-backstage/tests/catalog.rs
+    scope: [crates/seikika-surface-backstage/src]
+  - id: backstage-connector-conformance
+    name: passes_the_conformance_kit
+    decision: D01M96M10XSZJYC4C76G674BR14
+    decisionDoc: docs/decisions/D01M96M10XSZJYC4C76G674BR14.md
+    statement: The Backstage connector must pass the connector conformance kit.
+    basis: measured
+    check: crates/seikika-connector-backstage/tests/connector.rs
+    scope: [crates/seikika-connector-backstage/src]
+  - id: backstage-entity-keys
+    name: external_ids_round_trip_and_reject_a_bad_deployment
+    decision: D01M96M10XSZJYC4C76G674BR14
+    decisionDoc: docs/decisions/D01M96M10XSZJYC4C76G674BR14.md
+    statement: Entity IDs must round trip and reject invalid deployment names.
+    basis: measured
+    check: crates/seikika-connector-backstage/src/model.rs
+    scope: [crates/seikika-connector-backstage/src/model.rs]
+  - id: backstage-distribution-boundary
+    name: Backstage packaging and extension boundary
     decision: D01M96M10XSZJYC4C76G674BR14
     decisionDoc: docs/decisions/D01M96M10XSZJYC4C76G674BR14.md
     statement: >-
-      Seikika's Backstage compatibility stays at the entity envelope, the
-      Catalog REST API (reads only) and the EntityProvider seam; no Backstage
-      plugin is loaded by Seikika, and the adapters ship outside the image.
+      Keep Backstage plugins out of the host and ship the adapters outside the
+      server image.
     basis: unguarded
     reason: >-
-      The proofs in experiments/backstage-compat install Backstage from npm,
-      which CI does not do, and nothing in core depends on Backstage yet; a
-      measured guard belongs to the first built route or connector.
+      The catalog and connector tests exercise protocol behavior. Neither
+      inspects the final image or establishes the absence of plugin loading.
+      Review image contents and runtime entry points on packaging changes.
     scope:
-    - experiments/backstage-compat
-    - docs/design/backstage-compatibility.md
+    - scripts/stage-image-archives.sh
+    - image/Dockerfile
+    - crates/seikika-connector-backstage
+    - crates/seikika-surface-backstage
   - id: map-rules-over-every-entry
     name: every_entry_feeds_one_kind_and_declaration_order_is_precedence
     decision: D01M96RQE7Z3Y49AQTJZNDGBAZ7

@@ -9,7 +9,9 @@
 import { computed } from "vue";
 import { hrefTo } from "../../lib/nav";
 import { enc } from "../../lib/href";
+import RichText from "../../components/RichText.vue";
 import { kindCount, kindTitle } from "../../lib/kinds";
+import { scoredNothing } from "../../lib/levels";
 import { title } from "../../lib/rings";
 import { kindListPath } from "../../lib/routes";
 import { entitySide } from "../../lib/roles";
@@ -28,20 +30,22 @@ const role = computed(() => entitySide(props.ctx.data, props.ctx.id, props.ctx.k
 const members = computed(() => props.ctx.data.catalog?.[props.ctx.kind]?.length ?? 0);
 const cards = computed(() => {
   const D = props.ctx.data;
-  if (D.publicCatalog) return { rating: [], skipped: [] };
+  if (D.publicCatalog) return { rating: [], skipped: [], silent: [] };
   const named = Object.keys(D.scorecards || {}).filter(n => D.scores?.[n]?.[props.ctx.id] && !isComparative(D, n));
   const rating = named.filter(n => D.scores[n][props.ctx.id].level !== "skipped");
-  return { rating, skipped: named.filter(n => !rating.includes(n)) };
+  const outside = named.filter(n => !rating.includes(n));
+  return { rating, skipped: outside.filter(n => !scoredNothing(D, n)), silent: outside.filter(n => scoredNothing(D, n)) };
 });
 </script>
 
 <template>
   <DefinitionAbout v-if="definition" :ctx="ctx" :def="definition" />
-  <p class="entity-about" :class="{ 'entity-about-note': definition }"><b>{{ kindTitle(ctx.data, ctx.kind) }}.</b> {{ about.text }}
+  <p class="entity-about" :class="{ 'entity-about-note': definition }"><b>{{ kindTitle(ctx.data, ctx.kind) }}.</b> <RichText v-if="about.text" :text="about.text" />
     <a v-if="about.link" :href="about.link" rel="noopener">Read more</a></p>
   <dl class="entity-about-facts">
     <div><dt>Kind</dt><dd><a :href="hrefTo(kindListPath(ctx.kind, role, ctx.data.kinds))">{{ kindTitle(ctx.data, ctx.kind) }}</a><template v-if="members > 1"> · one of {{ kindCount(ctx.data, ctx.kind, members) }}</template></dd></div>
     <div v-if="cards.rating.length"><dt>Rated by</dt><dd><template v-for="(n, i) in cards.rating" :key="n">{{ i ? ", " : "" }}<a :href="hrefTo('scorecard/' + enc(n))">{{ title(ctx.data, n) }}</a></template></dd></div>
     <div v-if="cards.skipped.length"><dt>Not in scope</dt><dd><template v-for="(n, i) in cards.skipped" :key="n">{{ i ? ", " : "" }}<a :href="hrefTo('scorecard/' + enc(n))">{{ title(ctx.data, n) }}</a></template></dd></div>
+    <div v-if="cards.silent.length"><dt>No results yet</dt><dd><template v-for="(n, i) in cards.silent" :key="n">{{ i ? ", " : "" }}<a :href="hrefTo('scorecard/' + enc(n))">{{ title(ctx.data, n) }}</a></template></dd></div>
   </dl>
 </template>

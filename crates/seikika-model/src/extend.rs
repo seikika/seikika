@@ -39,6 +39,16 @@ pub struct Conflict {
     pub message: String,
 }
 
+/// What a fold did.
+#[derive(Debug, Default)]
+pub struct Folded {
+    /// The conflicts found.
+    pub conflicts: Vec<Conflict>,
+    /// Where each part that was folded in is written: its JSON pointer in the folded kind, and the
+    /// one under `kindExtensions` ([`crate::Manifest::written_at`]).
+    pub written: Vec<(String, String)>,
+}
+
 /// Names an extension may not take as its namespace: `entity.id` is the entity's own key, and
 /// `seikika` is kept for the core (D01M91JBYV2Z4TGTJ6YQ1XVXJ61).
 pub const RESERVED: &[&str] = &["id", "seikika"];
@@ -78,11 +88,13 @@ impl Ext<'_> {
 type Claims = Vec<(usize, String, Option<String>, usize)>;
 
 /// Fold `kindExtensions` into the kinds they extend. Leaves `kindExtensions` in place (the typed
-/// manifest keeps it for describing who owns what) and returns the conflicts.
-pub fn fold(doc: &mut Value) -> Vec<Conflict> {
+/// manifest keeps it for describing who owns what) and returns the conflicts, and where
+/// each folded part was written.
+pub fn fold(doc: &mut Value) -> Folded {
     let mut conflicts = Vec::new();
+    let mut written = Vec::new();
     let Some(extensions) = doc.get("kindExtensions").and_then(Value::as_array).cloned() else {
-        return conflicts;
+        return Folded::default();
     };
     let mut claimed = Claims::new();
     for (index, value) in extensions.iter().enumerate() {
@@ -106,13 +118,24 @@ pub fn fold(doc: &mut Value) -> Vec<Conflict> {
         };
         claimed.push((ki, ns.to_owned(), ext.owner.clone(), index));
         let kind = &mut doc["kinds"][ki];
+        let mut wrote = |at: String, from: String| {
+            written.push((format!("/kinds/{ki}/{at}"), format!("{}/{from}", ext.at)));
+        };
         let added = add_fields(kind, &ext, &mut conflicts);
-        add_relations(kind, &ext, &mut conflicts);
+        for (name, folded) in &added {
+            wrote(format!("fields/{folded}"), format!("fields/{name}"));
+        }
+        for name in add_relations(kind, &ext, &mut conflicts) {
+            wrote(format!("relations/{name}"), format!("relations/{name}"));
+        }
+        for (at, from) in rule_places(kind, &ext) {
+            wrote(format!("map/{at}"), format!("map/{from}"));
+        }
         let labels = add_rules(kind, &ext);
         check_sources(&ext, &labels, &mut conflicts);
         add_sources(kind, &ext, &added, labels);
     }
-    conflicts
+    Folded { conflicts, written }
 }
 
 /// The index of the kind `ext` may extend, or the conflict that stops it.
@@ -233,17 +256,18 @@ fn add_fields(kind: &mut Value, ext: &Ext, conflicts: &mut Vec<Conflict>) -> Vec
 }
 
 /// Add the extension's relations to the kind. A relation keeps its name, so it may not shadow one
-/// the kind or another extension already declares.
-fn add_relations(kind: &mut Value, ext: &Ext, conflicts: &mut Vec<Conflict>) {
+/// the kind or another extension already declares. Returns the names of those added.
+fn add_relations(kind: &mut Value, ext: &Ext, conflicts: &mut Vec<Conflict>) -> Vec<String> {
+    let mut added = Vec::new();
     let Some(relations) = ext.value.get("relations").and_then(Value::as_object) else {
-        return;
+        return added;
     };
     let Some(kind_relations) = kind.as_object_mut().and_then(|k| {
         k.entry("relations")
             .or_insert_with(|| Value::Object(Map::new()))
             .as_object_mut()
     }) else {
-        return;
+        return added;
     };
     for (name, spec) in relations {
         if kind_relations.contains_key(name) {
@@ -260,7 +284,22 @@ fn add_relations(kind: &mut Value, ext: &Ext, conflicts: &mut Vec<Conflict>) {
             continue;
         }
         kind_relations.insert(name.clone(), spec.clone());
+        added.push(name.clone());
     }
+    added
+}
+
+/// Where the extension's map rules are about to land in the kind's `map`, each with the index it
+/// was written at: a rule over every connector entry has become several by now.
+fn rule_places(kind: &Value, ext: &Ext) -> Vec<(usize, usize)> {
+    let rules = |v: &Value| v.get("map").and_then(Value::as_array).map_or(0, Vec::len);
+    let start = rules(kind);
+    (0..rules(ext.value))
+        .map(|i| {
+            let authored = ext.value["map"][i][crate::entries::AT].as_u64();
+            (start + i, authored.map_or(i, |at| at as usize))
+        })
+        .collect()
 }
 
 /// Append the extension's map rules, tagged with its namespace so derive prefixes what they set.
@@ -465,7 +504,7 @@ mod tests {
             {"kind": "Service", "namespace": "quality", "owner": "group:qa",
              "fields": {"coverage": {"type": "number"}}}
         ]);
-        assert!(fold(&mut doc).is_empty());
+        assert!(fold(&mut doc).conflicts.is_empty());
         let fields = &doc["kinds"][0]["fields"];
         assert_eq!(fields["ci.coverage"]["owner"], "group:ci");
         assert_eq!(fields["quality.coverage"]["namespace"], "quality");
@@ -487,7 +526,7 @@ mod tests {
             {"kind": "Service", "namespace": "ci", "owner": "group:ci", "fields": {"a": {"type": "string"}}},
             {"kind": "Service", "namespace": "ci", "owner": "group:startup", "fields": {"b": {"type": "string"}}}
         ]);
-        let c = fold(&mut doc);
+        let c = fold(&mut doc).conflicts;
         assert_eq!(c.len(), 1);
         assert_eq!(c[0].code, "extension.namespace");
         assert!(c[0].message.contains("group:ci") && c[0].message.contains("group:startup"));
@@ -501,7 +540,7 @@ mod tests {
             {"kind": "Service", "namespace": "ci", "owner": "group:ci", "fields": {"a": {"type": "string"}}},
             {"kind": "Service", "namespace": "ci", "owner": "group:ci", "fields": {"b": {"type": "string"}}}
         ]);
-        assert!(fold(&mut doc).is_empty());
+        assert!(fold(&mut doc).conflicts.is_empty());
         assert!(doc["kinds"][0]["fields"].get("ci.b").is_some());
     }
 
@@ -510,14 +549,14 @@ mod tests {
         let mut doc = base();
         doc["kinds"][0]["extensible"] = json!(false);
         doc["kindExtensions"] = json!([{"kind": "Service", "namespace": "ci", "fields": {}}]);
-        assert_eq!(fold(&mut doc)[0].code, "extension.closed");
+        assert_eq!(fold(&mut doc).conflicts[0].code, "extension.closed");
 
         let mut doc = base();
         doc["kindExtensions"] = json!([
             {"kind": "Component", "namespace": "ci", "fields": {}},
             {"kind": "Service", "namespace": "title", "fields": {}}
         ]);
-        let codes: Vec<_> = fold(&mut doc).iter().map(|c| c.code).collect();
+        let codes: Vec<_> = fold(&mut doc).conflicts.iter().map(|c| c.code).collect();
         assert_eq!(codes, ["extension.kind", "extension.namespace"]);
     }
 

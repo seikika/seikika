@@ -128,6 +128,75 @@ pub struct Comparison {
     pub verdict_rule: String,
 }
 
+/// Entities of one mapping rule that several records describe differently, where the last record
+/// wins.
+#[derive(Default)]
+struct Overwritten {
+    ids: BTreeSet<String>,
+    example: Option<String>,
+}
+
+impl Overwritten {
+    /// `values` of the record `later` go over `kept`, which `earlier` set for the entity `id`.
+    fn note(
+        &mut self,
+        id: &str,
+        earlier: &str,
+        later: &str,
+        kept: &Map<String, Value>,
+        values: &Map<String, Value>,
+    ) {
+        let differ: Vec<&str> = values
+            .iter()
+            .filter(|(name, v)| !v.is_null() && kept.get(*name).is_some_and(|old| old != *v))
+            .map(|(name, _)| name.as_str())
+            .collect();
+        if differ.is_empty() {
+            return;
+        }
+        self.ids.insert(id.to_owned());
+        self.example.get_or_insert_with(|| {
+            let differ = differ.join(", ");
+            format!("{id} comes from {earlier} and {later}, which differ in {differ}")
+        });
+    }
+
+    fn message(&self) -> Option<String> {
+        let example = self.example.as_ref()?;
+        Some(format!(
+            "{} id(s) come from several records with different values, and the last record wins \
+             (e.g. {example}); check the id expression",
+            self.ids.len()
+        ))
+    }
+}
+
+/// What a mapping rule sets for nothing, because the kind's `sources` do not list its connector.
+fn unlisted(kind: &Kind, source: &str, values: &Map<String, Value>) -> Option<String> {
+    let unread: Vec<&str> = values
+        .keys()
+        .filter(|name| {
+            let spec = kind.fields.get(*name);
+            spec.is_some_and(|spec| spec.computed.is_none() && spec.authority.is_none())
+        })
+        .filter(|name| {
+            let order = kind.sources.fields.get(*name);
+            !order
+                .unwrap_or(&kind.sources.default)
+                .iter()
+                .any(|s| s == source)
+        })
+        .map(String::as_str)
+        .collect();
+    (!unread.is_empty()).then(|| {
+        format!(
+            "sets {}, but `sources` of kind {} does not list {source} for it; the value is dropped",
+            unread.join(", "),
+            kind.name
+        )
+    })
+}
+
 /// A problem found while deriving (never fatal: the pipeline always produces a result).
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Diagnostic {
@@ -275,7 +344,42 @@ struct Pipeline<'m> {
 /// A mapped record: its entity id, field values, and relation edges as (slot, target).
 type Mapped = (String, Map<String, Value>, Vec<(usize, String)>);
 
-type Fragments = BTreeMap<String, BTreeMap<String, Map<String, Value>>>;
+type BySource = BTreeMap<String, Map<String, Value>>;
+type Fragments = BTreeMap<String, BySource>;
+
+// A source can contain files from many repositories. Compare against existing
+// fragments before they are overwritten. Only disagreements need extra storage.
+#[derive(Default)]
+struct Conflicts(BTreeMap<String, BTreeSet<String>>);
+
+impl Conflicts {
+    fn observe(
+        &mut self,
+        id: &str,
+        field: &str,
+        sources: &[String],
+        prior: &BySource,
+        value: Option<&Value>,
+    ) {
+        let Some(owner) = value.and_then(Value::as_str) else {
+            return;
+        };
+        if sources
+            .iter()
+            .filter_map(|src| prior.get(src)?.get(field)?.as_str())
+            .any(|previous| previous != owner)
+        {
+            self.0
+                .entry(id.to_owned())
+                .or_default()
+                .insert(field.to_owned());
+        }
+    }
+
+    fn frozen(&self, id: &str, field: &str) -> bool {
+        self.0.get(id).is_some_and(|fields| fields.contains(field))
+    }
+}
 
 impl<'m> Pipeline<'m> {
     fn new(m: &'m Manifest) -> Self {
@@ -341,60 +445,60 @@ impl<'m> Pipeline<'m> {
         &self,
         r: &seikika_store::Record,
         rule: &seikika_model::manifest::MapRule,
+        connector: Option<&ExprValue>,
         relation_maps: &[(&String, &String, Option<usize>)],
     ) -> Result<Mapped, String> {
         let record = ExprValue::from_json(&r.data);
         // The envelope's observation time, kept out of `record` (D01M8VRYSQN2FXT38V61ZXJZSGP).
         let observed_at =
             ExprValue::from_json(&r.observed_at.as_deref().map_or(Value::Null, Value::from));
-        with_vars(
-            &[
-                ("record", &record),
-                ("observedAt", &observed_at),
-                ("policy", &self.policy),
-            ],
-            |ctx| {
-                let id = match self.json_in(&rule.id, ctx)? {
-                    Value::String(s) => s,
-                    other => {
-                        return Err(format!(
-                            "{}: id must be a string, got {other}",
-                            r.external_id
-                        ));
-                    }
-                };
-                let values = match self.json_in(&rule.set, ctx)? {
-                    // An extension's rule sets its own namespace's fields.
-                    Value::Object(m) => match &rule.namespace {
-                        Some(ns) => m
-                            .into_iter()
-                            .map(|(k, v)| (format!("{ns}.{k}"), v))
-                            .collect(),
-                        None => m,
-                    },
-                    other => {
-                        return Err(format!("{}: set must be a map, got {other}", r.external_id));
-                    }
-                };
-                let mut rels = Vec::new();
-                for (rel, e, slot) in relation_maps {
-                    match self.json_in(e, ctx)? {
-                        Value::Array(ts) => {
-                            if let Some(slot) = slot {
-                                rels.extend(ts.into_iter().filter_map(|t| match t {
-                                    Value::String(t) => Some((*slot, t)),
-                                    _ => None,
-                                }));
-                            }
+        let mut vars = vec![
+            ("record", &record),
+            ("observedAt", &observed_at),
+            ("policy", &self.policy),
+        ];
+        vars.extend(connector.map(|name| ("connector", name)));
+        with_vars(&vars, |ctx| {
+            let id = match self.json_in(&rule.id, ctx)? {
+                Value::String(s) => s,
+                other => {
+                    return Err(format!(
+                        "{}: id must be a string, got {other}",
+                        r.external_id
+                    ));
+                }
+            };
+            let values = match self.json_in(&rule.set, ctx)? {
+                // An extension's rule sets its own namespace's fields.
+                Value::Object(m) => match &rule.namespace {
+                    Some(ns) => m
+                        .into_iter()
+                        .map(|(k, v)| (format!("{ns}.{k}"), v))
+                        .collect(),
+                    None => m,
+                },
+                other => {
+                    return Err(format!("{}: set must be a map, got {other}", r.external_id));
+                }
+            };
+            let mut rels = Vec::new();
+            for (rel, e, slot) in relation_maps {
+                match self.json_in(e, ctx)? {
+                    Value::Array(ts) => {
+                        if let Some(slot) = slot {
+                            rels.extend(ts.into_iter().filter_map(|t| match t {
+                                Value::String(t) => Some((*slot, t)),
+                                _ => None,
+                            }));
                         }
-                        other => {
-                            return Err(format!("relation {rel} must be a list, got {other}"));
-                        }
+                    }
+                    other => {
+                        return Err(format!("relation {rel} must be a list, got {other}"));
                     }
                 }
-                Ok((id, values, rels))
-            },
-        )
+            }
+            Ok((id, values, rels))
+        })
     }
 
     fn run(
@@ -421,6 +525,7 @@ impl<'m> Pipeline<'m> {
         let relation_plan = relations::Plan::new(&kinds);
 
         // 1. Map raw records to fragments per source, plus relation edges.
+        let mut conflicts = Conflicts::default();
         let mut fragments: Fragments = BTreeMap::new();
         let mut kind_of: HashMap<String, &Kind> = HashMap::new();
         // An extension's rules decorate entities and never create them, even when they read an
@@ -446,6 +551,25 @@ impl<'m> Pipeline<'m> {
                 let at = self.m.map_rule_at(ki, ri).0;
                 let (conn, rkind) = rule.from_parts();
                 let source = rule.source_label();
+                let claim_fields: Vec<_> = merged_kind
+                    .fields
+                    .values()
+                    .filter_map(|field| {
+                        let name = &field.authority.as_ref()?.claim;
+                        let sources = merged_kind
+                            .sources
+                            .fields
+                            .get(name)
+                            .unwrap_or(&merged_kind.sources.default);
+                        sources.contains(&source).then_some((name, sources))
+                    })
+                    .collect();
+                // Each bound variable costs every record a little, and few rules name this one.
+                let connector = [&rule.id, &rule.set]
+                    .into_iter()
+                    .chain(rule.relations.values())
+                    .any(|e| e.contains("connector"))
+                    .then(|| ExprValue::from_json(&Value::from(conn)));
                 let relation_maps: Vec<_> = rule
                     .relations
                     .iter()
@@ -459,7 +583,8 @@ impl<'m> Pipeline<'m> {
                 let mapped: Vec<Result<Mapped, String>> = recs
                     .par_iter()
                     .map(|r| {
-                        let evaluate = || self.map_record(r, rule, &relation_maps);
+                        let evaluate =
+                            || self.map_record(r, rule, connector.as_ref(), &relation_maps);
                         match pass {
                             Some(pass) => pass.mapping(ki, ri, r, evaluate),
                             None => evaluate(),
@@ -467,6 +592,7 @@ impl<'m> Pipeline<'m> {
                     })
                     .collect();
                 let mut sampled = false;
+                let mut overwritten = Overwritten::default();
                 let mut ids_decorated: Vec<String> = Vec::new();
                 for (rec, item) in recs.iter().zip(mapped) {
                     match item {
@@ -491,6 +617,13 @@ impl<'m> Pipeline<'m> {
                                         ),
                                     });
                                 }
+                                if let Some(message) = unlisted(kind, &source, &values) {
+                                    d.diagnostics.push(Diagnostic {
+                                        code: "map.unlisted-source",
+                                        location: format!("kinds[{}].map[{at}]", kind.name),
+                                        message,
+                                    });
+                                }
                             }
                             if rule.namespace.is_some() {
                                 ids_decorated.push(id.clone());
@@ -502,16 +635,26 @@ impl<'m> Pipeline<'m> {
                                     sources.push(source.clone());
                                 }
                             }
-                            records_of.entry(id.clone()).or_default().push((
+                            let records = records_of.entry(id.clone()).or_default();
+                            let twin = records
+                                .iter()
+                                .find(|(c, k, x)| {
+                                    *c == rec.connector && *k == rec.kind && *x != rec.external_id
+                                })
+                                .map(|(_, _, x)| x.clone());
+                            records.push((
                                 rec.connector.clone(),
                                 rec.kind.clone(),
                                 rec.external_id.clone(),
                             ));
-                            let frag = fragments
-                                .entry(id.clone())
-                                .or_default()
-                                .entry(source.clone())
-                                .or_default();
+                            let prior = fragments.entry(id.clone()).or_default();
+                            for (name, sources) in &claim_fields {
+                                conflicts.observe(&id, name, sources, prior, values.get(*name));
+                            }
+                            let frag = prior.entry(source.clone()).or_default();
+                            if let Some(twin) = twin {
+                                overwritten.note(&id, &twin, &rec.external_id, frag, &values);
+                            }
                             frag.extend(values.into_iter().filter(|(_, v)| !v.is_null()));
                             if !rels.is_empty() {
                                 edges.push(relations::Observation {
@@ -528,6 +671,13 @@ impl<'m> Pipeline<'m> {
                             message: e,
                         }),
                     }
+                }
+                if let Some(message) = overwritten.message() {
+                    d.diagnostics.push(Diagnostic {
+                        code: "map.same-id",
+                        location: format!("kinds[{}].map[{at}]", kind.name),
+                        message,
+                    });
                 }
                 if !ids_decorated.is_empty() {
                     decorated.push((format!("kinds[{}].map[{at}]", kind.name), ids_decorated));
@@ -579,6 +729,9 @@ impl<'m> Pipeline<'m> {
                 }
                 for (name, spec) in &kind.fields {
                     if spec.computed.is_some() || spec.authority.is_some() {
+                        continue;
+                    }
+                    if conflicts.frozen(&id, name) {
                         continue;
                     }
                     let order = kind
@@ -635,7 +788,7 @@ impl<'m> Pipeline<'m> {
         }
         lap("native+merge");
         // 5. CODEOWNERS authority (D17).
-        self.authority(&mut d, &kinds);
+        self.authority(&mut d, &kinds, &conflicts);
 
         lap("authority");
         // 6. Relations: inbound lists of source ids (sorted), empty when declared but absent.
@@ -1239,7 +1392,7 @@ impl<'m> Pipeline<'m> {
         }
     }
 
-    fn authority(&self, d: &mut Derived, kinds: &BTreeMap<&str, &Kind>) {
+    fn authority(&self, d: &mut Derived, kinds: &BTreeMap<&str, &Kind>, conflicts: &Conflicts) {
         let mut updates: Vec<(String, String, Value)> = Vec::new();
         // CODEOWNERS teams (`@acme/payments`) by the reserved Group whose externalIds name them on
         // a forge (`github:acme/payments`, `gitlab:acme/payments`).
@@ -1261,6 +1414,11 @@ impl<'m> Pipeline<'m> {
         for (id, e) in &d.entities {
             for (fname, spec) in &kinds[e.kind.as_str()].fields {
                 let Some(a) = &spec.authority else { continue };
+                if conflicts.frozen(id, &a.claim) {
+                    // Never infer an owner from CODEOWNERS while claims disagree.
+                    updates.push((id.clone(), fname.clone(), json!({"status":"unverified"})));
+                    continue;
+                }
                 let claim = e.fields.get(&a.claim).and_then(Value::as_str);
                 let owning: Vec<&str> = codeowners_for(e.fields.get(&a.rules), &a.path)
                     .iter()
@@ -1329,6 +1487,32 @@ fn campaign_entity(
         meeting: gaps.is_empty(),
         gaps,
     })
+}
+
+/// Whether an entity with these results met `c`, or `None` when `c` does not apply to it. `results`
+/// holds scorecard → its level and rule outcomes, such as those of an earlier day.
+pub fn meets_campaign(
+    m: &Manifest,
+    c: &seikika_model::manifest::Campaign,
+    results: &BTreeMap<&str, (&str, &BTreeMap<String, String>)>,
+) -> Option<bool> {
+    let id = "subject";
+    let scores = results
+        .iter()
+        .map(|(card, (level, rules))| {
+            let score = Score {
+                level: (*level).to_owned(),
+                scope_unknown: false,
+                rules: Some((*rules).clone()),
+                evidence: BTreeMap::new(),
+                measures: BTreeMap::new(),
+                values: BTreeMap::new(),
+            };
+            ((*card).to_owned(), BTreeMap::from([(id.to_owned(), score)]))
+        })
+        .collect();
+    let cards = m.scorecards.iter().map(|s| (s.name.as_str(), s)).collect();
+    campaign_entity(id, &c.includes, &scores, &cards).map(|e| e.meeting)
 }
 
 fn score_one_campaign(
@@ -1763,5 +1947,36 @@ mod tests {
         assert_eq!(of("scorecard:x"), Some(false));
         assert_eq!(of("rule:c"), None, "skipped is out of scope");
         assert_eq!(of("crate:z"), None, "no include scores it");
+    }
+
+    #[test]
+    fn results_of_an_earlier_day_are_judged_as_todays_are() {
+        let card = |name: &str| {
+            json!({"name": name, "kind": "K", "owner": "group:x", "levels": ["bronze", "silver"],
+                "rules": [{"name": "runbook", "level": "bronze", "check": "true"}]})
+        };
+        let m: Manifest = serde_json::from_value(json!({
+            "apiVersion": "seikika.com/v1alpha1",
+            "portal": {"name": "p", "owner": "group:x", "seikika": "0.1"},
+            "scorecards": [card("ready"), card("safe")],
+            "campaigns": [{"name": "both", "owner": "group:x", "includes": [
+                {"scorecard": "ready", "atLeast": "bronze"},
+                {"scorecard": "safe", "rules": ["runbook"]}]}]
+        }))
+        .expect("a manifest");
+        let rules = |outcome: &str| BTreeMap::from([("runbook".to_owned(), outcome.to_owned())]);
+        let (pass, fail) = (rules("pass"), rules("fail"));
+        let meets = |ready: &str, safe| {
+            let results = [("ready", (ready, &pass)), ("safe", ("none", safe))];
+            meets_campaign(&m, &m.campaigns[0], &results.into())
+        };
+        assert_eq!(meets("silver", &pass), Some(true));
+        assert_eq!(meets("none", &pass), Some(false));
+        assert_eq!(meets("silver", &fail), Some(false));
+        assert_eq!(
+            meets_campaign(&m, &m.campaigns[0], &BTreeMap::new()),
+            None,
+            "nothing scored it then"
+        );
     }
 }

@@ -1,80 +1,118 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/vs-backstage-security
 rubric: scorecard-quality
-subjectHash: cb13243ef949
+subjectHash: 1384f65f2edc
 rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
-assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
-at: 2026-12-25
+assessor:
+  kind: agent
+  name: Claude Code 0.21.0 release assessor
+  model: claude-opus-5-6
+contributors:
+  - codex-release-scorecard-assessor
+  - cursor-assessor-16
+  - Codex release assessor C
+  - Codex internal standards review
+at: 2026-12-28T03:25:08Z
 verdicts:
   - criterion: one-concern
     revision: 1
     verdict: pass
     reason: >-
-      The authentication, listener, field-access and extension-isolation rules
-      all examine the trust boundary presented by the product as shipped.
-      (.seikika/standards/backstage-comparison.yaml)
+      All rules ask what somebody can reach in the product as it is installed:
+      without credentials, with a false identity, with a reading token, or as
+      an extension.
+    quotes:
+    - path: .seikika/standards/backstage-comparison.yaml
+      line: 453
+      text: 'Secure by default, as installed: what an unauthenticated or forging'
   - criterion: rules-measure-intent
     revision: 1
     verdict: fail
     reason: >-
-      client-cannot-delete scores only the historical read-only REST client
-      while its rationale acknowledges that the MCP-capable token had
-      different privileges on Backstage. That pass cannot establish the broad
-      claim about a client token.
-      (.seikika/standards/backstage-comparison.yaml)
-    suggestion: >-
-      Specify and test the intended non-administrative client roles for each
-      supported interface, reporting them separately.
+      The rule on deletion speaks of a client's token. Backstage is scored on
+      the token that can only read, and the rationale says that its other
+      token can delete. A pass therefore holds for one kind of client and not
+      for clients in general.
+    suggestion: Score each kind of token on its own and name it in the rule.
     since: 2026-12-05
+    quotes:
+    - path: .seikika/standards/backstage-comparison.yaml
+      line: 518
+      text: on its read-only REST token; its MCP-capable token can still delete.
   - criterion: hard-to-game
     revision: 2
     verdict: fail
     reason: >-
-      owner-only-fields — A true ownerOnlyFields flag passes whether backed by
-      a negative access test or a declaration. The scorer gets no denied
-      response. See .seikika/obligations/challenges.json and
-      .seikika/standards/backstage-comparison.yaml.
+      The rule on restricted fields reads a value that somebody recorded. The
+      card shows no refused request behind it, so a declaration passes as a
+      test does.
     suggestion: >-
-      Bind the observation to the shipped artifact and require the
-      corresponding access-control test result.
+      Record the refused request with the version of the product that answered
+      it, and score that.
     since: 2026-12-05
+    quotes:
+    - path: .seikika/standards/backstage-comparison.yaml
+      line: 536
+      text: |-
+        evidence: "['ownerOnlyFields is ' + string(entity.ownerOnlyFields)]"
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: fail
     reason: >-
-      Both shipped images historically fail loopback-by-default. Changing only
-      the CLI listener default as instructed can leave an image entry point's
-      explicit listener unchanged.
-      (.seikika/standards/backstage-comparison.yaml)
+      The fix for the listener names the default of the command and its file
+      main.rs, but the default is decided in seikika-serve now. And an image
+      can set its own address and then still fails. The path that changed
+      since the last review is right.
     suggestion: >-
-      Check the effective bind address of each built image and correct the
-      configuration that determines that image's default.
+      Read the address from the running image, and name the setting that
+      decides it there.
     since: 2026-12-05
+    quotes:
+    - path: .seikika/standards/backstage-comparison.yaml
+      line: 527
+      text: Bind 127.0.0.1 unless `--listen` says otherwise, in
+    - path: .seikika/standards/backstage-comparison.yaml
+      line: 539
+      text: pinned by crates/seikika-serve/tests/authz.rs.
   - criterion: levels-justified
     revision: 1
     verdict: pass
     reason: >-
-      Client access tests exposure to callers. Bronze adds the separate risk
-      of an extension reading credentials or sharing the server process. The
-      shared credential case in .seikika/tests/handoff.test.yaml stops at
-      client-access even with process isolation. All eight checks still apply
-      at bronze (.seikika/standards/backstage-comparison.yaml).
+      The first level is about callers from outside. Bronze adds what an
+      extension can reach, which needs the first to mean anything.
+    quotes:
+    - path: .seikika/standards/backstage-comparison.yaml
+      line: 455
+      text: reach. Client access covers the listener, identity and permissions.
+    - path: .seikika/standards/backstage-comparison.yaml
+      line: 456
+      text: Bronze also requires process and credential isolation for extensions.
   - criterion: covers-the-concern
     revision: 1
     verdict: fail
     reason: >-
-      F6 in experiments/backstage-compare/RESEARCH.md includes anonymously
-      served frontend material and changes required of an adopter to secure
-      deployment. Neither is measured by the API, MCP or connector checks.
-      (.seikika/standards/backstage-comparison.yaml)
+      The rationale says that a setting which the adopter must remember counts
+      as a fail. No rule counts those settings, and none looks at the pages
+      that are served without a sign-in, although the research for this
+      comparison names both.
     suggestion: >-
-      Add an as-installed frontend observation and record the required
-      configuration steps.
+      Add the settings that a safe installation needs, and what the pages show
+      without a sign-in.
     since: 2026-12-05
+    quotes:
+    - path: .seikika/standards/backstage-comparison.yaml
+      line: 462
+      text: >-
+        probes the product as it ships, and a setting the adopter must remember
+    - path: experiments/backstage-compare/RESEARCH.md
+      line: 185
+      text: '- P6, the frontend bundle is served without auth;'
+    - path: experiments/backstage-compare/RESEARCH.md
+      line: 186
+      text: >-
+        - P7, the number of config changes the docs require before an
+        Internet-facing deployment.
 summary: >-
-  An owner-only access flag can pass without demonstrating a denied
-  request.
-contributors:
-  - codex-release-scorecard-assessor
-  - cursor-assessor-16
-  - Codex release assessor C
+  Only the path of one test changed. Four weaknesses of the last review
+  remain: one kind of token, a recorded flag, the listener of an image,
+  and two parts without a rule.

@@ -15,15 +15,24 @@ Use these settings in the connector’s `config` object in `seikika.yaml`. [Conn
 | `org` | Required string | Organization login, such as `acme`. |
 | `apiUrl` | `GITHUB_API_URL`, then `https://api.github.com` | Set the REST root for Enterprise Server, including `/api/v3`. |
 | `apiVersion` | `2022-11-28` | Version string sent in the REST request header. |
-| `token` | `GITHUB_TOKEN`, if set | Secret reference. A configured or environment token takes precedence over App authentication. |
+| `token` | Omitted | Set `${env:GITHUB_TOKEN}`. Commands such as `seikika report` also use `GITHUB_TOKEN` when this is omitted. A running portal does not pass it to the connector. Secret reference. A configured or environment token takes precedence over App authentication. |
 | `appId` | Optional string | GitHub App ID. Set with a private key for installation authentication. |
-| `privateKey` | Required with `appId` | Secret reference to the App’s PEM private key. |
+| `privateKey` | Required with `appId`. Without it, `appId` has no effect | Secret reference to the App’s PEM private key. |
 | `installationId` | Discover by organization | Set the installation ID as a string to skip discovery. |
 | `inventory` | `true` | Use the default inventory of `repository`, `codeowners`, `installation`, and `app`. Set `false` for none or list the kinds you want. Declare the enabled kinds in `records`. |
 | `actions` | Omitted | Object enabling workflow statistics. Include `workflow-runs` in the manifest’s record list. |
 | `actions.repos` | Empty list | Repository names within the organization. Each listed repo contributes its workflows. |
 | `actions.branch` | `main` | Select the branch whose runs count. |
 | `actions.runs` | `50` | Window per workflow. Unsigned integer clamped to 1–100. |
+| `templates` | Omitted | From 0.20, an object that maps an action name to the template it creates a repository from. Include `repository-template` and `generated-repository` in the manifest's record list. |
+| `templates.NAME.repository` | Required | Template repository, as `owner/name`. |
+| `templates.NAME.ref` | Required | Branch, tag or commit to create from. A tag gives requesters a named version. |
+| `templates.NAME.path` | Repository root | Directory of the template repository to copy. |
+| `templates.NAME.visibility` | `private` | `private`, `internal` or `public`. |
+| `templates.NAME.team.input` | Omitted | Action input that holds the slug of the team to give access. |
+| `templates.NAME.team.permission` | `maintain` | `pull`, `triage`, `push`, `maintain` or `admin`. |
+| `templates.NAME.template` | Omitted | Path of a Backstage template file. The action then runs that template, and `path`, `visibility` and `team` do not apply. `sources`, `owners`, `secrets`, `passwords`, `endpoints` and `actions` are its [settings](https://seikika.com/next/operators/backstage-templates/#fill-in-the-settings). |
+| `gitlab`, `gitea`, `argocd`, `kubernetes` | Omitted | In the Next edition, the other places that Backstage templates may change. [Give access to other places](https://seikika.com/next/operators/backstage-templates/#give-access-to-other-places) |
 
 ## Connect an organization
 
@@ -41,6 +50,7 @@ connectors:
     config:
       org: acme
       token: ${env:GITHUB_TOKEN}
+      inventory: [repository, codeowners]
     records: [repository, codeowners]
 ```
 
@@ -65,13 +75,17 @@ Look for a `repository` record with a known repository name. For a repository wi
 | `codeowners` | Repository name, file patterns, and their owners |
 | `installation` | Installation ID, app slug, repository selection, and visible repositories |
 | `app` | App slug, owner, and permissions |
-| `workflow-runs` | Failure rate, reruns, consecutive failures, and run times per workflow and branch |
+| `workflow-runs` | `failRate`, `firstTryFailRate`, `rerunRate`, `failingStreak`, `medianSeconds` and `p90Seconds` per workflow and branch, for the first 100 workflows of a repository |
+| `repository-template` | Action name, template repository, ref, and the commit the ref points to |
+| `generated-repository` | Repository created from a template, with the template commit and the values it was created with |
 
 On builds that advertise `repository-inventory`, you can select it explicitly in `inventory` and `records`. It returns the repository ID, current owner/name path, and web URL from the organization repository list. This inventory uses full resyncs and needs repository Metadata read access. [List organization repositories](https://docs.github.com/en/rest/repos/repos#list-organization-repositories)
 
 Add `installation` and `app` to `records` when you want app data. Supply a GitHub App user access token for an organization owner. Listing organization installations requires read access to the organization's Administration permission. The connector also reads which repositories are accessible to the authenticated user for each installation. Check both endpoints with the token you plan to use. [Organization installations](https://docs.github.com/en/rest/orgs/orgs#list-app-installations-for-an-organization) · [Repositories accessible to a user access token](https://docs.github.com/en/rest/apps/installations#list-repositories-accessible-to-the-user-access-token)
 
 To add run statistics, add `workflow-runs` to `records` and set `config.actions.repos` to a list of repository names within the organization. Set `branch` and `runs` inside `actions` to change the defaults of `main` and 50 recent runs per workflow. The connector accepts a window of 1 to 100 runs. Give the credential read access to Actions. [GitHub workflow run permissions](https://docs.github.com/en/rest/actions/workflow-runs#list-workflow-runs-for-a-workflow)
+
+From 0.20, set `templates` to let people create repositories. Follow [Create a service from a template](/operators/create-service/). A full read of `generated-repository` makes one extra request for each repository in the organization.
 
 ## Troubleshoot a read
 

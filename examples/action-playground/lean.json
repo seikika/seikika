@@ -14,5 +14,5 @@
   [["preview", "submit", "approve", "carol", "finish", "first", "second", "refresh"], "succeeded"],
   [["first", "second", "preview", "submit", "approve", "carol", "finish"], "unverified"],
   [["preview", "submit", "approve", "carol", "crash"], "unknown"],
-  [["preview", "submit", "approve", "carol", "finish", "crash"], "unknown"]
+  [["preview", "submit", "approve", "carol", "finish", "crash"], "verifying"]
 ]

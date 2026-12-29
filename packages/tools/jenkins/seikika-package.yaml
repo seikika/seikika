@@ -1,0 +1,61 @@
+apiVersion: seikika.com/package/v0
+name: tool-jenkins
+version: 0.20.0
+description: >-
+  Shows a job's latest Jenkins builds. It reads the annotations
+  Backstage's plugin reads.
+parameters:
+  kinds:
+    type: array
+    default: [Component]
+    description: The kinds of entity that show it.
+  url:
+    type: string
+    description: The Jenkins server, such as https://jenkins.example.com.
+  auth:
+    type: object
+    default:
+      basic:
+        user: ${secret:jenkins-user}
+        password: ${secret:jenkins-token}
+    description: >-
+      How the portal signs in: a user who may read the jobs, and an API token
+      of theirs.
+  select:
+    type: string
+    default: >-
+      has(entity.annotations) && 'jenkins.io/job-full-name' in
+      entity.annotations ?
+      entity.annotations['jenkins.io/job-full-name'].split(',').map(j,
+      j.trim()).filter(j, '${param:instance}' in ['', j.contains(':') ?
+      j.split(':')[0] : 'default']).map(j, j.contains(':') ? j.split(':',
+      2)[1] : j) : null
+    description: >-
+      CEL over the entity giving its job's full name, such as team/api, or a
+      list of names.
+  suffix:
+    type: string
+    default: ''
+    description: >-
+      Added to the names of the connector and panels, such as -eu, so that a
+      portal can include the package again for another server.
+  heading:
+    type: string
+    default: ''
+    description: >-
+      Added to the panels' headings, such as " (Europe)", to tell two servers
+      apart.
+  instance:
+    type: string
+    default: ''
+    description: >-
+      Reads the jobs with this server's name in front, as eu:team/api has. A
+      job without one is on default. Empty reads every component, whichever
+      server it names.
+  facet:
+    type: string
+    default: public
+    description: >-
+      Who sees it: public for anyone who may view the entity, owner for the
+      entity's owners and portal admins, operator for portal admins only.
+fragments: [fragments/*.yaml]

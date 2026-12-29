@@ -34,11 +34,14 @@ scripts/argocd-acceptance.sh
 
 Success ends with a line such as `ok: run_… synced argocd:argocd/guestbook to 2222…`. To use your own Argo CD, set `ARGOCD_URL`, `ARGOCD_TOKEN` and `ARGOCD_APP` (as `namespace/name`); the sync changes that application's cluster resources.
 
-Run by hand, the preview lists the effects and any blockers, and prints a confirm token:
+To run it by hand against your own Argo CD, name the example portal and set its address and token. The preview lists the effects and any blockers, and prints a confirm token. The second command changes the cluster.
 
 ```sh
-seikika run sync --entity application:argocd.guestbook -o json
-seikika run sync --entity application:argocd.guestbook --confirm <token> --wait -o json
+export ARGOCD_URL=https://argocd.example.com
+export SEIKIKA_SECRET_ARGOCD_TOKEN=<argocd-token>
+seikika run sync --portal examples/argocd --entity application:argocd.guestbook -o json
+seikika run sync --portal examples/argocd --entity application:argocd.guestbook \
+  --confirm <token> --wait -o json
 ```
 
 The run's `state` is `succeeded` only when Argo CD finished the sync and the refreshed application reports Synced at the revision the sync produced: `verification.held` is true and `held_before` false. If Argo CD fails the sync, `state` is `failed` and `error` carries Argo CD's message, such as a manifest the API server rejected. Fix the manifest in git and sync again.

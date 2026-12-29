@@ -78,6 +78,7 @@ Give the client the catalog's base URL, `<portal URL>/x/backstage/api/catalog`, 
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `origin` | `portal` | Named in each entity's `backstage.io/managed-by-location`, as `seikika:<origin>` |
+| `deployment` | none | Added in 0.20. The `deployment` of a Backstage connector entry in the portal. Its entities keep the references they have in that Backstage, users and other namespaces included, and `spec` has the same keys and spellings as the descriptor |
 | `maxAge` | `30` | Seconds a caller's catalog is reused while the portal's snapshot is unchanged, so also how long a permission the caller lost can still show |
 | `kinds` | API, Component, Domain, Group, Resource, System, User | The kinds to serve, or `"*"` for every kind, Seikika's own included |
 
@@ -91,8 +92,13 @@ Give the client the catalog's base URL, `<portal URL>/x/backstage/api/catalog`, 
 | `GET /entities/by-name/…`, `GET /entities/by-uid/…` | One entity |
 | `GET /entity-facets` | Counts per value |
 | `POST /refresh` | Asks the portal's connectors to read the entity again |
+| `POST /entities/by-query`, `POST /entity-facets` | From 0.20, these requests return `501`. Send the `GET` with `filter`, because the surface does not evaluate predicate queries |
 | Every write, such as `POST /locations` | `501`: write to the Backstage catalogs or other sources the portal reads |
 
-Each entity carries `seikika.com/id`, the portal's snapshot, and the source of each field as `seikika.com/source.<field>` annotations. If Backstage requires a field the portal lacks, the surface fills in `unknown` and lists the field in `seikika.com/defaulted`.
+Each entity carries `seikika.com/id`, the portal's snapshot, and the source of each field as `seikika.com/source.<field>` annotations. From 0.20, an entity that came from a Backstage also has its own annotations, links and labels in `metadata`, and the `spec` fields and API definitions of its descriptor. People lack their annotations and labels. A relation from an owner, system, domain, parent or dependency stays when its target is not in the catalog. With `deployment`, so does a relation to an API that Backstage names and does not have.
+
+References in `spec` are written in full, and a filter accepts them in full or as short as a descriptor may write them. With `deployment`, answers and filters use the spelling of the descriptor, as Backstage does.
+
+If Backstage requires a field the portal lacks, the surface fills in `unknown` and lists the field in `seikika.com/defaulted`.
 
 `scripts/backstage-acceptance.sh` serves this example over three stand-in Backstage deployments and reads it back through the surface. With `BACKSTAGE_NODE_PATH` set to a Backstage install's `node_modules`, it also reads the catalog with `@backstage/catalog-client` and checks every entity with Backstage's own validators.

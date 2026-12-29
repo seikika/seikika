@@ -1,0 +1,12 @@
+# Who owns things here, so an owner's name leads to a page that says how to reach them and Home can
+# list what a reader's team owns. The core declares Group (docs/design/reserved-kinds.md §3.1).
+kinds:
+  - name: Group
+    identityFrom: [connector:workspace]
+    sources: {default: [connector:workspace]}
+    map:
+    - from: workspace/team
+      id: "'group:' + record.id"
+      set: >-
+        {'title': record.title, 'description': record.description, 'members': record.members,
+         'links': record.links}

@@ -358,3 +358,48 @@ async fn a_migration_waits_for_guarded_transactions() {
     let done = migrating.await.unwrap().unwrap();
     assert_eq!(done.applied, vec![2]);
 }
+
+#[tokio::test]
+#[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL (SEIKIKA_TEST_DATABASE_URL)"]
+async fn a_missing_database_is_named_with_what_to_run() {
+    let url = database_url();
+    let (server, _) = url.rsplit_once('/').unwrap();
+    let missing = format!("{server}/seikika_no_such_database");
+    let said = match seikika_store::PgStore::connect(&missing).await {
+        Ok(_) => panic!("connected to a database that does not exist"),
+        Err(e) => e.to_string(),
+    };
+    assert!(said.contains("seikika_no_such_database"), "{said}");
+    assert!(said.contains("CREATE DATABASE"), "{said}");
+}
+
+#[tokio::test]
+#[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL (SEIKIKA_TEST_DATABASE_URL)"]
+async fn a_server_creates_its_missing_database_once_and_leaves_others_alone() {
+    let url = database_url();
+    let (server, existing) = url.rsplit_once('/').unwrap();
+    // A name that must be quoted.
+    let name = format!("seikika-made-{}", std::process::id());
+    let missing = format!("{server}/{name}");
+    let (one, two) = tokio::join!(
+        seikika_store::create_missing_database(&missing),
+        seikika_store::create_missing_database(&missing)
+    );
+    let made: Vec<_> = [one.unwrap(), two.unwrap()].into_iter().flatten().collect();
+    assert_eq!(
+        made,
+        std::slice::from_ref(&name),
+        "two instances may start together"
+    );
+    assert!(seikika_store::PgStore::connect(&missing).await.is_ok());
+    let again = seikika_store::create_missing_database(&missing).await;
+    assert_eq!(again.unwrap(), None);
+    let theirs = seikika_store::create_missing_database(&url).await;
+    assert_eq!(theirs.unwrap(), None, "{existing} exists");
+    let pool = sqlx::PgPool::connect(&url).await.unwrap();
+    let drop = format!("DROP DATABASE \"{name}\" WITH (FORCE)");
+    sqlx::raw_sql(sqlx::AssertSqlSafe(drop))
+        .execute(&pool)
+        .await
+        .unwrap();
+}

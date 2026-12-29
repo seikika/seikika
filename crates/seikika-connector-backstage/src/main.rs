@@ -21,11 +21,9 @@
 //! Backstage's stable seams, not its plugins (D01M96M10XSZJYC4C76G674BR14,
 //! docs/design/backstage-compatibility.md).
 
-mod model;
-
-use model::{DEFAULT_KINDS, EntityRef};
 use reqwest::{Client, RequestBuilder, StatusCode, Url};
 use seikika_connect::sdk::{Out, Source, run_stdio};
+use seikika_connector_backstage::model::{self, DEFAULT_KINDS, EntityRef};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
@@ -67,6 +65,8 @@ struct Backstage {
 struct Failure {
     message: String,
     not_found: bool,
+    /// The credential, or a proxy in front of Backstage, does not allow this request.
+    refused: bool,
     retry_after: Option<u64>,
 }
 
@@ -75,6 +75,7 @@ impl From<String> for Failure {
         Failure {
             message,
             not_found: false,
+            refused: false,
             retry_after: None,
         }
     }
@@ -224,6 +225,7 @@ impl Backstage {
             },
             // Only Backstage's own NotFoundError: a proxy's 404 is not an answer about an entity.
             not_found: status == StatusCode::NOT_FOUND && name == "NotFoundError",
+            refused: matches!(status.as_u16(), 403 | 404 | 405 | 501),
             retry_after: (status == StatusCode::TOO_MANY_REQUESTS
                 || status == StatusCode::SERVICE_UNAVAILABLE)
                 .then_some(retry_after)
@@ -319,7 +321,32 @@ impl Backstage {
         if items.is_empty() && !self.allow_empty {
             return Err(self.empty_catalog());
         }
+        let absent = match self.absent_apis(&items, &items).await {
+            Ok(absent) => absent,
+            Err(f) if f.refused => {
+                out.log(
+                    "warn",
+                    &format!(
+                        "APIs that Backstage does not have are not named as missing, because POST \
+                         /entities/by-refs is refused: {}",
+                        f.message
+                    ),
+                );
+                BTreeSet::new()
+            }
+            Err(f) => {
+                if let Some(secs) = f.retry_after {
+                    out.retry_after(secs);
+                }
+                return Err(f.message);
+            }
+        };
         let logins = model::logins(&items);
+        if kinds.contains("user")
+            && let Some(shared) = model::shared_logins(&logins)
+        {
+            out.log("warn", &shared);
+        }
         let mut seen = BTreeSet::new();
         for entity in &items {
             // Backstage filters kinds without case; users are listed for logins whether or not
@@ -332,7 +359,8 @@ impl Backstage {
                 continue;
             }
             match model::record(&self.deployment, entity, self.ui.as_deref(), &logins) {
-                Some((id, data)) => {
+                Some((id, mut data)) => {
+                    model::name_missing_apis(&mut data, &absent);
                     if seen.insert(id.clone()) {
                         out.record(&model::record_kind(&kind), &id, data);
                     }
@@ -369,7 +397,7 @@ impl Backstage {
                 continue;
             }
             let found = match self.lookup(&r).await {
-                Ok(Some(entity)) => self.logins_for(&entity).await.map(|l| (entity, l)),
+                Ok(Some(entity)) => self.related(&entity).await.map(|r| (entity, r)),
                 Ok(None) if self.allow_empty => {
                     out.not_found(&record_kind, id);
                     continue;
@@ -395,9 +423,12 @@ impl Backstage {
                 Err(f) => Err(f),
             };
             match found {
-                Ok((entity, logins)) => {
+                Ok((entity, (logins, absent))) => {
                     match model::record(&self.deployment, &entity, self.ui.as_deref(), &logins) {
-                        Some((got, data)) if got == id => out.record(&record_kind, id, data),
+                        Some((got, mut data)) if got == id => {
+                            model::name_missing_apis(&mut data, &absent);
+                            out.record(&record_kind, id, data);
+                        }
                         _ => out.error(
                             "source",
                             &format!("Backstage {} returned a different entity", self.deployment),
@@ -462,6 +493,59 @@ impl Backstage {
             }
         }
         Ok(model::logins(&users))
+    }
+
+    /// What a refreshed entity's record says about others: people's logins and absent APIs.
+    async fn related(&self, entity: &Value) -> Result<(model::Logins, BTreeSet<String>), Failure> {
+        let logins = self.logins_for(entity).await?;
+        let absent = match self.absent_apis(std::slice::from_ref(entity), &[]).await {
+            Err(f) if f.refused => BTreeSet::new(),
+            absent => absent?,
+        };
+        Ok((logins, absent))
+    }
+
+    /// The APIs that `entities` provide or consume and Backstage does not have, such as one whose
+    /// definition it could not load. `listed` are entities it has just answered with.
+    async fn absent_apis(
+        &self,
+        entities: &[Value],
+        listed: &[Value],
+    ) -> Result<BTreeSet<String>, Failure> {
+        let mut unknown: BTreeSet<String> = entities
+            .iter()
+            .flat_map(model::apis_of)
+            .map(|(_, api)| api)
+            .collect();
+        for r in listed.iter().filter_map(EntityRef::of) {
+            unknown.remove(&r.canonical());
+        }
+        let unknown: Vec<String> = unknown.into_iter().collect();
+        let mut absent = BTreeSet::new();
+        for refs in unknown.chunks(PAGE) {
+            let mut url = self.api.clone();
+            if let Ok(mut path) = url.path_segments_mut() {
+                path.pop_if_empty().extend(["entities", "by-refs"]);
+            }
+            let mut request = self.http.post(url).header("Accept", "application/json");
+            if let Some(token) = &self.token {
+                request = request.bearer_auth(token);
+            }
+            let request = request.json(&json!({"entityRefs": refs, "fields": ["kind"]}));
+            let body = self.send(request, "entity lookup").await?;
+            let found = body["items"]
+                .as_array()
+                .filter(|items| items.len() == refs.len());
+            let Some(found) = found else {
+                return Err(Failure::from(format!(
+                    "Backstage {} entity lookup did not answer each reference",
+                    self.deployment
+                )));
+            };
+            let gone = refs.iter().zip(found).filter(|(_, item)| item.is_null());
+            absent.extend(gone.map(|(r, _)| r.clone()));
+        }
+        Ok(absent)
     }
 }
 

@@ -26,3 +26,14 @@ records:
     basis: measured
     check: npm/report-ui/scripts/standing.test.mjs
     scope: [npm/report-ui/src/lib/standing.ts]
+  - id: owner-field-names-the-owner
+    name: an owner field that holds a group or user id is the owner
+    decision: D01MAR9PRQCEN49DJ3R5G8EBKBF
+    decisionDoc: docs/decisions/D01MAR9PRQCEN49DJ3R5G8EBKBF.md
+    statement: >-
+      The entity view takes the owner from `ownership`, then from an `owner`
+      field that holds a group or user id. Other text in that field is not
+      used, and a hidden field never shows another owner in its place.
+    basis: measured
+    check: crates/seikika-api/src/view/tests.rs
+    scope: [crates/seikika-api/src/view/mod.rs]

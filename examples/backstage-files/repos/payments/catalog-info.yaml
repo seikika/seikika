@@ -1,0 +1,35 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata: {name: payments, description: Takes and refunds payments.}
+spec:
+  type: service
+  lifecycle: production
+  owner: payments
+  system: checkout
+  providesApis: [payments]
+  dependsOn: [resource:ledger-db]
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata: {name: payments}
+spec:
+  type: openapi
+  lifecycle: production
+  owner: payments
+  system: checkout
+  definition: {$text: ./openapi.yaml}
+---
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata: {name: checkout}
+spec: {owner: payments, domain: commerce}
+---
+apiVersion: backstage.io/v1alpha1
+kind: Domain
+metadata: {name: commerce}
+spec: {owner: platform}
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata: {name: ledger-db}
+spec: {type: database, owner: payments, system: checkout}

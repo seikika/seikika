@@ -1,0 +1,56 @@
+apiVersion: seikika.com/package/v0
+name: tool-gitlab
+version: 0.20.0
+description: >-
+  Shows a project's latest GitLab pipelines and open merge requests. It
+  reads the annotations Backstage's plugin reads.
+parameters:
+  kinds:
+    type: array
+    default: [Component]
+    description: The kinds of entity that show it.
+  url:
+    type: string
+    default: https://gitlab.com
+    description: The GitLab instance.
+  auth:
+    type: object
+    default: {bearer: '${secret:gitlab-token}'}
+    description: 'How the portal signs in: an access token with the read_api scope.'
+  select:
+    type: string
+    default: >-
+      has(entity.annotations) && '${param:instance}' in ['',
+      'gitlab.com/instance' in entity.annotations ?
+      entity.annotations['gitlab.com/instance'] : 'default'] ?
+      ('gitlab.com/project-slug' in entity.annotations ?
+      entity.annotations['gitlab.com/project-slug'] : 'gitlab.com/project-id'
+      in entity.annotations ? entity.annotations['gitlab.com/project-id'] :
+      null) : null
+    description: CEL over the entity giving its project, as group/name or a number.
+  suffix:
+    type: string
+    default: ''
+    description: >-
+      Added to the names of the connector and panels, such as -eu, so that a
+      portal can include the package again for another server.
+  heading:
+    type: string
+    default: ''
+    description: >-
+      Added to the panels' headings, such as " (Europe)", to tell two servers
+      apart.
+  instance:
+    type: string
+    default: ''
+    description: >-
+      Reads the components whose gitlab.com/instance is this. A component
+      without one is on default. Empty reads every component, whichever server
+      it names.
+  facet:
+    type: string
+    default: public
+    description: >-
+      Who sees it: public for anyone who may view the entity, owner for the
+      entity's owners and portal admins, operator for portal admins only.
+fragments: [fragments/*.yaml]

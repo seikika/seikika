@@ -606,6 +606,9 @@ async fn a_portal_federates_live_port_accounts_and_verifies_routed_actions() {
     let (acme_url, acme) = Api::start().await;
     let (globex_url, globex) = Api::start_for(true).await;
     let temp = tempfile::tempdir().unwrap();
+    // Beside the state directory, not around it: a connector may not add files next to that.
+    let journal = temp.path().join("journal");
+    std::fs::create_dir(&journal).unwrap();
     let path = std::env::join_paths(std::iter::once(bin.clone()).chain(std::env::split_paths(
         &std::env::var_os("PATH").unwrap_or_default(),
     )))
@@ -622,7 +625,7 @@ async fn a_portal_federates_live_port_accounts_and_verifies_routed_actions() {
             .env("RUST_LOG", "info")
             .env("SEIKIKA_CONNECTORS_DIR", &bin)
             .env("SEIKIKA_STATE_DIR", temp.path().join("state"))
-            .env("PORT_JOURNAL_DIR", temp.path())
+            .env("PORT_JOURNAL_DIR", &journal)
             .env("ACME_PORT_URL", &acme_url)
             .env("GLOBEX_PORT_URL", &globex_url)
             .env("SEIKIKA_SECRET_ACME_PORT_ID", "test-id")

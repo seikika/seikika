@@ -286,6 +286,17 @@ fn connector_record(
                 .filter(|(conn, _)| *conn == c.name)
                 .map(|(_, kind)| kind)
         })
+        // Documents carry a record's text to an entity without making it a field.
+        .chain(
+            local
+                .manifest
+                .kinds
+                .iter()
+                .flat_map(|k| &k.documents)
+                .map(|rule| rule.from_parts())
+                .filter(|(connector, _)| *connector == "*" || *connector == c.name)
+                .map(|(_, kind)| kind),
+        )
         .collect();
     let freshness: BTreeSet<&str> = c.freshness.keys().map(String::as_str).collect();
     // Package evidence is credited only for an identical interface with every kind retained.
@@ -564,12 +575,7 @@ fn campaign_record(portal: &str, c: &seikika_model::manifest::Campaign, today: &
 /// An action the portal offers: what it acts on, who may run it, how it runs and whether its
 /// result is verified (docs/design/reserved-kinds.md §3.3).
 fn action_record(portal: &str, a: &seikika_model::manifest::Action, m: &Manifest) -> Value {
-    let inputs: Vec<&String> = a
-        .inputs
-        .get("properties")
-        .and_then(Value::as_object)
-        .map(|p| p.keys().collect())
-        .unwrap_or_default();
+    let inputs = seikika_model::action_inputs::declared(&a.inputs);
     json!({
         "portal": portal, "name": a.name, "kind": a.kind, "scope": a.scope,
         "description": a.description, "owner": m.portal.owner, "permission": a.permission,

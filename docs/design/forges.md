@@ -390,7 +390,8 @@ A driver that lacks a capability gets these fallbacks:
 
 `scripts/gitlab/harness.sh up` starts GitLab CE and a GitLab Runner (shell executor, host
 network, Seikika's binaries mounted) in Docker and prints the path to its owner-only credentials file. First boot takes
-several minutes (the script waits up to ten); after that the containers are reused.
+several minutes (the script waits up to ten); after that the containers are reused. A later
+`up` starts them if they stopped, and replaces a runner that mounts another checkout's binaries.
 `scripts/gitlab-acceptance.sh` builds a fresh organisation in it on every run: five users and a
 bot, a group with a subgroup, private projects with repo portals (one with `runner: {type: ci}`
 and the shipped `.gitlab-ci.yml`), a bare repository beside them and an org portal that lists
@@ -422,6 +423,10 @@ a pipeline names its project from a verified ID token, and a parent pinned to th
 eleventh: GitLab names the fork in such a token's `project_id`, the project in
 `job_project_id`, and the fork's ref in `ref_path`
 ([research log](../research-log/2026-12-07-portal-identity-on-a-real-gitlab.md)).
+
+A CI run found a twelfth, in GitLab: it can accept a push to a protected branch when something reads
+the branch while its rule is being replaced. The script now waits until GitLab reports the branch as
+protected ([research log](../research-log/2026-12-25-a-gitlab-push-to-a-protected-branch-that-was-accepted.md)).
 
 The benchmark [experiments/actions-gitlab](../../experiments/actions-gitlab/README.md) runs
 fresh agents against the same harness. Round 1 passed its pre-registered bar against GitLab CE

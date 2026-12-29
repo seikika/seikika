@@ -1,0 +1,7 @@
+1798212600 exec_create: bash -lc cat /source/AGENTS.md; echo =======; cat /source/docs/getting-started/catalog-files.md; ls -la /work /catalog /downloads
+1798212601 exec_create: bash -lc cd /catalog; find . -name "*.y*ml" -not -path "*/.git/*" | wc -l; find . -name "*.y*ml" -not -path "*/.git/*" -not -name catalog-info.yaml| head -30; find . -name .git | head; for d in */; do [ -e $d/catalog-info.yaml ] || echo none $d; done; find . -name "catalog-info*" | awk -F/ "{print NF}" | sort | uniq -c; ls | head -3; head -50 $(ls -d */catalog-info.yaml | head -3); head -40 org/org.yaml; grep -rh "^kind:" --include=*.yaml . | sort | uniq -c; grep -rlE "\\$(text|json|yaml)|^kind: *Location" . | head
+1798212604 exec_create: bash -lc cd /work && time (echo portal | npx --yes @backstage/create-app@0.9.5 --path portal) 2>&1 | tail -30; cd portal; cat backstage.json app-config.yaml app-config.production.yaml; cat .gitignore | tail -30; ls
+1798212672 exec_create: bash -ls
+1798212724 exec_create: bash -ls
+1798212791 exec_create: bash -lc ps -eo pid,ppid,sid,etimes,args | grep -v "ps -eo" | cut -c1-150; grep \"version\" /work/portal/backstage.json; curl -s -o /dev/null -w "%{http_code}\n" -H "Authorization: Bearer $(cat /work/token)" http://127.0.0.1:8080/api/catalog/entities; ls -la /work
+1798212793 exec_create: bash -lc chmod 755 /work/start.sh; ls -l /work/start.sh; ls /catalog | grep -c zz

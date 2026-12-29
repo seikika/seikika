@@ -7,6 +7,7 @@
 # PGPORT (default: a free port the kernel picks), PGBIN and PGDIR override the Postgres defaults.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+source scripts/fixtures/free-ports.sh
 source scripts/fixtures/write-when-ready.sh
 PGBIN=${PGBIN:-/usr/lib/postgresql/16/bin}
 PGDIR=${PGDIR:-/var/lib/postgresql/seikika-m4}
@@ -24,13 +25,14 @@ if [ crates/seikika-api/ui-dist/index.html -nt "$T/seikika" ]; then
   exit 1
 fi
 PORTAL=examples/reference-portal
-WORK=$(mktemp -d)
 RUNAS=""
 [ "$(id -u)" = 0 ] && RUNAS="runuser -u postgres --"
 API=127.0.0.1:${API_PORT:-18085}
 URL=http://$API
 GH=${GH_PORT:-18996}
 SCIM=127.0.0.1:${SCIM_PORT:-19101}
+require_free_ports "$API" "$SCIM" "127.0.0.1:$GH"
+WORK=$(mktemp -d)
 : "${SEIKIKA_OPENFGA_BIN:?set SEIKIKA_OPENFGA_BIN}"
 export SEIKIKA_OPENFGA_BIN
 PIDS=()
@@ -149,7 +151,15 @@ python3 -c 'import json,sys; ids=[e["id"] for e in json.load(sys.stdin)["items"]
 rm -f "$f"
 echo "8. A11 (UI refresh in a browser)"
 SCREENSHOT="${SCREENSHOT:-$WORK/a11.png}" node scripts/ui-a11.cjs "$URL" "http://127.0.0.1:$GH"
+echo "   the inbox in a browser, on its own portal"
+node scripts/ui-notifications.cjs "$T/seikika"
 echo "9. SCIM revocation through the connector"
+curl -fs -H x-seikika-user:alice "$URL/v1/views/home" >"$WORK/home.json"
+jq -e '(.owned | length) > 0 and (.read_at | fromdateiso8601) <= now' "$WORK/home.json" >/dev/null || {
+  jq -c '{teams, owned: [.owned[].id], read_at}' "$WORK/home.json"
+  echo "FAIL: home does not say when what the teams of alice own was last read" >&2
+  exit 1
+}
 curl -fs -X PUT -H content-type:application/scim+json --data '{"displayName":"Payments","members":[],"urn:ietf:params:scim:schemas:extension:seikika:2.0:Group":{"slug":"payments","parent":"engineering","githubTeam":"acme/payments"}}' "http://$SCIM/scim/v2/Groups/g-payments" >/dev/null
 START=$(date +%s.%N)
 until ask score repository:payments-api --as alice | grep -q 'rule details: 🔒'; do
@@ -160,4 +170,7 @@ until ask score repository:payments-api --as alice | grep -q 'rule details: 🔒
   sleep 0.1
 done
 python3 -c "import time; print(f'  alice lost payments details {time.time()-$START:.2f} s after the SCIM update')"
+echo "10. Entra- and Okta-shaped provisioning while portals and connectors are killed"
+"$PGBIN/createdb" -h 127.0.0.1 -p "$PORT" -U postgres scim_changes
+python3 scripts/scim-acceptance.py "$T/seikika" "postgres://postgres@127.0.0.1:$PORT/scim_changes"
 echo "M4 acceptance: PASS"

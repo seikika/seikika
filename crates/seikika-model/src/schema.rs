@@ -116,16 +116,20 @@ pub fn errors(validator: &Validator, doc: &Value) -> Vec<(String, String)> {
         .collect()
 }
 
+/// Compile an action's `inputs` schema, or one of its conditions.
+pub(crate) fn compile_inputs(schema: &Value) -> Result<Validator, String> {
+    jsonschema::options()
+        .with_draft(jsonschema::Draft::Draft202012)
+        .should_validate_formats(true)
+        .build(schema)
+        .map_err(|e| format!("the input schema does not compile: {e}"))
+}
+
 /// Validate an action's inputs against its `inputs` schema (draft 2020-12, so `pattern`, `format`
 /// and `items` hold), returning `(json pointer, message)` pairs. `Err` when the schema itself
 /// doesn't compile. Seikika's own keyword `enumFrom` is ignored here; the caller checks it.
 pub fn input_errors(schema: &Value, inputs: &Value) -> Result<Vec<(String, String)>, String> {
-    let v = jsonschema::options()
-        .with_draft(jsonschema::Draft::Draft202012)
-        .should_validate_formats(true)
-        .build(schema)
-        .map_err(|e| format!("the input schema does not compile: {e}"))?;
-    Ok(errors(&v, inputs))
+    Ok(errors(&compile_inputs(schema)?, inputs))
 }
 
 fn is_action_path(path: &str) -> bool {

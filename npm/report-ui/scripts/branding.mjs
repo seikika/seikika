@@ -92,6 +92,8 @@ async function checkShell(page, example, scheme) {
   await page.getByRole("heading", { name: `${example.name} engineering standards`, exact: true, level: 1 }).waitFor();
   await page.locator(".seikika-report[data-brand-accent]").waitFor();
   await page.waitForFunction(() => document.querySelector(".report-logo img")?.naturalWidth > 0);
+  // Colors are read once the selected row has finished fading in.
+  await page.evaluate(() => Promise.all(document.getAnimations().map(item => item.finished.catch(() => {}))));
   const rendering = await page.evaluate(() => {
     const root = document.querySelector(".seikika-report");
     const bar = getComputedStyle(root.querySelector(".sk-shell-bar"));

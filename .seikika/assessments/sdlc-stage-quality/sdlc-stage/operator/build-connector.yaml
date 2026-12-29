@@ -1,60 +1,95 @@
 apiVersion: seikika.com/assessment/v1
 entity: sdlc-stage:operator/build-connector
 rubric: sdlc-stage-quality
-subjectHash: c9d4c89313fd
+subjectHash: 16d9d6643ebe
 rubricHash: b1c40c7a36a1a39118b954ed3fb431375cce6339c61e3b4d4e5011195db2f3b2
 assessor:
   kind: agent
-  name: Codex independent release stage reviewer
-  model: GPT-6
-contributors: [Codex release crate and stage assessor, cursor-cloud-agent]
-at: 2026-12-05
+  name: Claude Code 0.21.0 release assessor
+  model: claude-opus-5-6
+contributors:
+  - Codex release crate and stage assessor
+  - cursor-cloud-agent
+  - Codex independent release stage reviewer
+at: 2026-12-28T03:25:08Z
 verdicts:
   - criterion: executable-exit
     revision: 1
     verdict: pass
     reason: >-
-      crates/seikika-connect/src/conformance.rs drives the shared Kit in
-      crates/seikika-connect-core/src/conformance.rs over the child process.
-      scripts/m4-acceptance.sh exercises real in-image and remote connectors
-      on a served portal.
+      The conformance kit is the exit, and the stage lists it. It starts a
+      connector as a child process and fails on the first broken promise.
+      install.rs tests that an installed connector is the pinned one, and M4
+      runs connectors in the image and remotely.
+    quotes:
+    - path: crates/seikika-connect/src/conformance.rs
+      line: 1
+      text: >-
+        //! Run the connector conformance kit against a connector process over
+        stdio.
+    - path: crates/seikika-cli/tests/install.rs
+      line: 229
+      text: fn install_pins_verifies_and_doctor_reports() {
   - criterion: agent-can-complete
     revision: 1
     verdict: pass
     reason: >-
-      extensions/connectors/verification.md records Python, Node and Go
-      passing 11 shared host conformance checks on a loopback fixture.
-      examples/connector-scaffold/README.md gives a separate Rust build,
-      conformance and drive path with no hosted credential.
+      I built the scaffold and ran its conformance check with the commands of
+      its README, without an account or a secret. The public guide shows the
+      same for a connector in any language.
+    quotes:
+    - path: examples/connector-scaffold/README.md
+      line: 13
+      text: >-
+        seikika connector test --name example --portal portal --
+        target/debug/example-connector
+    - path: npm/site/src/content/docs/authors/connectors.md
+      line: 10
+      text: >-
+        **Python, TypeScript / Node, Go, or another language.** Write a small
+        executable and read its first catalog entity with the released CLI.
   - criterion: reuses-artifacts
     revision: 1
     verdict: fail
-    since: 2026-11-30
     reason: >-
-      The operator can install a pinned connector, but
-      examples/connector-scaffold/Cargo.toml still points to
-      ../../crates/seikika-connect to build a new implementation. Copying it
-      outside the checkout needs a dependency edit.
+      An operator installs a released connector by its pin. For a new one in
+      Rust, the scaffold still names the SDK by its path in this checkout,
+      although seikika-connect is on crates.io, so a copy does not build until
+      somebody edits it.
     suggestion: >-
-      Use the published SDK version in the consumer-facing scaffold and
-      compile it unchanged from outside the workspace.
+      Give the dependency a version beside the path, and compile a copy of the
+      scaffold outside the checkout with only the version.
+    since: 2026-11-30
+    quotes:
+    - path: examples/connector-scaffold/Cargo.toml
+      line: 13
+      text: seikika-connect = { path = "../../crates/seikika-connect" }
+    - path: .seikika/sdlc/stages/package-author.yaml
+      line: 46
+      text: no SDK for languages other than Rust (seikika-connect is on crates.io)
   - criterion: decoupled-from-core
     revision: 1
     verdict: pass
     reason: >-
-      extensions/connectors/verification.md records external Python, Node and
-      Go implementations passing the host kit.
-      crates/seikika-connect-core/src/lib.rs places the host protocol behind
-      the wire contract, allowing a connector to be implemented outside the
-      core.
+      A connector is a program that speaks a documented protocol. The operator
+      writes it in a repository of their own and names it in the portal;
+      nothing here changes.
+    quotes:
+    - path: examples/connector-scaffold/portal/seikika.yaml
+      line: 11
+      text: 'package: local:example'
   - criterion: fast-feedback
     revision: 1
     verdict: pass
     reason: >-
-      A local Git-files fixture completed all 11 conformance checks in 0.104
-      seconds using the connector test command documented in
-      examples/connector-scaffold/README.md.
+      The 17 conformance checks of the scaffold ran in 0.16 seconds here. The
+      first build took a minute and a half, because it compiles the SDK.
+    quotes:
+    - path: examples/connector-scaffold/README.md
+      line: 13
+      text: >-
+        seikika connector test --name example --portal portal --
+        target/debug/example-connector
 summary: >-
-  The host now drives a shared conformance state machine. Native and
-  non-Rust SDKs use the same wire checks; the copied Rust scaffold still
-  requires a path edit.
+  An operator can write and check a connector on one machine in seconds.
+  The Rust scaffold still depends on this checkout.

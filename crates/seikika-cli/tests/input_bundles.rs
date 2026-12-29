@@ -103,6 +103,37 @@ fn replay(root: &Path, pin: &str, state: &str, age: &str) -> Command {
 const TREE: [&str; 4] = ["--tree", "--fixtures", "-o", "snapshot"];
 
 #[test]
+fn captured_inputs_cannot_restore_a_replaced_scoring_policy() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    fixture(root, 1, "");
+    let args = TREE;
+    let original = ok(capture(root).args(args));
+    let pin = digest(root);
+    assert_eq!(
+        original["scores"]["quality"]["project:api"]["level"],
+        "gold"
+    );
+    assert_eq!(
+        ok(replay(root, &pin, "tree:abc", "3600").args(args))["scores"],
+        original["scores"]
+    );
+
+    fs::write(
+        root.join("seikika.yaml"),
+        PORTAL.replace("tier == 1", "tier == 2"),
+    )
+    .unwrap();
+    let current = ok(report(root).args(args));
+    assert_eq!(
+        current["scores"]["quality"]["project:api"]["rules"]["critical"],
+        "fail"
+    );
+    let error = refused(replay(root, &pin, "tree:abc", "3600").args(args));
+    assert!(error.contains("portal definition changed"), "{error}");
+}
+
+#[test]
 fn three_levels_keep_native_values_relations_and_distinct_same_named_portals() {
     let temp = tempfile::tempdir().unwrap();
     let root = temp.path();
@@ -447,4 +478,25 @@ fn generated_paths_can_move_but_package_or_federation_changes_require_recapture(
     )
     .unwrap();
     refused(command().args(TREE));
+}
+
+#[test]
+fn local_plan_cannot_request_remote_inputs() {
+    let temp = tempfile::tempdir().unwrap();
+    fixture(temp.path(), 1, "");
+    let plan = |mode: &str| {
+        Command::new(env!("CARGO_BIN_EXE_seikika"))
+            .current_dir(temp.path())
+            .args(["plan", "--base", "seikika.yaml", mode])
+            .output()
+            .unwrap()
+    };
+    let local = plan("--local");
+    assert!(local.status.success(), "{local:?}");
+    assert!(!local.stdout.is_empty());
+    // Replace with an audience check when remote publication ships.
+    let remote = plan("--remote");
+    assert_eq!(remote.status.code(), Some(2));
+    assert!(remote.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&remote.stderr).contains("--remote"));
 }

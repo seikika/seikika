@@ -76,7 +76,7 @@ records:
       A portal binds connectors only to Group and User; the core feeds the
       other reserved kinds.
     basis: measured
-    check: crates/seikika-model/tests/reserved.rs
+    check: crates/seikika-model/tests/cases.json
     scope: [crates/seikika-model/src/validate.rs]
   - id: reserved-kinds-pages-keep-questions
     name: pages-keep-questions
@@ -182,3 +182,15 @@ records:
     - crates/seikika-model/src/manifest.rs
     - crates/seikika-derive/src/model_kinds.rs
     - packages/meta-scoring/fragments/languages.yaml
+  - id: a-group-says-how-to-reach-it
+    name: a team says what it is for and how to reach it
+    decision: D01MAREVH5MTEBPXNMQQKYZGRV9
+    decisionDoc: docs/decisions/D01MAREVH5MTEBPXNMQQKYZGRV9.md
+    statement: >-
+      The reserved Group kind has a description, a shared email and links, and
+      the Backstage package fills them.
+    basis: measured
+    check: packages/backstage/tests/catalog.test.yaml
+    scope:
+    - crates/seikika-model/reserved/kinds.yaml
+    - packages/backstage/fragments/catalog.yaml

@@ -38,7 +38,7 @@ Short summary for consumers — becomes a changelog bullet.
 | Frontmatter name | How it is resolved | Version source |
 |---|---|---|
 | `seikika` | Explicit in `config.json` → `registry` | `Cargo.toml` `[workspace.package].version` |
-| `<package>` (e.g. `pnpm-expo`, `file-size`) | Discovered by `includes` glob `packages/*/seikika-package.yaml`; name = YAML `name:` | that package's `seikika-package.yaml` `version:` |
+| `<package>` (e.g. `pnpm-expo`, `file-size`) | Discovered by `includes` globs `packages/*/seikika-package.yaml` and `packages/tools/*/seikika-package.yaml`; name = YAML `name:` | that package's `seikika-package.yaml` `version:` |
 | `actions/<dir>` (e.g. `actions/report`) | Discovered by `includes` glob `actions/*/action.yml` | same git tag as `seikika` (lockstep; no separate Action semver file yet) |
 | `seikika-connector` | Explicit `pypi` entry in the registry | Independent static `[project].version` in `pyproject.toml` and an adjacent changelog |
 | `@seikika/connector`, `@seikika/ui`, `@seikika/astro-report` | Configured `npm` includes read the `name` in each public `package.json` | Each manifest has its own version and adjacent changelog |

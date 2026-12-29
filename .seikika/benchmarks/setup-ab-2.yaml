@@ -1,0 +1,56 @@
+# DX Benchmark catalog entry (docs/design/dx-benchmarks.md §6), scored by maintainer-benchmark.
+records:
+  - id: setup-ab-2
+    title: Set up a portal over existing catalog files, round 2, each with a guide
+    question: >-
+      How long does a fresh agent need to set up a portal over an existing set
+      of catalog-info.yaml files, when each product's documentation holds a
+      guide for the task?
+    layers: [operator]
+    stages: [operator/deploy, operator/verify]
+    hypotheses: [setup-time, setup-tokens, setup-calls]
+    rival: >-
+      Backstage 1.58.0 from its own create-app 0.9.5, with its package caches
+      already filled, its documentation at the release tag and a guide for
+      this task added
+    repos: [backstage/backstage@ea7e5d28e1f4b3cdfeb7c3837a5538b5071f8351]
+    status: complete
+    ran: 2026-12-25
+    outcome: >-
+      Seikika lost on tool calls (medians 14 and 6, Holm p 0.024). Time (575
+      and 334 seconds) and tokens (87,262 and 65,647) were inconclusive, Holm
+      p 0.064 each, with Seikika's median the worse one in both. All ten
+      portals passed
+    changed:
+    - >-
+      The catalog files guide says that a person's ID is an email, how to name
+      an administrator when no group fits, which fields other people get
+      redacted, and to add org.yaml to paths
+    - >-
+      A practice run found that a portal on Postgres refused reads after a
+      restart by another path. Fixed before the freeze
+    servedValue: ''
+    blockedOn: ''
+    readme: experiments/setup-ab-2/README.md
+    results: experiments/setup-ab-2/RESULTS.md
+    protocol: 2
+    prompts: experiments/setup-ab-2/prompts
+    runsPerArm: 5
+    measure: >-
+      wall time, tokens and tool calls reported by the runtime; four dry runs
+      reported all three (experiments/setup-ab-2/results/runs.tsv)
+    frozenAt: fbdca81e4a3b6bd01e170d0a75717f6595b8752f
+    designer: the agent that wrote the design, the harness and the change under test
+    adjudicator: >-
+      an agent that designed nothing in it, 2026-12-25 (ADJUDICATION.md)
+    spread: >-
+      five runs per arm; time 467 to 741 s against 284 to 540 s, tokens 75,951
+      to 101,899 against 63,919 to 79,022, calls 12 to 18 against 6 in every
+      run
+    fitAudit: >-
+      The change under test reads Backstage's published format and holds no
+      special case for the harness. The guides favor Backstage on fit, because
+      its guide names this machine's port, org.yaml and database user. All
+      five Backstage agents took that guide's optional module, so its cost is
+      probably overstated. No comparison with round 1 is claimed
+      (ADJUDICATION.md)

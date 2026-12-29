@@ -22,8 +22,8 @@ assert:
       && score('repo-hygiene',
       'repository:acme/payments-api').evidence['owners-are-teams'] ==
       ['@alice'] && score('repo-hygiene',
-      'repository:acme/payments-api').evidence['has-license'] == ['LICENSE has
-      no readable licence text']
+      'repository:acme/payments-api').evidence['has-license'] == ['LICENSE is
+      blank or a placeholder']
   - name: a short README and empty CODEOWNERS fail bronze
     expect: >-
       score('repo-hygiene', 'repository:acme/legacy-tool').level == 'none' &&

@@ -13,6 +13,7 @@ import LevelBadge from "../components/LevelBadge.vue";
 import StandingChip from "../components/StandingChip.vue";
 import { basisOf } from "../lib/basis";
 import { entityScores } from "../lib/entity-scores";
+import { scoredNothing } from "../lib/levels";
 import { enc } from "../lib/href";
 import { hrefTo } from "../lib/nav";
 import { levelSpread } from "../lib/peers";
@@ -69,7 +70,7 @@ const groups = computed(() => {
     { key: "meta", title: "Meta-standards", rows: rated.value.filter(r => r.role === "meta") },
   ].filter(g => g.rows.length);
 });
-const skipped = computed(() => rows.value.filter(r => r.standing.state === "skipped"));
+const skipped = computed(() => rows.value.filter(r => r.standing.state === "skipped" && !scoredNothing(props.data, r.name)));
 const sentence = computed(() => standingSentence(rows.value.map(r => r.standing), n => title(props.data, n)));
 const vacuous = (r: Row) => r.standing.reason === "review" ? "unjudged" as const : "unrun" as const;
 </script>
@@ -87,7 +88,7 @@ const vacuous = (r: Row) => r.standing.reason === "review" ? "unjudged" as const
             <span class="rc-level"><LevelBadge v-if="r.standing.state === 'unconfirmed'" :level="r.standing.level" :vacuous="vacuous(r)"
               :label="'level ' + r.standing.rung + ', unconfirmed'" /><LevelBadge v-else :level="r.standing.level" /><small v-if="r.standing.state === 'unconfirmed'" class="rc-unconfirmed">unconfirmed</small></span>
             <span class="rc-marks"><LevelLadder :sc="r.sc" :score="r.score" :sc-name="r.name" :unjudged="r.unjudged" :standing="r.standing" compact /></span>
-            <span class="rc-checks"><small>{{ r.standing.pass }} of {{ r.standing.checks }} pass</small></span>
+            <span class="rc-checks"><small v-if="r.standing.checks">{{ r.standing.pass }} of {{ r.standing.checks }} pass</small><small v-else-if="!r.score.rules">Restricted</small></span>
           </summary>
           <div class="rc-body">
             <p v-if="!r.score.rules" class="sub">Rule details require access.</p>
@@ -104,7 +105,7 @@ const vacuous = (r: Row) => r.standing.reason === "review" ? "unjudged" as const
         <div v-for="c in comparisons" :key="c.name" class="rc-row rc-compare"><a :href="hrefTo('compare/' + enc(c.name))">{{ title(data, c.name) }}</a> <StandingChip :standing="c.standing" :text="c.chip" /><span class="sub">{{ c.sub }}</span></div>
       </template>
     </div>
-    <p v-if="m.total.all" class="sub rc-legend"><span><b class="o-pass" aria-hidden="true">✓</b> passes</span><span><b class="o-fail" aria-hidden="true">✕</b> fails</span><span><b class="o-unrun" aria-hidden="true">?</b> didn't run</span><span><b class="o-review" aria-hidden="true">◇</b> awaiting review</span><span v-if="skipped.length" class="rc-skipped">Not in scope: <template v-for="(r, i) in skipped" :key="r.name">{{ i ? ", " : "" }}<a :href="hrefTo('scorecard/' + enc(r.name))">{{ title(data, r.name) }}</a></template></span></p>
+    <p v-if="m.total.all" class="sub rc-legend"><span><b class="o-pass" aria-hidden="true">✓</b> passes</span><span><b class="o-fail" aria-hidden="true">✕</b> fails</span><span><b class="o-unrun" aria-hidden="true">?</b> didn't run</span><span><b class="o-review" aria-hidden="true">◇</b> not assessed</span><span v-if="skipped.length" class="rc-skipped">Not in scope: <template v-for="(r, i) in skipped" :key="r.name">{{ i ? ", " : "" }}<a :href="hrefTo('scorecard/' + enc(r.name))">{{ title(data, r.name) }}</a></template></span></p>
     <p v-else-if="skipped.length" class="sub rc-skipped">Not in scope: <template v-for="(r, i) in skipped" :key="r.name">{{ i ? ", " : "" }}<a :href="hrefTo('scorecard/' + enc(r.name))">{{ title(data, r.name) }}</a></template></p>
     <details v-if="m.total.all" class="rc-basis"><summary>Tool-checked or agent-judged?</summary><BasisKey :counts="m.bases" noun="check" /></details>
   </template>

@@ -38,7 +38,7 @@ executable CI coverage and a current review for each
 | Contract | Acceptance criteria |
 |---|---|
 | Listener and authentication defaults | A bare CLI serve binds loopback. A container using `PORT` can bind all interfaces and defaults to token authentication. Development authentication off loopback requires explicit acknowledgement. Protected REST and MCP requests without credentials are refused. |
-| Connector credential isolation | On supported Linux hosts, an in-image connector starts in its own Landlock domain and cannot inspect sibling credentials. If Landlock is unavailable, `required` mode refuses the connector and `best-effort` mode reports its unconfined state. Secrets stay in memory: `seikika serve` reads none from a file and stops if `SEIKIKA_SECRETS_DIR` is set (D01M8VTR44WHRZXHKDKCWYZ7JP0). |
+| Connector credential isolation | On supported Linux hosts, an in-image connector starts in its own Landlock domain and cannot inspect sibling credentials. The server keeps the approval signing key and the datastore password in memory. If Landlock is unavailable, `required` mode refuses the connector and `best-effort` mode reports its unconfined state. Secrets stay in memory: `seikika serve` reads none from a file and stops if `SEIKIKA_SECRETS_DIR` is set (D01M8VTR44WHRZXHKDKCWYZ7JP0). |
 | Shared publication | Contending writers preserve read-your-writes. A failed tuple publication keeps the prior coherent revision or temporarily refuses access. Replicas recover without another input write. |
 | Action admission | Commit the confirmation and initial run together. One worker owns dispatch. A second replica may observe the run and may recover it after owner loss. |
 
@@ -89,11 +89,13 @@ brief. The product-security campaign tracks CI coverage and review freshness.
 > discovers a missing boundary.
 
 Budget up to twice `SEIKIKA_POSTGRES_MAX_CONNECTIONS` per serving process for the
-Seikika store. Ordinary database queries and lease sessions each have that cap.
-OpenFGA uses its own database connections. Exhausted lease capacity temporarily
+Seikika store, and 2 more. Ordinary database queries and lease sessions each have that cap.
+The 2 answer reads while changes that wait hold all of the ordinary ones.
+OpenFGA opens up to 10 of its own, or `OPENFGA_DATASTORE_MAX_OPEN_CONNS`. Exhausted lease capacity temporarily
 refuses new work.
 
-Use PostgreSQL for multiple serving replicas. File-backed actions require one
+Use PostgreSQL for multiple serving replicas, including portals that run
+connectors ([connector-control.md](./connector-control.md) §9). File-backed actions require one
 serving host, durable local storage and filesystem support for file locks,
 atomic rename and directory fsync. Keep the state directory across restarts.
 Drain older servers before upgrading, including any active action workers.

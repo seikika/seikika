@@ -1,0 +1,15 @@
+name: owner-only
+model_file: ./owner-only.fga
+tuple_file: ./tuples.expected.json
+tests:
+  - name: isResourcePermission catalog-entity needs isEntityOwner
+    check:
+    - user: user:jun@acme.example
+      object: component:acme/payments
+      assertions: {can_view: true, can_refresh: true, can_retire: true}
+    - user: user:sam@acme.example
+      object: component:acme/payments
+      assertions: {can_view: false, can_refresh: false, can_retire: false}
+    - user: user:ada@acme.example # no exception for administrators in this policy
+      object: component:acme/payments
+      assertions: {can_view: false}

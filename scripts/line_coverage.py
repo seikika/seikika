@@ -9,6 +9,40 @@ It is not a scored source file.
 from __future__ import annotations
 
 from pathlib import Path
+import re
+import subprocess
+
+
+def added_lines(base: str, root: Path) -> dict[str, set[int]]:
+    """The lines each file has now and did not have at the merge base with `base`."""
+    git = ["git", "-C", str(root)]
+    fork = subprocess.check_output([*git, "merge-base", base, "HEAD"], text=True).strip()
+    diff = subprocess.check_output(
+        [*git, "diff", "--unified=0", "--no-color", "--no-ext-diff", "--no-renames", fork], text=True
+    )
+    added: dict[str, set[int]] = {}
+    path = None
+    for line in diff.splitlines():
+        if line.startswith("+++ "):
+            path = line[6:] if line.startswith("+++ b/") else None
+        elif path and (hunk := re.match(r"@@ -\S+ \+(\d+)(?:,(\d+))? @@", line)):
+            first = int(hunk[1])
+            added.setdefault(path, set()).update(range(first, first + int(hunk[2] or 1)))
+    return added
+
+
+def new_uncovered(labels: list[str], added: dict[str, set[int]], root: Path) -> list[str]:
+    """The uncovered lines among `added`, each with its source. A ratchet counts a crate's uncovered
+    lines, and earlier ones move with every edit, so its list cannot say which are new."""
+    found = []
+    for label in labels:
+        path, _, span = label.rpartition(":")
+        first, _, last = span.partition("-")
+        fresh = [n for n in range(int(first), int(last or first) + 1) if n in added.get(path, ())]
+        if fresh:
+            source = (root / path).read_text(encoding="utf-8").splitlines()
+            found += [f"{path}:{n}: {source[n - 1].strip()}" for n in fresh]
+    return found
 
 
 def rust_sources(crate: str):
