@@ -157,7 +157,7 @@ expose `on_resync(kind)` but no scoped refresh.
 - Ingest batches carry the `command_id`, so Seikika knows which records answer which command.
 - For each requested external id: a record, an explicit `DELETE`, or `not_found`. Only explicit
   deletes change existence during a scoped refresh. A `not_found` accounts for its id. Requested
-  ids that receive no answer are reported as `unresolved`.
+  ids that receive no answer are reported as `unresolved`, and turn `succeeded` into `partial`.
 - A record's `observed_at` (RFC 3339) says when the connector read the source. It stays out of
   `data`, so an unchanged source refreshes to identical data; mappings read it as `observedAt`
   (D01M8VRYSQN2FXT38V61ZXJZSGP).

@@ -340,12 +340,7 @@ impl Command {
             self.status = Status::Partial;
         }
         if self.command == "refresh" && self.selector.is_none() && self.since.is_none() {
-            self.unresolved = self
-                .external_ids
-                .iter()
-                .filter(|id| !self.resolved.contains(*id))
-                .cloned()
-                .collect();
+            self.note_unresolved();
         }
         self.counts = frame.get("counts").cloned().unwrap_or(json!({}));
         if self.body.is_some() {
@@ -353,6 +348,21 @@ impl Command {
         }
         self.completed_version = Some(version);
         self.finished_ms.get_or_insert(now_ms);
+    }
+
+    /// Without an answer nobody knows whether a record changed or still exists, so a refresh that
+    /// leaves one out did not succeed.
+    fn note_unresolved(&mut self) {
+        let answered = |id: &&String| self.resolved.contains(*id);
+        let left = self.external_ids.iter().filter(|id| !answered(id));
+        self.unresolved = left.cloned().collect();
+        if self.status == Status::Succeeded && !self.unresolved.is_empty() {
+            self.status = Status::Partial;
+            let (all, first) = (self.unresolved.len(), &self.unresolved[0]);
+            let message = format!("the connector gave no answer for {first} ({all} in all)");
+            self.errors
+                .push(json!({"code": "unresolved", "message": message}));
+        }
     }
 
     /// Builds the wire command sent to the connector.
@@ -2290,9 +2300,14 @@ mod tests {
         let c = hub.get(&a, T).unwrap();
         assert_eq!(
             (c.status, c.completed_version),
-            (Status::Succeeded, Some(7))
+            (Status::Partial, Some(7)),
+            "it said succeeded, and nothing about 2"
         );
         assert_eq!(c.unresolved, vec!["2".to_owned()]);
+        assert_eq!(
+            c.errors[0]["message"],
+            "the connector gave no answer for 2 (1 in all)"
+        );
         let _ = b;
     }
 
@@ -2499,7 +2514,8 @@ mod tests {
         }
         assert_eq!(hub.get(&id, T + 200_000).unwrap().status, Status::Failed);
         let done = json!({"type":"complete","command_id":id,"status":"succeeded"});
-        hub.on_messages("github", &[done], 3, T + 200_000);
+        let gone = json!({"type":"not_found","command_id":id,"kind":"repository","externalId":"a"});
+        hub.on_messages("github", &[gone, done], 3, T + 200_000);
         assert_eq!(hub.get(&id, T + 200_000).unwrap().status, Status::Succeeded);
     }
 
