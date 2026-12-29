@@ -1,0 +1,36 @@
+records:
+  - id: scorecard-mutations
+    title: Can a Gold scorecard lose a condition undetected?
+    question: >-
+      Which deletions survive in Gold definitions, and can mixed inputs expose
+      them without changing policy?
+    layers: [maintainer, package-author]
+    stages: [maintainer/test]
+    hypotheses: [all-inversions-detected, three-cards-with-rescued-deletions]
+    rival: >-
+      The same Gold portal with all original assertions. Check owning package
+      suites separately in both arms.
+    repos: [seikika/seikika@e13104f46f2c00ed4e223058ad7bb45b24be0573]
+    status: complete
+    ran: 2026-12-27
+    outcome: >-
+      The root portal caught 68 of 81 inversions. Package tests caught the
+      other 13. Of 52 condition deletions, 26 survived both layers, including
+      two equivalent edits. New assertions caught all 24 remaining deletions
+      on 13 cards.
+    changed: [Add mixed inputs and explicit outcome assertions to the portal.]
+    servedValue: ''
+    blockedOn: ''
+    readme: experiments/scorecard-mutations/README.md
+    results: experiments/scorecard-mutations/RESULTS.md
+    protocol: 2
+    deterministic: true
+    measure: >-
+      Explicit false assertions per source edit and distinct Gold cards with
+      witnessed survivors caught on replay.
+    designer: Codex benchmark author
+    adjudicator: Independent claim-fit reviewer
+    fitAudit: >-
+      Open calibration with a pilot grader correction. Package replay is
+      supplemental. The pinned revision identifies the pre-change portal.
+    frozenAt: e13104f46f2c00ed4e223058ad7bb45b24be0573

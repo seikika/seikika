@@ -1,0 +1,70 @@
+name: Explicit outcomes for existing records
+assert:
+  - name: crate:fixture-undocumented no-doubts fail
+    expect: >-
+      score('review-crate', 'crate:fixture-undocumented').rules['no-doubts']
+      == 'fail'
+  - name: dependency:cargo:unsafe shared-is-inherited pass
+    expect: >-
+      score('maintainer-dependency',
+      'dependency:cargo:unsafe').rules['shared-is-inherited'] == 'pass'
+  - name: doc:plugins/seikika-operator/skills/seikika/SKILL.md status-banner pass
+    expect: >-
+      score('maintainer-docs',
+      'doc:plugins/seikika-operator/skills/seikika/SKILL.md').rules['status-banner']
+      == 'pass'
+  - name: doc:plugins/seikika-operator/skills/seikika/SKILL.md cites-sources pass
+    expect: >-
+      score('maintainer-docs',
+      'doc:plugins/seikika-operator/skills/seikika/SKILL.md').rules['cites-sources']
+      == 'pass'
+  - name: plugin:plugins/demo/unsafe mcp-declared fail
+    expect: >-
+      score('maintainer-plugin',
+      'plugin:plugins/demo/unsafe').rules['mcp-declared'] == 'fail'
+  - name: package-json:packages/demo/partial/package.json has-a-check fail
+    expect: >-
+      score('maintainer-package',
+      'package-json:packages/demo/partial/package.json').rules['has-a-check']
+      == 'fail'
+  - name: package-json:packages/demo/partial/package.json described fail
+    expect: >-
+      score('maintainer-package',
+      'package-json:packages/demo/partial/package.json').rules['described'] ==
+      'fail'
+  - name: json-schema:schema/demo/unsafe.schema.json titled fail
+    expect: >-
+      score('maintainer-schema',
+      'json-schema:schema/demo/unsafe.schema.json').rules['titled'] == 'fail'
+  - name: json-schema:schema/demo/unsafe.schema.json described fail
+    expect: >-
+      score('maintainer-schema',
+      'json-schema:schema/demo/unsafe.schema.json').rules['described'] ==
+      'fail'
+  - name: sdlc-stage:demo-gap/plan agent-operable fail
+    expect: >-
+      score('sdlc-stage', 'sdlc-stage:demo-gap/plan').rules['agent-operable']
+      == 'fail'
+  - name: sdlc-stage:demo-gap/plan automated fail
+    expect: >-
+      score('sdlc-stage', 'sdlc-stage:demo-gap/plan').rules['automated'] ==
+      'fail'
+  - name: sdlc-stage:demo-gap/plan built fail
+    expect: >-
+      score('sdlc-stage', 'sdlc-stage:demo-gap/plan').rules['built'] == 'fail'
+  - name: sdlc-stage:demo-gap/release documented fail
+    expect: >-
+      score('sdlc-stage', 'sdlc-stage:demo-gap/release').rules['documented']
+      == 'fail'
+  - name: skill:plugins/demo/unsafe third-person fail
+    expect: >-
+      score('maintainer-skill',
+      'skill:plugins/demo/unsafe').rules['third-person'] == 'fail'
+  - name: skill:plugins/demo/partial has-example fail
+    expect: >-
+      score('maintainer-skill',
+      'skill:plugins/demo/partial').rules['has-example'] == 'fail'
+  - name: testing-contract:broken ci-discovers-tests fail
+    expect: >-
+      score('maintainer-testing',
+      'testing-contract:broken').rules['ci-discovers-tests'] == 'fail'
