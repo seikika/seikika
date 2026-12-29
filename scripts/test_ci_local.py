@@ -152,6 +152,23 @@ class Jobs(unittest.TestCase):
                 self.assertEqual(ci.wait(args), 0)
             self.assertTrue(out.getvalue().startswith(expected), out.getvalue())
 
+    def test_wait_names_the_failed_steps_in_each_call_of_a_running_round(self):
+        _, round_ = self.run_job([{"name": "x", "run": "false"}])
+        round_.plan |= {"began": 0, "left": {}, "failed": False}
+        round_.save()
+        with mock.patch.object(ci, "alive", return_value=True):
+            for _ in range(2):
+                with contextlib.redirect_stdout(io.StringIO()) as out:
+                    self.assertEqual(ci.wait(mock.Mock(minutes=0)), 3)
+                self.assertIn("failed so far  j: x (", out.getvalue())
+
+    def test_a_chosen_step_says_which_jobs_lack_its_earlier_steps(self):
+        steps = [{"name": "Get", "run": "x"}, {"uses": "a/b@v1"}, {"name": "Two", "run": "x"},
+                 {"name": "Read", "run": "x"}, {"name": "Later", "run": "x"}]
+        jobs = {"a": {"steps": steps}, "b": {"steps": [{"name": "Read", "run": "x"}]}}
+        self.assertEqual(ci.left_out(jobs, ["read"]), {"a": 2})
+        self.assertEqual(ci.left_out(jobs, ["get", "read"]), {"a": 1})
+
     def test_a_failure_the_workflow_allows_is_named(self):
         got, _ = self.run_job([
             {"name": "x", "id": "x", "continue-on-error": True, "run": "false"},

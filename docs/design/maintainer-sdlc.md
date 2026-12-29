@@ -167,13 +167,27 @@ Require the Actions check `merge-readiness` on `main`. It succeeds when every CI
 passes, including the Scorecard ratchet in `rust`. Require CodeQL's separate `analyze`
 check as well. These names stay stable as individual CI jobs change.
 
-In the `PRs required` GitHub ruleset, enable **Require branches to be up to date before
-merging** for `merge-readiness`. If `main` advances while your PR is open, update the branch
-with the new base and wait for checks on that revision. Two separately valid edits can add
-the same mise task in different parts of `mise.toml`, so Git can combine them without a conflict
-and mise can still reject the result. [Incident #513](https://github.com/seikika/seikika/issues/513)
+Main has a merge queue (D01MAZK36GAHJ0DWJ3SCNVX4NP3). When your pull request is green, add it to the queue with
+**Merge when ready**. You need not update the branch when main moves, only when it conflicts. The queue
+puts your change on top of main and of the entries ahead, runs `ci.yml` on that commit, and merges it when
+`merge-readiness` passes. A failure removes the entry and leaves the pull request open. Two separately
+valid edits can add the same mise task in different parts of `mise.toml`, so Git can combine them without a
+conflict and mise can still reject the result. [Incident #513](https://github.com/seikika/seikika/issues/513)
 
-A pull request runs only the gated jobs its changes can affect (D01M96TKCBNA3SX4678JFVTJXWF).
+An administrator sets this in the `PRs required` ruleset:
+
+| Setting | Value | Why |
+|---|---|---|
+| Require merge queue | On | |
+| Merge method | Merge commit | Keeps the commits that a long branch is reviewed by |
+| Build concurrency | 2 | Two rounds fit the runners |
+| Minimum and maximum pull requests to merge | 1 and 1 | The publishers read each push to main as one approved merge |
+| Require all queue entries to pass required checks | On | |
+| Status check timeout | 120 minutes | A round can wait for runners |
+| Require branches to be up to date before merging | Off | The queue tests the merge itself |
+
+A pull request, and its entry in the queue, runs only the gated jobs its changes can affect
+(D01M96TKCBNA3SX4678JFVTJXWF).
 The `changes` job runs `mise run check:ci-changes HEAD^1`, and its log names the file that selected
 each job. `merge-readiness` accepts a job skipped as unaffected. The whole-repository jobs (`rust`,
 `rust-rehearsals`, `rust-self-portal`, `rust-workspace`) always run, and main runs every job. Run

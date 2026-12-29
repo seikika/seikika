@@ -213,8 +213,8 @@ The full loop, check pyramid and measured timings are in
 
 
 - **Branching** (D01M8BGV74Y3HZ8FGVER94F2JXG). Start from current `main`, open a focused PR, and wait for the applicable
-  checks before merging. Keep commits scoped and update the branch when changes to its base
-  invalidate its checks.
+  checks before merging. Keep commits scoped. Merge through the queue, which tests the change on the
+  newest main (D01MAZK36GAHJ0DWJ3SCNVX4NP3), so update the branch only when it conflicts.
 - **Third-party permissions** (D01M9DTZ6P8F44KYTRDCZH15QMB). Before using or integrating a tool,
   confirm and record that the intended use complies with applicable terms, licenses, and agreements.
   Pause unresolved uses and reject uses that would violate those obligations. Recheck material
