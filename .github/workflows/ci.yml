@@ -1253,27 +1253,13 @@ jobs:
     if: ${{ needs.changes.outputs.embedded-ui-portability != 'false' }}
     # cargo-dist's release builds run build-embedded-ui, and with it mise tasks, on Windows and on
     # Intel and ARM macOS too (dist-workspace.toml targets); this runs the action there first.
+    # ARM macOS runs on main only: GitHub drops the job when it has no such runner, and a pull
+    # request or queue entry would then fail. release-recovery.yml retries a dropped job on main.
     name: embedded UI (${{ matrix.runner }})
     strategy:
       fail-fast: false
-      matrix: {runner: [windows-2025, macos-15-intel, macos-15]}
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: {persist-credentials: false}
-      - uses: ./.github/actions/build-embedded-ui # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
-  # GitHub gives up on a job that no hosted runner takes, and `needs` then reports "abandoned". A
-  # pull request or a queue entry tries the builds once more; on main, release-recovery.yml does.
-  embedded-ui-second-try:
-    needs: embedded-ui-portability
-    if: >-
-      ${{ !cancelled() && github.event_name != 'push' &&
-      needs.embedded-ui-portability.result == 'abandoned' }}
-    name: embedded UI, second try (${{ matrix.runner }})
-    strategy:
-      fail-fast: false
-      matrix: {runner: [windows-2025, macos-15-intel, macos-15]}
+      matrix:
+        runner: ${{ fromJSON(github.event_name == 'push' && '["windows-2025", "macos-15-intel", "macos-15"]' || '["windows-2025", "macos-15-intel"]') }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     steps:
@@ -1393,7 +1379,6 @@ jobs:
       - reference-portal
       - ui
       - embedded-ui-portability
-      - embedded-ui-second-try
       - typescript-builder
       - pinned-release
       - npm-candidate
@@ -1411,18 +1396,14 @@ jobs:
             else "unknown" end |
             "product-security-deployment-defaults (advisory) — \(.) for \($id)"
           ' <<< "$RESULTS" >> "$GITHUB_STEP_SUMMARY"
-      # Only the two opt-in jobs, the second try and jobs explicitly excluded by changes may skip. The
-      # second try replaces the Windows and macOS builds only when no runner took one of them.
+      # Only the two opt-in jobs and jobs explicitly excluded by changes may skip.
       - name: Require all test jobs to pass or be skipped as unaffected
         env: {RESULTS: "${{ toJSON(needs) }}"}
         run: >-
-          jq -e '. as $jobs | .changes.result == "success" and (.changes.outputs
-          as $selected | all(to_entries[]; .value.result == "success" or
-          (.value.result == "skipped" and ($selected[.key] == "false" or .key ==
-          "npm-candidate" or .key == "observation-shadow" or .key ==
-          "embedded-ui-second-try")) or (.value.result == "abandoned" and .key ==
-          "embedded-ui-portability" and $jobs["embedded-ui-second-try"].result ==
-          "success")))' <<< "$RESULTS"
+          jq -e '.changes.result == "success" and (.changes.outputs as $selected |
+          all(to_entries[]; .value.result == "success" or (.value.result ==
+          "skipped" and ($selected[.key] == "false" or .key == "npm-candidate" or
+          .key == "observation-shadow"))))' <<< "$RESULTS"
 
   inspect-capacity:
     needs: [merge-readiness, embedded-ui-portability]

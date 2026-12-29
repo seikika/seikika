@@ -371,28 +371,12 @@ class ThisRepository(unittest.TestCase):
         jobs["rust-workspace"]["result"] = "skipped"
         self.assertFalse(ready())
 
-    def test_builds_that_no_runner_took_get_one_second_try(self):
-        jobs = yaml.safe_load(self.ci)["jobs"]
-        first, second = jobs["embedded-ui-portability"], jobs["embedded-ui-second-try"]
-        for key in ("strategy", "runs-on", "steps", "timeout-minutes"):
-            self.assertEqual(first[key], second[key], key)
-        self.assertEqual(
-            " ".join(second["if"].split()),
-            "${{ !cancelled() && github.event_name != 'push' && "
-            "needs.embedded-ui-portability.result == 'abandoned' }}",
-        )
-        gate = jobs["merge-readiness"]["steps"][-1]["run"]
-        passes = {("success", "skipped"), ("success", "success"), ("abandoned", "success")}
-        for one in ("success", "failure", "cancelled", "abandoned", "skipped"):
-            for two in ("success", "failure", "cancelled", "abandoned", "skipped"):
-                results = {"changes": {"result": "success", "outputs": {}},
-                           "embedded-ui-portability": {"result": one},
-                           "embedded-ui-second-try": {"result": two}}
-                result = subprocess.run(["bash", "-c", gate], env={"RESULTS": json.dumps(results)},
-                                        capture_output=True, text=True)
-                self.assertIn(result.returncode, (0, 1), result.stderr)
-                expected = (one, two) in passes
-                self.assertEqual(result.returncode == 0, expected, (one, two))
+    def test_only_main_waits_for_an_arm_mac(self):
+        runner = yaml.safe_load(self.ci)["jobs"]["embedded-ui-portability"]["strategy"]["matrix"]["runner"]
+        lists = re.fullmatch(
+            r"\$\{\{ fromJSON\(github\.event_name == 'push' && '(.+)' \|\| '(.+)'\) \}\}", runner)
+        self.assertEqual(json.loads(lists[1]), ["windows-2025", "macos-15-intel", "macos-15"])
+        self.assertEqual(json.loads(lists[2]), ["windows-2025", "macos-15-intel"])
 
     def test_deployment_defaults_is_covered_by_the_two_producers(self):
         contracts = yaml.safe_load((ROOT / ".seikika/testing/contracts.yaml").read_text())

@@ -60,10 +60,9 @@ CONTROL_JOBS = {"changes", "merge-readiness", "inspect-capacity"}
 
 # Jobs of ci.yml independent of path selection. npm-candidate applies only to
 # the release PR identity. observation-shadow requires a same-repository PR.
-# embedded-ui-second-try runs only after a runner shortage.
 ALWAYS = {
     "rust", "rust-rehearsals", "rust-self-portal", "rust-workspace",
-    "npm-candidate", "observation-shadow", "embedded-ui-second-try",
+    "npm-candidate", "observation-shadow",
 }
 
 # The Rust workspace, as `cargo build` reads it.

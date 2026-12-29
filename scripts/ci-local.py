@@ -71,7 +71,6 @@ STOP_GB = 2
 ELSEWHERE = {
     "changes": "selects the jobs; `start` does that itself",
     "embedded-ui-portability": "needs Windows and macOS",
-    "embedded-ui-second-try": "needs Windows and macOS",
     "npm-candidate": "applies to the release pull request",
     "observation-shadow": "compares two GitHub workflow runs",
     "merge-readiness": "sums up the jobs on GitHub",

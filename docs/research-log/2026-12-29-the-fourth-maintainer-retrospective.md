@@ -45,11 +45,15 @@ Dependabot rebases its open pull requests when main moves under them. Each rebas
 | Pattern | Cost | Now |
 |---|---|---|
 | Dependabot's rebases fill the runners | 39% of the runner minutes, while other changes waited | `rebase-strategy: disabled`. The queue tests each change on the newest main, and `@dependabot rebase` updates one with a conflict |
-| GitHub gave no ARM Mac to five of nine `embedded UI (macos-15)` jobs that waited for one | Each fails a pull request whose tests passed. #1021 waited over an hour for its rerun | The three builds get a second try in the same run |
+| GitHub gave no ARM Mac to five of nine `embedded UI (macos-15)` jobs that waited for one | Each fails a pull request whose tests passed. #1021 waited over an hour for its rerun | Main alone builds on ARM. A pull request still builds on Windows and Intel Mac |
 | The `current-release` rule read "The repository's latest release is 0.19.0", about Airbyte's repository, as a claim about Seikika | The release pull request #1008 failed `rust-self-portal` and `pages` twice | A version that belongs to another product is left out |
 | `cargo test NAME` succeeds with "0 passed" for a name that matches nothing, and ends with "0 passed" when a later binary has no match | A session got "0 passed" several times before it ran the tests it meant | `mise run test:rust:quick CRATE --only NAME` shows only binaries that ran a test, and fails when none did |
 | `check-generated.sh` called the template engine stale when its build failed for a missing npm package | This round looked for a change that was not there | It shows the build's error and names `pnpm install` |
 | The two Helm chart tests failed in every local round on a machine without `helm`, because `ci-local.py` sets `CI` | Each round ended red, and each session had to find out why | They are skipped there, and still fail on GitHub if Helm is missing |
+
+A second try inside the same run came first. On #1025 it also got no ARM Mac, after waiting 18 minutes each time, so
+it was dropped. In the 50 newest `ci` runs the ARM build never failed when it had a runner.
+Publishing still needs it to pass on main.
 
 ## What was left
 
