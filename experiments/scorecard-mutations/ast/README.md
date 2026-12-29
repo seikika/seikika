@@ -142,12 +142,15 @@ After a clean baseline the report is advisory. Each resolved scorecard
 rule is edited independently in memory. The CLI reuses the production
 scorer with each fixture set's entities and runs the assertions containing
 a literal `score('card', ...)` for that card. Other scores, campaigns and
-diagnostics stay at baseline. Dynamic names, downstream effects, actions
-and package suites outside this portal earn no credit. Run a package's
-test portal separately to assess its own fixtures.
+diagnostics stay at baseline. Dynamic names, downstream effects and actions
+earn no credit. A matching included package also runs on its own fixtures.
+See [package replay and the historical panel](PACKAGES.md).
 
 JSON adds a `mutations` array with scorecard, rule, edit ID, original and
-replacement text, status and first witness. A false assertion (`killed`)
+replacement text, status and first witness. The nested `portal` and optional `package` results
+attribute detection separately. The latter names the package and the
+scorecard used in its tests. An optional `example` identifies a fixture
+whose outcome changed without a detection. A false assertion (`killed`)
 takes precedence over an evaluation failure (`error`), followed by
 `survived` when every direct assertion stayed green. `untested` means no
 assertion names the card. Inspect survivors for equivalent edits before
