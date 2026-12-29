@@ -3,6 +3,8 @@
 //! `inScope`, `meeting`, `percent`, `measure`, …), `options(action, id)` and `orphans()`, and
 //! passes when it evaluates to `true`. `diagnostics()` returns the snapshot's derive diagnostics.
 
+pub mod mutations;
+
 use crate::Derived;
 use seikika_expr::{Env, Expr};
 use serde::{Deserialize, Serialize};

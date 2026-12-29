@@ -1,0 +1,385 @@
+{
+  "health-campaign/closed-on-time/invert@root": {
+    "failures": {
+      "14": "evaluated to Bool(false)",
+      "23": "evaluated to Bool(false)"
+    },
+    "status": "killed"
+  },
+  "maintainer-action-deps/pinned-everywhere/invert@root": {
+    "failures": {
+      "9": "evaluated to Bool(false)"
+    },
+    "status": "unrelated"
+  },
+  "maintainer-ci-reliability/main-not-stuck-red/invert@root": {
+    "failures": {
+      "5": "evaluated to Bool(false)"
+    },
+    "status": "unrelated"
+  },
+  "maintainer-ci-security/actionlint-clean/invert@root": {
+    "failures": {},
+    "status": "survived"
+  },
+  "maintainer-ci-security/no-write-tokens-on-risky-triggers/drop-left@root": {
+    "failures": {},
+    "status": "survived"
+  },
+  "maintainer-ci-security/no-write-tokens-on-risky-triggers/drop-right@root": {
+    "failures": {},
+    "status": "survived"
+  },
+  "maintainer-ci-speed/cancels-superseded-runs/invert@root": {
+    "failures": {
+      "10": "No such key: evidence",
+      "6": "evaluated to Bool(false)"
+    },
+    "status": "invalid"
+  },
+  "maintainer-openssf/ten/invert@root": {
+    "failures": {
+      "0": "evaluated to Bool(false)",
+      "1": "evaluated to Bool(false)",
+      "3": "evaluated to Bool(false)"
+    },
+    "status": "unrelated"
+  },
+  "maintainer-package-contract-review/current-review/invert@root": {
+    "failures": {
+      "9": "evaluated to Bool(false)"
+    },
+    "status": "unrelated"
+  },
+  "maintainer-package-contract/parameters-described/invert@root": {
+    "failures": {
+      "0": "evaluated to Bool(false)",
+      "8": "evaluated to Bool(false)"
+    },
+    "status": "unrelated"
+  },
+  "maintainer-python+maintainer-advisories/no-findings/invert@root": {
+    "failures": {
+      "0": "evaluated to Bool(false)",
+      "1": "evaluated to Bool(false)",
+      "2": "evaluated to Bool(false)",
+      "3": "evaluated to Bool(false)"
+    },
+    "status": "unrelated"
+  },
+  "maintainer-review-languages/reviewable/invert@root": {
+    "failures": {
+      "0": "evaluated to Bool(false)",
+      "11": "evaluated to Bool(false)",
+      "13": "evaluated to Bool(false)",
+      "15": "evaluated to Bool(false)",
+      "3": "evaluated to Bool(false)",
+      "4": "evaluated to Bool(false)",
+      "5": "evaluated to Bool(false)"
+    },
+    "status": "unrelated"
+  },
+  "maintainer-review-rules/matches-files/edge@root": {
+    "failures": {
+      "9": "evaluated to Bool(false)"
+    },
+    "status": "unrelated"
+  },
+  "maintainer-review-rules/matches-files/invert@root": {
+    "failures": {
+      "12": "evaluated to Bool(false)",
+      "14": "evaluated to Bool(false)",
+      "6": "evaluated to Bool(false)",
+      "7": "evaluated to Bool(false)",
+      "8": "evaluated to Bool(false)",
+      "9": "evaluated to Bool(false)"
+    },
+    "status": "unrelated"
+  },
+  "maintainer-review-rules/readable/drop-left@root": {
+    "failures": {
+      "9": "evaluated to Bool(false)"
+    },
+    "status": "unrelated"
+  },
+  "maintainer-review-rules/readable/drop-right@root": {
+    "failures": {
+      "10": "evaluated to Bool(false)"
+    },
+    "status": "unrelated"
+  },
+  "maintainer-review-rules/takes-effect/edge@root": {
+    "failures": {
+      "7": "evaluated to Bool(false)"
+    },
+    "status": "unrelated"
+  },
+  "maintainer-shell/shellcheck-clean/invert@root": {
+    "failures": {
+      "0": "evaluated to Bool(false)",
+      "1": "evaluated to Bool(false)",
+      "2": "evaluated to Bool(false)"
+    },
+    "status": "unrelated"
+  },
+  "maintainer-task-runner-tasks/described/invert@root": {
+    "failures": {
+      "0": "evaluated to Bool(false)"
+    },
+    "status": "unrelated"
+  },
+  "maintainer-task-runner/config-valid/edge@root": {
+    "failures": {
+      "9": "evaluated to Bool(false)"
+    },
+    "status": "unrelated"
+  },
+  "maintainer-task-runner/config-valid/invert@root": {
+    "failures": {
+      "9": "evaluated to Bool(false)"
+    },
+    "status": "unrelated"
+  },
+  "meta-assessment/suggests-fixes/invert@root": {
+    "failures": {
+      "70": "evaluated to Bool(false)",
+      "71": "evaluated to Bool(false)",
+      "75": "evaluated to Bool(false)",
+      "76": "evaluated to Bool(false)"
+    },
+    "status": "killed"
+  },
+  "meta-campaign/in-track/invert@root": {
+    "failures": {
+      "19": "evaluated to Bool(false)",
+      "20": "evaluated to Bool(false)",
+      "21": "evaluated to Bool(false)",
+      "22": "evaluated to Bool(false)"
+    },
+    "status": "killed"
+  },
+  "meta-connector/has-fixtures/drop-left@root": {
+    "failures": {},
+    "status": "survived"
+  },
+  "meta-connector/has-fixtures/drop-right@root": {
+    "failures": {
+      "62": "evaluated to Bool(false)",
+      "63": "evaluated to Bool(false)"
+    },
+    "status": "killed"
+  },
+  "meta-connector/records-mapped/invert@root": {
+    "failures": {
+      "64": "evaluated to Bool(false)",
+      "65": "evaluated to Bool(false)"
+    },
+    "status": "killed"
+  },
+  "meta-field/computed-readable/drop-left@root": {
+    "failures": {},
+    "status": "survived"
+  },
+  "meta-field/computed-readable/drop-right@root": {
+    "failures": {},
+    "status": "survived"
+  },
+  "meta-field/populated-in-fixtures/edge@root": {
+    "failures": {
+      "61": "evaluated to Bool(false)"
+    },
+    "status": "killed"
+  },
+  "meta-field/populated-in-fixtures/invert@root": {
+    "failures": {
+      "114": "evaluated to Bool(false)",
+      "60": "evaluated to Bool(false)",
+      "61": "evaluated to Bool(false)"
+    },
+    "status": "killed"
+  },
+  "meta-finding/current-question/invert@root": {
+    "failures": {
+      "73": "evaluated to Bool(false)",
+      "74": "evaluated to Bool(false)",
+      "8": "evaluated to Bool(false)",
+      "9": "evaluated to Bool(false)"
+    },
+    "status": "killed"
+  },
+  "meta-finding/shows-evidence/edge@root": {
+    "failures": {
+      "73": "evaluated to Bool(false)",
+      "9": "evaluated to Bool(false)"
+    },
+    "status": "killed"
+  },
+  "meta-kind/fields-within-budget/edge@root": {
+    "failures": {
+      "112": "evaluated to Bool(false)"
+    },
+    "status": "killed"
+  },
+  "meta-kind/in-fixtures/edge@root": {
+    "failures": {
+      "59": "evaluated to Bool(false)"
+    },
+    "status": "killed"
+  },
+  "meta-kind/in-fixtures/invert@root": {
+    "failures": {
+      "58": "evaluated to Bool(false)",
+      "59": "evaluated to Bool(false)"
+    },
+    "status": "killed"
+  },
+  "meta-language/has-standards/invert@root": {
+    "failures": {
+      "104": "evaluated to Bool(false)",
+      "105": "evaluated to Bool(false)"
+    },
+    "status": "killed"
+  },
+  "meta-portal/scores-standards/invert@root": {
+    "failures": {
+      "31": "evaluated to Bool(false)"
+    },
+    "status": "killed"
+  },
+  "meta-portal/within-budget/edge@root": {
+    "failures": {
+      "115": "evaluated to Bool(false)"
+    },
+    "status": "killed"
+  },
+  "meta-rubric/described/invert@root": {
+    "failures": {
+      "77": "evaluated to Bool(false)",
+      "78": "evaluated to Bool(false)",
+      "79": "evaluated to Bool(false)"
+    },
+    "status": "killed"
+  },
+  "meta-rule/explains-fix/invert@root": {
+    "failures": {
+      "12": "evaluated to Bool(false)",
+      "44": "evaluated to Bool(false)",
+      "46": "evaluated to Bool(false)",
+      "47": "evaluated to Bool(false)",
+      "98": "evaluated to Bool(false)"
+    },
+    "status": "killed"
+  },
+  "meta-scorecard/concise-title/edge@root": {
+    "failures": {
+      "108": "evaluated to Bool(false)"
+    },
+    "status": "killed"
+  },
+  "meta-scorecard/short-levels/edge@root": {
+    "failures": {
+      "110": "evaluated to Bool(false)"
+    },
+    "status": "killed"
+  },
+  "meta-scorecard/tested/invert@root": {
+    "failures": {
+      "54": "evaluated to Bool(false)",
+      "56": "evaluated to Bool(false)",
+      "99": "evaluated to Bool(false)"
+    },
+    "status": "killed"
+  },
+  "meta-track/described/invert@root": {
+    "failures": {
+      "15": "evaluated to Bool(false)",
+      "16": "evaluated to Bool(false)",
+      "17": "evaluated to Bool(false)",
+      "18": "evaluated to Bool(false)"
+    },
+    "status": "killed"
+  },
+  "meta-track/explains-why/edge@root": {
+    "failures": {
+      "17": "evaluated to Bool(false)"
+    },
+    "status": "killed"
+  },
+  "meta-voice/charter-adopted/drop-left@root": {
+    "failures": {},
+    "status": "survived"
+  },
+  "meta-voice/charter-adopted/drop-right@root": {
+    "failures": {
+      "43": "evaluated to Bool(false)"
+    },
+    "status": "killed"
+  },
+  "meta-voice/charter-adopted/invert@root": {
+    "failures": {
+      "40": "evaluated to Bool(false)",
+      "41": "evaluated to Bool(false)",
+      "42": "evaluated to Bool(false)",
+      "43": "evaluated to Bool(false)",
+      "94": "evaluated to Bool(false)"
+    },
+    "status": "killed"
+  },
+  "meta-voice/rules-heard/drop-left@root": {
+    "failures": {
+      "41": "evaluated to Bool(false)"
+    },
+    "status": "killed"
+  },
+  "meta-voice/rules-heard/drop-right@root": {
+    "failures": {
+      "42": "evaluated to Bool(false)"
+    },
+    "status": "killed"
+  },
+  "meta-waiver/not-lapsed/invert@root": {
+    "failures": {
+      "33": "evaluated to Bool(false)",
+      "34": "evaluated to Bool(false)",
+      "35": "evaluated to Bool(false)",
+      "38": "evaluated to Bool(false)",
+      "96": "evaluated to Bool(false)"
+    },
+    "status": "killed"
+  },
+  "repo-adoption/tested-standard/invert@root": {
+    "failures": {
+      "1": "evaluated to Bool(false)",
+      "12": "evaluated to Bool(false)",
+      "14": "evaluated to Bool(false)",
+      "3": "evaluated to Bool(false)",
+      "4": "evaluated to Bool(false)"
+    },
+    "status": "killed"
+  },
+  "review-portal/no-open-findings/invert@root": {
+    "failures": {
+      "100": "evaluated to Bool(false)",
+      "32": "evaluated to Bool(false)"
+    },
+    "status": "killed"
+  },
+  "review-rubric/no-open-findings/invert@root": {
+    "failures": {
+      "29": "evaluated to Bool(false)",
+      "6": "evaluated to Bool(false)"
+    },
+    "status": "killed"
+  },
+  "review-scorecard/no-open-findings/invert@root": {
+    "failures": {
+      "0": "evaluated to Bool(false)",
+      "4": "evaluated to Bool(false)",
+      "5": "evaluated to Bool(false)",
+      "66": "evaluated to Bool(false)",
+      "67": "evaluated to Bool(false)",
+      "69": "evaluated to Bool(false)"
+    },
+    "status": "killed"
+  }
+}

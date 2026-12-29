@@ -1,7 +1,7 @@
 # Guards for `seikika serve --detach` and what `serve` creates. See reserved-kinds.yaml for the format.
 records:
   - id: detached-server-restarts-only-after-a-crash
-    name: detached_server_restarts_only_after_a_crash
+    name: a_detached_server_answers_once_started_and_is_gone_once_stopped
     decision: D01MATA2FQ4JVCRSPJTVEW5AQDA
     decisionDoc: docs/decisions/D01MATA2FQ4JVCRSPJTVEW5AQDA.md
     statement: >-
@@ -12,7 +12,7 @@ records:
     check: crates/seikika-cli/tests/serve.rs
     scope: [crates/seikika-serve/src/detach.rs]
   - id: only-serve-creates-a-database
-    name: only_serve_creates_a_database
+    name: a_server_creates_its_missing_database_once_and_leaves_others_alone
     decision: D01MATA2FQ4JVCRSPJTVEW5AQDA
     decisionDoc: docs/decisions/D01MATA2FQ4JVCRSPJTVEW5AQDA.md
     statement: >-
@@ -20,4 +20,5 @@ records:
       `create_missing_database`, which `seikika serve` calls, creates one.
     basis: measured
     check: crates/seikika-store/tests/schema_contract_pg.rs
+    runner: scripts/m2-acceptance.sh
     scope: [crates/seikika-store/src/pg.rs]

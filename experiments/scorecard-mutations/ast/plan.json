@@ -1,0 +1,1340 @@
+{
+  "health-campaign/closed-on-time/edge@root.1.1": {
+    "family": "nested",
+    "file": "packages/meta-scoring/fragments/programs.yaml",
+    "mutant": "(has(entity.declaredStatus) && entity.declaredStatus == 'ended') || !has(entity.daysPastEnd) || entity.daysPastEnd == null || entity.daysPastEnd < 14",
+    "original": "(has(entity.declaredStatus) && entity.declaredStatus == 'ended') || !has(entity.daysPastEnd) || entity.daysPastEnd == null || entity.daysPastEnd <= 14"
+  },
+  "health-campaign/closed-on-time/invert@root": {
+    "family": "historical",
+    "file": "packages/meta-scoring/fragments/programs.yaml",
+    "mutant": "!((has(entity.declaredStatus) && entity.declaredStatus == 'ended') || !has(entity.daysPastEnd) || entity.daysPastEnd == null || entity.daysPastEnd <= ${param:campaignGraceDays})",
+    "original": "(has(entity.declaredStatus) && entity.declaredStatus == 'ended') || !has(entity.daysPastEnd) || entity.daysPastEnd == null || entity.daysPastEnd <= 14"
+  },
+  "maintainer-action-deps/pinned-everywhere/edge@root.0": {
+    "family": "nested",
+    "file": "packages/github-actions/fragments/github-actions.yaml",
+    "mutant": "entity.pins.size() >= 0 && entity.pins.all(p, p == 'sha')",
+    "original": "entity.pins.size() > 0 && entity.pins.all(p, p == 'sha')"
+  },
+  "maintainer-action-deps/pinned-everywhere/invert@root": {
+    "family": "historical",
+    "file": "packages/github-actions/fragments/github-actions.yaml",
+    "mutant": "!(entity.pins.size() > 0 && entity.pins.all(p, p == 'sha'))",
+    "original": "entity.pins.size() > 0 && entity.pins.all(p, p == 'sha')"
+  },
+  "maintainer-agent-doc/checks-run-in-ci/edge@root.1": {
+    "family": "nested",
+    "file": ".seikika/standards/agent-docs.yaml",
+    "mutant": "!entity.canonical || entity.ciMissingCommands.size() == 1",
+    "original": "!entity.canonical || entity.ciMissingCommands.size() == 0"
+  },
+  "maintainer-agent-doc/no-hidden-instructions/edge@root": {
+    "family": "historical",
+    "file": ".seikika/standards/agent-docs.yaml",
+    "mutant": "entity.hiddenChars == 1",
+    "original": "entity.hiddenChars == 0"
+  },
+  "maintainer-agent-doc/single-source/drop-left@root": {
+    "family": "historical",
+    "file": ".seikika/standards/agent-docs.yaml",
+    "mutant": "entity.pointsAtAgents",
+    "original": "entity.canonical || entity.pointsAtAgents"
+  },
+  "maintainer-agent-doc/single-source/drop-right@root": {
+    "family": "historical",
+    "file": ".seikika/standards/agent-docs.yaml",
+    "mutant": "entity.canonical",
+    "original": "entity.canonical || entity.pointsAtAgents"
+  },
+  "maintainer-agent-doc/single-source/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/agent-docs.yaml",
+    "mutant": "!(entity.canonical || entity.pointsAtAgents)",
+    "original": "entity.canonical || entity.pointsAtAgents"
+  },
+  "maintainer-agent-doc/within-budget/edge@root": {
+    "family": "historical",
+    "file": ".seikika/standards/agent-docs.yaml",
+    "mutant": "entity.lines < 500",
+    "original": "entity.lines <= 500"
+  },
+  "maintainer-benchmark/declared/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/benchmarks.yaml",
+    "mutant": "!(entity.declarationGaps.size() + entity.unknownLayers.size() == 0)",
+    "original": "entity.declarationGaps.size() + entity.unknownLayers.size() == 0"
+  },
+  "maintainer-benchmark/method-registered/edge@root.1": {
+    "family": "nested",
+    "file": ".seikika/standards/benchmarks.yaml",
+    "mutant": "!(entity.status in ['designed', 'blocked']) || entity.registrationGaps.size() + entity.reviewerGaps.size() == 1",
+    "original": "!(entity.status in ['designed', 'blocked']) || entity.registrationGaps.size() + entity.reviewerGaps.size() == 0"
+  },
+  "maintainer-ci-reliability/fail-rate-under-10/edge@root.0": {
+    "family": "nested",
+    "file": "packages/github-actions/fragments/github-actions.yaml",
+    "mutant": "entity.runs.decided > 10 && entity.runs.firstTryFailRate <= 10",
+    "original": "entity.runs.decided >= 10 && entity.runs.firstTryFailRate <= 10"
+  },
+  "maintainer-ci-reliability/main-not-stuck-red/invert@root": {
+    "family": "historical",
+    "file": "packages/github-actions/fragments/github-actions.yaml",
+    "mutant": "!(entity.runs.failingStreak < 3)",
+    "original": "entity.runs.failingStreak < 3"
+  },
+  "maintainer-ci-security/actionlint-clean/edge@root.1": {
+    "family": "nested",
+    "file": "packages/github-actions/fragments/github-actions.yaml",
+    "mutant": "entity.type == 'action' || entity.actionlint.total == 1",
+    "original": "entity.type == 'action' || entity.actionlint.total == 0"
+  },
+  "maintainer-ci-security/actionlint-clean/invert@root": {
+    "family": "historical",
+    "file": "packages/github-actions/fragments/github-actions.yaml",
+    "mutant": "!(entity.type == 'action' || entity.actionlint.total == 0)",
+    "original": "entity.type == 'action' || entity.actionlint.total == 0"
+  },
+  "maintainer-ci-security/no-write-tokens-on-risky-triggers/drop-left@root": {
+    "family": "historical",
+    "file": "packages/github-actions/fragments/github-actions.yaml",
+    "mutant": "entity.jobsWithWrite.size() == 0",
+    "original": "entity.riskyTriggers.size() == 0 || entity.jobsWithWrite.size() == 0"
+  },
+  "maintainer-ci-security/no-write-tokens-on-risky-triggers/drop-right@root": {
+    "family": "historical",
+    "file": "packages/github-actions/fragments/github-actions.yaml",
+    "mutant": "entity.riskyTriggers.size() == 0",
+    "original": "entity.riskyTriggers.size() == 0 || entity.jobsWithWrite.size() == 0"
+  },
+  "maintainer-ci-speed/cancels-superseded-runs/invert@root": {
+    "family": "historical",
+    "file": "packages/github-actions/fragments/github-actions.yaml",
+    "mutant": "!(entity.cancelsSuperseded || !('pull_request' in entity.triggers))",
+    "original": "entity.cancelsSuperseded || !('pull_request' in entity.triggers)"
+  },
+  "maintainer-connector/closes-snapshots/edge@root.1.1": {
+    "family": "nested",
+    "file": ".seikika/standards/connectors.yaml",
+    "mutant": "entity.pushOnly || (entity.snapshotComplete && entity.unclosedKinds.size() == 1)",
+    "original": "entity.pushOnly || (entity.snapshotComplete && entity.unclosedKinds.size() == 0)"
+  },
+  "maintainer-connector/described/drop-left@root": {
+    "family": "historical",
+    "file": ".seikika/standards/connectors.yaml",
+    "mutant": "entity.crateDoc",
+    "original": "entity.descriptionChars > 0 && entity.crateDoc"
+  },
+  "maintainer-connector/described/drop-right@root": {
+    "family": "historical",
+    "file": ".seikika/standards/connectors.yaml",
+    "mutant": "entity.descriptionChars > 0",
+    "original": "entity.descriptionChars > 0 && entity.crateDoc"
+  },
+  "maintainer-connector/described/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/connectors.yaml",
+    "mutant": "!(entity.descriptionChars > 0 && entity.crateDoc)",
+    "original": "entity.descriptionChars > 0 && entity.crateDoc"
+  },
+  "maintainer-connector/has-tests/edge@root": {
+    "family": "historical",
+    "file": ".seikika/standards/connectors.yaml",
+    "mutant": "entity.tests > 1",
+    "original": "entity.tests >= 1"
+  },
+  "maintainer-connector/names-its-kinds/drop-left@root": {
+    "family": "historical",
+    "file": ".seikika/standards/connectors.yaml",
+    "mutant": "entity.genericKinds",
+    "original": "entity.documentedKinds.size() > 0 || entity.genericKinds"
+  },
+  "maintainer-connector/names-its-kinds/drop-right@root": {
+    "family": "historical",
+    "file": ".seikika/standards/connectors.yaml",
+    "mutant": "entity.documentedKinds.size() > 0",
+    "original": "entity.documentedKinds.size() > 0 || entity.genericKinds"
+  },
+  "maintainer-crate/bounded-complexity/edge@root": {
+    "family": "historical",
+    "file": ".seikika/standards/crates.yaml",
+    "mutant": "entity.maxComplexity < 30",
+    "original": "entity.maxComplexity <= 30"
+  },
+  "maintainer-crate/crate-docs/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/crates.yaml",
+    "mutant": "!(entity.crateDoc)",
+    "original": "entity.crateDoc"
+  },
+  "maintainer-crate/fully-documented/edge@root": {
+    "family": "historical",
+    "file": ".seikika/standards/crates.yaml",
+    "mutant": "entity.docCoverage == 101",
+    "original": "entity.docCoverage == 100"
+  },
+  "maintainer-crate/has-tests/edge@root.0": {
+    "family": "nested",
+    "file": ".seikika/standards/crates.yaml",
+    "mutant": "entity.unitTests + entity.integrationTests >= 0 && entity.testsWithoutAsserts.size() == 0",
+    "original": "entity.unitTests + entity.integrationTests > 0 && entity.testsWithoutAsserts.size() == 0"
+  },
+  "maintainer-crate/no-huge-functions/edge@root": {
+    "family": "historical",
+    "file": ".seikika/standards/crates.yaml",
+    "mutant": "entity.maxFnLines < 150",
+    "original": "entity.maxFnLines <= 150"
+  },
+  "maintainer-crate/public-api-documented/edge@root": {
+    "family": "historical",
+    "file": ".seikika/standards/crates.yaml",
+    "mutant": "entity.docCoverage > 80",
+    "original": "entity.docCoverage >= 80"
+  },
+  "maintainer-decision-coverage/disposition/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/guards.yaml",
+    "mutant": "!(entity.guard.guards.size() > 0)",
+    "original": "entity.guard.guards.size() > 0"
+  },
+  "maintainer-decision-guard/names-the-breach/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/guards.yaml",
+    "mutant": "!(entity.statement.matches('[^[:space:]]') && entity.decision.matches('^D[0-9A-Z]+$'))",
+    "original": "entity.statement.matches('[^[:space:]]') && entity.decision.matches('^D[0-9A-Z]+$')"
+  },
+  "maintainer-decision-guard/resolves/edge@root.0.0": {
+    "family": "nested",
+    "file": ".seikika/standards/guards.yaml",
+    "mutant": "entity.missingPaths.size() == 1 && entity.notInCi.size() == 0 && entity.notNaming.size() == 0",
+    "original": "entity.missingPaths.size() == 0 && entity.notInCi.size() == 0 && entity.notNaming.size() == 0"
+  },
+  "maintainer-decision-links/links-resolve/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/docs.yaml",
+    "mutant": "!(entity.brokenLinks.size() == 0)",
+    "original": "entity.brokenLinks.size() == 0"
+  },
+  "maintainer-dependency/from-a-registry/edge@root.0": {
+    "family": "nested",
+    "file": ".seikika/standards/dependencies.yaml",
+    "mutant": "entity.sources.size() >= 0 && entity.sources.all(s, s == 'registry+https://github.com/rust-lang/crates.io-index')",
+    "original": "entity.sources.size() > 0 && entity.sources.all(s, s == 'registry+https://github.com/rust-lang/crates.io-index')"
+  },
+  "maintainer-dependency/shared-is-inherited/drop-left@root": {
+    "family": "historical",
+    "file": ".seikika/standards/dependencies.yaml",
+    "mutant": "entity.inherited",
+    "original": "entity.usedBy.size() <= 1 || entity.inherited"
+  },
+  "maintainer-dependency/shared-is-inherited/drop-right@root": {
+    "family": "historical",
+    "file": ".seikika/standards/dependencies.yaml",
+    "mutant": "entity.usedBy.size() <= 1",
+    "original": "entity.usedBy.size() <= 1 || entity.inherited"
+  },
+  "maintainer-dependency/version-bounded/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/dependencies.yaml",
+    "mutant": "!(!entity.wildcard && entity.requirements.size() > 0)",
+    "original": "!entity.wildcard && entity.requirements.size() > 0"
+  },
+  "maintainer-docs/cites-sources/drop-left@root": {
+    "family": "historical",
+    "file": ".seikika/standards/docs.yaml",
+    "mutant": "entity.hasSources",
+    "original": "entity.area != 'design' || entity.hasSources"
+  },
+  "maintainer-docs/cites-sources/drop-right@root": {
+    "family": "historical",
+    "file": ".seikika/standards/docs.yaml",
+    "mutant": "entity.area != 'design'",
+    "original": "entity.area != 'design' || entity.hasSources"
+  },
+  "maintainer-docs/links-resolve/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/docs.yaml",
+    "mutant": "!(entity.brokenLinks.size() == 0)",
+    "original": "entity.brokenLinks.size() == 0"
+  },
+  "maintainer-docs/status-banner/drop-left@root": {
+    "family": "historical",
+    "file": ".seikika/standards/docs.yaml",
+    "mutant": "entity.hasStatus",
+    "original": "entity.area != 'design' || entity.hasStatus"
+  },
+  "maintainer-docs/status-banner/drop-right@root": {
+    "family": "historical",
+    "file": ".seikika/standards/docs.yaml",
+    "mutant": "entity.area != 'design'",
+    "original": "entity.area != 'design' || entity.hasStatus"
+  },
+  "maintainer-example/has-a-heading/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/examples.yaml",
+    "mutant": "!(entity.title != '')",
+    "original": "entity.title != ''"
+  },
+  "maintainer-example/says-how-to-check/edge@root": {
+    "family": "historical",
+    "file": ".seikika/standards/examples.yaml",
+    "mutant": "entity.commandLines >= 0",
+    "original": "entity.commandLines > 0"
+  },
+  "maintainer-js-coverage/lines-covered/edge@root": {
+    "family": "historical",
+    "file": ".seikika/standards/coverage.yaml",
+    "mutant": "entity.uncoveredLineCount == 1",
+    "original": "entity.uncoveredLineCount == 0"
+  },
+  "maintainer-js-coverage/reported/edge@root.0.1": {
+    "family": "nested",
+    "file": ".seikika/standards/coverage.yaml",
+    "mutant": "entity.coverageTool == 'node:test' && entity.linePercent > 0 && entity.linePercent <= 100",
+    "original": "entity.coverageTool == 'node:test' && entity.linePercent >= 0 && entity.linePercent <= 100"
+  },
+  "maintainer-js-coverage/reported/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/coverage.yaml",
+    "mutant": "!(entity.coverageTool == 'node:test' && entity.linePercent >= 0 && entity.linePercent <= 100)",
+    "original": "entity.coverageTool == 'node:test' && entity.linePercent >= 0 && entity.linePercent <= 100"
+  },
+  "maintainer-language-checks/checks-every-file/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/language-checks.yaml",
+    "mutant": "!(entity.maintainerChecks.checkedFiles == entity.standardScopeFiles)",
+    "original": "entity.maintainerChecks.checkedFiles == entity.standardScopeFiles"
+  },
+  "maintainer-module-coupling/acyclic/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/module-coupling.yaml",
+    "mutant": "!(entity.cycles.size() == 0)",
+    "original": "entity.cycles.size() == 0"
+  },
+  "maintainer-observability/otel-crate-present/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/observability.yaml",
+    "mutant": "!(entity.missingCrate.size() == 0)",
+    "original": "entity.missingCrate.size() == 0"
+  },
+  "maintainer-observability/otlp-export-tested/drop-left@root": {
+    "family": "historical",
+    "file": ".seikika/standards/observability.yaml",
+    "mutant": "entity.notInCi.size() == 0",
+    "original": "entity.missingOtlpTestbed.size() == 0 && entity.notInCi.size() == 0"
+  },
+  "maintainer-observability/otlp-export-tested/drop-right@root": {
+    "family": "historical",
+    "file": ".seikika/standards/observability.yaml",
+    "mutant": "entity.missingOtlpTestbed.size() == 0",
+    "original": "entity.missingOtlpTestbed.size() == 0 && entity.notInCi.size() == 0"
+  },
+  "maintainer-observability/otlp-export-tested/edge@root.0": {
+    "family": "nested",
+    "file": ".seikika/standards/observability.yaml",
+    "mutant": "entity.missingOtlpTestbed.size() == 1 && entity.notInCi.size() == 0",
+    "original": "entity.missingOtlpTestbed.size() == 0 && entity.notInCi.size() == 0"
+  },
+  "maintainer-openssf/ten/invert@root": {
+    "family": "historical",
+    "file": "packages/openssf-scorecard/fragments/openssf-scorecard.yaml",
+    "mutant": "!(int(entity.score) == 10)",
+    "original": "int(entity.score) == 10"
+  },
+  "maintainer-package-contract-review/current-review/invert@root": {
+    "family": "historical",
+    "file": "packages/package-contract/fragments/package-contract.yaml",
+    "mutant": "!(entity.reviewState == 'fresh')",
+    "original": "entity.reviewState == 'fresh'"
+  },
+  "maintainer-package-contract/examples-match-contract/edge@root.0": {
+    "family": "nested",
+    "file": "packages/package-contract/fragments/package-contract.yaml",
+    "mutant": "entity.examples >= 0 && size(entity.exampleErrors) == 0",
+    "original": "entity.examples > 0 && size(entity.exampleErrors) == 0"
+  },
+  "maintainer-package-contract/parameters-described/invert@root": {
+    "family": "historical",
+    "file": "packages/package-contract/fragments/package-contract.yaml",
+    "mutant": "!(size(entity.untypedParameters) == 0 && size(entity.undescribedParameters) == 0)",
+    "original": "size(entity.untypedParameters) == 0 && size(entity.undescribedParameters) == 0"
+  },
+  "maintainer-package/ci-installs-from-the-lockfile/edge@root.1": {
+    "family": "nested",
+    "file": ".seikika/standards/packages.yaml",
+    "mutant": "!entity.ciUsesInstall && entity.ciFrozenInstalls.size() >= 0",
+    "original": "!entity.ciUsesInstall && entity.ciFrozenInstalls.size() > 0"
+  },
+  "maintainer-package/described/edge@root": {
+    "family": "historical",
+    "file": ".seikika/standards/packages.yaml",
+    "mutant": "entity.descriptionChars >= 0",
+    "original": "entity.descriptionChars > 0"
+  },
+  "maintainer-package/has-a-check/edge@root": {
+    "family": "historical",
+    "file": ".seikika/standards/packages.yaml",
+    "mutant": "entity.checkScripts >= 0",
+    "original": "entity.checkScripts > 0"
+  },
+  "maintainer-package/named/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/packages.yaml",
+    "mutant": "!(entity.name != '')",
+    "original": "entity.name != ''"
+  },
+  "maintainer-page-intent/alternative-explained/drop-left@root": {
+    "family": "additional",
+    "file": ".seikika/standards/pages.yaml",
+    "mutant": "entity.reason != ''",
+    "original": "entity.alternativeExists && entity.reason != ''"
+  },
+  "maintainer-page-intent/alternative-explained/drop-right@root": {
+    "family": "additional",
+    "file": ".seikika/standards/pages.yaml",
+    "mutant": "entity.alternativeExists",
+    "original": "entity.alternativeExists && entity.reason != ''"
+  },
+  "maintainer-page-intent/destination-matched/edge@root.0.0": {
+    "family": "nested",
+    "file": ".seikika/standards/pages.yaml",
+    "mutant": "entity.problems.size() == 1 && entity.route != '' && entity.path != ''",
+    "original": "entity.problems.size() == 0 && entity.route != '' && entity.path != ''"
+  },
+  "maintainer-page-intent/destination-matched/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/pages.yaml",
+    "mutant": "!(entity.problems.size() == 0 && entity.route != '' && entity.path != '')",
+    "original": "entity.problems.size() == 0 && entity.route != '' && entity.path != ''"
+  },
+  "maintainer-plugin/manifest-valid/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/plugins.yaml",
+    "mutant": "!(entity.schemaOk && entity.nameOk && entity.descriptionHasText)",
+    "original": "entity.schemaOk && entity.nameOk && entity.descriptionHasText"
+  },
+  "maintainer-plugin/mcp-declared/drop-left@root": {
+    "family": "historical",
+    "file": ".seikika/standards/plugins.yaml",
+    "mutant": "entity.mcpSchemaOk",
+    "original": "entity.hasMcp && entity.mcpSchemaOk"
+  },
+  "maintainer-plugin/mcp-declared/drop-right@root": {
+    "family": "historical",
+    "file": ".seikika/standards/plugins.yaml",
+    "mutant": "entity.hasMcp",
+    "original": "entity.hasMcp && entity.mcpSchemaOk"
+  },
+  "maintainer-product-security/checks-in-ci/edge@root.0.0.0": {
+    "family": "nested",
+    "file": ".seikika/standards/product-security.yaml",
+    "mutant": "entity.tests.size() >= 0 && entity.ci != '' && entity.missingPaths == [] && entity.ciCommands.size() > 0 && entity.notInCi == []",
+    "original": "entity.tests.size() > 0 && entity.ci != '' && entity.missingPaths == [] && entity.ciCommands.size() > 0 && entity.notInCi == []"
+  },
+  "maintainer-product-security/checks-in-ci/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/product-security.yaml",
+    "mutant": "!(entity.tests.size() > 0 && entity.ci != '' && entity.missingPaths == [] && entity.ciCommands.size() > 0 && entity.notInCi == [])",
+    "original": "entity.tests.size() > 0 && entity.ci != '' && entity.missingPaths == [] && entity.ciCommands.size() > 0 && entity.notInCi == []"
+  },
+  "maintainer-py-coverage/lines-covered/edge@root": {
+    "family": "historical",
+    "file": ".seikika/standards/coverage.yaml",
+    "mutant": "entity.uncoveredLineCount == 1",
+    "original": "entity.uncoveredLineCount == 0"
+  },
+  "maintainer-py-coverage/reported/edge@root.0.1": {
+    "family": "nested",
+    "file": ".seikika/standards/coverage.yaml",
+    "mutant": "entity.tool == 'coverage' && entity.linePercent > 0 && entity.linePercent <= 100",
+    "original": "entity.tool == 'coverage' && entity.linePercent >= 0 && entity.linePercent <= 100"
+  },
+  "maintainer-py-coverage/reported/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/coverage.yaml",
+    "mutant": "!(entity.tool == 'coverage' && entity.linePercent >= 0 && entity.linePercent <= 100)",
+    "original": "entity.tool == 'coverage' && entity.linePercent >= 0 && entity.linePercent <= 100"
+  },
+  "maintainer-python+maintainer-advisories/no-findings/invert@root": {
+    "family": "historical",
+    "file": "packages/sarif/fragments/sarif.yaml",
+    "mutant": "!((${param:countSuppressed} ? entity.total : entity.active) == 0)",
+    "original": "(false ? entity.total : entity.active) == 0"
+  },
+  "maintainer-repo/constituents-at-least-bronze/edge@root.3.1": {
+    "family": "nested",
+    "file": ".seikika/standards/repository.yaml",
+    "mutant": "cards.all(c, c.rank > 1)",
+    "original": "cards.all(c, c.rank >= 1)"
+  },
+  "maintainer-repo/constituents-at-least-bronze/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/repository.yaml",
+    "mutant": "!(cards.all(c, c.rank >= 1))",
+    "original": "cards.all(c, c.rank >= 1)"
+  },
+  "maintainer-review-languages/reviewable/edge@root.0": {
+    "family": "nested",
+    "file": "packages/open-code-review/fragments/scorecards.yaml",
+    "mutant": "entity.ocr.reportedFiles >= 0 && size(entity.ocr.unreviewable) == 0",
+    "original": "entity.ocr.reportedFiles > 0 && size(entity.ocr.unreviewable) == 0"
+  },
+  "maintainer-review-languages/reviewable/invert@root": {
+    "family": "historical",
+    "file": "packages/open-code-review/fragments/scorecards.yaml",
+    "mutant": "!(entity.ocr.reportedFiles > 0 && size(entity.ocr.unreviewable) == 0)",
+    "original": "entity.ocr.reportedFiles > 0 && size(entity.ocr.unreviewable) == 0"
+  },
+  "maintainer-review-rules/matches-files/edge@root": {
+    "family": "historical",
+    "file": "packages/open-code-review/fragments/scorecards.yaml",
+    "mutant": "entity.matched >= 0",
+    "original": "entity.matched > 0"
+  },
+  "maintainer-review-rules/matches-files/invert@root": {
+    "family": "historical",
+    "file": "packages/open-code-review/fragments/scorecards.yaml",
+    "mutant": "!(entity.matched > 0)",
+    "original": "entity.matched > 0"
+  },
+  "maintainer-review-rules/readable/drop-left@root": {
+    "family": "historical",
+    "file": "packages/open-code-review/fragments/scorecards.yaml",
+    "mutant": "entity.bytes <= 524288",
+    "original": "entity.exists && entity.bytes <= 524288"
+  },
+  "maintainer-review-rules/readable/drop-right@root": {
+    "family": "historical",
+    "file": "packages/open-code-review/fragments/scorecards.yaml",
+    "mutant": "entity.exists",
+    "original": "entity.exists && entity.bytes <= 524288"
+  },
+  "maintainer-review-rules/readable/edge@root.1": {
+    "family": "nested",
+    "file": "packages/open-code-review/fragments/scorecards.yaml",
+    "mutant": "entity.exists && entity.bytes < 524288",
+    "original": "entity.exists && entity.bytes <= 524288"
+  },
+  "maintainer-review-rules/takes-effect/edge@root": {
+    "family": "historical",
+    "file": "packages/open-code-review/fragments/scorecards.yaml",
+    "mutant": "entity.wins >= 0",
+    "original": "entity.wins > 0"
+  },
+  "maintainer-rust-coverage/lines-covered/edge@root": {
+    "family": "historical",
+    "file": ".seikika/standards/coverage.yaml",
+    "mutant": "entity.uncoveredLineCount == 1",
+    "original": "entity.uncoveredLineCount == 0"
+  },
+  "maintainer-rust-coverage/reported/edge@root.0.1": {
+    "family": "nested",
+    "file": ".seikika/standards/coverage.yaml",
+    "mutant": "entity.tool == 'llvm-cov' && entity.linePercent > 0 && entity.linePercent <= 100",
+    "original": "entity.tool == 'llvm-cov' && entity.linePercent >= 0 && entity.linePercent <= 100"
+  },
+  "maintainer-rust-coverage/reported/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/coverage.yaml",
+    "mutant": "!(entity.tool == 'llvm-cov' && entity.linePercent >= 0 && entity.linePercent <= 100)",
+    "original": "entity.tool == 'llvm-cov' && entity.linePercent >= 0 && entity.linePercent <= 100"
+  },
+  "maintainer-schema/described/edge@root": {
+    "family": "historical",
+    "file": ".seikika/standards/schemas.yaml",
+    "mutant": "entity.descriptionChars >= 0",
+    "original": "entity.descriptionChars > 0"
+  },
+  "maintainer-schema/draft-2020-12/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/schemas.yaml",
+    "mutant": "!(entity.draft202012)",
+    "original": "entity.draft202012"
+  },
+  "maintainer-schema/titled/edge@root": {
+    "family": "historical",
+    "file": ".seikika/standards/schemas.yaml",
+    "mutant": "entity.titleChars >= 0",
+    "original": "entity.titleChars > 0"
+  },
+  "maintainer-sdk-docs/has-entry-point/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/sdk-docs.yaml",
+    "mutant": "!(entity.entryPoints.size() > 0)",
+    "original": "entity.entryPoints.size() > 0"
+  },
+  "maintainer-shell/shellcheck-clean/invert@root": {
+    "family": "historical",
+    "file": "packages/shell/fragments/shell.yaml",
+    "mutant": "!(size(entity.findings) == 0)",
+    "original": "size(entity.findings) == 0"
+  },
+  "maintainer-site/described/edge@root": {
+    "family": "historical",
+    "file": ".seikika/standards/site.yaml",
+    "mutant": "entity.descriptionChars >= 0",
+    "original": "entity.descriptionChars > 0"
+  },
+  "maintainer-site/titled/edge@root.0": {
+    "family": "nested",
+    "file": ".seikika/standards/site.yaml",
+    "mutant": "entity.title.size() > 3 && entity.title.matches(r'[\\p{L}\\p{N}]')",
+    "original": "entity.title.size() >= 3 && entity.title.matches(r'[\\p{L}\\p{N}]')"
+  },
+  "maintainer-site/titled/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/site.yaml",
+    "mutant": "!(entity.title.size() >= 3 && entity.title.matches(r'[\\p{L}\\p{N}]'))",
+    "original": "entity.title.size() >= 3 && entity.title.matches(r'[\\p{L}\\p{N}]')"
+  },
+  "maintainer-skill/description-says-when/edge@root.0.0": {
+    "family": "nested",
+    "file": ".seikika/standards/skills.yaml",
+    "mutant": "entity.descriptionChars > 20 && entity.descriptionChars <= 1024 && entity.triggerCues.size() > 0",
+    "original": "entity.descriptionChars >= 20 && entity.descriptionChars <= 1024 && entity.triggerCues.size() > 0"
+  },
+  "maintainer-skill/has-evals/edge@root": {
+    "family": "historical",
+    "file": ".seikika/standards/skills.yaml",
+    "mutant": "entity.evalCases > 3",
+    "original": "entity.evalCases >= 3"
+  },
+  "maintainer-skill/has-example/edge@root": {
+    "family": "historical",
+    "file": ".seikika/standards/skills.yaml",
+    "mutant": "entity.codeFences >= 0",
+    "original": "entity.codeFences > 0"
+  },
+  "maintainer-skill/has-procedure/edge@root": {
+    "family": "historical",
+    "file": ".seikika/standards/skills.yaml",
+    "mutant": "entity.numberedSteps > 3",
+    "original": "entity.numberedSteps >= 3"
+  },
+  "maintainer-skill/no-hidden-instructions/edge@root": {
+    "family": "historical",
+    "file": ".seikika/standards/skills.yaml",
+    "mutant": "entity.hiddenChars == 1",
+    "original": "entity.hiddenChars == 0"
+  },
+  "maintainer-skill/one-level-deep/drop-left@root": {
+    "family": "historical",
+    "file": ".seikika/standards/skills.yaml",
+    "mutant": "entity.supportFiles <= 3",
+    "original": "entity.linkDepth <= 1 && entity.supportFiles <= 3"
+  },
+  "maintainer-skill/one-level-deep/drop-right@root": {
+    "family": "historical",
+    "file": ".seikika/standards/skills.yaml",
+    "mutant": "entity.linkDepth <= 1",
+    "original": "entity.linkDepth <= 1 && entity.supportFiles <= 3"
+  },
+  "maintainer-skill/third-person/drop-left@root": {
+    "family": "historical",
+    "file": ".seikika/standards/skills.yaml",
+    "mutant": "entity.pronouns.size() == 0",
+    "original": "entity.descriptionChars > 0 && entity.pronouns.size() == 0"
+  },
+  "maintainer-skill/third-person/drop-right@root": {
+    "family": "historical",
+    "file": ".seikika/standards/skills.yaml",
+    "mutant": "entity.descriptionChars > 0",
+    "original": "entity.descriptionChars > 0 && entity.pronouns.size() == 0"
+  },
+  "maintainer-skill/valid-frontmatter/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/skills.yaml",
+    "mutant": "!(entity.frontmatterErrors.size() == 0)",
+    "original": "entity.frontmatterErrors.size() == 0"
+  },
+  "maintainer-skill/within-body-budget/drop-left@root": {
+    "family": "historical",
+    "file": ".seikika/standards/skills.yaml",
+    "mutant": "entity.estimatedTokens <= 5000",
+    "original": "entity.bodyLines <= 500 && entity.estimatedTokens <= 5000"
+  },
+  "maintainer-skill/within-body-budget/drop-right@root": {
+    "family": "historical",
+    "file": ".seikika/standards/skills.yaml",
+    "mutant": "entity.bodyLines <= 500",
+    "original": "entity.bodyLines <= 500 && entity.estimatedTokens <= 5000"
+  },
+  "maintainer-standard-package/public-guide/edge@root.1": {
+    "family": "nested",
+    "file": ".seikika/standards/standard-packages.yaml",
+    "mutant": "entity.publicGuide != '' && has(entity.guideGaps) && entity.guideGaps.size() == 1",
+    "original": "entity.publicGuide != '' && has(entity.guideGaps) && entity.guideGaps.size() == 0"
+  },
+  "maintainer-standard-package/public-guide/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/standard-packages.yaml",
+    "mutant": "!(entity.publicGuide != '' && has(entity.guideGaps) && entity.guideGaps.size() == 0)",
+    "original": "entity.publicGuide != '' && has(entity.guideGaps) && entity.guideGaps.size() == 0"
+  },
+  "maintainer-storybook-review/evidence-resolves/edge@root.1.0": {
+    "family": "nested",
+    "file": ".seikika/standards/storybook.yaml",
+    "mutant": "entity.guide != '' && entity.map != '' && entity.checker != '' && entity.stories.size() >= 0 && entity.missingPaths.size() == 0",
+    "original": "entity.guide != '' && entity.map != '' && entity.checker != '' && entity.stories.size() > 0 && entity.missingPaths.size() == 0"
+  },
+  "maintainer-storybook-review/scope-declared/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/storybook.yaml",
+    "mutant": "!(entity.audience.matches('[\\\\p{L}\\\\p{N}]') && entity.purpose.matches('[\\\\p{L}\\\\p{N}]'))",
+    "original": "entity.audience.matches('[\\\\p{L}\\\\p{N}]') && entity.purpose.matches('[\\\\p{L}\\\\p{N}]')"
+  },
+  "maintainer-supply-chain/dependabot/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/repository.yaml",
+    "mutant": "!(entity.dependabotGaps.size() == 0)",
+    "original": "entity.dependabotGaps.size() == 0"
+  },
+  "maintainer-task-runner-tasks/described/drop-left@root": {
+    "family": "additional",
+    "file": "packages/task-runner/fragments/task-runner.yaml",
+    "mutant": "entity.description != ''",
+    "original": "entity.runner == 'npm' || entity.description != ''"
+  },
+  "maintainer-task-runner-tasks/described/drop-right@root": {
+    "family": "additional",
+    "file": "packages/task-runner/fragments/task-runner.yaml",
+    "mutant": "entity.runner == 'npm'",
+    "original": "entity.runner == 'npm' || entity.description != ''"
+  },
+  "maintainer-task-runner-tasks/described/invert@root": {
+    "family": "historical",
+    "file": "packages/task-runner/fragments/task-runner.yaml",
+    "mutant": "!(entity.runner == 'npm' || entity.description != '')",
+    "original": "entity.runner == 'npm' || entity.description != ''"
+  },
+  "maintainer-task-runner-tasks/inputs-declared/edge@root.1": {
+    "family": "nested",
+    "file": "packages/task-runner/fragments/task-runner.yaml",
+    "mutant": "entity.runner == 'just' || !(entity.nameParts[0] in ['gen', 'generate']) || size(entity.sources) >= 0",
+    "original": "entity.runner == 'just' || !(entity.nameParts[0] in ['gen', 'generate']) || size(entity.sources) > 0"
+  },
+  "maintainer-task-runner/config-valid/edge@root": {
+    "family": "historical",
+    "file": "packages/task-runner/fragments/task-runner.yaml",
+    "mutant": "entity.validateErrors == 1",
+    "original": "entity.validateErrors == 0"
+  },
+  "maintainer-task-runner/config-valid/invert@root": {
+    "family": "historical",
+    "file": "packages/task-runner/fragments/task-runner.yaml",
+    "mutant": "!(entity.validateErrors == 0)",
+    "original": "entity.validateErrors == 0"
+  },
+  "maintainer-task-runner/docs-name-tasks/edge@root.0": {
+    "family": "nested",
+    "file": "packages/task-runner/fragments/task-runner.yaml",
+    "mutant": "size(entity.danglingTaskRefs) == 1 && size(entity.shorthandCalls) == 0",
+    "original": "size(entity.danglingTaskRefs) == 0 && size(entity.shorthandCalls) == 0"
+  },
+  "maintainer-task-runner/runner-pinned/drop-left@root": {
+    "family": "additional",
+    "file": "packages/task-runner/fragments/task-runner.yaml",
+    "mutant": "entity.ciPinned",
+    "original": "entity.minVersion != '' && entity.ciPinned"
+  },
+  "maintainer-task-runner/runner-pinned/drop-right@root": {
+    "family": "additional",
+    "file": "packages/task-runner/fragments/task-runner.yaml",
+    "mutant": "entity.minVersion != ''",
+    "original": "entity.minVersion != '' && entity.ciPinned"
+  },
+  "maintainer-testing/ci-discovers-tests/drop-left@root": {
+    "family": "historical",
+    "file": ".seikika/standards/testing.yaml",
+    "mutant": "entity.notInCi.size() == 0",
+    "original": "entity.ciCommands.size() > 0 && entity.notInCi.size() == 0"
+  },
+  "maintainer-testing/ci-discovers-tests/drop-right@root": {
+    "family": "historical",
+    "file": ".seikika/standards/testing.yaml",
+    "mutant": "entity.ciCommands.size() > 0",
+    "original": "entity.ciCommands.size() > 0 && entity.notInCi.size() == 0"
+  },
+  "maintainer-testing/ci-discovers-tests/edge@root.0": {
+    "family": "nested",
+    "file": ".seikika/standards/testing.yaml",
+    "mutant": "entity.ciCommands.size() >= 0 && entity.notInCi.size() == 0",
+    "original": "entity.ciCommands.size() > 0 && entity.notInCi.size() == 0"
+  },
+  "maintainer-testing/evidence-resolves/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/testing.yaml",
+    "mutant": "!(entity.contract != '' && entity.specification != '' && entity.implementation != [] && entity.tests != [] && entity.ci != '' && entity.missingPaths == [])",
+    "original": "entity.contract != '' && entity.specification != '' && entity.implementation != [] && entity.tests != [] && entity.ci != '' && entity.missingPaths == []"
+  },
+  "maintainer-writing/no-findings/edge@root": {
+    "family": "historical",
+    "file": ".seikika/standards/writing.yaml",
+    "mutant": "entity.total == 1",
+    "original": "entity.total == 0"
+  },
+  "maintainer-writing/no-findings/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/writing.yaml",
+    "mutant": "!(entity.total == 0)",
+    "original": "entity.total == 0"
+  },
+  "meta-assessment/suggests-fixes/invert@root": {
+    "family": "historical",
+    "file": "packages/meta-scoring/fragments/assessments.yaml",
+    "mutant": "!(entity.unsuggested.size() == 0)",
+    "original": "entity.unsuggested.size() == 0"
+  },
+  "meta-campaign/bounded/edge@root.1.0": {
+    "family": "nested",
+    "file": "packages/meta-scoring/fragments/programs.yaml",
+    "mutant": "has(entity.days) && entity.days != null && entity.days > 0 && entity.days <= 120",
+    "original": "has(entity.days) && entity.days != null && entity.days >= 0 && entity.days <= 120"
+  },
+  "meta-campaign/in-track/invert@root": {
+    "family": "historical",
+    "file": "packages/meta-scoring/fragments/programs.yaml",
+    "mutant": "!(has(entity.track) && entity.track != null && entity.track != '')",
+    "original": "has(entity.track) && entity.track != null && entity.track != ''"
+  },
+  "meta-connector/has-fixtures/drop-left@root": {
+    "family": "historical",
+    "file": "packages/meta-scoring/fragments/catalog.yaml",
+    "mutant": "entity.withoutFixtures.size() == 0",
+    "original": "entity.fixtureRecords > 0 && entity.withoutFixtures.size() == 0"
+  },
+  "meta-connector/has-fixtures/drop-right@root": {
+    "family": "historical",
+    "file": "packages/meta-scoring/fragments/catalog.yaml",
+    "mutant": "entity.fixtureRecords > 0",
+    "original": "entity.fixtureRecords > 0 && entity.withoutFixtures.size() == 0"
+  },
+  "meta-connector/has-fixtures/edge@root.0": {
+    "family": "nested",
+    "file": "packages/meta-scoring/fragments/catalog.yaml",
+    "mutant": "entity.fixtureRecords >= 0 && entity.withoutFixtures.size() == 0",
+    "original": "entity.fixtureRecords > 0 && entity.withoutFixtures.size() == 0"
+  },
+  "meta-connector/records-mapped/invert@root": {
+    "family": "historical",
+    "file": "packages/meta-scoring/fragments/catalog.yaml",
+    "mutant": "!(entity.unmapped.size() == 0)",
+    "original": "entity.unmapped.size() == 0"
+  },
+  "meta-field/computed-readable/drop-left@root": {
+    "family": "historical",
+    "file": "packages/meta-scoring/fragments/catalog.yaml",
+    "mutant": "entity.computedLoops <= 1",
+    "original": "entity.computedNodes <= 60 && entity.computedLoops <= 1"
+  },
+  "meta-field/computed-readable/drop-right@root": {
+    "family": "historical",
+    "file": "packages/meta-scoring/fragments/catalog.yaml",
+    "mutant": "entity.computedNodes <= 60",
+    "original": "entity.computedNodes <= 60 && entity.computedLoops <= 1"
+  },
+  "meta-field/computed-readable/edge@root.0": {
+    "family": "nested",
+    "file": "packages/meta-scoring/fragments/catalog.yaml",
+    "mutant": "entity.computedNodes < 60 && entity.computedLoops <= 1",
+    "original": "entity.computedNodes <= 60 && entity.computedLoops <= 1"
+  },
+  "meta-field/populated-in-fixtures/edge@root": {
+    "family": "historical",
+    "file": "packages/meta-scoring/fragments/catalog.yaml",
+    "mutant": "entity.fixtureWithValue >= 0",
+    "original": "entity.fixtureWithValue > 0"
+  },
+  "meta-field/populated-in-fixtures/invert@root": {
+    "family": "historical",
+    "file": "packages/meta-scoring/fragments/catalog.yaml",
+    "mutant": "!(entity.fixtureWithValue > 0)",
+    "original": "entity.fixtureWithValue > 0"
+  },
+  "meta-finding/current-question/invert@root": {
+    "family": "historical",
+    "file": "packages/meta-scoring/fragments/findings.yaml",
+    "mutant": "!(!entity.due)",
+    "original": "!entity.due"
+  },
+  "meta-finding/shows-evidence/edge@root": {
+    "family": "historical",
+    "file": "packages/meta-scoring/fragments/findings.yaml",
+    "mutant": "entity.quotes >= 0",
+    "original": "entity.quotes > 0"
+  },
+  "meta-kind/fields-within-budget/edge@root": {
+    "family": "historical",
+    "file": "packages/meta-scoring/fragments/catalog.yaml",
+    "mutant": "entity.ownFields < 30",
+    "original": "entity.ownFields <= 30"
+  },
+  "meta-kind/in-fixtures/edge@root": {
+    "family": "historical",
+    "file": "packages/meta-scoring/fragments/catalog.yaml",
+    "mutant": "entity.fixtureEntities >= 0",
+    "original": "entity.fixtureEntities > 0"
+  },
+  "meta-kind/in-fixtures/invert@root": {
+    "family": "historical",
+    "file": "packages/meta-scoring/fragments/catalog.yaml",
+    "mutant": "!(entity.fixtureEntities > 0)",
+    "original": "entity.fixtureEntities > 0"
+  },
+  "meta-language/has-standards/edge@root.1": {
+    "family": "nested",
+    "file": "packages/meta-scoring/fragments/languages.yaml",
+    "mutant": "has(entity.filesWithoutStandards) && entity.filesWithoutStandards != null ? entity.filesWithoutStandards == 1 : null",
+    "original": "has(entity.filesWithoutStandards) && entity.filesWithoutStandards != null ? entity.filesWithoutStandards == 0 : null"
+  },
+  "meta-language/has-standards/invert@root": {
+    "family": "historical",
+    "file": "packages/meta-scoring/fragments/languages.yaml",
+    "mutant": "!(has(entity.filesWithoutStandards) && entity.filesWithoutStandards != null ? entity.filesWithoutStandards == 0 : null)",
+    "original": "has(entity.filesWithoutStandards) && entity.filesWithoutStandards != null ? entity.filesWithoutStandards == 0 : null"
+  },
+  "meta-portal/scores-standards/invert@root": {
+    "family": "historical",
+    "file": "packages/meta-scoring/fragments/portal.yaml",
+    "mutant": "!(!('scorecard' in entity.unscoredFamilies) && !('rule' in entity.unscoredFamilies))",
+    "original": "!('scorecard' in entity.unscoredFamilies) && !('rule' in entity.unscoredFamilies)"
+  },
+  "meta-portal/within-budget/edge@root": {
+    "family": "historical",
+    "file": "packages/meta-scoring/fragments/portal.yaml",
+    "mutant": "entity.refreshVerdicts < 1000",
+    "original": "entity.refreshVerdicts <= 1000"
+  },
+  "meta-rubric/described/invert@root": {
+    "family": "historical",
+    "file": "packages/meta-scoring/fragments/catalog.yaml",
+    "mutant": "!(entity.described)",
+    "original": "entity.described"
+  },
+  "meta-rubric/exercised/edge@root.0.0": {
+    "family": "nested",
+    "file": "packages/meta-scoring/fragments/catalog.yaml",
+    "mutant": "entity.assessments >= 0 || entity.packageAssessments > 0 || (entity.oneSided.size() == 0 && entity.meta.reviewClear)",
+    "original": "entity.assessments > 0 || entity.packageAssessments > 0 || (entity.oneSided.size() == 0 && entity.meta.reviewClear)"
+  },
+  "meta-rule/both-outcomes-on-fixtures/edge@root.0": {
+    "family": "nested",
+    "file": "packages/meta-scoring/fragments/catalog.yaml",
+    "mutant": "entity.fixture.pass >= 0 && entity.fixture.fail > 0",
+    "original": "entity.fixture.pass > 0 && entity.fixture.fail > 0"
+  },
+  "meta-rule/explains-fix/invert@root": {
+    "family": "historical",
+    "file": "packages/meta-scoring/fragments/catalog.yaml",
+    "mutant": "!(entity.fixWords >= 5 && !entity.fixText.matches('(?i)\\\\b(do\\\\s+something|resolve\\\\s+(this|the)\\\\s+(matter|issue|problem)|fix\\\\s+(this|the)\\\\s+(issue|problem)|todo|tbd)\\\\b'))",
+    "original": "entity.fixWords >= 5 && !entity.fixText.matches('(?i)\\\\b(do\\\\s+something|resolve\\\\s+(this|the)\\\\s+(matter|issue|problem)|fix\\\\s+(this|the)\\\\s+(issue|problem)|todo|tbd)\\\\b')"
+  },
+  "meta-scorecard/concise-title/edge@root": {
+    "family": "historical",
+    "file": "packages/meta-scoring/fragments/catalog.yaml",
+    "mutant": "entity.titleChars < 32",
+    "original": "entity.titleChars <= 32"
+  },
+  "meta-scorecard/every-level-has-rules/edge@root.3.1.1": {
+    "family": "nested",
+    "file": "packages/meta-scoring/fragments/catalog.yaml",
+    "mutant": "entity.levels.all(l, l in entity.rulesPerLevel && entity.rulesPerLevel[l] >= 0)",
+    "original": "entity.levels.all(l, l in entity.rulesPerLevel && entity.rulesPerLevel[l] > 0)"
+  },
+  "meta-scorecard/short-levels/edge@root": {
+    "family": "historical",
+    "file": "packages/meta-scoring/fragments/catalog.yaml",
+    "mutant": "entity.maxRulesPerLevel < 7",
+    "original": "entity.maxRulesPerLevel <= 7"
+  },
+  "meta-scorecard/tested/invert@root": {
+    "family": "historical",
+    "file": "packages/meta-scoring/fragments/catalog.yaml",
+    "mutant": "!(entity.tested)",
+    "original": "entity.tested"
+  },
+  "meta-track/described/invert@root": {
+    "family": "historical",
+    "file": "packages/meta-scoring/fragments/programs.yaml",
+    "mutant": "!(entity.described)",
+    "original": "entity.described"
+  },
+  "meta-track/explains-why/edge@root": {
+    "family": "historical",
+    "file": "packages/meta-scoring/fragments/programs.yaml",
+    "mutant": "entity.links >= 0",
+    "original": "entity.links > 0"
+  },
+  "meta-voice/charter-adopted/drop-left@root": {
+    "family": "historical",
+    "file": "packages/meta-scoring/fragments/portal.yaml",
+    "mutant": "entity.charterGaps.size() == 0",
+    "original": "entity.charter == 'adopted' && entity.charterGaps.size() == 0"
+  },
+  "meta-voice/charter-adopted/drop-right@root": {
+    "family": "historical",
+    "file": "packages/meta-scoring/fragments/portal.yaml",
+    "mutant": "entity.charter == 'adopted'",
+    "original": "entity.charter == 'adopted' && entity.charterGaps.size() == 0"
+  },
+  "meta-voice/charter-adopted/edge@root.1": {
+    "family": "nested",
+    "file": "packages/meta-scoring/fragments/portal.yaml",
+    "mutant": "entity.charter == 'adopted' && entity.charterGaps.size() == 1",
+    "original": "entity.charter == 'adopted' && entity.charterGaps.size() == 0"
+  },
+  "meta-voice/charter-adopted/invert@root": {
+    "family": "historical",
+    "file": "packages/meta-scoring/fragments/portal.yaml",
+    "mutant": "!(entity.charter == 'adopted' && entity.charterGaps.size() == 0)",
+    "original": "entity.charter == 'adopted' && entity.charterGaps.size() == 0"
+  },
+  "meta-voice/rules-heard/drop-left@root": {
+    "family": "historical",
+    "file": "packages/meta-scoring/fragments/portal.yaml",
+    "mutant": "entity.maxContestedPercent <= 10",
+    "original": "entity.answeredCases > 0 && entity.maxContestedPercent <= 10"
+  },
+  "meta-voice/rules-heard/drop-right@root": {
+    "family": "historical",
+    "file": "packages/meta-scoring/fragments/portal.yaml",
+    "mutant": "entity.answeredCases > 0",
+    "original": "entity.answeredCases > 0 && entity.maxContestedPercent <= 10"
+  },
+  "meta-waiver/bounded/edge@root.2.0": {
+    "family": "nested",
+    "file": "packages/meta-scoring/fragments/waivers.yaml",
+    "mutant": "!has(entity.days) || entity.days == null ? null : entity.days > 0 && entity.days <= 180",
+    "original": "!has(entity.days) || entity.days == null ? null : entity.days >= 0 && entity.days <= 180"
+  },
+  "meta-waiver/not-lapsed/invert@root": {
+    "family": "historical",
+    "file": "packages/meta-scoring/fragments/waivers.yaml",
+    "mutant": "!(!has(entity.lapsed) || entity.lapsed == null)",
+    "original": "!has(entity.lapsed) || entity.lapsed == null"
+  },
+  "operator-cli/has-help/edge@root.0.1": {
+    "family": "nested",
+    "file": ".seikika/standards/cli.yaml",
+    "mutant": "has(entity.about) && entity.about.size() > 10 && entity.about.matches('[\\\\p{L}\\\\p{N}]')",
+    "original": "has(entity.about) && entity.about.size() >= 10 && entity.about.matches('[\\\\p{L}\\\\p{N}]')"
+  },
+  "operator-cli/has-help/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/cli.yaml",
+    "mutant": "!(has(entity.about) && entity.about.size() >= 10 && entity.about.matches('[\\\\p{L}\\\\p{N}]'))",
+    "original": "has(entity.about) && entity.about.size() >= 10 && entity.about.matches('[\\\\p{L}\\\\p{N}]')"
+  },
+  "release-security/executable-evidence/edge@root.0.0.0": {
+    "family": "nested",
+    "file": ".seikika/standards/product-security.yaml",
+    "mutant": "entity.tests.size() >= 0 && entity.ci != '' && entity.missingPaths == [] && entity.ciCommands.size() > 0 && entity.notInCi == []",
+    "original": "entity.tests.size() > 0 && entity.ci != '' && entity.missingPaths == [] && entity.ciCommands.size() > 0 && entity.notInCi == []"
+  },
+  "release-security/executable-evidence/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/product-security.yaml",
+    "mutant": "!(entity.tests.size() > 0 && entity.ci != '' && entity.missingPaths == [] && entity.ciCommands.size() > 0 && entity.notInCi == [])",
+    "original": "entity.tests.size() > 0 && entity.ci != '' && entity.missingPaths == [] && entity.ciCommands.size() > 0 && entity.notInCi == []"
+  },
+  "repo-adoption/assigned-files/edge@root.0": {
+    "family": "nested",
+    "file": "packages/repo-adoption/fragments/adoption.yaml",
+    "mutant": "entity.adoption.languageCount >= 0 && entity.adoption.languageGaps.size() == 0",
+    "original": "entity.adoption.languageCount > 0 && entity.adoption.languageGaps.size() == 0"
+  },
+  "repo-adoption/tested-standard/invert@root": {
+    "family": "historical",
+    "file": "packages/repo-adoption/fragments/adoption.yaml",
+    "mutant": "!(entity.adoption.testedCards.size() > 0)",
+    "original": "entity.adoption.testedCards.size() > 0"
+  },
+  "review-crate/no-doubts/drop-left@root": {
+    "family": "historical",
+    "file": ".seikika/standards/crates.yaml",
+    "mutant": "entity.reviewUnsure.size() == 0",
+    "original": "entity.reviewState == 'fresh' && entity.reviewUnsure.size() == 0"
+  },
+  "review-crate/no-doubts/drop-right@root": {
+    "family": "historical",
+    "file": ".seikika/standards/crates.yaml",
+    "mutant": "entity.reviewState == 'fresh'",
+    "original": "entity.reviewState == 'fresh' && entity.reviewUnsure.size() == 0"
+  },
+  "review-crate/no-doubts/edge@root.1": {
+    "family": "nested",
+    "file": ".seikika/standards/crates.yaml",
+    "mutant": "entity.reviewState == 'fresh' && entity.reviewUnsure.size() == 1",
+    "original": "entity.reviewState == 'fresh' && entity.reviewUnsure.size() == 0"
+  },
+  "review-crate/no-open-findings/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/crates.yaml",
+    "mutant": "!(entity.reviewFailing.size() == 0)",
+    "original": "entity.reviewFailing.size() == 0"
+  },
+  "review-portal/no-open-findings/invert@root": {
+    "family": "historical",
+    "file": "packages/meta-scoring/fragments/portal.yaml",
+    "mutant": "!(entity.meta.reviewFailing.size() == 0)",
+    "original": "entity.meta.reviewFailing.size() == 0"
+  },
+  "review-portal/passes-review/edge@root.0.1": {
+    "family": "nested",
+    "file": "packages/meta-scoring/fragments/portal.yaml",
+    "mutant": "entity.meta.reviewState == 'fresh' && entity.meta.reviewFailing.size() == 1 && entity.meta.reviewUnsure.size() == 0 && entity.meta.reviewEvidenceGaps.size() == 0",
+    "original": "entity.meta.reviewState == 'fresh' && entity.meta.reviewFailing.size() == 0 && entity.meta.reviewUnsure.size() == 0 && entity.meta.reviewEvidenceGaps.size() == 0"
+  },
+  "review-rubric/no-doubts/edge@root.1": {
+    "family": "nested",
+    "file": "packages/meta-scoring/fragments/catalog.yaml",
+    "mutant": "entity.meta.reviewState == 'fresh' && entity.meta.reviewUnsure.size() == 1",
+    "original": "entity.meta.reviewState == 'fresh' && entity.meta.reviewUnsure.size() == 0"
+  },
+  "review-rubric/no-open-findings/invert@root": {
+    "family": "historical",
+    "file": "packages/meta-scoring/fragments/catalog.yaml",
+    "mutant": "!(entity.meta.reviewFailing.size() == 0)",
+    "original": "entity.meta.reviewFailing.size() == 0"
+  },
+  "review-scorecard/no-doubts/edge@root.1": {
+    "family": "nested",
+    "file": "packages/meta-scoring/fragments/catalog.yaml",
+    "mutant": "entity.meta.reviewState == 'fresh' && entity.meta.reviewUnsure.size() == 1",
+    "original": "entity.meta.reviewState == 'fresh' && entity.meta.reviewUnsure.size() == 0"
+  },
+  "review-scorecard/no-open-findings/invert@root": {
+    "family": "historical",
+    "file": "packages/meta-scoring/fragments/catalog.yaml",
+    "mutant": "!(entity.meta.reviewFailing.size() == 0)",
+    "original": "entity.meta.reviewFailing.size() == 0"
+  },
+  "review-sdlc-stage/no-doubts/drop-left@root": {
+    "family": "historical",
+    "file": ".seikika/standards/sdlc.yaml",
+    "mutant": "entity.reviewUnsure.size() == 0",
+    "original": "entity.reviewState == 'fresh' && entity.reviewUnsure.size() == 0"
+  },
+  "review-sdlc-stage/no-doubts/drop-right@root": {
+    "family": "historical",
+    "file": ".seikika/standards/sdlc.yaml",
+    "mutant": "entity.reviewState == 'fresh'",
+    "original": "entity.reviewState == 'fresh' && entity.reviewUnsure.size() == 0"
+  },
+  "review-sdlc-stage/no-doubts/edge@root.1": {
+    "family": "nested",
+    "file": ".seikika/standards/sdlc.yaml",
+    "mutant": "entity.reviewState == 'fresh' && entity.reviewUnsure.size() == 1",
+    "original": "entity.reviewState == 'fresh' && entity.reviewUnsure.size() == 0"
+  },
+  "review-sdlc-stage/no-open-findings/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/sdlc.yaml",
+    "mutant": "!(entity.reviewFailing.size() == 0)",
+    "original": "entity.reviewFailing.size() == 0"
+  },
+  "review-skill/current-review/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/skills.yaml",
+    "mutant": "!(entity.reviewState == 'fresh')",
+    "original": "entity.reviewState == 'fresh'"
+  },
+  "review-skill/no-gaps/drop-left@root": {
+    "family": "historical",
+    "file": ".seikika/standards/skills.yaml",
+    "mutant": "entity.reviewGaps.size() == 0",
+    "original": "entity.reviewState == 'fresh' && entity.reviewGaps.size() == 0"
+  },
+  "review-skill/no-gaps/drop-right@root": {
+    "family": "historical",
+    "file": ".seikika/standards/skills.yaml",
+    "mutant": "entity.reviewState == 'fresh'",
+    "original": "entity.reviewState == 'fresh' && entity.reviewGaps.size() == 0"
+  },
+  "review-skill/no-gaps/edge@root.1": {
+    "family": "nested",
+    "file": ".seikika/standards/skills.yaml",
+    "mutant": "entity.reviewState == 'fresh' && entity.reviewGaps.size() == 1",
+    "original": "entity.reviewState == 'fresh' && entity.reviewGaps.size() == 0"
+  },
+  "review-testing/current-review/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/testing.yaml",
+    "mutant": "!(entity.reviewState == 'fresh')",
+    "original": "entity.reviewState == 'fresh'"
+  },
+  "review-testing/risks-addressed/drop-left@root": {
+    "family": "historical",
+    "file": ".seikika/standards/testing.yaml",
+    "mutant": "entity.reviewGaps.size() == 0",
+    "original": "entity.reviewState == 'fresh' && entity.reviewGaps.size() == 0"
+  },
+  "review-testing/risks-addressed/drop-right@root": {
+    "family": "historical",
+    "file": ".seikika/standards/testing.yaml",
+    "mutant": "entity.reviewState == 'fresh'",
+    "original": "entity.reviewState == 'fresh' && entity.reviewGaps.size() == 0"
+  },
+  "review-testing/risks-addressed/edge@root.1": {
+    "family": "nested",
+    "file": ".seikika/standards/testing.yaml",
+    "mutant": "entity.reviewState == 'fresh' && entity.reviewGaps.size() == 1",
+    "original": "entity.reviewState == 'fresh' && entity.reviewGaps.size() == 0"
+  },
+  "sdlc-layer/stages-declared/edge@root.0": {
+    "family": "nested",
+    "file": ".seikika/standards/sdlc.yaml",
+    "mutant": "entity.stages.size() >= 0 && entity.stages.all(s, s in entity.definedStages)",
+    "original": "entity.stages.size() > 0 && entity.stages.all(s, s in entity.definedStages)"
+  },
+  "sdlc-layer/stages-declared/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/sdlc.yaml",
+    "mutant": "!(entity.stages.size() > 0 && entity.stages.all(s, s in entity.definedStages))",
+    "original": "entity.stages.size() > 0 && entity.stages.all(s, s in entity.definedStages)"
+  },
+  "sdlc-stage/agent-operable/drop-left@root": {
+    "family": "historical",
+    "file": ".seikika/standards/sdlc.yaml",
+    "mutant": "entity.unresolvedCommands.size() == 0",
+    "original": "entity.commands.size() > 0 && entity.unresolvedCommands.size() == 0"
+  },
+  "sdlc-stage/agent-operable/drop-right@root": {
+    "family": "historical",
+    "file": ".seikika/standards/sdlc.yaml",
+    "mutant": "entity.commands.size() > 0",
+    "original": "entity.commands.size() > 0 && entity.unresolvedCommands.size() == 0"
+  },
+  "sdlc-stage/agent-operable/edge@root.0": {
+    "family": "nested",
+    "file": ".seikika/standards/sdlc.yaml",
+    "mutant": "entity.commands.size() >= 0 && entity.unresolvedCommands.size() == 0",
+    "original": "entity.commands.size() > 0 && entity.unresolvedCommands.size() == 0"
+  },
+  "sdlc-stage/automated/drop-left@root": {
+    "family": "historical",
+    "file": ".seikika/standards/sdlc.yaml",
+    "mutant": "entity.notInCi.size() == 0",
+    "original": "entity.checks.size() > 0 && entity.notInCi.size() == 0"
+  },
+  "sdlc-stage/automated/drop-right@root": {
+    "family": "historical",
+    "file": ".seikika/standards/sdlc.yaml",
+    "mutant": "entity.checks.size() > 0",
+    "original": "entity.checks.size() > 0 && entity.notInCi.size() == 0"
+  },
+  "sdlc-stage/built/drop-left@root": {
+    "family": "historical",
+    "file": ".seikika/standards/sdlc.yaml",
+    "mutant": "entity.gaps.size() == 0",
+    "original": "entity.status == 'built' && entity.gaps.size() == 0"
+  },
+  "sdlc-stage/built/drop-right@root": {
+    "family": "historical",
+    "file": ".seikika/standards/sdlc.yaml",
+    "mutant": "entity.status == 'built'",
+    "original": "entity.status == 'built' && entity.gaps.size() == 0"
+  },
+  "sdlc-stage/documented/drop-left@root": {
+    "family": "historical",
+    "file": ".seikika/standards/sdlc.yaml",
+    "mutant": "entity.missingPaths.size() == 0",
+    "original": "entity.docs.size() > 0 && entity.missingPaths.size() == 0"
+  },
+  "sdlc-stage/documented/drop-right@root": {
+    "family": "historical",
+    "file": ".seikika/standards/sdlc.yaml",
+    "mutant": "entity.docs.size() > 0",
+    "original": "entity.docs.size() > 0 && entity.missingPaths.size() == 0"
+  },
+  "sdlc-stage/status-known/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/sdlc.yaml",
+    "mutant": "!(entity.status in ['built', 'partial', 'designed', 'missing'])",
+    "original": "entity.status in ['built', 'partial', 'designed', 'missing']"
+  },
+  "user-cli/exercised/edge@root.0": {
+    "family": "nested",
+    "file": ".seikika/standards/cli.yaml",
+    "mutant": "entity.checkedCalls >= 0 && entity.checkedTool == (entity.name == 'mcp' ? 'get' : entity.mcpTool)",
+    "original": "entity.checkedCalls > 0 && entity.checkedTool == (entity.name == 'mcp' ? 'get' : entity.mcpTool)"
+  },
+  "user-cli/has-help/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/cli.yaml",
+    "mutant": "!(has(entity.about) && entity.about.size() >= 10 && entity.about.matches('[\\\\p{L}\\\\p{N}]'))",
+    "original": "has(entity.about) && entity.about.size() >= 10 && entity.about.matches('[\\\\p{L}\\\\p{N}]')"
+  },
+  "user-mcp/contract-tested/edge@root": {
+    "family": "historical",
+    "file": ".seikika/standards/cli.yaml",
+    "mutant": "entity.checkedCalls >= 0",
+    "original": "entity.checkedCalls > 0"
+  },
+  "user-mcp/described/edge@root.0": {
+    "family": "nested",
+    "file": ".seikika/standards/cli.yaml",
+    "mutant": "entity.description.size() > 20 && entity.description.matches('[\\\\p{L}\\\\p{N}]')",
+    "original": "entity.description.size() >= 20 && entity.description.matches('[\\\\p{L}\\\\p{N}]')"
+  },
+  "user-mcp/described/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/cli.yaml",
+    "mutant": "!(entity.description.size() >= 20 && entity.description.matches('[\\\\p{L}\\\\p{N}]'))",
+    "original": "entity.description.size() >= 20 && entity.description.matches('[\\\\p{L}\\\\p{N}]')"
+  },
+  "vs-backstage-agent-surface/mcp-by-default/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/backstage-comparison.yaml",
+    "mutant": "!(entity.mcpByDefault)",
+    "original": "entity.mcpByDefault"
+  },
+  "vs-backstage-capabilities/catalog-browse/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/backstage-comparison.yaml",
+    "mutant": "!(entity.capCatalogBrowse)",
+    "original": "entity.capCatalogBrowse"
+  },
+  "vs-backstage-change-safety/offline-validate/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/backstage-comparison.yaml",
+    "mutant": "!(entity.offlineValidate)",
+    "original": "entity.offlineValidate"
+  },
+  "vs-backstage-extensibility/any-language/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/backstage-comparison.yaml",
+    "mutant": "!(entity.extensionAnyLanguage)",
+    "original": "entity.extensionAnyLanguage"
+  },
+  "vs-backstage-footprint/idle-memory/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/backstage-comparison.yaml",
+    "mutant": "!(entity.rssIdleMb <= 512.0)",
+    "original": "entity.rssIdleMb <= 512.0"
+  },
+  "vs-backstage-org-fit/repo-scoped/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/backstage-comparison.yaml",
+    "mutant": "!(entity.repoScopedWithoutServer)",
+    "original": "entity.repoScopedWithoutServer"
+  },
+  "vs-backstage-performance/ready/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/backstage-comparison.yaml",
+    "mutant": "!(entity.readyS <= 10.0)",
+    "original": "entity.readyS <= 10.0"
+  },
+  "vs-backstage-security/anonymous-read/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/backstage-comparison.yaml",
+    "mutant": "!(entity.anonymousReadRefused)",
+    "original": "entity.anonymousReadRefused"
+  },
+  "vs-backstage-supply-chain/packages/invert@root": {
+    "family": "historical",
+    "file": ".seikika/standards/backstage-comparison.yaml",
+    "mutant": "!(entity.thirdPartyPackages <= 1000.0)",
+    "original": "entity.thirdPartyPackages <= 1000.0"
+  }
+}

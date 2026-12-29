@@ -1,0 +1,8 @@
+name: Trait mutation controls
+assert:
+  - name: failing path has evidence
+    expect: score('source-link', 'service:empty').evidence['path-set'] == ['empty']
+  - name: evidence is nonempty
+    expect: score('source-link', 'service:empty').evidence['path-set'].size() > 0
+  - name: explicit rule
+    expect: score('source-link', 'service:empty').rules['path-set'] == 'fail'

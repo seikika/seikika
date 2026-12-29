@@ -14,12 +14,16 @@ include = ["/LICENSE", "/README.md", "/src/**", "/tests/**"]
 [dependencies]
 seikika-api.workspace = true
 seikika-authz.workspace = true
-seikika-capabilities.workspace = true
 seikika-connect.workspace = true
 seikika-derive.workspace = true
+seikika-expr.workspace = true
 seikika-model.workspace = true
 seikika-store = { workspace = true, features = ["postgres", "exec"] }
 seikika-telemetry.workspace = true
+axum.workspace = true
+futures-util.workspace = true
+pulldown-cmark.workspace = true
+serde.workspace = true
 serde_json.workspace = true
 serde_norway.workspace = true
 sha2.workspace = true
@@ -32,7 +36,6 @@ tracing.workspace = true
 rustix.workspace = true
 
 [dev-dependencies]
-axum.workspace = true
 jsonwebtoken.workspace = true
 seikika-exec.workspace = true
 tempfile.workspace = true

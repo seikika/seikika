@@ -1,0 +1,57 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:scorecard-mutations
+rubric: benchmark-claim-fit
+subjectHash: 6d6cf4733e6b
+rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
+assessor: {kind: agent, name: Independent claim-fit reviewer, model: GPT-6}
+at: 2026-12-27T05:12:10Z
+verdicts:
+  - criterion: claim-task-alignment
+    revision: 1
+    verdict: pass
+    reason: >-
+      The pinned portal contains 82 Gold definitions. Removing one operand in
+      run.py can leave the existing suite green while a mixed input changes a
+      rule outcome. For example, a canonical AGENTS.md can omit its own name.
+      A collector that always couples two fields could make a mixed input
+      impossible. Adjudicate reachability before crediting each witness. This
+      tests detection on fixtures and cannot establish field risk.
+    quotes:
+    - path: experiments/scorecard-mutations/run.py
+      line: 32
+      text: yield "drop-left", pair[4]
+  - criterion: grader-validity
+    revision: 1
+    verdict: pass
+    reason: >-
+      I reproduced controls.json exactly. My extra shared-card case with two
+      distinct hits passed, while reversing the roster or supplying a Boolean
+      failure count was rejected. I reran the single-source inversion on the
+      archived portal. The amended grader retained four false assertions and
+      separated the missing evidence key at index 60. A multi-card assertion
+      alone cannot identify the failing operand. Check the new targeted
+      assertions when adjudicating rescues.
+    quotes:
+    - path: experiments/scorecard-mutations/grade.py
+      line: 30
+      text: 'elif cards and all(hits.values()):'
+  - criterion: fairness-and-replay
+    revision: 1
+    verdict: pass
+    reason: >-
+      run.py copies the pinned archive for each edit. I matched the 33
+      interleaved additions by file and name to the two witness suites.
+      Removing them retained all 357 original assertions in order. summary.py
+      rejected a swap of original assertions, a missing addition and an
+      addition attributed to another file. Keep package credit separate
+      because packages.py tests different portals. The fixtures target known
+      survivors, so this measures repair on known cases.
+    quotes:
+    - path: experiments/scorecard-mutations/summary.py
+      line: 67
+      text: n == 357 and retained == old["assertions"] and len(added) == 33,
+summary: >-
+  The revised design supports an open calibration of fixture sensitivity
+  to these source edits. This review covers the proposal and controls. It
+  leaves the completed runs, equivalence decisions and threshold
+  comparison for separate adjudication.

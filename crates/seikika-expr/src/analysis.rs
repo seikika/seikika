@@ -36,7 +36,7 @@ pub struct Analysis {
 }
 
 #[derive(Default)]
-struct Walk {
+pub(super) struct Walk {
     nodes: usize,
     depth: usize,
     comprehension_depth: usize,
@@ -65,7 +65,11 @@ impl Walk {
     }
 
     /// The sub-expressions of `e` with their loop depth, noting calls and `entity` fields on the way.
-    fn children<'e>(&mut self, e: &'e IdedExpr, loops: usize) -> Vec<(&'e IdedExpr, usize)> {
+    pub(super) fn children<'e>(
+        &mut self,
+        e: &'e IdedExpr,
+        loops: usize,
+    ) -> Vec<(&'e IdedExpr, usize)> {
         match &e.expr {
             Expr::Call(c) => {
                 if c.func_name.starts_with(|ch: char| ch.is_ascii_alphabetic()) {
@@ -282,6 +286,27 @@ fn string_literal(e: &IdedExpr) -> Option<&str> {
         Expr::Literal(cel::common::ast::LiteralValue::String(s)) => Some(s.inner()),
         _ => None,
     }
+}
+
+/// Literal scorecard names referenced by global `score(card, entity)` calls.
+/// A reference alone does not guarantee that an assertion checks an outcome.
+pub fn referenced_scorecards(source: &str) -> Result<BTreeSet<String>, String> {
+    let program = cel::Program::compile(source).map_err(|e| e.to_string())?;
+    let mut stack = vec![program.expression()];
+    let mut cards = BTreeSet::new();
+    let mut walk = Walk::default();
+    while let Some(node) = stack.pop() {
+        if let Expr::Call(call) = &node.expr
+            && call.target.is_none()
+            && call.func_name == "score"
+            && let [card, _] = call.args.as_slice()
+            && let Some(name) = string_literal(card)
+        {
+            cards.insert(name.to_owned());
+        }
+        stack.extend(walk.children(node, 0).into_iter().map(|(child, _)| child));
+    }
+    Ok(cards)
 }
 
 fn score_selection(e: &IdedExpr) -> Option<(&str, &str, &str)> {

@@ -361,7 +361,10 @@ mod tests {
         );
         hub.on_messages(
             "github",
-            &[json!({"type": "complete", "command_id": id, "status": "succeeded"})],
+            &[
+                json!({"type": "record", "command_id": id, "kind": "repository", "externalId": "repository:a"}),
+                json!({"type": "complete", "command_id": id, "status": "succeeded"}),
+            ],
             7,
         );
         let c = hub.wait(&id, Duration::from_secs(1)).await.unwrap();

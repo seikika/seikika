@@ -1,0 +1,186 @@
+{
+  "health-campaign/closed-on-time/edge@root.1.1": {
+    "failures": {
+      "389": "evaluated to Bool(false)"
+    },
+    "status": "killed",
+    "witness": "tests/mutations.test.yaml / health-campaign closed-on-time"
+  },
+  "maintainer-action-deps/pinned-everywhere/edge@root.0": {
+    "failures": {},
+    "status": "survived",
+    "witness": null
+  },
+  "maintainer-ci-reliability/fail-rate-under-10/edge@root.0": {
+    "failures": {
+      "396": "evaluated to Bool(false)"
+    },
+    "status": "killed",
+    "witness": "tests/mutations.test.yaml / maintainer-ci-reliability fail-rate-under-10"
+  },
+  "maintainer-dependency/from-a-registry/edge@root.0": {
+    "failures": {
+      "397": "evaluated to Bool(false)"
+    },
+    "status": "killed",
+    "witness": "tests/mutations.test.yaml / maintainer-dependency from-a-registry"
+  },
+  "maintainer-js-coverage/reported/edge@root.0.1": {
+    "failures": {
+      "398": "evaluated to Bool(false)"
+    },
+    "status": "killed",
+    "witness": "tests/mutations.test.yaml / maintainer-js-coverage reported"
+  },
+  "maintainer-package/ci-installs-from-the-lockfile/edge@root.1": {
+    "failures": {
+      "401": "evaluated to Bool(false)",
+      "63": "No such key: evidence"
+    },
+    "status": "killed",
+    "witness": "tests/mutations.test.yaml / maintainer-package ci-installs-from-the-lockfile"
+  },
+  "maintainer-page-intent/alternative-explained/drop-left@root": {
+    "failures": {
+      "383": "evaluated to Bool(false)"
+    },
+    "status": "killed",
+    "witness": "tests/mutations.test.yaml / no-route"
+  },
+  "maintainer-page-intent/alternative-explained/drop-right@root": {
+    "failures": {
+      "384": "evaluated to Bool(false)"
+    },
+    "status": "killed",
+    "witness": "tests/mutations.test.yaml / no-reason"
+  },
+  "maintainer-product-security/checks-in-ci/edge@root.0.0.0": {
+    "failures": {
+      "402": "evaluated to Bool(false)"
+    },
+    "status": "killed",
+    "witness": "tests/mutations.test.yaml / maintainer-product-security checks-in-ci"
+  },
+  "maintainer-py-coverage/reported/edge@root.0.1": {
+    "failures": {
+      "399": "evaluated to Bool(false)"
+    },
+    "status": "killed",
+    "witness": "tests/mutations.test.yaml / maintainer-py-coverage reported"
+  },
+  "maintainer-review-rules/readable/edge@root.1": {
+    "failures": {
+      "405": "evaluated to Bool(false)"
+    },
+    "status": "killed",
+    "witness": "tests/mutations.test.yaml / maintainer-review-rules readable"
+  },
+  "maintainer-rust-coverage/reported/edge@root.0.1": {
+    "failures": {
+      "400": "evaluated to Bool(false)"
+    },
+    "status": "killed",
+    "witness": "tests/mutations.test.yaml / maintainer-rust-coverage reported"
+  },
+  "maintainer-site/titled/edge@root.0": {
+    "failures": {
+      "406": "evaluated to Bool(false)"
+    },
+    "status": "killed",
+    "witness": "tests/mutations.test.yaml / maintainer-site titled"
+  },
+  "maintainer-skill/description-says-when/edge@root.0.0": {
+    "failures": {
+      "387": "evaluated to Bool(false)"
+    },
+    "status": "killed",
+    "witness": "tests/mutations.test.yaml / maintainer-skill description-says-when"
+  },
+  "maintainer-storybook-review/evidence-resolves/edge@root.1.0": {
+    "failures": {
+      "404": "evaluated to Bool(false)"
+    },
+    "status": "killed",
+    "witness": "tests/mutations.test.yaml / maintainer-storybook-review evidence-resolves"
+  },
+  "maintainer-task-runner/runner-pinned/drop-left@root": {
+    "failures": {
+      "385": "evaluated to Bool(false)"
+    },
+    "status": "killed",
+    "witness": "tests/mutations.test.yaml / no minimum"
+  },
+  "maintainer-task-runner/runner-pinned/drop-right@root": {
+    "failures": {
+      "386": "evaluated to Bool(false)"
+    },
+    "status": "killed",
+    "witness": "tests/mutations.test.yaml / no CI pin"
+  },
+  "meta-campaign/bounded/edge@root.1.0": {
+    "failures": {
+      "388": "evaluated to Bool(false)"
+    },
+    "status": "killed",
+    "witness": "tests/mutations.test.yaml / meta-campaign bounded"
+  },
+  "meta-connector/has-fixtures/edge@root.0": {
+    "failures": {},
+    "status": "survived",
+    "witness": null
+  },
+  "meta-field/computed-readable/edge@root.0": {
+    "failures": {
+      "394": "evaluated to Bool(false)"
+    },
+    "status": "killed",
+    "witness": "tests/mutations.test.yaml / meta-field computed-readable"
+  },
+  "meta-rule/both-outcomes-on-fixtures/edge@root.0": {
+    "failures": {
+      "393": "evaluated to Bool(false)"
+    },
+    "status": "killed",
+    "witness": "tests/mutations.test.yaml / meta-rule both-outcomes-on-fixtures"
+  },
+  "meta-scorecard/every-level-has-rules/edge@root.3.1.1": {
+    "failures": {
+      "395": "evaluated to Bool(false)"
+    },
+    "status": "killed",
+    "witness": "tests/mutations.test.yaml / meta-scorecard every-level-has-rules"
+  },
+  "meta-waiver/bounded/edge@root.2.0": {
+    "failures": {
+      "390": "evaluated to Bool(false)"
+    },
+    "status": "killed",
+    "witness": "tests/mutations.test.yaml / meta-waiver bounded"
+  },
+  "operator-cli/has-help/edge@root.0.1": {
+    "failures": {
+      "407": "evaluated to Bool(false)"
+    },
+    "status": "killed",
+    "witness": "tests/mutations.test.yaml / operator-cli has-help"
+  },
+  "release-security/executable-evidence/edge@root.0.0.0": {
+    "failures": {
+      "403": "evaluated to Bool(false)"
+    },
+    "status": "killed",
+    "witness": "tests/mutations.test.yaml / release-security executable-evidence"
+  },
+  "user-cli/exercised/edge@root.0": {
+    "failures": {},
+    "status": "survived",
+    "witness": null
+  },
+  "user-mcp/described/edge@root.0": {
+    "failures": {
+      "408": "evaluated to Bool(false)"
+    },
+    "status": "killed",
+    "witness": "tests/mutations.test.yaml / user-mcp described"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "hit": true,
+  "other": false,
+  "partial": false,
+  "green": false,
+  "crash": false,
+  "mixed": true,
+  "missing": false,
+  "shared": false,
+  "benchmarkSha256": "9bfbb98c3cbde34e9e888be0f565f04e25b683a47c32463ca5b885cef173f537"
+}

@@ -1,0 +1,5008 @@
+{
+  "version": "seikika 0.19.0",
+  "revision": "e13104f46f2c00ed4e223058ad7bb45b24be0573",
+  "assertions": [
+    [
+      "tests/standards.test.yaml",
+      "The release score identifies the unwired test and accepts the wired test"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "Release controls distinguish missing CI, a missing review and current evidence"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "product security requires executable CI evidence and scopes out other contracts"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "product security fixtures show both coverage levels"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a standards package reaches bronze with a public guide"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a standards package without a guide fails bronze"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a listed package with an empty overview fails adoption"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a crate with passing tests and clippy, 80%+ documented, no huge functions reaches silver"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a failing test run caps a crate below bronze"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "clippy warnings and missing tests both fail bronze"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "placeholder crates are skipped"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "runner results land on the crate entity"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "evidence names the functions to split"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "workspace dependencies become inbound relations"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a design doc without a Sources section stops at bronze"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "design documents must state their status"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "broken links and a bare SDLC fail bronze"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "append-only logs are exempt from wording rules"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "commands split into operator and user layers"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a documented command that no script runs stops at bronze"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "an undocumented, unexercised command fails bronze"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "short command help fails bronze"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "the acceptance script exercises the owner command"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "an MCP tool reached only through the CLI is not contract-tested"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "undescribed MCP inputs fail silver"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "failing rules carry their evidence"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a Clippy run without compiler diagnostics reports its status"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "passing rules have no evidence"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a blank crate doc fails the documentation check"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "evidence lists what fails"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "an unexercised command's evidence names it and where a run would be"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a result from a different tool cannot replace the expected result"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "missing or unsuccessful direct checks earn no credit"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a read-only hint on an action that writes fails even though the field exists"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "tag-pinned actions fail bronze, and zizmor's unpinned-uses isn't counted twice"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "with no zizmor finding, a write token on a risky trigger still keeps release.yml at bronze"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "An unwaived high finding fails the security rule and names its tool rule and line"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "without actionlint's output its rule is unknown, not failing"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "medium findings (artipacked) fail silver"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a 92% fail rate and 11 red runs in a row fail bronze"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "no job timeouts and no concurrency group are named"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "without run data the run rules are unknown and say which connector"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "first-attempt failure evidence links to the attempt before a retry"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "runs that passed only on a re-run count as failed, and a disabled workflow or too few runs can't claim a tier"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "speed is its own card"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "action metadata isn't scored for reliability"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "an action pinned by SHA in one workflow and by tag in another fails, naming the tag and the SHA"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a focused skill with evals, a procedure and no hidden text reaches gold"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a routable skill without steps, an example or a body budget stops at bronze"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "an invalid skill fails bronze and names the frontmatter, pronoun and secret"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a documented connector that CI conformance-tests reaches gold"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a scan-only connector needs no not_found to reach gold"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a connector with crate documentation alone fails the public guide rule"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a configured connector with no kinds, tests or CI stops at bronze"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a binary that speaks no protocol fails bronze and names the secret"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a locked registry dependency declared in the workspace reaches gold"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "two resolved versions of a shared dependency stop at bronze"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a git dependency with a star requirement fails bronze"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a canonical AGENTS.md that links, names a command and the decision log reaches gold"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a long canonical file with no command and no decision link stops at bronze"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "an alias that does not point at AGENTS.md fails bronze and names the secret"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a private package with a lockfile, a check script and a description reaches gold"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a private package with no lockfile and no check script stops at bronze"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a listed release has explicit publish intent and no inferred CI install"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a versioned application with a star, a git URL and a secret fails bronze"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a draft 2020-12 schema with a title, an id and only local refs reaches gold"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a described draft 2020-12 schema that nothing compiles stops at bronze"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a draft-07 schema with a remote ref and a secret fails bronze"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "an example that links, names a check and cites the design reaches gold"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a specification with no check command stops at bronze"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a write-up with a broken link and no heading fails bronze"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a cited decision that is not a row fails, and a real citation passes"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a canonical file whose check command is not in CI fails that rule"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a spec plugin with mcp.json reaches gold"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a plugin with no mcp.json stops at bronze"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a plugin with a bad name, a shell command and a secret fails bronze"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "supply-chain config reaches gold only when the files exist and code scanning is pinned"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a repository missing dependabot fails bronze (code scanning and the security policy are OpenSSF Scorecard's checks)"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "Versioned writing coverage includes only scoped pages and preserves missing reviews"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a page whose title another page uses misses gold, and a CI step that hides its failure fails bronze"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a titled described page in the sidebar reaches gold"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a draft page with a title stops at bronze"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a page that pins a release older than the previous one fails bronze"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a command too wide for a code block stops a page at bronze"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "filler words stop a page at silver"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a page with no title, a broken link and a secret fails bronze"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "the repository level is the lowest constituent it watches"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a missing watched scorecard fails the repository floor"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "user CLI structured output requires a format flag except for the stdio bridge"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "an assessment file becomes an entity related to the scorecard it judges"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "crates are reviewed against crate-design, and go stale when their sources change"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a verdict that names parts raises one finding per part"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a skill's current review passes bronze, a gap stops it there, and an unreviewed skill is missing"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a built, documented, automated stage with a command reaches gold"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a stage with no listed check fails bronze, and one proven on a single reference stops below silver"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a vague exit criterion or a missing doc fails bronze"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a missing stage names what an agent lacks and its gaps"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a layer needs every stage declared, none missing, then all built"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "stages are reviewed against sdlc-stage-quality, and go stale when the declaration changes"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a current assessment with an unsure criterion reaches silver"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a stage assessment of the current declaration must use the current rubric"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "crate and testing assessments also reject out-of-date rubrics"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "Clean prose earns the writing level"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "A Vale warning counts once and identifies the line and repair"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a clean script passes ruff"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "an unsuppressed ruff finding fails, a noqa'd one doesn't count"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a lockfile with every advisory fixed or justified passes"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "an advisory not in osv-scanner.toml fails, with its id as evidence"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a complete observability checklist reaches gold"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "an observability checklist missing silver paths stops at bronze and names the gaps"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "omitting both alert declarations stops the telemetry checklist at bronze"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "an empty observability checklist fails bronze"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "OpenSSF Scorecard is carried as it is: a check at 10 passes, one below fails with its gap, and an inconclusive one is unknown"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a run, archived DX Benchmark with a rival, bar, pinned repositories and fixes reaches gold"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a blocked DX Benchmark stops at silver because it hasn't run"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a DX Benchmark run under protocol 1 stops at silver: its result is one sample"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a protocol-2 DX Benchmark with one run, judged by its own designer and without a fit audit, stops at silver and names each gap"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a DX Benchmark designed under protocol 1 stops at bronze until it is re-registered"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "an undeclared DX Benchmark fails every level and names each gap"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a test that asserts nothing fails has-tests, an ignored test fails tests-pass, and too few tests for the code fail silver"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "an ignored test passes tests-pass only when its reason names a script that runs it; one without a reason, a reason naming no such script, or an ignore the source scan cannot account for fails"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a stage's claims are checked against facts: an unknown status, a command that runs nothing and a check no workflow runs, and a layer stage with no doc counts as missing"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "vs-backstage-performance: a product that meets every bar reaches bronze, and one that misses every bar stays at none"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "vs-backstage-footprint: a product that meets every bar reaches bronze, and one that misses every bar stays at none"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "vs-backstage-security: a product that meets every bar reaches bronze, and one that misses every bar stays at none"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "vs-backstage-supply-chain: a product that meets every bar reaches bronze, and one that misses every bar stays at none"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "vs-backstage-change-safety: a product that meets every bar reaches bronze, and one that misses every bar stays at none"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "vs-backstage-org-fit: a product that meets every bar reaches bronze, and one that misses every bar stays at none"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "vs-backstage-agent-surface: a product that meets every bar reaches bronze, and one that misses every bar stays at none"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "vs-backstage-extensibility: a product that meets every bar reaches bronze, and one that misses every bar stays at none"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "vs-backstage-capabilities: a product that meets every bar reaches bronze, and one that misses every bar stays at none"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a campaign over the review-scorecard card scopes its scorecards, rather than finding nothing"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "an SDK with no public entry point fails bronze"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "an import path with missing prop and slot docs stops at bronze and names each gap"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a complete SDK reference reaches gold"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a documented component with a missing slot reference stops at silver"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "typed and described parameters pass; an untyped or undescribed one fails"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "examples that match pass; an undeclared or missing parameter, or no example, fails"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a deprecated parameter is not dead; an unread or undeclared one is"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a SemVer version passes and a branch name fails"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "running shipped code through the package token passes; telling consumers to copy it fails"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a package test portal that includes .. passes; none fails"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "Python 3 in the README names python3; an unnamed program fails"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a deprecation that names its replacement passes; an empty one fails"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "the levels follow the rules"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a current review passes; one of another version fails"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a review with a failed criterion has a gap"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a described task passes and an undescribed one fails; npm scripts have no descriptions"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a deprecated mise output setting fails no-deprecated"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "shell syntax fails portable; a Windows variant and a Unix-only task pass"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "four commands fail short-body and a badly cased name fails named-in-groups"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "just's unstable cache fails stable-features"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a stage tag whose task runs another seikika command fails stage-command"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "reading $1 fails args-declared"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a generator without sources fails inputs-declared"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a deploy task that does not ask fails destructive-confirmed"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "mise tasks validate errors fail config-valid"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a runner pinned in config and CI passes; one CI never pins fails"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "just's deprecated windows-shell and set unstable fail the runner's settings rules"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "an npm script the primary runner never calls fails one-entry-point"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a check CI runs directly fails ci-calls-tasks with the command as evidence"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a missing task and the mise shorthand in an agent doc fail docs-name-tasks"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "an unformatted justfile fails formatted; runners without a formatter pass"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a required stage with no tagged task fails stage-tasks"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "mise without a committed lockfile fails locked"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "Task's .task/ and override file not ignored fail caches-ignored"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "clean shell sources pass both rules"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "ShellCheck findings fail with a count and a location"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "shfmt can fail independently and shows the fix command"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "Cargo exiting successfully without running a test fails the crate execution rule"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "testing evidence reaches silver when references resolve and CI discovers tests"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "CI discovery failure names the unexecuted test"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "broken paths and an empty suite fail the evidence rule"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "only a current and grounded testing review without gaps reaches silver"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "testing rules distinguish passing evidence, stale reviews and open gaps"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "fixture scripts preserve their captured file metadata"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a module with no coupling findings meets the policy"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "coupling findings fail each independent policy rule"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "benchmark declarations, pins and outcome evidence reject placeholders"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a review map with documented audience, evidence and limits passes"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a review map missing context and evidence fails"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a covered crate reaches silver"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "uncovered lines keep a crate at bronze"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a crate whose coverage record names no tool fails bronze"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a crate with no coverage record is outside the card"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a covered standards package reaches silver"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "uncovered lines keep a standards package at bronze"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a standards package whose coverage record names no tool fails bronze"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "line coverage campaign sums the packages"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a package whose measured lines all ran reaches silver"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "uncovered lines in a package keep that package at bronze"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a package with no Node coverage tool fails bronze"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a measured guard that names its decision and a check CI runs is guarding"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a judged guard whose criterion no route asks catches nothing"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a guard with no statement, basis check or files fails every rule"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a decision no guard names is not guarded"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a decision whose relative links resolve passes; a moved target fails"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "tokei's counts become a Language with its share of our code"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "the core's Language says what checks the language here"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "the report scores our maintained programming language assignments"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "maintained language evidence covers the whole Go fixture"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "partial inventory and a failing check both block language coverage"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a unit names the portal entity it is and the unit that holds it"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "tokei's counts land on the core's unit that its group names"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a unit keeps Linguist's files and primary language beside tokei's lines"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "OCR review, a language reviewed with merged project standards reaches the top level"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "OCR review, OCR's default exclusions skipping a test file fail tests-reviewed"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "OCR review, a reviewed generated file fails, and a reviewed test file passes"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "OCR review, the generic checklist fails language-checklist"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "OCR review, >- a project rule that replaces OCR's language checklist fails keeps-system-rules"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "OCR review, a language OCR cannot review fails reviewable, and prose is not scored"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "OCR review, a merged, compiled, owned rule that wins files reaches compiled"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "OCR review, a rule shadowed by an earlier glob fails takes-effect"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "OCR review, a hand-written rule that replaces OCR's checklist stops at effective"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "OCR review, a glob that matches nothing and a missing file both fail"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "OCR review, a checklist over OCR's 512 KiB limit is unreadable"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "OCR review, >- every language rule passes for a language reviewed with merged project standards"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "OCR review, every rule passes for a merged, compiled and owned checklist"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "OCR review, >- a language on OCR's own checklist without a project rule stops at checklisted"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "OCR review, a merged, owned checklist written by hand stops at grounded"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "OCR review, >- a language OCR reported nothing on fails reviewable instead of passing vacuously"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "OCR review, each file records how OCR would review it"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "OCR review, another file of a kind that already fails adds no evidence"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "only a successful current exercise supports observed skill use"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a failure on the same revision blocks gold even with a successful trial"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "a decision may adopt an existing standard but cannot supersede itself"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "maintainer-action-deps distinguishes pinned-everywhere on paired controls"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "maintainer-ci-reliability distinguishes every-job-has-timeout on paired controls"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "maintainer-ci-reliability distinguishes fail-rate-under-5 on paired controls"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "maintainer-ci-security distinguishes actionlint-clean on paired controls"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "maintainer-ci-security distinguishes least-privilege-token on paired controls"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "maintainer-ci-security distinguishes no-medium-findings on paired controls"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "maintainer-ci-security distinguishes no-write-tokens-on-risky-triggers on paired controls"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "maintainer-ci-security distinguishes pinned-to-sha on paired controls"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "maintainer-ci-security distinguishes zizmor-clean on paired controls"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "maintainer-ci-speed distinguishes cancels-superseded-runs on paired controls"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "maintainer-crate distinguishes bounded-complexity on paired controls"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "maintainer-crate distinguishes clippy-clean on paired controls"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "maintainer-crate distinguishes few-unwraps on paired controls"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "maintainer-crate distinguishes fully-documented on paired controls"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "maintainer-crate distinguishes no-huge-functions on paired controls"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "maintainer-crate distinguishes public-api-documented on paired controls"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "maintainer-crate distinguishes short-functions on paired controls"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "maintainer-crate distinguishes simple-functions on paired controls"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "maintainer-docs distinguishes cites-sources on paired controls"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "maintainer-docs distinguishes links-resolve on paired controls"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "maintainer-docs distinguishes names-sdlc-layer on paired controls"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "maintainer-module-coupling distinguishes acyclic on paired controls"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "maintainer-module-coupling distinguishes deployment-independent on paired controls"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "maintainer-module-coupling distinguishes deployment-links on paired controls"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "maintainer-module-coupling distinguishes public-entrypoints on paired controls"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "maintainer-python distinguishes no-findings on paired controls"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "maintainer-repo distinguishes constituents-at-least-bronze on paired controls"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "maintainer-repo distinguishes constituents-at-least-gold on paired controls"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "maintainer-repo distinguishes constituents-at-least-silver on paired controls"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "maintainer-supply-chain distinguishes workflows-have-owners on paired controls"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "meta-voice distinguishes answered-on-time on paired controls"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "meta-voice distinguishes charter-adopted on paired controls"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "operator-cli distinguishes args-described on paired controls"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "operator-cli distinguishes documented on paired controls"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "operator-cli distinguishes exercised on paired controls"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "review-crate distinguishes no-open-findings on paired controls"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "review-sdlc-stage distinguishes no-open-findings on paired controls"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "user-cli distinguishes args-described on paired controls"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "user-cli distinguishes exercised on paired controls"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "user-cli distinguishes has-help on paired controls"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "user-mcp distinguishes annotated on paired controls"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "user-mcp distinguishes described on paired controls"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "user-mcp distinguishes documented on paired controls"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "user-mcp distinguishes inputs-described on paired controls"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "an adopted charter without a case cannot demonstrate a hearing"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "ending inherited campaigns still reports shortfalls on failing fixtures"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "review-testing rejects unpinned and accepts verified for current-review"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "maintainer-storybook-review rejects empty and accepts good for scope-declared"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "maintainer-storybook-review rejects empty and accepts good for limits-declared"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "sdlc-stage rejects demo-gap/repeat and accepts demo-done/plan for beyond-one-reference"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "sdlc-stage rejects demo-gap/repeat and accepts demo-done/plan for has-exit-criterion"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "maintainer-schema rejects schema/demo/no-host.json and accepts schema/demo/focused.schema.json for has-id"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "maintainer-site rejects npm/site/src/content/docs/empty.md and accepts npm/site/src/content/docs/index.md for titled"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "operator-cli rejects validate-empty and accepts validate for has-help"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "user-cli rejects owner-empty and accepts owner for has-help"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "user-mcp rejects empty and accepts get for described"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "An empty stage list cannot establish lifecycle coverage"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "Empty findings count only with a current testing review"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "A relative path prefix cannot create a second adopter"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "Page intent requires destination-matched"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "Page intent requires task-stated"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "Page intent requires alternative-explained"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "Page intent requires direct-example"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "Page intent requires review-journey"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "A journey must reference a direct example of this destination"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "A one-character punctuation placeholder or an auth header blocks bronze"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "Reject alternate registries and name only members bypassing inheritance"
+    ],
+    [
+      "tests/standards.test.yaml",
+      "One checked call and one winning file meet the minimums"
+    ],
+    [
+      "tests/review-scope.test.yaml",
+      "the rubric for rubrics ranks a clean assessment gold, a doubt silver, none bronze, a finding none"
+    ],
+    [
+      "tests/review-scope.test.yaml",
+      "the root review ranks a clean assessment gold, a doubt silver, a stale or missing one bronze and a finding none"
+    ],
+    [
+      "tests/review-scope.test.yaml",
+      "a portal whose charter is complete, whose cases are answered and whose rules are rarely contested reaches gold on meta-voice"
+    ],
+    [
+      "tests/review-scope.test.yaml",
+      "an empty journal stops meta-voice at silver and says why"
+    ],
+    [
+      "tests/review-scope.test.yaml",
+      "a rule contested on a quarter of its entities stops at silver"
+    ],
+    [
+      "tests/review-scope.test.yaml",
+      "an overdue case stops at bronze, and a charter gap is none"
+    ],
+    [
+      "tests/review-scope.test.yaml",
+      "scorecards are reviewed against scorecard-quality"
+    ],
+    [
+      "tests/review-scope.test.yaml",
+      "a fresh, clean, cited scorecard review is gold, and one with no assessment and no finding is bronze"
+    ],
+    [
+      "tests/review-scope.test.yaml",
+      "a scorecard review of an older version is stale, and other portals' are skipped"
+    ],
+    [
+      "tests/review-scope.test.yaml",
+      "a stale scorecard assessment keeps its finding open"
+    ],
+    [
+      "tests/review-scope.test.yaml",
+      "Repository onboarding requires local evidence and skips demo portals"
+    ],
+    [
+      "tests/outcomes.test.yaml",
+      "crate:fixture-undocumented no-doubts fail"
+    ],
+    [
+      "tests/outcomes.test.yaml",
+      "dependency:cargo:unsafe shared-is-inherited pass"
+    ],
+    [
+      "tests/outcomes.test.yaml",
+      "doc:plugins/seikika-operator/skills/seikika/SKILL.md status-banner pass"
+    ],
+    [
+      "tests/outcomes.test.yaml",
+      "doc:plugins/seikika-operator/skills/seikika/SKILL.md cites-sources pass"
+    ],
+    [
+      "tests/outcomes.test.yaml",
+      "plugin:plugins/demo/unsafe mcp-declared fail"
+    ],
+    [
+      "tests/outcomes.test.yaml",
+      "package-json:packages/demo/partial/package.json has-a-check fail"
+    ],
+    [
+      "tests/outcomes.test.yaml",
+      "package-json:packages/demo/partial/package.json described fail"
+    ],
+    [
+      "tests/outcomes.test.yaml",
+      "json-schema:schema/demo/unsafe.schema.json titled fail"
+    ],
+    [
+      "tests/outcomes.test.yaml",
+      "json-schema:schema/demo/unsafe.schema.json described fail"
+    ],
+    [
+      "tests/outcomes.test.yaml",
+      "sdlc-stage:demo-gap/plan agent-operable fail"
+    ],
+    [
+      "tests/outcomes.test.yaml",
+      "sdlc-stage:demo-gap/plan automated fail"
+    ],
+    [
+      "tests/outcomes.test.yaml",
+      "sdlc-stage:demo-gap/plan built fail"
+    ],
+    [
+      "tests/outcomes.test.yaml",
+      "sdlc-stage:demo-gap/release documented fail"
+    ],
+    [
+      "tests/outcomes.test.yaml",
+      "skill:plugins/demo/unsafe third-person fail"
+    ],
+    [
+      "tests/outcomes.test.yaml",
+      "skill:plugins/demo/partial has-example fail"
+    ],
+    [
+      "tests/outcomes.test.yaml",
+      "testing-contract:broken ci-discovers-tests fail"
+    ],
+    [
+      "tests/edges.test.yaml",
+      "maintainer-agent-doc within-budget at 500"
+    ],
+    [
+      "tests/edges.test.yaml",
+      "maintainer-agent-doc within-budget at 501"
+    ],
+    [
+      "tests/edges.test.yaml",
+      "maintainer-connector has-tests at 1"
+    ],
+    [
+      "tests/edges.test.yaml",
+      "maintainer-rust-coverage lines-covered at 1"
+    ],
+    [
+      "tests/edges.test.yaml",
+      "maintainer-py-coverage lines-covered at 1"
+    ],
+    [
+      "tests/edges.test.yaml",
+      "maintainer-js-coverage lines-covered at 1"
+    ],
+    [
+      "tests/edges.test.yaml",
+      "maintainer-crate public-api-documented at 80"
+    ],
+    [
+      "tests/edges.test.yaml",
+      "maintainer-crate public-api-documented at 79"
+    ],
+    [
+      "tests/edges.test.yaml",
+      "maintainer-crate no-huge-functions at 150"
+    ],
+    [
+      "tests/edges.test.yaml",
+      "maintainer-crate no-huge-functions at 151"
+    ],
+    [
+      "tests/edges.test.yaml",
+      "maintainer-crate bounded-complexity at 30"
+    ],
+    [
+      "tests/edges.test.yaml",
+      "maintainer-crate bounded-complexity at 31"
+    ],
+    [
+      "tests/edges.test.yaml",
+      "maintainer-crate fully-documented at 99"
+    ],
+    [
+      "tests/edges.test.yaml",
+      "maintainer-example says-how-to-check at 1"
+    ],
+    [
+      "tests/edges.test.yaml",
+      "maintainer-package has-a-check at 1"
+    ],
+    [
+      "tests/edges.test.yaml",
+      "maintainer-package described at 1"
+    ],
+    [
+      "tests/edges.test.yaml",
+      "maintainer-schema described at 1"
+    ],
+    [
+      "tests/edges.test.yaml",
+      "maintainer-schema titled at 1"
+    ],
+    [
+      "tests/edges.test.yaml",
+      "maintainer-site described at 1"
+    ],
+    [
+      "tests/edges.test.yaml",
+      "maintainer-skill has-procedure at 3"
+    ],
+    [
+      "tests/edges.test.yaml",
+      "maintainer-skill has-procedure at 2"
+    ],
+    [
+      "tests/edges.test.yaml",
+      "maintainer-skill no-hidden-instructions at 1"
+    ],
+    [
+      "tests/edges.test.yaml",
+      "maintainer-task-runner config-valid at 1"
+    ],
+    [
+      "tests/handoff.test.yaml",
+      "Dependency updates reach bronze without workflow owners"
+    ],
+    [
+      "tests/handoff.test.yaml",
+      "Unlocked tasks stop at silver"
+    ],
+    [
+      "tests/handoff.test.yaml",
+      "Documenting 12 of 16 public items stops the crate at bronze"
+    ],
+    [
+      "tests/handoff.test.yaml",
+      "A fresh review with one doubt stops at silver"
+    ],
+    [
+      "tests/handoff.test.yaml",
+      "Two evaluation cases fall one short of gold"
+    ],
+    [
+      "tests/handoff.test.yaml",
+      "Local connector tests lack a CI conformance run"
+    ],
+    [
+      "tests/handoff.test.yaml",
+      "The command guide omits the decision log"
+    ],
+    [
+      "tests/handoff.test.yaml",
+      "A wired schema still references an external definition"
+    ],
+    [
+      "tests/handoff.test.yaml",
+      "A runnable example omits its design reference"
+    ],
+    [
+      "tests/handoff.test.yaml",
+      "The plugin resolves a command outside its directory"
+    ],
+    [
+      "tests/handoff.test.yaml",
+      "The watched plugin holds the repository at silver"
+    ],
+    [
+      "tests/handoff.test.yaml",
+      "An OTLP testbed outside CI stops at silver"
+    ],
+    [
+      "tests/handoff.test.yaml",
+      "The declared planning stage is still missing"
+    ],
+    [
+      "tests/handoff.test.yaml",
+      "A documented and exercised operator command reaches silver"
+    ],
+    [
+      "tests/handoff.test.yaml",
+      "A shared credential blocks bronze even with a separate extension process"
+    ],
+    [
+      "tests/handoff.test.yaml",
+      "Missing templates block workflows even with API documentation"
+    ],
+    [
+      "tests/handoff.test.yaml",
+      "Performance accepts equality at each numeric limit"
+    ],
+    [
+      "tests/handoff.test.yaml",
+      "Footprint accepts equality at each numeric limit"
+    ],
+    [
+      "tests/handoff.test.yaml",
+      "Supply chain accepts equality at its numeric limit"
+    ],
+    [
+      "tests/handoff.test.yaml",
+      "Change safety accepts equality at its numeric limit"
+    ],
+    [
+      "tests/handoff.test.yaml",
+      "Agent surface accepts equality at each numeric limit"
+    ],
+    [
+      "tests/handoff.test.yaml",
+      "Capabilities accepts equality at its numeric limit"
+    ],
+    [
+      "tests/mixed.test.yaml",
+      "skill:plugins/demo/long one-level-deep fail"
+    ],
+    [
+      "tests/mixed.test.yaml",
+      "skill:plugins/demo/long within-body-budget fail"
+    ],
+    [
+      "tests/mixed.test.yaml",
+      "skill:plugins/demo/deep one-level-deep fail"
+    ],
+    [
+      "tests/mixed.test.yaml",
+      "skill:plugins/demo/deep within-body-budget fail"
+    ],
+    [
+      "tests/mixed.test.yaml",
+      "skill:plugins/demo/deep third-person fail"
+    ],
+    [
+      "tests/mixed.test.yaml",
+      "portal:seikika charter-adopted fail"
+    ],
+    [
+      "tests/mixed.test.yaml",
+      "agent-doc:agents/demo/focused/AGENTS.md single-source pass"
+    ],
+    [
+      "tests/mixed.test.yaml",
+      "connector:crates/demo/generic described fail"
+    ],
+    [
+      "tests/mixed.test.yaml",
+      "connector:crates/demo/generic names-its-kinds pass"
+    ],
+    [
+      "tests/mixed.test.yaml",
+      "connector:crates/demo/undocumented described fail"
+    ],
+    [
+      "tests/mixed.test.yaml",
+      "observability:demo-focused otlp-export-tested fail"
+    ],
+    [
+      "tests/mixed.test.yaml",
+      "sdlc-stage:demo-done/plan documented fail"
+    ],
+    [
+      "tests/mixed.test.yaml",
+      "sdlc-stage:demo-done/plan built fail"
+    ],
+    [
+      "tests/mixed.test.yaml",
+      "field:demo/Tiny.long computed-readable fail"
+    ],
+    [
+      "tests/mixed.test.yaml",
+      "field:demo/Tiny.nested computed-readable fail"
+    ],
+    [
+      "tests/mixed.test.yaml",
+      "workflow:.github/workflows/write.yml no-write-tokens-on-risky-triggers pass"
+    ],
+    [
+      "tests/mixed.test.yaml",
+      "workflow:.github/workflows/risky.yml no-write-tokens-on-risky-triggers pass"
+    ],
+    [
+      "tests/release.test.yaml",
+      "Workflow ownership leaves the floating scanner reference open"
+    ],
+    [
+      "tests/release.test.yaml",
+      "A locked task runner reaches gold"
+    ],
+    [
+      "tests/release.test.yaml",
+      "Documenting all 16 public items completes the crate"
+    ],
+    [
+      "tests/release.test.yaml",
+      "An automated stage with an implementation gap stops at silver"
+    ],
+    [
+      "tests/release.test.yaml",
+      "A pinned workflow with two clean lint reports reaches gold"
+    ],
+    [
+      "tests/release.test.yaml",
+      "Two first-attempt failures in twenty runs meet the silver limit"
+    ],
+    [
+      "tests/release.test.yaml",
+      "All twelve features still fall short of bronze with nine contributors"
+    ]
+  ],
+  "results": [
+    {
+      "cards": [
+        "maintainer-agent-doc"
+      ],
+      "rule": "single-source",
+      "edit": "invert",
+      "original": "entity.canonical || entity.pointsAtAgents",
+      "mutant": "!(entity.canonical || entity.pointsAtAgents)",
+      "status": "killed",
+      "hits": {
+        "maintainer-agent-doc": [
+          58,
+          59,
+          72,
+          350,
+          372
+        ]
+      },
+      "errors": {
+        "60": "No such key: single-source"
+      },
+      "failures": [
+        58,
+        59,
+        60,
+        72,
+        350,
+        372
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-agent-doc"
+      ],
+      "rule": "single-source",
+      "edit": "drop-left",
+      "original": "entity.canonical || entity.pointsAtAgents",
+      "mutant": "entity.pointsAtAgents",
+      "status": "killed",
+      "hits": {
+        "maintainer-agent-doc": [
+          372
+        ]
+      },
+      "errors": {},
+      "failures": [
+        372
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-agent-doc"
+      ],
+      "rule": "single-source",
+      "edit": "drop-right",
+      "original": "entity.canonical || entity.pointsAtAgents",
+      "mutant": "entity.canonical",
+      "status": "killed",
+      "hits": {
+        "maintainer-agent-doc": [
+          72
+        ]
+      },
+      "errors": {},
+      "failures": [
+        72
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-agent-doc"
+      ],
+      "rule": "within-budget",
+      "edit": "edge",
+      "original": "entity.lines <= 500",
+      "mutant": "entity.lines < 500",
+      "status": "killed",
+      "hits": {
+        "maintainer-agent-doc": [
+          321
+        ]
+      },
+      "errors": {},
+      "failures": [
+        321
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-agent-doc"
+      ],
+      "rule": "no-hidden-instructions",
+      "edit": "edge",
+      "original": "entity.hiddenChars == 0",
+      "mutant": "entity.hiddenChars == 1",
+      "status": "killed",
+      "hits": {
+        "maintainer-agent-doc": [
+          58,
+          59,
+          72,
+          350
+        ]
+      },
+      "errors": {
+        "60": "No such key: no-hidden-instructions"
+      },
+      "failures": [
+        58,
+        59,
+        60,
+        72,
+        350
+      ]
+    },
+    {
+      "cards": [
+        "vs-backstage-performance"
+      ],
+      "rule": "ready",
+      "edit": "invert",
+      "original": "entity.readyS <= 10.0",
+      "mutant": "!(entity.readyS <= 10.0)",
+      "status": "killed",
+      "hits": {
+        "vs-backstage-performance": [
+          122,
+          360
+        ]
+      },
+      "errors": {},
+      "failures": [
+        122,
+        360
+      ]
+    },
+    {
+      "cards": [
+        "vs-backstage-footprint"
+      ],
+      "rule": "idle-memory",
+      "edit": "invert",
+      "original": "entity.rssIdleMb <= 512.0",
+      "mutant": "!(entity.rssIdleMb <= 512.0)",
+      "status": "killed",
+      "hits": {
+        "vs-backstage-footprint": [
+          123,
+          361
+        ]
+      },
+      "errors": {},
+      "failures": [
+        123,
+        361
+      ]
+    },
+    {
+      "cards": [
+        "vs-backstage-security"
+      ],
+      "rule": "anonymous-read",
+      "edit": "invert",
+      "original": "entity.anonymousReadRefused",
+      "mutant": "!(entity.anonymousReadRefused)",
+      "status": "killed",
+      "hits": {
+        "vs-backstage-security": [
+          124,
+          358
+        ]
+      },
+      "errors": {},
+      "failures": [
+        124,
+        358
+      ]
+    },
+    {
+      "cards": [
+        "vs-backstage-supply-chain"
+      ],
+      "rule": "packages",
+      "edit": "invert",
+      "original": "entity.thirdPartyPackages <= 1000.0",
+      "mutant": "!(entity.thirdPartyPackages <= 1000.0)",
+      "status": "killed",
+      "hits": {
+        "vs-backstage-supply-chain": [
+          125,
+          362
+        ]
+      },
+      "errors": {},
+      "failures": [
+        125,
+        362
+      ]
+    },
+    {
+      "cards": [
+        "vs-backstage-change-safety"
+      ],
+      "rule": "offline-validate",
+      "edit": "invert",
+      "original": "entity.offlineValidate",
+      "mutant": "!(entity.offlineValidate)",
+      "status": "killed",
+      "hits": {
+        "vs-backstage-change-safety": [
+          126
+        ]
+      },
+      "errors": {},
+      "failures": [
+        126
+      ]
+    },
+    {
+      "cards": [
+        "vs-backstage-org-fit"
+      ],
+      "rule": "repo-scoped",
+      "edit": "invert",
+      "original": "entity.repoScopedWithoutServer",
+      "mutant": "!(entity.repoScopedWithoutServer)",
+      "status": "killed",
+      "hits": {
+        "vs-backstage-org-fit": [
+          127
+        ]
+      },
+      "errors": {},
+      "failures": [
+        127
+      ]
+    },
+    {
+      "cards": [
+        "vs-backstage-agent-surface"
+      ],
+      "rule": "mcp-by-default",
+      "edit": "invert",
+      "original": "entity.mcpByDefault",
+      "mutant": "!(entity.mcpByDefault)",
+      "status": "killed",
+      "hits": {
+        "vs-backstage-agent-surface": [
+          128
+        ]
+      },
+      "errors": {},
+      "failures": [
+        128
+      ]
+    },
+    {
+      "cards": [
+        "vs-backstage-extensibility"
+      ],
+      "rule": "any-language",
+      "edit": "invert",
+      "original": "entity.extensionAnyLanguage",
+      "mutant": "!(entity.extensionAnyLanguage)",
+      "status": "killed",
+      "hits": {
+        "vs-backstage-extensibility": [
+          129
+        ]
+      },
+      "errors": {},
+      "failures": [
+        129
+      ]
+    },
+    {
+      "cards": [
+        "vs-backstage-capabilities"
+      ],
+      "rule": "catalog-browse",
+      "edit": "invert",
+      "original": "entity.capCatalogBrowse",
+      "mutant": "!(entity.capCatalogBrowse)",
+      "status": "killed",
+      "hits": {
+        "vs-backstage-capabilities": [
+          130,
+          359,
+          389
+        ]
+      },
+      "errors": {},
+      "failures": [
+        130,
+        359,
+        389
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-benchmark"
+      ],
+      "rule": "declared",
+      "edit": "invert",
+      "original": "entity.declarationGaps.size() + entity.unknownLayers.size() == 0",
+      "mutant": "!(entity.declarationGaps.size() + entity.unknownLayers.size() == 0)",
+      "status": "killed",
+      "hits": {
+        "maintainer-benchmark": [
+          113,
+          114,
+          115,
+          116,
+          117,
+          178
+        ]
+      },
+      "errors": {
+        "118": "No such key: declared"
+      },
+      "failures": [
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        178
+      ]
+    },
+    {
+      "cards": [
+        "operator-cli"
+      ],
+      "rule": "has-help",
+      "edit": "invert",
+      "original": "has(entity.about) && entity.about.size() >= 10 && entity.about.matches('[\\\\p{L}\\\\p{N}]')",
+      "mutant": "!(has(entity.about) && entity.about.size() >= 10 && entity.about.matches('[\\\\p{L}\\\\p{N}]'))",
+      "status": "killed",
+      "hits": {
+        "operator-cli": [
+          19,
+          21,
+          279,
+          357
+        ]
+      },
+      "errors": {},
+      "failures": [
+        19,
+        21,
+        279,
+        357
+      ]
+    },
+    {
+      "cards": [
+        "user-cli"
+      ],
+      "rule": "has-help",
+      "edit": "invert",
+      "original": "has(entity.about) && entity.about.size() >= 10 && entity.about.matches('[\\\\p{L}\\\\p{N}]')",
+      "mutant": "!(has(entity.about) && entity.about.size() >= 10 && entity.about.matches('[\\\\p{L}\\\\p{N}]'))",
+      "status": "killed",
+      "hits": {
+        "user-cli": [
+          265,
+          280
+        ]
+      },
+      "errors": {},
+      "failures": [
+        265,
+        280
+      ]
+    },
+    {
+      "cards": [
+        "user-mcp"
+      ],
+      "rule": "described",
+      "edit": "invert",
+      "original": "entity.description.size() >= 20 && entity.description.matches('[\\\\p{L}\\\\p{N}]')",
+      "mutant": "!(entity.description.size() >= 20 && entity.description.matches('[\\\\p{L}\\\\p{N}]'))",
+      "status": "killed",
+      "hits": {
+        "user-mcp": [
+          24,
+          32,
+          267,
+          281
+        ]
+      },
+      "errors": {},
+      "failures": [
+        24,
+        32,
+        267,
+        281
+      ]
+    },
+    {
+      "cards": [
+        "user-mcp"
+      ],
+      "rule": "contract-tested",
+      "edit": "edge",
+      "original": "entity.checkedCalls > 0",
+      "mutant": "entity.checkedCalls >= 0",
+      "status": "killed",
+      "hits": {
+        "user-mcp": [
+          32
+        ]
+      },
+      "errors": {},
+      "failures": [
+        32
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-connector"
+      ],
+      "rule": "described",
+      "edit": "invert",
+      "original": "entity.descriptionChars > 0 && entity.crateDoc",
+      "mutant": "!(entity.descriptionChars > 0 && entity.crateDoc)",
+      "status": "killed",
+      "hits": {
+        "maintainer-connector": [
+          50,
+          51,
+          53,
+          349,
+          373,
+          375
+        ]
+      },
+      "errors": {
+        "54": "No such key: described"
+      },
+      "failures": [
+        50,
+        51,
+        53,
+        54,
+        86,
+        349,
+        373,
+        375
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-connector"
+      ],
+      "rule": "described",
+      "edit": "drop-left",
+      "original": "entity.descriptionChars > 0 && entity.crateDoc",
+      "mutant": "entity.crateDoc",
+      "status": "killed",
+      "hits": {
+        "maintainer-connector": [
+          373
+        ]
+      },
+      "errors": {},
+      "failures": [
+        373
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-connector"
+      ],
+      "rule": "described",
+      "edit": "drop-right",
+      "original": "entity.descriptionChars > 0 && entity.crateDoc",
+      "mutant": "entity.descriptionChars > 0",
+      "status": "killed",
+      "hits": {
+        "maintainer-connector": [
+          375
+        ]
+      },
+      "errors": {},
+      "failures": [
+        375
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-connector"
+      ],
+      "rule": "names-its-kinds",
+      "edit": "drop-left",
+      "original": "entity.documentedKinds.size() > 0 || entity.genericKinds",
+      "mutant": "entity.genericKinds",
+      "status": "killed",
+      "hits": {
+        "maintainer-connector": [
+          50,
+          51,
+          349
+        ]
+      },
+      "errors": {},
+      "failures": [
+        50,
+        51,
+        349
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-connector"
+      ],
+      "rule": "names-its-kinds",
+      "edit": "drop-right",
+      "original": "entity.documentedKinds.size() > 0 || entity.genericKinds",
+      "mutant": "entity.documentedKinds.size() > 0",
+      "status": "killed",
+      "hits": {
+        "maintainer-connector": [
+          374
+        ]
+      },
+      "errors": {},
+      "failures": [
+        374
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-connector"
+      ],
+      "rule": "has-tests",
+      "edit": "edge",
+      "original": "entity.tests >= 1",
+      "mutant": "entity.tests > 1",
+      "status": "killed",
+      "hits": {
+        "maintainer-connector": [
+          323
+        ]
+      },
+      "errors": {},
+      "failures": [
+        323
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-rust-coverage"
+      ],
+      "rule": "reported",
+      "edit": "invert",
+      "original": "entity.tool == 'llvm-cov' && entity.linePercent >= 0 && entity.linePercent <= 100",
+      "mutant": "!(entity.tool == 'llvm-cov' && entity.linePercent >= 0 && entity.linePercent <= 100)",
+      "status": "killed",
+      "hits": {
+        "maintainer-rust-coverage": [
+          181,
+          182,
+          183
+        ]
+      },
+      "errors": {},
+      "failures": [
+        181,
+        182,
+        183
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-rust-coverage"
+      ],
+      "rule": "lines-covered",
+      "edit": "edge",
+      "original": "entity.uncoveredLineCount == 0",
+      "mutant": "entity.uncoveredLineCount == 1",
+      "status": "killed",
+      "hits": {
+        "maintainer-rust-coverage": [
+          181,
+          324
+        ]
+      },
+      "errors": {},
+      "failures": [
+        181,
+        188,
+        324
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-py-coverage"
+      ],
+      "rule": "reported",
+      "edit": "invert",
+      "original": "entity.tool == 'coverage' && entity.linePercent >= 0 && entity.linePercent <= 100",
+      "mutant": "!(entity.tool == 'coverage' && entity.linePercent >= 0 && entity.linePercent <= 100)",
+      "status": "killed",
+      "hits": {
+        "maintainer-py-coverage": [
+          185,
+          186,
+          187
+        ]
+      },
+      "errors": {},
+      "failures": [
+        185,
+        186,
+        187
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-py-coverage"
+      ],
+      "rule": "lines-covered",
+      "edit": "edge",
+      "original": "entity.uncoveredLineCount == 0",
+      "mutant": "entity.uncoveredLineCount == 1",
+      "status": "killed",
+      "hits": {
+        "maintainer-py-coverage": [
+          185,
+          325
+        ]
+      },
+      "errors": {},
+      "failures": [
+        185,
+        188,
+        325
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-js-coverage"
+      ],
+      "rule": "reported",
+      "edit": "invert",
+      "original": "entity.coverageTool == 'node:test' && entity.linePercent >= 0 && entity.linePercent <= 100",
+      "mutant": "!(entity.coverageTool == 'node:test' && entity.linePercent >= 0 && entity.linePercent <= 100)",
+      "status": "killed",
+      "hits": {
+        "maintainer-js-coverage": [
+          189,
+          190,
+          191
+        ]
+      },
+      "errors": {},
+      "failures": [
+        188,
+        189,
+        190,
+        191
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-js-coverage"
+      ],
+      "rule": "lines-covered",
+      "edit": "edge",
+      "original": "entity.uncoveredLineCount == 0",
+      "mutant": "entity.uncoveredLineCount == 1",
+      "status": "killed",
+      "hits": {
+        "maintainer-js-coverage": [
+          189,
+          326
+        ]
+      },
+      "errors": {},
+      "failures": [
+        188,
+        189,
+        326
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-crate"
+      ],
+      "rule": "crate-docs",
+      "edit": "invert",
+      "original": "entity.crateDoc",
+      "mutant": "!(entity.crateDoc)",
+      "status": "killed",
+      "hits": {
+        "maintainer-crate": [
+          7,
+          27,
+          28,
+          346,
+          385
+        ]
+      },
+      "errors": {},
+      "failures": [
+        7,
+        27,
+        28,
+        346,
+        385
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-crate"
+      ],
+      "rule": "public-api-documented",
+      "edit": "edge",
+      "original": "entity.docCoverage >= 80",
+      "mutant": "entity.docCoverage > 80",
+      "status": "killed",
+      "hits": {
+        "maintainer-crate": [
+          327
+        ]
+      },
+      "errors": {},
+      "failures": [
+        327
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-crate"
+      ],
+      "rule": "no-huge-functions",
+      "edit": "edge",
+      "original": "entity.maxFnLines <= 150",
+      "mutant": "entity.maxFnLines < 150",
+      "status": "killed",
+      "hits": {
+        "maintainer-crate": [
+          329
+        ]
+      },
+      "errors": {},
+      "failures": [
+        329
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-crate"
+      ],
+      "rule": "bounded-complexity",
+      "edit": "edge",
+      "original": "entity.maxComplexity <= 30",
+      "mutant": "entity.maxComplexity < 30",
+      "status": "killed",
+      "hits": {
+        "maintainer-crate": [
+          331
+        ]
+      },
+      "errors": {},
+      "failures": [
+        331
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-crate"
+      ],
+      "rule": "fully-documented",
+      "edit": "edge",
+      "original": "entity.docCoverage == 100",
+      "mutant": "entity.docCoverage == 101",
+      "status": "killed",
+      "hits": {
+        "maintainer-crate": [
+          239,
+          385
+        ]
+      },
+      "errors": {},
+      "failures": [
+        239,
+        385
+      ]
+    },
+    {
+      "cards": [
+        "review-crate"
+      ],
+      "rule": "no-open-findings",
+      "edit": "invert",
+      "original": "entity.reviewFailing.size() == 0",
+      "mutant": "!(entity.reviewFailing.size() == 0)",
+      "status": "killed",
+      "hits": {
+        "review-crate": [
+          90,
+          261,
+          347
+        ]
+      },
+      "errors": {},
+      "failures": [
+        90,
+        261,
+        347
+      ]
+    },
+    {
+      "cards": [
+        "review-crate"
+      ],
+      "rule": "no-doubts",
+      "edit": "drop-left",
+      "original": "entity.reviewState == 'fresh' && entity.reviewUnsure.size() == 0",
+      "mutant": "entity.reviewUnsure.size() == 0",
+      "status": "killed",
+      "hits": {
+        "review-crate": [
+          305
+        ]
+      },
+      "errors": {},
+      "failures": [
+        305
+      ]
+    },
+    {
+      "cards": [
+        "review-crate"
+      ],
+      "rule": "no-doubts",
+      "edit": "drop-right",
+      "original": "entity.reviewState == 'fresh' && entity.reviewUnsure.size() == 0",
+      "mutant": "entity.reviewState == 'fresh'",
+      "status": "killed",
+      "hits": {
+        "review-crate": [
+          90,
+          347
+        ]
+      },
+      "errors": {},
+      "failures": [
+        90,
+        347
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-dependency"
+      ],
+      "rule": "version-bounded",
+      "edit": "invert",
+      "original": "!entity.wildcard && entity.requirements.size() > 0",
+      "mutant": "!(!entity.wildcard && entity.requirements.size() > 0)",
+      "status": "killed",
+      "hits": {
+        "maintainer-dependency": [
+          55,
+          56,
+          292
+        ]
+      },
+      "errors": {
+        "57": "No such key: version-bounded"
+      },
+      "failures": [
+        55,
+        56,
+        57,
+        292
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-dependency"
+      ],
+      "rule": "shared-is-inherited",
+      "edit": "drop-left",
+      "original": "entity.usedBy.size() <= 1 || entity.inherited",
+      "mutant": "entity.inherited",
+      "status": "killed",
+      "hits": {
+        "maintainer-dependency": [
+          306
+        ]
+      },
+      "errors": {},
+      "failures": [
+        306
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-dependency"
+      ],
+      "rule": "shared-is-inherited",
+      "edit": "drop-right",
+      "original": "entity.usedBy.size() <= 1 || entity.inherited",
+      "mutant": "entity.usedBy.size() <= 1",
+      "status": "killed",
+      "hits": {
+        "maintainer-dependency": [
+          55
+        ]
+      },
+      "errors": {},
+      "failures": [
+        55
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-docs"
+      ],
+      "rule": "links-resolve",
+      "edit": "invert",
+      "original": "entity.brokenLinks.size() == 0",
+      "mutant": "!(entity.brokenLinks.size() == 0)",
+      "status": "killed",
+      "hits": {
+        "maintainer-docs": [
+          14,
+          16,
+          245
+        ]
+      },
+      "errors": {},
+      "failures": [
+        14,
+        16,
+        245
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-docs"
+      ],
+      "rule": "status-banner",
+      "edit": "drop-left",
+      "original": "entity.area != 'design' || entity.hasStatus",
+      "mutant": "entity.hasStatus",
+      "status": "killed",
+      "hits": {
+        "maintainer-docs": [
+          307
+        ]
+      },
+      "errors": {},
+      "failures": [
+        307
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-docs"
+      ],
+      "rule": "status-banner",
+      "edit": "drop-right",
+      "original": "entity.area != 'design' || entity.hasStatus",
+      "mutant": "entity.area != 'design'",
+      "status": "killed",
+      "hits": {
+        "maintainer-docs": [
+          15
+        ]
+      },
+      "errors": {},
+      "failures": [
+        15
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-docs"
+      ],
+      "rule": "cites-sources",
+      "edit": "drop-left",
+      "original": "entity.area != 'design' || entity.hasSources",
+      "mutant": "entity.hasSources",
+      "status": "killed",
+      "hits": {
+        "maintainer-docs": [
+          308
+        ]
+      },
+      "errors": {},
+      "failures": [
+        308
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-docs"
+      ],
+      "rule": "cites-sources",
+      "edit": "drop-right",
+      "original": "entity.area != 'design' || entity.hasSources",
+      "mutant": "entity.area != 'design'",
+      "status": "killed",
+      "hits": {
+        "maintainer-docs": [
+          244
+        ]
+      },
+      "errors": {},
+      "failures": [
+        244
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-decision-links"
+      ],
+      "rule": "links-resolve",
+      "edit": "invert",
+      "original": "entity.brokenLinks.size() == 0",
+      "mutant": "!(entity.brokenLinks.size() == 0)",
+      "status": "killed",
+      "hits": {
+        "maintainer-decision-links": [
+          196
+        ]
+      },
+      "errors": {},
+      "failures": [
+        196
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-example"
+      ],
+      "rule": "has-a-heading",
+      "edit": "invert",
+      "original": "entity.title != ''",
+      "mutant": "!(entity.title != '')",
+      "status": "killed",
+      "hits": {
+        "maintainer-example": [
+          68,
+          69,
+          352
+        ]
+      },
+      "errors": {
+        "70": "No such key: has-a-heading"
+      },
+      "failures": [
+        68,
+        69,
+        70,
+        352
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-example"
+      ],
+      "rule": "says-how-to-check",
+      "edit": "edge",
+      "original": "entity.commandLines > 0",
+      "mutant": "entity.commandLines >= 0",
+      "status": "killed",
+      "hits": {
+        "maintainer-example": [
+          69
+        ]
+      },
+      "errors": {},
+      "failures": [
+        69
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-decision-guard"
+      ],
+      "rule": "names-the-breach",
+      "edit": "invert",
+      "original": "entity.statement.matches('[^[:space:]]') && entity.decision.matches('^D[0-9A-Z]+$')",
+      "mutant": "!(entity.statement.matches('[^[:space:]]') && entity.decision.matches('^D[0-9A-Z]+$'))",
+      "status": "killed",
+      "hits": {
+        "maintainer-decision-guard": [
+          192,
+          194,
+          225
+        ]
+      },
+      "errors": {},
+      "failures": [
+        192,
+        194,
+        225
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-decision-coverage"
+      ],
+      "rule": "disposition",
+      "edit": "invert",
+      "original": "entity.guard.guards.size() > 0",
+      "mutant": "!(entity.guard.guards.size() > 0)",
+      "status": "killed",
+      "hits": {
+        "maintainer-decision-coverage": [
+          192,
+          195
+        ]
+      },
+      "errors": {},
+      "failures": [
+        192,
+        195
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-language-checks"
+      ],
+      "rule": "checks-every-file",
+      "edit": "invert",
+      "original": "entity.maintainerChecks.checkedFiles == entity.standardScopeFiles",
+      "mutant": "!(entity.maintainerChecks.checkedFiles == entity.standardScopeFiles)",
+      "status": "killed",
+      "hits": {
+        "maintainer-language-checks": [
+          200,
+          201
+        ]
+      },
+      "errors": {},
+      "failures": [
+        200,
+        201
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-module-coupling"
+      ],
+      "rule": "acyclic",
+      "edit": "invert",
+      "original": "entity.cycles.size() == 0",
+      "mutant": "!(entity.cycles.size() == 0)",
+      "status": "killed",
+      "hits": {
+        "maintainer-module-coupling": [
+          176,
+          177,
+          247
+        ]
+      },
+      "errors": {},
+      "failures": [
+        176,
+        177,
+        247
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-observability"
+      ],
+      "rule": "otel-crate-present",
+      "edit": "invert",
+      "original": "entity.missingCrate.size() == 0",
+      "mutant": "!(entity.missingCrate.size() == 0)",
+      "status": "killed",
+      "hits": {
+        "maintainer-observability": [
+          108,
+          109,
+          110,
+          111,
+          355
+        ]
+      },
+      "errors": {},
+      "failures": [
+        108,
+        109,
+        110,
+        111,
+        355
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-observability"
+      ],
+      "rule": "otlp-export-tested",
+      "edit": "drop-left",
+      "original": "entity.missingOtlpTestbed.size() == 0 && entity.notInCi.size() == 0",
+      "mutant": "entity.notInCi.size() == 0",
+      "status": "killed",
+      "hits": {
+        "maintainer-observability": [
+          376
+        ]
+      },
+      "errors": {},
+      "failures": [
+        376
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-observability"
+      ],
+      "rule": "otlp-export-tested",
+      "edit": "drop-right",
+      "original": "entity.missingOtlpTestbed.size() == 0 && entity.notInCi.size() == 0",
+      "mutant": "entity.missingOtlpTestbed.size() == 0",
+      "status": "killed",
+      "hits": {
+        "maintainer-observability": [
+          355
+        ]
+      },
+      "errors": {
+        "109": "No such key: otlp-export-tested"
+      },
+      "failures": [
+        109,
+        355
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-package"
+      ],
+      "rule": "named",
+      "edit": "invert",
+      "original": "entity.name != ''",
+      "mutant": "!(entity.name != '')",
+      "status": "killed",
+      "hits": {
+        "maintainer-package": [
+          61,
+          62
+        ]
+      },
+      "errors": {
+        "64": "No such key: named"
+      },
+      "failures": [
+        61,
+        62,
+        64
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-package"
+      ],
+      "rule": "has-a-check",
+      "edit": "edge",
+      "original": "entity.checkScripts > 0",
+      "mutant": "entity.checkScripts >= 0",
+      "status": "killed",
+      "hits": {
+        "maintainer-package": [
+          310
+        ]
+      },
+      "errors": {
+        "62": "No such key: has-a-check"
+      },
+      "failures": [
+        62,
+        310
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-package"
+      ],
+      "rule": "described",
+      "edit": "edge",
+      "original": "entity.descriptionChars > 0",
+      "mutant": "entity.descriptionChars >= 0",
+      "status": "killed",
+      "hits": {
+        "maintainer-package": [
+          311
+        ]
+      },
+      "errors": {
+        "62": "No such key: described"
+      },
+      "failures": [
+        62,
+        311
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-page-intent"
+      ],
+      "rule": "destination-matched",
+      "edit": "invert",
+      "original": "entity.problems.size() == 0 && entity.route != '' && entity.path != ''",
+      "mutant": "!(entity.problems.size() == 0 && entity.route != '' && entity.path != '')",
+      "status": "killed",
+      "hits": {
+        "maintainer-page-intent": [
+          285,
+          290
+        ]
+      },
+      "errors": {},
+      "failures": [
+        285,
+        290
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-plugin"
+      ],
+      "rule": "manifest-valid",
+      "edit": "invert",
+      "original": "entity.schemaOk && entity.nameOk && entity.descriptionHasText",
+      "mutant": "!(entity.schemaOk && entity.nameOk && entity.descriptionHasText)",
+      "status": "killed",
+      "hits": {
+        "maintainer-plugin": [
+          73,
+          74,
+          75,
+          291,
+          353
+        ]
+      },
+      "errors": {},
+      "failures": [
+        73,
+        74,
+        75,
+        86,
+        252,
+        253,
+        254,
+        291,
+        353,
+        354
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-plugin"
+      ],
+      "rule": "mcp-declared",
+      "edit": "drop-left",
+      "original": "entity.hasMcp && entity.mcpSchemaOk",
+      "mutant": "entity.mcpSchemaOk",
+      "status": "survived",
+      "hits": {
+        "maintainer-plugin": []
+      },
+      "errors": {},
+      "failures": []
+    },
+    {
+      "cards": [
+        "maintainer-plugin"
+      ],
+      "rule": "mcp-declared",
+      "edit": "drop-right",
+      "original": "entity.hasMcp && entity.mcpSchemaOk",
+      "mutant": "entity.hasMcp",
+      "status": "killed",
+      "hits": {
+        "maintainer-plugin": [
+          309
+        ]
+      },
+      "errors": {},
+      "failures": [
+        309
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-product-security"
+      ],
+      "rule": "checks-in-ci",
+      "edit": "invert",
+      "original": "entity.tests.size() > 0 && entity.ci != '' && entity.missingPaths == [] && entity.ciCommands.size() > 0 && entity.notInCi == []",
+      "mutant": "!(entity.tests.size() > 0 && entity.ci != '' && entity.missingPaths == [] && entity.ciCommands.size() > 0 && entity.notInCi == [])",
+      "status": "killed",
+      "hits": {
+        "maintainer-product-security": [
+          2,
+          3
+        ]
+      },
+      "errors": {},
+      "failures": [
+        2,
+        3
+      ]
+    },
+    {
+      "cards": [
+        "release-security"
+      ],
+      "rule": "executable-evidence",
+      "edit": "invert",
+      "original": "entity.tests.size() > 0 && entity.ci != '' && entity.missingPaths == [] && entity.ciCommands.size() > 0 && entity.notInCi == []",
+      "mutant": "!(entity.tests.size() > 0 && entity.ci != '' && entity.missingPaths == [] && entity.ciCommands.size() > 0 && entity.notInCi == [])",
+      "status": "killed",
+      "hits": {
+        "release-security": [
+          0,
+          1
+        ]
+      },
+      "errors": {},
+      "failures": [
+        0,
+        1
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-supply-chain"
+      ],
+      "rule": "dependabot",
+      "edit": "invert",
+      "original": "entity.dependabotGaps.size() == 0",
+      "mutant": "!(entity.dependabotGaps.size() == 0)",
+      "status": "killed",
+      "hits": {
+        "maintainer-supply-chain": [
+          76,
+          77,
+          344,
+          383
+        ]
+      },
+      "errors": {},
+      "failures": [
+        76,
+        77,
+        344,
+        383
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-repo"
+      ],
+      "rule": "constituents-at-least-bronze",
+      "edit": "invert",
+      "original": "cards.all(c, c.rank >= 1)",
+      "mutant": "!(cards.all(c, c.rank >= 1))",
+      "status": "killed",
+      "hits": {
+        "maintainer-repo": [
+          86,
+          87,
+          252,
+          354
+        ]
+      },
+      "errors": {},
+      "failures": [
+        86,
+        87,
+        252,
+        354
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-schema"
+      ],
+      "rule": "draft-2020-12",
+      "edit": "invert",
+      "original": "entity.draft202012",
+      "mutant": "!(entity.draft202012)",
+      "status": "killed",
+      "hits": {
+        "maintainer-schema": [
+          65,
+          66,
+          351
+        ]
+      },
+      "errors": {
+        "67": "No such key: draft-2020-12"
+      },
+      "failures": [
+        65,
+        66,
+        67,
+        351
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-schema"
+      ],
+      "rule": "described",
+      "edit": "edge",
+      "original": "entity.descriptionChars > 0",
+      "mutant": "entity.descriptionChars >= 0",
+      "status": "killed",
+      "hits": {
+        "maintainer-schema": [
+          313
+        ]
+      },
+      "errors": {
+        "67": "No such key: described"
+      },
+      "failures": [
+        67,
+        313
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-schema"
+      ],
+      "rule": "titled",
+      "edit": "edge",
+      "original": "entity.titleChars > 0",
+      "mutant": "entity.titleChars >= 0",
+      "status": "killed",
+      "hits": {
+        "maintainer-schema": [
+          312
+        ]
+      },
+      "errors": {
+        "66": "No such key: titled"
+      },
+      "failures": [
+        66,
+        312
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-sdk-docs"
+      ],
+      "rule": "has-entry-point",
+      "edit": "invert",
+      "original": "entity.entryPoints.size() > 0",
+      "mutant": "!(entity.entryPoints.size() > 0)",
+      "status": "killed",
+      "hits": {
+        "maintainer-sdk-docs": [
+          132,
+          133,
+          134,
+          135
+        ]
+      },
+      "errors": {},
+      "failures": [
+        132,
+        133,
+        134,
+        135
+      ]
+    },
+    {
+      "cards": [
+        "sdlc-stage"
+      ],
+      "rule": "status-known",
+      "edit": "invert",
+      "original": "entity.status in ['built', 'partial', 'designed', 'missing']",
+      "mutant": "!(entity.status in ['built', 'partial', 'designed', 'missing'])",
+      "status": "killed",
+      "hits": {
+        "sdlc-stage": [
+          93,
+          96,
+          121,
+          386
+        ]
+      },
+      "errors": {},
+      "failures": [
+        93,
+        96,
+        121,
+        386
+      ]
+    },
+    {
+      "cards": [
+        "sdlc-stage"
+      ],
+      "rule": "documented",
+      "edit": "drop-left",
+      "original": "entity.docs.size() > 0 && entity.missingPaths.size() == 0",
+      "mutant": "entity.missingPaths.size() == 0",
+      "status": "killed",
+      "hits": {
+        "sdlc-stage": [
+          377
+        ]
+      },
+      "errors": {},
+      "failures": [
+        377
+      ]
+    },
+    {
+      "cards": [
+        "sdlc-stage"
+      ],
+      "rule": "documented",
+      "edit": "drop-right",
+      "original": "entity.docs.size() > 0 && entity.missingPaths.size() == 0",
+      "mutant": "entity.docs.size() > 0",
+      "status": "killed",
+      "hits": {
+        "sdlc-stage": [
+          317
+        ]
+      },
+      "errors": {
+        "95": "No such key: documented"
+      },
+      "failures": [
+        95,
+        317
+      ]
+    },
+    {
+      "cards": [
+        "sdlc-stage"
+      ],
+      "rule": "agent-operable",
+      "edit": "drop-left",
+      "original": "entity.commands.size() > 0 && entity.unresolvedCommands.size() == 0",
+      "mutant": "entity.unresolvedCommands.size() == 0",
+      "status": "killed",
+      "hits": {
+        "sdlc-stage": [
+          96
+        ]
+      },
+      "errors": {},
+      "failures": [
+        96
+      ]
+    },
+    {
+      "cards": [
+        "sdlc-stage"
+      ],
+      "rule": "agent-operable",
+      "edit": "drop-right",
+      "original": "entity.commands.size() > 0 && entity.unresolvedCommands.size() == 0",
+      "mutant": "entity.commands.size() > 0",
+      "status": "killed",
+      "hits": {
+        "sdlc-stage": [
+          314
+        ]
+      },
+      "errors": {
+        "121": "No such key: agent-operable"
+      },
+      "failures": [
+        121,
+        314
+      ]
+    },
+    {
+      "cards": [
+        "sdlc-stage"
+      ],
+      "rule": "automated",
+      "edit": "drop-left",
+      "original": "entity.checks.size() > 0 && entity.notInCi.size() == 0",
+      "mutant": "entity.notInCi.size() == 0",
+      "status": "killed",
+      "hits": {
+        "sdlc-stage": [
+          96
+        ]
+      },
+      "errors": {},
+      "failures": [
+        96
+      ]
+    },
+    {
+      "cards": [
+        "sdlc-stage"
+      ],
+      "rule": "automated",
+      "edit": "drop-right",
+      "original": "entity.checks.size() > 0 && entity.notInCi.size() == 0",
+      "mutant": "entity.checks.size() > 0",
+      "status": "killed",
+      "hits": {
+        "sdlc-stage": [
+          315
+        ]
+      },
+      "errors": {
+        "121": "No such key: automated"
+      },
+      "failures": [
+        121,
+        315
+      ]
+    },
+    {
+      "cards": [
+        "sdlc-stage"
+      ],
+      "rule": "built",
+      "edit": "drop-left",
+      "original": "entity.status == 'built' && entity.gaps.size() == 0",
+      "mutant": "entity.gaps.size() == 0",
+      "status": "killed",
+      "hits": {
+        "sdlc-stage": [
+          316
+        ]
+      },
+      "errors": {},
+      "failures": [
+        316
+      ]
+    },
+    {
+      "cards": [
+        "sdlc-stage"
+      ],
+      "rule": "built",
+      "edit": "drop-right",
+      "original": "entity.status == 'built' && entity.gaps.size() == 0",
+      "mutant": "entity.status == 'built'",
+      "status": "killed",
+      "hits": {
+        "sdlc-stage": [
+          378
+        ]
+      },
+      "errors": {},
+      "failures": [
+        378
+      ]
+    },
+    {
+      "cards": [
+        "sdlc-layer"
+      ],
+      "rule": "stages-declared",
+      "edit": "invert",
+      "original": "entity.stages.size() > 0 && entity.stages.all(s, s in entity.definedStages)",
+      "mutant": "!(entity.stages.size() > 0 && entity.stages.all(s, s in entity.definedStages))",
+      "status": "killed",
+      "hits": {
+        "sdlc-layer": [
+          97,
+          282,
+          356
+        ]
+      },
+      "errors": {},
+      "failures": [
+        97,
+        282,
+        356
+      ]
+    },
+    {
+      "cards": [
+        "review-sdlc-stage"
+      ],
+      "rule": "no-open-findings",
+      "edit": "invert",
+      "original": "entity.reviewFailing.size() == 0",
+      "mutant": "!(entity.reviewFailing.size() == 0)",
+      "status": "killed",
+      "hits": {
+        "review-sdlc-stage": [
+          98,
+          99,
+          262
+        ]
+      },
+      "errors": {},
+      "failures": [
+        98,
+        99,
+        262
+      ]
+    },
+    {
+      "cards": [
+        "review-sdlc-stage"
+      ],
+      "rule": "no-doubts",
+      "edit": "drop-left",
+      "original": "entity.reviewState == 'fresh' && entity.reviewUnsure.size() == 0",
+      "mutant": "entity.reviewUnsure.size() == 0",
+      "status": "killed",
+      "hits": {
+        "review-sdlc-stage": [
+          98
+        ]
+      },
+      "errors": {},
+      "failures": [
+        98
+      ]
+    },
+    {
+      "cards": [
+        "review-sdlc-stage"
+      ],
+      "rule": "no-doubts",
+      "edit": "drop-right",
+      "original": "entity.reviewState == 'fresh' && entity.reviewUnsure.size() == 0",
+      "mutant": "entity.reviewState == 'fresh'",
+      "status": "killed",
+      "hits": {
+        "review-sdlc-stage": [
+          99
+        ]
+      },
+      "errors": {},
+      "failures": [
+        99
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-site"
+      ],
+      "rule": "titled",
+      "edit": "invert",
+      "original": "entity.title.size() >= 3 && entity.title.matches(r'[\\p{L}\\p{N}]')",
+      "mutant": "!(entity.title.size() >= 3 && entity.title.matches(r'[\\p{L}\\p{N}]'))",
+      "status": "killed",
+      "hits": {
+        "maintainer-site": [
+          80,
+          81,
+          83,
+          84,
+          85,
+          278
+        ]
+      },
+      "errors": {},
+      "failures": [
+        80,
+        81,
+        83,
+        84,
+        85,
+        278
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-site"
+      ],
+      "rule": "described",
+      "edit": "edge",
+      "original": "entity.descriptionChars > 0",
+      "mutant": "entity.descriptionChars >= 0",
+      "status": "killed",
+      "hits": {
+        "maintainer-site": [
+          85
+        ]
+      },
+      "errors": {},
+      "failures": [
+        85
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-skill"
+      ],
+      "rule": "valid-frontmatter",
+      "edit": "invert",
+      "original": "entity.frontmatterErrors.size() == 0",
+      "mutant": "!(entity.frontmatterErrors.size() == 0)",
+      "status": "killed",
+      "hits": {
+        "maintainer-skill": [
+          47,
+          48,
+          348
+        ]
+      },
+      "errors": {
+        "49": "No such key: valid-frontmatter"
+      },
+      "failures": [
+        47,
+        48,
+        49,
+        348
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-skill"
+      ],
+      "rule": "third-person",
+      "edit": "drop-left",
+      "original": "entity.descriptionChars > 0 && entity.pronouns.size() == 0",
+      "mutant": "entity.pronouns.size() == 0",
+      "status": "killed",
+      "hits": {
+        "maintainer-skill": [
+          370
+        ]
+      },
+      "errors": {},
+      "failures": [
+        370
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-skill"
+      ],
+      "rule": "third-person",
+      "edit": "drop-right",
+      "original": "entity.descriptionChars > 0 && entity.pronouns.size() == 0",
+      "mutant": "entity.descriptionChars > 0",
+      "status": "killed",
+      "hits": {
+        "maintainer-skill": [
+          318
+        ]
+      },
+      "errors": {
+        "49": "No such key: third-person"
+      },
+      "failures": [
+        49,
+        318
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-skill"
+      ],
+      "rule": "has-procedure",
+      "edit": "edge",
+      "original": "entity.numberedSteps >= 3",
+      "mutant": "entity.numberedSteps > 3",
+      "status": "killed",
+      "hits": {
+        "maintainer-skill": [
+          340
+        ]
+      },
+      "errors": {},
+      "failures": [
+        340
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-skill"
+      ],
+      "rule": "has-example",
+      "edit": "edge",
+      "original": "entity.codeFences > 0",
+      "mutant": "entity.codeFences >= 0",
+      "status": "killed",
+      "hits": {
+        "maintainer-skill": [
+          319
+        ]
+      },
+      "errors": {
+        "48": "No such key: has-example"
+      },
+      "failures": [
+        48,
+        319
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-skill"
+      ],
+      "rule": "within-body-budget",
+      "edit": "drop-left",
+      "original": "entity.bodyLines <= 500 && entity.estimatedTokens <= 5000",
+      "mutant": "entity.estimatedTokens <= 5000",
+      "status": "killed",
+      "hits": {
+        "maintainer-skill": [
+          367
+        ]
+      },
+      "errors": {},
+      "failures": [
+        367
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-skill"
+      ],
+      "rule": "within-body-budget",
+      "edit": "drop-right",
+      "original": "entity.bodyLines <= 500 && entity.estimatedTokens <= 5000",
+      "mutant": "entity.bodyLines <= 500",
+      "status": "killed",
+      "hits": {
+        "maintainer-skill": [
+          369
+        ]
+      },
+      "errors": {},
+      "failures": [
+        369
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-skill"
+      ],
+      "rule": "has-evals",
+      "edit": "edge",
+      "original": "entity.evalCases >= 3",
+      "mutant": "entity.evalCases > 3",
+      "status": "killed",
+      "hits": {
+        "maintainer-skill": [
+          47
+        ]
+      },
+      "errors": {},
+      "failures": [
+        47
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-skill"
+      ],
+      "rule": "no-hidden-instructions",
+      "edit": "edge",
+      "original": "entity.hiddenChars == 0",
+      "mutant": "entity.hiddenChars == 1",
+      "status": "killed",
+      "hits": {
+        "maintainer-skill": [
+          47,
+          48,
+          342,
+          348
+        ]
+      },
+      "errors": {},
+      "failures": [
+        47,
+        48,
+        342,
+        348
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-skill"
+      ],
+      "rule": "one-level-deep",
+      "edit": "drop-left",
+      "original": "entity.linkDepth <= 1 && entity.supportFiles <= 3",
+      "mutant": "entity.supportFiles <= 3",
+      "status": "killed",
+      "hits": {
+        "maintainer-skill": [
+          368
+        ]
+      },
+      "errors": {},
+      "failures": [
+        368
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-skill"
+      ],
+      "rule": "one-level-deep",
+      "edit": "drop-right",
+      "original": "entity.linkDepth <= 1 && entity.supportFiles <= 3",
+      "mutant": "entity.linkDepth <= 1",
+      "status": "killed",
+      "hits": {
+        "maintainer-skill": [
+          366
+        ]
+      },
+      "errors": {},
+      "failures": [
+        366
+      ]
+    },
+    {
+      "cards": [
+        "review-skill"
+      ],
+      "rule": "current-review",
+      "edit": "invert",
+      "original": "entity.reviewState == 'fresh'",
+      "mutant": "!(entity.reviewState == 'fresh')",
+      "status": "killed",
+      "hits": {
+        "review-skill": [
+          92,
+          224
+        ]
+      },
+      "errors": {},
+      "failures": [
+        92,
+        224
+      ]
+    },
+    {
+      "cards": [
+        "review-skill"
+      ],
+      "rule": "no-gaps",
+      "edit": "drop-left",
+      "original": "entity.reviewState == 'fresh' && entity.reviewGaps.size() == 0",
+      "mutant": "entity.reviewGaps.size() == 0",
+      "status": "killed",
+      "hits": {
+        "review-skill": [
+          223
+        ]
+      },
+      "errors": {},
+      "failures": [
+        223
+      ]
+    },
+    {
+      "cards": [
+        "review-skill"
+      ],
+      "rule": "no-gaps",
+      "edit": "drop-right",
+      "original": "entity.reviewState == 'fresh' && entity.reviewGaps.size() == 0",
+      "mutant": "entity.reviewState == 'fresh'",
+      "status": "killed",
+      "hits": {
+        "review-skill": [
+          92
+        ]
+      },
+      "errors": {},
+      "failures": [
+        92
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-standard-package"
+      ],
+      "rule": "public-guide",
+      "edit": "invert",
+      "original": "entity.publicGuide != '' && has(entity.guideGaps) && entity.guideGaps.size() == 0",
+      "mutant": "!(entity.publicGuide != '' && has(entity.guideGaps) && entity.guideGaps.size() == 0)",
+      "status": "killed",
+      "hits": {
+        "maintainer-standard-package": [
+          4,
+          5
+        ]
+      },
+      "errors": {
+        "6": "No such key: evidence"
+      },
+      "failures": [
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-storybook-review"
+      ],
+      "rule": "scope-declared",
+      "edit": "invert",
+      "original": "entity.audience.matches('[\\\\p{L}\\\\p{N}]') && entity.purpose.matches('[\\\\p{L}\\\\p{N}]')",
+      "mutant": "!(entity.audience.matches('[\\\\p{L}\\\\p{N}]') && entity.purpose.matches('[\\\\p{L}\\\\p{N}]'))",
+      "status": "killed",
+      "hits": {
+        "maintainer-storybook-review": [
+          179,
+          180,
+          273
+        ]
+      },
+      "errors": {},
+      "failures": [
+        179,
+        180,
+        273
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-testing"
+      ],
+      "rule": "evidence-resolves",
+      "edit": "invert",
+      "original": "entity.contract != '' && entity.specification != '' && entity.implementation != [] && entity.tests != [] && entity.ci != '' && entity.missingPaths == []",
+      "mutant": "!(entity.contract != '' && entity.specification != '' && entity.implementation != [] && entity.tests != [] && entity.ci != '' && entity.missingPaths == [])",
+      "status": "killed",
+      "hits": {
+        "maintainer-testing": [
+          170,
+          171,
+          172,
+          174
+        ]
+      },
+      "errors": {},
+      "failures": [
+        170,
+        171,
+        172,
+        174
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-testing"
+      ],
+      "rule": "ci-discovers-tests",
+      "edit": "drop-left",
+      "original": "entity.ciCommands.size() > 0 && entity.notInCi.size() == 0",
+      "mutant": "entity.notInCi.size() == 0",
+      "status": "killed",
+      "hits": {
+        "maintainer-testing": [
+          320
+        ]
+      },
+      "errors": {},
+      "failures": [
+        320
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-testing"
+      ],
+      "rule": "ci-discovers-tests",
+      "edit": "drop-right",
+      "original": "entity.ciCommands.size() > 0 && entity.notInCi.size() == 0",
+      "mutant": "entity.ciCommands.size() > 0",
+      "status": "killed",
+      "hits": {
+        "maintainer-testing": [
+          171,
+          174
+        ]
+      },
+      "errors": {},
+      "failures": [
+        171,
+        174
+      ]
+    },
+    {
+      "cards": [
+        "review-testing"
+      ],
+      "rule": "current-review",
+      "edit": "invert",
+      "original": "entity.reviewState == 'fresh'",
+      "mutant": "!(entity.reviewState == 'fresh')",
+      "status": "killed",
+      "hits": {
+        "review-testing": [
+          101,
+          173,
+          174,
+          272
+        ]
+      },
+      "errors": {},
+      "failures": [
+        101,
+        173,
+        174,
+        272
+      ]
+    },
+    {
+      "cards": [
+        "review-testing"
+      ],
+      "rule": "risks-addressed",
+      "edit": "drop-left",
+      "original": "entity.reviewState == 'fresh' && entity.reviewGaps.size() == 0",
+      "mutant": "entity.reviewGaps.size() == 0",
+      "status": "killed",
+      "hits": {
+        "review-testing": [
+          283
+        ]
+      },
+      "errors": {},
+      "failures": [
+        283
+      ]
+    },
+    {
+      "cards": [
+        "review-testing"
+      ],
+      "rule": "risks-addressed",
+      "edit": "drop-right",
+      "original": "entity.reviewState == 'fresh' && entity.reviewGaps.size() == 0",
+      "mutant": "entity.reviewState == 'fresh'",
+      "status": "killed",
+      "hits": {
+        "review-testing": [
+          173,
+          174
+        ]
+      },
+      "errors": {},
+      "failures": [
+        173,
+        174
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-writing"
+      ],
+      "rule": "no-findings",
+      "edit": "invert",
+      "original": "entity.total == 0",
+      "mutant": "!(entity.total == 0)",
+      "status": "killed",
+      "hits": {
+        "maintainer-writing": [
+          102,
+          103
+        ]
+      },
+      "errors": {},
+      "failures": [
+        102,
+        103
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-writing"
+      ],
+      "rule": "no-findings",
+      "edit": "edge",
+      "original": "entity.total == 0",
+      "mutant": "entity.total == 1",
+      "status": "killed",
+      "hits": {
+        "maintainer-writing": [
+          102,
+          103
+        ]
+      },
+      "errors": {},
+      "failures": [
+        102,
+        103
+      ]
+    },
+    {
+      "cards": [
+        "meta-assessment"
+      ],
+      "rule": "suggests-fixes",
+      "edit": "invert",
+      "original": "entity.unsuggested.size() == 0",
+      "mutant": "!(entity.unsuggested.size() == 0)",
+      "status": "survived",
+      "hits": {
+        "meta-assessment": []
+      },
+      "errors": {},
+      "failures": []
+    },
+    {
+      "cards": [
+        "meta-rule"
+      ],
+      "rule": "explains-fix",
+      "edit": "invert",
+      "original": "entity.fixWords >= 5 && !entity.fixText.matches('(?i)\\\\b(do\\\\s+something|resolve\\\\s+(this|the)\\\\s+(matter|issue|problem)|fix\\\\s+(this|the)\\\\s+(issue|problem)|todo|tbd)\\\\b')",
+      "mutant": "!(entity.fixWords >= 5 && !entity.fixText.matches('(?i)\\\\b(do\\\\s+something|resolve\\\\s+(this|the)\\\\s+(matter|issue|problem)|fix\\\\s+(this|the)\\\\s+(issue|problem)|todo|tbd)\\\\b'))",
+      "status": "survived",
+      "hits": {
+        "meta-rule": []
+      },
+      "errors": {},
+      "failures": []
+    },
+    {
+      "cards": [
+        "meta-scorecard"
+      ],
+      "rule": "tested",
+      "edit": "invert",
+      "original": "entity.tested",
+      "mutant": "!(entity.tested)",
+      "status": "survived",
+      "hits": {
+        "meta-scorecard": []
+      },
+      "errors": {},
+      "failures": []
+    },
+    {
+      "cards": [
+        "meta-scorecard"
+      ],
+      "rule": "concise-title",
+      "edit": "edge",
+      "original": "entity.titleChars <= 32",
+      "mutant": "entity.titleChars < 32",
+      "status": "survived",
+      "hits": {
+        "meta-scorecard": []
+      },
+      "errors": {},
+      "failures": []
+    },
+    {
+      "cards": [
+        "meta-scorecard"
+      ],
+      "rule": "short-levels",
+      "edit": "edge",
+      "original": "entity.maxRulesPerLevel <= 7",
+      "mutant": "entity.maxRulesPerLevel < 7",
+      "status": "survived",
+      "hits": {
+        "meta-scorecard": []
+      },
+      "errors": {},
+      "failures": []
+    },
+    {
+      "cards": [
+        "meta-kind"
+      ],
+      "rule": "in-fixtures",
+      "edit": "invert",
+      "original": "entity.fixtureEntities > 0",
+      "mutant": "!(entity.fixtureEntities > 0)",
+      "status": "survived",
+      "hits": {
+        "meta-kind": []
+      },
+      "errors": {},
+      "failures": []
+    },
+    {
+      "cards": [
+        "meta-kind"
+      ],
+      "rule": "in-fixtures",
+      "edit": "edge",
+      "original": "entity.fixtureEntities > 0",
+      "mutant": "entity.fixtureEntities >= 0",
+      "status": "survived",
+      "hits": {
+        "meta-kind": []
+      },
+      "errors": {},
+      "failures": []
+    },
+    {
+      "cards": [
+        "meta-kind"
+      ],
+      "rule": "fields-within-budget",
+      "edit": "edge",
+      "original": "entity.ownFields <= 30",
+      "mutant": "entity.ownFields < 30",
+      "status": "survived",
+      "hits": {
+        "meta-kind": []
+      },
+      "errors": {},
+      "failures": []
+    },
+    {
+      "cards": [
+        "meta-field"
+      ],
+      "rule": "populated-in-fixtures",
+      "edit": "invert",
+      "original": "entity.fixtureWithValue > 0",
+      "mutant": "!(entity.fixtureWithValue > 0)",
+      "status": "survived",
+      "hits": {
+        "meta-field": []
+      },
+      "errors": {},
+      "failures": []
+    },
+    {
+      "cards": [
+        "meta-field"
+      ],
+      "rule": "populated-in-fixtures",
+      "edit": "edge",
+      "original": "entity.fixtureWithValue > 0",
+      "mutant": "entity.fixtureWithValue >= 0",
+      "status": "survived",
+      "hits": {
+        "meta-field": []
+      },
+      "errors": {},
+      "failures": []
+    },
+    {
+      "cards": [
+        "meta-field"
+      ],
+      "rule": "computed-readable",
+      "edit": "drop-left",
+      "original": "entity.computedNodes <= 60 && entity.computedLoops <= 1",
+      "mutant": "entity.computedLoops <= 1",
+      "status": "killed",
+      "hits": {
+        "meta-field": [
+          379
+        ]
+      },
+      "errors": {},
+      "failures": [
+        379
+      ]
+    },
+    {
+      "cards": [
+        "meta-field"
+      ],
+      "rule": "computed-readable",
+      "edit": "drop-right",
+      "original": "entity.computedNodes <= 60 && entity.computedLoops <= 1",
+      "mutant": "entity.computedNodes <= 60",
+      "status": "killed",
+      "hits": {
+        "meta-field": [
+          380
+        ]
+      },
+      "errors": {},
+      "failures": [
+        380
+      ]
+    },
+    {
+      "cards": [
+        "meta-connector"
+      ],
+      "rule": "records-mapped",
+      "edit": "invert",
+      "original": "entity.unmapped.size() == 0",
+      "mutant": "!(entity.unmapped.size() == 0)",
+      "status": "survived",
+      "hits": {
+        "meta-connector": []
+      },
+      "errors": {},
+      "failures": []
+    },
+    {
+      "cards": [
+        "meta-connector"
+      ],
+      "rule": "has-fixtures",
+      "edit": "drop-left",
+      "original": "entity.fixtureRecords > 0 && entity.withoutFixtures.size() == 0",
+      "mutant": "entity.withoutFixtures.size() == 0",
+      "status": "survived",
+      "hits": {
+        "meta-connector": []
+      },
+      "errors": {},
+      "failures": []
+    },
+    {
+      "cards": [
+        "meta-connector"
+      ],
+      "rule": "has-fixtures",
+      "edit": "drop-right",
+      "original": "entity.fixtureRecords > 0 && entity.withoutFixtures.size() == 0",
+      "mutant": "entity.fixtureRecords > 0",
+      "status": "survived",
+      "hits": {
+        "meta-connector": []
+      },
+      "errors": {},
+      "failures": []
+    },
+    {
+      "cards": [
+        "review-scorecard"
+      ],
+      "rule": "no-open-findings",
+      "edit": "invert",
+      "original": "entity.meta.reviewFailing.size() == 0",
+      "mutant": "!(entity.meta.reviewFailing.size() == 0)",
+      "status": "killed",
+      "hits": {
+        "review-scorecard": [
+          300,
+          301,
+          303
+        ]
+      },
+      "errors": {},
+      "failures": [
+        300,
+        301,
+        303
+      ]
+    },
+    {
+      "cards": [
+        "review-rubric"
+      ],
+      "rule": "no-open-findings",
+      "edit": "invert",
+      "original": "entity.meta.reviewFailing.size() == 0",
+      "mutant": "!(entity.meta.reviewFailing.size() == 0)",
+      "status": "killed",
+      "hits": {
+        "review-rubric": [
+          294
+        ]
+      },
+      "errors": {},
+      "failures": [
+        294
+      ]
+    },
+    {
+      "cards": [
+        "meta-rubric"
+      ],
+      "rule": "described",
+      "edit": "invert",
+      "original": "entity.described",
+      "mutant": "!(entity.described)",
+      "status": "survived",
+      "hits": {
+        "meta-rubric": []
+      },
+      "errors": {},
+      "failures": []
+    },
+    {
+      "cards": [
+        "meta-finding"
+      ],
+      "rule": "current-question",
+      "edit": "invert",
+      "original": "!entity.due",
+      "mutant": "!(!entity.due)",
+      "status": "survived",
+      "hits": {
+        "meta-finding": []
+      },
+      "errors": {},
+      "failures": []
+    },
+    {
+      "cards": [
+        "meta-finding"
+      ],
+      "rule": "shows-evidence",
+      "edit": "edge",
+      "original": "entity.quotes > 0",
+      "mutant": "entity.quotes >= 0",
+      "status": "survived",
+      "hits": {
+        "meta-finding": []
+      },
+      "errors": {},
+      "failures": []
+    },
+    {
+      "cards": [
+        "meta-language"
+      ],
+      "rule": "has-standards",
+      "edit": "invert",
+      "original": "has(entity.filesWithoutStandards) && entity.filesWithoutStandards != null ? entity.filesWithoutStandards == 0 : null",
+      "mutant": "!(has(entity.filesWithoutStandards) && entity.filesWithoutStandards != null ? entity.filesWithoutStandards == 0 : null)",
+      "status": "killed",
+      "hits": {
+        "meta-language": [
+          199
+        ]
+      },
+      "errors": {},
+      "failures": [
+        199
+      ]
+    },
+    {
+      "cards": [
+        "meta-portal"
+      ],
+      "rule": "scores-standards",
+      "edit": "invert",
+      "original": "!('scorecard' in entity.unscoredFamilies) && !('rule' in entity.unscoredFamilies)",
+      "mutant": "!(!('scorecard' in entity.unscoredFamilies) && !('rule' in entity.unscoredFamilies))",
+      "status": "survived",
+      "hits": {
+        "meta-portal": []
+      },
+      "errors": {},
+      "failures": []
+    },
+    {
+      "cards": [
+        "meta-portal"
+      ],
+      "rule": "within-budget",
+      "edit": "edge",
+      "original": "entity.refreshVerdicts <= 1000",
+      "mutant": "entity.refreshVerdicts < 1000",
+      "status": "survived",
+      "hits": {
+        "meta-portal": []
+      },
+      "errors": {},
+      "failures": []
+    },
+    {
+      "cards": [
+        "meta-voice"
+      ],
+      "rule": "charter-adopted",
+      "edit": "invert",
+      "original": "entity.charter == 'adopted' && entity.charterGaps.size() == 0",
+      "mutant": "!(entity.charter == 'adopted' && entity.charterGaps.size() == 0)",
+      "status": "killed",
+      "hits": {
+        "meta-voice": [
+          257,
+          270,
+          296,
+          297,
+          298,
+          299,
+          371
+        ]
+      },
+      "errors": {},
+      "failures": [
+        257,
+        270,
+        296,
+        297,
+        298,
+        299,
+        371
+      ]
+    },
+    {
+      "cards": [
+        "meta-voice"
+      ],
+      "rule": "charter-adopted",
+      "edit": "drop-left",
+      "original": "entity.charter == 'adopted' && entity.charterGaps.size() == 0",
+      "mutant": "entity.charterGaps.size() == 0",
+      "status": "killed",
+      "hits": {
+        "meta-voice": [
+          371
+        ]
+      },
+      "errors": {},
+      "failures": [
+        371
+      ]
+    },
+    {
+      "cards": [
+        "meta-voice"
+      ],
+      "rule": "charter-adopted",
+      "edit": "drop-right",
+      "original": "entity.charter == 'adopted' && entity.charterGaps.size() == 0",
+      "mutant": "entity.charter == 'adopted'",
+      "status": "killed",
+      "hits": {
+        "meta-voice": [
+          257,
+          299
+        ]
+      },
+      "errors": {},
+      "failures": [
+        257,
+        299
+      ]
+    },
+    {
+      "cards": [
+        "meta-voice"
+      ],
+      "rule": "rules-heard",
+      "edit": "drop-left",
+      "original": "entity.answeredCases > 0 && entity.maxContestedPercent <= 10",
+      "mutant": "entity.maxContestedPercent <= 10",
+      "status": "killed",
+      "hits": {
+        "meta-voice": [
+          270,
+          297
+        ]
+      },
+      "errors": {},
+      "failures": [
+        270,
+        297
+      ]
+    },
+    {
+      "cards": [
+        "meta-voice"
+      ],
+      "rule": "rules-heard",
+      "edit": "drop-right",
+      "original": "entity.answeredCases > 0 && entity.maxContestedPercent <= 10",
+      "mutant": "entity.answeredCases > 0",
+      "status": "killed",
+      "hits": {
+        "meta-voice": [
+          298
+        ]
+      },
+      "errors": {},
+      "failures": [
+        298
+      ]
+    },
+    {
+      "cards": [
+        "review-portal"
+      ],
+      "rule": "no-open-findings",
+      "edit": "invert",
+      "original": "entity.meta.reviewFailing.size() == 0",
+      "mutant": "!(entity.meta.reviewFailing.size() == 0)",
+      "status": "killed",
+      "hits": {
+        "review-portal": [
+          295
+        ]
+      },
+      "errors": {},
+      "failures": [
+        295
+      ]
+    },
+    {
+      "cards": [
+        "meta-track"
+      ],
+      "rule": "described",
+      "edit": "invert",
+      "original": "entity.described",
+      "mutant": "!(entity.described)",
+      "status": "survived",
+      "hits": {
+        "meta-track": []
+      },
+      "errors": {},
+      "failures": []
+    },
+    {
+      "cards": [
+        "meta-track"
+      ],
+      "rule": "explains-why",
+      "edit": "edge",
+      "original": "entity.links > 0",
+      "mutant": "entity.links >= 0",
+      "status": "survived",
+      "hits": {
+        "meta-track": []
+      },
+      "errors": {},
+      "failures": []
+    },
+    {
+      "cards": [
+        "meta-campaign"
+      ],
+      "rule": "in-track",
+      "edit": "invert",
+      "original": "has(entity.track) && entity.track != null && entity.track != ''",
+      "mutant": "!(has(entity.track) && entity.track != null && entity.track != '')",
+      "status": "survived",
+      "hits": {
+        "meta-campaign": []
+      },
+      "errors": {},
+      "failures": []
+    },
+    {
+      "cards": [
+        "health-campaign"
+      ],
+      "rule": "closed-on-time",
+      "edit": "invert",
+      "original": "(has(entity.declaredStatus) && entity.declaredStatus == 'ended') || !has(entity.daysPastEnd) || entity.daysPastEnd == null || entity.daysPastEnd <= 14",
+      "mutant": "!((has(entity.declaredStatus) && entity.declaredStatus == 'ended') || !has(entity.daysPastEnd) || entity.daysPastEnd == null || entity.daysPastEnd <= ${param:campaignGraceDays})",
+      "status": "survived",
+      "hits": {
+        "health-campaign": []
+      },
+      "errors": {},
+      "failures": []
+    },
+    {
+      "cards": [
+        "meta-waiver"
+      ],
+      "rule": "not-lapsed",
+      "edit": "invert",
+      "original": "!has(entity.lapsed) || entity.lapsed == null",
+      "mutant": "!(!has(entity.lapsed) || entity.lapsed == null)",
+      "status": "survived",
+      "hits": {
+        "meta-waiver": []
+      },
+      "errors": {},
+      "failures": []
+    },
+    {
+      "cards": [
+        "maintainer-review-languages"
+      ],
+      "rule": "reviewable",
+      "edit": "invert",
+      "original": "entity.ocr.reportedFiles > 0 && size(entity.ocr.unreviewable) == 0",
+      "mutant": "!(entity.ocr.reportedFiles > 0 && size(entity.ocr.unreviewable) == 0)",
+      "status": "killed",
+      "hits": {
+        "maintainer-review-languages": [
+          205,
+          208,
+          209,
+          210,
+          216,
+          218,
+          220
+        ]
+      },
+      "errors": {},
+      "failures": [
+        205,
+        208,
+        209,
+        210,
+        216,
+        218,
+        220
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-review-rules"
+      ],
+      "rule": "matches-files",
+      "edit": "invert",
+      "original": "entity.matched > 0",
+      "mutant": "!(entity.matched > 0)",
+      "status": "killed",
+      "hits": {
+        "maintainer-review-rules": [
+          211,
+          212,
+          213,
+          214,
+          217,
+          219
+        ]
+      },
+      "errors": {},
+      "failures": [
+        211,
+        212,
+        213,
+        214,
+        217,
+        219
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-review-rules"
+      ],
+      "rule": "matches-files",
+      "edit": "edge",
+      "original": "entity.matched > 0",
+      "mutant": "entity.matched >= 0",
+      "status": "killed",
+      "hits": {
+        "maintainer-review-rules": [
+          214
+        ]
+      },
+      "errors": {},
+      "failures": [
+        214
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-review-rules"
+      ],
+      "rule": "takes-effect",
+      "edit": "edge",
+      "original": "entity.wins > 0",
+      "mutant": "entity.wins >= 0",
+      "status": "killed",
+      "hits": {
+        "maintainer-review-rules": [
+          212
+        ]
+      },
+      "errors": {},
+      "failures": [
+        212
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-review-rules"
+      ],
+      "rule": "readable",
+      "edit": "drop-left",
+      "original": "entity.exists && entity.bytes <= 524288",
+      "mutant": "entity.bytes <= 524288",
+      "status": "killed",
+      "hits": {
+        "maintainer-review-rules": [
+          214
+        ]
+      },
+      "errors": {},
+      "failures": [
+        214
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-review-rules"
+      ],
+      "rule": "readable",
+      "edit": "drop-right",
+      "original": "entity.exists && entity.bytes <= 524288",
+      "mutant": "entity.exists",
+      "status": "killed",
+      "hits": {
+        "maintainer-review-rules": [
+          215
+        ]
+      },
+      "errors": {},
+      "failures": [
+        215
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-ci-security"
+      ],
+      "rule": "actionlint-clean",
+      "edit": "invert",
+      "original": "entity.type == 'action' || entity.actionlint.total == 0",
+      "mutant": "!(entity.type == 'action' || entity.actionlint.total == 0)",
+      "status": "killed",
+      "hits": {
+        "maintainer-ci-security": [
+          229,
+          387
+        ]
+      },
+      "errors": {},
+      "failures": [
+        229,
+        387
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-ci-security"
+      ],
+      "rule": "no-write-tokens-on-risky-triggers",
+      "edit": "drop-left",
+      "original": "entity.riskyTriggers.size() == 0 || entity.jobsWithWrite.size() == 0",
+      "mutant": "entity.jobsWithWrite.size() == 0",
+      "status": "killed",
+      "hits": {
+        "maintainer-ci-security": [
+          381
+        ]
+      },
+      "errors": {},
+      "failures": [
+        381
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-ci-security"
+      ],
+      "rule": "no-write-tokens-on-risky-triggers",
+      "edit": "drop-right",
+      "original": "entity.riskyTriggers.size() == 0 || entity.jobsWithWrite.size() == 0",
+      "mutant": "entity.riskyTriggers.size() == 0",
+      "status": "killed",
+      "hits": {
+        "maintainer-ci-security": [
+          382
+        ]
+      },
+      "errors": {},
+      "failures": [
+        382
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-ci-reliability"
+      ],
+      "rule": "main-not-stuck-red",
+      "edit": "invert",
+      "original": "entity.runs.failingStreak < 3",
+      "mutant": "!(entity.runs.failingStreak < 3)",
+      "status": "killed",
+      "hits": {
+        "maintainer-ci-reliability": [
+          39,
+          42,
+          388
+        ]
+      },
+      "errors": {},
+      "failures": [
+        39,
+        42,
+        388
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-ci-speed"
+      ],
+      "rule": "cancels-superseded-runs",
+      "edit": "invert",
+      "original": "entity.cancelsSuperseded || !('pull_request' in entity.triggers)",
+      "mutant": "!(entity.cancelsSuperseded || !('pull_request' in entity.triggers))",
+      "status": "killed",
+      "hits": {
+        "maintainer-ci-speed": [
+          40,
+          235
+        ]
+      },
+      "errors": {},
+      "failures": [
+        40,
+        235
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-action-deps"
+      ],
+      "rule": "pinned-everywhere",
+      "edit": "invert",
+      "original": "entity.pins.size() > 0 && entity.pins.all(p, p == 'sha')",
+      "mutant": "!(entity.pins.size() > 0 && entity.pins.all(p, p == 'sha'))",
+      "status": "killed",
+      "hits": {
+        "maintainer-action-deps": [
+          46,
+          226
+        ]
+      },
+      "errors": {},
+      "failures": [
+        46,
+        226
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-openssf"
+      ],
+      "rule": "ten",
+      "edit": "invert",
+      "original": "int(entity.score) == 10",
+      "mutant": "!(int(entity.score) == 10)",
+      "status": "killed",
+      "hits": {
+        "maintainer-openssf": [
+          112
+        ]
+      },
+      "errors": {},
+      "failures": [
+        112
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-shell"
+      ],
+      "rule": "shellcheck-clean",
+      "edit": "invert",
+      "original": "size(entity.findings) == 0",
+      "mutant": "!(size(entity.findings) == 0)",
+      "status": "killed",
+      "hits": {
+        "maintainer-shell": [
+          166,
+          167,
+          168
+        ]
+      },
+      "errors": {},
+      "failures": [
+        166,
+        167,
+        168
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-task-runner-tasks"
+      ],
+      "rule": "described",
+      "edit": "invert",
+      "original": "entity.runner == 'npm' || entity.description != ''",
+      "mutant": "!(entity.runner == 'npm' || entity.description != '')",
+      "status": "killed",
+      "hits": {
+        "maintainer-task-runner-tasks": [
+          147
+        ]
+      },
+      "errors": {},
+      "failures": [
+        147
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-task-runner"
+      ],
+      "rule": "config-valid",
+      "edit": "invert",
+      "original": "entity.validateErrors == 0",
+      "mutant": "!(entity.validateErrors == 0)",
+      "status": "killed",
+      "hits": {
+        "maintainer-task-runner": [
+          156,
+          343,
+          345,
+          384
+        ]
+      },
+      "errors": {},
+      "failures": [
+        156,
+        343,
+        345,
+        384
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-task-runner"
+      ],
+      "rule": "config-valid",
+      "edit": "edge",
+      "original": "entity.validateErrors == 0",
+      "mutant": "entity.validateErrors == 1",
+      "status": "killed",
+      "hits": {
+        "maintainer-task-runner": [
+          156,
+          343,
+          345,
+          384
+        ]
+      },
+      "errors": {},
+      "failures": [
+        156,
+        343,
+        345,
+        384
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-package-contract"
+      ],
+      "rule": "parameters-described",
+      "edit": "invert",
+      "original": "size(entity.untypedParameters) == 0 && size(entity.undescribedParameters) == 0",
+      "mutant": "!(size(entity.untypedParameters) == 0 && size(entity.undescribedParameters) == 0)",
+      "status": "killed",
+      "hits": {
+        "maintainer-package-contract": [
+          136,
+          144
+        ]
+      },
+      "errors": {},
+      "failures": [
+        136,
+        144
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-package-contract-review"
+      ],
+      "rule": "current-review",
+      "edit": "invert",
+      "original": "entity.reviewState == 'fresh'",
+      "mutant": "!(entity.reviewState == 'fresh')",
+      "status": "killed",
+      "hits": {
+        "maintainer-package-contract-review": [
+          145
+        ]
+      },
+      "errors": {},
+      "failures": [
+        145
+      ]
+    },
+    {
+      "cards": [
+        "maintainer-python",
+        "maintainer-advisories"
+      ],
+      "rule": "no-findings",
+      "edit": "invert",
+      "original": "(false ? entity.total : entity.active) == 0",
+      "mutant": "!((${param:countSuppressed} ? entity.total : entity.active) == 0)",
+      "status": "killed",
+      "hits": {
+        "maintainer-python": [
+          104,
+          105,
+          251
+        ],
+        "maintainer-advisories": [
+          106,
+          107
+        ]
+      },
+      "errors": {},
+      "failures": [
+        104,
+        105,
+        106,
+        107,
+        251
+      ]
+    },
+    {
+      "cards": [
+        "repo-adoption"
+      ],
+      "rule": "tested-standard",
+      "edit": "invert",
+      "original": "entity.adoption.testedCards.size() > 0",
+      "mutant": "!(entity.adoption.testedCards.size() > 0)",
+      "status": "killed",
+      "hits": {
+        "repo-adoption": [
+          304
+        ]
+      },
+      "errors": {},
+      "failures": [
+        304
+      ]
+    }
+  ],
+  "seconds": 420.0
+}
