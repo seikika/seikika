@@ -84,6 +84,117 @@ fn test_failures_name_the_file_and_the_reason() {
     std::fs::remove_dir_all(root).unwrap();
 }
 
+fn mutation_portal() -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    write(
+        root,
+        "seikika.yaml",
+        &MANIFEST.replace(
+            "coverage.test.yaml]",
+            "coverage.test.yaml, tests/edge.test.yaml]",
+        ),
+    );
+    write(
+        root,
+        "standards/coverage.yaml",
+        &STANDARD
+            .replace("entity.covered == true", "entity.name.size() >= 2")
+            .replace("fix:", "evidence: \"[entity.name]\", fix:"),
+    );
+    for (folder, name) in [("fixtures", "long"), ("fixture-sets/edge/fixtures", "ab")] {
+        write(
+            root,
+            &format!("{folder}/things.ndjson"),
+            &format!(
+                r#"{{"type":"record","kind":"thing","externalId":"thing:one","data":{{"name":"{name}"}}}}"#
+            ),
+        );
+    }
+    write(
+        root,
+        "tests/coverage.test.yaml",
+        "name: ordinary\nassert:\n  - name: long\n    expect: score('coverage', 'thing:long').level == 'bronze'\n",
+    );
+    write(
+        root,
+        "tests/edge.test.yaml",
+        "name: edge\nfixtureSet: edge\nassert:\n  - name: at two\n    expect: score('coverage', 'thing:ab').rules['covered'] == 'pass'\n",
+    );
+    dir
+}
+
+fn replay(root: &Path, success: bool) -> serde_json::Value {
+    let o = Command::new(env!("CARGO_BIN_EXE_seikika"))
+        .arg("test")
+        .arg(root)
+        .args(["--mutations", "--format", "json"])
+        .output()
+        .unwrap();
+    assert_eq!(
+        o.status.success(),
+        success,
+        "{}",
+        String::from_utf8_lossy(&o.stderr)
+    );
+    serde_json::from_slice(&o.stdout).unwrap()
+}
+
+#[test]
+fn mutations_use_independent_sets_and_replay_deterministically() {
+    let dir = mutation_portal();
+    let root = dir.path();
+    let report = replay(root, true);
+    assert_eq!(report, replay(root, true));
+    let edits = report["mutations"].as_array().unwrap();
+    assert_eq!(edits.len(), 2);
+    assert_eq!(edits[0]["id"], "invert@root");
+    assert_eq!(edits[1]["id"], "edge@root");
+    assert_eq!(edits[1]["status"], "killed");
+    assert_eq!(edits[1]["witness"], "tests/edge.test.yaml / at two");
+    write(
+        root,
+        "tests/edge.test.yaml",
+        "name: edge\nfixtureSet: edge\nassert:\n  - name: only entity\n    expect: entity('thing:ab').name == 'ab'\n",
+    );
+    assert_eq!(replay(root, true)["mutations"][1]["status"], "survived");
+    write(root, "tests/coverage.test.yaml", TESTS);
+    let red = replay(root, false);
+    assert_eq!(red["failed"], 3);
+    assert_eq!(red["mutations"], serde_json::Value::Null);
+}
+
+#[test]
+fn losing_an_evidence_key_is_not_a_kill() {
+    let dir = mutation_portal();
+    let root = dir.path();
+    write(
+        root,
+        "tests/coverage.test.yaml",
+        "name: other\nassert: []\n",
+    );
+    assert_eq!(replay(root, true)["mutations"][0]["status"], "killed");
+    write(
+        root,
+        "tests/edge.test.yaml",
+        "name: edge\nfixtureSet: edge\nassert:\n  - name: only entity\n    expect: entity('thing:ab').name == 'ab'\n",
+    );
+    assert_eq!(replay(root, true)["mutations"][0]["status"], "untested");
+    write(
+        root,
+        "fixtures/things.ndjson",
+        r#"{"type":"record","kind":"thing","externalId":"thing:a","data":{"name":"a"}}"#,
+    );
+    write(
+        root,
+        "tests/coverage.test.yaml",
+        "name: evidence\nassert:\n  - name: missing key\n    expect: score('coverage','thing:a').evidence['covered'] == ['a']\n",
+    );
+    let result = replay(root, true);
+    assert_eq!(result["mutations"][0]["status"], "error");
+    assert_eq!(result["mutations"][1]["status"], "survived");
+}
+
 #[test]
 fn a_portal_without_tests_says_so_and_empty_test_files_fail() {
     let root = tempfile::tempdir().unwrap();

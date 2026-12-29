@@ -1,0 +1,18 @@
+[package]
+name = "scorecard-mutations"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+seikika-expr = { path = "../../../crates/seikika-expr" }
+serde_json = "1"
+serde_norway = "0.9"
+tempfile = "3"
+rayon = "1"
+
+[profile.dev]
+debug = 0
+incremental = false

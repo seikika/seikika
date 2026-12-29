@@ -3302,6 +3302,9 @@
         },
         "level": "bronze"
       },
+      "benchmark:scorecard-mutations": {
+        "level": "gold"
+      },
       "benchmark:security-ab": {
         "failing": {
           "sound-method": 1
@@ -5546,6 +5549,9 @@
       "doc:experiments/routine-ci/README.md": {
         "level": "silver"
       },
+      "doc:experiments/scorecard-mutations/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/security-ab/README.md": {
         "level": "silver"
       },
@@ -6129,6 +6135,12 @@
         "level": "gold"
       },
       "example:experiments/routine-ci/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/scorecard-mutations/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/scorecard-mutations/ast/README.md": {
         "level": "gold"
       },
       "example:experiments/security-ab/README.md": {
@@ -6763,13 +6775,13 @@
       },
       "crate:seikika-derive": {
         "failing": {
-          "lines-covered": 271
+          "lines-covered": 226
         },
         "level": "bronze"
       },
       "crate:seikika-expr": {
         "failing": {
-          "lines-covered": 70
+          "lines-covered": 60
         },
         "level": "bronze"
       },

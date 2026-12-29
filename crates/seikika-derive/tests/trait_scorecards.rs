@@ -401,3 +401,73 @@ fn execution_observer_needs_evidence_and_refreshes_without_changing_source_score
     );
     assert_eq!(state.scores["source-link"], plain.scores["source-link"]);
 }
+
+#[test]
+fn isolated_trait_replay_matches_full_scoring_and_prefers_a_false_assertion() {
+    use seikika_derive::testing::mutations::{Expectations, Observation, replacement_scores};
+    use std::{path::Path, sync::Arc};
+    let mut manifest = validated(&portal());
+    let card = "source-link";
+    manifest.scorecards[0].rules[0].evidence = Some("['empty']".into());
+    let inputs = InputSnapshot {
+        records: vec![
+            record("service", "service:empty", true, Some("")),
+            record("service", "service:paused", false, None),
+            record("library", "library:old", true, Some("")),
+        ],
+        ..Default::default()
+    };
+    let mut state = Arc::new(FullRecompute.recompute(&manifest, &inputs));
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let files = ["tests/mutation.test.yaml".into()];
+    let tests = Expectations::load(root, &files).unwrap();
+    let coverage = seikika_derive::testing::verified_coverage(root, &files, state.clone()).unwrap();
+    assert!(coverage.entities.contains("service:empty"));
+    assert!(!coverage.scores.is_empty());
+    assert!(tests.mentions(card));
+    assert!(!tests.mentions("other"));
+    assert!(matches!(
+        tests.observe(card, state.clone()),
+        Some(Observation::Survived)
+    ));
+    let rule = &mut manifest.scorecards[0].rules[0];
+    rule.check = "entity.path == ''".into();
+    let scores = replacement_scores(&manifest, &manifest.scorecards[0], &state, |_| {
+        panic!("ordinary card")
+    });
+    assert_eq!(
+        scores,
+        FullRecompute.recompute(&manifest, &inputs).scores[card]
+    );
+    Arc::make_mut(&mut state).scores.insert(card.into(), scores);
+    let changed = seikika_derive::testing::verified_coverage(root, &files, state.clone()).unwrap();
+    assert!(changed.scores.is_empty());
+    assert!(changed.entities.is_empty());
+    assert!(
+        matches!(tests.observe(card,state),Some(Observation::Killed(at)) if at.ends_with("explicit rule"))
+    );
+}
+
+#[test]
+fn aggregate_edit_reuses_inventory_gaps_without_changing_the_control() {
+    use seikika_derive::testing::mutations::replacement_scores;
+    let mut manifest = validated(&portal());
+    let mut observer = manifest.scorecards[0].clone();
+    observer.name = "observer".into();
+    observer.target_trait = None;
+    observer.kind = "Service".into();
+    observer.rules[0].check = "executionGaps.size() == 0".into();
+    manifest.scorecards.push(observer);
+    let inputs = InputSnapshot {
+        records: vec![record("service", "service:one", true, Some("src"))],
+        ..Default::default()
+    };
+    let mut state = FullRecompute.recompute(&manifest, &inputs);
+    FullRecompute.apply_execution_gaps(&manifest, &mut state, &[]);
+    manifest.scorecards[1].rules[0].check = "executionGaps.size() == 1".into();
+    let result = replacement_scores(&manifest, &manifest.scorecards[1], &state, |d| {
+        FullRecompute.apply_execution_gaps(&manifest, d, &[])
+    });
+    assert_eq!(result["service:one"].level, "none");
+    assert_eq!(state.scores["observer"]["service:one"].level, "bronze");
+}

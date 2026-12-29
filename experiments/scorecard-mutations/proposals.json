@@ -1,0 +1,83 @@
+[
+  {
+    "id": "scorecard-mutations",
+    "claim": "Gold can miss a consequential condition deletion.",
+    "task": "Test one source edit at a time across the pinned portal.",
+    "artifact": "Per-edit CLI assertion failures and concrete witness fixtures.",
+    "measurement": "Count distinct Gold cards with confirmed survivors caught after fixture additions.",
+    "unit": "One source mutation",
+    "threshold": "All control inversions caught and at least three cards with rescued survivors.",
+    "limits": [
+      "Open synthetic faults on one portal. No field prediction."
+    ],
+    "sharedConditions": [
+      "Same CLI, revision and suite except the registered witness additions."
+    ],
+    "heldOut": "Open calibration. Maintainer checks witnesses after baseline.",
+    "controlRoles": {
+      "targetMiss": "other",
+      "invalidSuccess": "partial",
+      "positive": "hit"
+    },
+    "expected": {
+      "hit": true,
+      "other": false,
+      "partial": false,
+      "green": false,
+      "crash": false,
+      "mixed": true,
+      "missing": false,
+      "shared": false
+    },
+    "observations": {
+      "hit": {
+        "pointer": "/hit",
+        "equals": true
+      },
+      "other": {
+        "pointer": "/other",
+        "equals": true
+      },
+      "partial": {
+        "pointer": "/partial",
+        "equals": true
+      },
+      "green": {
+        "pointer": "/green",
+        "equals": true
+      },
+      "crash": {
+        "pointer": "/crash",
+        "equals": true
+      },
+      "mixed": {
+        "pointer": "/mixed",
+        "equals": true
+      },
+      "missing": {
+        "pointer": "/missing",
+        "equals": true
+      },
+      "shared": {
+        "pointer": "/shared",
+        "equals": true
+      }
+    },
+    "graderFile": "experiments/scorecard-mutations/grade.py",
+    "benchmarkSource": "experiments/scorecard-mutations/grade.py",
+    "receipt": "experiments/scorecard-mutations/controls.json",
+    "replayCommand": "python3 -B experiments/scorecard-mutations/grade.py",
+    "replayFiles": [
+      "experiments/scorecard-mutations/README.md",
+      "experiments/scorecard-mutations/run.py",
+      "experiments/scorecard-mutations/summary.py",
+      "experiments/scorecard-mutations/packages.py",
+      ".seikika/tests/outcomes.test.yaml",
+      ".seikika/tests/mixed.test.yaml",
+      ".seikika/fixture-sets/mixed/fixtures/maintainer.ndjson",
+      ".seikika/fixture-sets/mixed/fixtures/seikika.ndjson",
+      ".seikika/fixture-sets/mixed/fixtures/workflow-inventory.ndjson",
+      ".seikika/fixture-sets/mixed/fixtures/workspace.ndjson"
+    ]
+  }
+]
