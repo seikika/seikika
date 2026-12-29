@@ -29,10 +29,23 @@ records:
     decision: D01MATQNM6BB5112H80MJMNYSZW
     decisionDoc: docs/decisions/D01MATQNM6BB5112H80MJMNYSZW.md
     statement: >-
-      The core is what seikika-serve links. No crate of it depends on
-      seikika-capabilities, a connector, a surface or the command line.
+      The core is what seikika-serve links, without its capabilities. No crate
+      of it depends on seikika-serve, a connector, a surface or the command
+      line.
     basis: measured
     check: npm/site/scripts/explainers.test.mjs
     scope:
     - npm/site/scripts/architecture-data.mjs
     - crates/seikika-api/src/capability.rs
+  - id: capabilities-stay-private
+    name: a capability that the rest of its crate can name fails
+    decision: D01MAZPJZ4TSG3AFNNR2SN4EG5P
+    decisionDoc: docs/decisions/D01MAZPJZ4TSG3AFNNR2SN4EG5P.md
+    statement: >-
+      Documents, tool panels and workloads are private modules, so the rest of
+      seikika-serve can only ask for the list of them.
+    basis: measured
+    check: npm/site/scripts/explainers.test.mjs
+    scope:
+    - npm/site/scripts/architecture-data.mjs
+    - crates/seikika-serve/src/capabilities/mod.rs

@@ -4,6 +4,7 @@
 //! dependencies are the answer to "what is in the server". The standards tooling (reports,
 //! assessments, authoring, package installation) is in `seikika-cli`, which depends on this crate.
 
+mod capabilities;
 #[cfg(unix)]
 pub mod detach;
 pub mod manifest;

@@ -129,9 +129,6 @@
       "crate:crates/seikika-authz/Cargo.toml": {
         "level": "gold"
       },
-      "crate:crates/seikika-capabilities/Cargo.toml": {
-        "level": "gold"
-      },
       "crate:crates/seikika-cli/Cargo.toml": {
         "level": "gold"
       },
