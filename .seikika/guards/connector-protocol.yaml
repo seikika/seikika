@@ -2,7 +2,7 @@
 # format.
 records:
   - id: connector-rules-without-io
-    name: connector-sandbox-data
+    name: connector-sandbox-data.mjs::play
     decision: D01M92P2NP204DRQPD2PE2CYG6E
     decisionDoc: docs/decisions/D01M92P2NP204DRQPD2PE2CYG6E.md
     statement: >-
@@ -31,11 +31,12 @@ records:
       that lost the lease can store no records and no connector state.
     basis: measured
     check: crates/seikika-store/tests/control_pg.rs
+    runner: scripts/m2-acceptance.sh
     scope:
     - crates/seikika-store/src/control.rs
     - crates/seikika-api/src/control.rs
   - id: interrupted-runs-fail-effect-unknown
-    name: abandoned run was not recovered
+    name: action-durability-acceptance.py::exercise
     decision: D01M938EYJJEDCA61SXAB3YS1F7
     decisionDoc: docs/decisions/D01M938EYJJEDCA61SXAB3YS1F7.md
     statement: >-

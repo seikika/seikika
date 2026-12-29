@@ -8233,6 +8233,9 @@
       "task:mise:setup": {
         "level": "gold"
       },
+      "task:mise:setup:seikika": {
+        "level": "gold"
+      },
       "task:mise:storybook:build": {
         "level": "gold"
       },

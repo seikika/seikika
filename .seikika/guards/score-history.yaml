@@ -9,6 +9,7 @@ records:
       rule's outcomes only where the reader may see its details.
     basis: measured
     check: crates/seikika-api/tests/snapshot_checks.rs
+    runner: scripts/m3-acceptance.sh
     scope: [crates/seikika-api/src/history.rs]
   - id: history-is-recorded-once
     name: a_result_is_recorded_once_until_it_changes
@@ -19,4 +20,5 @@ records:
       keeps the result that holds on the first day kept.
     basis: measured
     check: crates/seikika-store/tests/history.rs
+    runner: scripts/m2-acceptance.sh
     scope: [crates/seikika-store/src/history.rs]

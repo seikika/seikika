@@ -1,7 +1,7 @@
 # Guards for catalog files that decide who may do what. See reserved-kinds.yaml for the format.
 records:
   - id: catalog-files-grant-from-named-repositories
-    name: catalog_files_grant_from_named_repositories
+    name: groups_and_users_come_only_from_the_repositories_named
     decision: D01MAP68YNBTJ933PX2Z8JJNF41
     decisionDoc: docs/decisions/D01MAP68YNBTJ933PX2Z8JJNF41.md
     statement: >-
@@ -12,7 +12,7 @@ records:
     check: crates/seikika-connector-git-files/src/backstage/tests.rs
     scope: [crates/seikika-connector-git-files/src/backstage.rs]
   - id: broken-catalog-files-keep-their-entities
-    name: broken_catalog_files_keep_their_entities
+    name: a_broken_file_keeps_what_it_declared_and_stops_nobody_else
     decision: D01MATFDTW95SBHM7JP4XRVDN74
     decisionDoc: docs/decisions/D01MATFDTW95SBHM7JP4XRVDN74.md
     statement: >-
@@ -22,7 +22,7 @@ records:
     check: crates/seikika-connector-git-files/src/backstage/tests.rs
     scope: [crates/seikika-connector-git-files/src/backstage.rs]
   - id: catalog-files-survive-a-restart
-    name: catalog_files_survive_a_restart
+    name: a_restart_while_a_file_is_broken_gives_its_entities_to_nobody
     decision: D01MAV06R7TGJ01ZZ9BJKTCR2Y2
     decisionDoc: docs/decisions/D01MAV06R7TGJ01ZZ9BJKTCR2Y2.md
     statement: >-
@@ -32,7 +32,7 @@ records:
     check: crates/seikika-connector-git-files/src/backstage/tests.rs
     scope: [crates/seikika-connector-git-files/src/backstage/kept.rs]
   - id: catalog-files-say-what-is-missing
-    name: catalog_files_say_what_is_missing
+    name: a_file_that_breaks_later_keeps_its_say_on_new_names_only
     decision: D01MAV1A5M723MZV7TT1DCC5ERW
     decisionDoc: docs/decisions/D01MAV1A5M723MZV7TT1DCC5ERW.md
     statement: >-
@@ -43,7 +43,7 @@ records:
     check: crates/seikika-connector-git-files/src/backstage/tests.rs
     scope: [crates/seikika-connector-git-files/src/backstage.rs]
   - id: catalog-changes-are-checked-as-the-portal-reads-them
-    name: catalog_changes_are_checked_as_the_portal_reads_them
+    name: a_mistake_fails_with_its_file_and_reason
     decision: D01MAVNCQGSTY446T2K4MYXCE2X
     decisionDoc: docs/decisions/D01MAVNCQGSTY446T2K4MYXCE2X.md
     statement: >-
@@ -54,7 +54,7 @@ records:
     check: crates/seikika-cli/tests/catalog_check.rs
     scope: [crates/seikika-cli/src/catalog_check.rs]
   - id: catalog-files-init-never-picks-access
-    name: catalog_files_init_never_picks_access
+    name: init_from_catalog_files_names_no_administrator_by_itself
     decision: D01MAPQAEXD8QH27C5F1V53771M
     decisionDoc: docs/decisions/D01MAPQAEXD8QH27C5F1V53771M.md
     statement: >-
@@ -65,7 +65,7 @@ records:
     check: crates/seikika-cli/tests/init.rs
     scope: [crates/seikika-cli/src/init/catalog_files.rs]
   - id: install-verifies-what-the-machine-lacks
-    name: install_verifies_what_the_machine_lacks
+    name: install_pins_verifies_and_doctor_reports
     decision: D01MAQGVGVNZBAKN6TP66T6MYNZ
     decisionDoc: docs/decisions/D01MAQGVGVNZBAKN6TP66T6MYNZ.md
     statement: >-
@@ -75,7 +75,7 @@ records:
     check: crates/seikika-cli/tests/install.rs
     scope: [crates/seikika-cli/src/install.rs]
   - id: code-hosts-missing-is-not-unreadable
-    name: code_hosts_missing_is_not_unreadable
+    name: half_an_answer_and_no_repositories_are_failures
     decision: D01MATY2EVE9F6R7DX0R394V2VZ
     decisionDoc: docs/decisions/D01MATY2EVE9F6R7DX0R394V2VZ.md
     statement: >-

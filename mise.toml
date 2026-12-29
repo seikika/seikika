@@ -39,8 +39,19 @@ cargo-dist = "0.34.0"
 # CI and the stage records; `mise run` lists them. Each body is one command that also runs alone.
 # Tags name the SDLC stage a task serves, as seikika:<layer>:<stage>.
 [env]
-# Seikika for Seikika runs the CLI and connectors this checkout builds.
+# Full reports, generated artifacts and integration checks use the checkout build.
 _.path = ["{{config_root}}/target/debug"]
+
+# Only fixture and tool setup tasks opt into the release. CI always exercises this checkout.
+[vars]
+seikika_release = "0.20.0"
+fixture_bin = "{% if env.CI | default(value='') or env.SEIKIKA_SOURCE | default(value='') == '1' %}debug{% else %}local/{{vars.seikika_release}}{% endif %}"
+fixture_setup = "{% if vars.fixture_bin == 'debug' %}build:rust{% else %}setup:seikika{% endif %}"
+
+[tasks."setup:seikika"]
+description = "Install or verify the released CLI and matching connectors for local checks"
+run = "python3 -B scripts/local.py setup"
+tags = ["seikika:maintainer:build"]
 
 [tasks.setup]
 description = "Install the npm workspace's dependencies from the lockfile"
@@ -609,7 +620,7 @@ tags = ["seikika:maintainer:test"]
 [tasks."test:starter-portal"]
 description = "Install the portal `seikika init --yes` writes from a clean clone with an empty cache, and compare the reviews it inherits with the meta-scoring package's definitions"
 depends = ["build:rust"]
-run = "python3 -B scripts/test_starter_portal.py"
+run = ["python3 -B scripts/test_local.py", "python3 -B scripts/test_starter_portal.py"]
 tags = ["seikika:maintainer:test"]
 
 [tasks."test:connector"]
@@ -1314,13 +1325,15 @@ tags = ["seikika:maintainer:test"]
 # the portal path written out, extra arguments appended (`mise run seikika:report -- --ci`).
 [tasks."seikika:validate"]
 description = "Validate the Seikika-for-Seikika portal's manifest, schemas and CEL"
-depends = ["build:rust"]
+depends = ["{{vars.fixture_setup}}"]
+env._.path = ["{{config_root}}/target/{{vars.fixture_bin}}"]
 run = "seikika validate .seikika"
 tags = ["seikika:operator:validate"]
 
 [tasks."seikika:test"]
 description = "Run the Seikika-for-Seikika standards' fixture tests"
-depends = ["build:rust"]
+depends = ["{{vars.fixture_setup}}"]
+env._.path = ["{{config_root}}/target/{{vars.fixture_bin}}"]
 run = "seikika test .seikika"
 tags = ["seikika:operator:test"]
 
@@ -1337,7 +1350,8 @@ tags = ["seikika:operator:build-connector"]
 
 [tasks."seikika:tools"]
 description = "Install the portal's pinned PyPI tools with pip"
-depends = ["build:rust"]
+depends = ["{{vars.fixture_setup}}"]
+env._.path = ["{{config_root}}/target/{{vars.fixture_bin}}"]
 run = "seikika tools install .seikika --via pip"
 tags = ["seikika:operator:build-connector"]
 
@@ -1361,7 +1375,8 @@ tags = ["seikika:operator:monitor"]
 
 [tasks."seikika:package:test"]
 description = "Validate and test one standards package in its own portal"
-depends = ["build:rust"]
+depends = ["{{vars.fixture_setup}}"]
+env._.path = ["{{config_root}}/target/{{vars.fixture_bin}}"]
 usage = 'arg "<tests>" help="The package tests directory, e.g. packages/shell/tests"'
 run = "seikika test {{usage.tests | quote}}"
 tags = ["seikika:package-author:test"]

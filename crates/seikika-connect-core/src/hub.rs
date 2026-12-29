@@ -340,12 +340,7 @@ impl Command {
             self.status = Status::Partial;
         }
         if self.command == "refresh" && self.selector.is_none() && self.since.is_none() {
-            self.unresolved = self
-                .external_ids
-                .iter()
-                .filter(|id| !self.resolved.contains(*id))
-                .cloned()
-                .collect();
+            self.note_unresolved();
         }
         self.counts = frame.get("counts").cloned().unwrap_or(json!({}));
         if self.body.is_some() {
@@ -353,6 +348,38 @@ impl Command {
         }
         self.completed_version = Some(version);
         self.finished_ms.get_or_insert(now_ms);
+    }
+
+    /// Without an answer nobody knows whether a record changed or still exists. So a refresh that
+    /// got none failed, and one that got only some is partial.
+    fn note_unresolved(&mut self) {
+        let answered = |id: &&String| self.resolved.contains(*id);
+        let left = self.external_ids.iter().filter(|id| !answered(id));
+        self.unresolved = left.cloned().collect();
+        if self.unresolved.is_empty() || !matches!(self.status, Status::Succeeded | Status::Partial)
+        {
+            return;
+        }
+        if self.status == Status::Succeeded {
+            self.status = if self.unresolved.len() == self.external_ids.len() {
+                Status::Failed
+            } else {
+                Status::Partial
+            };
+        }
+        let explained = |id: &&String| self.errors.iter().any(|e| e["externalId"] == **id);
+        let unexplained = self.unresolved.iter().filter(|id| !explained(id));
+        let unexplained: Vec<&String> = unexplained.collect();
+        let Some(first) = unexplained.first() else {
+            return;
+        };
+        let more = match unexplained.len() - 1 {
+            0 => String::new(),
+            n => format!(" and {n} more"),
+        };
+        let error = json!({"code": "unresolved", "externalId": first,
+            "message": format!("the connector gave no answer for {first}{more}")});
+        self.errors.push(error);
     }
 
     /// Builds the wire command sent to the connector.
@@ -2290,10 +2317,67 @@ mod tests {
         let c = hub.get(&a, T).unwrap();
         assert_eq!(
             (c.status, c.completed_version),
-            (Status::Succeeded, Some(7))
+            (Status::Partial, Some(7)),
+            "it said succeeded, and nothing about 2"
         );
         assert_eq!(c.unresolved, vec!["2".to_owned()]);
+        assert_eq!(c.errors[0]["message"], "the connector gave no answer for 2");
         let _ = b;
+    }
+
+    #[test]
+    fn a_refresh_without_an_answer_did_not_succeed() {
+        let ids = ["1", "2", "3"];
+        let named = json!([{"code": "source", "message": "gone", "externalId": "2"}]);
+        for (answered, said, errors, status, reason) in [
+            (&ids[..], "succeeded", json!([]), Status::Succeeded, None),
+            (
+                &[],
+                "succeeded",
+                json!([]),
+                Status::Failed,
+                Some("1 and 2 more"),
+            ),
+            (
+                &ids[..2],
+                "succeeded",
+                json!([]),
+                Status::Partial,
+                Some("3"),
+            ),
+            // The connector's own reason is enough for the record that it names.
+            (
+                &ids[..1],
+                "partial",
+                named.clone(),
+                Status::Partial,
+                Some("3"),
+            ),
+            (&["1", "3"], "partial", named, Status::Partial, None),
+            (&[], "failed", json!([]), Status::Failed, None),
+        ] {
+            let mut hub = HubCore::new();
+            let id = hub.enqueue(req(&ids, "interactive"), T);
+            hub.dispatch("github", T);
+            let mut frames: Vec<Value> = answered
+                .iter()
+                .map(|ext| json!({"type": "not_found", "command_id": id, "kind": "repository", "externalId": ext}))
+                .collect();
+            frames.push(
+                json!({"type": "complete", "command_id": id, "status": said, "errors": errors}),
+            );
+            hub.on_messages("github", &frames, 1, T);
+            let c = hub.command(&id).unwrap();
+            assert_eq!(c.status, status, "{answered:?} {said}");
+            let found = c.errors.iter().find(|e| e["code"] == "unresolved");
+            let expected =
+                reason.map(|ids| json!(format!("the connector gave no answer for {ids}")));
+            assert_eq!(
+                found.map(|e| e["message"].clone()),
+                expected,
+                "{answered:?} {said}"
+            );
+        }
     }
 
     #[test]
@@ -2499,7 +2583,8 @@ mod tests {
         }
         assert_eq!(hub.get(&id, T + 200_000).unwrap().status, Status::Failed);
         let done = json!({"type":"complete","command_id":id,"status":"succeeded"});
-        hub.on_messages("github", &[done], 3, T + 200_000);
+        let gone = json!({"type":"not_found","command_id":id,"kind":"repository","externalId":"a"});
+        hub.on_messages("github", &[gone, done], 3, T + 200_000);
         assert_eq!(hub.get(&id, T + 200_000).unwrap().status, Status::Succeeded);
     }
 

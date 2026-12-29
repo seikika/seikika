@@ -1241,30 +1241,37 @@ async fn refresh_entity_over_tools_call() {
         observed("cli-calls", "refresh refresh_entity");
     }
 
-    // A connector that cannot read it says so, and the answer is not a success.
-    let failing = {
-        let (c, url) = (c.clone(), url.clone());
-        tokio::spawn(async move {
-            let commands = c.get(format!("{url}/v1/connectors/idp/commands?wait=20"));
-            let commands = commands.header("x-seikika-connector", "idp").send().await;
-            let commands: Value = commands.unwrap().json().await.unwrap();
-            let id = &commands["commands"][0]["command_id"];
-            let error = json!({"code": "upstream", "message": "the directory answered 500"});
-            let answer = c.post(format!("{url}/v1/ingest"));
-            let answer = answer.header("x-seikika-connector", "idp").json(&json!([
-                {"type": "ack", "command_id": id},
-                {"type": "complete", "command_id": id, "status": "failed", "errors": [error]}
-            ]));
-            assert_eq!(answer.send().await.unwrap().status(), 202);
-        })
-    };
-    let refresh = json!({"name": "refresh_entity", "arguments": {"id": "user:dave"}});
-    let (v, text, is_error) = call(&url, refresh).await;
-    failing.await.unwrap();
-    assert!(is_error, "{text}");
-    assert_eq!(v["commands"][0]["status"], "failed", "{v}");
-    assert!(text.starts_with("`user:dave`: not refreshed"), "{text}");
-    assert!(text.contains("the directory answered 500"), "{text}");
+    // A connector that cannot read it says so, or says `succeeded` and nothing about the record.
+    // Neither is a success.
+    let error = json!({"code": "upstream", "message": "the directory answered 500"});
+    for (status, errors, reason) in [
+        ("failed", json!([error]), "the directory answered 500"),
+        ("succeeded", json!([]), "the connector gave no answer for"),
+    ] {
+        let failing = {
+            let (c, url) = (c.clone(), url.clone());
+            tokio::spawn(async move {
+                let commands = c.get(format!("{url}/v1/connectors/idp/commands?wait=20"));
+                let commands = commands.header("x-seikika-connector", "idp").send().await;
+                let commands: Value = commands.unwrap().json().await.unwrap();
+                let id = &commands["commands"][0]["command_id"];
+                let answer = c.post(format!("{url}/v1/ingest"));
+                let answer = answer.header("x-seikika-connector", "idp").json(&json!([
+                    {"type": "ack", "command_id": id},
+                    {"type": "complete", "command_id": id, "status": status, "errors": errors}
+                ]));
+                assert_eq!(answer.send().await.unwrap().status(), 202);
+            })
+        };
+        let refresh = json!({"name": "refresh_entity", "arguments": {"id": "user:dave"}});
+        let (v, text, is_error) = call(&url, refresh).await;
+        failing.await.unwrap();
+        assert!(is_error, "{text}");
+        assert_eq!(v["commands"][0]["status"], "failed", "{v}");
+        assert!(text.starts_with("`user:dave`: not refreshed"), "{text}");
+        assert!(!text.contains("no field changed"), "{text}");
+        assert!(text.contains(reason), "{text}");
+    }
 }
 
 #[tokio::test]

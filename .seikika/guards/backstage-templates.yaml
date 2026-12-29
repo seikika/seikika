@@ -55,7 +55,7 @@ records:
     - crates/seikika-scaffold/src/js.rs
     - crates/seikika-scaffold/src/publish.rs
   - id: template-publishes-to-gitlab
-    name: a template changes GitLab only where the operator allows
+    name: a template changes nothing outside what the operator allows
     decision: D01MATXQKD684S66DM0E1H571AW
     decisionDoc: docs/decisions/D01MATXQKD684S66DM0E1H571AW.md
     statement: >-
@@ -68,7 +68,7 @@ records:
     - crates/seikika-templates/src/gitlab
     - crates/seikika-templates/src/step.rs
   - id: template-changes-other-places
-    name: a template changes Gitea, Argo CD and a cluster as its preview said
+    name: a template changes only the places that the operator names
     decision: D01MATXQKD684S66DM0E1H571AW
     decisionDoc: docs/decisions/D01MATXQKD684S66DM0E1H571AW.md
     statement: >-

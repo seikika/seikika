@@ -83,6 +83,7 @@ records:
       the guard is one query whatever the number of migrations.
     basis: measured
     check: crates/seikika-store/tests/schema_contract_pg.rs
+    runner: scripts/m2-acceptance.sh
     scope: [crates/seikika-store/src/schema_contract/pg.rs]
   - id: dx-proxy-policy
     name: publishers_are_held_to_their_portals_and_attributes
@@ -95,7 +96,7 @@ records:
     check: crates/seikika-dx/src/policy.rs
     scope: [crates/seikika-dx/src/policy.rs]
   - id: dx-proxy-token
-    name: a report must agree with the token it is sent with
+    name: acceptance.py::main
     decision: D01M991K30PNS27D703TEJNK895
     decisionDoc: docs/decisions/D01M991K30PNS27D703TEJNK895.md
     statement: >-

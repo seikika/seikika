@@ -255,6 +255,10 @@ run = "cargo doc"
         let out = expand(&root, "mise run lint:rust\nmise run seikika:check");
         assert!(out.contains("cargo clippy"), "{out}");
         assert!(out.contains("seikika test .seikika"), "{out}");
-        assert!(out.contains("cargo build --locked"), "{out}");
+        assert!(out.contains("seikika validate .seikika"), "{out}");
+        // Fixture tasks select their binary at runtime (scripts/test_local.py).
+        // The full report always builds from source, even outside CI.
+        let report = expand(&root, "mise run report:self");
+        assert!(report.contains("cargo build --locked"), "{report}");
     }
 }
