@@ -324,7 +324,11 @@ async fn command(source: &Source, root: &Path) -> Result<Fetched, String> {
 
 async fn git_in(dir: &Path, args: &[&str]) -> Result<Vec<u8>, String> {
     let mut command = Command::new("git");
-    command.arg("-C").arg(dir).args(args);
+    command
+        .args(seikika_model::git::CONFIG_ARGS)
+        .arg("-C")
+        .arg(dir)
+        .args(args);
     run(command, &[])
         .await
         .map_err(|e| format!("git {}: {e}", args[0]))
