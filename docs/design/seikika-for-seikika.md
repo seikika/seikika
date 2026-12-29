@@ -197,7 +197,7 @@ were applied at once:
 | F2, F11 | Rule `evidence:` CEL, shown by `scorecard_status`, `explain`, `scorecard_report` and `report`, and counted by the ratchet |
 | F5 | `relation.dropped` diagnostics per relation; `unresolved: ignore` for candidate relations |
 | F7 | `--fields` on `get` and `query`; every CLI argument has help |
-| F9 | `scripts/user-contracts.py` emits checked direct calls and CLI comparisons after the MCP suite passes. Without the runner, execution remains unknown. |
+| F9 | `crates/seikika-maintainer-facts/examples/execution/user_contracts.rs` emits checked direct calls and CLI comparisons after the MCP suite passes. Without the runner, execution remains unknown. |
 | F10 | MCP `scorecard_report`, CLI `seikika scorecard`, REST `/v1/scorecards[/{name}]`; `query` filters can read `scores['<card>']` |
 | F12 | `refresh_entity` reports changed fields and the changed entities over the snapshot range |
 | F13 | `get` honours `fields` and lists `outbound` references; `scorecard_status` narrows `structuredContent` too |

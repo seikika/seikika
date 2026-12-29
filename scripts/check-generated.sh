@@ -205,7 +205,7 @@ if [[ -n "${SEIKIKA_BIN_DIR:-}" ]]; then
   echo "SKIPPED MCP and CLI consumer checks: they compile tests, and SEIKIKA_BIN_DIR asks for no build"
 else
   listed "MCP and CLI consumer checks in crates/seikika-serve/tests/mcp.rs" \
-    env SEIKIKA_BIN="$seikika" python3 scripts/user-contracts.py
+    env SEIKIKA_BIN="$seikika" cargo run --quiet --locked -p seikika-maintainer-facts --example execution -- user-contracts
 fi
 
 # Tool pins (mise run check:pins:portal): mise.toml's [tools] is the source of truth, so a pin
