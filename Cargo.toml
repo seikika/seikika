@@ -36,6 +36,8 @@ seikika-languages = { path = "crates/seikika-languages", version = "=0.20.0" }
 # Unpublished (`publish = false`): path-only, so `cargo package` strips seikika-cli's dev-dependency.
 seikika-org = { path = "crates/seikika-org" }
 seikika-org-wasm = { path = "crates/seikika-org-wasm" }
+seikika-scaffold = { path = "crates/seikika-scaffold", version = "=0.20.0" }
+seikika-templates = { path = "crates/seikika-templates", version = "=0.20.0" }
 seikika-exec = { path = "crates/seikika-exec", version = "=0.20.0" }
 cel = "0.16"
 clap = { version = "4.6", features = ["derive", "env"] }
@@ -44,6 +46,11 @@ futures-util = { version = "0.3", default-features = false, features = ["std"] }
 # The browser engines (seikika-org-wasm, seikika-connect-wasm) implement its custom backend.
 getrandom = "0.4"
 globset = "0.4"
+# Reads .gitignore files as Git does, for what a template publishes.
+ignore = "0.4"
+# An embedded JavaScript interpreter for Backstage's own template engine (seikika-scaffold).
+rquickjs = "0.15"
+url = "2.5"
 rayon = "1"
 regex = "1"
 serde = { version = "1", features = ["derive"] }
@@ -66,6 +73,9 @@ jsonwebtoken = { version = "12", default-features = false, features = ["use_pem"
 # HTTP client is off: Seikika passes the one with its transport policy.
 oauth2 = { version = "5.0", default-features = false }
 seikika-authz = { path = "crates/seikika-authz", version = "=0.20.0" }
+# GitHub takes a repository secret only in a sealed box.
+crypto_box = { version = "0.9.1", features = ["seal"] }
+sha1 = "0.11"
 sha2 = "0.11"
 # Ed25519 for approval grants between portals (seikika-exec::grant); already built for rustls.
 aws-lc-rs = "1.19"
@@ -80,6 +90,8 @@ sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio",
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal", "sync", "time", "process", "io-util", "io-std", "net", "fs"] }
 seikika-api = { path = "crates/seikika-api", version = "=0.20.0" }
 seikika-secrets = { path = "crates/seikika-secrets", version = "=0.20.0" }
+seikika-capabilities = { path = "crates/seikika-capabilities", version = "=0.20.0" }
+seikika-serve = { path = "crates/seikika-serve", version = "=0.20.0" }
 seikika-telemetry = { path = "crates/seikika-telemetry", version = "=0.20.0" }
 # Operational telemetry (D6, plan §6.3): OTel contract + Prometheus /metrics.
 opentelemetry = { version = "0.33.1", default-features = false, features = ["trace", "metrics", "logs"] }

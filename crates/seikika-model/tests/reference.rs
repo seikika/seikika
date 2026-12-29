@@ -272,6 +272,37 @@ fn validates_each_direction_from_the_previous_destination() {
     }
 }
 
+/// What a portal adds to a package's kind is wrong in the portal's file, not in the package's.
+#[test]
+fn a_mistake_in_an_extension_names_the_file_with_the_extension() {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(
+        dir.path().join("kinds.yaml"),
+        "kinds:\n  - name: Thing\n    identityFrom: [connector:things]\n    fields: {name: {type: string}}\n    \
+         sources: {default: [connector:things]}\n    \
+         map: [{from: things/thing, id: \"'thing:' + record.name\", set: \"{'name': record.name}\"}]\n",
+    )
+    .unwrap();
+    std::fs::write(
+        dir.path().join("seikika.yaml"),
+        "apiVersion: seikika.com/v1alpha1\nportal: {name: p, owner: group:o, seikika: \"0.1\"}\ninclude: [kinds.yaml]\n\
+         connectors: [{name: things, package: 'builtin:git-files', runtime: remote, records: [thing]}]\n\
+         kindExtensions:\n  - kind: Thing\n    namespace: ci\n    fields: {green: {type: boolean}}\n    \
+         map: [{from: gone/run, id: \"'thing:' + record.name\", set: \"{'green': record.green}\"}]\n",
+    )
+    .unwrap();
+    let report = seikika_model::validate_portal(dir.path()).unwrap();
+    let said: Vec<_> = report
+        .errors
+        .iter()
+        .map(|d| format!("{} {} {}", d.code, d.file, d.path))
+        .collect();
+    assert_eq!(
+        said,
+        ["xref.map-from seikika.yaml /kindExtensions/0/map/0/from"]
+    );
+}
+
 #[test]
 fn manifest_loading_preserves_runtime_references() {
     // Set both resolver inputs without changing the environment of concurrent tests.

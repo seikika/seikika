@@ -1,0 +1,18 @@
+name: tech-insights
+assert:
+  - name: A check reads a fact as Tech Insights holds it
+    expect: >-
+      score('production', 'component:default/payments').rules['group-owner']
+      == 'pass' && score('production',
+      'component:default/payments').rules['covered'] == 'fail'
+  - name: >-
+      A retriever that has not seen a component leaves its check without an
+      answer
+    expect: >-
+      score('production', 'component:default/web').rules['group-owner'] ==
+      'fail' && score('production', 'component:default/web').rules['covered']
+      == 'unknown'
+  - name: The time of the run stays with its facts
+    expect: >-
+      entity('component:default/payments').techInsights.retrievers.coverage.timestamp
+      == '2026-12-26T06:00:00.000+00:00'

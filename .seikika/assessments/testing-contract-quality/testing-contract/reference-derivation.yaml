@@ -1,11 +1,11 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:reference-derivation
 rubric: testing-contract-quality
-subjectHash: b8297f724efc
+subjectHash: cc1a7e943f1f
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
 assessor:
   kind: agent
-  name: Claude Code 0.20.0 release assessor
+  name: Claude Code 0.21.0 release assessor
   model: claude-opus-5-6
 contributors:
   - Codex release 0.5 assessor
@@ -19,7 +19,8 @@ contributors:
   - Codex v0.11.0 release assessor
   - Codex execution evidence review
   - Codex 0.16 graph release assessor
-at: 2026-12-27T07:33:38Z
+  - Claude Code 0.20.0 release assessor
+at: 2026-12-28T03:24:46Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -28,11 +29,13 @@ verdicts:
       reference.rs recomputes the reference portal in forward, reversed and
       interleaved record order, with every rotation. Its plan cases gain and
       lose an authorization tuple, change only the source of a field, and
-      rename an action and its promoted tool. Since the last review a mapping
-      rule may read the name of its connector, and a report can refresh cards
-      that observe execution gaps. The reference portal uses neither. The
-      second has its own cases in
-      crates/seikika-derive/tests/trait_scorecards.rs.
+      rename an action and its promoted tool. Since the last review, two
+      repositories that claim one component have a case here: its fields and
+      permissions stay as they were until one of them gives up the name. I
+      broke that rule in three ways, and the case failed each time. Derivation
+      also reports records that overwrite each other and values from a
+      connector that is not listed. The reference portal has neither of these,
+      and tests/mapping_problems.rs covers both.
     quotes:
     - path: crates/seikika-derive/tests/reference.rs
       line: 87
@@ -40,9 +43,12 @@ verdicts:
     - path: crates/seikika-derive/tests/reference.rs
       line: 237
       text: fn plan_reports_provenance_changes_with_equal_values() {
+    - path: crates/seikika-derive/tests/mapping_problems.rs
+      line: 77
+      text: fn records_that_overwrite_each_other_are_reported_when_they_differ() {
     - path: crates/seikika-derive/tests/reference.rs
-      line: 276
-      text: assert_eq!(changes.actions_removed, ["before-action"]);
+      line: 300
+      text: fn competing_repository_claims_freeze_until_resolved() {
   - criterion: meaningful-oracles
     revision: 2
     verdict: pass
@@ -58,31 +64,28 @@ verdicts:
       line: 45
       text: text == expected,
     - path: crates/seikika-derive/tests/reference.rs
-      line: 43
-      text: let expected = std::fs::read_to_string(portal().join(rel)).unwrap();
-    - path: crates/seikika-derive/tests/reference.rs
       line: 226
       text: assert_eq!(sorted(&back.tuples_added), sorted(&p.tuples_removed));
-    - path: crates/seikika-derive/tests/reference.rs
-      line: 135
-      text: plan::diff(&m, &expected, &m, &actual).is_empty(),
   - criterion: reliable-execution
     revision: 2
     verdict: pass
     reason: >-
       Derivation is a function of the manifest and the stored records, so an
       in-memory store keeps the condition that matters here, which is arrival
-      order. The cases go through the real loader and store. All seven passed
+      order. The cases go through the real loader and store. They all passed
       on this version. They use FullRecompute. The opt-in incremental engine
-      needs its own comparison with that baseline, and records that overwrite
+      is compared with it in tests/properties.rs, and records that overwrite
       each other are left out of the permutations.
     quotes:
-    - path: crates/seikika-derive/tests/reference.rs
-      line: 125
-      text: store.ingest(connector, std::slice::from_ref(record));
     - path: crates/seikika-derive/tests/reference.rs
       line: 128
       text: let actual = FullRecompute.recompute(&m, &store.snapshot());
     - path: crates/seikika-derive/tests/reference.rs
       line: 103
       text: '"fixture must not overwrite the same record"'
+    - path: crates/seikika-derive/tests/properties.rs
+      line: 313
+      text: fn incremental_matches_full_across_changes(
+summary: >-
+  Rust must reproduce, byte for byte and in any order of arrival, what a
+  separate Python model wrote.

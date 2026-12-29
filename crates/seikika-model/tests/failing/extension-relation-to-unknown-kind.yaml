@@ -1,0 +1,5 @@
+why: >-
+  An extension's relation to a kind that this portal doesn't declare is
+  reported where the extension declares it.
+patch: {/kindExtensions/0/relations: {runs: {to: Pipeline}}}
+expect: [xref.kind /kindExtensions/0/relations/runs]

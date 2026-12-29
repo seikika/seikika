@@ -27,6 +27,18 @@ parameters:
       entity.annotations ? entity.annotations['github.com/project-slug'] :
       null
     description: CEL over the entity giving its repository, as owner/name.
+  suffix:
+    type: string
+    default: ''
+    description: >-
+      Added to the names of the connector and panels, such as -eu, so that a
+      portal can include the package again for another server.
+  heading:
+    type: string
+    default: ''
+    description: >-
+      Added to the panels' headings, such as " (Europe)", to tell two servers
+      apart.
   facet:
     type: string
     default: owner

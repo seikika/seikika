@@ -1,0 +1,125 @@
+apiVersion: seikika.com/assessment/v1
+entity: crate:seikika-templates
+rubric: crate-design
+subjectHash: 9b2c48d2ac61
+rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
+assessor:
+  kind: agent
+  name: Claude Code 0.21.0 release assessor
+  model: claude-opus-5-6
+at: 2026-12-28T03:33:23Z
+verdicts:
+  - criterion: one-responsibility
+    revision: 1
+    verdict: pass
+    reason: >-
+      The crate docs give one job, a Backstage template as a previewed and
+      approved action, and say what it leaves to seikika-scaffold and to each
+      host. The modules for GitLab, Gitea, Argo CD and Kubernetes are the
+      places where a template can publish. docs/v1-spec.md §4 names the crate
+      since this change.
+    quotes:
+    - path: crates/seikika-templates/src/lib.rs
+      line: 1
+      text: >-
+        //! Run a Backstage software template as a previewed and approved
+        action.
+    - path: crates/seikika-templates/src/lib.rs
+      line: 4
+      text: >-
+        //! and carries out what they publish ([`run`]). It reaches a source
+        host through [`Host`], so the
+  - criterion: small-contract
+    revision: 1
+    verdict: fail
+    reason: >-
+      The GitHub and the GitLab connector need Host, Places, Runner and parse,
+      which the crate root offers and mostly describes. The GitHub connector
+      also takes helpers of the step module one by one, down to lost and
+      unclear, which word an error. Eight modules are public, and almost a
+      quarter of the public items have no description.
+    suggestion: >-
+      Offer what a host needs to carry out a step at the crate root, and make
+      the modules of the places private.
+    since: 2026-12-28
+    quotes:
+    - path: crates/seikika-connector-github/src/templates.rs
+      line: 21
+      text: use seikika_templates::step::{lost, unclear};
+    - path: crates/seikika-templates/src/lib.rs
+      line: 24
+      text: pub mod step;
+    - path: crates/seikika-templates/src/lib.rs
+      line: 77
+      text: 'pub trait Host: Send + Sync {'
+  - criterion: replaceable-defaults
+    revision: 1
+    verdict: pass
+    reason: >-
+      It wraps no default that the charter names. A source host is behind the
+      Host trait, whose signatures hold only types of Seikika and of the
+      standard library, and two hosts implement it. The HTTP client stays
+      inside.
+    quotes:
+    - path: crates/seikika-templates/src/lib.rs
+      line: 77
+      text: 'pub trait Host: Send + Sync {'
+    - path: crates/seikika-templates/src/requests.rs
+      line: 163
+      text: fn client() -> Result<reqwest::Client, String> {
+  - criterion: tests-match-risk
+    revision: 1
+    verdict: fail
+    reason: >-
+      The riskiest paths change other systems with the operator's credentials.
+      I removed 18 protections one at a time and ran the unit tests and the
+      tests against the GitHub emulator. Eleven losses failed a test: which
+      owners and sources are allowed, changes that the preview did not show, a
+      plan that was changed, a missing secret, a password without an answer,
+      headers that a template may not set, places that are not listed, the
+      secrets of a template and what a failure left behind. Seven did not. The
+      gravest are a password that somebody typed, which would be written into
+      the new repository, and a redirect, which would carry the operator's
+      headers to another address. The others are reading more than the preview
+      read, the secrets of the places in the log, headers of the operator that
+      a template replaces, and two limits on size. The code does all seven
+      correctly today. The tests against a real GitLab, Gitea, Argo CD and
+      Kubernetes need Docker, so I read them and did not run them. None of
+      them is about these seven. The last change to the crate came after these
+      trials. GitLab now gets the default branch of a new project when it is
+      created, and a new unit test holds that.
+    suggestion: >-
+      In the test that creates a repository, answer a password and look for it
+      in the marker file. Let the service of the request test answer with a
+      redirect to a second address, and require that nothing arrives there.
+    since: 2026-12-28
+    quotes:
+    - path: crates/seikika-templates/src/run.rs
+      line: 765
+      text: .filter(|(name, _)| !t.passwords.contains_key(*name))
+    - path: crates/seikika-templates/src/requests.rs
+      line: 166
+      text: .redirect(reqwest::redirect::Policy::none())
+    - path: crates/seikika-templates/src/run.rs
+      line: 477
+      text: >-
+        return Err(Stop::Failed(format!("{key} was not part of the preview")));
+    - path: scripts/github-emulate/scaffold.test.mjs
+      line: 363
+      text: >-
+        test('a run changes nothing that the preview did not show', async () =>
+        {
+    - path: scripts/github-emulate/scaffold.test.mjs
+      line: 444
+      text: >-
+        test('a template calls the services that the operator named, and shows
+        no secret', async () => {
+    - path: scripts/template-places/places.test.mjs
+      line: 177
+      text: >-
+        test('a manifest is applied, checked by the cluster first, and a Secret
+        is not shown', async () => {
+summary: >-
+  One way to run a template on several hosts, and strong tests that a run
+  does only what was confirmed. A typed password and a redirect are the
+  gaps to close first.

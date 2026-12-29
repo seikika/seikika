@@ -6,6 +6,8 @@ type user
 type group
   relations
     define member: [user, group#member]
+    # Members see the owner-only fields of their own group. Administrators see those of every group.
+    define can_view_details: member
 
 type portal
   relations

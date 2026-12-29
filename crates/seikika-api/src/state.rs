@@ -2,7 +2,7 @@
 //! debounce, take a consistent snapshot, recompute, swap the result in atomically, and (on the
 //! publishing instance) record the snapshot and the tuple delta in Postgres.
 
-use crate::documents::Documents;
+use crate::capability::Parts;
 use seikika_derive::incremental::Incremental;
 use seikika_derive::{Derived, DerivedState, FullRecompute};
 use seikika_model::Manifest;
@@ -28,17 +28,46 @@ fn incremental_engine(manifest: &Arc<Manifest>, mode: Option<&str>) -> Option<Ar
     }
 }
 
-/// The documents of a derived snapshot, their problems added to its diagnostics.
-fn with_documents(
-    manifest: &Manifest,
-    inputs: &seikika_store::InputSnapshot,
-    mut derived: Derived,
-    previous: Option<&Published>,
-) -> (Derived, Documents) {
-    let previous = previous.map(|p| &p.documents);
-    let (documents, problems) = Documents::build(manifest, inputs, &derived, previous);
-    derived.diagnostics.extend(problems);
-    (derived, documents)
+/// Say in the log that a rule under `authz.tuples` fails, when it starts to or fails for more. It
+/// grants nothing then, so entities can be hidden from everyone, administrators included.
+fn warn_of_failed_rules(derived: &Derived, before: Option<&Published>) {
+    let failed = |d: &Derived| -> (usize, Option<String>) {
+        let mut all = d.diagnostics.iter().filter(|d| d.code == "tuples.error");
+        let first = all.next().map(|d| format!("{}: {}", d.location, d.message));
+        (all.count() + usize::from(first.is_some()), first)
+    };
+    let (entities, example) = failed(derived);
+    if let Some(example) = example
+        && before.is_none_or(|before| failed(&before.derived).0 < entities)
+    {
+        tracing::warn!(
+            entities,
+            example,
+            "a permission rule fails and grants nothing for them"
+        );
+    }
+}
+
+/// Say in the log what a new snapshot could not map, once for each problem.
+fn log_new_problems(before: Option<&Published>, derived: &Derived) {
+    const SHOWN: usize = 10;
+    let problem =
+        |d: &'_ seikika_derive::Diagnostic| (d.code, d.location.clone(), d.message.clone());
+    let known: std::collections::HashSet<_> = (before.iter())
+        .flat_map(|p| p.derived.diagnostics.iter().map(problem))
+        .collect();
+    let new: Vec<_> = (derived.diagnostics.iter())
+        .filter(|d| d.code.starts_with("map.") && !known.contains(&problem(d)))
+        .collect();
+    for d in new.iter().take(SHOWN) {
+        tracing::warn!(code = d.code, at = %d.location, "{}", d.message);
+    }
+    if new.len() > SHOWN {
+        tracing::warn!(
+            more = new.len() - SHOWN,
+            "more problems of this kind; `GET /v1/views/ops` lists them all"
+        );
+    }
 }
 
 fn derive_snapshot(
@@ -79,20 +108,21 @@ pub struct Published {
     /// snapshot's while it ran, which an unfenced one, or a follower that has not caught up, does not.
     pub decisions: Option<Decisions>,
     pub by_field: FieldIndex,
-    /// Pages, API definitions and images attached to this snapshot's entities.
-    pub documents: crate::documents::Documents,
-    /// What this snapshot's entities run, as connectors read it from their clusters.
-    pub workloads: crate::workloads::Workloads,
-    /// Records that stored panels show, by the key they belong to.
-    pub panels: crate::panels::Panels,
+    /// What the portal's capabilities serve from this snapshot. See [`Published::part`].
+    pub parts: Parts,
+}
+
+impl Published {
+    /// What a capability made of this snapshot in [`crate::capability::Capability::project`].
+    pub fn part<T: std::any::Any>(&self) -> Option<&T> {
+        self.parts.get()
+    }
 }
 
 /// What [`AppState::compute`] makes of the store's inputs.
 struct Computed {
     derived: Derived,
-    documents: Documents,
-    workloads: crate::workloads::Workloads,
-    panels: crate::panels::Panels,
+    parts: Parts,
     /// The tuples indexed for checks, if the authorizer's answers follow from them.
     graph: Option<seikika_authz::graph::TupleGraph>,
     /// The tuples as Postgres holds them, for a shared portal.
@@ -204,14 +234,13 @@ pub struct AppState {
     /// Since when an input waits to be published, or the database cannot say whether one does.
     pub(crate) behind_since: Mutex<Option<Instant>>,
     /// Whose filter runs next.
-    pub(crate) turns: crate::turns::Turns,
-    /// Bounds the memory that long documents take (crate::documents).
-    pub(crate) room: crate::documents::Room,
+    pub turns: crate::turns::Turns,
     /// Whether this instance has served a snapshot.
     pub(crate) served: std::sync::atomic::AtomicBool,
     /// Whether the database serves a policy that this deployment may not replace.
     pub(crate) policy_refused: std::sync::atomic::AtomicBool,
-    /// The input version at which this instance last removed old history.
+    /// The input version at which this instance last removed old history, or the highest number while
+    /// it does.
     pub(crate) pruned: std::sync::atomic::AtomicU64,
     /// Reads asking Postgres for the installed publication, `None` if it could not say.
     pub(crate) heads: crate::rounds::Rounds<Option<Option<PublicationHead>>>,
@@ -219,14 +248,19 @@ pub struct AppState {
     pub(crate) report_publications: crate::report::ReportPublications,
     /// In-image connector → how its last start went (Landlock, unconfined or refused).
     pub confinement: std::sync::Mutex<std::collections::BTreeMap<String, crate::confine::Started>>,
+    /// What each running connector and surface may not use, with its own directory.
+    pub(crate) connector_files:
+        std::sync::Mutex<std::collections::BTreeMap<String, crate::confine::files::Files>>,
     /// In-image connector → what it warned about lately, for Operations.
     pub(crate) warnings: std::sync::Mutex<std::collections::BTreeMap<String, Vec<(String, u64)>>>,
+    /// Why a connector of this instance ended before it registered, and when. Gone once it registers.
+    pub(crate) not_started: std::sync::Mutex<std::collections::BTreeMap<String, (String, u64)>>,
     /// Where notifications go outside the portal, once first asked for.
     pub(crate) outside: std::sync::OnceLock<crate::notifications::Outside>,
     /// Bounds how many connector processes live reads start at once (crate::live).
-    pub(crate) live: crate::live::Turns,
-    /// What tools last answered for live panels (crate::panels).
-    pub(crate) panel_answers: crate::panels::Answers,
+    pub live: crate::live::Turns,
+    /// Held while a plan is computed (crate::plans).
+    pub(crate) planning: Arc<tokio::sync::Mutex<()>>,
     /// The surfaces that are listening (crate::surfaces).
     pub surfaces: crate::surfaces::Surfaces,
 }
@@ -246,6 +280,8 @@ pub struct Config {
     pub allow_unrestricted: bool,
     /// Current policy digest explicitly approved for replacement at deployment.
     pub replaces_policy: Option<String>,
+    /// Whether a changed policy may take over a database by itself.
+    pub policy_changes: PolicyChanges,
     /// Digests that earlier releases gave this same policy: replacing one of them needs no approval.
     pub earlier_digests: Vec<String>,
     /// Explicitly published GitHub repositories, keyed by their public catalog id.
@@ -265,8 +301,43 @@ pub struct Config {
     pub notify_internal: crate::notifications::Internal,
     /// Whether an in-image connector may start without Landlock.
     pub connector_confinement: crate::confine::Confinement,
+    /// Whether an in-image connector is kept from the server's files.
+    pub connector_files: crate::confine::files::FileAccess,
     /// Who answers a permission check that the snapshot's tuples settle.
     pub authz_checks: crate::decisions::Checks,
+    /// What the portal shows and answers beside its catalog, in the order they take their turns.
+    pub capabilities: Vec<Arc<dyn crate::capability::Capability>>,
+}
+
+/// Which policies may replace the one that a database serves without `SEIKIKA_REPLACES_POLICY`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum PolicyChanges {
+    /// Those that the database never served. An old instance that restarts cannot take it back.
+    #[default]
+    New,
+    /// None.
+    Approved,
+}
+
+impl PolicyChanges {
+    pub const VAR: &str = "SEIKIKA_POLICY_CHANGES";
+
+    /// A value of the variable; empty is `new`.
+    pub fn parse(v: &str) -> Result<Self, String> {
+        match v.trim() {
+            "" | "new" => Ok(Self::New),
+            "approved" => Ok(Self::Approved),
+            other => Err(format!(
+                "{}={other}: expected `new` or `approved`",
+                Self::VAR
+            )),
+        }
+    }
+
+    /// The setting from the environment, or why its value is not one.
+    pub fn from_env() -> Result<Self, String> {
+        std::env::var(Self::VAR).map_or(Ok(Self::default()), |v| Self::parse(&v))
+    }
 }
 
 impl Default for Config {
@@ -275,6 +346,7 @@ impl Default for Config {
             auth_mode: "dev".into(),
             allow_unrestricted: false,
             replaces_policy: None,
+            policy_changes: PolicyChanges::default(),
             earlier_digests: Vec::new(),
             public_repositories: Default::default(),
             report_root: None,
@@ -286,7 +358,9 @@ impl Default for Config {
             public_url: None,
             notify_internal: Vec::new(),
             connector_confinement: Default::default(),
+            connector_files: Default::default(),
             authz_checks: Default::default(),
+            capabilities: Vec::new(),
         }
     }
 }
@@ -503,8 +577,9 @@ impl AppState {
         if let Some(published) = self.snapshot() {
             let age = published.published_at.elapsed().unwrap_or_default();
             catalog::set_snapshot_age(age.as_secs_f64());
-            let indexed = published.documents.searchable();
-            catalog::set_index_freshness("documents", if indexed { 0 } else { age.as_secs() });
+            for capability in &self.config.capabilities {
+                capability.measure(&published, age);
+            }
         }
         let now = seikika_exec::run::now_secs();
         for connector in &self.manifest.connectors {
@@ -516,12 +591,19 @@ impl AppState {
                     let seconds = policy.as_secs();
                     catalog::set_connector_freshness(&connector.name, kind, seconds);
                 }
-                let (failed, incomplete) = self.hub.read(|h| {
+                let ((failed, incomplete), held) = self.hub.read(|h| {
                     let failed = h.failed_read(&connector.name, kind);
-                    failed.map_or((0, false), |f| (f.failures, f.incomplete()))
+                    let held = h.held_removal(&connector.name, kind);
+                    (
+                        failed.map_or((0, false), |f| (f.failures, f.incomplete())),
+                        held.map_or(0, |held| held.missing),
+                    )
                 });
                 catalog::set_connector_failed_reads(&connector.name, kind, failed);
                 catalog::set_connector_incomplete_read(&connector.name, kind, incomplete);
+                catalog::set_connector_held_removals(&connector.name, kind, held);
+                let never = crate::connectors::never_read(self, connector, kind);
+                catalog::set_connector_never_read(&connector.name, kind, never);
             }
         }
         if let Some(pg) = &self.pg {
@@ -539,16 +621,22 @@ impl AppState {
         }
     }
 
-    /// Remove history nothing reads any more, once enough has been added since the last time.
-    async fn prune(&self, version: u64) {
-        let Some(pg) = &self.pg else { return };
-        if version < self.pruned.load(Ordering::Relaxed) + PRUNE_EVERY {
+    /// Start to remove history nothing reads any more, once enough has been added since the last
+    /// time. Publication does not wait for it, and a failure is not tried again before the next time.
+    fn prune(self: &Arc<Self>, version: u64) {
+        let Some(pg) = self.pg.clone() else { return };
+        let due = self.pruned.load(Ordering::Relaxed);
+        if version < due.saturating_add(PRUNE_EVERY) {
             return;
         }
-        match pg.in_reach(pg.prune_history(KEEP_HISTORY)).await {
-            Ok(()) => self.pruned.store(version, Ordering::Relaxed),
-            Err(error) => tracing::warn!(%error, "could not remove old history"),
-        }
+        self.pruned.store(u64::MAX, Ordering::Relaxed);
+        let state = self.clone();
+        tokio::spawn(async move {
+            if let Err(error) = pg.in_reach(pg.prune_history(KEEP_HISTORY)).await {
+                tracing::warn!(%error, "could not remove old history");
+            }
+            state.pruned.store(version, Ordering::Relaxed);
+        });
     }
 
     /// Wait until the published snapshot covers `version` (or `timeout` passes).
@@ -572,7 +660,7 @@ impl AppState {
 
     /// The store's inputs and the epoch their version counts in; `None` (logged) if either read
     /// fails, so the publication stays as it was.
-    async fn read_inputs(&self) -> Option<(seikika_store::InputSnapshot, String)> {
+    pub(crate) async fn read_inputs(&self) -> Option<(seikika_store::InputSnapshot, String)> {
         let read = async { futures_util::try_join!(self.store.snapshot(), self.store.epoch()) };
         self.in_reach(read)
             .await
@@ -589,17 +677,16 @@ impl AppState {
     ) -> Option<Computed> {
         let manifest = self.manifest.clone();
         let previous = self.snapshot();
+        let capabilities = self.config.capabilities.clone();
         let shared = self.pg.is_some();
         let authz = self
             .authz
             .clone()
             .filter(|_| self.config.authz_checks != crate::decisions::Checks::OpenFga);
         tokio::task::spawn_blocking(move || {
-            let derived = derive_snapshot(&manifest, &inputs, engine.as_deref());
-            let (derived, documents) =
-                with_documents(&manifest, &inputs, derived, previous.as_deref());
-            let panels = crate::panels::Panels::index(&manifest, &inputs);
-            let workloads = crate::workloads::Workloads::take(&manifest, inputs);
+            let mut derived = derive_snapshot(&manifest, &inputs, engine.as_deref());
+            let previous = previous.as_deref();
+            let parts = Parts::project(&capabilities, &manifest, inputs, &mut derived, previous);
             // Indexed before anything is published, so readers don't wait for it.
             let (graph, tuples) = std::thread::scope(|scope| {
                 let graph = scope.spawn(|| authz.and_then(|authz| authz.graph(&derived.tuples)));
@@ -608,9 +695,7 @@ impl AppState {
             });
             Computed {
                 derived,
-                documents,
-                workloads,
-                panels,
+                parts,
                 graph,
                 tuples,
             }
@@ -620,6 +705,17 @@ impl AppState {
             tracing::error!(%error, "computing the snapshot failed; the last one is still served");
         })
         .ok()
+    }
+
+    /// Computes the snapshot that replaces the one served now. A token whose owner leaves with it
+    /// must know them first.
+    async fn compute_next(
+        &self,
+        engine: Option<Arc<Incremental>>,
+        inputs: seikika_store::InputSnapshot,
+    ) -> Option<Computed> {
+        let computed = self.compute(engine, inputs).await?;
+        self.hold_tokens().await.then_some(computed)
     }
 
     async fn recompute_and_publish(
@@ -636,12 +732,10 @@ impl AppState {
         let as_of = seikika_store::oldest_observation(&inputs);
         let Some(Computed {
             derived,
-            documents,
-            workloads,
-            panels,
+            parts,
             mut graph,
             tuples,
-        }) = self.compute(engine, inputs).await
+        }) = self.compute_next(engine, inputs).await
         else {
             return Attempt::Failed;
         };
@@ -649,7 +743,9 @@ impl AppState {
         let snapshot_id = format!("{input_version}.{}", self.manifest_hash);
         let elapsed = started.elapsed();
         seikika_telemetry::catalog::record_recompute(elapsed.as_secs_f64());
+        warn_of_failed_rules(&derived, self.snapshot().as_deref());
         let derived = Arc::new(derived);
+        let digests = self.new_policy();
         let _publishing = self.publication.write().await;
         let mut tuples_written = false;
         let mut permission_generation = 0;
@@ -679,6 +775,7 @@ impl AppState {
                         .as_ref()
                         .and_then(|head| head.policy_hash()),
                 ),
+                new_policy: digests.as_deref(),
                 summary: &summary,
                 added: &added,
                 removed: &removed,
@@ -751,17 +848,26 @@ impl AppState {
             decisions: (tuples_written || self.pg.is_some())
                 .then(|| Decisions::new(graph, self.config.authz_checks)),
             by_field: FieldIndex::default(),
-            documents,
-            workloads,
-            panels,
+            parts,
         });
-        self.current.send_replace(Some(published.clone()));
+        let before = self.current.send_replace(Some(published.clone()));
+        log_new_problems(before.as_deref(), &published.derived);
+        self.hold_tokens().await;
         self.served.store(true, Ordering::Relaxed);
         // While changes keep coming, this instance is never up to date, but it does keep up.
         self.set_behind(false);
-        // Read new pages for search now, or the first search after a large change waits for them.
-        tokio::task::spawn_blocking(move || published.documents.prepare_search());
+        self.prepare_reads(published);
         Attempt::Published
+    }
+
+    /// Let the capabilities prepare now, or the first read after a large change waits for it.
+    fn prepare_reads(&self, published: Arc<Published>) {
+        let capabilities = self.config.capabilities.clone();
+        tokio::task::spawn_blocking(move || {
+            for capability in &capabilities {
+                capability.prepare(&published);
+            }
+        });
     }
 
     async fn initial_publication(&self) -> Option<PublicationHead> {
@@ -811,29 +917,61 @@ impl AppState {
         }
     }
 
+    /// Every digest of this policy, if it may take over from another one by itself.
+    fn new_policy(&self) -> Option<Vec<String>> {
+        let earlier = self.config.earlier_digests.iter().cloned();
+        (self.config.policy_changes == PolicyChanges::New)
+            .then(|| earlier.chain([self.manifest_hash.clone()]).collect())
+    }
+
+    /// Why this deployment may not replace the policy `active`, if it may not.
+    async fn why_not_replace(
+        &self,
+        active: Option<&str>,
+    ) -> Result<Option<&'static str>, seikika_store::StoreError> {
+        if self.config.may_replace(active).is_some() {
+            return Ok(None);
+        }
+        let (Some(pg), Some(digests)) = (&self.pg, self.new_policy()) else {
+            return Ok(Some("SEIKIKA_POLICY_CHANGES=approved asks for an approval"));
+        };
+        let served = pg.in_reach(pg.served_before(&digests)).await?;
+        Ok(served.then_some("the database served this one before, and the other replaced it"))
+    }
+
     /// Whether the database serves another policy, `active`, that this deployment may not replace.
     /// Says so in the log once for each policy: `reported` is the last one.
-    fn waits_for_approval(
+    async fn waits_for_approval(
         &self,
         active: Option<&str>,
         reported: &mut Option<Option<String>>,
-    ) -> bool {
-        let waits =
-            active != Some(&self.manifest_hash) && self.config.may_replace(active).is_none();
-        if !waits {
+    ) -> Result<bool, seikika_store::StoreError> {
+        if active == Some(&self.manifest_hash) {
             *reported = None;
-        } else if reported.as_ref().map(|policy| policy.as_deref()) != Some(active) {
-            tracing::warn!(
-                active_policy = active.unwrap_or("unknown"),
-                candidate_policy = %self.manifest_hash,
-                "permission publication waiting for an authorized predecessor: the database serves another \
-                 policy. To replace it with this one, restart with \
-                 SEIKIKA_REPLACES_POLICY set to active_policy"
-            );
+            self.policy_refused.store(false, Ordering::Relaxed);
+            return Ok(false);
+        }
+        let why = self.why_not_replace(active).await?;
+        if reported.as_ref().map(|policy| policy.as_deref()) != Some(active) {
+            let policy = active.unwrap_or("unknown");
+            match why {
+                Some(why) => tracing::warn!(
+                    active_policy = policy,
+                    candidate_policy = %self.manifest_hash,
+                    "permission publication waiting for an authorized predecessor: the database serves another \
+                     manifest or access model, and {why}. To replace it with this one, restart with \
+                     SEIKIKA_REPLACES_POLICY={policy}"
+                ),
+                None => tracing::info!(
+                    active_policy = policy,
+                    candidate_policy = %self.manifest_hash,
+                    "this manifest and access model replace the ones that the database serves"
+                ),
+            }
             *reported = Some(active.map(str::to_owned));
         }
-        self.policy_refused.store(waits, Ordering::Relaxed);
-        waits
+        self.policy_refused.store(why.is_some(), Ordering::Relaxed);
+        Ok(why.is_some())
     }
 
     /// The snapshot loop. Runs until the process exits.
@@ -853,23 +991,30 @@ impl AppState {
             // snapshot under every read in flight and emptied the decision cache.
             let head = async { self.pg.as_ref()?.published_snapshot().await.ok()? };
             let (latest, head) = tokio::join!(self.store.input_version(), head);
-            let Ok(latest) = latest else {
+            let waits = match &head {
+                Some(head) => {
+                    self.waits_for_approval(head.policy_hash(), &mut reported_policy)
+                        .await
+                }
+                None => Ok(false),
+            };
+            let (Ok(latest), Ok(waits)) = (latest, waits) else {
                 self.set_behind(true);
                 tokio::time::sleep(self.config.poll).await;
                 continue;
             };
+            if waits {
+                // This deployment cannot replace the active policy. Keep ingestion available
+                // and poll for a rollout, without recomputing the entire catalog each time.
+                if published.is_some() {
+                    self.current.send_replace(None);
+                }
+                tokio::time::sleep(self.config.poll).await;
+                continue;
+            }
             let mut needs_publication = current != Some(latest);
             let mut published_elsewhere = false;
             if let Some(head) = head {
-                if self.waits_for_approval(head.policy_hash(), &mut reported_policy) {
-                    // This deployment cannot replace the active policy. Keep ingestion available
-                    // and poll for a rollout, without recomputing the entire catalog each time.
-                    if published.is_some() {
-                        self.current.send_replace(None);
-                    }
-                    tokio::time::sleep(self.config.poll).await;
-                    continue;
-                }
                 published_elsewhere =
                     published.is_none_or(|p| p.permission_generation != head.generation);
                 needs_publication |= published_elsewhere;
@@ -889,7 +1034,7 @@ impl AppState {
                     )
                     .await;
                 match attempt {
-                    Attempt::Published => self.prune(latest).await,
+                    Attempt::Published => self.prune(latest),
                     Attempt::Superseded => {}
                     Attempt::Failed => {
                         seikika_telemetry::catalog::record_publication_failure();
@@ -1026,6 +1171,21 @@ mod tests {
         assert_eq!(config.may_replace(Some("another")), None);
         assert_eq!(config.may_replace(None), None);
         assert_eq!(Config::default().may_replace(Some("another")), None);
+    }
+
+    #[test]
+    fn who_approves_policy_changes_is_one_of_two_words() {
+        assert_eq!(PolicyChanges::parse(""), Ok(PolicyChanges::New));
+        assert_eq!(PolicyChanges::parse(" new "), Ok(PolicyChanges::New));
+        assert_eq!(
+            PolicyChanges::parse("approved"),
+            Ok(PolicyChanges::Approved)
+        );
+        assert!(
+            PolicyChanges::parse("aproved")
+                .unwrap_err()
+                .contains("`approved`")
+        );
     }
 
     #[test]

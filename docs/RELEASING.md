@@ -311,7 +311,8 @@ publishing runs first to avoid duplicating an in-flight release.
 
 For manual recovery, run the **image rehearsal** workflow against the release commit before tagging. The automatic path calls it directly. It builds
 both Linux release archives with cargo-dist, verifies checksums, and builds the amd64 and
-arm64 images. It loads each architecture from the exported OCI archive, runs the CLI, checks its version, and starts OpenFGA and the bundled stdio connectors with networking disabled. The same
+arm64 images. It loads each architecture from the exported OCI archive, runs the CLI, checks its version, and starts OpenFGA and the bundled stdio connectors with networking disabled. It then deploys the amd64
+image over the latest release's image on one database and goes back, which must need no approval. The same
 archive staging script runs in the release workflow.
 
 Verify an artifact with `gh attestation verify <file> --repo <owner>/seikika`.
@@ -354,6 +355,13 @@ versions. Making the package public exposes its published versions and is perman
    ```bash
    DOCKER_CONFIG="$(mktemp -d)" docker manifest inspect ghcr.io/seikika/seikika:0.7.0
    ```
+
+The same run pushes and attests the Helm chart as `ghcr.io/<owner>/charts/seikika`. It is a package of its own, so
+its first version is private too. Repeat steps 1 and 2 for it, then check it without credentials:
+
+```bash
+HELM_REGISTRY_CONFIG="$(mktemp)" helm show chart oci://ghcr.io/seikika/charts/seikika --version X.Y.Z
+```
 
 When the organization keeps the package private, give approved teams and Actions repositories
 read access. For Docker outside Actions, use a classic personal access token with `read:packages`

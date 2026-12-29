@@ -62,7 +62,7 @@ class KitTests(TestCase):
 
     def test_workspace(self):
         subprocess.run(["git", "init", "-q"], cwd=self.repo, check=True)
-        for path, text in [("README.md", "Welcome"), ("LICENSE", "Terms"), ("CODEOWNERS", "* @acme/reviewers")]:
+        for path, text in [("README.md", "Welcome"), ("LICENSE", "You may use, copy and share this work."), ("CODEOWNERS", "* @acme/reviewers")]:
             (self.repo / path).write_text(text + "\n")
             subprocess.run(["git", "add", path], cwd=self.repo, check=True)
         output = self.root / "web"

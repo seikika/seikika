@@ -1,87 +1,86 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:catalog
 rubric: page-experience
-subjectHash: 3934ca534ad5
+subjectHash: 0a545525a121
 rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
-assessor: {kind: agent, name: catalog-reviewer, model: claude-opus-5-6}
-at: 2026-12-26T21:42:18Z
+assessor:
+  kind: agent
+  name: Claude Code 0.21.0 release assessor
+  model: claude-opus-5-6
+contributors: [catalog-reviewer-7]
+at: 2026-12-27T20:45:44Z
 verdicts:
   - criterion: answers-first
     revision: 1
     verdict: pass
     reason: >-
-      Second look at the same page. At 1280 and 390 pixels, without scrolling,
-      it shows 9,944 entities in 43 kinds and the first members of the kinds.
-      At 390 the Crate card with two crates ends the first screen. Neither
-      width scrolls sideways.
+      Opened the catalog at both widths. The first screen gives 10,705
+      entities in 43 kinds and 7 groups, and the first kind, Crate, with its
+      count and real crates. At 1280 several kinds are in view. At 390 the
+      first crates are, without sideways scrolling.
     quotes:
     - path: npm/report-ui/src/views/CatalogKinds.vue
-      line: 218
-      text: >-
-        <ul v-if="t.members.list.length" class="kcard-m" :aria-label="t.title +
-        ' members'">
+      line: 212
+      text: "'Search kinds or entities'"
   - criterion: honest-gaps
     revision: 1
     verdict: pass
     reason: >-
-      Second look at the same page. I had failed it because the Crate card and
-      Grid row counted unassessed crates as settled. Both now say "11 none ·
-      30 bronze (22 not confirmed) · 1 gold (not confirmed)", which agrees
-      with the Crate page: 11 none, 8 bronze, 22 bronze not assessed, 1 gold
-      provisional. While my own portal read its sources, a banner counted the
-      unread ones and the total grew from 0 to 9,944.
+      The 10,705 entities are the number in the menu and on Home too. While
+      eight sources were still being read, a line at the top said that lists
+      and counts were incomplete. A level now says why it is not final: "24
+      bronze (not assessed)" and "10 gold (provisional)", where it used to say
+      only "not confirmed". The legend explains both words. Cards say how many
+      entities they leave out, such as 36 more crates. The page still does not
+      say that four sources have delivered nothing, which Operations does.
     quotes:
     - path: npm/report-ui/src/views/CatalogKinds.vue
-      line: 129
-      text: if (p.unrun || p.hollow) open[p.level] = (open[p.level] || 0) + p.n;
+      line: 121
+      text: part(hollow, "not assessed"), part(unrun, "provisional")
     - path: npm/report-ui/src/views/CatalogKinds.vue
-      line: 151
-      text: '"not confirmed)" : ""), href: levelHref(l) })),'
+      line: 208
+      text: 'striped: not assessed, so the level waits for a review'
+    - path: npm/ui/src/components/PortalApp.vue
+      line: 238
+      text: so lists and counts are incomplete. The page fills in by itself.
   - criterion: leads-somewhere
     revision: 1
     verdict: pass
     reason: >-
-      Second look at the same page. "30 bronze (22 not confirmed)" opened the
-      Crate list with 30 of 42 rows, and a crate opened its own page. The page
-      names no owner.
+      Followed "36 more", a crate, a scorecard and a file with the keyboard,
+      at both widths, and each opened its page. Levels link to the list of
+      entities at that level. A search without matches only says "No kind or
+      entity matches"; Escape clears it.
     quotes:
-      - {path: npm/report-ui/src/views/CatalogKinds.vue, line: 231, text: "<a v-if=\"m.href\" :href=\"m.href\">{{ m.text }}</a>"}
+    - path: npm/report-ui/src/views/CatalogKinds.vue
+      line: 217
+      text: No kind or entity matches.
   - criterion: plain-words
     revision: 1
     verdict: pass
     reason: >-
-      Second look at the same page. Kinds have titles, each card says in a
-      sentence what its kind is, and members have names and not ids. "Not
-      confirmed" can be understood without the fold that explains the levels.
+      Read the first two screens. Each kind has a plain name and a sentence
+      about what it is, and "What the levels and colors mean" explains none,
+      bronze, silver and gold, the striped bars and the dotted ones. The page
+      says "entities" throughout, now also in the note about the preview of
+      kinds.
     quotes:
     - path: npm/report-ui/src/views/CatalogKinds.vue
-      line: 217
-      text: >-
-        <small v-if="t.description" class="kcard-d"><RichText
-        :text="firstSentence(t.description)" /></small>
-    - path: npm/report-ui/src/views/CatalogKinds.vue
-      line: 196
-      text: <summary>What the levels and colors mean</summary>
+      line: 215
+      text: Levels show the lowest result for each entity.
   - criterion: keeps-place
     revision: 1
     verdict: pass
     reason: >-
-      Second look at the same page. With the keyboard I filtered by
-      "telemetry", opened a crate and went Back: the filter and the focus on
-      that crate were kept. Back from the bronze list returned the focus to
-      its link. I did not repeat the update of the catalog under a typed
-      filter, which kept both in my first look.
+      Typed benchmark with the keyboard, opened a file from the results and
+      went Back, at both widths: the search was there and the focus was on the
+      same link in view, and a reload kept the search. Back from "36 more", a
+      scorecard and a crate returned to the same link. At 1280 the focused "36
+      more" stood just at the lower edge of the window.
     quotes:
     - path: npm/report-ui/src/views/CatalogKinds.vue
-      line: 62
-      text: >-
-        // The address keeps the search, so going back from an entity finds it
-        as it was.
-    - path: npm/report-ui/src/ReportApp.vue
-      line: 512
-      text: >-
-        /** Remembers the link that leaves the page too: a reader who comes back
-        goes on from there. */
+      line: 212
+      text: '@update:query="changed"'
 summary: >-
-  Second look: the count lines now say how many results are not confirmed,
-  so all five criteria pass.
+  The catalog shows its kinds and real entries at once, says why a level
+  is not final, and keeps the reader's search and place.

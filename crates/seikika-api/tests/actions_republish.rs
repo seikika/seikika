@@ -56,11 +56,17 @@ impl Portal {
         std::fs::create_dir_all(&dir).unwrap();
         let mut action = json!({"name": "touch", "kind": "Thing", "description": "Add a line.",
             "inputs": {"type": "object"}, "unverified": true,
+            "preconditions": ["entity.team != 'closed'"],
             "executor": {"type": "command", "preview": true,
                 "run": ["sh", "-c", COMMAND, "sh", dir.to_str().unwrap()]}});
         let remote = json!({"name": "remote", "kind": "Thing", "description": "Ask things.",
             "inputs": {"type": "object"}, "unverified": true, "approval": "['user:bob']",
             "executor": {"type": "connector", "connector": "things", "identity": "service"}});
+        let checked = json!({"name": "checked", "kind": "Thing", "description": "File a record.",
+            "inputs": {"type": "object"},
+            "executor": {"type": "command", "run": ["echo", "{\"number\": \"R1\"}"]},
+            "expect": {"postcondition": "has(outputs.number) && entity.team == 'filed'",
+                "within": "5m"}});
         let mut direct = remote.clone();
         direct["name"] = json!("direct");
         direct.as_object_mut().unwrap().remove("approval");
@@ -77,7 +83,7 @@ impl Portal {
                 "sources": {"default": ["connector:things"]},
                 "map": [{"from": "things/thing", "id": "'thing:' + record.name",
                     "set": "{'team': record.team}"}]}],
-            "actions": [action, remote, direct],
+            "actions": [action, remote, direct, checked],
         });
         let (manifest, errors) = seikika_model::validate_manifest(&document, "seikika.yaml");
         assert!(errors.is_empty(), "{errors:?}");
@@ -318,4 +324,123 @@ async fn a_run_waits_for_its_connector_and_for_a_preview_that_asked_it() {
     let listed = listed.header("x-seikika-user", "ann").send().await.unwrap();
     let listed: Value = listed.json().await.unwrap();
     assert_eq!(listed["runs"].as_array().unwrap().len(), 1, "{listed}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_server_that_stops_while_it_checks_a_run_leaves_the_check_to_the_next() {
+    let first = Portal::start(Value::Null).await;
+    let entity = json!({"entity": "thing:x"});
+    let (_, preview) = first
+        .post("ann", "/v1/actions/checked/previews", entity)
+        .await;
+    let body = json!({"entity": "thing:x", "confirm_token": preview["confirm_token"]});
+    let (code, run) = first.post("ann", "/v1/actions/checked/runs", body).await;
+    assert_eq!(code, 202, "{run}");
+    let id = run["id"].as_str().unwrap();
+    let read = async |p: &Portal| -> Value {
+        let request = p.client.get(format!("{}/v1/runs/{id}", p.url));
+        let answer = request.header("x-seikika-user", "ann").send().await;
+        answer.unwrap().json().await.unwrap()
+    };
+    let mut seen = run.clone();
+    for _ in 0..500 {
+        if seen["state"] == "verifying" {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+        seen = read(&first).await;
+    }
+    assert_eq!(seen["state"], "verifying", "{seen}");
+    assert_eq!(seen["outputs"]["number"], "R1", "known while it is checked");
+
+    let grace = Duration::from_secs(20);
+    let asked = std::time::Instant::now();
+    seikika_api::control::drain(&first.state, grace).await;
+    assert!(asked.elapsed() < grace / 2, "the check does not hold it up");
+
+    let name = first.state.manifest.portal.name.clone();
+    let next = Portal::named(&name, Value::Null).await;
+    next.report("x", "filed").await;
+    let path = format!("/v1/runs/{id}/verify");
+    let (code, done) = next.post("ann", &path, json!({})).await;
+    assert_eq!((code, &done["state"]), (200, &json!("succeeded")), "{done}");
+    assert_eq!(done["outputs"]["number"], "R1");
+}
+
+/// Nobody saw what the run would do, so nobody can have approved it.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_run_requested_without_its_connector_is_not_approved_without_it() {
+    let p = Portal::start(Value::Null).await;
+    let body = json!({"entity": "thing:x"});
+    let (code, preview) = p.post("ann", "/v1/actions/remote/previews", body).await;
+    assert_eq!(code, 200, "{preview}");
+    let body = json!({"entity": "thing:x", "confirm_token": preview["confirm_token"]});
+    let (code, run) = p.post("ann", "/v1/actions/remote/runs", body).await;
+    assert_eq!((code, &run["state"]), (202, &json!("awaiting_approval")));
+    let path = format!("/v1/runs/{}/approvals", run["id"].as_str().unwrap());
+    let (code, refused) = p.post("bob", &path, json!({})).await;
+    assert_eq!(code, 503, "{refused}");
+    assert_eq!(refused["code"], "connector-unavailable");
+    // With the connector back, its effects are not those of the request.
+    let approve = async {
+        until("the registration", || {
+            p.state.hub.registration("things").is_some()
+        })
+        .await;
+        p.post("bob", &path, json!({})).await
+    };
+    let (_, stale) = tokio::select! {
+        answer = approve => answer,
+        () = p.play_things(usize::MAX) => unreachable!(),
+    };
+    assert_eq!(stale["state"], "failed", "{stale}");
+}
+
+/// Without an authorization model nobody is known to be in a group, so nobody can approve for one.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_group_approves_nothing_where_no_model_says_who_is_in_it() {
+    let p = Portal::start(json!("['group:owners']")).await;
+    let body = json!({"entity": "thing:x", "confirm_token": p.token().await});
+    let (code, run) = p.post("ann", "/v1/actions/touch/runs", body).await;
+    assert_eq!((code, &run["state"]), (202, &json!("awaiting_approval")));
+    let path = format!("/v1/runs/{}/approvals", run["id"].as_str().unwrap());
+    let (code, refused) = p.post("bob", &path, json!({})).await;
+    assert_eq!((code, &refused["code"]), (403, &json!("not-an-approver")));
+    assert_eq!(p.effects(), 0);
+}
+
+/// Approvers saw a run that could start. One that no longer can must not.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_run_that_became_blocked_does_not_start_when_it_is_approved() {
+    let p = Portal::start(json!("['user:bob']")).await;
+    let body = json!({"entity": "thing:x", "confirm_token": p.token().await});
+    let (code, run) = p.post("ann", "/v1/actions/touch/runs", body).await;
+    assert_eq!((code, &run["state"]), (202, &json!("awaiting_approval")));
+    p.report("x", "closed").await;
+    let path = format!("/v1/runs/{}/approvals", run["id"].as_str().unwrap());
+    let (_, blocked) = p.post("bob", &path, json!({})).await;
+    assert_eq!(blocked["state"], "failed", "{blocked}");
+    let why = blocked["error"].as_str().unwrap_or_default();
+    assert!(why.contains("blocked after approval"), "{blocked}");
+    assert_eq!(p.effects(), 0);
+}
+
+/// An instance that is told to stop refuses new work, and the same request works on another.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_stopping_instance_starts_no_run() {
+    let p = Portal::start(json!("['user:bob']")).await;
+    let body = json!({"entity": "thing:x", "confirm_token": p.token().await});
+    let (code, run) = p.post("ann", "/v1/actions/touch/runs", body).await;
+    assert_eq!(code, 202, "{run}");
+    let body = json!({"entity": "thing:x", "confirm_token": p.token().await});
+    seikika_api::control::drain(&p.state, Duration::ZERO).await;
+    let path = format!("/v1/runs/{}/approvals", run["id"].as_str().unwrap());
+    for (user, path, body) in [
+        ("ann", "/v1/actions/touch/runs", body),
+        ("bob", path.as_str(), json!({})),
+    ] {
+        let (code, refused) = p.post(user, path, body).await;
+        assert_eq!((code, &refused["code"]), (503, &json!("stopping")));
+    }
+    assert_eq!(p.effects(), 0);
 }

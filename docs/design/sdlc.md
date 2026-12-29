@@ -11,7 +11,9 @@
 > | `seikika validate`, `seikika test` (expectations + `.fga.yaml`), `plan --local --base`, `derive` | ✅ |
 > | `seikika serve --fixtures` / `--database-url`, `push`, `token create`, `connector test` | ✅ |
 > | `seikika dev` (watch mode) | Not yet: rerun `test` / restart `serve` |
-> | `plan --remote` (§4), preview portals (§5), gates (§6), `build`, deploy, `verify`, rollback (§7) | M6 |
+> | `plan --remote` (§4) | Built for administrators: entities, fields, scorecard levels, tuples, options, actions and MCP tools. Open: a CI identity (GitHub OIDC), the pull request comment, and the other sections of §4 |
+> | `seikika verify PATH --url URL` (§7) | Built: ready, refuses strangers, runs this manifest and access model, holds a catalog, connectors read, MCP answers. Open: view queries, migrations as a check of their own, and rolling back by itself |
+> | Preview portals (§5), gates (§6), `build`, deploy, rollback (§7) | M6 |
 > | GitHub Actions for the portal repo (§8) | M6 |
 
 > **Status 2026-11-20 (D34, G2):** the operator SDLC (plan, build, test, deploy, monitor) is now a **charter goal** and the main counterpoint to Port and Backstage. The default deploy target is one image on Cloud Run or equivalent (D33); `plan` is two full recomputes over one snapshot and a diff (D37).
@@ -59,13 +61,17 @@ Fixture tests took 0.071–0.072 s on the starter and 1.271–1.329 s on the sel
 These are command elapsed times after building the CLI. See the
 [measurement record](../audits/evidence/assessment-improvement-2026-11-28/batch-06/stage-timings.csv).
 
+On 2026-12-28 a debug build from commit `e2deac76a` checked a local portal of
+[examples/backstage-files](../../examples/backstage-files/) with 88 entities and OpenFGA.
+`seikika verify` took 0.24 s and `seikika plan --remote` took 0.69 s.
+
 ```bash
 seikika dev                      # watch → TS builder (if any) → validate → full recompute over fixtures → tests; API/MCP/UI at :7000
 seikika check                    # changed definitions only: manifest, CEL types, authz model (≤ 300 ms target)
 seikika test --affected          # tests whose inputs changed, in parallel, with a content-addressed result cache
 seikika test --all               # everything, no cache (what CI runs on merge)
 seikika plan --local --base ./seikika.base.yaml  # compare with the base manifest over local fixtures
-seikika plan --remote prod       # remote plan (§4) using *your* identity; details redacted to your permissions
+seikika plan --remote URL        # remote plan (§4) as an administrator: the full difference, not redacted
 seikika preview up               # docker compose: the built image + Postgres + fixtures
 ```
 
@@ -170,7 +176,7 @@ new seikika.PlanGates("default", {
     cosign/sigstore signature.
 - **Deploy** uses the customer's tooling (Helm, Argo CD, Terraform, ECS…). Seikika provides the chart
   and modules rather than a deploy service.
-- `seikika verify --against <url>` runs post-deploy checks:
+- `seikika verify PATH --url <url>` runs post-deploy checks:
   - an operator-access probe (C2)
   - MCP tool list = the plan's expected list
   - connectors healthy

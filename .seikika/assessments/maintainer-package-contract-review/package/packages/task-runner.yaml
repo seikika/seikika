@@ -1,11 +1,11 @@
 apiVersion: seikika.com/assessment/v1
 entity: package:packages/task-runner
 rubric: maintainer-package-contract-review
-subjectHash: 4a5e978beefd
+subjectHash: 9d6b52a204f4
 rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
 assessor:
   kind: agent
-  name: Claude Code 0.20.0 release assessor
+  name: Claude Code 0.21.0 release assessor
   model: claude-opus-5-6
 contributors:
   - claude-code
@@ -25,7 +25,8 @@ contributors:
   - Codex 0.18 release assessor
   - Codex 0.18.1 release assessor
   - Codex 0.19 release assessor
-at: 2026-12-27T07:43:45Z
+  - Claude Code 0.20.0 release assessor
+at: 2026-12-28T03:25:08Z
 verdicts:
   - criterion: names-intent
     revision: 1
@@ -48,10 +49,8 @@ verdicts:
     reason: >-
       A stage in the include comes back as a missing stage on the runner
       entity, and tasks keep the names their runner lists. Neither depends on
-      how the adapter reads the files. The changes since the last review are
-      in the optional tracing reader, which adds a context to each route, and
-      not in the published kinds. The fixture still separates a child
-      project's task from the root's.
+      how the adapter reads the files. The fixture separates a child project's
+      task from the root's.
     quotes:
     - path: packages/task-runner/tests/test_list_tasks.py
       line: 238
@@ -81,12 +80,11 @@ verdicts:
     reason: >-
       The README lists the public surface, keeps a renamed parameter until the
       next major version and names the package directory feature it needs from
-      Seikika. Both guides ask for Python 3.11 or later, which the adapter and
-      the tracing reader import tomllib for. All 50 Python tests passed here
-      on Python 3.13.18 and all 19 package assertions passed with a CLI built
-      from cbf8170d. The README names 0.18.0 as the tested version, so it is
-      behind. The guide now pins 0.20.0. Release verification on 2026-12-27
-      confirmed all 19 assertions with the published Linux CLI.
+      Seikika. Both guides ask for Python 3.11 or later, which the adapter
+      imports tomllib for. Nothing in the package has changed since the last
+      review. All 50 Python tests and all 19 package assertions passed here
+      with this version. The README names 0.18.0 as the tested version, so it
+      is behind.
     quotes:
     - path: packages/task-runner/README.md
       line: 58
@@ -104,20 +102,15 @@ verdicts:
       text: >-
         We tested this package with Python 3.11.18, PyYAML 6.0.4 and the Seikika
         0.18.0 candidate.
-    - path: docs/design/package-contract-charter.md
-      line: 45
-      text: '| P6 | **Change by adding.** A new parameter is optional.'
   - criterion: limits-stated
     revision: 1
     verdict: pass
     reason: >-
       The README says that a missing runner gives no records and never reads
       as a pass, and names the scripts and remote actions the adapter cannot
-      see. The new text says which routes get no shared credit: manual,
-      disabled and failure-tolerant steps, dry builds and builds without type
-      checks. It also says that a job with a path filter can earn credit
-      although it skips a file, so a reader knows that this credit is not
-      coverage.
+      see. It says which routes get no shared credit, and that a job with a
+      path filter can earn credit although it skips a file, so a reader knows
+      that this credit is not coverage.
     quotes:
     - path: packages/task-runner/README.md
       line: 52
@@ -133,8 +126,7 @@ verdicts:
         A pull request job with a path filter can earn routing credit even if it
         skips an affected file.
 summary: >-
-  The include and its results keep their meaning. The optional tracing
-  reader is stricter about which CI steps count, and the README says so.
-  The hash is that of the 0.20.0 candidate, which differs from the
-  reviewed source only in the version number. The package tests pass there
-  too.
+  Nothing in the package has changed since the last review; the guide
+  names a newer version of Seikika. The hash is that of this source with
+  version 0.21.0, so it is current only once the version is raised, and
+  only if nothing else in the package or its guides changes.

@@ -86,14 +86,8 @@ pub struct ChannelStatus {
 }
 
 impl PgStore {
-    /// The notifications `channel` has not looked at and that have not changed for `settle`, oldest
-    /// first. A new channel starts with what is sent from now on.
-    pub async fn unsent_notifications(
-        &self,
-        portal: &str,
-        channel: &str,
-        settle: Duration,
-    ) -> Result<Unsent, StoreError> {
+    /// Let a new channel start with what is sent from now on. One that has started stays as it is.
+    pub async fn start_channel(&self, portal: &str, channel: &str) -> Result<(), StoreError> {
         sqlx::query(
             "INSERT INTO seikika.notification_channels (portal, channel, cursor)
              SELECT $1, $2, coalesce(max(revision), 0) FROM seikika.notifications WHERE portal = $1
@@ -104,6 +98,18 @@ impl PgStore {
         .execute(&self.pool)
         .await
         .map_err(err)?;
+        Ok(())
+    }
+
+    /// The notifications `channel` has not looked at and that have not changed for `settle`, oldest
+    /// first. A new channel starts now ([`Self::start_channel`]).
+    pub async fn unsent_notifications(
+        &self,
+        portal: &str,
+        channel: &str,
+        settle: Duration,
+    ) -> Result<Unsent, StoreError> {
+        self.start_channel(portal, channel).await?;
         let cursor: i64 = sqlx::query_scalar(
             "SELECT cursor FROM seikika.notification_channels WHERE portal = $1 AND channel = $2",
         )

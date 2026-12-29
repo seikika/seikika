@@ -124,7 +124,8 @@ async fn recover_interrupted(s: &AppState, run: &Run) -> Result<(), String> {
     if !matches!(
         run.state.as_str(),
         "previewed" | "confirmed" | "approved" | "running" | "dispatched"
-    ) {
+    ) || s.control.runs.lock().unwrap().contains(&run.id)
+    {
         return Ok(());
     }
     if let Some(mut lease) = storage::lease(s, &run.id).await?
@@ -861,6 +862,8 @@ async fn shape_related(
 struct Served {
     s: Arc<AppState>,
     asked: Option<std::time::Instant>,
+    /// The lease of a run that this observer's host is executing.
+    lease: Option<storage::RunLease>,
 }
 
 /// How often verification asks the connectors to re-read the same facts.
@@ -871,6 +874,7 @@ impl Served {
         Self {
             s: s.clone(),
             asked: None,
+            lease: None,
         }
     }
 
@@ -908,6 +912,20 @@ impl Served {
 }
 
 impl Observer for Served {
+    fn executed(&mut self, run: &Run) {
+        if let Some(lease) = &mut self.lease {
+            let saved = tokio::runtime::Handle::current().block_on(lease.save_outcome(run));
+            if let Err(e) = saved {
+                tracing::error!(error=%e, run=run.id, "could not persist executor outcome");
+            }
+        }
+    }
+
+    /// A server that stops leaves the check to the one that starts next.
+    fn stopping(&self) -> bool {
+        self.lease.is_some() && self.s.control.draining()
+    }
+
     fn observe(&mut self, run: &Run, expect: &Expect) -> Result<(Value, String), String> {
         let p = self.s.snapshot().ok_or("no snapshot")?;
         let entity = p
@@ -936,6 +954,22 @@ impl Observer for Served {
     }
 }
 
+/// A run that this process is executing, until it is dropped.
+struct OwnRun(Arc<AppState>, String);
+
+impl OwnRun {
+    fn start(s: &Arc<AppState>, id: &str) -> Self {
+        s.control.runs.lock().unwrap().insert(id.to_owned());
+        Self(s.clone(), id.to_owned())
+    }
+}
+
+impl Drop for OwnRun {
+    fn drop(&mut self) {
+        self.0.control.runs.lock().unwrap().remove(&self.1);
+    }
+}
+
 /// Execute a confirmed (and approved) run in the background, storing each outcome. `grant`
 /// carries the run's approvals to a child portal.
 fn start(
@@ -943,12 +977,13 @@ fn start(
     p: Prepared,
     run: Run,
     grant: Option<String>,
-    mut lease: storage::RunLease,
+    lease: storage::RunLease,
 ) {
     let s = s.clone();
     let executing = control::Executing::start(&s);
+    let own = OwnRun::start(&s, &run.id);
     tokio::spawn(async move {
-        let _executing = executing;
+        let (_executing, own) = (executing, own);
         let mut run = run;
         let result = tokio::task::spawn_blocking(move || {
             let line_state = s.clone();
@@ -956,6 +991,7 @@ fn start(
                 let mut ctx = p.context(&run);
                 ctx.grant = grant;
                 let mut obs = Served::new(&s);
+                obs.lease = Some(lease);
                 lifecycle::execute(
                     &mut run,
                     p.exec.as_ref(),
@@ -965,12 +1001,12 @@ fn start(
                     &mut obs,
                     Duration::from_secs(2),
                 );
-                run
+                (run, obs.lease)
             })
         })
         .await;
-        if let Ok(run) = result
-            && let Err(e) = lease.save_outcome(&run).await
+        if let Ok((run, Some(lease))) = result
+            && let Err(e) = storage::keep_outcome(&own.0, lease, &run).await
         {
             tracing::error!(error=%e, run=run.id, "could not persist executor outcome");
         }
@@ -1106,7 +1142,7 @@ async fn run_for_viewer(
     caller: &crate::access::Caller,
     run: &Run,
 ) -> Result<Value, Response> {
-    if caller.admin || caller.user == run.requested_by {
+    if caller.reader.admin || caller.user == run.requested_by {
         return Ok(run_doc(run));
     }
     let visibility = s.visibility(caller, &[&run.entity]).await?;
@@ -1154,7 +1190,7 @@ pub async fn list_runs(
         .filter(|(r, v)| v.view || r.requested_by == caller.user)
         .map(|(r, v)| {
             let mut doc = run_summary(r);
-            if caller.admin || r.requested_by == caller.user || v.details {
+            if caller.reader.admin || r.requested_by == caller.user || v.details {
                 doc["requested_by"] = json!(r.requested_by);
                 doc["pending_approvers"] = json!(r.pending_approvers());
             }
@@ -1215,7 +1251,7 @@ pub async fn get_run(
 }
 
 fn can_cancel(caller: &crate::access::Caller, run: &Run) -> bool {
-    run.requested_by == caller.user || caller.admin
+    run.requested_by == caller.user || caller.reader.admin
 }
 
 async fn can_review(s: &AppState, caller: &crate::access::Caller, run: &Run) -> bool {
@@ -1417,9 +1453,13 @@ async fn start_approved(
         inputs: run.inputs.clone(),
         confirm_token: None,
     };
+    let reader = match s.reader(&run.requested_by).await {
+        Ok(reader) => reader,
+        Err(r) => return Err((Unanswered::Refused(r), lease)),
+    };
     let requester = crate::access::Caller {
         user: run.requested_by.clone(),
-        admin: s.is_admin(&run.requested_by).await,
+        reader,
         ..caller.clone()
     };
     let result = prepared(s, snapshot, &run.requested_by, &requester, &run.action, &rb).await;
@@ -1428,12 +1468,8 @@ async fn start_approved(
     };
     let released = match result {
         // After a crash the next leader's connector takes a moment to register. Until it does,
-        // its effects cannot be compared with the approved ones: they have not changed.
-        Ok(p)
-            if p.blockers.is_empty() && p.preview.unreached && p.preview.effects != run.effects =>
-        {
-            return Ok(unreached());
-        }
+        // nobody knows the effects, also when nobody knew them at the request.
+        Ok(p) if p.blockers.is_empty() && p.preview.unreached => return Ok(unreached()),
         Ok(p) => release(served_seed(&s.manifest, &s.config.auth_mode), &p, &mut run)
             .map(|grant| (p, grant)),
         // What could not be asked refuses nothing: the approval is not recorded, and the

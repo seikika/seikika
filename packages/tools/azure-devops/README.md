@@ -14,6 +14,7 @@ include:
 ```
 
 3. Annotate a component with `dev.azure.com/project-repo`: `project/repository`.
+   To show single pipelines, set `dev.azure.com/project` and `dev.azure.com/build-definition`: their names.
 
 ```yaml
 metadata:

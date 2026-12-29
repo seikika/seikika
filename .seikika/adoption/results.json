@@ -129,6 +129,9 @@
       "crate:crates/seikika-authz/Cargo.toml": {
         "level": "gold"
       },
+      "crate:crates/seikika-capabilities/Cargo.toml": {
+        "level": "gold"
+      },
       "crate:crates/seikika-cli/Cargo.toml": {
         "level": "gold"
       },
@@ -225,7 +228,13 @@
       "crate:crates/seikika-org/Cargo.toml": {
         "level": "gold"
       },
+      "crate:crates/seikika-scaffold/Cargo.toml": {
+        "level": "gold"
+      },
       "crate:crates/seikika-secrets/Cargo.toml": {
+        "level": "gold"
+      },
+      "crate:crates/seikika-serve/Cargo.toml": {
         "level": "gold"
       },
       "crate:crates/seikika-standards-wasm/Cargo.toml": {
@@ -244,6 +253,9 @@
         "level": "gold"
       },
       "crate:crates/seikika-telemetry/Cargo.toml": {
+        "level": "gold"
+      },
+      "crate:crates/seikika-templates/Cargo.toml": {
         "level": "gold"
       }
     }

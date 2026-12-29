@@ -25,9 +25,33 @@ parameters:
     type: string
     default: >-
       has(entity.annotations) && 'jenkins.io/job-full-name' in
-      entity.annotations ? entity.annotations['jenkins.io/job-full-name'] :
-      null
-    description: CEL over the entity giving its job's full name, such as team/api.
+      entity.annotations ?
+      entity.annotations['jenkins.io/job-full-name'].split(',').map(j,
+      j.trim()).filter(j, '${param:instance}' in ['', j.contains(':') ?
+      j.split(':')[0] : 'default']).map(j, j.contains(':') ? j.split(':',
+      2)[1] : j) : null
+    description: >-
+      CEL over the entity giving its job's full name, such as team/api, or a
+      list of names.
+  suffix:
+    type: string
+    default: ''
+    description: >-
+      Added to the names of the connector and panels, such as -eu, so that a
+      portal can include the package again for another server.
+  heading:
+    type: string
+    default: ''
+    description: >-
+      Added to the panels' headings, such as " (Europe)", to tell two servers
+      apart.
+  instance:
+    type: string
+    default: ''
+    description: >-
+      Reads the jobs with this server's name in front, as eu:team/api has. A
+      job without one is on default. Empty reads every component, whichever
+      server it names.
   facet:
     type: string
     default: public

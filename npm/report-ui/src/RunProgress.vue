@@ -2,6 +2,7 @@
 /** Follow a request from the moment it is sent, on the page that sent it, until its result is checked. */
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import type { ActionRequest } from "./action-request";
+import RunOutputs from "./RunOutputs.vue";
 import { activeStates, externalLinks, progressHeading, progressSteps, type FollowedRun, type StepState } from "./lib/run-progress";
 
 const props = defineProps<{ request: ActionRequest; initial: FollowedRun; runHref: string; people: (ids: string[]) => string }>();
@@ -67,6 +68,7 @@ onUnmounted(() => { gone = true; clearTimeout(timer); document.removeEventListen
         <p v-if="step.detail">{{ step.detail }}</p>
       </li>
     </ol>
+    <RunOutputs :run="run" />
     <slot />
     <ul v-if="links.length" class="report-filters action-external-links" aria-label="See it elsewhere">
       <li v-for="link in links" :key="link.href"><a :href="link.href" rel="noreferrer">{{ link.label }}</a></li>

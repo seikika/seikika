@@ -63,3 +63,25 @@ migrations:
     description: input versions may be trimmed while the records of a version stay
     minWriter: 1
     minReader: 1
+  - id: 12
+    file: migrations/0012_served_policies.sql
+    description: >-
+      every policy the database served, so that a replaced one does not return
+      by itself
+    minWriter: 1
+    minReader: 1
+  - id: 13
+    file: migrations/0013_kept_deliveries.sql
+    description: what was sent stays on record when its notification is withdrawn
+    minWriter: 1
+    minReader: 1
+  - id: 14
+    file: migrations/0014_token_holder.sql
+    description: the person each personal access token belongs to
+    minWriter: 1
+    minReader: 1
+  - id: 15
+    file: migrations/0015_score_history.sql
+    description: what each entity scored, by day
+    minWriter: 1
+    minReader: 1

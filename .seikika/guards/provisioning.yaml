@@ -1,0 +1,49 @@
+# Guards for people and groups that an identity provider provisions. See reserved-kinds.yaml for
+# the format.
+records:
+  - id: connector-memory-is-stored-with-its-records
+    name: a_connector_reads_its_own_records_back_and_changes_them_only_as_it_saw_them
+    decision: D01MATYYW1A7YJRTFMZZMD6BPJF
+    decisionDoc: docs/decisions/D01MATYYW1A7YJRTFMZZMD6BPJF.md
+    statement: >-
+      A connector's memory is in no snapshot, only that connector can read it,
+      and a batch whose if_version no longer holds stores nothing.
+    basis: measured
+    check: crates/seikika-store/tests/contract.rs
+    scope:
+    - crates/seikika-store/src/lib.rs
+    - crates/seikika-store/src/pg.rs
+    - crates/seikika-api/src/connectors.rs
+  - id: removed-access-stays-removed
+    name: random_changes_with_failures
+    decision: D01MATYYW1A7YJRTFMZZMD6BPJF
+    decisionDoc: docs/decisions/D01MATYYW1A7YJRTFMZZMD6BPJF.md
+    statement: >-
+      A change that the SCIM connector confirmed holds, whatever is killed,
+      lost or delivered late, and nobody opens more than the provider's groups
+      give them.
+    basis: measured
+    check: scripts/scim-acceptance.py
+    scope:
+    - crates/seikika-connector-scim/src/directory.rs
+    - crates/seikika-connector-scim/src/scim.rs
+  - id: a-permanent-id-finds-the-person
+    name: a_permanent_id_finds_the_provisioned_person_whatever_they_are_called
+    decision: D01MATYYW1A7YJRTFMZZMD6BPJF
+    decisionDoc: docs/decisions/D01MATYYW1A7YJRTFMZZMD6BPJF.md
+    statement: >-
+      With SEIKIKA_SUBJECT_EXTERNAL_ID, a sign-in is the one User whose
+      externalIds hold the claim, and a login or an email never counts.
+    basis: measured
+    check: crates/seikika-api/tests/signin.rs
+    scope: [crates/seikika-api/src/access.rs, crates/seikika-authz/src/authn.rs]
+  - id: a-token-belongs-to-a-person
+    name: a_token_belongs_to_the_person_and_not_to_the_name
+    decision: D01MAVBKXR0FX4RNFQEKM00JR34
+    decisionDoc: docs/decisions/D01MAVBKXR0FX4RNFQEKM00JR34.md
+    statement: >-
+      A stored token stops while its holder is not in the catalog, returns
+      with the same person, and never acts as somebody else with that login.
+    basis: measured
+    check: crates/seikika-api/tests/signin.rs
+    scope: [crates/seikika-api/src/access.rs, crates/seikika-api/src/state.rs]

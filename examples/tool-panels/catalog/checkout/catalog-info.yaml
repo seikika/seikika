@@ -1,0 +1,18 @@
+# The narrower forms: several jobs, a label of its applications, a part of a Jira project and a
+# query of its own, single pipelines, an organization with the project, and two labels of an alert.
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: checkout
+  title: Checkout
+  annotations:
+    argocd/app-selector: team=payments
+    dev.azure.com/build-definition: payments-ci, payments-nightly
+    dev.azure.com/project: Shop
+    grafana/alert-label-selector: service=payments, severity=high
+    jenkins.io/job-full-name: shop/payments, eu:shop/web
+    jira/all-issues-jql: project = {{ project }} AND component = "{{ component }}" ORDER BY created
+    jira/component: Refunds
+    jira/project-key: PAY
+    sentry.io/project-slug: acme/payments
+spec: {type: service, lifecycle: production, owner: payments}

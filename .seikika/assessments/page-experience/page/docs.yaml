@@ -1,21 +1,26 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:docs
 rubric: page-experience
-subjectHash: 384b7d607699
+subjectHash: b872d0b41815
 rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
-assessor: {kind: agent, name: docs-reviewer, model: claude-opus-5-6}
-at: 2026-12-26T21:42:18Z
+assessor:
+  kind: agent
+  name: Claude Code 0.21.0 release assessor
+  model: claude-opus-5-6
+contributors: [docs-reviewer-7]
+at: 2026-12-28T03:23:45Z
 verdicts:
   - criterion: answers-first
     revision: 1
     verdict: pass
     reason: >-
-      Second look at the same page. The list opens with the repository and its
-      515 pages, then the crates, at 1280 and 390 pixels. A crate's
-      documentation opens on its own text. Nothing scrolls sideways at 390.
+      At both widths the first screen has the repository's handbook with 542
+      pages first, then the crates by name with their pages. Nothing needs
+      sideways scrolling. The list was there after about one second, before
+      the rest of the portal had loaded.
     quotes:
     - path: npm/ui/src/components/PortalDocs.vue
-      line: 36
+      line: 37
       text: >-
         /** By kind, and the most written about first, so one handbook is not
         lost among many short READMEs. */
@@ -23,70 +28,75 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      Second look at the same page. While my own portal had 16 to 2 sources
-      unread, the list said "No documentation has been read yet. The list
-      fills in by itself." Settled, it says that 41 of 42 crates have pages,
-      and 42 is the count in the catalog.
+      The list says "45 of 46 have pages" for crates, and the catalog also
+      counts 46. For the few seconds until the whole catalog has loaded it
+      says only "45", without the 46. While sources were still being read it
+      said that the list fills in by itself. The crate without a page is not
+      named.
+    suggestion: >-
+      Name the few entities of a kind that have no page, or link the count to
+      them.
     quotes:
     - path: npm/ui/src/components/PortalDocs.vue
-      line: 116
-      text: >-
-        <p v-else-if="!entities.length && reading" class="sub" role="status">No
-        documentation has been read yet. The list fills in by itself.</p>
-    - path: npm/ui/src/components/PortalDocs.vue
-      line: 120
-      text: "`${shelf.items.length} of ${shelf.of.toLocaleString()} have pages`"
+      line: 126
+      text: '`${shelf.items.length} of ${shelf.of.toLocaleString()} have pages`'
+    - path: npm/ui/src/components/PortalApp.vue
+      line: 238
+      text: so lists and counts are incomplete. The page fills in by itself.
   - criterion: leads-somewhere
     revision: 1
     verdict: pass
     reason: >-
-      Second look at the same page. I had failed it because links under "On
-      this page" stayed at the top. "Help and license" and "Use or extend
-      Seikika" on the README, with Enter, and "Parallel work: independent
-      tracks" on AGENTS.md, with a click, now bring their heading into view
-      with the focus on it. Pressing the same link twice works too. Pages name
-      their owner and link to their source.
+      Opened the handbook, seikika-surface and the new crate seikika-serve
+      with the keyboard. The page of the crate links to its catalog entry, to
+      its owner, Seikika maintainers, and to its source on GitHub. The owner
+      appears once the whole catalog has loaded. An address that does not
+      exist says so and offers the overview and the catalog.
     quotes:
     - path: npm/ui/src/components/PortalDocs.vue
-      line: 92
-      text: await new Promise(resolve => requestAnimationFrame(resolve));
+      line: 139
+      text: <a :href="body.source" rel="noopener noreferrer">Source</a>
     - path: npm/ui/src/components/PortalDocs.vue
       line: 159
-      text: '@click="item.id === focus && toSection(focus)"'
+      text: >-
+        This page is not in the documentation. It may have been renamed. Choose
+        another page from the list.
   - criterion: plain-words
     revision: 1
     verdict: pass
     reason: >-
-      Second look at the same page. The headings are Documentation, What has
-      documentation, Repository, Crate and Standards package. Items have names
-      and not ids. Pages, On this page, Owned by, Source and Next say what
-      they do.
+      The words on the list are Documentation, What has documentation,
+      Repository, Crate, Standards package and a number of pages, beside names
+      the repository uses. The menu no longer shows a count of docs that
+      differs from the count of pages. The headings of groups are in the
+      singular ("Crate 45 of 46 have pages"), which is clumsy but clear.
     quotes:
-      - {path: npm/ui/src/components/PortalDocs.vue, line: 120, text: "<h4>{{ shelf.title }} <small class=\"sub\">"}
+    - path: npm/ui/src/components/PortalDocs.vue
+      line: 120
+      text: <SectionCard v-else title="What has documentation" heading="h3">
+    - path: npm/ui/src/components/PortalDocs.vue
+      line: 124
+      text: >-
+        <p v-if="entities.length" class="sub">The pages that the portal shows
+        for each entity.
   - criterion: keeps-place
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      Second look at the same page. Part is repaired: with "On this page" open
-      on AGENTS.md, Next and Back now keep it open and keep the scroll. It
-      still fails, twice in two tries, when the reader first follows a link in
-      that fold. The fold stays open on screen but is not stored with the new
-      address. After Next and Back it is closed, the page is shorter than the
-      remembered position, the focus is on the title 9,596 pixels above the
-      view, and the next Tab jumps to the top. Also, Back from Next puts the
-      focus on another link to the same page, such as "contribution workflow"
-      on the README, 420 pixels above Next.
-    suggestion: >-
-      In npm/report-ui/src/ReportApp.vue, let returnTo() focus the link when
-      the page has stopped growing even if it is shorter, and remember which
-      of several equal links was followed. In KeptDetails.vue, store an open
-      fold again when the address changes under it.
+      Opened the handbook and a crate far down the list by keyboard at both
+      widths, and Back returned to the same link in view. At the last review,
+      when a page was opened by its address and left before the whole portal
+      had loaded, Back once put the focus nowhere at 1280.
     quotes:
-    - path: npm/ui/src/components/KeptDetails.vue
-      line: 6
-      text: const open = keptInPlace("open " + props.name, false);
-    - path: npm/report-ui/src/ReportApp.vue
-      line: 537
-      text: "if (reached) link?.focus({ preventScroll: true });"
-summary: |-
-  Second look: links under "On this page" now reach their sections, but Back still loses the reader's place after one of them was used.
+    - path: npm/ui/src/components/PortalDocs.vue
+      line: 68
+      text: >-
+        /** What the reader opened or closed stays so when they come back to
+        this page. */
+    - path: npm/ui/src/components/PortalDocs.vue
+      line: 106
+      text: 'heading?.focus({ preventScroll: true });'
+summary: >-
+  The handbook and each crate's README are a click away, with the owner
+  and the source beside them, and Back returns to the same place in the
+  long list.

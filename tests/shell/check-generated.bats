@@ -134,3 +134,24 @@ SH
   [[ "$output" == *'FAIL    ratchet: baseline: no regressions, but it is out of date (after updating .seikika/results.json)'* ]]
   [ "$(cat "$UPDATES")" -eq 2 ]
 }
+
+@test "writing the baseline names what changed and records no failure by itself" {
+  cat >"$SEIKIKA_BIN_DIR/seikika" <<'SH'
+#!/bin/sh
+case " $* " in
+  *' --update '*) echo updated >.seikika/results.json; printf '%s\n' "$CHANGES" ;;
+esac
+SH
+  mkdir "$checkout/.seikika"
+  echo recorded >"$checkout/.seikika/results.json"
+  CHANGES='· changed crates · crate:x: tests-pass known again: fails' run "$checkout/scripts/check-generated.sh" --write
+  [ "$status" -eq 1 ]
+  [[ "$output" == *'FAIL    ratchet: .seikika/results.json is unchanged'*'crate:x: tests-pass known again: fails'* ]]
+  [ "$(cat "$checkout/.seikika/results.json")" = recorded ]
+
+  CHANGES=$'· changed crates · crate:y: new (gold)\n· changed crates · crate:x: level "gold" → "none"' \
+    run "$checkout/scripts/check-generated.sh" --write
+  [[ "$output" == *'wrote   .seikika/results.json'*'crate:x: level "gold" → "none"'* ]]
+  [[ "$output" != *crate:y* ]]
+  [ "$(cat "$checkout/.seikika/results.json")" = updated ]
+}

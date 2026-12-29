@@ -1,11 +1,11 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:release-host-recovery
 rubric: testing-contract-quality
-subjectHash: 00ed93112675
+subjectHash: 91c3d9da4c6f
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
 assessor:
   kind: agent
-  name: Claude Code 0.20.0 release assessor
+  name: Claude Code 0.21.0 release assessor
   model: claude-opus-5-6
 contributors:
   - Codex release contract reviewer
@@ -25,7 +25,8 @@ contributors:
   - Codex 0.17 release assessor
   - Codex 0.18 release assessor
   - Codex 0.19 release assessor
-at: 2026-12-27T13:24:11Z
+  - Claude Code 0.20.0 release assessor
+at: 2026-12-28T03:24:47Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -37,7 +38,9 @@ verdicts:
       invisible at first. test-publication-integrity.py requires that Pages
       checks the linked installers before it reads the inventory and renders.
       pilot.test.mts, which the contract does not list, accepts a recovered
-      installer run and refuses one for another revision.
+      installer run and refuses one for another revision. Only the guide
+      changed since the last review: it now names the rehearsal that deploys a
+      new image over the last release and goes back.
     quotes:
     - path: scripts/release/dist-host.test.ts
       line: 123
@@ -55,11 +58,6 @@ verdicts:
     - path: scripts/retrospectives/pilot.test.mts
       line: 523
       text: await waitForInstallers("102", sha, read(resume, restored), pause);
-    - path: scripts/retrospectives/pilot.test.mts
-      line: 524
-      text: >-
-        await assert.rejects(waitForInstallers("102", sha, read(resume,
-        restored, { head_sha: "e".repeat(40) }), pause));
   - criterion: meaningful-oracles
     revision: 2
     verdict: pass
@@ -73,13 +71,7 @@ verdicts:
     quotes:
     - path: scripts/release/dist-host.test.ts
       line: 164
-      text: '{ name: "cli.tar.gz", state: "uploaded", digest: "sha256:incorrect"
-          },'
-    - path: scripts/release/dist-host.test.ts
-      line: 183
-      text: >-
-        assert.throws(() => inspectArtifacts(assets, tag), /manifest digest
-        differs: cli\.tar\.gz/);
+      text: '{ name: "cli.tar.gz", state: "uploaded", digest: "sha256:incorrect" },'
     - path: scripts/release/dist-host.test.ts
       line: 186
       text: >-
@@ -97,11 +89,11 @@ verdicts:
     reason: >-
       Recovery runs as separate processes that share only what the stand-in
       for GitHub recorded, as a later workflow run would. The source check
-      uses a real Git repository. The three host tests and the ten publication
-      tests passed on this version. The workflow edit guard now also runs
-      against local Git remotes. GitHub itself is simulated, so a live rate
-      limit or a deployed Stable site is outside these tests. Both release
-      test commands run in the same CI job.
+      uses a real Git repository. The planning tests with the host cases and
+      the 27 workflow tests passed on this version, one of them skipped
+      outside the release PR. GitHub itself is simulated, so a live rate limit
+      or a deployed Stable site is outside these tests. Both release test
+      commands run in the same CI job.
     quotes:
     - path: scripts/release/dist-host.test.ts
       line: 261
@@ -112,8 +104,8 @@ verdicts:
         writeFileSync(state, JSON.stringify({ ...interrupted, rateLimit: true
         }));
     - path: .github/workflows/ci.yml
-      line: 244
-      text: mise run test:release:planning
-    - path: .github/workflows/ci.yml
       line: 245
       text: mise run test:release:workflows
+summary: >-
+  A release that stops halfway goes on from the approved source, and a
+  file that differs stops it. The tests simulate GitHub.

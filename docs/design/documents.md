@@ -31,6 +31,11 @@ A record that gives no valid document, names no entity or repeats a path becomes
 (`documents.error`, `documents.no-entity`, `documents.duplicate`) on `/ops`, once per rule and
 problem. The other documents are still served.
 
+Front matter shows above a Markdown page: its strings, numbers and lists of them, at most 20, with links. `title` names
+the page. A `status` and a `date` also stand beside the page in the list, so that a superseded decision is seen before
+it is opened. Without front matter, they come from a line `* Status: accepted` at the top or the first line under a
+heading `Status`, if that starts with a word that decisions use.
+
 ## 2. Where documents come from
 
 | Source | Reads | Leaves out |

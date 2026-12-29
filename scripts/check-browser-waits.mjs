@@ -67,6 +67,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.log(`${file}:${line}: reads without waiting after the action on line ${action}: ${text.slice(0, 120)}`);
   }
   const launches = files.flatMap(file => {
+    // A benchmark's harness stays as it ran, and runs in an image with a browser of its own.
+    if (/^experiments\/[^/]+\/harness\//.test(file)) return [];
     const line = findFixedLaunch(readFileSync(file, "utf8"));
     return line ? [`${file}:${line}`] : [];
   });

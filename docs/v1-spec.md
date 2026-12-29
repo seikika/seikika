@@ -50,7 +50,7 @@ The acceptance bar is the reference portal: an implementation is done when it pa
 | In-image, HTTP, GitHub Actions and webhook executors | Argo, k8s Job, template + PR executors |
 | Differential + property tests; the reference model | Deterministic simulation, Antithesis (D44) |
 | Postgres full-text search over entities | tantivy, vectors, context lake (plan Phase 4). Documentation and API search is in process ([documents.md](./design/documents.md) §5) |
-| Postgres-backed history of snapshots (summary counts) | History archive, analysis tools, dashboards |
+| Postgres-backed history of snapshots (summary counts) and of scorecard results by day ([dashboards.md §5](./design/dashboards.md#5-the-history-of-results-as-built)) | History of facts, analysis tools, dashboards |
 | Run results through API, MCP and UI; an inbox for approvals, run results and connector messages ([notifications.md](./design/notifications.md#8-the-inbox-as-built)), with email and webhooks ([§9](./design/notifications.md#9-outside-the-portal)) | GitHub App dashboard issues, PR checks (Phase 2) |
 
 ## 3. Milestones
@@ -69,7 +69,7 @@ earlier ones. Tracks in [AGENTS.md](../AGENTS.md) map onto these. Every mileston
 | **M2** ✅ | Postgres and API | `PgStore` (§8), ingest endpoint, snapshot loop, REST reads (§7.2), snapshot ids | Same outputs as M1 when fixtures arrive through `POST /v1/ingest`; `min_snapshot` read-your-writes works; restart loses nothing |
 | **M3** ✅ | Authorization | Authn (IAP JWT, OIDC, PAT), OpenFGA co-process over the tuple view, facet shaping, `seikika test` runs `.fga.yaml` | Reference `authz/model.fga.yaml` passes through `Authorizer`; A3/A4/A10 behave as specified; a membership removal is enforced within 60 s |
 | **M4** ✅ | Agents and connectors | MCP (§7.3), CLI (§7.7), the read pages of the [minimal UI](./design/minimal-ui.md), connector runtime with control channel (§7.4), GitHub, git-files and SCIM connectors | Acceptance A1–A5 and A11; connector conformance kit passes for all three connectors |
-| **M5** 🔶 | Actions, federated (**unpaused**, D01M86BY3YQX3SA1W99QXF1QA1H, after the [self-service review](./self-service-review.md); design: [federated-actions.md](./design/federated-actions.md)) | Executor protocol (§7.5), run lifecycle (§6.6), previews and tokens, approvals, verification, federation (actions up, runs down, signed approvals), run records under a lease (§8.1), UI extension contract (§7.6), the minimal UI's action, run and approval pages, the `github` connector's actions. **Built:** the lifecycle in `seikika run` and `seikika serve` (REST, MCP), the `command`, `change`, `github-workflow`, `gitlab-pipeline`, `connector` (actions as connector commands, D01M93WWPNRQ4ZACJ7HX61CPY54), `webhook` and federated `seikika` executors, with tracked runs, `cancel` and `expect.refresh` verification (action-runs §5), approvals and federation, children listed by git URL with kept clones and a kept signing key (D01M86J769VGE6K5FJJQ76EP4AA). `change` executors that propose or land (`land: push`), runs written through to Postgres (`seikika.runs`) under a per-run lease, checked across two instances by `scripts/action-durability-acceptance.py`. Durable step execution is out of scope (D01M938EYJJEDCA61SXAB3YS1F7). **Not yet:** the UI pages, the `github` connector's actions | `scripts/m5-acceptance.sh` (built); acceptance A6–A10 with simulated executor and connector; failure-injection properties P9–P12 hold; the sandbox-org integration test passes |
+| **M5** 🔶 | Actions, federated (**unpaused**, D01M86BY3YQX3SA1W99QXF1QA1H, after the [self-service review](./self-service-review.md); design: [federated-actions.md](./design/federated-actions.md)) | Executor protocol (§7.5), run lifecycle (§6.6), previews and tokens, approvals, verification, federation (actions up, runs down, signed approvals), run records under a lease (§8.1), UI extension contract (§7.6), the minimal UI's action, run and approval pages, the `github` connector's actions. **Built:** the lifecycle in `seikika run` and `seikika serve` (REST, MCP), the `command`, `change`, `github-workflow`, `gitlab-pipeline`, `connector` (actions as connector commands, D01M93WWPNRQ4ZACJ7HX61CPY54), `webhook` and federated `seikika` executors, with tracked runs, `cancel` and `expect.refresh` verification (action-runs §5), approvals and federation, children listed by git URL with kept clones and a kept signing key (D01M86J769VGE6K5FJJQ76EP4AA). `change` executors that propose or land (`land: push`), runs written through to Postgres (`seikika.runs`) under a per-run lease, checked across two instances by `scripts/action-durability-acceptance.py`. Durable step execution is out of scope (D01M938EYJJEDCA61SXAB3YS1F7). The portal's action forms, runs and approvals, and the `github` connector's actions (a new service, and Backstage templates), run against a stand-in for GitHub. **Not yet:** the integration test in a GitHub organization | `scripts/m5-acceptance.sh` (built); acceptance A6–A10 with simulated executor and connector; failure-injection properties P9–P12 hold; the sandbox-org integration test passes |
 | **M6** ⏸ | Ship (**paused**, D01M7Y46VDDBK2SW6H96ZSG89MP: repo-level value first, [repo-value.md](./design/repo-value.md)) | Image build, Cloud Run deployment, `plan --remote`, `verify`, the operator SDLC workflow, metrics | A12; the reference workflow runs end to end on a sandbox project; `v0.1` tagged |
 
 ## 4. Architecture and crates
@@ -96,11 +96,15 @@ Small, shallow workspace; heavy dependencies isolated in leaf crates (D44, D46):
 | `seikika-authz` | Authn; `Authorizer` trait; OpenFGA client + supervisor; facet shaping; audit |
 | `seikika-connect` | Connector runtime, control channel, command scheduler, conformance kit |
 | `seikika-exec` | `Executor` trait; stdio, HTTP, GitHub Actions, webhook implementations |
-| `seikika-api` | axum REST + OpenAPI generation; MCP (rmcp); UI host |
-| `seikika-cli` | The `seikika` binary (server and CLI subcommands) |
+| `seikika-api` | axum REST + OpenAPI generation; MCP (rmcp); UI host; the `Capability` contract for what a portal shows beside its catalog |
+| `seikika-capabilities` | The capabilities: documentation pages, tool panels and live workloads, each behind `Capability` |
+| `seikika-serve` | Runs a portal: what `seikika serve`, `push` and `token create` do, and all that a server links |
+| `seikika-cli` | The `seikika` binary: its subcommands, and the standards tooling (reports, assessments, package installation) |
+| `seikika-scaffold` | Runs the steps of a Backstage software template over files in memory |
+| `seikika-templates` | Reads what a template fetches and carries out what it publishes, as a previewed and approved action |
 | `seikika-secrets` | Secret backends for connector `${secret:…}` resolution (D55) |
 | `seikika-telemetry` | OpenTelemetry and Prometheus bootstrap, metric catalog, log bridge (§10.5) |
-| `seikika-connector-*` | First-party connectors as separate binaries: `github`, `gitlab`, `git-files` and `scim` read sources; `workspace` reads a local checkout and `runner` runs local tools; `federation` finds child portals and `assessments` reads every portal's assessment files ([workspace-debundling.md](./design/workspace-debundling.md)). Third-party connectors may be in any language |
+| `seikika-connector-*` | First-party connectors as separate binaries: `github`, `gitlab`, `git-files` and `scim` read sources, and `github` also carries out actions that change GitHub; `workspace` reads a local checkout and `runner` runs local tools; `federation` finds child portals and `assessments` reads every portal's assessment files ([workspace-debundling.md](./design/workspace-debundling.md)). Third-party connectors may be in any language |
 | `executors/*` | First-party executors as separate binaries (any language; Rust or TS) |
 | `ui/` | Embedded Astro/Vue UI (TypeScript) |
 
@@ -120,13 +124,13 @@ named collections, bounded relation targets and bilateral cardinality.
 | `portal` | Name, owner, pinned Seikika version |
 | `policies` | Named values, readable in CEL as `policy.<name>` |
 | `connectors` | Package, runtime (`in-image` or `remote`), config with `${env:…}` and `${secret:…}`, record kinds, required refresh scopes, freshness per record kind |
-| `surfaces` | Other products' APIs served behind `/x/<name>/`: name, package (`builtin:<name>` is `seikika-surface-<name>`, or an executable) and config (D01M96X8TGAM7WXTFXRARRX1PCQ, [surfaces.md](./design/surfaces.md)) |
+| `surfaces` | Other products' APIs served behind `/x/<name>/`: name, package (`builtin:<name>` is `seikika-surface-<name>`, or an executable), config and `maxRequestMiB` (D01M96X8TGAM7WXTFXRARRX1PCQ, [surfaces.md](./design/surfaces.md)) |
 | `kinds` | Fields (types, facets, computed, authority), relations, identity sources, per-field source precedence, write-back, mapping rules and optional `implements` contracts |
 | `traits` | Named field contracts implemented by concrete kinds. An implementing kind may have observations with missing values. |
 | `collections` | Named views selecting either concrete `kinds` or a `trait`. Optional shared columns, scalar equality filter, and card facts selected by discriminator. |
 | `scorecards` | Exactly one subject selector (`kind` or `trait`), owner, ordered levels, `appliesTo`, rules (`check`, `fix`) and facets. An optional `role` of `meta` or `standard` overrides classification by the targeted kinds. Optional `track` and `compare: {subject, peers, verdict}` (`verdict` is `anyBehind` or `majority`, D01M87WF2QZVPTD8CGDZKY133CD), with per-rule `value`, `better` (`lower` or `higher`), `unit` and `tolerance`, for a comparative scorecard (D01M857ZB468ZM2YS6GNSEG6YB9) |
 | `tracks` | Long-term programs: name, owner, optional title/description (D01M7Y11G0YZT23W26Z9D3XW68Y) |
-| `campaigns` | Time-bound goals: owner, `includes` (`scorecard` + `atLeast` and/or `rules`), dates, `targetPercent`, milestones, optional `track` / `draft` / `status` |
+| `campaigns` | Time-bound goals: owner, `includes` (`scorecard` + `atLeast` and/or `rules`), dates, `targetPercent`, milestones, optional `track` / `draft` / `status`, `reminders` to the owners of what falls short |
 | `authz` | OpenFGA model and tests; tuple derivations (static or CEL per kind) |
 | `actions` | Inputs (JSON Schema + `enumFrom`), permission, approval, preconditions, context lookups, executor, `expect` (postcondition, refresh, within) or `unverified: true`, annotations, MCP promotion, UI bundle |
 | `ui.bundles` | Operator UI bundles and their mount slots |
@@ -273,7 +277,8 @@ entities (fields and provenance), scorecard levels and rule outcomes, tuples (ga
 as user-level `ListObjects` deltas for affected objects), options, actions and MCP tools. `--local`
 uses fixtures; `--remote` uploads the candidate manifest to the portal, which runs the plan
 server-side and returns the diff. No production data leaves the portal except the diff, posted on
-the PR; the portal repo is the boundary (D16). A plan interrupted by a restart is not resumed; the
+the PR; the portal repo is the boundary (D16). Built so far: entities, fields, scorecard levels,
+tuples, options, actions and MCP tools. A plan interrupted by a restart is not resumed; the
 caller retries.
 
 ### 6.5 Facets
@@ -283,6 +288,9 @@ Each field and each scorecard part has a facet. `public` facets need `can_view`;
 can't see and adds a redaction marker `{"redacted": true, "requires": "<relation>"}`. A computed value
 inherits the most restrictive facet of the fields its CEL reads, unless the manifest declares
 `declassify` (D15).
+
+`authz.readers` names groups that may read given fields or scorecard parts besides those the facet admits
+(D01MAVGR827VKDRDBAX04BYE6CC). A member still needs `can_view` on the entity, and gains no other part of it.
 
 ### 6.6 Action runs
 
@@ -347,7 +355,7 @@ pub struct Derived { pub snapshot: SnapshotId, pub entities: Entities, pub score
 | | A filter comes from a caller, so its work is bounded: `400 bad-filter` for one that could grow without limit, `422 filter-too-expensive` for one that does too much for one entity, `429 too-many-filters` with `Retry-After` for a caller with too many costly ones at once. Searches, the list of documents, their pages, tool panels, and reads whose work grows with the catalog (graphs, scorecards, campaigns, collections, `/v1/views/*`) take the same turns. It runs only on entities the caller may view. A page may hold fewer items than asked for and still have a `next_cursor` |
 | `GET /v1/entities/{id}` | One entity with provenance, and its `inbound` and `outbound` filtered as `include=relations` filters them |
 | `GET /v1/collections` · `/v1/collections/{name}` | Named local collection definitions with viewer-visible counts, or one collection and its visible members. Member pages accept `limit`, `after` (last member ID) and `snapshot`. |
-| `GET /v1/entities/{id}/docs` · `/v1/entities/{id}/docs/{path}?operation=&source_text=` · `/v1/docs` | An entity's documents, one of them, and the entities that have any, each limited to what the caller may read ([documents.md](./design/documents.md) §3) |
+| `GET /v1/entities/{id}/docs` · `/v1/entities/{id}/docs/{path}?operation=&source_text=` · `/v1/docs` | An entity's documents, one of them, and the entities that have any, each limited to what the caller may read, with a `status` and `date` where the document gives them ([documents.md](./design/documents.md) §3) |
 | `GET /v1/search?q=&type=&kind=&entity=&limit=` | Entities, documentation pages and API operations the caller may read, best first |
 | `GET /v1/entities/{id}/scorecards` | Levels and rule outcomes (facet-shaped) |
 | `GET /v1/entities/{id}/panels` | The panels an entity has, by name and title. For a Group or User also those of what it owns, with `team: true` ([tool-panels.md](./design/tool-panels.md)) |
@@ -372,11 +380,13 @@ pub struct Derived { pub snapshot: SnapshotId, pub entities: Entities, pub score
 | `GET /v1/notifications/settings` · `POST /v1/notifications/settings` | The caller's muted connectors, and `email` where the portal sends it. A change names `mute`, `unmute` and `email`; what it leaves out stays |
 | `GET /v1/scorecards` · `/v1/scorecards/{name}?rule=&outcome=&level=` | Scorecards with level counts and per-entity results with failing rules and evidence (D66). Supply `entity=<id>` on the named scorecard to explain that subject's eligibility. `GET /v1/entities?filter=` may read `scores['<card>']`. |
 | `GET /v1/campaigns` · `/v1/campaigns/{name}` · `/v1/views/campaign/{name}` | Campaign progress over visible entities (D01M7Y11G0YZT23W26Z9D3XW68Y) |
-| `GET /v1/views/home` · `/v1/views/entity/{id}` · `/v1/views/scorecard/{name}` · `/v1/views/ops` | Composite, facet-shaped page views for the UI and operator bundles (D56). `kinds` on the home view counts the entities that the caller may see |
+| `GET /v1/scorecards/{name}/history` · `/v1/campaigns/{name}/history` · `/v1/entities/{id}/history` | Results by day, with Postgres; `days`, `owner`, and `rule` on a scorecard (D01MATYNC7QKF9R8R61Z5H7RN70) |
+| `GET /v1/views/home` · `/v1/views/entity/{id}` · `/v1/views/scorecard/{name}` · `/v1/views/ops` | Composite, facet-shaped page views for the UI and operator bundles (D56). `kinds` on the home view counts the entities that the caller may see. The entity view says with `refreshable` whether the caller may refresh it and a connector can, and with `problem` of a source that its last read failed or was incomplete |
 | `GET /v1/events` (SSE) | Snapshot published, command completed and run transition events visible to the caller |
 | `POST /v1/ingest` | Connector ingest (connector token) |
+| `POST /v1/connectors/{name}/resync` | Reads one `kind` in full now (administrators). `accept_removals` is the largest number of records it may remove, whatever share of the kind that is. Without it, a read that leaves out nearly all of a kind removes none, and `held_removals` in `GET /v1/connectors` counts them |
 | `GET /v1/connectors/{name}/commands?wait=` | Long-poll command stream (connector token) |
-| `POST /v1/plans` | Remote plan (CI OIDC token) |
+| `POST /v1/plans` | Remote plan (administrators). `manifest` is the candidate with its includes resolved, and `lapsed_waivers` lists the positions of its waivers that no longer hold. Answers `input_version` and the full `plan`, and 429 while another plan is computed. A CI identity for it (GitHub OIDC) is not built |
 | `GET /v1/snapshot` · `/healthz` · `/readyz` · `/metrics` | Snapshot info, health, Prometheus |
 | Any method on `/x/{name}/{path}` | A surface's API: core authenticates the caller and forwards to the surface with a per-request read credential ([surfaces.md](./design/surfaces.md) §3) |
 
@@ -397,7 +407,7 @@ notification and gets 202 with no body.
 | `query` | `kind`, `filter` (CEL), `fields?` | Matching entities |
 | `catalog_collection` | `name?`, `after?`, `limit?`, `snapshot?` | List the local portal's named collections or read one page of its visible member IDs |
 | `graph` | `id`, `relation?`, `direction?`, `depth?` | Neighbours |
-| `owner_of` | `id` | Owner, ownership status, evidence (claim, CODEOWNERS) |
+| `owner_of` | `id` | Owner, ownership status, evidence (claim, CODEOWNERS). The `owner` field of a kind without that evidence |
 | `entity_view` | `id` | The entity view as a page shows it: owner, location, facts, standings and next steps |
 | `panels` | `id`, `panel` | What the portal's other tools say about an entity, such as builds, incidents and code quality |
 | `workloads` | `id` | What the entity runs in Kubernetes: status, replicas, pods and problems, those that need attention first |
@@ -405,6 +415,7 @@ notification and gets 202 with no body.
 | `workload_logs` | `id`, `workload`, `pod`, `container?`, `previous?`, `lines?` | The newest lines of a container's log, if the caller may read logs |
 | `scorecard_status` | `id`, `scorecard?` | Levels, rule outcomes, fix text and evidence for failing rules (facet-shaped) |
 | `scorecard_report` | `scorecard?`, `rule?`, `outcome?`, `level?`, `entity?` | List the scorecards, read results for one scorecard, or explain one visible entity's eligibility. Supply `entity` with a scorecard name in place of the rule and level filters. |
+| `result_history` | one of `scorecard`, `campaign`, `id`; `rule?`, `owner?`, `days?` | How results changed, day by day, over the entities the caller may see now; needs Postgres |
 | `campaign_report` | `campaign?` | One campaign's progress and non-meeting entities; without `campaign`, every campaign (D01M7Y11G0YZT23W26Z9D3XW68Y) |
 | `assessment_brief` | `id`, `rubric?` | What a coding agent judges the entity on: the portal's rubric for its kind, the entity's facts, its subject hash, the assessment file path and a template. Read-only; the agent writes the assessment (D79) |
 | `explain` | `id`, `field` or `rule` | Why: sources, precedence, CEL, observed values |
@@ -437,6 +448,7 @@ per-connector token scoped to its record kinds.
 **v1 connectors:** `github` (repositories with admin collaborators, CODEOWNERS, apps, installations;
 webhooks for repository and push events; installation visibility per Q14), `git-files`
 (catalog-info.yaml), `scim` (users, groups, memberships; the revocation fast path).
+The `scim` connector keeps its state in the portal ([connector-control.md](./design/connector-control.md) §11).
 
 ### 7.5 Executor protocol
 
@@ -485,10 +497,10 @@ may take their endpoint and token from a host (`ci:`) (built).
 | `seikika init [PATH] [--yes]` | Choose first-party connectors and standards packages and write `seikika.yaml` in a new portal directory (default `.seikika`). `--yes` uses Workspace, a Markdown link scorecard, and a pinned `meta-scoring` include. Run `seikika install` to fetch the selected packages. |
 | `seikika validate` | §5 validation |
 | `seikika test` | `tests/*.test.yaml`, `.fga.yaml` through `Authorizer`, executor cassettes |
-| `seikika plan [--local | --remote URL] [--format md|json]` | §6.4 |
+| `seikika plan [--local --base MANIFEST | --remote URL] [--format md|json]` | §6.4 |
 | `seikika dev` | Watch, recompute over fixtures, serve API/MCP/UI locally, re-run affected tests |
 | `seikika build [--image REF] [--push]` | Build the portal image |
-| `seikika verify --url URL [--rollback-on-failure]` | Post-deploy smoke checks (MCP tools present, snapshot fresh, scorecards evaluating) |
+| `seikika verify PATH --url URL [--timeout SECONDS]` | Checks of a deployed portal: ready, refuses strangers, runs the manifest and access model of `PATH`, holds a catalog, no failed read, MCP tools present. Exits with 1 when one fails; going back is up to the workflow that calls it |
 | `seikika serve [--role all|api|worker]` | Run the server |
 | `seikika push [--url URL]` | Send a portal's fixtures through the ingest API and wait for the snapshot (dev and tests) |
 | `seikika derive [--out DIR]` | Recompute from fixtures; print a summary or write the reference-format outputs |
@@ -576,6 +588,7 @@ instance leads connector control under a fenced lease, and another takes over wh
 - **Authn:** in order: identity-aware-proxy JWT (`x-goog-iap-jwt-assertion`, `Cf-Access-Jwt-Assertion`,
   audience checked), OIDC session (UI) or bearer token (API/MCP via MCP OAuth 2.1), PAT (CLI, headless
   agents), connector tokens, CI OIDC tokens (plan only). Users map to `user:<login>` through IdP data.
+  A stored PAT belongs to the person who had its name, not to the name (D01MAVBKXR0FX4RNFQEKM00JR34).
 - **Authz:** every read and action goes through one service layer that calls `Authorizer`. Summaries
   need `can_view`; facets per §6.5; actions need their `permission` on the target entity; refresh needs
   `can_refresh`. Denials return the missing relation.
@@ -626,7 +639,10 @@ The base image contains `seikika` and the pinned OpenFGA binary.
 | `SEIKIKA_AUTH_MODE` | `iap-google`, `cloudflare-access`, `oidc`, `github` (browser sign-in with GitHub.com accounts), `token` (personal access tokens only), `dev` (trusts `x-seikika-user`). Unset: `dev` when the server binds loopback, otherwise `token`, so the image (`PORT` binds `0.0.0.0`) never trusts a header unless told to. Explicit `dev` off loopback also needs `SEIKIKA_ALLOW_DEV_AUTH_OFF_LOOPBACK`, or the server refuses to start (D01M885TA0R4HCZTVDSG9F0PHDQ) |
 | `SEIKIKA_ALLOW_DEV_AUTH_OFF_LOOPBACK` | `1`, `true` or `yes` acknowledges `SEIKIKA_AUTH_MODE=dev` on a non-loopback address. Without it, `serve` exits 2. Unset, `dev` still works on loopback (D01M885TA0R4HCZTVDSG9F0PHDQ) |
 | `SEIKIKA_CONNECTOR_CONFINEMENT` | `best-effort` (the default, including unset or empty) or `required`. Where the host has Landlock, in-image connectors start confined either way. Without it, `best-effort` starts them unconfined and says so in `/readyz`, `/v1/connectors`, field explain and `seikika doctor`; `required` refuses to start them. Any other value makes `serve` exit 2 (D01M88668MR8K559A1NYSNQQTX0) |
+| `SEIKIKA_CONNECTOR_FILES` | `protected` keeps the server's state, and changes to the portal, from in-image connectors, where the host has Linux 6.2 or later. `open` leaves them every file. Unset or empty: `open` in `dev` mode, otherwise `protected`. Any other value makes `serve` exit 2 (D01MAVCMZV9QFG9XKZ88JNXP4YN) |
 | `SEIKIKA_AUTHZ_CHECKS` | `snapshot` (the default, including unset or empty) answers a permission check from the snapshot's own tuples when they settle it, and asks OpenFGA otherwise. `verify` serves OpenFGA's answers and logs an error where the tuples would have differed. `openfga` asks OpenFGA every check. Any other value makes `serve` exit 2 (D01MAP3HSZ6WC7N5ZJVVH3G7HJ1) |
+| `SEIKIKA_POLICY_CHANGES` | `new` (the default, including unset or empty) lets a policy that the database never served replace the one it serves. `approved` makes every change wait for `SEIKIKA_REPLACES_POLICY`. Any other value makes `serve` exit 2 (D01MATQ2K6AEKJG40KF302TC2YC) |
+| `SEIKIKA_REPLACES_POLICY` | The digest of the active policy, to approve its replacement by one that the database served before |
 | `SEIKIKA_OIDC_CLIENT_ID` · `SEIKIKA_OIDC_CLIENT_SECRET` | With `SEIKIKA_AUTH_MODE=oidc`, `SEIKIKA_ISSUER` and `SEIKIKA_PUBLIC_URL`, turn on browser sign-in. Leave the secret unset for a public client |
 | `SEIKIKA_GITHUB_CLIENT_ID` · `SEIKIKA_GITHUB_CLIENT_SECRET` | Required with `SEIKIKA_AUTH_MODE=github`, beside `SEIKIKA_PUBLIC_URL`. A person is the `User` whose `externalIds` hold `github-id:<number>` or `github-node-id:<node id>` |
 | `SEIKIKA_OIDC_SCOPES` · `SEIKIKA_SESSION_TTL` | Scopes asked for besides `openid` (default `email profile`) and how long a session lasts (default `12h`, from `5m` to `30d`) |
@@ -723,7 +739,7 @@ consumers receive the same evidence subject to the existing definition checks.
 | P3 | Precedence: a field's value always comes from the first listed source that has one; provenance names it |
 | P4 | Authority: no owner tuple exists for an `unverified` or `none` ownership |
 | P5 | No implicit deletes from scoped refreshes; resync deletes respect the safety valves |
-| P6 | Facets: no response contains a field the caller lacks the relation for |
+| P6 | Facets: no response contains a field the caller lacks the relation for, unless `authz.readers` names a group of theirs for it |
 | P7 | Revocation: a membership removal is enforced within 60 s |
 | P8 | Read-your-writes: a read with `min_snapshot` ≥ a command's result snapshot reflects it |
 | P9 | A run never reaches `succeeded` unless its postcondition held at a snapshot after the executor result |

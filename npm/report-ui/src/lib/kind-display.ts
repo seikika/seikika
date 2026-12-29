@@ -150,6 +150,8 @@ export function factText(field: ShownField, raw: unknown, name?: (id: string) =>
   if (value === undefined || value === "") return "—";
   if (typeof value === "boolean") return value ? "yes" : "no";
   if (typeof value === "string" && names(field, value)) return name?.(value) || principalLabel(value);
+  // A rubric's criterion is a name that a person gave it, written as an id. Every field still has the id.
+  if (field.featured && field.field === "criterion") return fieldLabel(String(value));
   if (typeof value === "number") {
     const n = value.toLocaleString("en");
     return field.unit ? (field.unit === "%" ? n + "%" : n + " " + field.unit) : n;

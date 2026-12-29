@@ -31,6 +31,28 @@ records:
     basis: measured
     check: crates/seikika-connector-git-files/src/backstage/tests.rs
     scope: [crates/seikika-connector-git-files/src/backstage/kept.rs]
+  - id: catalog-files-say-what-is-missing
+    name: catalog_files_say_what_is_missing
+    decision: D01MAV1A5M723MZV7TT1DCC5ERW
+    decisionDoc: docs/decisions/D01MAV1A5M723MZV7TT1DCC5ERW.md
+    statement: >-
+      Each entity from a Backstage catalog file names that file, and a
+      `Location` that names a missing file makes the read incomplete and
+      removes nothing.
+    basis: measured
+    check: crates/seikika-connector-git-files/src/backstage/tests.rs
+    scope: [crates/seikika-connector-git-files/src/backstage.rs]
+  - id: catalog-changes-are-checked-as-the-portal-reads-them
+    name: catalog_changes_are_checked_as_the_portal_reads_them
+    decision: D01MAVNCQGSTY446T2K4MYXCE2X
+    decisionDoc: docs/decisions/D01MAVNCQGSTY446T2K4MYXCE2X.md
+    statement: >-
+      `seikika catalog check` fails a change that makes a catalog file
+      unreadable, declares an entity twice, or drops one that no commit
+      message names, and says so in the connector's words.
+    basis: measured
+    check: crates/seikika-cli/tests/catalog_check.rs
+    scope: [crates/seikika-cli/src/catalog_check.rs]
   - id: catalog-files-init-never-picks-access
     name: catalog_files_init_never_picks_access
     decision: D01MAPQAEXD8QH27C5F1V53771M
@@ -52,3 +74,20 @@ records:
     basis: measured
     check: crates/seikika-cli/tests/install.rs
     scope: [crates/seikika-cli/src/install.rs]
+  - id: code-hosts-missing-is-not-unreadable
+    name: code_hosts_missing_is_not_unreadable
+    decision: D01MATY2EVE9F6R7DX0R394V2VZ
+    decisionDoc: docs/decisions/D01MATY2EVE9F6R7DX0R394V2VZ.md
+    statement: >-
+      On GitLab, Azure DevOps and Bitbucket, a file counts as missing only
+      when the host says that it does not exist. A refused token, half an
+      answer or an empty list of repositories fails the read.
+    basis: measured
+    check: crates/seikika-connector-git-files/src/hosts/tests.rs
+    scope:
+    - crates/seikika-connector-git-files/src/hosts.rs
+    - crates/seikika-connector-git-files/src/hosts/azure.rs
+    - crates/seikika-connector-git-files/src/hosts/bitbucket_cloud.rs
+    - crates/seikika-connector-git-files/src/hosts/bitbucket_data_center.rs
+    - crates/seikika-connector-git-files/src/hosts/gitlab.rs
+    - crates/seikika-connector-git-files/src/hosts/http.rs

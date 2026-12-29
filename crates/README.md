@@ -8,6 +8,7 @@ from the repository root.
 | --- | --- |
 | [seikika-api](seikika-api/README.md) | Serves a configured portal over HTTP and the Model Context Protocol (MCP). |
 | [seikika-authz](seikika-authz/README.md) | Identifies callers and checks what they can access in a portal. |
+| [seikika-capabilities](seikika-capabilities/README.md) | Holds documents, tool panels and workloads, which plug into the server without being part of it. |
 | [seikika-cli](seikika-cli/README.md) | Builds the `seikika` command. |
 | [seikika-connect](seikika-connect/README.md) | Defines how Seikika and connectors exchange records and commands. |
 | [seikika-connect-core](seikika-connect-core/README.md) | Holds the connector control channel's rules without I/O, so the server and the browser sandbox run the same code. |
@@ -38,6 +39,7 @@ from the repository root.
 | [seikika-org](seikika-org/README.md) | Runs organization scenarios: many portals composed in memory, with their federated vocabulary, scores and assertions. |
 | [seikika-org-wasm](seikika-org-wasm/README.md) | Compiles the organization scenario harness to WebAssembly for the federation playground. |
 | [seikika-secrets](seikika-secrets/README.md) | Resolves connector secret references when a portal runs. |
+| [seikika-serve](seikika-serve/README.md) | Starts the server with every capability, its sign-in, storage and connectors; `seikika serve` calls it. |
 | [seikika-store](seikika-store/README.md) | Stores raw connector records and values that Seikika manages. |
 | [seikika-surface](seikika-surface/README.md) | Writes a surface: another product's API, served by its own program behind `/x/<name>/` and answered from `/v1` as each caller. |
 | [seikika-surface-port](seikika-surface-port/README.md) | Serves Port catalog reads from a Seikika portal with caller authorization. |

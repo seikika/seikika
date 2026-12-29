@@ -536,7 +536,7 @@ scorecards:
       evidence: "['ownerOnlyFields is ' + string(entity.ownerOnlyFields)]"
       fix: >-
         Keep facets and their filter guard in crates/seikika-api/src/access.rs,
-        pinned by crates/seikika-api/tests/authz.rs.
+        pinned by crates/seikika-serve/tests/authz.rs.
       rationale: >-
         Without field-level access, a sensitive field is either shown to every
         signed-in user or kept out of the catalog; a filter that can test a

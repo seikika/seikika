@@ -1,69 +1,97 @@
 apiVersion: seikika.com/assessment/v1
 entity: sdlc-stage:operator/plan
 rubric: sdlc-stage-quality
-subjectHash: 3097f19c972e
+subjectHash: 187698bfaa4e
 rubricHash: b1c40c7a36a1a39118b954ed3fb431375cce6339c61e3b4d4e5011195db2f3b2
 assessor:
   kind: agent
-  name: Codex independent release stage reviewer
-  model: GPT-6
+  name: Claude Code 0.21.0 release assessor
+  model: claude-opus-5-6
 contributors:
   - Codex release crate and stage assessor
   - cursor-assessor-21
   - Codex
-at: 2026-12-05
+  - Codex independent release stage reviewer
+at: 2026-12-28T03:25:08Z
 verdicts:
   - criterion: executable-exit
     revision: 1
-    verdict: unsure
-    since: 2026-11-30
+    verdict: fail
     reason: >-
-      .seikika/sdlc/stages/operator.yaml lists no check for attaching a
-      live-data plan to a PR. crates/seikika-cli/src/main.rs implements plan
-      from a manifest base and fixtures.
+      M2 plans against a running portal and requires that the same manifest
+      changes nothing, and a test of the command line requires that a remote
+      plan equals the local one. The exit is a plan attached to the pull
+      request, and no listed check would notice that it is missing.
     suggestion: >-
-      Register an authenticated remote-plan acceptance case that verifies the
-      approved PR attachment and its access scope.
+      Offer a workflow that posts the plan on a pull request, and test it with
+      a changed manifest.
+    since: 2026-11-30
+    quotes:
+    - path: scripts/m2-acceptance.sh
+      line: 249
+      text: >-
+        "$SEIKIKA" plan "$FILES" --remote "$URL" --as "$ADMIN" >"$WORK/plan.txt"
+    - path: .seikika/sdlc/stages/operator.yaml
+      line: 69
+      text: >-
+        exitCriterion: A plan against the running portal's data is attached to
+        the PR.
   - criterion: agent-can-complete
     revision: 1
     verdict: fail
-    since: 2026-11-30
     reason: >-
-      I ran seikika plan --local on examples/reference-portal with the
-      pre-#380 0.6.0 CLI and got an empty plan against the identical base.
-      crates/seikika-cli/src/main.rs has no live data source for the exit in
-      docs/design/sdlc.md.
+      The command works: against a local portal it compared the stored records
+      and printed the difference. It needs the token of an administrator, and
+      nothing tells an agent how a workflow gets one or how to post the
+      result.
     suggestion: >-
-      Ship and document the live snapshot selection and PR attachment under
-      the operator’s existing authorization.
+      Accept the workflow's own identity for a plan, and give the few lines
+      that post the comment.
+    since: 2026-11-30
+    quotes:
+    - path: .seikika/sdlc/stages/operator.yaml
+      line: 77
+      text: "plan --remote needs an administrator's token: there is no CI identity"
+    - path: docs/design/sdlc.md
+      line: 14
+      text: >-
+        Open: a CI identity (GitHub OIDC), the pull request comment, and the
+        other sections of §4
   - criterion: reuses-artifacts
     revision: 1
     verdict: pass
     reason: >-
-      The local plan uses existing fixture files and the compiled CLI as
-      documented in docs/design/sdlc.md §4. Running it installed nothing.
+      The installed command sends the manifest, and the running portal
+      computes the plan. Nothing is built.
+    quotes:
+    - path: docs/design/sdlc.md
+      line: 74
+      text: >-
+        seikika plan --remote URL # remote plan (§4) as an administrator: the
+        full difference, not redacted
   - criterion: decoupled-from-core
     revision: 1
-    verdict: fail
-    since: 2026-11-30
+    verdict: pass
     reason: >-
-      The --local help and docs/design/sdlc.md §4 specify fixture inputs until
-      M6. A portal author cannot add authenticated remote planning through a
-      portal YAML edit.
-    suggestion: >-
-      Implement the remote planning API and CLI or scope the current stage
-      exit to fixture-based planning.
+      The remote plan is part of the command and the server now. An operator
+      can call it from their own workflow and post its Markdown without a
+      change to Seikika.
+    quotes:
+    - path: crates/seikika-derive/src/plan.rs
+      line: 87
+      text: >-
+        /// A Markdown summary for PR comments. Each list stops after [`LISTED`]
+        lines, because a
   - criterion: fast-feedback
     revision: 1
-    verdict: fail
-    since: 2026-11-30
+    verdict: pass
     reason: >-
-      The local example in docs/design/sdlc.md produced a no-change fixture
-      comparison in 0.63 seconds. .seikika/sdlc/stages/operator.yaml declares
-      no gate for the required live-data PR plan.
-    suggestion: >-
-      Provide and time a local integration test using a disposable served
-      portal and a test PR attachment.
+      A plan over a local portal took 0.7 seconds, and the local plan needs no
+      server. An agent sees the difference before it opens a pull request.
+    quotes:
+    - path: docs/design/sdlc.md
+      line: 66
+      text: '`seikika verify` took 0.24 s and `seikika plan --remote` took 0.69 s.'
 summary: >-
-  The local CLI compares two fixture snapshots. No listed check or current
-  CLI option exercises PR planning against a remote snapshot.
+  Planning against the running portal exists and is quick. Getting the
+  plan onto a pull request is still left to each operator.

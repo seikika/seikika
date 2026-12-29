@@ -1,0 +1,21 @@
+expect:
+  - form.subset /actions/0/inputs/x-seikika-sections/0/inputs/1
+  - form.subset /actions/0/inputs/x-seikika-sections/1/inputs/0
+  - form.subset /actions/0/inputs/x-seikika-sections/2
+why: >-
+  A section can show only what the action asks for, and each input once.
+patch:
+  /actions:
+    - name: create-service
+      kind: Service
+      scope: create
+      description: Create a service from a template.
+      unverified: true
+      executor: {type: command, run: 'true'}
+      inputs:
+        type: object
+        properties: {provider: {type: string, enum: [aws, gcp]}}
+        x-seikika-sections:
+          - {title: Hosting, inputs: [provider, regoin]}
+          - {title: Again, inputs: [provider]}
+          - {inputs: [provider]}

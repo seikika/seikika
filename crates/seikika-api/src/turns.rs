@@ -28,9 +28,9 @@ const COSTLY: Duration = Duration::from_secs(10);
 const PATIENCE: Duration = Duration::from_secs(4);
 /// How long a request waits for its first turn. In a large portal a page takes seconds.
 const FIRST: Duration = Duration::from_secs(10);
-/// How many requests of a costly caller may wait. More are refused. Waiting costs little, and a
-/// service that sends 20 searches a second has this many at once after a failover.
-const WAITING: usize = 32;
+/// How many requests of a costly caller may wait. More are refused. Waiting costs little, and
+/// programs that share one token send many short reads at once.
+const WAITING: usize = 256;
 
 /// A costly caller: until when, and the places their reads share.
 struct Lane {
@@ -42,8 +42,8 @@ struct Lane {
 /// A layer for pages that read as much of the catalog as their caller may see: each turn lasts until
 /// the page waits for something. Callers who are not known share one.
 pub(crate) async fn page(State(s): State<Arc<AppState>>, req: Request, next: Next) -> Response {
-    let caller = s.caller(req.headers()).await;
-    let caller = caller.map_or_else(|_| String::new(), |caller| caller.user);
+    let caller = s.person(req.headers()).await;
+    let caller = caller.map_or_else(|_| String::new(), |person| person.user);
     let read = async {
         let turn = s.turns.start(&caller, FIRST).await?;
         turn.whole(next.run(req)).await
@@ -52,7 +52,7 @@ pub(crate) async fn page(State(s): State<Arc<AppState>>, req: Request, next: Nex
 }
 
 /// The places of one instance.
-pub(crate) struct Turns {
+pub struct Turns {
     places: Arc<Semaphore>,
     costly: Arc<Costly>,
 }
@@ -83,10 +83,11 @@ impl Default for Turns {
 
 /// Too many such reads of this caller wait already, or none of them came to its turn in time.
 #[derive(Debug)]
-pub(crate) struct TooMany;
+pub struct TooMany;
 
 impl TooMany {
-    pub(crate) fn answer(self) -> Response {
+    /// Tells the caller to ask again later.
+    pub fn answer(self) -> Response {
         let mut response = crate::routes::problem(
             StatusCode::TOO_MANY_REQUESTS,
             "too-many-filters",
@@ -117,7 +118,7 @@ struct Place {
 }
 
 /// One request's use of the places.
-pub(crate) struct Turn<'a> {
+pub struct Turn<'a> {
     turns: &'a Turns,
     caller: &'a str,
     deadline: tokio::time::Instant,
@@ -139,7 +140,7 @@ impl Turns {
     }
 
     /// Wait for the first turn of a request that may take `limit` from then on.
-    pub(crate) async fn start<'a>(
+    pub async fn start<'a>(
         &'a self,
         caller: &'a str,
         limit: Duration,
@@ -228,7 +229,7 @@ impl Turn<'_> {
 
     /// Called after each entity, with no other `await` since the last call. Lets others go first now
     /// and then, and says whether there is time for more.
-    pub(crate) async fn goes_on(&mut self) -> bool {
+    pub async fn goes_on(&mut self) -> bool {
         let slice = self.slice().unwrap_or(SLICE);
         if slice >= SLICE {
             self.used += slice;
@@ -249,7 +250,7 @@ impl Turn<'_> {
 
     /// Do `work` off the threads that answer. It keeps its place until it ends, also when the client
     /// is gone, so a caller who leaves early gains nothing.
-    pub(crate) async fn work<T: Send + 'static>(
+    pub async fn work<T: Send + 'static>(
         &mut self,
         work: impl FnOnce() -> T + Send + 'static,
     ) -> Result<T, JoinError> {
@@ -308,7 +309,7 @@ impl Turn<'_> {
 
     /// Give the processor's place back while permission for `entities` is asked. Asking is work for
     /// OpenFGA or for a processor, so who asks for many counts as costly and keeps their own place.
-    pub(crate) fn ask(&mut self, entities: usize) {
+    pub fn ask(&mut self, entities: usize) {
         self.asked += entities;
         if self.asked > ASKED {
             self.turns.costly.add(self.caller);
@@ -318,13 +319,13 @@ impl Turn<'_> {
     }
 
     /// Whether its time is up.
-    pub(crate) fn is_over(&self) -> bool {
+    pub fn is_over(&self) -> bool {
         tokio::time::Instant::now() >= self.deadline
     }
 
     /// Wait for a place again after [`Turn::ask`], even if the time is up: a page has to get
     /// somewhere.
-    pub(crate) async fn resume(&mut self) -> Result<(), TooMany> {
+    pub async fn resume(&mut self) -> Result<(), TooMany> {
         let until = self.deadline.max(tokio::time::Instant::now() + PATIENCE);
         self.place = Some(
             self.turns

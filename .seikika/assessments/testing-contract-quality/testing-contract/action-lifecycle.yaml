@@ -1,12 +1,13 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:action-lifecycle
 rubric: testing-contract-quality
-subjectHash: 4e9571c3778d
+subjectHash: f84d8a384783
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor: {kind: agent, name: Codex 0.20 upgrade review, model: GPT-6}
+assessor:
+  kind: agent
+  name: Claude Code 0.21.0 release assessor
+  model: claude-opus-5-6
 contributors:
-  - Codex 0.20 acceptance review
-  - Claude Code 0.20.0 release assessor
   - Codex release 0.5 assessor
   - Codex release contract reviewer
   - claude-code
@@ -18,7 +19,8 @@ contributors:
   - Codex v0.12.0 release assessor
   - Codex execution evidence review
   - Codex 0.18.1 release assessor
-at: 2026-12-27T20:23:47Z
+  - Claude Code 0.20.0 release assessor
+at: 2026-12-27T21:21:55Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -28,10 +30,12 @@ verdicts:
       served portal: a stale preview, invalid inputs, a missing approval, the
       requester or an unlisted person approving, a forged grant, a rejection
       and a push the origin refuses. The approved paths cover a local command,
-      a pull request, a fleet change and a push to main. Presenting a genuine
-      grant twice is not in this script.
-      crates/seikika-cli/tests/federation_threats.rs covers it, outside the
-      sources this contract lists.
+      a pull request, a fleet change and a push to main. Inputs that depend on
+      other inputs are new; their types and refusals have unit tests in
+      crates/seikika-cli/src/run.rs and crates/seikika-exec/src/check.rs.
+      Presenting a genuine grant twice is covered by
+      crates/seikika-cli/tests/federation_threats.rs. The contract lists
+      neither.
     quotes:
     - path: scripts/m5-acceptance.sh
       line: 202
@@ -42,6 +46,12 @@ verdicts:
     - path: scripts/m5-acceptance.sh
       line: 452
       text: a rejected run changed main
+    - path: crates/seikika-cli/src/run.rs
+      line: 1486
+      text: fn an_input_takes_the_type_of_the_condition_that_holds() {
+    - path: crates/seikika-exec/src/check.rs
+      line: 290
+      text: fn an_input_whose_condition_does_not_hold_is_refused() {
     - path: crates/seikika-cli/tests/federation_threats.rs
       line: 95
       text: fn an_approval_grant_starts_one_run_not_one_per_presentation() {
@@ -50,15 +60,13 @@ verdicts:
     verdict: pass
     reason: >-
       The script reads the origin's ref with Git before and after each group
-      of refusals and compares it. A command that reports a refusal after
+      of refusals and compares it, so a command that reports a refusal after
       pushing would fail. For the forged grant it also compares the child's
       HEAD and worktree. For an approved push it reads the landed file, the
       author and the requester and approver trailers from the bare repository.
-      The replies are matched from a variable instead of a pipe, so an early
-      match can no longer break the producer. The assertions did not get
-      weaker. The CLI resolves actions with a predicate that allows
-      everything, so these checks say nothing about hidden children. A served
-      test compares those answers.
+      The CLI resolves actions with a predicate that allows everything, so
+      these checks say nothing about hidden children. A served test compares
+      those answers.
     quotes:
     - path: scripts/m5-acceptance.sh
       line: 203
@@ -67,13 +75,8 @@ verdicts:
       line: 386
       text: the org portal's clone should commit as Seikika
     - path: crates/seikika-api/tests/restricted_catalog.rs
-      line: 195
+      line: 196
       text: assert_eq!(body.replace(hidden, &missing), nobody, "{uri}");
-    - path: crates/seikika-cli/src/run.rs
-      line: 468
-      text: >-
-        let schema = federation::resolve(all, d, name, o.entity.as_deref(), &|_|
-        true)
   - criterion: reliable-execution
     revision: 2
     verdict: pass
@@ -81,54 +84,26 @@ verdicts:
       The script uses separate bare Git repositories as origins, real pushes
       and a pre-receive hook that refuses one. A proposal, its merge and its
       landing stay distinct, which an in-memory success callback would hide.
-      The origins are local paths, so a forge's own branch protection and
-      authentication are outside it. Both portal addresses refused an occupied
-      port before setup. The first run suppressed the approval log line with
-      an error-only filter. M5 passed with the default logging on the 0.20
-      candidate after #987. The probe cannot prevent a later port conflict.
-      The author of #994 reported replacing the executable every second during
-      M5. The previous build failed and the revised build passed. This was a
-      manual trial. In a separate run on the 0.20 candidate after #994, M5
-      passed after an atomic replacement of the live server executable with
-      identical bytes at a different inode. This checks path lookup within one
-      version. A gap before the new file appears can still interrupt a child
-      action.
+      The whole script passed on this version. It now stops before setup when
+      one of its two ports is taken, so it cannot test an older server by
+      accident. The origins are local paths, so a forge's own branch
+      protection and authentication are outside it. An upgrade that replaces
+      the program during a run was tried by hand by the author of #994 and the
+      reviewer of 0.20, and M5 passed; no automatic test does it, and a moment
+      without a file at that path would still interrupt a run.
     quotes:
-    - path: crates/seikika-cli/src/run.rs
-      line: 476
-      text: >-
-        seikika_model::artifacts::own_program().unwrap_or_else(|_|
-        PathBuf::from("seikika"));
-    - path: crates/seikika-cli/src/run.rs
-      line: 719
-      text: >-
-        seikika_model::artifacts::own_program().unwrap_or_else(|_|
-        PathBuf::from("seikika"));
-    - path: crates/seikika-cli/src/run.rs
-      line: 1190
-      text: >-
-        seikika_model::artifacts::own_program().unwrap_or_else(|_|
-        PathBuf::from("seikika"));
     - path: scripts/m5-acceptance.sh
       line: 15
       text: require_free_ports "$API" "$API2"
     - path: scripts/fixtures/free-ports.sh
       line: 8
       text: if (exec 3<>"/dev/tcp/${address%:*}/${address##*:}") 2>/dev/null; then
-    - path: tests/shell/free-ports.bats
-      line: 18
-      text: '[ "$status" -eq 1 ]'
-    - path: tests/shell/free-ports.bats
-      line: 26
-      text: '[ "$status" -eq 0 ]'
-    - path: scripts/m5-acceptance.sh
-      line: 180
-      text: >-
-        grep -q "$KEY" "$WORK/server.log" || fail "serve should log its approval
-        key"
     - path: scripts/m5-acceptance.sh
       line: 51
       text: git init -q --bare -b main "$WORK/origin-$r.git"
     - path: scripts/m5-acceptance.sh
       line: 393
       text: echo "main is protected"
+summary: >-
+  Every refusal leaves the origin as it was, read with Git and not from
+  the reply. The whole script passed on this version.

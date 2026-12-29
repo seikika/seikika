@@ -9,9 +9,19 @@ A shared portal needs a validated configuration, a persistent Postgres database,
 
 To apply your organization's branding, [add a logo and brand color](/operators/branding/) before validating and deploying the manifest.
 
+## Choose where it runs
+
+| You have | Start with |
+|---|---|
+| A Kubernetes cluster | The Helm chart, in the Next edition's [Kubernetes guide](https://seikika.com/next/operators/deploy-kubernetes/) |
+| A Linux host or a virtual machine | [A systemd service behind Caddy](https://github.com/seikika/seikika/tree/main/examples/linux-host) |
+| Docker Compose | [Three instances behind HAProxy](https://github.com/seikika/seikika/tree/main/examples/high-availability) |
+| Cloudflare | [A Worker and a Container](https://github.com/seikika/seikika/tree/main/examples/cloudflare-containers) |
+| Another platform that runs containers | This page. One image and a Postgres database are enough |
+
 ## Prepare the deployment
 
-1. Choose a [release or source revision](/start/versions/) and pin it. For a container, replace `<version>` in `ghcr.io/seikika/seikika:<version>` with a [published image tag](https://github.com/seikika/seikika/pkgs/container/seikika) and add your portal directory at `/portal`. The [image Dockerfile](https://github.com/seikika/seikika/blob/v0.20.0/image/Dockerfile) lists what it contains. Without a container, put the CLI and required connectors on the host, and install OpenFGA.
+1. Choose a [release or source revision](/start/versions/) and pin it. For a container, replace `<version>` in `ghcr.io/seikika/seikika:<version>` with a [published image tag](https://github.com/seikika/seikika/pkgs/container/seikika) and add your portal directory at `/portal`. The [image Dockerfile](https://github.com/seikika/seikika/blob/v0.20.0/image/Dockerfile) lists what it contains. Without a container, put the CLI and required connectors on the host, and install OpenFGA. `seikika install` puts packages and OpenFGA in the cache of the user who runs it. If the portal runs as another user, or as one without a home directory, set `SEIKIKA_CACHE_DIR` to the same absolute path for both.
 2. Provision Postgres. Use a database for this portal and store its connection URL as a secret. Configure transport security for the database. If OpenFGA needs a different connection URL, set `SEIKIKA_OPENFGA_DATASTORE_URI`.
 3. Configure [authentication and authorization](/operators/access/) and [connector secrets](/operators/secrets/). Keep the service behind HTTPS and limit access to internal endpoints such as `/metrics`. Set `SEIKIKA_CONNECTOR_CONFINEMENT=required` on a host with Landlock if the deployment depends on connector confinement.
 4. Run `seikika validate PATH_TO_PORTAL`, `seikika test PATH_TO_PORTAL`, and `seikika doctor PATH_TO_PORTAL`. Replace `PATH_TO_PORTAL` with the directory that holds the manifest.
@@ -27,7 +37,7 @@ SEIKIKA_AUTH_MODE=token seikika serve "$PATH_TO_PORTAL" \
   --listen 127.0.0.1:8080 --database-url "$DATABASE_URL"
 ```
 
-A container host can set `PORT` to bind on all interfaces inside the container. An explicit `--listen` wins over `PORT`. Route traffic through your host's access controls before exposing the port.
+A container host can set `PORT` to bind on all interfaces inside the container. An explicit `--listen`, or `SEIKIKA_LISTEN`, wins over `PORT`. Route traffic through your host's access controls before exposing the port.
 
 For a full local simulation with Postgres, a Git service, and connector inputs, follow [the Acme example](https://github.com/seikika/seikika/tree/main/examples/acme-live). Its credentials and development identity settings are for a practice environment.
 
@@ -41,6 +51,26 @@ curl -fsS http://127.0.0.1:8080/readyz
 ```
 
 `/healthz` shows that the process answers. `/readyz` returns `"ready":true` and a snapshot after the first catalog is available. Check its connector confinement counts. Verify that an authenticated user can read a known entity, that a caller without access receives a redacted result or denial, and that a connector has supplied recent data. See [the HTTP API reference](/users/api/) for requests you can adapt.
+
+In the Next edition, one command does most of this and compares the portal with the directory that you deployed. It does not look at what a particular reader may see:
+
+```bash
+export SEIKIKA_TOKEN=...
+seikika verify PATH_TO_PORTAL --url https://portal.example.com
+```
+
+It needs a token of an administrator. It tries again for up to 60 seconds, because a new instance first reads its sources. Change that with `--timeout`. It exits with 1 when a check fails, so a deployment script can go back to the previous image.
+
+| Check | What a failure means |
+|---|---|
+| `ready` | `/readyz` does not answer 200. The other checks are left out |
+| `strangers` | A caller without a credential is taken for the user it names. Set an [authentication mode](/operators/access/) |
+| `policy` | The portal runs another manifest or access model than this directory, or runs without its access model. A portal on 0.19 or earlier always fails here |
+| `catalog` | The token is not an administrator's, a connector did not start or has not finished its first read, or the catalog is empty |
+| `connectors` | The latest read of a source failed, or the portal [holds removals back](/operators/observability/) |
+| `agents` | `/mcp` lists no tools |
+
+Each request can reach another instance behind a load balancer. If you replace instances one at a time, run the command after the last old one has stopped. A connector that runs elsewhere and has not sent anything yet is not reported.
 
 Monitor readiness, connector logs, and catalog freshness. Back up Postgres and retain the manifest revision and image digest. Follow [Releases and upgrades](/start/versions/#verify-an-upgrade) to rehearse rollback.
 

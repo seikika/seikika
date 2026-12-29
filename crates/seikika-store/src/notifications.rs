@@ -85,6 +85,8 @@ pub struct Query {
     pub muted: Vec<String>,
     /// Only the notification with this id.
     pub only: Option<String>,
+    /// Only messages of this event, such as an announcement.
+    pub event: Option<String>,
     /// Only revisions below this one.
     pub before: Option<i64>,
     pub limit: i64,
@@ -163,11 +165,18 @@ mod postgres {
         for change in changes {
             match change {
                 Change::Withdraw { source, key } => {
-                    sqlx::query("DELETE FROM seikika.notifications WHERE id = $1")
-                        .bind(id(portal, source, key))
-                        .execute(&mut *conn)
-                        .await
-                        .map_err(err)?;
+                    // What was sent stays on record, for the hourly limits.
+                    for statement in [
+                        "DELETE FROM seikika.notifications WHERE id = $1",
+                        "DELETE FROM seikika.notification_deliveries
+                         WHERE id = $1 AND state = 'pending'",
+                    ] {
+                        sqlx::query(statement)
+                            .bind(id(portal, source, key))
+                            .execute(&mut *conn)
+                            .await
+                            .map_err(err)?;
+                    }
                 }
                 Change::Put(n) => put(&mut *conn, portal, n).await?,
             }
@@ -304,6 +313,7 @@ mod postgres {
                    AND NOT ($7 AND coalesce(r.revision >= n.revision, false))
                    AND n.source <> ALL($9)
                    AND ($10::text IS NULL OR n.id = $10)
+                   AND ($11::text IS NULL OR n.message->>'event' = $11)
                  ORDER BY n.revision DESC LIMIT $8",
             )
             .bind(portal)
@@ -316,6 +326,7 @@ mod postgres {
             .bind(q.limit)
             .bind(&q.muted)
             .bind(&q.only)
+            .bind(&q.event)
             .fetch_all(&self.pool)
             .await
             .map_err(err)?;
@@ -369,8 +380,18 @@ mod postgres {
             Ok(())
         }
 
-        /// Drop notifications past [`RETENTION_DAYS`]. Every instance may run this.
+        /// Drop notifications past [`RETENTION_DAYS`], and what is known of messages sent outside the
+        /// portal after two days: limits and counts look back one day at most. Every instance may
+        /// run this.
         pub async fn expire_notifications(&self, portal: &str) -> Result<u64, StoreError> {
+            sqlx::query(
+                "DELETE FROM seikika.notification_deliveries
+                 WHERE portal = $1 AND changed < now() - interval '2 days'",
+            )
+            .bind(portal)
+            .execute(&self.pool)
+            .await
+            .map_err(err)?;
             sqlx::query(
                 "DELETE FROM seikika.notifications
                  WHERE portal = $1 AND NOT kept AND at < now() - make_interval(days => $2)",
@@ -526,6 +547,9 @@ impl FileInbox {
             .into_iter()
             .filter(|(id, n)| {
                 q.only.as_ref().is_none_or(|only| only == id)
+                    && q.event
+                        .as_ref()
+                        .is_none_or(|event| n.message["event"] == **event)
                     && !q.muted.contains(&n.source)
                     && n.recipients
                         .iter()

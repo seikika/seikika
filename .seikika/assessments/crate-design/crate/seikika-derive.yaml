@@ -1,11 +1,11 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-derive
 rubric: crate-design
-subjectHash: 93c611ead9c3
+subjectHash: 7ebecd0104fc
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor:
   kind: agent
-  name: Claude Code 0.20.0 release assessor
+  name: Claude Code 0.21.0 release assessor
   model: claude-opus-5-6
 contributors:
   - Codex
@@ -17,7 +17,8 @@ contributors:
   - Codex v0.11.0 crate-design assessor
   - Codex v0.15.0 release assessor
   - Codex 0.16 graph release assessor
-at: 2026-12-27T07:36:29Z
+  - Claude Code 0.20.0 release assessor
+at: 2026-12-28T04:08:57Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
@@ -25,8 +26,9 @@ verdicts:
     reason: >-
       The crate docs cover full and incremental derivation of one portal. The
       public compose module also assembles views across built portals, which
-      crates/seikika-cli/src/report/tree.rs calls and crates/seikika-org
-      re-exports. The docs still do not mention that second job.
+      crates/seikika-cli/src/report/tree.rs calls and crates/seikika-org uses.
+      The docs still do not mention that second job. The checks of mappings
+      that are new since the last review belong to derivation.
     suggestion: >-
       Document both single-portal derivation and cross-portal composition in
       the crate contract, including which inputs and callers each serves.
@@ -50,36 +52,33 @@ verdicts:
     verdict: fail
     reason: >-
       Recomputation goes through DerivedState, but the pyjson output helper is
-      also public and widely used. The CLI writes lockfiles and assessment
-      output with pyjson::pretty, and the API digests documents with
-      pyjson::compact. These callers depend on a formatting helper that is not
-      part of derivation.
+      also public and used in seven files of the CLI and the API. The CLI
+      writes lockfiles and assessment output with pyjson::pretty, and the API
+      digests documents with pyjson::compact. These callers depend on a
+      formatting helper that is not part of derivation.
     suggestion: >-
       Move canonical JSON serialization to a shared artifact/model interface
       or keep it private and let each caller own its format.
     since: 2026-12-02
     quotes:
     - path: crates/seikika-cli/src/install.rs
-      line: 418
-      text: let text = seikika_derive::pyjson::pretty(&lock);
+      line: 62
+      text: seikika_derive::pyjson::pretty(lock)
     - path: crates/seikika-cli/src/assess/run.rs
       line: 118
-      text: >-
-        std::fs::write(path, format!("{}\n",
-        seikika_derive::pyjson::pretty(doc)))
+      text: seikika_derive::pyjson::pretty(doc)
     - path: crates/seikika-api/src/state.rs
-      line: 296
-      text: >-
-        Sha256::digest(seikika_derive::pyjson::compact(doc).as_bytes());
+      line: 370
+      text: seikika_derive::pyjson::compact(doc)
   - criterion: replaceable-defaults
     revision: 1
     verdict: fail
     reason: >-
       FullRecompute and Incremental implement DerivedState, but the API
       snapshot loop takes a concrete Incremental and calls evaluate to read
-      its mismatch report. A substitute that implements DerivedState would
-      still need a host change. Since the last review the CLI also calls
-      apply_execution_gaps on FullRecompute, which the trait does not offer.
+      its mismatch report. The CLI calls apply_execution_gaps on
+      FullRecompute, which the trait does not offer. A substitute that
+      implements DerivedState would still need changes in both.
     suggestion: >-
       Expose evaluation, its verification report and execution gaps through a
       Seikika-owned engine contract. Test the snapshot loop with a substitute
@@ -88,10 +87,10 @@ verdicts:
     since: 2026-12-18
     quotes:
     - path: crates/seikika-api/src/state.rs
-      line: 47
+      line: 76
       text: 'engine: Option<&Incremental>,'
     - path: crates/seikika-api/src/state.rs
-      line: 52
+      line: 81
       text: let (derived, report) = engine.evaluate(manifest, inputs);
     - path: crates/seikika-cli/src/report/coverage.rs
       line: 298
@@ -102,46 +101,40 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      Riskiest first: stale access after an edit. The incremental tests revoke
-      a permission after a sparse edit, bypass the cache for a new manifest,
-      and serve the reference result on a mismatch. A property test compares
-      incremental with full recomputation across random changes. Graph walks:
-      a scan of all 512 directed graphs on three vertices, plus rewiring and
-      overflow recovery. Execution gaps, new since the last review, have a
-      scorecard test, and I ran that file: 12 passed. I read the other tests
-      but did not run them. The new connector variable, which a record cannot
-      forge, is tested only through
-      packages/backstage/tests/catalog.test.yaml.
+      Riskiest first: an owner, and with it access, that somebody only claims.
+      New since the last review, a field that two records claim differently
+      stays without a value until they agree, and no owner is taken from
+      CODEOWNERS meanwhile. I removed the three parts of that rule and the
+      limit on a long plan, and a test failed each time. The rule has a test
+      for both orders of arrival and for a claim that is withdrawn. Access
+      after an edit and the comparison of incremental with full derivation are
+      tested as before. All tests passed here. The portal shows such an owner
+      as unverified and gives no reason: derivation reports no message for it.
+      The JSON writer now copies plain text whole. Its test fails when an
+      escape is left out.
     quotes:
+    - path: crates/seikika-derive/tests/reference.rs
+      line: 300
+      text: fn competing_repository_claims_freeze_until_resolved() {
     - path: crates/seikika-derive/src/incremental/tests.rs
       line: 110
       text: >-
         fn sparse_native_edit_revokes_access_and_updates_dependents_and_fleet()
         {
     - path: crates/seikika-derive/src/incremental/tests.rs
-      line: 282
-      text: >-
-        fn a_new_manifest_bypasses_even_when_its_serialized_form_is_identical()
-        {
-    - path: crates/seikika-derive/src/incremental/tests.rs
       line: 308
-      text: >-
-        fn verification_serves_reference_and_quarantines_divergence() {
+      text: fn verification_serves_reference_and_quarantines_divergence() {
     - path: crates/seikika-derive/tests/properties.rs
       line: 313
       text: fn incremental_matches_full_across_changes(
-    - path: crates/seikika-derive/src/traversal.rs
-      line: 188
-      text: for mask in 0_u32..512 {
-    - path: crates/seikika-derive/src/incremental/tests.rs
-      line: 461
-      text: fn six_hops_recover_after_overflow_and_ordinal_changes() {
-    - path: crates/seikika-derive/tests/trait_scorecards.rs
-      line: 375
+    - path: crates/seikika-derive/tests/mapping_problems.rs
+      line: 77
+      text: fn records_that_overwrite_each_other_are_reported_when_they_differ() {
+    - path: crates/seikika-derive/src/plan.rs
+      line: 321
       text: >-
-        fn
-        execution_observer_needs_evidence_and_refreshes_without_changing_source_scores()
-        {
-    - path: packages/backstage/tests/catalog.test.yaml
-      line: 44
-      text: "!entity('user:forged@acme.example').externalIds.exists(id,"
+        fn a_long_plan_is_cut_where_a_comment_would_be_too_long_and_says_so() {
+summary: >-
+  Derivation is tested against its riskiest failures. The crate also
+  composes portals, exports a JSON helper and lets the server depend on
+  one engine.

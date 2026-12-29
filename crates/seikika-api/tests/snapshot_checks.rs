@@ -151,7 +151,16 @@ impl Portal {
         pg: Option<PgStore>,
         fga: OpenFga,
     ) -> Self {
-        let document = document();
+        Self::start_as(document(), checks, store, pg, fga).await
+    }
+
+    async fn start_as(
+        document: Value,
+        checks: Checks,
+        store: Arc<dyn Store>,
+        pg: Option<PgStore>,
+        fga: OpenFga,
+    ) -> Self {
         let (manifest, problems) = seikika_model::validate_manifest(&document, "seikika.yaml");
         let manifest = manifest.unwrap_or_else(|| panic!("{problems:?}"));
         let asked = Arc::new(AtomicU64::new(0));
@@ -512,4 +521,260 @@ async fn tuples_another_release_installed_are_left_to_openfga() {
         )
         .await;
     assert_eq!(status, 200);
+}
+
+/// A count over time is of the entities that the caller may see now, a rule's result needs its own
+/// permission, and an entity that is hidden is not found.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[ignore = "scripts/m3-acceptance.sh runs this against disposable PostgreSQL"]
+async fn history_counts_only_what_the_caller_may_see() {
+    let url = std::env::var("SEIKIKA_TEST_DATABASE_URL").expect("M3 supplies its PostgreSQL URL");
+    assert!(openfga_available(), "this test needs OpenFGA");
+    let mut document = document();
+    document["scorecards"] = json!([{"name": "ready", "kind": "Component", "owner": "group:g0",
+        "levels": ["bronze", "silver"], "facets": {"details": "owner"}, "rules": [
+            {"name": "titled", "level": "bronze", "check": "has(entity.title)"},
+            {"name": "oncall", "level": "silver", "check": "has(entity.oncall)"}]}]);
+    let campaign = |name: &str, include: Value| {
+        json!({"name": name, "owner": "group:g0", "start": "2026-01-01", "end": "2999-12-31",
+            "includes": [include]})
+    };
+    document["campaigns"] = json!([
+        campaign("silver", json!({"scorecard": "ready", "atLeast": "silver"})),
+        campaign("oncall", json!({"scorecard": "ready", "rules": ["oncall"]})),
+    ]);
+    let pg = PgStore::connect(&url).await.unwrap();
+    // A guest sees every component, and what only its owners may know of none.
+    let guests = [
+        ("admin: [user]", "admin: [user]\n    define guest: [user]"),
+        (
+            "admin from portal",
+            "admin from portal or guest from portal",
+        ),
+    ];
+    let model = guests
+        .into_iter()
+        .fold(MODEL.to_owned(), |m, (from, to)| m.replace(from, to));
+    let guest = json!({"user": "user:guest", "relation": "guest", "object": "portal:locked"});
+    document["authz"]["tuples"][0]["static"]
+        .as_array_mut()
+        .unwrap()
+        .push(guest);
+    let model = fga_dsl::to_json(&model).unwrap();
+    let fga = OpenFga::start(Datastore::Postgres(url), "locked", model)
+        .await
+        .unwrap();
+    let tuples = &fga.place().unwrap().store;
+    seikika_authz::openfga::install_tuple_view(&pg.pool, tuples)
+        .await
+        .unwrap();
+    let store = Arc::new(pg.clone());
+    let portal = Portal::start_as(document, Checks::Snapshot, store, Some(pg.clone()), fga).await;
+    let version = portal.write(&catalog()).await;
+    let published = portal.state.wait_for(version, Duration::from_secs(20));
+    published.await.expect("published");
+
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs();
+    let day = |back: u64| seikika_connect::hub::rfc3339(now - back * 86_400)[..10].to_owned();
+    let result = |entity: &str, silver: bool| seikika_store::history::Standing {
+        scorecard: "ready".into(),
+        entity: entity.into(),
+        level: if silver { "silver" } else { "bronze" }.into(),
+        owner: "group:g0".into(),
+        outcomes: [
+            ("titled".to_owned(), "pass".to_owned()),
+            (
+                "oncall".to_owned(),
+                if silver { "pass" } else { "fail" }.to_owned(),
+            ),
+        ]
+        .into(),
+    };
+    // Ann sees c0 (g0) and not c2 (g2). `gone` is in the catalog no more.
+    let ids = ["component:c0", "component:c2", "component:gone"];
+    for (back, silver) in [(5, false), (2, true)] {
+        let results = ids.map(|id| result(id, silver));
+        pg.record_scores("locked", &day(back), &results)
+            .await
+            .unwrap();
+    }
+    let counts = async |path: &str, user: &str, key: &str| -> Vec<Value> {
+        let (status, _, body) = portal.get(path, user).await;
+        assert_eq!(status, 200, "{path} {user}: {body}");
+        let days = body["days"].as_array().unwrap();
+        days.iter().map(|d| d[key].clone()).collect()
+    };
+    let path = "/v1/scorecards/ready/history?days=4";
+    let (bronze, silver) = (json!({"bronze": 1}), json!({"silver": 1}));
+    assert_eq!(
+        counts(path, "ann", "levels").await,
+        [&bronze, &silver, &silver, &silver].map(Clone::clone)
+    );
+    assert!(counts(path, "stranger", "levels").await.is_empty());
+    let rule = "/v1/scorecards/ready/history?days=10&rule=oncall";
+    let passes = counts(rule, "ann", "outcomes").await;
+    assert_eq!(
+        passes.len(),
+        6,
+        "nothing before the first record: {passes:?}"
+    );
+    assert_eq!(passes[5], json!({"pass": 1}));
+    let all = counts(path, "guest", "levels").await;
+    assert_eq!(all[3], json!({"silver": 2}));
+    assert!(counts(rule, "guest", "outcomes").await.is_empty());
+    let owner = format!("{path}&owner=group:g1");
+    assert!(counts(&owner, "guest", "levels").await.is_empty());
+
+    let path = "/v1/campaigns/silver/history?days=4";
+    assert_eq!(counts(path, "root", "inScope").await, [2, 2, 2, 2]);
+    assert_eq!(counts(path, "root", "meeting").await, [0, 2, 2, 2]);
+    let path = "/v1/campaigns/oncall/history?days=4";
+    assert_eq!(counts(path, "ann", "meeting").await, [0, 1, 1, 1]);
+    assert!(counts(path, "guest", "meeting").await.is_empty());
+
+    let (_, _, own) = portal.get("/v1/entities/component:c0/history", "ann").await;
+    assert_eq!(
+        own["changes"],
+        json!([{"day": day(2), "scorecard": "ready", "from": "bronze", "to": "silver",
+            "rules": [{"rule": "oncall", "from": "fail", "to": "pass"}]}])
+    );
+    let (_, _, seen) = portal
+        .get("/v1/entities/component:c0/history", "guest")
+        .await;
+    assert_eq!(seen["changes"][0]["to"], "silver");
+    assert_eq!(seen["changes"][0]["rules"], json!([]));
+    // An agent gets the same, told by the days on which it changed.
+    for (arguments, told) in [
+        (
+            json!({"scorecard": "ready", "days": 4}),
+            format!("- {}: 1 bronze\n- {}: 1 silver", day(3), day(2)),
+        ),
+        (
+            json!({"campaign": "silver", "days": 4, "owner": "group:g0"}),
+            format!("- {}: 0 of 1 meet it\n- {}: 1 of 1 meet it", day(3), day(2)),
+        ),
+        (
+            json!({"id": "component:c0"}),
+            format!("- {} ready: bronze → silver; oncall fail → pass", day(2)),
+        ),
+    ] {
+        let params = json!({"name": "result_history", "arguments": arguments});
+        let call = json!({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": params});
+        let request = axum::http::Request::post("/mcp")
+            .header("x-seikika-user", "ann")
+            .header("content-type", "application/json")
+            .body(axum::body::Body::from(call.to_string()))
+            .unwrap();
+        let response = portal.app.clone().oneshot(request).await.unwrap();
+        let body = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap();
+        let body: Value = serde_json::from_slice(&body).unwrap();
+        let text = body["result"]["content"][0]["text"].as_str();
+        assert!(text.is_some_and(|t| t.trim() == told), "{body}");
+    }
+    for (path, user) in [
+        ("/v1/entities/component:c2/history", "ann"),
+        ("/v1/entities/component:gone/history", "root"),
+        ("/v1/scorecards/nothing/history", "root"),
+        ("/v1/scorecards/ready/history?rule=nothing", "root"),
+        ("/v1/campaigns/nothing/history", "root"),
+    ] {
+        assert_eq!(portal.get(path, user).await.0, 404, "{path} {user}");
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+#[ignore = "scripts/m3-acceptance.sh runs this against disposable PostgreSQL"]
+async fn an_instance_that_lags_answers_from_no_permissions_that_were_replaced() {
+    let url = std::env::var("SEIKIKA_TEST_DATABASE_URL").expect("M3 supplies its PostgreSQL URL");
+    assert!(openfga_available(), "this test needs OpenFGA");
+    let shared = Shared::start(&url).await;
+    let [ahead, behind] = &shared.portals;
+    ahead.write(&catalog()).await;
+    let first = shared.set_member(true).await;
+    for portal in &shared.portals {
+        let published = portal.state.wait_for(first, Duration::from_secs(20)).await;
+        published.expect("published");
+    }
+    // `behind` has decided that ann sees c0, and then hears of no other publication.
+    let (status, ..) = behind.get("/v1/entities/component:c0", "ann").await;
+    assert_eq!(status, 200);
+    behind.publisher.abort();
+    let revoked = shared.set_member(false).await;
+    let published = ahead.state.wait_for(revoked, Duration::from_secs(20)).await;
+    published.expect("published");
+    // Outside a read that is checked against the published snapshot, as in a write or a live read.
+    let ann = seikika_api::access::Caller {
+        user: "user:ann".into(),
+        subject: "ann".into(),
+        method: "dev",
+        reader: Default::default(),
+    };
+    let seen = behind.state.visibility(&ann, &["component:c0"]).await;
+    let seen = seen.expect("OpenFGA answers");
+    assert!(!seen[0].view, "decided from the replaced permissions");
+
+    // The same snapshot with other permissions, as after going to another policy and back.
+    let (status, ..) = ahead.get("/v1/entities/group:g0", "ann").await;
+    assert_eq!(status, 200);
+    ahead.publisher.abort();
+    let pg = PgStore::connect(&url).await.unwrap();
+    sqlx::query("UPDATE seikika.publication_head SET generation = generation + 1")
+        .execute(&pg.pool)
+        .await
+        .unwrap();
+    let (status, ..) = ahead.get("/v1/entities/group:g0", "ann").await;
+    assert_eq!(
+        status, 503,
+        "answered under a permission generation that ended"
+    );
+}
+
+/// The difference names what its reader may not see, so a reader gets none.
+#[tokio::test]
+async fn only_an_administrator_may_plan_a_change() {
+    if !openfga_available() {
+        return;
+    }
+    let portal = Portal::in_memory(Checks::Snapshot).await;
+    let version = portal.write(&catalog()).await;
+    portal
+        .get(&format!("/v1/snapshot?min_snapshot={version}"), "root")
+        .await;
+    let mut changed = document();
+    changed["kinds"][1]["map"][0]["id"] = "'component:next-' + record.name".into();
+    // This portal's own Group is a shortcut of these tests that validation refuses.
+    changed["kinds"].as_array_mut().unwrap().remove(0);
+    for kind in changed["kinds"].as_array_mut().unwrap() {
+        kind["fields"]["owner"] = json!({"type": "string"});
+    }
+    changed["authz"]["tuples"].as_array_mut().unwrap().remove(1);
+    let read = Arc::new(AtomicBool::new(false));
+    let plan = async |user: &str| {
+        let (read, body) = (read.clone(), json!({"manifest": changed}).to_string());
+        let body = futures_util::stream::once(async move {
+            read.store(true, Ordering::SeqCst);
+            Ok::<_, std::convert::Infallible>(body)
+        });
+        let request = axum::http::Request::post("/v1/plans")
+            .header("x-seikika-user", user)
+            .header("content-type", "application/json")
+            .body(axum::body::Body::from_stream(body))
+            .unwrap();
+        let answer = portal.app.clone().oneshot(request).await.unwrap();
+        let status = answer.status().as_u16();
+        let body = axum::body::to_bytes(answer.into_body(), usize::MAX).await;
+        (status, String::from_utf8(body.unwrap().into()).unwrap())
+    };
+    let (status, answer) = plan("ann").await;
+    assert_eq!(status, 403, "{answer}");
+    assert!(!answer.contains("component:"), "{answer}");
+    assert!(!read.load(Ordering::SeqCst), "read a request it refuses");
+    let (status, answer) = plan("root").await;
+    assert_eq!(status, 200, "{answer}");
+    assert!(answer.contains("component:next-c2"), "{answer}");
 }

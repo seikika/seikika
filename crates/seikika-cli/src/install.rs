@@ -13,7 +13,6 @@
 
 use seikika_api::artifacts::{self, Spec};
 use serde_json::{Value, json};
-use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -30,19 +29,42 @@ pub(crate) fn manifest(portal: &Path) -> Result<(PathBuf, seikika_model::Manifes
     Ok((src.root, m))
 }
 
-fn read_lock(root: &Path) -> Value {
-    std::fs::read_to_string(root.join(LOCK))
-        .ok()
-        .and_then(|t| serde_json::from_str(&t).ok())
-        .unwrap_or_else(|| json!({"format": "seikika-lock/v1", "connectors": {}, "packages": {}}))
+/// The pins. Only a missing file means that there are none: taking a damaged one for that would trust
+/// whatever is served now.
+fn read_lock(root: &Path) -> Result<Value, String> {
+    let path = root.join(LOCK);
+    let text = match std::fs::read_to_string(&path) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            return Ok(json!({"format": "seikika-lock/v1", "connectors": {}, "packages": {}}));
+        }
+        text => text.map_err(|e| format!("{}: {e}", path.display()))?,
+    };
+    let lock = serde_json::from_str::<Value>(&text).map_err(|e| e.to_string());
+    lock.and_then(|lock| {
+        let pins = [&lock["connectors"], &lock["packages"]];
+        match lock.is_object() && pins.iter().all(|p| p.is_null() || p.is_object()) {
+            true => Ok(lock),
+            false => Err("it holds no maps of pins".into()),
+        }
+    })
+    .map_err(|e| {
+        format!(
+            "{}: {e}. The pins cannot be read, so nothing is installed. Restore the file from git, or delete it to pin what is served now",
+            path.display()
+        )
+    })
 }
 
-pub(crate) fn hex(bytes: &[u8]) -> String {
-    Sha256::digest(bytes)
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect()
+/// A reader finds the old file or the new one, never a part.
+fn write_lock(root: &Path, lock: &Value) -> Result<(), String> {
+    let path = root.join(LOCK);
+    let new = root.join(format!("{LOCK}.new"));
+    std::fs::write(&new, seikika_derive::pyjson::pretty(lock))
+        .and_then(|()| std::fs::rename(&new, &path))
+        .map_err(|e| format!("{}: {e}", path.display()))
 }
+
+pub(crate) use seikika_serve::manifest::sha256_hex as hex;
 
 async fn get(client: &reqwest::Client, url: &str) -> Result<Vec<u8>, String> {
     let r = client
@@ -102,6 +124,21 @@ async fn install_one(
     };
     unpack(&url, &archive, &want, source, &spec.installed())?;
     Ok(want)
+}
+
+/// The program of a first-party connector: the one this machine has, or else the one of this
+/// `seikika`'s release, fetched once and checked against the release's checksum.
+pub(crate) fn first_party_connector(name: &str) -> Result<String, String> {
+    let program = seikika_api::connectors::program_for(name, "seikika-connector-");
+    if Path::new(&program).is_file() || which(&program) {
+        return Ok(program);
+    }
+    let app = name.trim_start_matches("builtin:");
+    let spec = artifacts::first_party(&format!("seikika-connector-{app}"));
+    let rt = tokio::runtime::Runtime::new().map_err(|e| e.to_string())?;
+    let fetched = rt.block_on(install_one(&reqwest::Client::new(), &spec, None));
+    fetched.map_err(|e| format!("{program} is not installed and cannot be fetched: {e}"))?;
+    Ok(spec.installed().display().to_string())
 }
 
 /// Check `archive`, downloaded from `url`, against the SHA-256 that `source` gives, and put the
@@ -205,7 +242,8 @@ fn released(root: &Path, m: &seikika_model::Manifest) -> Vec<(String, String, Sp
 
 /// Install the portal's released programs, and OpenFGA when it has permissions; whether the lock
 /// gained a pin. What a portal could do without before stays a warning: a `builtin:` program or
-/// OpenFGA that cannot be fetched, such as offline or for a build that was never released.
+/// OpenFGA that cannot be fetched, such as offline or for a build that was never released. With
+/// `--frozen`, a program that is pinned has to be there.
 fn install_programs(
     root: &Path,
     m: &seikika_model::Manifest,
@@ -232,7 +270,7 @@ fn install_programs(
                     changed = true;
                 }
             }
-            Err(Failure::Unavailable(why)) if builtin => {
+            Err(Failure::Unavailable(why)) if builtin && !(frozen && pinned.is_some()) => {
                 eprintln!("warning: {name} is not installed: {why}");
             }
             Err(e) => return Err(format!("{name}: {e}")),
@@ -304,6 +342,22 @@ fn clone_package(url: &str, checkout: &Path, version: &str) -> Result<(), String
     }
 }
 
+/// Clone beside `checkout` and move it there, so that an interrupted clone is not taken for the
+/// package.
+fn clone_whole(url: &str, checkout: &Path, version: &str) -> Result<(), String> {
+    let cache = checkout.parent().ok_or("no cache directory")?;
+    let said = |e: std::io::Error| format!("{}: {e}", cache.display());
+    std::fs::create_dir_all(cache).map_err(said)?;
+    let dir = tempfile::tempdir_in(cache).map_err(said)?;
+    let new = dir.path().join("checkout");
+    clone_package(url, &new, version)?;
+    match std::fs::rename(&new, checkout) {
+        // Another install was faster.
+        Err(_) if checkout.is_dir() => Ok(()),
+        moved => moved.map_err(said),
+    }
+}
+
 /// Why `--frozen` refuses `what`, and the way to pin it.
 fn unpinned(what: &str) -> String {
     format!(
@@ -362,13 +416,7 @@ fn install_packages(
                 let checkout = g.checkout();
                 if !checkout.is_dir() {
                     let url = format!("{}/{}/{}.git", base.trim_end_matches('/'), g.owner, g.repo);
-                    if let Some(parent) = checkout.parent() {
-                        std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-                    }
-                    if let Err(e) = clone_package(&url, &checkout, &g.version) {
-                        let _ = std::fs::remove_dir_all(&checkout);
-                        return Err(format!("{spec}: {e}"));
-                    }
+                    clone_whole(&url, &checkout, &g.version).map_err(|e| format!("{spec}: {e}"))?;
                 }
             }
         } else {
@@ -400,7 +448,10 @@ pub fn install(portal: &Path, frozen: bool) -> ExitCode {
         Ok(x) => x,
         Err(e) => return fail(e),
     };
-    let mut lock = read_lock(&root);
+    let mut lock = match read_lock(&root) {
+        Ok(lock) => lock,
+        Err(e) => return fail(e),
+    };
     let rt = tokio::runtime::Runtime::new().expect("tokio runtime");
     let mut changed = match install_packages(&root, &manifest_file, &mut lock, frozen, &rt) {
         Ok(c) => c,
@@ -415,8 +466,7 @@ pub fn install(portal: &Path, frozen: bool) -> ExitCode {
         Err(e) => return fail(e),
     }
     if changed {
-        let text = seikika_derive::pyjson::pretty(&lock);
-        if let Err(e) = std::fs::write(root.join(LOCK), text) {
+        if let Err(e) = write_lock(&root, &lock) {
             return fail(e);
         }
         println!("pinned in {}", root.join(LOCK).display());
@@ -699,6 +749,7 @@ pub fn doctor(portal: &Path, mise: bool) -> ExitCode {
             missing.join(",")
         );
     }
+    problems += doctor_surfaces(&m);
     problems += doctor_confinement(&m);
     if m.authz.is_some() {
         println!("{}", openfga_line());
@@ -717,6 +768,28 @@ pub fn doctor(portal: &Path, mise: bool) -> ExitCode {
     } else {
         ExitCode::FAILURE
     }
+}
+
+/// Print whether the program of each surface is there; how many are not.
+fn doctor_surfaces(m: &seikika_model::Manifest) -> usize {
+    let mut missing = 0;
+    for surface in &m.surfaces {
+        let bin = seikika_api::surfaces::program_of(surface);
+        let found = Path::new(&bin).is_file() || which(&bin);
+        let (name, package) = (&surface.name, &surface.package);
+        if found {
+            println!("ok      surface {name} ({package})");
+        } else {
+            missing += 1;
+            let hint = if surface.resolved_package.is_some() {
+                "; check the path relative to the file that declares the surface"
+            } else {
+                ""
+            };
+            println!("MISSING surface {name} ({package}): {bin} not found{hint}");
+        }
+    }
+    missing
 }
 
 fn which(bin: &str) -> bool {

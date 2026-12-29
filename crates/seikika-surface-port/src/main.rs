@@ -421,13 +421,21 @@ fn router(app: Arc<App>) -> Router {
 }
 
 #[tokio::main(flavor = "current_thread")]
-async fn main() -> std::io::Result<()> {
+async fn main() -> std::process::ExitCode {
+    let Err(error) = run().await else {
+        return std::process::ExitCode::SUCCESS;
+    };
+    eprintln!("seikika-surface-port: {error}");
+    std::process::ExitCode::FAILURE
+}
+
+async fn run() -> std::io::Result<()> {
     let surface = Surface::from_env().map_err(std::io::Error::other)?;
     let config = if surface.config().is_null() {
         Config::default()
     } else {
         serde_json::from_value::<Config>(surface.config().clone())
-            .map_err(|_| std::io::Error::other("invalid Port surface config"))?
+            .map_err(|e| std::io::Error::other(format!("invalid config: {e}")))?
     };
     config.validate().map_err(std::io::Error::other)?;
     let app = Arc::new(App { surface, config });

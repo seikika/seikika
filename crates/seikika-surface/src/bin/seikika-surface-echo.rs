@@ -62,6 +62,7 @@ async fn echo(State(s): State<Arc<Surface>>, caller: Caller, req: Request) -> Re
         "path": path,
         "query": req.uri().query(),
         "user": caller.user,
+        "scope": caller.scope,
         "prefix": caller.prefix,
         "config": s.config(),
         "headers": headers,

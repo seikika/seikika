@@ -298,6 +298,7 @@ async fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use seikika_connect::sdk::Opened;
 
     #[test]
     fn deployment_only_manifests_keep_their_original_registration() -> Result<(), String> {
@@ -344,5 +345,134 @@ mod tests {
             })
         );
         Ok(())
+    }
+
+    /// Answers each path with a status and a body, and any other with 404. Returns its address.
+    async fn serve(answers: Vec<(&'static str, u16, Value)>) -> String {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        tokio::spawn(async move {
+            while let Ok((mut stream, _)) = listener.accept().await {
+                let mut request = vec![0; 65_536];
+                let read = stream.read(&mut request).await.unwrap();
+                let request = String::from_utf8_lossy(&request[..read]).into_owned();
+                let answer = answers.iter().find(|(path, ..)| request.contains(path));
+                let (status, body) = answer.map_or((404, json!({})), |(_, s, b)| (*s, b.clone()));
+                let body = body.to_string();
+                let length = body.len();
+                let head =
+                    format!("HTTP/1.1 {status} x\r\ncontent-length: {length}\r\nconnection: close");
+                let answer = format!("{head}\r\n\r\n{body}");
+                stream.write_all(answer.as_bytes()).await.unwrap();
+                // Closing before the rest of the request is read could lose the answer.
+                stream.shutdown().await.unwrap();
+                let _ = stream.read_to_end(&mut Vec::new()).await;
+            }
+        });
+        url
+    }
+
+    /// Everything that a full read sends, and its error.
+    async fn read(source: &mut impl Source, kind: &str) -> (Vec<Value>, Option<String>) {
+        let mut work = Opened::resync(&json!({"features": ["open"]}), &[kind]).unwrap();
+        let command = json!({"command": "resync", "kinds": [kind]});
+        let result = source.handle(&command, work.out()).await;
+        let error = result.clone().err();
+        let sent = work.finish(result);
+        (sent, error)
+    }
+
+    /// The portal removes what a complete read leaves out, so a failed one must not look complete.
+    fn assert_failed((sent, error): (Vec<Value>, Option<String>), why: &str) {
+        assert!(
+            error.as_deref().is_some_and(|e| e.contains(why)),
+            "{why}: {error:?}"
+        );
+        assert_eq!(sent.last().unwrap()["status"], "failed", "{why}");
+        for message in &sent {
+            let kind = message["type"].as_str().unwrap();
+            assert!(
+                !["record", "delete", "snapshot_complete"].contains(&kind),
+                "{why}: {message}"
+            );
+        }
+    }
+
+    fn config(url: &str) -> Value {
+        json!({"accountId": "0123456789abcdef0123456789abcdef", "token": "t", "apiUrl": url,
+            "targets": {"checkout@production": "checkout-worker"}})
+    }
+
+    fn source(config: Value) -> Result<Cloudflare, String> {
+        Cloudflare::new(serde_json::from_value(config).map_err(|e| e.to_string())?)
+    }
+
+    #[test]
+    fn a_configuration_that_cannot_work_is_refused() {
+        assert!(source(config("https://api.test")).is_ok());
+        for (field, value, why) in [
+            ("accountId", json!("../../zones"), "accountId"),
+            ("accountId", json!(null), "accountId"),
+            (
+                "targets",
+                json!({"checkout": "checkout-worker"}),
+                "<service>@<environment>",
+            ),
+            (
+                "targets",
+                json!({"checkout@production": "../secrets"}),
+                "Worker script name",
+            ),
+            ("apiUrl", json!("file:///etc"), "HTTP(S) base URL"),
+            (
+                "apiUrl",
+                json!("https://me:pass@api.test"),
+                "without credentials",
+            ),
+        ] {
+            let mut config = config("https://api.test");
+            config[field] = value;
+            let refused = source(config)
+                .err()
+                .unwrap_or_else(|| panic!("{field}: {why}"));
+            assert!(refused.contains(why), "{field}: {refused}");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_refused_answer_does_not_look_like_a_complete_read() {
+        const PATH: &str = "/workers/scripts/checkout-worker/deployments";
+        let history = json!({"deployments": []});
+        for (status, body, why) in [
+            (401, json!({"success": false}), "returned HTTP 401"),
+            (403, json!({"success": false}), "returned HTTP 403"),
+            (
+                200,
+                json!({"success": false, "result": history}),
+                "read was unsuccessful",
+            ),
+            (200, json!({"success": true}), "read was unsuccessful"),
+            (
+                200,
+                json!({"success": true, "result": {}}),
+                "invalid Cloudflare deployments",
+            ),
+        ] {
+            let url = serve(vec![(PATH, status, body)]).await;
+            let mut cloudflare = source(config(&url)).unwrap();
+            assert_failed(read(&mut cloudflare, DEPLOYMENTS).await, why);
+        }
+        let mut anonymous = config("https://api.test");
+        anonymous["token"] = json!("");
+        let mut anonymous = source(anonymous).unwrap();
+        assert_failed(read(&mut anonymous, DEPLOYMENTS).await, "token required");
+
+        let body = json!({"success": true, "result": history});
+        let url = serve(vec![(PATH, 200, body)]).await;
+        let (sent, error) = read(&mut source(config(&url)).unwrap(), DEPLOYMENTS).await;
+        assert_eq!(error, None);
+        let types: Vec<_> = sent.iter().map(|m| m["type"].as_str().unwrap()).collect();
+        assert_eq!(types, ["open", "record", "snapshot_complete", "complete"]);
     }
 }

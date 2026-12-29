@@ -4,8 +4,10 @@ use super::{Run, runs_dir};
 use crate::AppState;
 use crate::notifications::run_changes;
 use crate::state::{LocalPublicationGuard, PermissionGuard};
+use seikika_connect::core::check::replace_nul;
 use seikika_store::notifications::FileInbox;
 use seikika_store::pg::{Inbox, PgRunLease, RECONCILABLE_STATES};
+use std::borrow::Cow;
 use std::fs::{self, File};
 use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
@@ -19,6 +21,53 @@ pub(super) enum RunLease {
 fn error(e: impl std::fmt::Display) -> String {
     e.to_string()
 }
+
+/// What Postgres can store of a run: it has no NUL, which the output of a command can hold.
+fn storable(run: &Run) -> Result<Cow<'_, Run>, String> {
+    let mut doc = serde_json::to_value(run).map_err(error)?;
+    if !replace_nul(&mut doc) {
+        return Ok(Cow::Borrowed(run));
+    }
+    serde_json::from_value(doc).map(Cow::Owned).map_err(error)
+}
+
+/// Store what a run did. When the connection that owned the run was lost meanwhile, as in a restart
+/// of the database, take the run again. Nobody else can know what it did.
+pub(super) async fn keep_outcome(
+    s: &AppState,
+    mut held: RunLease,
+    run: &Run,
+) -> Result<(), String> {
+    let Err(mut problem) = held.save_outcome(run).await else {
+        return Ok(());
+    };
+    if s.pg.is_none() {
+        return Err(problem);
+    }
+    drop(held);
+    for _ in 0..OUTCOME_TRIES {
+        let again = async {
+            let Some(mut lease) = lease(s, &run.id).await? else {
+                return Err("another worker has the run".into());
+            };
+            match get(s, &run.id).await? {
+                Some(now) if now.is_terminal() && !now.was_interrupted() => Ok(()),
+                Some(_) => lease.save_outcome(run).await,
+                None => Err("the run is not stored".into()),
+            }
+        };
+        match again.await {
+            Ok(()) => return Ok(()),
+            Err(e) => problem = e,
+        }
+        tokio::time::sleep(OUTCOME_RETRY).await;
+    }
+    Err(problem)
+}
+
+/// For ten minutes in all.
+const OUTCOME_TRIES: u32 = 300;
+const OUTCOME_RETRY: std::time::Duration = std::time::Duration::from_secs(2);
 
 fn safe_id(id: &str) -> bool {
     id.starts_with("run_")
@@ -257,6 +306,7 @@ impl RunLease {
         generation: i64,
         guard: &PermissionGuard,
     ) -> Result<bool, String> {
+        let run = &*storable(run)?;
         let doc = serde_json::to_string(run).map_err(error)?;
         let changes = run_changes(run);
         let inbox = Inbox {
@@ -316,6 +366,7 @@ impl RunLease {
         snapshot: &crate::Published,
         guard: &PermissionGuard,
     ) -> Result<(), String> {
+        let run = &*storable(run)?;
         let changes = run_changes(run);
         match self {
             Self::Postgres(pg) => {
@@ -347,6 +398,7 @@ impl RunLease {
 
     /// Store what a run did, waiting for the database as long as it takes.
     pub(super) async fn save_outcome(&mut self, run: &Run) -> Result<(), String> {
+        let run = &*storable(run)?;
         if let Self::Postgres(pg) = self {
             let doc = serde_json::to_string(run).map_err(error)?;
             let changes = run_changes(run);
@@ -363,6 +415,7 @@ impl RunLease {
 
     /// Store a run whose state has not changed since it was stored last.
     pub(super) async fn save_again(&mut self, run: &Run) -> Result<(), String> {
+        let run = &*storable(run)?;
         let changes = run_changes(run);
         match self {
             Self::Postgres(pg) => {

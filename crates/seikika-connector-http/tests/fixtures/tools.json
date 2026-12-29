@@ -118,6 +118,34 @@
       "severity": "high"
      }
     }
+   ],
+   "/api/alertmanager/grafana/api/v2/alerts?active=true&filter=service%3Dpayments&filter=severity%3Dhigh&inhibited=false&silenced=false": [
+    {
+     "annotations": {
+      "summary": "The payment queue grows"
+     },
+     "endsAt": "2026-12-26T02:12:10.000Z",
+     "fingerprint": "c0306184e4a42af7",
+     "receivers": [
+      {
+       "name": "empty"
+      }
+     ],
+     "startsAt": "2026-12-26T01:56:10.000Z",
+     "status": {
+      "inhibitedBy": [],
+      "silencedBy": [],
+      "state": "active"
+     },
+     "updatedAt": "2026-12-26T02:08:10.003Z",
+     "generatorURL": "",
+     "labels": {
+      "alertname": "Queue is growing",
+      "grafana_folder": "Ops",
+      "service": "payments",
+      "severity": "high"
+     }
+    }
    ]
   }
  },
@@ -302,7 +330,45 @@
      "draft": false,
      "published_at": "2026-12-19T03:12:00Z"
     }
-   ]
+   ],
+   "/repos/acme/payments": {
+    "full_name": "acme/payments",
+    "default_branch": "main",
+    "private": true
+   },
+   "/repos/acme/payments/actions/runs?branch=main&per_page=10": {
+    "total_count": 3,
+    "workflow_runs": [
+     {
+      "id": 101,
+      "name": "mise",
+      "display_title": "Retry refunds",
+      "html_url": "https://github.com/acme/payments/actions/runs/101",
+      "status": "completed",
+      "conclusion": "success",
+      "head_branch": "main",
+      "event": "pull_request",
+      "run_started_at": "2026-12-26T02:04:32Z",
+      "actor": {
+       "login": "ann"
+      }
+     },
+     {
+      "id": 103,
+      "name": "mise",
+      "display_title": "Log less",
+      "html_url": "https://github.com/acme/payments/actions/runs/103",
+      "status": "completed",
+      "conclusion": "success",
+      "head_branch": "main",
+      "event": "pull_request",
+      "run_started_at": "2026-12-26T02:04:32Z",
+      "actor": {
+       "login": "ann"
+      }
+     }
+    ]
+   }
   }
  },
  "gitlab": {
@@ -434,6 +500,66 @@
        "name": "payments",
        "project": {
         "name": "Shop"
+       }
+      }
+     }
+    ]
+   },
+   "/Shop/_apis/build/definitions?api-version=7.1&name=payments-ci": {
+    "count": 1,
+    "value": [
+     {
+      "id": 83,
+      "name": "payments-ci",
+      "path": "\\",
+      "revision": 4,
+      "type": "build",
+      "queueStatus": "enabled"
+     }
+    ]
+   },
+   "/Shop/_apis/build/definitions?api-version=7.1&name=payments-nightly": {
+    "count": 0,
+    "value": []
+   },
+   "/Shop/_apis/build/builds?%24top=10&api-version=7.1&definitions=83&queryOrder=queueTimeDescending": {
+    "count": 2,
+    "value": [
+     {
+      "id": 1747340,
+      "buildNumber": "20261225.2",
+      "status": "completed",
+      "result": "failed",
+      "queueTime": "2026-12-26T01:50:35.2447973Z",
+      "sourceBranch": "refs/heads/main",
+      "definition": {
+       "name": "payments-ci"
+      },
+      "requestedFor": {
+       "displayName": "Ann"
+      },
+      "_links": {
+       "web": {
+        "href": "https://dev.azure.com/dnceng-public/cbb18261-c48f-4abb-8651-8cdcb5474649/_build/results?buildId=1747340"
+       }
+      }
+     },
+     {
+      "id": 1747341,
+      "buildNumber": "20261225.8",
+      "status": "completed",
+      "result": "failed",
+      "queueTime": "2026-12-26T01:50:40.4294779Z",
+      "sourceBranch": "refs/heads/main",
+      "definition": {
+       "name": "payments-ci"
+      },
+      "requestedFor": {
+       "displayName": "Ann"
+      },
+      "_links": {
+       "web": {
+        "href": "https://dev.azure.com/dnceng-public/cbb18261-c48f-4abb-8651-8cdcb5474649/_build/results?buildId=1747341"
        }
       }
      }
@@ -605,6 +731,85 @@
        },
        "priority": null,
        "assignee": null,
+       "updated": "2026-12-23T14:05:11.220+0100"
+      }
+     }
+    ],
+    "isLast": true
+   },
+   "/rest/api/3/search/jql?fields=summary%2Cstatus%2Cissuetype%2Cpriority%2Cassignee%2Cupdated&jql=project+%3D+%22PAY%22+AND+component+%3D+%22Refunds%22+AND+statusCategory+%21%3D+Done+ORDER+BY+updated+DESC&maxResults=20": {
+    "issues": [
+     {
+      "id": "10007",
+      "key": "PAY-7",
+      "fields": {
+       "summary": "Refunds arrive twice",
+       "status": {
+        "name": "In Progress",
+        "statusCategory": {
+         "key": "indeterminate"
+        }
+       },
+       "issuetype": {
+        "name": "Bug"
+       },
+       "priority": {
+        "name": "High"
+       },
+       "assignee": {
+        "displayName": "Ann"
+       },
+       "updated": "2026-12-23T14:05:11.220+0100"
+      }
+     }
+    ],
+    "isLast": true
+   },
+   "/rest/api/3/search/jql?fields=summary%2Cstatus%2Cissuetype%2Cpriority%2Cassignee%2Cupdated&jql=project+%3D+PAY+AND+component+%3D+%22Refunds%22+ORDER+BY+created&maxResults=20": {
+    "issues": [
+     {
+      "id": "10003",
+      "key": "PAY-3",
+      "fields": {
+       "summary": "Refund by hand",
+       "status": {
+        "name": "Done",
+        "statusCategory": {
+         "key": "done"
+        }
+       },
+       "issuetype": {
+        "name": "Bug"
+       },
+       "priority": {
+        "name": "High"
+       },
+       "assignee": {
+        "displayName": "Ann"
+       },
+       "updated": "2026-11-02T09:30:00.000+0100"
+      }
+     },
+     {
+      "id": "10007",
+      "key": "PAY-7",
+      "fields": {
+       "summary": "Refunds arrive twice",
+       "status": {
+        "name": "In Progress",
+        "statusCategory": {
+         "key": "indeterminate"
+        }
+       },
+       "issuetype": {
+        "name": "Bug"
+       },
+       "priority": {
+        "name": "High"
+       },
+       "assignee": {
+        "displayName": "Ann"
+       },
        "updated": "2026-12-23T14:05:11.220+0100"
       }
      }
@@ -1052,6 +1257,159 @@
      "type": "service check"
     }
    ]
+  }
+ },
+ "tech-insights": {
+  "credential": [
+   "authorization",
+   "Bearer backstage-canary-token"
+  ],
+  "answers": {
+   "/catalog/entities/by-query?fields=kind%2Cmetadata.name%2Cmetadata.namespace&filter=kind%3Dcomponent&limit=500": {
+    "items": [
+     {
+      "kind": "Component",
+      "metadata": {
+       "name": "checkout",
+       "namespace": "default"
+      }
+     },
+     {
+      "kind": "Component",
+      "metadata": {
+       "name": "payments",
+       "namespace": "default"
+      }
+     },
+     {
+      "kind": "Component",
+      "metadata": {
+       "name": "shop",
+       "namespace": "default"
+      }
+     },
+     {
+      "kind": "Component",
+      "metadata": {
+       "name": "web",
+       "namespace": "default"
+      }
+     }
+    ],
+    "totalItems": 4,
+    "pageInfo": {}
+   },
+   "/tech-insights/facts/latest?entity=Component%3Adefault%2Fcheckout&ids=entityOwnershipFactRetriever&ids=coverage": {
+    "entityOwnershipFactRetriever": {
+     "id": "entityOwnershipFactRetriever",
+     "entity": {
+      "namespace": "default",
+      "kind": "component",
+      "name": "checkout"
+     },
+     "timestamp": "2026-12-26T06:00:00.000+00:00",
+     "version": "0.1.0",
+     "facts": {
+      "hasOwner": true,
+      "hasGroupOwner": true,
+      "hasDescription": false,
+      "hasTitle": true
+     }
+    },
+    "coverage": {
+     "id": "coverage",
+     "entity": {
+      "namespace": "default",
+      "kind": "component",
+      "name": "checkout"
+     },
+     "timestamp": "2026-12-26T06:00:00.000+00:00",
+     "version": "0.1.0",
+     "facts": {
+      "coverage": 64.2
+     }
+    }
+   },
+   "/tech-insights/facts/latest?entity=Component%3Adefault%2Fpayments&ids=entityOwnershipFactRetriever&ids=coverage": {
+    "entityOwnershipFactRetriever": {
+     "id": "entityOwnershipFactRetriever",
+     "entity": {
+      "namespace": "default",
+      "kind": "component",
+      "name": "payments"
+     },
+     "timestamp": "2026-12-26T06:00:00.000+00:00",
+     "version": "0.1.0",
+     "facts": {
+      "hasOwner": true,
+      "hasGroupOwner": true,
+      "hasDescription": true,
+      "hasTitle": true
+     }
+    },
+    "coverage": {
+     "id": "coverage",
+     "entity": {
+      "namespace": "default",
+      "kind": "component",
+      "name": "payments"
+     },
+     "timestamp": "2026-12-26T06:00:00.000+00:00",
+     "version": "0.1.0",
+     "facts": {
+      "coverage": 81.5
+     }
+    }
+   },
+   "/tech-insights/facts/latest?entity=Component%3Adefault%2Fshop&ids=entityOwnershipFactRetriever&ids=coverage": {
+    "entityOwnershipFactRetriever": {
+     "id": "entityOwnershipFactRetriever",
+     "entity": {
+      "namespace": "default",
+      "kind": "component",
+      "name": "shop"
+     },
+     "timestamp": "2026-12-26T06:00:00.000+00:00",
+     "version": "0.1.0",
+     "facts": {
+      "hasOwner": true,
+      "hasGroupOwner": true,
+      "hasDescription": false,
+      "hasTitle": true
+     }
+    },
+    "coverage": {
+     "id": "coverage",
+     "entity": {
+      "namespace": "default",
+      "kind": "component",
+      "name": "shop"
+     },
+     "timestamp": "2026-12-26T06:00:00.000+00:00",
+     "version": "0.1.0",
+     "facts": {
+      "coverage": 70
+     }
+    }
+   },
+   "/tech-insights/facts/latest?entity=Component%3Adefault%2Fweb&ids=entityOwnershipFactRetriever&ids=coverage": {
+    "entityOwnershipFactRetriever": {
+     "id": "entityOwnershipFactRetriever",
+     "entity": {
+      "namespace": "default",
+      "kind": "component",
+      "name": "web"
+     },
+     "timestamp": "2026-12-26T06:00:00.000+00:00",
+     "version": "0.1.0",
+     "facts": {
+      "hasOwner": true,
+      "hasGroupOwner": true,
+      "hasDescription": false,
+      "hasTitle": true
+     }
+    }
+   }
   }
  }
 }

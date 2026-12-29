@@ -1,114 +1,116 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:operations
 rubric: page-experience
-subjectHash: 1fc3eb36d278
+subjectHash: acc4d34b8093
 rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
-assessor: {kind: agent, name: operations-reviewer, model: claude-opus-5-6}
-at: 2026-12-26T21:47:27Z
+assessor:
+  kind: agent
+  name: Claude Code 0.21.0 release assessor
+  model: claude-opus-5-6
+contributors: [operations-reviewer-7]
+at: 2026-12-27T20:45:44Z
 verdicts:
   - criterion: answers-first
     revision: 1
     verdict: pass
     reason: >-
-      This is a second look at the same page after it changed. At 1280x800 and
-      390x844 the first screen of the settled portal gives the number of
-      problems, then the first one: runner, rust-coverage, py-coverage and
-      js-coverage have delivered nothing. The phone needs no sideways
-      scrolling. The number, 2, now matches the two entries below it.
+      At both widths the first screen says "2 problems found", then names
+      runner, rust-coverage, py-coverage and js-coverage as having delivered
+      nothing, and says that some links lead to nothing. The table of 26
+      connectors comes after the problems. Nothing needs sideways scrolling.
     quotes:
     - path: npm/ui/src/components/PortalLiveView.vue
-      line: 299
+      line: 353
       text: <SectionCard v-if="problemCount" title="Problems" heading="h3">
-    - path: npm/ui/src/components/PortalLiveView.vue
-      line: 165
-      text: Number(silent.value.length > 0)
   - criterion: honest-gaps
     revision: 1
     verdict: pass
     reason: >-
-      This is a second look at the same page after it changed. I started a new
-      portal and watched the page from its first second at both widths. Each
-      time it gave a verdict it also said how many sources were still being
-      read, 16 at first, and it said "No problems found so far". Settled, it
-      names the connectors that never delivered and says how many items it
-      left out. The early alarm that I saw before did not come back by itself,
-      but it can: when I made every connector unread and held back the answer
-      about sources by 2.5 seconds, the phone showed "2 problems found" for
-      about that long before it said that sources were still being read. That
-      overstates trouble and hides nothing.
-    suggestion: >-
-      In PortalLiveView.vue, wait with the silent connectors, the diagnostics
-      and the count until the number of sources being read is known, instead
-      of treating unknown as none.
+      Opened the page while the portal was really starting: it said "8 sources
+      are still being read" and "No problems found so far". Settled, it calls
+      four connectors that never delivered a problem and marks them "Nothing
+      delivered". It also says that 2,801 reviewed files, 5 languages, 2 units
+      and 2 workflows were left out of the catalog, and that it shows the
+      first 200. A source that suddenly reports much less gets a section of
+      its own, which this portal gave no cause for.
     quotes:
     - path: npm/ui/src/components/PortalLiveView.vue
-      line: 297
-      text: What the catalog lacks is reported here once they are done.
+      line: 352
+      text: '"No problems found so far"'
     - path: npm/ui/src/components/PortalLiveView.vue
-      line: 132
-      text: const silent = computed(() => search.value || props.reading ? []
+      line: 135
+      text: const LISTED = 200;
+    - path: npm/ui/src/components/PortalLiveView.vue
+      line: 149
+      text: >-
+        /** Records that a source no longer reports and that were kept, because
+        they are too many to trust it. */
   - criterion: leads-somewhere
     revision: 1
     verdict: pass
     reason: >-
-      This is a second look at the same page after it changed. The silent
-      connectors still come with what to check and the file to look in. The
-      dropped links still open to three names, the place in the configuration,
-      and a link to the Reviewed file kind, which opened. The earlier weakness
-      remains: that link opens every reviewed file, and nothing names the 13
-      that hold the wrong links.
-    suggestion: >-
-      In the "Which ones, and where" details of PortalLiveView.vue, name or
-      link the items that hold the dropped links, not only the kind.
+      Each problem says what to do: the silent connectors point to connectors
+      in seikika.yaml, and the broken links say to add what is missing or
+      correct the names. In the table 23 of the 26 connectors are links, and
+      the one I followed opened its own page. "Which ones, and where" gives 3
+      examples of 15 broken links, the relation, and a term to search the
+      documentation for, but no link and not the files that name them.
+    suggestion: List all broken links, each with the entity that names it.
     quotes:
     - path: npm/ui/src/components/PortalLiveView.vue
-      line: 307
+      line: 381
+      text: >-
+        <a v-if="connectorIds.has(connector.name)"
+        :href="entityLink(connectorIds.get(connector.name)!)">
+    - path: npm/ui/src/components/PortalLiveView.vue
+      line: 364
       text: >-
         something to read, under <code>connectors</code> in the portal’s
         <code>seikika.yaml</code>.
-    - path: npm/ui/src/components/PortalLiveView.vue
-      line: 312
-      text: It concerns items of the kind
   - criterion: plain-words
     revision: 1
-    verdict: pass
+    verdict: fail
     reason: >-
-      This is a second look at the same page after it changed. The headings
-      and messages of the first two screens read as ordinary words. The time
-      under the title is now "11.2 seconds" and no longer a count of
-      milliseconds. One weakness remains further down: each line under way
-      ends in a command id with no label.
+      The first screen, at both widths, still says "Some items name others
+      that are not in the catalog", while the section on what was left out
+      says "entities". So one thing has two names. With the lists open,
+      maintainer and seikika both say "Connector", for the programs that the
+      menu calls "Connector binary" and for the connectors that portals
+      declare. Two different things so have one name there.
     suggestion: >-
-      In PortalLiveView.vue, label or drop the command id in the list of reads
-      and actions under way.
+      Say "entities" in all the sentences about problems, not only in the one
+      about two kinds with one id. Name a record by the kind its connector
+      makes: "Connector binary" for maintainer, and the title of the declared
+      connectors for seikika.
+    since: 2026-12-27
     quotes:
-    - path: npm/ui/src/components/PortalLiveView.vue
-      line: 321
+    - path: npm/ui/src/diagnostics.ts
+      line: 3
       text: >-
-        <thead><tr><th>Connector</th><th>Last full
-        read</th><th>Runs</th><th>Registered</th></tr></thead>
+        Some items name others that are not in the catalog, so those links are
+        not shown.
     - path: npm/ui/src/components/PortalLiveView.vue
-      line: 264
-      text: "maximumFractionDigits: 1"
+      line: 390
+      text: which entities of a kind exist
+    - path: npm/ui/src/components/PortalLiveView.vue
+      line: 165
+      text: if (known.has(record) && !known.get(record)) return words(record)
   - criterion: keeps-place
     revision: 1
     verdict: pass
     reason: >-
-      This is a second look at the same page after it changed. I repeated what
-      failed. With the keyboard I opened "Which ones, and where", followed its
-      Reviewed file link and pressed Back. Once the page had loaded, the
-      details were open again and focus was on the link I had followed, in
-      both of two tries. Retry kept its focus when it failed and moved into
-      the page when it worked. The folds in the table of connectors do close
-      on Back, but they hold no link to come back to.
+      With the keyboard I opened "Which ones, and where" and the lists of
+      reads of two connectors, at both widths, and each stayed open while
+      newer data arrived. At 390, Back from the page of a connector returned
+      to its link in view.
     quotes:
     - path: npm/ui/src/components/PortalLiveView.vue
-      line: 311
+      line: 368
       text: <KeptDetails :name="code" summary="Which ones, and where">
-    - path: npm/ui/src/components/KeptDetails.vue
-      line: 6
-      text: const open = keptInPlace("open " + props.name, false);
+    - path: npm/ui/src/components/PortalStatus.vue
+      line: 16
+      text: onUnmounted(() => giveBack?.(props.next));
 summary: >-
-  On this second look, Back returns a keyboard reader to the link they
-  followed, so the earlier failure is gone. The page can still overstate
-  problems for a moment while a new portal starts.
+  Problems come first and say what to do, also while the portal is
+  starting. The page calls the same things items and entities, and one
+  name in the lists of reads stands for two kinds.

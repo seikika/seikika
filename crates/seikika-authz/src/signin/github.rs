@@ -38,6 +38,7 @@ impl SignInConfig {
             public_url,
             scopes: Vec::new(),
             subject_claim: "id".into(),
+            subject_external_id: None,
             session_ttl,
         }
     }

@@ -22,7 +22,7 @@ mod trace;
 
 pub use analytics::{AnalyticsSink, NullAnalytics};
 pub use init::{TelemetryError, TelemetryGuard, TelemetryMode, TelemetryOptions, init};
-pub use metrics_prom::metrics_text;
+pub use metrics_prom::{metrics_served, metrics_text};
 pub use resource::service_name;
 pub use scrub::scrub_value;
 

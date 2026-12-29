@@ -1,5 +1,5 @@
 // Probes every story of a built Storybook at desktop (1280×800) and mobile (390×844), light and
-// dark: no script errors, no serious or critical axe-core violation (WCAG 2.0–2.2 A and AA, which
+// dark: no script errors, no failed `play` function, no serious or critical axe-core violation (WCAG 2.0–2.2 A and AA, which
 // includes target-size), and no sideways scroll at 390 px. Exit 1 on any failure.
 //
 //   node scripts/probe.mjs storybook-static [--filter openfga] [--out probe.json] [--failures DIR]
@@ -288,9 +288,29 @@ const contracts = {
       await frame.getByText("Suggested change").first().waitFor();
     }
   },
+  // The probe does not see a play function fail, so these check where each play ends.
+  "hosted-portal--create-service-conditions": async (page) => {
+    const where = page.getByRole("group", { name: "Where it runs" });
+    await page.waitForFunction(() => [...document.querySelectorAll("input")].some(input => input.value === "acme-ledger"));
+    assert.equal(await where.getByLabel("AWS account").count(), 0, "a field of the other cloud is hidden");
+    assert.equal(await where.getByLabel("Region").inputValue(), "europe-west1");
+    await where.getByLabel("Cloud (required)").selectOption({ label: "Amazon Web Services" });
+    assert.equal(await where.getByLabel("AWS account").inputValue(), "123456789012", "the typed value comes back");
+    await page.getByRole("group", { name: "Resilience" }).waitFor();
+  },
+  "hosted-portal--create-service-problems": async (page) => {
+    const invalid = page.locator('[aria-invalid="true"]');
+    await invalid.nth(2).waitFor();
+    assert.deepEqual(await invalid.evaluateAll(nodes => nodes.map(node => node.getAttribute("aria-describedby").split(" ")
+      .every(id => document.getElementById(id)))), [true, true, true], "each problem is connected to its field");
+  },
+  "hosted-portal--create-service-done": async (page) => {
+    await page.getByRole("link", { name: "Open the repository" }).waitFor();
+    assert.equal(await page.getByRole("link", { name: /git@/ }).count(), 0, "only a web address is a link");
+  },
   "hosted-portal--home-without-scorecards": async (page) => {
     const body = page.locator("#report-body");
-    await body.getByRole("heading", { name: "Your teams’ entities" }).waitFor();
+    await body.getByRole("heading", { name: "What your teams own" }).waitFor();
     assert.deepEqual(await body.locator("tbody a").allTextContents(), ["Importer", "Ledger"]);
     assert.equal(await body.getByText("No campaigns or scorecards", { exact: false }).count(), 0, "no verdict where nothing is rated");
     // The reader finds an entity by typing its name, with the keyboard alone.
@@ -333,6 +353,8 @@ const contracts = {
     assert.equal(await page.getByRole("link", { name: "Ledger" }).count(), 0);
   },
   "hosted-portal--entity-details-different-snapshot": async (page) => {
+    // Pressing Refresh leads here for a moment. A button that went away would lose the keyboard focus.
+    await page.getByRole("button", { name: "Refresh", exact: true }).waitFor();
     await page.getByText("The catalog changed since this page was loaded. Update it to see connector freshness and action access.").waitFor();
     await page.getByRole("button", { name: "Update portal data for details" }).waitFor();
     assert.equal(await page.getByText("Where this was read from, and what you can request", { exact: true }).count(), 0);
@@ -448,6 +470,11 @@ const contracts = {
     assert.equal(await page.getByText("Unable to connect", { exact: true }).count(), 0);
     await page.getByRole("button", { name: "Retry" }).click();
     await page.getByRole("region", { name: "Search results" }).getByText("Checkout", { exact: true }).waitFor();
+  },
+  "hosted-portal--tokens-only": async (page) => {
+    const alert = page.getByRole("alert");
+    await alert.getByText("This portal cannot be opened in a browser yet", { exact: true }).waitFor();
+    assert.equal(await page.getByRole("link", { name: "Sign in", exact: true }).count(), 0);
   },
   "hosted-portal--session-expired": async (page) => {
     const alert = page.getByRole("alert");
@@ -647,14 +674,14 @@ const contracts = {
     assert.match(await branch.innerText(), /How to fix it/);
     assert.equal(await branch.locator("li").count(), 2);
     const release = branch.locator("li").filter({ hasText:"release.yaml" });
-    assert.match(await branch.innerText(), /2 of 11 items failed/);
+    assert.match(await branch.innerText(), /2 of 11 entities failed/);
     await release.getByRole("button",{name:"Share finding"}).click();
     const address = await page.getByLabel("View link").inputValue();
     const target = new URL(address, page.url());
     assert.match(target.hash, /entity=.*release.yaml&edition=[a-f0-9]{64}$/);
     await page.keyboard.press("Escape");
     await page.evaluate(hash => { location.hash = hash; }, target.hash);
-    const back = branch.getByRole("link",{name:/Back to all 2 items/});
+    const back = branch.getByRole("link",{name:/Back to all 2 entities/});
     await back.waitFor();
     assert.equal(await branch.locator("li").count(), 1);
     assert.match(await branch.locator("ul").innerText(), /release.yaml/);
@@ -725,7 +752,7 @@ const contracts = {
   },
   "pages-seikika-for-seikika--overview": async (page) => {
     await page.locator(".briefing").getByText("10,293 of 11,405").waitFor();
-    await page.getByText(/10 of 13 standards at silver or above/).waitFor();
+    await page.getByText(/10 of 13 scorecards of the repository at silver or above/).waitFor();
     await page.getByText(/meta-standard checks passed/).waitFor();
     // The inventory remains searchable below the brief: each kind names its first members, and a search narrows them.
     const body = page.locator("#report-body");
@@ -807,7 +834,7 @@ const contracts = {
     assert.ok(await body.locator(".lvchip-card").evaluateAll(links => links.every(link =>
       link.scrollWidth <= link.clientWidth + 1 && link.scrollHeight <= link.clientHeight + 1 &&
       getComputedStyle(link).textOverflow !== "ellipsis")), "Show complete scorecard names");
-    assert.match(await body.locator(".lvchips-total").first().innerText(), /Outside scope · Maintained language checks/);
+    assert.match(await body.locator(".lvchips-total").first().innerText(), /Not in scope · Maintained language checks/);
     for (const [i, passed] of [6, 1].entries()) {
       const chip = body.locator(".lvchip").nth(i);
       assert.equal(await chip.locator(".lvchip-top").innerText(), "Top level");
@@ -1234,6 +1261,12 @@ async function check(page, story, view) {
     const report = root.querySelector("#report-body");
     return !report || !!report.querySelector(".view, .report-actions, .portal-decisions, .fd")?.firstElementChild;
   }, null, { timeout: 15000 });
+  // Storybook shows a story whose own interaction (`play`) failed, so ask it how the story ended.
+  await page.waitForFunction(() => window.__STORYBOOK_ADDONS_CHANNEL__?.last("storyFinished"), null, { timeout: 15000 });
+  const interaction = await page.evaluate(() => {
+    const thrown = window.__STORYBOOK_ADDONS_CHANNEL__.last("playFunctionThrewException")?.[0];
+    return thrown && (thrown.message ?? String(thrown)).split("\n")[0];
+  });
   await page.waitForTimeout(100);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   // Text squeezed into a column a few letters wide ("r u n" in a flex callout) overflows nothing,
@@ -1267,7 +1300,9 @@ async function check(page, story, view) {
       .map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.length, first: v.nodes[0] && v.nodes[0].target.join(" > ") }));
   }, TAGS);
   const failures = [
-    ...errors.map((e) => "script error: " + e),
+    // Storybook also logs a failed interaction, followed by the whole page.
+    ...errors.filter((e) => !interaction || !e.includes(interaction)).map((e) => "script error: " + e),
+    ...(interaction ? ["the story's play function failed: " + interaction] : []),
     ...axe.map((v) => `axe ${v.id} (${v.impact}) on ${v.nodes} node(s), first ${v.first}`),
     ...(view.viewport.width < 600 && overflow > 0 ? ["scrolls sideways by " + overflow + " px"] : []),
     ...cut.map(name => "a table is cut off on a phone: " + name),

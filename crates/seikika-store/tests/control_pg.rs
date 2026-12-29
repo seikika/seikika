@@ -248,3 +248,58 @@ async fn a_call_is_answered_or_withdrawn_never_both() {
     assert_eq!(reply, Some(json!({"ok": true})));
     assert_eq!(db.take_reply("call_answered").await.unwrap(), None);
 }
+
+#[tokio::test]
+#[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL"]
+async fn a_lease_about_to_end_is_not_free() {
+    let db = store("ending").await;
+    let ending = Duration::from_secs(5);
+    let a = db.claim_control(candidate("ending", "a", ending)).await;
+    assert!(a.unwrap().is_some());
+    let b = db.claim_control(candidate("ending", "b", LONG)).await;
+    assert_eq!(b.unwrap(), None);
+}
+
+#[tokio::test]
+#[ignore = "scripts/m2-acceptance.sh runs this against disposable PostgreSQL"]
+async fn a_claim_waits_for_records_the_former_leader_is_storing() {
+    let db = store("storing").await;
+    let old = db.claim_control(candidate("storing", "a", LONG)).await;
+    let old = old.unwrap().unwrap();
+    // Holds the records back after the leader's term was checked.
+    let mut barrier = db.pool.begin().await.unwrap();
+    sqlx::query("LOCK TABLE seikika.raw_records IN SHARE MODE")
+        .execute(&mut *barrier)
+        .await
+        .unwrap();
+    let writer = db.clone();
+    let storing = tokio::spawn(async move {
+        let record = json!({"type": "record", "kind": "doc", "externalId": "begun", "data": {}});
+        let batch = [record];
+        writer
+            .ingest_as_leader("storing", old, "storing", &batch)
+            .await
+    });
+    tokio::time::timeout(Duration::from_secs(10), async {
+        let waits = "SELECT EXISTS (SELECT FROM pg_locks
+             WHERE NOT granted AND relation = 'seikika.raw_records'::regclass)";
+        while !sqlx::query_scalar::<_, bool>(waits)
+            .fetch_one(&db.pool)
+            .await
+            .unwrap()
+        {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .expect("the leader must reach the records");
+    expire(&db, "storing").await;
+    let other = db.clone();
+    let claim =
+        tokio::spawn(async move { other.claim_control(candidate("storing", "b", LONG)).await });
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert!(!claim.is_finished(), "the claim must wait for the records");
+    barrier.rollback().await.unwrap();
+    storing.await.unwrap().unwrap();
+    assert!(claim.await.unwrap().unwrap().unwrap() > old);
+}

@@ -1,0 +1,12 @@
+{{- if .Values.portal.files }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "seikika.fullname" . }}-portal
+  labels: {{- include "seikika.labels" . | nindent 4 }}
+data:
+  {{- /* A key cannot hold a slash, so the Deployment maps each key back to its path. */}}
+  {{- range $path, $text := .Values.portal.files }}
+  {{ sha256sum $path | trunc 16 }}: {{ $text | quote }}
+  {{- end }}
+{{- end }}

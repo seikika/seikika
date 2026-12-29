@@ -63,10 +63,17 @@ export function parseHash(hash: string, extraViews: readonly string[] = []): Rou
     }
   }
   try {
-    return { ...(extraViews.includes(h) ? { mode: h } : parsePath(h)), query };
+    return { ...(extraViews.includes(h) ? { mode: h } : knownPath(h)), query };
   } catch {
     return { mode: "missing" };
   }
+}
+
+/** The route of a path. The report has plain objects by name, where `constructor` finds a function. */
+function knownPath(h: string): Route {
+  const route = parsePath(h);
+  const names = [route.kind, route.id, route.name, route.scorecard, route.rule];
+  return names.some(name => name !== undefined && name in Object.prototype) ? { mode: "missing" } : route;
 }
 
 export function parsePath(h: string): Route {
@@ -276,7 +283,7 @@ export function missingTarget(D: ReportData, route: Route) {
     const known = Object.values(D.catalog || {}).some(function (ids) {
       return ids.indexOf(route.id || "") >= 0;
     });
-    if (!known) return "No entity has the id “" + route.id + "” in this snapshot.";
+    if (!known) return "Nothing here has the id “" + route.id + "”.";
   }
   return null;
 }

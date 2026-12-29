@@ -8,22 +8,24 @@ pub mod access;
 pub mod actions;
 pub use seikika_model::artifacts;
 pub mod assess;
+pub mod capability;
 pub mod confine;
 pub mod connectors;
 pub mod control;
 pub mod decisions;
-pub mod documents;
+mod history;
 mod http_server;
 pub mod http_trace;
 pub mod identity;
 mod live;
 pub mod mcp;
 pub mod notifications;
-pub mod panels;
+mod plans;
 mod public_catalog;
 pub mod reads;
 mod rebellion;
 pub mod report;
+pub mod resync;
 mod rounds;
 pub mod routes;
 pub mod scope;
@@ -33,7 +35,6 @@ pub mod surfaces;
 mod turns;
 pub mod ui;
 pub mod view;
-pub mod workloads;
 
 pub use state::{AppState, Config, Published};
 
@@ -95,17 +96,18 @@ pub fn app_state_with(
         policy_refused: Default::default(),
         served: Default::default(),
         turns: Default::default(),
-        room: Default::default(),
         pruned: Default::default(),
         heads: Default::default(),
         changed: tokio::sync::Notify::new(),
         config,
         report_publications,
         confinement: Default::default(),
+        connector_files: Default::default(),
         warnings: Default::default(),
+        not_started: Default::default(),
         outside: Default::default(),
         live: Default::default(),
-        panel_answers: Default::default(),
+        planning: Default::default(),
         surfaces: Default::default(),
     });
     // A `connector` executor reaches the connectors through the hub.
@@ -145,18 +147,26 @@ pub async fn serve_until(
     listener: tokio::net::TcpListener,
     stop: impl Future<Output = ()>,
 ) -> std::io::Result<()> {
-    mcp::trace_declare();
+    mcp::trace_declare(&state.config.capabilities);
     keep_running("snapshots", &state, AppState::run_snapshot_loop);
     keep_running("report sources", &state, report::sources_loop);
     keep_running("measurements", &state, AppState::measure_loop);
     match actions::restore(&state).await {
         Ok(0) => {}
         Ok(n) => tracing::info!(runs = n, "restored action runs"),
+        Err(e) if state.pg.is_none() => {
+            return Err(std::io::Error::other(format!(
+                "action runs: {e}, in {}; set SEIKIKA_STATE_DIR to a directory this server can write",
+                seikika_model::federation::state_dir().display()
+            )));
+        }
         Err(e) => return Err(std::io::Error::other(format!("action runs: {e}"))),
     }
     keep_running("action runs", &state, actions::runs_loop);
     tokio::spawn(actions::renotify(state.clone()));
     keep_running("notification expiry", &state, notifications::expiry_loop);
+    keep_running("score history", &state, history::record_loop);
+    keep_running("campaign reminders", &state, notifications::reminder_loop);
     if let Some(said) = actions::missing_signing_key(&state.manifest, &state.config.auth_mode) {
         tracing::error!("{said}");
     }

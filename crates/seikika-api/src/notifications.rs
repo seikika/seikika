@@ -21,12 +21,14 @@ use std::sync::Arc;
 use std::time::Duration;
 
 mod announce;
+mod campaign;
 mod compose;
 mod email;
 mod message;
 mod outside;
 mod settings;
 mod webhook;
+pub(crate) use campaign::reminder_loop;
 pub(crate) use compose::{from_messages, run_changes};
 pub(crate) use outside::{Outside, delivery_loop, status as delivery_status};
 use settings::settings_of;
@@ -172,7 +174,7 @@ fn unavailable(e: StoreError) -> Response {
 
 /// The group or user that hears about an entity: its `ownership`, or an `owner` field that holds
 /// the id of a group or user, which is where a catalog imported from Backstage keeps it.
-fn owner_of<'a>(p: &'a Published, entity: &str) -> Option<&'a str> {
+pub(crate) fn owner_of<'a>(p: &'a Published, entity: &str) -> Option<&'a str> {
     let fields = &p.derived.entities.get(entity)?.fields;
     match fields.get("ownership") {
         Some(ownership) => ownership["owner"].as_str(),
@@ -201,7 +203,7 @@ async fn addressed_to(s: &AppState, caller: &Caller, p: &Published) -> Result<Se
         .map(str::to_owned)
         .collect();
     let groups: Vec<String> = groups.into_iter().collect();
-    let mine = s.member_groups(caller, &groups).await?;
+    let mine = s.member_groups(&caller.user, &groups).await?;
     let owned = owners
         .into_iter()
         .filter(|(_, owner)| {
@@ -221,13 +223,21 @@ async fn addressed_to(s: &AppState, caller: &Caller, p: &Published) -> Result<Se
 }
 
 /// Keep what the caller may see. Someone's own run is always theirs to read, as `GET
-/// /v1/runs/{id}` allows. Everything else needs the right to view an entity in the catalog.
+/// /v1/runs/{id}` allows. A reminder of a campaign needs something the caller may see that still falls
+/// short. Everything else needs the right to view an entity in the catalog.
 async fn visible(
     s: &AppState,
     caller: &Caller,
     p: &Published,
     entries: Vec<Entry>,
 ) -> Result<Vec<Entry>, Response> {
+    let (reminders, entries): (Vec<Entry>, Vec<Entry>) = entries
+        .into_iter()
+        .partition(|e| e.message["event"] == campaign::CAMPAIGN);
+    let mut current = Vec::new();
+    for reminder in reminders {
+        current.extend(campaign::current(s, caller, p, reminder).await?);
+    }
     let ids: BTreeSet<&str> = entries
         .iter()
         .map(|e| e.entity.as_str())
@@ -241,9 +251,8 @@ async fn visible(
         .filter(|(_, v)| v.view)
         .map(|(id, _)| (*id).to_owned())
         .collect();
-    Ok(entries
-        .into_iter()
-        .filter(|e| match e.message["event"].as_str() {
+    current.extend(entries.into_iter().filter(|e| {
+        match e.message["event"].as_str() {
             // Everyone who can sign in hears an announcement. It is about no entity.
             Some(compose::RUN_FINISHED | announce::ANNOUNCEMENT) => true,
             // Without an authorization model nobody is known to be in a group, so a group
@@ -255,8 +264,10 @@ async fn visible(
                         .any(|r| r.eq_ignore_ascii_case(&caller.user))
             }
             _ => viewable.contains(&e.entity),
-        })
-        .collect())
+        }
+    }));
+    current.sort_by_key(|e| std::cmp::Reverse(e.revision));
+    Ok(current)
 }
 
 struct Page {
@@ -385,17 +396,30 @@ pub async fn unread(State(s): State<Arc<AppState>>, headers: HeaderMap) -> Respo
             muted: muted(&s, &caller).await?,
             ..addressed_to(&s, &caller, &p).await?
         };
-        Ok((
-            page(&s, &caller, &p, select, COUNT_LIMIT).await?,
-            caller.admin,
-        ))
+        let announced = Select {
+            event: Some(announce::ANNOUNCEMENT.into()),
+            ..select.clone()
+        };
+        let page = page(&s, &caller, &p, select, COUNT_LIMIT).await?;
+        let now = seikika_connect::hub::now();
+        let mut banner = page
+            .entries
+            .iter()
+            .find(|e| announce::current(e, now))
+            .cloned();
+        // The count stops at a limit, and an announcement can be older than all it counted.
+        if banner.is_none() && page.next.is_some() {
+            let older = self::page(&s, &caller, &p, announced, COUNT_LIMIT).await?;
+            banner = older
+                .entries
+                .into_iter()
+                .find(|e| announce::current(e, now));
+        }
+        Ok((page, banner, caller.reader.admin))
     };
     match read.await {
-        Ok((page, admin)) => {
+        Ok((page, banner, admin)) => {
             let (unread, more) = (page.entries.len(), page.next.is_some());
-            let now = seikika_connect::hub::now();
-            let mut entries = page.entries.into_iter();
-            let banner = entries.find(|e| announce::current(e, now));
             let banner = banner.map(|e| document(e, &[]));
             private(
                 json!({"unread": unread, "more": more, "announcement": banner,

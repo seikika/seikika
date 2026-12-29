@@ -36,7 +36,9 @@ kinds:
       license: {type: string}
       licenseHasContent:
         type: boolean
-        description: Whether the connector read nonblank text from a root licence file.
+        description: >-
+          Whether a root licence file says something about use. A blank file or a
+          placeholder does not.
       codeowners: {type: object} # {path, rules: [{pattern, owners, line}]}
       owners: {type: list, items: string} # every owner CODEOWNERS names (sorted, unique)
       ownersOk:
@@ -96,7 +98,9 @@ scorecards:
       reviews changes to it, and whether its code may be reused, and they can
       be checked in any repository with no build or network. Bronze is a
       README and a CODEOWNERS file; silver makes ownership complete and
-      unambiguous and adds a licence.
+      unambiguous and adds a licence. The checks catch files that are missing,
+      blank or placeholders. Whether a README explains enough and a licence
+      fits is for a reviewer.
     links:
     - title: Repo portals
       url: https://github.com/seikika/seikika/blob/main/docs/design/repo-portals.md
@@ -117,7 +121,11 @@ scorecards:
       rationale: >-
         The README is the first thing a person or an agent reads to learn what a
         repository is and how to run it; without one they reverse-engineer it
-        from the code.
+        from the code. Fifty words screen out stubs. They do not show that the
+        README is good.
+      links:
+      - title: Why 50 words
+        url: https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md
     - name: has-codeowners
       level: bronze
       check: >-
@@ -164,8 +172,8 @@ scorecards:
       level: silver
       check: entity.licenseHasContent
       evidence: >-
-        has(entity.license) ? [entity.license + ' has no readable licence text']
-        : ['no LICENSE, LICENCE or COPYING file at the root']
+        has(entity.license) ? [entity.license + ' is blank or a placeholder'] :
+        ['no LICENSE, LICENCE or COPYING file at the root']
       fix: >-
         Put the applicable licence text or internal-use terms in a root LICENSE,
         LICENCE or COPYING file.

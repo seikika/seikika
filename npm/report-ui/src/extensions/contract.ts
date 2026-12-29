@@ -62,12 +62,19 @@ export interface EntityViewProps extends EntityProps {
   readonly view: Readonly<{ owner?: unknown; location?: { url: string; path?: string | null } }>;
   /** A number as the page writes it: grouped digits, one decimal place. */
   num(value: unknown): string;
+  /** Ask this portal, a surface's `/x/<name>/…` included, as the signed-in reader. It takes what the
+   * browser's `fetch` takes, and refuses an address outside the portal. A report file has no portal
+   * behind it, so it is absent there. */
+  readonly fetch?: typeof globalThis.fetch;
 }
 
 /** Input for one block placed in a kind's page spec: its YAML parameters, `${…}` already filled in. */
 export interface BlockProps extends EntityViewProps {
   /** The block's parameters from the page spec, each `${…}` evaluated for this entity; `when` removed. */
   readonly params: Readonly<Record<string, unknown>>;
+  /** Leave the block out after `mount`, when an answer says that this reader has nothing to see. A
+   * section with no other block goes with it. The block's signal aborts. */
+  hide(): void;
 }
 
 /** Input for a page: the ids of the sections it must place, one native `<slot name="id">` each. */
@@ -82,8 +89,8 @@ interface RegistrationV2<Props> {
   readonly apiVersion: 2;
   /** Unique, namespaced identity, for example acme/function-treemap. A block is placed by it. */
   readonly id: string;
-  /** Mount synchronously into this shadow-root container. Return false to leave the block out or use
-   * the standard page. Release framework roots and listeners on abort. */
+  /** Mount synchronously into this shadow-root container. Return false to leave the block out, with
+   * its section if that holds no other, or to use the standard page. Release framework roots and listeners on abort. */
   mount(element: HTMLElement, props: Readonly<Props>, signal: AbortSignal): void | false;
 }
 

@@ -32,7 +32,7 @@ const GRACE: Duration = Duration::from_secs(3);
 const ID: &str = "cmd_1";
 
 /// Turns to start a process.
-pub(crate) struct Turns {
+pub struct Turns {
     all: Semaphore,
     /// By reader, for those who read now.
     each: Mutex<HashMap<String, Arc<Semaphore>>>,
@@ -58,12 +58,12 @@ impl Turns {
     }
 
     /// One of the turns that `reader` may use, if it is free now.
-    pub(crate) fn free(&self, reader: &str) -> Option<OwnedSemaphorePermit> {
+    pub fn free(&self, reader: &str) -> Option<OwnedSemaphorePermit> {
         self.of(reader).try_acquire_owned().ok()
     }
 
     /// Wait for one of the turns that `reader` may use. [`ask`] then waits for its process.
-    pub(crate) async fn own(&self, reader: &str) -> Result<OwnedSemaphorePermit, Unanswered> {
+    pub async fn own(&self, reader: &str) -> Result<OwnedSemaphorePermit, Unanswered> {
         let own = tokio::time::timeout(TURN, self.of(reader).acquire_owned()).await;
         own.map_err(|_| Unanswered::Busy)?
             .map_err(|_| Unanswered::Busy)
@@ -71,7 +71,7 @@ impl Turns {
 }
 
 /// What a connector answers about one record of `kind`, if this portal runs it.
-pub(crate) fn reads(s: &AppState, connector: &Connector, kind: &str) -> Vec<String> {
+pub fn reads(s: &AppState, connector: &Connector, kind: &str) -> Vec<String> {
     if connector.runtime != "in-image" || crate::connectors::disabled() {
         return Vec::new();
     }
@@ -83,7 +83,7 @@ pub(crate) fn reads(s: &AppState, connector: &Connector, kind: &str) -> Vec<Stri
 }
 
 /// One question about one record.
-pub(crate) struct Question<'a> {
+pub struct Question<'a> {
     pub connector: &'a Connector,
     pub kind: &'a str,
     pub external_id: &'a str,
@@ -94,7 +94,7 @@ pub(crate) struct Question<'a> {
 
 /// Why there is no answer.
 #[derive(Debug)]
-pub(crate) enum Unanswered {
+pub enum Unanswered {
     /// Too many others are reading.
     Busy,
     /// The source no longer has what was asked about.
@@ -106,7 +106,7 @@ pub(crate) enum Unanswered {
 }
 
 /// Asks the connector, and returns the `outputs` it completed with. `_own` is the reader's turn.
-pub(crate) async fn ask(
+pub async fn ask(
     s: &AppState,
     _own: OwnedSemaphorePermit,
     q: &Question<'_>,
@@ -125,9 +125,15 @@ pub(crate) async fn ask(
         tokio::task::spawn_blocking(move || (connector_program(&connector), config_of(&connector)))
             .await
             .map_err(|e| failed(e.to_string()))?;
-    let mut child = start(s, &q.connector.name, &program, &config)
-        .unwrap_or_else(|| Err(io::Error::other("it may not start unconfined")))
-        .map_err(|e| failed(format!("cannot start it: {e}")))?;
+    let mut child = start(
+        s,
+        &q.connector.name,
+        &program,
+        &config,
+        std::process::Stdio::inherit(),
+    )
+    .unwrap_or_else(|| Err(io::Error::other("it may not start unconfined")))
+    .map_err(|e| failed(format!("cannot start it: {e}")))?;
     // The process is killed when `child` is dropped, also when the reader goes away.
     let reply = tokio::time::timeout(ANSWER + GRACE, exchange(q, &mut child))
         .await

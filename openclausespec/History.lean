@@ -56,8 +56,9 @@ theorem verified (t : String) (p c : Facts) :
   unfold finish
   split <;> simp_all
 
+-- A run is saved when its command returns, so a restart continues the check.
 def recover : Phase → Phase
-  | running | verifying => unknown
+  | running => unknown
   | phase => phase
 
 theorem recovery (p : Phase) : recover (recover p) = recover p ∧

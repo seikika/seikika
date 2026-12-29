@@ -70,7 +70,8 @@ superseding D39). A run and its spent token are committed before dispatch, and e
 written to `seikika.runs` under a Postgres advisory-lock lease that fences the run's owner. The
 reconcile loop re-checks dispatched and verifying runs every 10 seconds; an approval wait is run state
 re-checked when each approval arrives. A non-detached run that a restart or a dead
-owner cut off is failed with its effect unknown and is never replayed. Long, multi-step or retrying
+owner cut off while its executor worked is failed with its effect unknown and is never replayed. Once the
+executor has returned, its outputs and `verifying` are saved, and the loop continues the check after a restart. Long, multi-step or retrying
 work belongs to a detached executor (a CI workflow, or an engine behind a `ci:` host), which receives an
 idempotency key and is polled with `status`.
 

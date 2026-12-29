@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Run the jobs of .github/workflows/ci.yml on this machine, before a push spends a CI run.
+"""Run the jobs a pull request gets on GitHub on this machine, before a push spends a CI run.
 
     python3 scripts/ci-local.py start              # test HEAD merged into origin/main, in the background
     python3 scripts/ci-local.py wait               # until it ends, or 9 minutes; run it again then
     python3 scripts/ci-local.py start --failed     # run again only the steps that did not pass
+    python3 scripts/ci-local.py ready              # just before the push: is that still the newest base?
     python3 scripts/ci-local.py exec -- COMMAND    # one command in this checkout, with CI's tools
 
-`start` reads the steps from ci.yml, so there is no second list to keep. It makes the merge commit
+`start` reads the steps from ci.yml and from pages.yml's `build` job, here called `pages`, so there
+is no second list to keep. It makes the merge commit
 a pull request would be tested at (a conflict with the base stops it at once), checks that out in a
 directory of its own and runs there: you can go on editing, and a file you forgot to commit is
 missing there as it would be in CI. Jobs behind `changes` run only when ci-changes.py selects them.
@@ -16,6 +18,7 @@ Steps that need GitHub itself are listed as "not run", with the reason. They are
 
     start  [--base REF] [--job NAME]... [--step TEXT]... [--all] [--failed] [--lanes N]
     wait   [--minutes N]    exit 0 every step passed, 1 a step failed, 2 no round, 3 still running
+    ready                   exit 0 when the last round passed on this commit and the base has not moved
     stop                    end the round that is running
     list   [--base REF]     the jobs and steps `start` would run
     exec   -- COMMAND       puts mise, OpenFGA, Vale, ruff and the other pinned tools on PATH and sets
@@ -50,6 +53,8 @@ CACHE = Path("/var/tmp") if os.geteuid() == 0 else Path.home() / ".cache"
 HOME = Path(os.environ.get("SEIKIKA_CI_LOCAL") or CACHE / "seikika-ci-local")
 TREE, TOOLS, STATE = HOME / "checkout", HOME / "tools", HOME / "round.json"
 WORKFLOW = ".github/workflows/ci.yml"
+# This workflow's job `build` runs on every pull request too. Here it is the job `pages`.
+PAGES = ".github/workflows/pages.yml"
 SLUG = "seikika/seikika"
 CHROMIUM = Path("/opt/pw-browsers/chromium")
 # The Node that actions/setup-node gives CI, for a machine whose own is another major version.
@@ -57,7 +62,7 @@ NODE = "24.24.0"
 NODE_SHA256 = "dde10a3a9dc4b3a942ecd0aef322dd9ed3ad869eebe7988cfba8101efd6ea937"
 STEP_MINUTES = 45
 # A round that runs out of disk fails with "linking with cc failed" or a Python traceback.
-FREE_GB = 25
+FREE_GB = 32
 # What a round adds to the build that an earlier one left.
 FREE_GB_AGAIN = 10
 STOP_GB = 2
@@ -79,9 +84,13 @@ NO_DOCKER = "needs a Docker daemon; start one with `dockerd` and add --job to ru
 PREPARED = {
     "actions/checkout", "actions/setup-node", "actions/setup-python", "actions/setup-go",
     "Swatinem/rust-cache", "jdx/mise-action", "actions/cache", "./.github/actions/mise-tasks",
-    "actions/upload-artifact",
+    "actions/upload-artifact", "actions/upload-pages-artifact",
 }
 UPLOAD = "actions/upload-artifact"
+# Steps that need more of GitHub than one checkout does, by their title.
+REMOTE_STEPS = {
+    "Public organization federation snapshot": "scans every public repository of the organization",
+}
 # What GitHub's runner image has and a cloud session's may not: the command and its Debian package.
 IMAGE_TOOLS = {"zstd": "zstd"}
 # A step's variable that this machine cannot honour, and what the round then leaves unshown.
@@ -276,7 +285,7 @@ class Job:
         self.touched = kept.get("touched", {})
         for left in round_.plan.get("gone", {}).get(name, []):
             remove(self.temp / left)
-        self.failed = False
+        self.failed = self.cut = False
         self.temp.mkdir(parents=True, exist_ok=True)
         if os.geteuid() == 0:
             self.temp.chmod(0o1777)
@@ -285,7 +294,8 @@ class Job:
         base = {
             "github": self.round.github,
             "runner": {"temp": str(self.temp), "os": "Linux", "arch": "X64"},
-            "steps": self.steps, "needs": {}, "env": self.env, "matrix": {},
+            "steps": self.steps, "needs": {}, "env": self.env, "matrix": {}, "inputs": {},
+            "secrets": {"GITHUB_TOKEN": self.round.github["token"]},
         }
         return base | more
 
@@ -294,7 +304,8 @@ class Job:
             self.run_steps(self.spec["steps"], self.contexts(), self.spec.get("env") or {}, "")
         except Exception as error:  # A fault of this script must show as a failed step.
             self.round.record(self.name, "ci-local itself", "failed", 0, None, repr(error))
-        self.save(done=self.round.plan.get("began"))
+        # With a full disk even this can fail, and a job without it begins again.
+        self.save(done=None if self.cut else self.round.plan.get("began"))
 
     def save(self, running=None, done=None):
         """Keep what `start --failed` needs, also when the round is killed in the step `running`."""
@@ -313,6 +324,7 @@ class Job:
             title = prefix + step_title(step, index)
             uses = (step.get("uses") or "").split("@")[0]
             if self.round.disk_full():
+                self.cut = True
                 return False
             if uses in PREPARED:
                 if uses == UPLOAD and step.get("id"):
@@ -328,6 +340,8 @@ class Job:
                 scope = contexts | {"env": self.env | env}
                 if not holds(step.get("if"), scope, failed):
                     ok = None
+                elif title in REMOTE_STEPS:
+                    raise Unsupported(REMOTE_STEPS[title])
                 elif uses.startswith("./"):
                     self.round.now(self.name, title)
                     ok, state["outputs"] = self.run_action(uses, step, scope, title)
@@ -618,7 +632,7 @@ class Round:
             return self.built
 
     def run(self, jobs, lanes):
-        order = list(jobs)
+        order = [name for name in jobs if name != "pages"]
         # The jobs share target/. Building it first keeps two lanes from waiting on Cargo's lock.
         first = Job("prepare", {"steps": [
             {"uses": "./.github/actions/build-embedded-ui"},
@@ -649,6 +663,39 @@ class Round:
             thread.join()
         if self.plan["ordinary"] and self.wants("rust", ORDINARY_STEP) and not self.disk_full():
             as_ordinary_user(self)
+        if "pages" in jobs:
+            # Last and alone: it rewrites the tracked release list, which other jobs read.
+            job = Job("pages", jobs["pages"], self)
+            if cli := released_cli():
+                job.env["SEIKIKA_STABLE_BIN"] = str(cli)
+            job.run()
+            git("checkout", "-q", "--", ".", cwd=TREE)
+
+
+def released_cli():
+    """The CLI of the newest release, which the docs site's Stable edition is built with. CI installs
+    it with mise, from hosts that cloud sessions block. None leaves it to mise here too."""
+    name = "seikika-cli-x86_64-unknown-linux-gnu"
+    if (sys.platform, os.uname().machine) != ("linux", "x86_64"):
+        return None
+    try:
+        tag = subprocess.run(
+            ["gh", "api", f"repos/{SLUG}/releases/latest", "--jq", ".tag_name"],
+            capture_output=True, text=True, check=True,
+        ).stdout.strip()
+        folder = HOME / "released" / tag
+        if not (folder / name / "seikika").exists():
+            folder.mkdir(parents=True, exist_ok=True)
+            url = f"https://github.com/{SLUG}/releases/download/{tag}/{name}.tar.xz"
+            for end in ("", ".sha256"):
+                fetch = ["curl", "-fsSL", "--retry", "3", "--max-time", "90", "-o", f"{name}.tar.xz{end}"]
+                subprocess.run([*fetch, url + end], cwd=folder, check=True)
+            subprocess.run(["sha256sum", "--check", "--quiet", f"{name}.tar.xz.sha256"], cwd=folder, check=True)
+            subprocess.run(["tar", "-xJf", f"{name}.tar.xz", f"{name}/seikika"], cwd=folder, check=True)
+    except (OSError, subprocess.CalledProcessError) as error:
+        print(f"ci-local: no released CLI: {error}", file=sys.stderr)
+        return None
+    return folder / name / "seikika"
 
 
 def environment():
@@ -667,15 +714,17 @@ def environment():
     }
     env.pop("CARGO_TARGET_DIR", None)
     if CHROMIUM.exists():
-        env.setdefault("PLAYWRIGHT_CHROMIUM_EXECUTABLE", str(CHROMIUM))
+        # The service catalog's acceptance script reads the second name.
+        for name in ("PLAYWRIGHT_CHROMIUM_EXECUTABLE", "SEIKIKA_CHROMIUM"):
+            env.setdefault(name, str(CHROMIUM))
     return env
 
 
 # --- Commands ----------------------------------------------------------------------------------
 
 
-def git(*args, cwd=ROOT, check=True):
-    done = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
+def git(*args, cwd=None, check=True):
+    done = subprocess.run(["git", *args], cwd=cwd or ROOT, capture_output=True, text=True)
     if check and done.returncode:
         raise SystemExit(f"ci-local: git {args[0]} failed: {done.stderr.strip() or done.stdout.strip()}")
     return done.stdout.strip() if check else done
@@ -696,12 +745,17 @@ def merge_commit(base, head):
     return git("commit-tree", tree, "-p", base, "-p", head, "-m", "ci-local: HEAD merged into the base")
 
 
+def jobs_of(read):
+    """The jobs GitHub runs for a pull request, from the workflows that `read(path)` returns."""
+    return yaml.safe_load(read(WORKFLOW))["jobs"] | {"pages": yaml.safe_load(read(PAGES))["jobs"]["build"]}
+
+
 def selected(jobs, wanted, everything, base):
     """Map each job that runs to its steps, and each that does not to the reason."""
     run, left = {}, {}
     unknown = set(wanted) - set(jobs)
     if unknown:
-        raise SystemExit(f"ci-local: ci.yml has no job {sorted(unknown)[0]!r}")
+        raise SystemExit(f"ci-local: no job {sorted(unknown)[0]!r}; see `list`")
     chosen = {}
     if not everything and not wanted:
         out = subprocess.run(
@@ -762,9 +816,10 @@ def forget_packaged(target, sources, crates):
 
 
 def install_image_tools():
+    """Install what GitHub's image has and this machine lacks. Returns what could not be installed."""
     missing = [package for command, package in IMAGE_TOOLS.items() if not shutil.which(command)]
     if not missing:
-        return
+        return []
     # A new container has no package lists, so the first install fails without an update. An update
     # can fail for a source that has nothing to do with these packages, so only the install decides.
     allowed = os.geteuid() == 0 and shutil.which("apt-get")
@@ -773,8 +828,9 @@ def install_image_tools():
     if not allowed or subprocess.run(
         ["apt-get", "install", "-y", *missing], stdout=subprocess.DEVNULL
     ).returncode:
-        raise SystemExit(f"ci-local: install {', '.join(missing)} first, which GitHub's runners have")
+        return [f"install {', '.join(missing)} first, which GitHub's runners have"]
     print(f"installed {', '.join(missing)}, as GitHub's runners have")
+    return []
 
 
 def install_node():
@@ -818,17 +874,19 @@ def prepare(merge):
     forget_packaged(TREE / "target", cargo_home / "registry/src", [p.parent.name for p in TREE.glob("crates/*/Cargo.toml")])
     free = shutil.disk_usage(HOME).free / 1e9
     needed = FREE_GB_AGAIN if (TREE / "target/debug").exists() else FREE_GB
+    missing = install_image_tools()
     if free < needed:
-        raise SystemExit(
-            f"ci-local: {free:.0f} GB free, and a round needs about {needed}. Free some first: "
-            f"python3 scripts/clean-target.py, or delete {TREE / 'target'}"
+        missing.append(
+            f"{free:.0f} GB free, and a round needs about {needed}. Free some first: "
+            f"python3 scripts/clean-target.py, or delete {TREE / 'target'} and `target` here"
         )
+    if missing:
+        raise SystemExit("\n".join(f"ci-local: {what}" for what in missing))
     subprocess.run(["bash", "scripts/ci-tools.sh", str(TOOLS), "mise"], cwd=TREE, check=True)
     if not (TOOLS / "python/bin/python3").exists():
         subprocess.run(
             [sys.executable, "-m", "venv", "--system-site-packages", str(TOOLS / "python")], check=True
         )
-    install_image_tools()
     install_node()
     pinned = re.search(r'^ruff = "(.+)"$', (TREE / "mise.toml").read_text(), re.M)[1]
     if found := other_ruff(pinned, environment()["PATH"]):
@@ -851,11 +909,11 @@ def start(args):
     if args.failed:
         if not last:
             raise SystemExit("ci-local: no earlier round, so there is nothing to run again")
-        if any(r["job"] == "ci-local" for r in last["results"]):
-            raise SystemExit("ci-local: the disk filled before the round ended; use `start` without --failed")
-        steps = [[r["job"], outer(r["step"])] for r in last["results"] if r["verdict"] == "failed"]
-        ended = last["done"] and not last.get("stopped")
-        old = yaml.safe_load(git("show", f"{last['merge']}:{WORKFLOW}"))["jobs"]
+        steps = [[r["job"], outer(r["step"])] for r in last["results"]
+                 if r["verdict"] == "failed" and r["job"] != "ci-local"]
+        filled = any(r["job"] == "ci-local" for r in last["results"])
+        ended = last["done"] and not last.get("stopped") and not filled
+        old = jobs_of(lambda path: git("show", f"{last['merge']}:{path}"))
         if not ended:
             steps += [step for step in never_ran(last, old) if step not in steps]
         if not steps:
@@ -869,7 +927,7 @@ def start(args):
         print("ci-local: files you have not committed are not tested", file=sys.stderr)
     base, head = git("rev-parse", f"{args.base}^{{commit}}"), git("rev-parse", "HEAD")
     merge = merge_commit(base, head)
-    jobs = yaml.safe_load(git("show", f"{merge}:{WORKFLOW}"))["jobs"]
+    jobs = jobs_of(lambda path: git("show", f"{merge}:{path}"))
     # A round that was stopped may not have built its own commit.
     built = (TREE / "target/debug/seikika").exists()
     build = not args.failed or merge != last["merge"] or not ended or not built
@@ -896,7 +954,7 @@ def start(args):
     for name in anew:
         shutil.rmtree(HOME / "jobs" / name, ignore_errors=True)
     plan = {
-        "merge": merge, "base": base, "head": head, "failed": args.failed, "steps": steps,
+        "merge": merge, "base": base, "base_ref": args.base, "head": head, "failed": args.failed, "steps": steps,
         "build": build, "ordinary": ordinary, "branch": git("rev-parse", "--abbrev-ref", "HEAD"), "left": left, "jobs": list(run),
         "gone": gone, "began": time.time(),
     }
@@ -907,6 +965,8 @@ def start(args):
             cwd=HOME, stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True,
         )
     STATE.write_text(json.dumps(plan | {"pid": child.pid, "results": [], "running": {}, "done": False}))
+    if args.failed and filled:
+        print(f"The disk filled in the last round, so this one also runs what never ran: {len(steps)} steps")
     print(f"Testing {head[:8]} merged into {base[:8]}: {', '.join(run)}")
     for name, titles in more.items():
         if titles:
@@ -931,7 +991,7 @@ def builds(jobs, steps):
 
 
 def never_ran(last, jobs):
-    """The steps that a round had not finished when it was stopped."""
+    """The steps that a round had not finished when it was stopped or the disk filled."""
     chosen, ran = last["steps"], {(r["job"], outer(r["step"])) for r in last["results"]}
 
     def wanted(name, title):
@@ -997,7 +1057,7 @@ def outer(title):
 
 def run_round(args):
     plan = read_state()
-    jobs = yaml.safe_load((TREE / WORKFLOW).read_text())["jobs"]
+    jobs = jobs_of(lambda path: (TREE / path).read_text())
     round_ = Round({k: plan[k] for k in plan if k not in ("pid", "results", "running", "done")})
     # An error here leaves the round unfinished, and `wait` says so.
     round_.run({name: jobs[name] for name in plan["jobs"]}, args.lanes)
@@ -1079,7 +1139,59 @@ def wait(args):
     if failed:
         print("Failed: " + "; ".join(f"{r['job']}: {r['step']}" for r in failed))
         print("After a fix is committed: python3 scripts/ci-local.py start --failed")
+    behind = moved(state)
+    if behind:
+        print(f"ci-local: {behind}")
     return 1 if failed or not passed else 0
+
+
+def moved(state):
+    """What to do when the base has commits that the round did not test, or None. GitHub tests the
+    merge with the newest base, and a merge without conflicts can still fail."""
+    ref = state.get("base_ref") or ""
+    if not ref.startswith("origin/"):
+        return None
+    if subprocess.run(["git", "fetch", "--quiet", "origin", ref.removeprefix("origin/")], cwd=ROOT).returncode:
+        return f"could not ask GitHub whether {ref} moved"
+    now = git("rev-parse", ref)
+    if now == state["base"]:
+        return None
+    paths = git("diff", "--name-only", state["base"], now)
+    chosen = subprocess.run(
+        [sys.executable, "scripts/ci-changes.py", "--paths", "-"], cwd=ROOT, input=paths, capture_output=True,
+        text=True,
+    ).stdout.split()
+    jobs = [line.removesuffix("=true") for line in chosen if line.endswith("=true")]
+    count = git("rev-list", "--count", f"{state['base']}..{now}")
+    return (
+        f"{ref} moved since this round: {count} new commit(s), up to {now[:8]}. Merge it and test again. "
+        f"Its files are read by the jobs that score the whole repository"
+        + (f" and by {', '.join(jobs)}" if jobs else "")
+    )
+
+
+def ready(_args):
+    """Whether the last round still speaks for what a push would send."""
+    state = read_state()
+    if not state:
+        print("ci-local: no round; begin one with `start`")
+        return 1
+    failed = [r for r in state["results"] if r["verdict"] == "failed"]
+    reasons = [
+        (alive(state) or not state["done"] or state.get("stopped")) and "the last round did not end",
+        failed and f"{len(failed)} step(s) failed in the last round",
+        state["head"] != git("rev-parse", "HEAD") and f"the last round tested {state['head'][:8]}, not HEAD",
+        git("status", "--porcelain") and "some files are not committed",
+        moved(state),
+    ]
+    for reason in filter(None, reasons):
+        print(f"ci-local: {reason}")
+    if any(reasons):
+        return 1
+    if state["failed"]:
+        print("ci-local: the last round repeated only what had failed; the other steps ran before that fix")
+    print(f"ci-local: {state['head'][:8]} passed with the newest {state.get('base_ref') or 'base'}")
+    return 0
 
 
 def stop(_args):
@@ -1115,6 +1227,7 @@ def run_command(args):
     mark = TOOLS / ".exec"
     if not mark.exists() or mark.read_text() != fingerprint():
         TOOLS.mkdir(parents=True, exist_ok=True)
+        whole = True
         tools = ["bash", "scripts/ci-tools.sh", str(TOOLS), "openfga"]
         built = (ROOT / "target/debug/seikika").exists()
         if not built:
@@ -1122,7 +1235,7 @@ def run_command(args):
             tools += ["mise", "vale", "actionlint", "shellcheck", "shfmt", "bats", "ocr", "fga", "gofmt"]
         setup = [tools]
         if built:
-            setup.append(["bash", "scripts/self-report.sh", "--setup-only"])
+            setup.append(["bash", "scripts/self-report.sh", "--setup-only", "--print-env"])
         else:
             print("ci-local: no CLI in target/debug, so ruff, zizmor and yamark are missing; "
                   "`mise run build` makes it", file=sys.stderr)
@@ -1132,10 +1245,14 @@ def run_command(args):
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
             )
             if log.returncode:
-                sys.stderr.write(log.stdout)
-                raise SystemExit("ci-local: the pinned tools could not all be installed (see above)")
+                # The command may need none of these, so say what is missing and let it decide.
+                whole = False
+                lacking = [line for line in log.stdout.splitlines() if re.match(r"MISSING |WRONG ", line)]
+                sys.stderr.write("\n".join(lacking or log.stdout.splitlines()[-20:]) + "\n")
+                print("ci-local: running the command without these pinned tools", file=sys.stderr)
         install_node()
-        mark.write_text(fingerprint())
+        if whole:
+            mark.write_text(fingerprint())
     free = shutil.disk_usage(ROOT).free / 1e9
     if free < FREE_GB / 2:
         print(f"ci-local: {free:.0f} GB free; python3 scripts/clean-target.py frees old build output",
@@ -1159,7 +1276,7 @@ def run_command(args):
 
 def list_steps(args):
     base = git("rev-parse", f"{args.base}^{{commit}}")
-    run, left = selected(yaml.safe_load((ROOT / WORKFLOW).read_text())["jobs"], [], False, base)
+    run, left = selected(jobs_of(lambda path: (ROOT / path).read_text()), [], False, base)
     for name, spec in run.items():
         print(name)
         for index, step in enumerate(spec["steps"]):
@@ -1188,6 +1305,9 @@ def main(argv=None):
     waiting = commands.add_parser("wait", help="show the results, waiting for the round to end")
     waiting.add_argument("--minutes", type=float, default=9, help="give up waiting after this long")
     waiting.set_defaults(run=wait)
+    commands.add_parser(
+        "ready", help="just before a push: did the last round test this commit with the newest base?"
+    ).set_defaults(run=ready)
     commands.add_parser("stop", help="end the running round").set_defaults(run=stop)
     listing = commands.add_parser("list", help="show the jobs and steps `start` would run")
     listing.add_argument("--base", default="origin/main")

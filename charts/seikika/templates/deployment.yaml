@@ -1,0 +1,119 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "seikika.fullname" . }}
+  labels: {{- include "seikika.labels" . | nindent 4 }}
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.replicas }}
+  {{- end }}
+  selector:
+    matchLabels: {{- include "seikika.selector" . | nindent 6 }}
+  strategy:
+    type: RollingUpdate
+    # An old instance stops only when a new one is ready.
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  template:
+    metadata:
+      labels:
+        {{- include "seikika.labels" . | nindent 8 }}
+        {{- with .Values.podLabels }}{{ toYaml . | nindent 8 }}{{ end }}
+      annotations:
+        {{- if .Values.portal.files }}
+        checksum/portal: {{ toJson .Values.portal.files | sha256sum }}
+        {{- end }}
+        {{- with .Values.podAnnotations }}{{ toYaml . | nindent 8 }}{{ end }}
+    spec:
+      serviceAccountName: {{ include "seikika.serviceAccount" . }}
+      automountServiceAccountToken: {{ .Values.serviceAccount.automountToken }}
+      # The variables Kubernetes adds for each Service would reach the portal and its connectors.
+      enableServiceLinks: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- range . }}
+        - name: {{ . }}
+        {{- end }}
+      {{- end }}
+      {{- with .Values.priorityClassName }}
+      priorityClassName: {{ . }}
+      {{- end }}
+      terminationGracePeriodSeconds: {{ add .Values.preStopSeconds .Values.shutdownGraceSeconds 15 }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile: {type: RuntimeDefault}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels: {{- include "seikika.selector" . | nindent 14 }}
+      containers:
+        - name: portal
+          image: {{ include "seikika.image" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports: [{name: http, containerPort: 8080}]
+          env:
+            - {name: PORT, value: "8080"}
+            - {name: SEIKIKA_SHUTDOWN_GRACE_SECONDS, value: {{ .Values.shutdownGraceSeconds | quote }}}
+            {{- with .Values.portal.replacesPolicy }}
+            - {name: SEIKIKA_REPLACES_POLICY, value: {{ . | quote }}}
+            {{- end }}
+            {{- range $name, $value := .Values.env }}
+            - {name: {{ $name }}, value: {{ $value | quote }}}
+            {{- end }}
+            {{- with .Values.extraEnv }}{{ toYaml . | nindent 12 }}{{ end }}
+          envFrom:
+            - secretRef: {name: {{ required "existingSecret is required: the name of a Secret with DATABASE_URL and your sign-in secrets" .Values.existingSecret }}}
+            {{- with .Values.extraEnvFrom }}{{ toYaml . | nindent 12 }}{{ end }}
+          # The first start creates the tables and reads the catalog.
+          startupProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 1
+            timeoutSeconds: 3
+            failureThreshold: 180
+          # Ready only with a published catalog and its permissions.
+          readinessProbe:
+            httpGet: {path: /readyz, port: http}
+            periodSeconds: 1
+            timeoutSeconds: 3
+            failureThreshold: 1
+          # Never /readyz: an instance whose database is away recovers by itself.
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          lifecycle:
+            preStop: {exec: {command: [sleep, {{ .Values.preStopSeconds | quote }}]}}
+          resources: {{- toYaml .Values.resources | nindent 12 }}
+          securityContext: {{- include "seikika.containerSecurity" . | nindent 12 }}
+          volumeMounts:
+            - {name: tmp, mountPath: /tmp}
+            {{- if .Values.portal.files }}
+            - {name: portal, mountPath: /portal, readOnly: true}
+            {{- end }}
+            {{- with .Values.extraVolumeMounts }}{{ toYaml . | nindent 12 }}{{ end }}
+      volumes:
+        - {name: tmp, emptyDir: {}}
+        {{- if .Values.portal.files }}
+        - name: portal
+          configMap:
+            name: {{ include "seikika.fullname" . }}-portal
+            items:
+              {{- range $path, $_ := .Values.portal.files }}
+              - {key: {{ sha256sum $path | trunc 16 | quote }}, path: {{ $path | quote }}}
+              {{- end }}
+        {{- end }}
+        {{- with .Values.extraVolumes }}{{ toYaml . | nindent 8 }}{{ end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity: {{- toYaml . | nindent 8 }}
+      {{- end }}

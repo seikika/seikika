@@ -125,18 +125,18 @@ const columns = computed<DataGridColumn<TeamRow>[]>(() => {
   return defined;
 });
 const viewKey = computed(() => "seikika.grid.teams:" + location.pathname + ":" + (props.data.portal ?? "") + ":" + (props.data.viewer ?? ""));
-const { grouping, columnOrder, columnVisibility, pinned, reset } = useGridView(() => viewKey.value, () => ({
+const { grouping, columnOrder, columnVisibility, pinned, reset, changed } = useGridView(() => viewKey.value, () => ({
   grouping: [], columnOrder: [], columnVisibility: {}, pinned: ["entity"],
 }));
 </script>
 
 <template>
-  <SectionCard title="Your teams’ entities" heading="h2" class="portal-teams">
-    <p v-if="teams.length" class="sub">You are in <template v-for="(id, i) in teams" :key="id">{{ i ? ", " : "" }}<a :href="'#entity/' + encodeURIComponent(id)">{{ titleOf(data, id) }}</a></template>. A team’s page lists its members and everything it owns.<template v-for="{ id, count } in byDefault" :key="id">{{ " " }}{{ titleOf(data, id) }} also {{ count === 1 ? "answers" : "answer" }} for <a href="#catalog">{{ count.toLocaleString() }} {{ count === 1 ? "thing" : "things" }}</a> that {{ count === 1 ? "names" : "name" }} no owner. {{ count === 1 ? "It is" : "They are" }} not in this list.</template></p>
-    <PortalStatus v-if="!owned && result?.status !== 200" :result="result" loading="Loading your teams’ entities…" @retry="emit('retry')" />
+  <SectionCard title="What your teams own" heading="h2" class="portal-teams">
+    <p v-if="teams.length" class="sub">You are in <template v-for="(id, i) in teams" :key="id">{{ i ? ", " : "" }}<a :href="'#entity/' + encodeURIComponent(id)">{{ titleOf(data, id) }}</a></template>. A team’s page lists its members and everything it owns.<template v-for="{ id, count } in byDefault" :key="id">{{ " " }}{{ titleOf(data, id) }} also answers for <a href="#catalog">{{ count.toLocaleString() }} {{ count === 1 ? "entity" : "entities" }}</a> that {{ count === 1 ? "names" : "name" }} no owner. {{ count === 1 ? "It is" : "They are" }} not in this list.</template></p>
+    <PortalStatus v-if="!owned && result?.status !== 200" :result="result" loading="Loading what your teams own…" @retry="emit('retry')" />
     <p v-else-if="!owned" class="sub" role="status">The catalog changed while this page loaded. Loading the newer one…</p>
     <p v-else-if="!owned.length && reading" class="sub" role="status">Nothing your teams own has been read yet.</p>
-    <p v-else-if="!owned.length" class="sub">Your teams have no visible owned entities yet.</p>
+    <p v-else-if="!owned.length" class="sub">You see nothing yet that your teams own.</p>
     <template v-else-if="!scorecards.length">
       <p class="sub">{{ rows.length }} {{ rows.length === 1 ? "entity" : "entities" }}<template v-if="summary">: {{ summary }}</template></p>
       <table class="portal-list">
@@ -155,7 +155,7 @@ const { grouping, columnOrder, columnVisibility, pinned, reset } = useGridView((
     <template v-else>
       <p class="sub">Weakest level first. None means that the first level is not reached yet. Hide scorecards you are not working on; this browser keeps that layout.</p>
       <p v-if="roles.has('meta')" class="sub">A column marked meta-standard scores a standard itself. Gold there means well-formed, not that the work passed.<template v-if="roles.has('standard')"> A column marked standard scores the work.</template></p>
-      <button type="button" class="portal-reset" @click="reset">Reset columns</button>
+      <button v-if="changed" type="button" class="portal-reset" @click="reset">Reset columns</button>
       <DataGrid v-model:filters="filters" v-model:grouping="grouping" v-model:column-order="columnOrder"
         v-model:column-visibility="columnVisibility" v-model:pinned="pinned"
         :columns="columns" :rows="rows" :row-key="row => row.id"

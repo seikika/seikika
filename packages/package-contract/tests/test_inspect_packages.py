@@ -59,6 +59,21 @@ class Examples(unittest.TestCase):
         self.assertEqual(records()["good"]["examples"], 1)
 
 
+class Parameters(unittest.TestCase):
+    def test_a_default_that_a_fragment_reads_reads_the_parameters_it_names(self):
+        params = {
+            "select": {"default": ["jobs of ${param:server}"]},
+            "server": {"default": "${param:missing}"},
+            "loop": {"default": "${param:loop}"},
+            "unread": {"default": "${param:hidden}"},
+            "hidden": {"default": ""},
+        }
+        self.assertEqual(
+            inspect_packages.used_parameters("select: ${param:select}\nloop: ${param:loop}", params),
+            {"select", "server", "missing", "loop"},
+        )
+
+
 class ReviewFindings(unittest.TestCase):
     def test_a_fence_does_not_run_on_into_a_later_block(self):
         text = "Intro\n\n```yaml\ninclude:\n  - package: ../foo\n```\n\nMore\n\n```sh\necho hi\n\n```\n"

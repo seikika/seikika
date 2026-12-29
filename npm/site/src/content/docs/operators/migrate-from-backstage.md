@@ -30,7 +30,7 @@ Read this table before you start. If your teams depend on a row marked **No**, p
 | Permission policy | No | Backstage policies are TypeScript. You rewrite the decisions as an authorization model in [step 5](#5-rewrite-the-permission-policy). [Translate common rules](/operators/backstage-permissions/) |
 | Sign-in providers and resolvers | No | You set up sign-in again in [step 6](#6-replace-sign-in), with one OpenID Connect provider, GitHub or a proxy. |
 | Kubernetes plugin | If you add a connector | A component [shows its workloads](/operators/kubernetes/) from the same annotations, with events and current CPU and memory use. Logs are off until you [allow them](/operators/kubernetes/#let-people-read-logs). There is no shell. |
-| Software Templates and their run history | No | Rebuild each template you still need as a [self-service action](/operators/actions/). A portal can also [create a repository from a template](/operators/create-service/) on GitHub. |
+| Software Templates | If you import them | The Next edition [runs your template files](https://seikika.com/next/operators/backstage-templates/) unchanged when their steps are supported, on GitHub or GitLab. An import lists what each one needs. With the latest release, rebuild the ones you need as a [self-service action](/operators/actions/) or [create a repository from a template](/operators/create-service/). Run history stays in Backstage. |
 | TechDocs | If you add a connector | The portal [shows TechDocs folders](/operators/documentation/) from your repositories without a build. MkDocs plugins and themes do not run. |
 | Frontend and backend plugins | No | Seikika loads no Backstage plugins. A portal [shows twelve tools and a tech radar](/operators/tool-panels/) mostly from the annotations their plugins read. Check the [connector directory](/connectors/) for the data each one showed. |
 | Registering an entity from the portal | No | The catalog is read-only through Seikika. People change the source files. |
@@ -184,11 +184,13 @@ If the second request fails with `surface-unavailable`, wait a few seconds and r
 | `< group:… childOf …`, `parentOf` and `spec.children` | Two groups list the same child and Seikika keeps one of them, or the child does not exist |
 | `< user:… exists`, and changed `memberOf` and `hasMember` lines | People with the same email are one person in Seikika, with the groups of all of them. **If one of them is an administrator, all of them are.** Give each their own email |
 | `> group:… spec.children` or `spec.members` | The other end says it: a child names this group as its parent, or a person lists it. Backstage has those only as relations |
-| `< … spec.dependencyOf` | Only the relation arrives, not the key |
+| `< … spec.dependencyOf` | Only the relation arrives, not the key. The other end can gain `spec.dependsOn` |
+| `< system:… spec.dependsOn`, `spec.system` | Backstage defines no such key for a System, and makes no relation from it |
+| `< group:… hasMember …` and `spec.members` | The member has no User entity. Import your people first |
 | `< user:… metadata.labels` or `metadata.annotations` | Seikika does not keep these for people |
 | Two lines that differ in uppercase and lowercase | Emails are stored in lowercase. A reference is written like the name of the entity, or in lowercase if that is missing |
 
-Entities of a kind that you did not list under `records` are missing too. A reference under a key that Backstage does not define for the kind, such as `system` on a System, can be dropped.
+Entities of a kind that you did not list under `records` are missing too. The comparison skips empty lists: a component's `providesApis: []` is left out in Seikika, so check clients that expect a list.
 
 **Next, check the references,** because the owners decide in step 5 who gets access. Save this as `missing.jq`:
 
@@ -275,6 +277,7 @@ type user
 type group
   relations
     define member: [user, group#member]
+    define can_view_details: member
 
 type portal
   relations
@@ -414,13 +417,7 @@ curl -s -H "Authorization: Bearer $SEIKIKA_TOKEN" http://127.0.0.1:8080/v1/me
 
 The response contains the matching `user:` ID, and `"admin":false` for someone outside the administrators' group. The `x-seikika-user` header no longer works in this mode. For the proxy settings, see [Authentication and authorization](/operators/access/#choose-an-authentication-mode). For HTTPS, containers and readiness checks, see [Deploy and operate a portal](/operators/deploy/).
 
-**From now on, a changed `seikika.yaml` or policy needs one more step.** With a database, the portal refuses requests with `policy-not-approved` until you say that the new file may replace the one in use. The log prints the value to set, as `active_policy`. Until then, clients of the compatible API get HTTP 503. Start the portal once with it, and remove it afterwards:
-
-```sh
-SEIKIKA_REPLACES_POLICY=VALUE_FROM_THE_LOG SEIKIKA_AUTH_MODE=token seikika serve portal
-```
-
-[Roll out a shared policy](/operators/access/#roll-out-a-shared-policy-on-postgres)
+**To change `seikika.yaml` or the policy from now on,** edit the file and restart the portal. In the Next edition a new version takes over by itself. Going back to one that the database already served needs an approval, and 0.20 and earlier ask for it after each change. Until then, clients get HTTP 503 with the code `policy-not-approved`, and the log names the setting to restart with. [Roll out a shared policy](/operators/access/#roll-out-a-shared-policy-on-postgres)
 
 ## 7. Move clients and people
 
@@ -468,14 +465,15 @@ After step 7, people no longer need Backstage's frontend. Seikika still reads th
 
    | Part | What to change |
    |---|---|
-   | `surfaces` | Nothing. Without it, moved clients get HTTP 404 with the code `unknown-surface` |
+   | `surfaces` | `origin`, to the new portal's name. Without the entry, moved clients get HTTP 404 with the code `unknown-surface` |
    | `kindExtensions` from step 4 | `from: backstage/backstage-component` becomes `from: catalog/backstage-component`, the name of the new connector |
-   | `authz` and the policy from step 5 | The portal's name in `portal:acme` |
+   | `authz` and the policy from step 5 | The portal's name in `portal:acme`. `init` wrote an `authz` block too. Keep its model if yours has no other rules, and add your grants and tests |
    | The grants of your clients from step 7 | The same. Then create their tokens again, because tokens stay with their database |
 
-4. Correct what the log of the new portal names. Two repositories that declare one entity are the most common case: Backstage picks one and Seikika uses neither.
+4. Correct what the log of the new portal names. When two repositories declare one entity, Backstage picks one and Seikika uses neither, unless the portal already had the entity from one of them. When one repository declares it twice, Seikika uses one of them, which may not be Backstage's choice.
+5. Save each API definition that comes from a URL as a file beside its descriptor, and name it with `$text`. Do this while Backstage still serves them. A Backstage that reads checkouts through `type: file` locations cannot follow such a `$text`, so let the new portal read a copy until you turn Backstage off. Without it, the compatible API answers `unknown` as the definition.
 
-**Get groups and users from your identity provider.** The [SCIM connector](/connectors/scim/reference/) receives them. It accepts full updates with PUT and refuses PATCH, which many providers send by default. Check yours first.
+**Get groups and users from your identity provider.** The [SCIM connector](/connectors/scim/reference/) receives them. Through release 0.20, it accepts full updates with PUT and refuses PATCH, which many providers send by default. From release 0.21, it accepts what [Entra ID and Okta](https://seikika.com/next/operators/provisioning/) send.
 
 Run the new portal beside the first one, on another port, and repeat the comparison in step 3 between the two, as an administrator. Run your clients against both as well. Turn the backend off when both match, and change the clients' base URL and token.
 

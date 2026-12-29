@@ -25,7 +25,7 @@ records:
     decisionDoc: docs/decisions/D01M7TCJ31Y0000000000000000.md
     statement: Authorization must respect facets and action grants after revocation.
     basis: measured
-    check: crates/seikika-api/tests/authz.rs
+    check: crates/seikika-serve/tests/authz.rs
     scope: [crates/seikika-api/src]
   - id: history-d01m7tcj3210000000000000000
     name: default_portal_inherits_only_package_definitions_and_tests_local_docs
@@ -174,7 +174,7 @@ records:
       Only interactive approval changes the pending approvers. A PAT and an
       MCP tool call cannot approve.
     basis: measured
-    check: crates/seikika-api/tests/mcp.rs
+    check: crates/seikika-serve/tests/mcp.rs
     scope: [crates/seikika-api/src/actions.rs, crates/seikika-api/src/mcp.rs]
   - id: history-d01m7vj4tbh0000000000000000
     name: a_filter_cannot_probe_a_hidden_facet
@@ -182,7 +182,7 @@ records:
     decisionDoc: docs/decisions/D01M7VJ4TBH0000000000000000.md
     statement: Filtering must not reveal a facet hidden from the caller.
     basis: measured
-    check: crates/seikika-api/tests/authz.rs
+    check: crates/seikika-serve/tests/authz.rs
     scope: [crates/seikika-api/src]
   - id: history-d01m7vqjxmr0000000000000000
     name: undescribed MCP inputs fail silver
@@ -436,8 +436,8 @@ records:
     decisionDoc: docs/decisions/D01M857ZB3FZJZWX8G3BF5W1RNR.md
     statement: Header authentication must default on only for loopback listeners.
     basis: measured
-    check: crates/seikika-cli/src/server.rs
-    scope: [crates/seikika-cli/src/server.rs]
+    check: crates/seikika-serve/src/server.rs
+    scope: [crates/seikika-serve/src/server.rs]
   - id: history-d01m857zb468zm2ys6gnseg6yb9
     name: a_comparison_says_where_the_subject_stands_rule_by_rule
     decision: D01M857ZB468ZM2YS6GNSEG6YB9
@@ -510,8 +510,8 @@ records:
       Off-loopback development authentication must require explicit
       acknowledgement.
     basis: measured
-    check: crates/seikika-cli/src/server.rs
-    scope: [crates/seikika-cli/src/server.rs]
+    check: crates/seikika-serve/src/server.rs
+    scope: [crates/seikika-serve/src/server.rs]
   - id: history-d01m88668mr8k559a1nysnqqtx0
     name: a_confined_connector_cannot_read_a_sibling
     decision: D01M88668MR8K559A1NYSNQQTX0

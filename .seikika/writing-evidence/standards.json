@@ -1,8 +1,8 @@
 {
   "page": "npm/site/src/content/docs/operators/standards.md",
-  "reviewedSource": "35f381a237b8ac08979a0e1bf9710c835289e81f",
-  "pageGitBlob": "b0e0f64138ae6744429353e977d8a318f30e0350",
-  "environment": "Linux. Checks 1 to 4 in #979 used the 0.19.0 CLI at cbf8170d. Check 5 used the 0.20.0 rehearsal and a local starter checkout.",
+  "reviewedSource": "11f467957ed93c805d899dc8bf1b7b69788b406d",
+  "pageGitBlob": "f30b97df5a05128de53b85e49104f0db91d60618",
+  "environment": "Linux. Checks 1 to 4 in #979 used the 0.19.0 CLI at cbf8170d. Check 5 used the 0.20.0 rehearsal and a local starter checkout. Checks 6 and 7 used a CLI and server built from 0022e9fd, after this page's sentence on owners was added.",
   "checks": [
     {
       "command": "seikika validate, report --update, campaign repository-basics, report --update --accept repo-hygiene",
@@ -26,10 +26,19 @@
     {
       "command": "seikika report on a starter with an adapted license waiver, then again after editing the pinned file",
       "result": "With a decision record and a real digest, the relative path reached the root file. Changing the file produced a warning and counted the failure again."
+    },
+    {
+      "command": "seikika serve on a fresh starter whose campaign has reminders, with the dates moved around the day of the check",
+      "result": "The starter's repositories name no owner, so nobody was reminded. With an owner in the kind and its mapping, the owner got one message with severity high, somebody else got none, and it disappeared once the repository reached silver."
+    },
+    {
+      "command": "Chromium at 390 x 844 and 1280 x 844 on the page from astro dev, Tab to the Copy button of the reminder example and Enter",
+      "result": "No sideways page scroll. The example was copied exactly at both widths."
     }
   ],
   "limits": [
     "The served portal and its API, appeals and gate holds were not rehearsed. The --ci rerun was not run. No screen reader was used.",
-    "The corrected page had a separate check of its first copy control at 390 and 1280 pixels. That check covers neither every snippet nor screen readers."
+    "The corrected page had a separate check of its first copy control at 390 and 1280 pixels. That check covers neither every snippet nor screen readers.",
+    "The charts of a campaign over time need Postgres and were not drawn for this page. Reminders by email were not sent."
   ]
 }

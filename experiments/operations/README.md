@@ -39,7 +39,8 @@ SEIKIKA_OPENFGA_BIN=/path/to/openfga python3 rehearse.py --previous /path/to/0.1
 Name checks to run only those. The exit status is 1 when a bar is missed.
 
 `upgrade_policy.py` upgrades five portals from each release that you name with `--previous`. The same files
-must become ready without a setting. A changed policy must wait until exactly the active one is approved.
+must become ready without a setting. A changed policy must take over by itself, and the
+replaced one must stay away. With `SEIKIKA_POLICY_CHANGES=approved` it must wait until exactly the active one is approved.
 
 ```sh
 SEIKIKA_OPENFGA_BIN=/path/to/openfga python3 upgrade_policy.py --seikika ../../target/release/seikika \

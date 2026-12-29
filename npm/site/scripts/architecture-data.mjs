@@ -14,14 +14,20 @@ const API = 'seikika-api';
 const lines = file => readFileSync(file, 'utf8').split('\n').length - 1;
 const isTest = file => /(^|\/)tests?(\/|\.rs$)/.test(file);
 
-/** The crates linked into the `seikika` program: the CLI and all it depends on, without test dependencies. */
-export function coreCrates(packages, root = 'seikika-cli') {
+/** What the program that serves a portal puts together: it depends on them, and the server does not. */
+const CAPABILITIES = 'seikika-capabilities';
+
+/** The crates a served portal needs whatever it shows: the program that serves it and all it depends on,
+ * without test dependencies and capabilities. */
+export function coreCrates(packages, root = 'seikika-serve') {
   const byName = new Map(packages.map(p => [p.name, p]));
   if (!byName.has(root)) throw new Error(`the workspace has no ${root}`);
   const core = new Set([root]);
   for (const name of core) {
     for (const dep of byName.get(name).dependencies) {
-      if (dep.kind !== 'dev' && byName.has(dep.name)) core.add(dep.name);
+      if (dep.kind === 'dev' || !byName.has(dep.name)) continue;
+      if (name !== root && dep.name === CAPABILITIES) throw new Error(`${name} depends on ${CAPABILITIES}: only ${root} may`);
+      if (dep.name !== CAPABILITIES) core.add(dep.name);
     }
   }
   return [...core].sort();
@@ -48,10 +54,10 @@ export function placeCore(parts, core, modules) {
   place('server module', modules, part => part.api ?? []);
 }
 
-/** What a rule of the design forbids: a connector or a surface inside the core. */
+/** What a rule of the design forbids: a connector, a surface or the command line inside the core. */
 export function checkBoundary(core) {
-  const inside = core.filter(name => /^seikika-(connector|surface)(-|$)/.test(name));
-  if (inside.length) throw new Error(`the core links ${inside.join(', ')}: connectors and surfaces are programs of their own`);
+  const inside = core.filter(name => /^seikika-(connector|surface|cli)(-|$)/.test(name));
+  if (inside.length) throw new Error(`the core links ${inside.join(', ')}: connectors, surfaces and the command line are programs of their own`);
 }
 
 function measure(repo) {

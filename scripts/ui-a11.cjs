@@ -40,7 +40,7 @@ const { chromium } = require("playwright");
   const started = Date.now();
   await page.getByRole("button", { name: "Refresh" }).click();
   try {
-    await page.getByRole("status").filter({ hasText: "Refreshed at snapshot" }).waitFor({ timeout: 30000 });
+    await page.getByRole("status").filter({ hasText: "Its sources were read again." }).waitFor({ timeout: 30000 });
   } catch (e) {
     console.error("  page text:", (await page.locator("main, body").first().innerText({ timeout: 2000 }).catch(() => "?")).slice(0, 400));
     throw e;
@@ -48,8 +48,8 @@ const { chromium } = require("playwright");
   if (!synchronizationResponse || refreshWrites !== 1) throw new Error("Expected one refresh submission across the retry");
   const commands = await Promise.all(refreshCommands);
   const finalSnapshot = commands.at(-1)?.snapshot;
-  if (!finalSnapshot || !(await page.getByRole("status").filter({ hasText: "Refreshed at snapshot" }).innerText()).includes(finalSnapshot)) {
-    throw new Error("Refresh status must identify the final connector snapshot");
+  if (!finalSnapshot || await page.locator('[role="status"][data-snapshot]').getAttribute("data-snapshot") !== String(finalSnapshot)) {
+    throw new Error("Refresh status must carry the final connector snapshot");
   }
   await page.waitForFunction((b) => document.querySelector(".portal-snapshot code")?.textContent !== b, before, { timeout: 10000 });
   const after = await page.locator(".portal-snapshot code").first().textContent();
@@ -64,7 +64,7 @@ const { chromium } = require("playwright");
   for (const [status, code, expectedReads] of [
     [403, "forbidden", 1],
     [503, "unavailable", 1],
-    [503, "snapshot-not-ready", 3],
+    [503, "snapshot-not-ready", 5],
   ]) {
     let reads = 0;
     const match = "**/v1/commands/test-command?*";

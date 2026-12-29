@@ -1,0 +1,8 @@
+why: >-
+  The portal places a section on the page of a kind it does not have, so
+  nobody would see it. Name a kind that the portal or a package defines.
+patch:
+  /display:
+    pages:
+      Servise: {sections: [{id: hotspots, blocks: [{note: {text: Hot}}]}]}
+expect: [xref.display /display/pages/Servise]

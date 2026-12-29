@@ -47,5 +47,5 @@ records:
       the caller may read, so a relation never reveals what a direct read
       refuses.
     basis: measured
-    check: crates/seikika-api/tests/authz.rs
+    check: crates/seikika-serve/tests/authz.rs
     scope: [crates/seikika-api/src/routes.rs, crates/seikika-api/src/reads.rs]

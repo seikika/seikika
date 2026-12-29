@@ -1,5 +1,5 @@
 connectors:
-  - name: sonarqube-panels
+  - name: sonarqube-panels${param:suffix}
     package: builtin:http
     runtime: in-image
     config:
@@ -27,11 +27,11 @@ connectors:
     records: [sonarqube-quality]
 
 panels:
-  - name: sonarqube
-    title: Code quality
+  - name: sonarqube${param:suffix}
+    title: Code quality${param:heading}
     kinds: ${param:kinds}
-    from: sonarqube-panels/sonarqube-quality
-    select: ${param:select}
+    from: sonarqube-panels${param:suffix}/sonarqube-quality
+    select: (${param:select})
     show: >-
       [record.measures.filter(m, m.metric == 'alert_status').map(m, m.value) +
       ['NONE']].map(g, {'title': record.name, 'status': g[0] == 'OK' ? 'gate

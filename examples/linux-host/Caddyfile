@@ -1,0 +1,6 @@
+# HTTPS for the portal, with a certificate that Caddy gets and renews. The name must point here.
+portal.example.com {
+	# Metrics are for your own network. Scrape http://127.0.0.1:8080/metrics on this machine.
+	respond /metrics 404
+	reverse_proxy 127.0.0.1:8080
+}

@@ -27,10 +27,12 @@ import { ROLE, roleForEntity, type StandardRole } from "@seikika/ui/standard-rol
 import type { Json, PortalApi } from "../api";
 import { listed } from "../attention";
 import { PortalRequestError, usePortalApi, usePortalRequest } from "../requests";
+import { keptInPlace } from "@seikika/ui/place";
 import { ago, allMatches, answersFor, brokenEntities, browsable, fieldsOf, kindTitle, rank, titleOf } from "../catalog";
 import { explain } from "../diagnostics";
 import PortalDocSearch from "./PortalDocSearch.vue";
 import KeptDetails from "./KeptDetails.vue";
+import PortalHeldRemoval from "./PortalHeldRemoval.vue";
 import PortalStatus from "./PortalStatus.vue";
 
 const props = defineProps<{ mode: string; query: string; guestReport?: ReportData; publicCatalog?: boolean; projected?: ReportData; scoped?: boolean; reading?: number; /** The catalog itself is still on its way. */ pending?: boolean }>();
@@ -102,7 +104,8 @@ const leftOut = ref<HTMLElement>();
 const entityLink = (id: string) => "#entity/" + encodeURIComponent(id);
 const entries = (record: Record<string, Json> | undefined) => Object.entries(record ?? {});
 interface Failure { failures: number; status: string; at: string; retry_after?: string | null; error?: { message?: string } | null }
-interface Source { warnings?: { message: string; at: string }[]; name: string; runtime: string; registered: string | null; last_read: Record<string, Json>; failed_reads?: Record<string, Failure> }
+interface HeldRemoval { missing: number; existing: number; reason: string; at: string }
+interface Source { /** Why it ended before it registered. */ not_started?: { message: string; at: string } | null; warnings?: { message: string; at: string }[]; name: string; runtime: string; registered: string | null; last_read: Record<string, Json>; failed_reads?: Record<string, Failure>; held_removals?: Record<string, HeldRemoval> }
 /** One line for each thing that went wrong with a source: its record kinds often fail for the same reason. */
 function failures(source: Source) {
   const said = new Map<string, { kinds: string[]; failure: Failure }>();
@@ -119,20 +122,52 @@ const connectors = computed<Source[]>(() => {
   const all: Source[] = body.value?.connectors ?? [];
   return [...all.filter(source => failures(source).length), ...all.filter(source => !failures(source).length)];
 });
+/** Some sources were not read yet, or nobody has said so far. What is missing may still come. */
+const filling = computed(() => props.reading !== 0);
 interface Unlisted { prefix: string; kind: string | null; listed_by: string[]; facts_from: string[]; ids: string[] }
 /**
  * Things with facts but no page, because the source that lists their kind leaves them out. That can be
  * meant, so they are not counted as problems. While sources are being read, theirs may be next.
  */
-const unlisted = computed(() => props.reading ? [] : ((body.value?.unlisted ?? []) as Unlisted[])
+const unlisted = computed(() => filling.value ? [] : ((body.value?.unlisted ?? []) as Unlisted[])
   .map(group => ({ ...group, title: group.kind ? kindTitle(props.projected, group.kind) : words(group.prefix) }))
   .sort((a, b) => b.ids.length - a.ids.length));
 const LISTED = 200;
 /** Registered, never failed and never delivered anything: what it would add is missing. */
-const silent = computed(() => search.value || props.reading ? [] : connectors.value.filter(source => !failures(source).length
+const silent = computed(() => search.value || filling.value ? [] : connectors.value.filter(source => !failures(source).length && !source.not_started
   && entries(source.last_read).length && !Object.values(source.last_read).some(Boolean)));
+/** It ended before it registered, so nothing of it can be read. */
+const stopped = computed(() => search.value ? [] : connectors.value.filter(source => source.not_started));
+/** Several can miss the same thing, which is said once. */
+const stoppedBy = computed(() => {
+  const causes = new Map<string, Source[]>();
+  for (const source of stopped.value) causes.set(source.not_started!.message, [...causes.get(source.not_started!.message) ?? [], source]);
+  return [...causes];
+});
 const warned = computed(() => search.value ? [] : connectors.value.filter(source => source.warnings?.length && !failures(source).length));
 const failing = computed(() => search.value ? [] : connectors.value.filter(source => failures(source).length));
+/** Records that a source no longer reports and that were kept, because they are too many to trust it. */
+const held = computed(() => search.value ? [] : connectors.value.flatMap(source =>
+  Object.entries(source.held_removals ?? {}).map(([kind, removal]) => ({ source: source.name, kind, removal }))));
+/**
+ * The kind whose entities a connector's records make, as the catalog calls it. Records are named by what stands
+ * before the colon of an entity's id. Where two kinds share that, it does not say which one is meant.
+ */
+const recordKinds = computed(() => {
+  const kinds = new Map<string, string | undefined>();
+  for (const [kind, ids] of Object.entries(props.projected?.catalog ?? {})) {
+    for (const prefix of new Set(ids.map(id => id.slice(0, id.indexOf(":"))))) kinds.set(prefix, kinds.has(prefix) ? undefined : kindTitle(props.projected, kind));
+  }
+  return kinds;
+});
+function recordTitle(record: string) {
+  const known = recordKinds.value;
+  if (known.has(record) && !known.get(record)) return words(record).replace(/^./, letter => letter.toUpperCase());
+  const kind = record.split("-").map(word => word.charAt(0).toUpperCase() + word.slice(1)).join("");
+  return known.get(record) ?? kindTitle(props.projected, kind);
+}
+/** A connector's own page. Its id can name the portal that declares it. */
+const connectorIds = computed(() => new Map(Object.values(props.projected?.catalog ?? {}).flat().filter(id => id.startsWith("connector:")).map(id => [id.slice(id.search(/[:/][^:/]*$/) + 1), id])));
 /** A connector's reads in one line. The oldest one says how old its data can be. */
 function reads(record: Record<string, Json>) {
   const times = Object.values(record);
@@ -142,9 +177,9 @@ function reads(record: Record<string, Json>) {
 }
 /** Entities that name something the catalog lacks, which the catalog on screen shows more plainly than a dropped relation. */
 /** What a source has not listed yet reads as missing, so nothing is said until all of them were read. */
-const broken = computed(() => !search.value && !props.reading && props.projected ? brokenEntities(props.projected) : []);
+const broken = computed(() => !search.value && !filling.value && props.projected ? brokenEntities(props.projected) : []);
 const diagnostics = computed<{ code: string; location: string; message: string }[]>(() => {
-  const all = props.reading ? [] : body.value?.diagnostics ?? [];
+  const all = filling.value ? [] : body.value?.diagnostics ?? [];
   const named = broken.value.some(entity => entity.missing.some(item => item.label !== "Owner"));
   return named ? all.filter((item: { code: string }) => item.code !== "relation.dropped") : all;
 });
@@ -162,10 +197,10 @@ const diagnosed = computed(() => {
   return [...codes];
 });
 const problemCount = computed(() => !search.value && result.value?.status === 200
-  ? failing.value.length + Number(silent.value.length > 0) + warned.value.length + broken.value.reduce((sum, entity) => sum + entity.missing.length, 0)
+  ? stoppedBy.value.length + failing.value.length + held.value.length + Number(silent.value.length > 0) + warned.value.length + broken.value.reduce((sum, entity) => sum + entity.missing.length, 0)
     + [body.value.unverified_ownership, diagnosed.value].reduce((sum, list) => sum + (list?.length ?? 0), 0) : 0);
 const searchKey = computed(() => "seikika.grid.search:" + location.pathname + ":" + (props.projected?.portal ?? props.guestReport?.portal ?? ""));
-const { grouping: searchGrouping, columnOrder: searchOrder, columnVisibility: searchVisibility, pinned: searchPinned, reset: resetSearch } = useGridView(() => searchKey.value, () => ({
+const { grouping: searchGrouping, columnOrder: searchOrder, columnVisibility: searchVisibility, pinned: searchPinned, reset: resetSearch, changed: searchChanged } = useGridView(() => searchKey.value, () => ({
   grouping: [], columnOrder: [], columnVisibility: {}, pinned: ["entity"],
 }));
 
@@ -174,6 +209,7 @@ interface SearchRow {
   label: string;
   kind: string;
   description: string;
+  kindMeans?: string;
   href: string;
   context?: string;
   role: StandardRole | null;
@@ -212,8 +248,10 @@ const searchRows = computed<SearchRow[]>(() => items.value.map((entity: { id: st
   const fields = entity.fields ?? {};
   const ownership = fields.ownership as { owner?: unknown; status?: unknown } | undefined;
   // As the entity's own page has it. A field called owner can hold another system's name for somebody.
-  const ownerValue = ownership?.owner ?? (catalog.value ? answersFor(catalog.value, entity.id) : undefined) ?? fields.owner;
   const kind = catalog.value ? Object.entries(catalog.value.catalog).find(([, ids]) => ids.includes(entity.id))?.[0] : entity.kind;
+  // Whoever answers for the things without an owner does not own the teams and people.
+  const answering = catalog.value && kind !== "Group" && kind !== "User" ? answersFor(catalog.value, entity.id) : undefined;
+  const ownerValue = ownership?.owner ?? answering ?? fields.owner;
   const label = [fields.title, fields.displayName, fields.name].map(fieldText).find(Boolean) || (entity.label !== entity.id && entity.label) || (catalog.value ? titleOf(catalog.value, entity.id) : entity.id);
   // An id is a last resort. Its kind has a column of its own.
   const name = label === entity.id && kind ? label.slice(label.indexOf(":") + 1) : label;
@@ -224,6 +262,8 @@ const searchRows = computed<SearchRow[]>(() => items.value.map((entity: { id: st
     label: name,
     // The results can arrive before the report that knows the kinds' titles.
     kind: kind ? kindTitle(catalog.value, kind) : "",
+    // What the kind is, for telling apart rows of the same name.
+    kindMeans: (kind && catalog.value?.kinds?.[kind]?.description?.replace(/`/g, "").trim().split(/(?<=\.)\s/)[0]) || undefined,
     description: fieldText(fields.description),
     href: entityLink(entity.id),
     role,
@@ -235,11 +275,21 @@ const searchRows = computed<SearchRow[]>(() => items.value.map((entity: { id: st
   };
 })
   .map((row: SearchRow) => ({ row, at: standing(row) })).sort((a: { at: number }, b: { at: number }) => a.at - b.at).map(({ row }: { row: SearchRow }) => row));
+/** The kinds among the results, most first, to narrow them by. */
+const foundKinds = computed(() => {
+  const counts = new Map<string, number>();
+  for (const row of searchRows.value) counts.set(row.kind, (counts.get(row.kind) ?? 0) + 1);
+  return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+});
+const onlyKind = keptInPlace("search kind", "");
+// Back to an earlier search finds the kind that it was narrowed to.
+watch(() => props.query, () => { onlyKind.value = history.state?.kept?.["search kind"] ?? ""; });
+const listedRows = computed(() => searchRows.value.filter(row => !onlyKind.value || row.kind === onlyKind.value));
 /** Two rows that read the same are told apart by their id. */
 const repeated = computed(() => {
   const seen = new Set<string>();
   const twice = new Set<string>();
-  for (const row of searchRows.value) (seen.has(row.kind + " " + row.label) ? twice : seen).add(row.kind + " " + row.label);
+  for (const row of searchRows.value) (seen.has(row.label) ? twice : seen).add(row.label);
   return twice;
 });
 const mixedRoles = computed(() => searchRows.value.some(row => row.role === "standard") && searchRows.value.some(row => row.role === "meta"));
@@ -261,7 +311,7 @@ const searchColumns = computed<DataGridColumn<SearchRow>[]>(() => {
   <div class="view">
     <PageHeader heading="h2" :title="search ? (query ? 'Search · ' + query : 'Search') : 'Operations'">
       <template v-if="result?.status === 200 && !search" #meta>
-        <p class="sub">Catalog version <code>{{ body.snapshot }}</code>, worked out in {{ (body.recompute_ms / 1000).toLocaleString(undefined, { maximumFractionDigits: 1 }) }} seconds</p>
+        <p class="sub">Catalog version <code>{{ body.snapshot }}</code>, worked out in {{ body.recompute_ms < 1000 ? "less than a second" : (body.recompute_ms / 1000).toLocaleString(undefined, { maximumFractionDigits: 1 }) + " seconds" }}</p>
       </template>
     </PageHeader>
     <p v-if="search && !query.trim()">Type a name, or a word from a description, in the search box at the top. The <a href="#catalog">catalog</a> lists everything by kind.</p>
@@ -269,17 +319,21 @@ const searchColumns = computed<DataGridColumn<SearchRow>[]>(() => {
       :loading="search ? 'Searching entities…' : 'Loading operations…'" @retry="reload" />
     <SectionCard v-else-if="search" title="Results" heading="h3">
       <p v-if="!items.length && reading" class="sub" role="status">Nothing that has been read so far matches{{ query ? ` “${query}”` : "" }}.</p>
-      <p v-else-if="!items.length" class="sub" role="status">No entities match{{ query ? ` “${query}”` : "" }}. Try another search term.</p>
+      <p v-else-if="!items.length" class="sub" role="status">No entities match{{ query ? ` “${query}”` : "" }}. Try fewer or other words, or <a href="#catalog">browse the catalog</a>.</p>
       <p v-else class="sub" role="status">{{ matches.length > items.length ? `The best ${items.length} of ${matches.length.toLocaleString()} matches. Add a word to narrow them` : `${items.length} ${items.length === 1 ? "result" : "results"}${items.length === LIMIT && (reading || !projected) ? ". There may be more matches, so refine your search" : ""}` }}.<template v-if="showSource"> {{ searchHint }}</template></p>
       <p v-if="mixedRoles" class="sub">A result marked Meta-standard scores a standard. Gold there means well-formed, not that the work passed. A result marked Standard scores the work.</p>
-      <button v-if="items.length && showSource" type="button" class="portal-reset" @click="resetSearch">Reset columns</button>
+      <button v-if="items.length && showSource && searchChanged" type="button" class="portal-reset" @click="resetSearch">Reset columns</button>
       <div v-if="items.length" role="region" aria-label="Search results">
+        <div v-if="!showSource && foundKinds.length > 1" class="portal-narrow" role="group" aria-label="Show results of one kind">
+          <button type="button" class="sk-button" data-size="sm" :aria-pressed="!onlyKind" @click="onlyKind = ''">All {{ searchRows.length }}</button>
+          <button v-for="[kind, count] in foundKinds" :key="kind" type="button" class="sk-button" data-size="sm" :aria-pressed="onlyKind === kind" @click="onlyKind = kind">{{ kind }} {{ count }}</button>
+        </div>
         <table v-if="!showSource" class="portal-list">
           <thead><tr><th scope="col">Name</th><th scope="col">Kind</th><th v-if="!guest" scope="col">Owner</th></tr></thead>
           <tbody>
-            <tr v-for="row in searchRows" :key="row.id">
-              <td><a :href="row.href">{{ row.label }}</a><span v-if="row.description" class="sub">{{ row.description }}</span><code v-if="repeated.has(row.kind + ' ' + row.label)" class="sub">{{ row.id }}</code></td>
-              <td data-label="Kind">{{ row.kind }}<span v-if="row.role" class="sub">{{ ROLE[row.role].label }}</span></td>
+            <tr v-for="row in listedRows" :key="row.id">
+              <td><a :href="row.href">{{ row.label }}</a><span v-if="row.description" class="sub">{{ row.description }}</span><code v-if="repeated.has(row.label)" class="sub">{{ row.id }}</code></td>
+              <td data-label="Kind">{{ row.kind }}<span v-if="repeated.has(row.label) && row.kindMeans" class="sub">{{ row.kindMeans }}</span><span v-if="row.role" class="sub">{{ ROLE[row.role].label }}</span></td>
               <td v-if="!guest" data-label="Owner" :data-empty="row.owner ? undefined : ''">
                 <a v-if="typeof row.ownerValue === 'string' && known(row.ownerValue)" :href="entityLink(row.ownerValue)">{{ row.owner }}</a><template v-else>{{ row.owner }}</template>
                 <span v-if="row.ownerContext" class="sub">{{ row.ownerContext }}</span>
@@ -295,12 +349,15 @@ const searchColumns = computed<DataGridColumn<SearchRow>[]>(() => {
     </SectionCard>
     <template v-else>
       <p v-if="reading" class="sub" role="status">{{ reading }} {{ reading === 1 ? "source is" : "sources are" }} still being read. What the catalog lacks is reported here once they are done.</p>
-      <p><strong>{{ problemCount ? problemCount + (problemCount === 1 ? " problem" : " problems") + " found" : reading ? "No problems found so far" : "No problems found" }}</strong><template v-if="unlisted.length">. <button type="button" class="link" @click="leftOut?.scrollIntoView(); leftOut?.focus()">Some things were left out of the catalog</button>, which can be meant.</template></p>
+      <p><strong>{{ problemCount ? problemCount + (problemCount === 1 ? " problem" : " problems") + " found" : filling ? "No problems found so far" : "No problems found" }}</strong><template v-if="unlisted.length">. <button type="button" class="link" @click="leftOut?.scrollIntoView(); leftOut?.focus()">Some things were left out of the catalog</button>, which can be meant.</template></p>
       <SectionCard v-if="problemCount" title="Problems" heading="h3">
         <p v-if="failing.length" class="sub">Correct a connector that could not be read where the portal runs. The portal keeps trying, and <code>seikika doctor</code> checks every connector at once.</p>
         <ul class="ops-list">
+          <li v-for="[cause, sources] in stoppedBy" :key="'stopped ' + cause"><strong>{{ listed(sources.map(source => source.name), sources.length) }}</strong> could not be started, so nothing {{ sources.length === 1 ? "it adds" : "they add" }} is here. Correct {{ sources.length === 1 ? "its" : "their" }} settings under <code>connectors</code>, or a secret that is not set where the portal runs.
+            <div><code>{{ cause }}</code><span class="sub">Tried {{ ago(sources.map(source => source.not_started!.at).sort().at(-1)!) }}.</span></div></li>
           <li v-for="source in failing" :key="'source ' + source.name"><strong>{{ source.name }}</strong> could not be read.
-            <div v-for="item in failures(source)" :key="item.message"><code v-if="item.message">{{ item.message }}</code><span class="sub">Affects {{ item.kinds.join(", ") }}. Tried {{ ago(item.failure.at) }}{{ item.failure.failures > 1 ? ", " + item.failure.failures + " times in a row" : "" }}.</span></div></li>
+            <div v-for="item in failures(source)" :key="item.message"><code v-if="item.message">{{ item.message }}</code><span class="sub">Affects {{ listed([...new Set(item.kinds.map(recordTitle))], 8) }}. Tried {{ ago(item.failure.at) }}{{ item.failure.failures > 1 ? ", " + item.failure.failures + " times in a row" : "" }}.</span></div></li>
+          <li v-for="item in held" :key="'held ' + item.source + item.kind"><PortalHeldRemoval v-bind="item" @accepted="reload" /></li>
           <template v-for="entity in broken" :key="'broken ' + entity.id"><li v-for="item in entity.missing" :key="item.label + item.id"><a :href="entityLink(entity.id)">{{ entity.title }}</a> names what is not in the catalog:
             {{ item.label.toLowerCase() }} <code>{{ item.id }}</code>. Correct its source file, or add what is missing.</li></template>
           <li v-for="id in body.unverified_ownership" :key="id"><a :href="entityLink(id)">{{ projected ? titleOf(projected, id) : id }}</a> has an owner that nobody has confirmed. Its page says what is missing.</li>
@@ -309,7 +366,7 @@ const searchColumns = computed<DataGridColumn<SearchRow>[]>(() => {
             <div v-for="item in source.warnings" :key="item.message"><code>{{ item.message }}</code><span class="sub">Said {{ ago(item.at) }}.</span></div></li>
           <li v-for="[code, found] in diagnosed" :key="code">{{ explain(code).what }} <span class="sub">{{ explain(code).next }}</span>
             <KeptDetails :name="code" summary="Which ones, and where">
-              <div v-for="(one, index) in found" :key="index"><p>{{ one.text }}<template v-if="one.kind"> It concerns items of the kind <a :href="'#catalog/' + encodeURIComponent(one.kind)">{{ kindTitle(projected, one.kind) }}</a>.</template></p><p class="sub">In the portal’s configuration: <code>{{ one.location }}</code></p></div>
+              <div v-for="(one, index) in found" :key="index"><p>{{ one.text }}<template v-if="one.kind"> It concerns entities of the kind <a :href="'#catalog/' + encodeURIComponent(one.kind)">{{ kindTitle(projected, one.kind) }}</a>.</template></p><p class="sub">In the portal’s configuration: <code>{{ one.location }}</code></p></div>
               <p v-if="code === 'relation.dropped' && unlisted.length" class="sub">Some of these names may be among those left out of the catalog, below.</p>
               <p class="sub">To search its documentation: <code>{{ code }}</code></p></KeptDetails></li>
         </ul>
@@ -321,8 +378,8 @@ const searchColumns = computed<DataGridColumn<SearchRow>[]>(() => {
           <thead><tr><th>Connector</th><th>Last full read</th><th>Runs</th><th>Registered</th></tr></thead>
           <tbody>
             <tr v-for="connector in connectors" :key="connector.name">
-              <td><strong>{{ connector.name }}</strong> <span v-if="failures(connector).length" class="sk-badge" data-tone="danger">Could not be read</span><span v-else-if="connector.warnings?.length" class="sk-badge" data-tone="warning">Warning</span><span v-else-if="silent.includes(connector)" class="sk-badge" data-tone="warning">Nothing delivered</span></td>
-              <td data-label="Last full read"><span v-if="!entries(connector.last_read).length" class="sub">No reads recorded</span><details v-else><summary>{{ reads(connector.last_read) }}</summary><div v-for="[kind, time] in entries(connector.last_read)" :key="kind">{{ kind }} · <time v-if="time" :datetime="String(time)" :title="String(time)">{{ ago(String(time)) }}</time><template v-else>never</template></div></details></td>
+              <td><strong><a v-if="connectorIds.has(connector.name)" :href="entityLink(connectorIds.get(connector.name)!)">{{ connector.name }}</a><template v-else>{{ connector.name }}</template></strong> <span v-if="connector.not_started" class="sk-badge" data-tone="danger">Not started</span><span v-else-if="failures(connector).length" class="sk-badge" data-tone="danger">Could not be read</span><span v-else-if="connector.warnings?.length" class="sk-badge" data-tone="warning">Warning</span><span v-else-if="silent.includes(connector)" class="sk-badge" data-tone="warning">Nothing delivered</span></td>
+              <td data-label="Last full read"><span v-if="!entries(connector.last_read).length" class="sub">No reads recorded</span><KeptDetails v-else :name="'reads ' + connector.name" :summary="reads(connector.last_read)"><div v-for="[kind, time] in entries(connector.last_read)" :key="kind" :title="kind">{{ recordTitle(kind) }} · <time v-if="time" :datetime="String(time)" :title="String(time)">{{ ago(String(time)) }}</time><template v-else>never</template></div></KeptDetails></td>
               <td data-label="Runs">{{ connector.runtime === "in-image" ? "with the portal" : connector.runtime === "remote" ? "on its own" : connector.runtime }}</td><td data-label="Registered">{{ connector.registered ? ago(connector.registered) : 'Not registered' }}</td>
             </tr>
           </tbody>
@@ -330,7 +387,7 @@ const searchColumns = computed<DataGridColumn<SearchRow>[]>(() => {
         </template>
       </SectionCard>
       <SectionCard v-if="unlisted.length" title="Left out of the catalog" heading="h3">
-        <p ref="leftOut" tabindex="-1" class="sub">One connector decides which items of a kind exist. Another reported facts about these, which that connector does not list, so they have no page. Leave it so if that is meant. Otherwise add them where the kind is listed.</p>
+        <p ref="leftOut" tabindex="-1" class="sub">One connector decides which entities of a kind exist. Another reported facts about these, which that connector does not list, so they have no page. Leave it so if that is meant. Otherwise add them where the kind is listed.</p>
         <ul class="ops-list">
           <li v-for="group in unlisted" :key="group.prefix"><strong>{{ group.title }}</strong>: {{ group.ids.length.toLocaleString() }}<template v-if="group.listed_by.length">. <strong>{{ listed(group.listed_by) }}</strong> {{ group.listed_by.length === 1 ? "lists" : "list" }} this kind<template v-if="group.facts_from.length">; facts also come from {{ listed(group.facts_from, 5) }}</template></template>.
             <details><summary>Show {{ group.ids.length > LISTED ? "the first " + LISTED : group.ids.length === 1 ? "it" : "all " + group.ids.length }}</summary><ul class="ops-ids"><li v-for="id in group.ids.slice(0, LISTED)" :key="id"><code>{{ id.slice(id.indexOf(":") + 1) }}</code></li></ul></details></li>

@@ -133,7 +133,7 @@ These annotations in `catalog-info.yaml` select workloads, as they do in Backsta
 
 A component needs the first or the second. The label can be on the workload or on its pod template.
 
-**If your components come from Backstage**, include the [Backstage package](/packages/backstage/) and stop here. It reads the annotations.
+**If your components come from Backstage**, include the [Backstage package](/packages/backstage/) and stop here. It reads the annotations of components and resources.
 
 **If you map components yourself**, add a field and a `workloads` rule to the kind. The rule’s `select` gives a selector, or `null` for a component that runs nowhere.
 

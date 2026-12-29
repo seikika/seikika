@@ -13,7 +13,7 @@ publish.workspace = true
 # The tokei library, without its CLI feature (clap, colours, logging): counting only.
 tokei = { version = "15", default-features = false }
 globset.workspace = true
-ignore = "0.4"
+ignore.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tokio.workspace = true

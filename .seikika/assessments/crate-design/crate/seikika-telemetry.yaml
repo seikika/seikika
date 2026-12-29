@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-telemetry
 rubric: crate-design
-subjectHash: 7406c8f48e03
+subjectHash: 156d2c31d638
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor:
   kind: agent
@@ -12,7 +12,7 @@ contributors:
   - Codex release crate and stage assessor
   - cursor-assessor-20
   - Codex v0.12.1 release assessor
-at: 2026-12-27T07:36:30Z
+at: 2026-12-27T18:21:46Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
@@ -20,7 +20,9 @@ verdicts:
     reason: >-
       The crate docs say it is the only place that installs exporters, builds
       the resource, owns the metric catalog and bridges tracing to OTLP logs.
-      The API and CLI use it for exactly that.
+      The API and CLI use it for exactly that. No other crate sets up an
+      exporter. The API names OpenTelemetry in the tests of its request spans
+      only.
     quotes:
     - path: crates/seikika-telemetry/src/lib.rs
       line: 3
@@ -29,74 +31,91 @@ verdicts:
         resource
   - criterion: small-contract
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      The API and CLI now record through helpers and no longer touch an
-      instrument. The accessors are still public, though: 14 functions in
-      crates/seikika-telemetry/src/catalog.rs return Prometheus counters,
-      gauges or histograms, so any importer can receive a third-party type.
-    suggestion: >-
-      Make the instrument accessors private, now that callers use the
-      recording helpers.
-    since: 2026-12-01
+      Other crates call init, hold the guard, record with record_ and set_
+      functions that take numbers and names, and read the result back as text.
+      No public signature holds a Prometheus or OpenTelemetry type any more:
+      the fourteen functions that returned an instrument are gone, and the
+      types that hold them are in private modules. The crate docs say what is
+      in here, and the catalog docs say how values go in and come out. Two
+      small public functions have no caller in another crate: scrub_value and
+      the AnalyticsSink trait beside it.
     quotes:
     - path: crates/seikika-telemetry/src/catalog.rs
-      line: 94
-      text: pub fn ingest_records() -> IntCounter {
-    - path: crates/seikika-telemetry/src/catalog.rs
-      line: 144
-      text: pub fn connector_lag_seconds() -> IntGaugeVec {
+      line: 4
+      text: >-
+        //! Values go in through the `record_*` and `set_*` helpers, which do
+        nothing before
+    - path: crates/seikika-telemetry/src/lib.rs
+      line: 25
+      text: pub use metrics_prom::{metrics_served, metrics_text};
+    - path: crates/seikika-telemetry/src/lib.rs
+      line: 18
+      text: mod otlp_meters;
   - criterion: replaceable-defaults
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      The public catalog accessors return Prometheus instruments, and
-      TelemetryError carries prometheus::Error. Recording and initialization
-      are both tied to the chosen exporter.
-    suggestion: >-
-      Hide the instrument types behind the recording operations and convert
-      initialization failures into a Seikika-owned error type.
-    since: 2026-12-01
+      Nothing outside this crate would change with the exporter. Callers
+      record under names that Seikika owns, and the crate decides that these
+      go to Prometheus text and to OTLP. A failed start is a TelemetryError
+      that holds a message and no longer an error of the prometheus crate. Its
+      variant is still called Prometheus. metrics_text returns the Prometheus
+      text format, which the public endpoint promises, so that part is a
+      contract and not a leak.
     quotes:
     - path: crates/seikika-telemetry/src/init.rs
-      line: 53
-      text: Prometheus(#[from] prometheus::Error),
+      line: 54
+      text: Prometheus(String),
     - path: crates/seikika-telemetry/src/catalog.rs
-      line: 94
-      text: pub fn ingest_records() -> IntCounter {
+      line: 7
+      text: use crate::metrics_prom::global;
+    - path: crates/seikika-telemetry/src/catalog.rs
+      line: 1
+      text: >-
+        //! SemVer metric catalog (v1-spec §10.5). Names, units and required
+        labels are stable.
   - criterion: tests-match-risk
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      Riskiest first: a metric that reports the wrong thing. In a scratch copy
-      I swapped allowed and denied authorization counts, dropped the
-      publication failure count and zeroed failed connector reads. All 11
-      tests of the crate still passed, because tests/prom_catalog.rs only
-      looks for metric names. The API checks one request counter by value in
-      crates/seikika-api/src/http_trace.rs. The open question from the last
-      review has an answer: SEIKIKA_METRICS_PROMETHEUS and the matching option
-      are read and then discarded, so turning Prometheus off does nothing, and
-      no test covers it. Secret scrubbing is tested.
-    suggestion: >-
-      Assert the label and value lines that each recorder writes, starting
-      with authorization decisions and failures. Make the Prometheus switch
-      act or remove it, and test the result.
-    since: 2026-12-01
+      Riskiest first: a metric that reports the wrong thing. One test runs
+      every recorder that a portal uses, compares the line each writes by
+      label and value, and requires such a line for each metric of the catalog
+      except two that nothing records yet. A new test plays the collector. A
+      portal process records two batches and a lag, and the test looks for the
+      sums in what arrives. I sent a wrong number of records, left out the
+      count of batches or the lag, and skipped the last export at shutdown. It
+      failed each time. The other gap of the last review is closed too: with
+      all requests traced in production by default, a new test fails. It also
+      covers what the operator can choose. One step between has no test: with
+      OTEL_TRACES_SAMPLER ignored, or the chosen sampler not given to the
+      exporter, all tests of the crate pass. Traces and logs reach a real
+      collector in the otel-testbed job of CI, which I did not run.
     quotes:
-    - path: crates/seikika-telemetry/tests/prom_catalog.rs
-      line: 46
-      text: text.contains(name),
+    - path: crates/seikika-telemetry/tests/metric_values.rs
+      line: 21
+      text: fn each_recorder_writes_its_own_metric_with_its_own_value() {
+    - path: crates/seikika-telemetry/tests/otlp_values.rs
+      line: 13
+      text: fn a_collector_receives_the_recorded_values() {
+    - path: crates/seikika-telemetry/tests/otlp_values.rs
+      line: 52
+      text: assert!(has(&count(7_000_003 + 40)), "the records of both batches");
     - path: crates/seikika-telemetry/src/init.rs
-      line: 116
-      text: >-
-        // Catalog instruments always exist in-process; `prometheus_on` is
-        reserved for
+      line: 380
+      text: fn production_traces_a_tenth_unless_told_otherwise() {
     - path: crates/seikika-telemetry/src/init.rs
-      line: 118
-      text: let _ = prometheus_on;
-    - path: crates/seikika-telemetry/tests/structured_logs.rs
-      line: 29
-      text: fn scrub_hides_secrets() {
-    - path: crates/seikika-api/src/http_trace.rs
-      line: 183
-      text: async fn a_request_without_an_answer_is_counted() {
+      line: 237
+      text: let sampler = sampler_for(mode);
+    - path: crates/seikika-telemetry/tests/metric_values.rs
+      line: 93
+      text: assert!(!metrics_served());
+    - path: crates/seikika-cli/tests/serve.rs
+      line: 370
+      text: fn metrics_that_are_turned_off_are_not_served() {
+summary: >-
+  One place for telemetry. Its public functions and errors no longer hand
+  out exporter types, and its values are tested in the metrics page and at
+  a collector.

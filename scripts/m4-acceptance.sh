@@ -170,4 +170,7 @@ until ask score repository:payments-api --as alice | grep -q 'rule details: 🔒
   sleep 0.1
 done
 python3 -c "import time; print(f'  alice lost payments details {time.time()-$START:.2f} s after the SCIM update')"
+echo "10. Entra- and Okta-shaped provisioning while portals and connectors are killed"
+"$PGBIN/createdb" -h 127.0.0.1 -p "$PORT" -U postgres scim_changes
+python3 scripts/scim-acceptance.py "$T/seikika" "postgres://postgres@127.0.0.1:$PORT/scim_changes"
 echo "M4 acceptance: PASS"

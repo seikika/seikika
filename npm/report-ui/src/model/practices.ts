@@ -103,7 +103,7 @@ function resultFor(data: PracticeInput, card: string, key: string, id: string, s
   const publisher = data.sources?.[source]?.title ?? source;
   // Use the check map's classification. No judgment or a waiver supplies
   // no pass/fail verdict for this comparison, even with a nominal pass.
-  const bucket = classify(score.rules?.[key],pending,data.scorecards[card].rules[key]);
+  const bucket = classify(score.rules?.[key],pending,data.scorecards[card].rules[key],score.evidence?.[key]);
   let state: State = "unknown";
   let exception: Result["exception"];
   if (score.level === "skipped") state = "skipped";

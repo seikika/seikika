@@ -1,61 +1,91 @@
 apiVersion: seikika.com/assessment/v1
 entity: sdlc-stage:user/test
 rubric: sdlc-stage-quality
-subjectHash: c2a65fa2f756
+subjectHash: f5dd00ce874a
 rubricHash: b1c40c7a36a1a39118b954ed3fb431375cce6339c61e3b4d4e5011195db2f3b2
 assessor:
   kind: agent
-  name: Codex release crate and stage assessor
-  model: GPT-6
-contributors: [cursor-assessor-22, Codex, Codex v0.6 release evidence reviewer]
-at: 2026-12-05
+  name: Claude Code 0.21.0 release assessor
+  model: claude-opus-5-6
+contributors:
+  - cursor-assessor-22
+  - Codex
+  - Codex v0.6 release evidence reviewer
+  - Codex release crate and stage assessor
+at: 2026-12-28T03:25:08Z
 verdicts:
   - criterion: executable-exit
+    revision: 1
     verdict: fail
     reason: >-
-      crates/seikika-api/src/routes.rs implements min_snapshot as a
-      lower-bound wait. scripts/m2-acceptance.sh checks that lower-bound
-      result and restart behavior, while the declared stage says a repeated
-      minimum yields identical data.
+      The exit now says what the server does, which the last review asked for.
+      M2, the only listed check, holds the second half of it: a read with
+      min_snapshot sees the write before it, also after a deletion. Nothing
+      listed holds the first half, a test of an app on committed fixtures.
     suggestion: >-
-      Change the exit to the shipped read-your-writes guarantee or add an
-      exact historical selector and assertion.
-    revision: 1
+      List a small app whose test starts a portal from fixtures, reads them
+      and fails when a value differs.
+    since: 2026-12-05
+    quotes:
+    - path: scripts/m2-acceptance.sh
+      line: 106
+      text: deleted user:erin is gone at min_snapshot=$N
+    - path: .seikika/sdlc/stages/user.yaml
+      line: 37
+      text: An app's test reads committed fixtures, and a read with min_snapshot
   - criterion: agent-can-complete
-    verdict: fail
-    reason: >-
-      seikika get --help has no min_snapshot argument. An agent can call the
-      REST endpoint as scripts/m2-acceptance.sh does, but the minimum
-      watermark still cannot pin immutable results.
-    suggestion: >-
-      Document REST minimum-watermark testing and supply an exact-snapshot
-      mechanism for reproducible reads.
     revision: 1
-  - criterion: reuses-artifacts
     verdict: pass
     reason: >-
-      scripts/m2-acceptance.sh drives the existing REST read with a query
-      parameter. The user app can use those published HTTP contracts without
-      compiling a custom client.
+      I started a portal from fixtures and read an entity with the command
+      line and over REST with min_snapshot, following the design document. A
+      number that is too high was refused after 20 seconds with
+      snapshot-not-ready. seikika get has no option for it, so an app uses
+      REST.
+    quotes:
+    - path: docs/design/user-sdlc.md
+      line: 54
+      text: >-
+        | **Test** | Get deterministic reads | Run the portal with `seikika
+        serve --fixtures` over committed fixtures | ✅ |
+    - path: docs/design/user-sdlc.md
+      line: 55
+      text: REST `min_snapshot` waits for at least the requested input version
+  - criterion: reuses-artifacts
     revision: 1
+    verdict: pass
+    reason: >-
+      The installed command serves the fixtures. The app calls it over HTTP or
+      MCP and compiles nothing of Seikika.
+    quotes:
+    - path: docs/design/user-sdlc.md
+      line: 54
+      text: >-
+        | **Test** | Get deterministic reads | Run the portal with `seikika
+        serve --fixtures` over committed fixtures | ✅ |
   - criterion: decoupled-from-core
-    verdict: fail
-    reason: >-
-      Returning identical historic data for a repeated minimum is stronger
-      than the server contract in docs/design/user-sdlc.md. An external app
-      can record fixtures but cannot request the stated historic snapshot
-      semantics from this endpoint.
-    suggestion: >-
-      Adopt fixture capture as the current user-facing recipe or implement
-      exact historical snapshot selection in the core.
     revision: 1
+    verdict: pass
+    reason: >-
+      The stage no longer asks for an old snapshot again, which the server
+      cannot give. Fixtures are files of the user, and min_snapshot is part of
+      the public API.
+    quotes:
+    - path: .seikika/sdlc/stages/user.yaml
+      line: 47
+      text: an older snapshot cannot be read again; min_snapshot is a lower bound
   - criterion: fast-feedback
-    verdict: fail
-    reason: >-
-      The local reference fixture tests completed in 0.265 seconds, but
-      scripts/m2-acceptance.sh has no gate for repeating an exact old read
-      after newer data. That user-stage exit has no measured passing check.
-    suggestion: >-
-      Add a local interleaving test which reads, writes newer data and
-      distinguishes minimum from exact versions.
     revision: 1
+    verdict: pass
+    reason: >-
+      A portal from fixtures was ready 0.6 seconds after its start, so a test
+      can start its own. The time is written down.
+    quotes:
+    - path: docs/design/user-sdlc.md
+      line: 63
+      text: >-
+        On 2026-12-28 `seikika serve --fixtures examples/reference-portal` was
+        ready 0.6 s after its
+summary: >-
+  The stage now promises what Seikika can do, and an agent can do it in
+  seconds. No check yet runs the test of an app.

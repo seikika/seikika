@@ -146,7 +146,8 @@ def protocol(program, cfg):
         }
         if "error" in case:
             assert (
-                end["status"] == "failed" and end["errors"][0]["code"] == case["error"]
+                end["status"] == case.get("status", "failed")
+                and end["errors"][0]["code"] == case["error"]
             ), end
         else:
             assert end["status"] == "succeeded", end
@@ -189,8 +190,8 @@ def multi_kind(program):
     result = raw(program, "{}", batch, PYTHONPATH=str(AREA / "python"))
     reg, ack, snap, record, failure, next_ack, unsupported = messages(success(result))
     assert reg["capabilities"] == {
-        "resync": ["broken", "empty"],
-        "refresh": {},
+        "resync": ["broken", "changed", "empty"],
+        "refresh": {"changed": ["external_ids"]},
         "max_concurrency": 1,
     }
     assert ack["type"] == next_ack["type"] == "ack"
@@ -205,6 +206,27 @@ def multi_kind(program):
         unsupported["status"] == "failed"
         and unsupported["errors"][0]["code"] == "unsupported"
     )
+    batch = exchange("resync", kinds=["changed"])
+    ids = ["item:gone", "item:none", "item:kept"]
+    batch += exchange("refresh", kind="changed", external_ids=ids)
+    result = raw(program, "{}", batch, PYTHONPATH=str(AREA / "python"))
+    replies = messages(success(result))[1:]
+    assert [(m["type"], m.get("externalId")) for m in replies] == [
+        ("ack", None),
+        ("record", "item:kept"),
+        ("delete", "item:gone"),
+        ("snapshot_complete", None),
+        ("complete", None),
+        ("ack", None),
+        ("delete", "item:gone"),
+        ("not_found", "item:none"),
+        ("record", "item:kept"),
+        ("complete", None),
+    ], replies
+    assert all("data" not in m for m in replies if m["type"] == "delete")
+    counts = {"records": 1, "not_found": 0, "deletes": 1}
+    assert replies[4]["counts"] == counts and replies[4]["status"] == "succeeded"
+    assert replies[-1]["counts"] == {**counts, "not_found": 1}
 
 
 def upstream_errors(program, url):
