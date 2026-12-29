@@ -74,7 +74,8 @@ fn pinned(path: &Path, limit: u64, pin: &str) -> Result<Vec<u8>, String> {
         .is_ok_and(|m| m.is_file() && m.len() <= limit)
     {
         return Err(format!(
-            "missing or invalid self-portal input {}",
+            "missing or invalid self-portal input {}: the step that writes it failed or did not run, \
+             so look at that step first",
             path.display()
         ));
     }

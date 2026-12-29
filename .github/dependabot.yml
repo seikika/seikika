@@ -10,6 +10,9 @@ updates:
   - package-ecosystem: cargo
     directory: /fuzz
     schedule: {interval: weekly}
+    # A newer minimum is written in the root Cargo.toml, which fuzz/ reaches through its path
+    # dependencies, without the root Cargo.lock. Every `--locked` build then fails (#895).
+    versioning-strategy: lockfile-only
     groups:
       fuzz-cargo-minor-and-patch:
         patterns: ["*"]

@@ -328,6 +328,18 @@ class ThisRepository(unittest.TestCase):
                 f"      {job}: ${{{{ steps.select.outputs.{job} }}}}", changes, job
             )
 
+    def test_the_merge_queue_runs_what_a_pull_request_runs(self):
+        self.assertIn("  merge_group: {types: [checks_requested], branches: [main]}\n", self.ci)
+        base = "github.event.pull_request.base.sha"
+        both = base + " || github.event.merge_group.base_sha }}"
+        self.assertEqual(self.ci.count(base), self.ci.count(both), "a step has no base in the queue")
+        # A step that compares with a base must not be skipped in the queue.
+        for job, block in self.blocks.items():
+            for step in block.split("\n      - ")[1:]:
+                if base in step or "HEAD^1" in step.partition("run:")[2] and "\n        if:" in step:
+                    said = " ".join(step.split())  # The YAML formatter wraps long conditions.
+                    self.assertIn("github.event_name == 'merge_group'", said, f"{job}: {step[:60]}")
+
     def test_always_run_jobs_do_not_wait_for_the_selection(self):
         for job in ci_changes.ALWAYS:
             self.assertNotIn("needs.changes", self.blocks[job], job)
