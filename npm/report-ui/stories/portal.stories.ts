@@ -720,7 +720,8 @@ export const ScopedSearchChanged = {
   render: () => ({
     setup() {
       let firstPages = 0;
-      const request: PortalApi = async (_, init) => {
+      const request: PortalApi = async (path, init) => {
+        if (path.startsWith("/v1/search?")) return { status: 200, snapshot: "demo-1", body: { items: [], total: 0 } };
         const { cursor } = JSON.parse(String(init?.body)).variables;
         if (cursor) return { status: 200, snapshot: "demo-2", body: { data: { entities: { items: [entity] } } } };
         if (firstPages++ === 0) return { status: 200, snapshot: "demo-1", body: { data: { entities: { items: [], next_cursor: "next" } } } };
@@ -736,7 +737,8 @@ export const ScopedSearchInvalidCursor = {
   render: () => ({
     setup() {
       let firstPages = 0;
-      const request: PortalApi = async (_, init) => {
+      const request: PortalApi = async (path, init) => {
+        if (path.startsWith("/v1/search?")) return { status: 200, snapshot: "demo-1", body: { items: [], total: 0 } };
         const { cursor } = JSON.parse(String(init?.body)).variables;
         if (cursor || firstPages++ === 0) return { status: 200, snapshot: "demo-1", body: { data: { entities: { items: [], next_cursor: "next" } } } };
         return { status: 200, snapshot: "demo-1", body: { data: { entities: { items: [entity] } } } };

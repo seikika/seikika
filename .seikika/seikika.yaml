@@ -667,9 +667,9 @@ connectors:
               - {kind: team, globs: [.seikika/teams/*.yaml]}
               - kind: decision-guard
                 globs: [.seikika/guards/*.yaml, .seikika/dispositions/*.yaml]
-                paths: [decisionDoc, check, policy, scope]
-                ci: [check]
-                naming: [policy]
+                paths: [decisionDoc, check, policy, scope, runner]
+                ci: [check, runner]
+                naming: [policy, check]
               # Products compared by experiments/backstage-compare (docs/design/backstage-comparison.md)
               - {kind: product, globs: [.seikika/comparisons/*.yaml]}
         - name: npm-facts
@@ -1145,3 +1145,6 @@ tests:
   - tests/handoff.test.yaml
   - tests/edges.test.yaml
   - tests/release.test.yaml
+  - tests/outcomes.test.yaml
+  - tests/mixed.test.yaml
+  - tests/mutations.test.yaml

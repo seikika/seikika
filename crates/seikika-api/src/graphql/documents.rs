@@ -9,6 +9,13 @@ pub(crate) const ENTITY: &str = "query($id:String!, $fields:String) {
 pub(crate) const ENTITY_VIEW: &str = "query($id:String!) { result: entityView(id:$id) }";
 pub(crate) const ENTITY_SCORES: &str =
     "query($id:String!) { result: entity(id:$id) { entity:id snapshot scorecards } }";
+pub(crate) const ENTITY_TOOLS: &str = "query($id:String!) {
+    result: entity(id:$id) {
+        snapshot refreshable restricted assigned
+        actions { name description allowed permission }
+        freshness { connector kind last_read:lastRead problem }
+    }
+}";
 pub(crate) const ENTITY_PAGE: &str = "query($id:String!) {
     result: entity(id:$id) {
         snapshot entity:record scorecards fixes relations viewer refreshable

@@ -170,7 +170,15 @@ try {
     const errors = [];
     const writes = [];
     page.on("pageerror", error => errors.push(error.message));
-    page.on("request", request => { if (request.method() !== "GET") writes.push(request.url()); });
+    page.on("request", request => {
+      if (request.method() === "GET") return;
+      // The portal sends registered read operations as POSTs, including batches.
+      if (request.method() === "POST" && new URL(request.url()).pathname === "/v1/graphql") {
+        const reads = [request.postDataJSON()].flat();
+        if (reads.length && reads.every(op => op.operationName && !op.query)) return;
+      }
+      writes.push(request.url());
+    });
     // A federated kind lists like any other: cards or the grid, each entity naming its source.
     await page.goto(url + "#catalog/Workflow?view=cards");
     await page.getByRole("link", { name: "alpha workflow", exact: true }).waitFor();

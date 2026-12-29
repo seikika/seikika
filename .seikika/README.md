@@ -114,6 +114,11 @@ those tools on `PATH` writes `unknown` for ci-lint rules and diverges from the p
 
 ## Run it
 
+Run `mise run seikika:check` for local validation and fixture tests. The first run installs
+the CLI and connectors pinned in [mise.toml](../mise.toml). Use
+`SEIKIKA_SOURCE=1 mise run seikika:check` to test an unreleased change.
+CI and the full reports below use the checkout build.
+
 ```bash
 seikika report .seikika --skip runner,github-actions               # ~1 s: every scorecard, with evidence for failing rules
 seikika report .seikika                               # ~2 min: also cargo test, clippy and the MCP trace per crate

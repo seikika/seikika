@@ -1130,12 +1130,14 @@ async fn refresh_entity_over_tools_call() {
         (&json!(409), &json!("not-refreshable"))
     );
     assert!(text.starts_with("**not-refreshable** (409)"), "{text}");
-    let page = async || -> Value {
-        let page = c.get(format!("{url}/v1/views/entity/user:dave"));
-        let page = page.header("x-seikika-user", "dave").send().await;
-        page.unwrap().json().await.unwrap()
+    let check_refresh = async |expected: bool| {
+        for suffix in ["", "?view=tools"] {
+            let page = c.get(format!("{url}/v1/views/entity/user:dave{suffix}"));
+            let page = page.header("x-seikika-user", "dave").send().await.unwrap();
+            assert_eq!(page.json::<Value>().await.unwrap()["refreshable"], expected);
+        }
     };
-    assert_eq!(page().await["refreshable"], false);
+    check_refresh(false).await;
 
     let r = ingest(
         json!([{"type": "register", "connector": "idp", "version": "test", "instance": "idp-test",
@@ -1144,7 +1146,7 @@ async fn refresh_entity_over_tools_call() {
     .await
     .unwrap();
     assert_eq!(r.status(), 202);
-    assert_eq!(page().await["refreshable"], true);
+    check_refresh(true).await;
     let connector = || {
         let (c, url) = (c.clone(), url.clone());
         tokio::spawn(async move {

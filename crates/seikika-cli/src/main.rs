@@ -17,6 +17,7 @@ mod judged;
 mod lifecycle;
 mod meta;
 mod model;
+mod mutations;
 mod oci;
 mod package_evidence;
 mod plan;
@@ -102,6 +103,9 @@ enum Command {
         /// A portal directory (containing seikika.yaml) or a manifest file.
         #[arg(default_value = ".")]
         path: PathBuf,
+        /// Replay direct score assertions against deterministic rule edits (advisory).
+        #[arg(long)]
+        mutations: bool,
         /// Output format.
         #[arg(long, value_enum, default_value_t = Format::Text)]
         format: Format,
@@ -989,7 +993,11 @@ fn dispatch(command: Command) -> ExitCode {
             .unwrap_or_else(fail),
         Command::Catalog { command } => catalog(&command),
         Command::Validate { path, format, tree } => validate(&path, format, tree),
-        Command::Test { path, format } => test(&path, format),
+        Command::Test {
+            path,
+            format,
+            mutations,
+        } => test(&path, format, mutations),
         Command::Plan(o) => plan::run(&o),
         Command::Verify(o) => verify::run(&o),
         Command::Derive { path, out } => derive(&path, out.as_deref()),
@@ -1118,7 +1126,7 @@ fn fail(msg: impl std::fmt::Display) -> ExitCode {
     ExitCode::from(2)
 }
 
-fn test(path: &std::path::Path, format: Format) -> ExitCode {
+fn test(path: &std::path::Path, format: Format, mutations: bool) -> ExitCode {
     let local = match portal::load(path) {
         Ok(l) => l,
         Err(e) => return fail(e),
@@ -1138,52 +1146,87 @@ fn test(path: &std::path::Path, format: Format) -> ExitCode {
         .map(|a| a.tests.clone())
         .unwrap_or_default();
     let failed = results.iter().filter(|r| !r.passed).count();
-    if format == Format::Json {
-        let v = serde_json::json!({"results": results, "failed": failed, "diagnostics": diagnostics,
-                                   "authz_tests": authz_tests});
-        println!("{}", serde_json::to_string_pretty(&v).unwrap());
-    } else {
-        let source = seikika_model::load::load(path).ok();
-        for d in &diagnostics {
-            let defined = source
-                .as_ref()
-                .and_then(|src| computed_field_file(src, &local.manifest, &local.derived, d))
-                .unwrap_or_default();
-            println!("WARN  {}: {}{defined} [{}]", d.location, d.message, d.code);
-        }
-        for r in &results {
-            let err = r
-                .error
-                .as_ref()
-                .map(|e| format!("  ({e})"))
-                .unwrap_or_default();
-            let file = if r.passed {
-                String::new()
-            } else {
-                format!("  [{}]", r.file)
-            };
-            println!(
-                "{}  {}: {}{err}{file}",
-                if r.passed { "PASS" } else { "FAIL" },
-                r.suite,
-                r.name
-            );
-        }
-        println!("{} passed, {failed} failed", results.len() - failed);
+    if format != Format::Json {
+        print_baseline(path, &local, &results, &diagnostics, failed);
     }
-    if results.is_empty() && authz_tests.is_empty() {
-        if !local.manifest.tests.is_empty() {
-            eprintln!("the files under `tests` in the manifest hold no test");
-            return ExitCode::from(1);
-        }
-        eprintln!("no tests: list test files under `tests` or `authz.tests` in the manifest");
-    }
+    let empty_suite = empty_test_suite(&local, &results, &authz_tests);
     let authz_failed = authz_failures(&local.root, &authz_tests, format);
-    if failed == 0 && authz_failed == 0 {
+    let passed = failed == 0 && authz_failed == 0 && !empty_suite;
+    let trials = if mutations && passed {
+        match mutations::run(&local) {
+            Ok(rows) => Some(rows),
+            Err(e) => return fail(e),
+        }
+    } else {
+        None
+    };
+    if format == Format::Json {
+        let mut v = serde_json::json!({"results": results, "failed": failed, "diagnostics": diagnostics,
+                                   "authz_tests": authz_tests});
+        if mutations {
+            v["mutations"] = serde_json::json!(trials);
+        }
+        println!("{}", serde_json::to_string_pretty(&v).unwrap());
+    } else if let Some(rows) = trials {
+        mutations::print(&rows);
+    }
+    if passed {
         ExitCode::SUCCESS
     } else {
         ExitCode::from(1)
     }
+}
+
+fn empty_test_suite(
+    local: &portal::Local,
+    results: &[seikika_derive::testing::TestResult],
+    authz_tests: &[String],
+) -> bool {
+    if !results.is_empty() || !authz_tests.is_empty() {
+        return false;
+    }
+    if local.manifest.tests.is_empty() {
+        eprintln!("no tests: list test files under `tests` or `authz.tests` in the manifest");
+        return false;
+    }
+    eprintln!("the files under `tests` in the manifest hold no test");
+    true
+}
+
+fn print_baseline(
+    path: &std::path::Path,
+    local: &portal::Local,
+    results: &[seikika_derive::testing::TestResult],
+    diagnostics: &[seikika_derive::Diagnostic],
+    failed: usize,
+) {
+    let source = seikika_model::load::load(path).ok();
+    for d in diagnostics {
+        let defined = source
+            .as_ref()
+            .and_then(|src| computed_field_file(src, &local.manifest, &local.derived, d))
+            .unwrap_or_default();
+        println!("WARN  {}: {}{defined} [{}]", d.location, d.message, d.code);
+    }
+    for r in results {
+        let err = r
+            .error
+            .as_ref()
+            .map(|e| format!("  ({e})"))
+            .unwrap_or_default();
+        let file = if r.passed {
+            String::new()
+        } else {
+            format!("  [{}]", r.file)
+        };
+        println!(
+            "{}  {}: {}{err}{file}",
+            if r.passed { "PASS" } else { "FAIL" },
+            r.suite,
+            r.name
+        );
+    }
+    println!("{} passed, {failed} failed", results.len() - failed);
 }
 
 /// For a computed field that failed on an entity (`<id>.<field>`), where that field is declared:

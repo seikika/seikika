@@ -1,0 +1,1 @@
+{"data":{"linePercent":0,"path":"packages/demo/partial/package.json","tool":"node:test","uncoveredLineCount":3,"uncoveredLines":["src/gap.mjs:12-14"]},"externalId":"js-coverage:packages/demo/partial/package.json","kind":"js-coverage","type":"record"}

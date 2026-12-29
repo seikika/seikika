@@ -186,6 +186,7 @@ async fn what_the_policy_hides_is_named_nowhere() {
             "/v1/entities/{}/graph",
             "/v1/entities/{}/explain?field=owner",
             "/v1/views/entity/{}",
+            "/v1/views/entity/{}?view=tools",
             "/v1/actions?entity={}",
             "/e/{}",
         ] {
@@ -361,39 +362,35 @@ async fn a_slow_filter_tells_nothing_about_hidden_entities() {
             None => break,
         }
     }
-    // Nor does the time tell: the filter does not run on what Sam may not see. A busy machine only
-    // adds to a time, so the best of many tries is compared, taken in turn, until it is clear.
-    let costly = format!("{} && entity.id == '{RESTRICTED}'", turns(20));
-    let mut best = [Duration::MAX; 3];
-    let mut clear = false;
-    for round in 0..200 {
-        let asked = [
-            (SAM, "nothing-has-this-name"),
-            (SAM, "fraud"),
-            (ADA, "fraud"),
-        ];
-        for (best, (user, name)) in best.iter_mut().zip(asked) {
-            let uri = format!(
-                "/v1/entities?kind=Component&q={name}&filter={}",
-                enc(&costly)
-            );
-            let began = std::time::Instant::now();
-            let (status, body) = get(&s, user, &uri).await;
-            *best = began.elapsed().min(*best);
-            assert_eq!(status, 200, "{body}");
-            let found = user == ADA && name == "fraud";
-            assert_eq!(body.contains("fraud"), found, "{body}");
-        }
-        let [absent, hidden, visible] = best;
-        clear = hidden.saturating_sub(absent) * 4 < visible.saturating_sub(absent);
-        if clear && round >= 9 {
-            break;
-        }
+    // Nor can the time that a filter takes tell: none is evaluated on what Sam may not see, neither
+    // on the entity nor on its scores, and also not to choose what to look at.
+    let entity = get(&s, ADA, &format!("/v1/entities/{}", enc(RESTRICTED))).await;
+    let entity: Value = serde_json::from_str(&entity.1).unwrap();
+    let title = entity["fields"]["title"].as_str().unwrap();
+    let asked = async |user: &str, name: &str, filter: &str| {
+        let before = seikika_expr::asked();
+        let uri = format!(
+            "/v1/entities?kind=Component&q={name}&filter={}",
+            enc(filter)
+        );
+        let (status, body) = get(&s, user, &uri).await;
+        assert_eq!(status, 200, "{body}");
+        assert_eq!(body.contains("fraud"), user == ADA, "{body}");
+        seikika_expr::asked() - before
+    };
+    for filter in [
+        "true".to_owned(),
+        format!("entity.id == '{RESTRICTED}'"),
+        format!("entity.title == '{title}'"),
+        "size(scores) >= 0".to_owned(),
+    ] {
+        assert_eq!(asked(SAM, "nothing-has-this-name", &filter).await, 0);
+        assert_eq!(asked(SAM, "fraud", &filter).await, 0, "{filter}");
+        assert_eq!(asked(ADA, "fraud", &filter).await, 1, "{filter}");
     }
-    assert!(clear, "absent, hidden and visible took {best:?}");
-    // Every entity takes a while, so there are many pages. Together they are the whole list, and no
-    // cursor names what is hidden.
-    let slow = turns(20);
+    // The zero page budget forces pagination. Keep the successful filter well below the
+    // per-entity CPU limit even in a debug build on a busy runner.
+    let slow = turns(12);
     for (user, sees) in [(ADA, true), (SAM, false)] {
         let (_, whole) = get(&s, user, "/v1/entities?limit=1000").await;
         let whole: Value = serde_json::from_str(&whole).unwrap();
@@ -631,6 +628,17 @@ mod graphql {
             };
             let (status, body) = call(&s, user, Method::POST, "/v1/graphql", &tools).await;
             assert_eq!(status, 200, "{body}");
+            let (status, projection) = get(
+                &s,
+                user,
+                "/v1/views/entity/component:acme%2Fpayments?view=tools",
+            )
+            .await;
+            assert_eq!(status, 200, "{projection}");
+            assert_eq!(
+                serde_json::from_str::<Value>(&projection).unwrap(),
+                serde_json::from_str::<Value>(&body).unwrap()["data"]["entity"]
+            );
             assert_eq!(
                 serde_json::from_str::<Value>(&body).unwrap(),
                 json!({"data":{"entity":{

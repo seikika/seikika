@@ -6,6 +6,20 @@ It keeps the existing REST paths. The signed-in handlers choose a document in
 variables and unwrap the field aliased to `result`. This runs in the same process as the handler.
 Parsed documents are shared. Responses and permissions are per request.
 
+## Deploy the portal
+
+Keep the embedded UI and API on the same release. Allow authenticated JSON POSTs to
+`/v1/graphql` through the reverse proxy, with the same cookie, CSRF and identity headers
+as the existing portal. Keep shared caching off for that path. Use the default build
+and the production authentication mode. The portal only needs registered operations.
+
+For a rolling deployment, route the new UI to replicas that already support the endpoint.
+Check a signed-in entity page and a scoped search before sending the rest of the traffic.
+Watch request latency, refusals, and errors inside HTTP 200 batch responses. If either
+page fails, switch traffic back to the previous UI and server together. No data migration
+is required. REST clients can still request `/v1/views/entity/{id}?view=tools` for the
+compact controls, or omit the parameter for the full entity page.
+
 ## Try it
 
 Build the workspace UI with `pnpm build` before building the CLI. With OpenFGA available locally,

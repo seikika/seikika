@@ -875,12 +875,22 @@ pub(crate) async fn can_refresh(
             .is_empty())
 }
 
-/// `GET /v1/views/entity/{id}` — the entity page in one request.
-pub async fn view_entity(State(s): S, headers: HeaderMap, Path(id): Path<String>) -> Response {
+/// `GET /v1/views/entity/{id}` — the full page, or just the live controls with `?view=tools`.
+pub async fn view_entity(
+    State(s): S,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    Query(query): Query<BTreeMap<String, String>>,
+) -> Response {
     if crate::public_catalog::guest(&s, &headers) {
         return crate::public_catalog::entity(&s, &id, false);
     }
-    graphql::rest(s, headers, None, documents::ENTITY_PAGE, json!({"id":id})).await
+    let document = if query.get("view").is_some_and(|view| view == "tools") {
+        documents::ENTITY_TOOLS
+    } else {
+        documents::ENTITY_PAGE
+    };
+    graphql::rest(s, headers, None, document, json!({"id":id})).await
 }
 
 pub(crate) fn viewer(c: &Caller) -> Value {

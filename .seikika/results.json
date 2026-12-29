@@ -1156,6 +1156,16 @@
         "portable": [
           "e8fba728"
         ]
+      },
+      "task:mise:test:postgres": {
+        "portable": [
+          "d5c8b34c"
+        ]
+      },
+      "task:mise:test:rust:quick": {
+        "portable": [
+          "41ef9e93"
+        ]
       }
     },
     "meta-connector": {
@@ -3290,6 +3300,9 @@
           "sound-method": 1
         },
         "level": "bronze"
+      },
+      "benchmark:scorecard-mutations": {
+        "level": "gold"
       },
       "benchmark:security-ab": {
         "failing": {
@@ -5541,6 +5554,9 @@
       "doc:experiments/routine-ci/README.md": {
         "level": "silver"
       },
+      "doc:experiments/scorecard-mutations/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/security-ab/README.md": {
         "level": "silver"
       },
@@ -6127,6 +6143,12 @@
         "level": "gold"
       },
       "example:experiments/routine-ci/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/scorecard-mutations/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/scorecard-mutations/ast/README.md": {
         "level": "gold"
       },
       "example:experiments/security-ab/README.md": {
@@ -6761,13 +6783,13 @@
       },
       "crate:seikika-derive": {
         "failing": {
-          "lines-covered": 271
+          "lines-covered": 226
         },
         "level": "bronze"
       },
       "crate:seikika-expr": {
         "failing": {
-          "lines-covered": 70
+          "lines-covered": 60
         },
         "level": "bronze"
       },
@@ -8219,6 +8241,9 @@
       "task:mise:setup": {
         "level": "gold"
       },
+      "task:mise:setup:seikika": {
+        "level": "gold"
+      },
       "task:mise:storybook:build": {
         "level": "gold"
       },
@@ -8351,6 +8376,12 @@
       "task:mise:test:portal": {
         "level": "gold"
       },
+      "task:mise:test:postgres": {
+        "failing": {
+          "portable": 1
+        },
+        "level": "bronze"
+      },
       "task:mise:test:product": {
         "level": "gold"
       },
@@ -8386,6 +8417,12 @@
       },
       "task:mise:test:rust:crate": {
         "level": "gold"
+      },
+      "task:mise:test:rust:quick": {
+        "failing": {
+          "portable": 1
+        },
+        "level": "bronze"
       },
       "task:mise:test:rust:receipts": {
         "level": "gold"

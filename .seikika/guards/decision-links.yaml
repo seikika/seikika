@@ -1,7 +1,7 @@
 # Guards for the links in decision files. See reserved-kinds.yaml for the format.
 records:
   - id: decision-links-resolve
-    name: maintainer-decision-links
+    name: a decision whose relative links resolve passes; a moved target fails
     decision: D01M97554M5GE1XD815V74FAA40
     decisionDoc: docs/decisions/D01M97554M5GE1XD815V74FAA40.md
     statement: >-

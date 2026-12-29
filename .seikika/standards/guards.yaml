@@ -55,7 +55,7 @@ kinds:
       notNaming:
         type: list
         items: string
-        description: Policy files that never name the judged criterion.
+        description: Checks or policies missing the selected test or routed criterion.
       disposition:
         type: boolean
         description: Does the reference have the right form for the selected disposition?
@@ -173,8 +173,9 @@ scorecards:
         + ' is not run by CI') + entity.notNaming.map(p, p + ' never names ' +
         entity.name)
       fix: >-
-        Point the guard at the decision file, a check CI runs and a route
-        criterion that exist; rename or remove the guard with the check.
+        Use the exact test name in its CI file. For ignored database tests, set
+        runner to the acceptance script. For review, name a criterion on the
+        selected route with paths covering the decision scope.
       rationale: >-
         Checks get renamed and routes get edited; a guard that names what is no
         longer there looks like protection and is none.

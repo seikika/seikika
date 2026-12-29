@@ -1,0 +1,7 @@
+{
+  "maintainer-page-intent/alternative-explained/drop-left@root": "no-route",
+  "maintainer-page-intent/alternative-explained/drop-right@root": "no-reason",
+  "maintainer-skill/description-says-when/edge@root.0.0": "twenty-chars",
+  "maintainer-task-runner/runner-pinned/drop-left@root": "no-minimum",
+  "maintainer-task-runner/runner-pinned/drop-right@root": "no-ci-pin"
+}

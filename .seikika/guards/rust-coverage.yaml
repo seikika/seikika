@@ -1,7 +1,7 @@
 # Guards for the Rust line-coverage scope. See reserved-kinds.yaml for the format.
 records:
   - id: rust-coverage-crates-listed
-    name: rust-coverage.crates-listed
+    name: test_a_crate_keeps_only_its_own_sources
     decision: D01M96Z5JVK381Y9S8H89TM7NRJ
     decisionDoc: docs/decisions/D01M96Z5JVK381Y9S8H89TM7NRJ.md
     statement: >-

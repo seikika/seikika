@@ -5,7 +5,7 @@
 # a measured one. Decision files are never edited, so their guards live here.
 records:
   - id: reserved-kinds-decided
-    name: reserved.count
+    name: an_undecided_sixteenth_kind_is_caught
     decision: D01M91JBXQ58ZQ5ECCKPE4DJB9W
     decisionDoc: docs/decisions/D01M91JBXQ58ZQ5ECCKPE4DJB9W.md
     statement: >-
@@ -16,7 +16,7 @@ records:
     check: crates/seikika-model/src/reserved/contract.rs
     scope: [crates/seikika-model/reserved/kinds.yaml]
   - id: reserved-kinds-described
-    name: reserved.undescribed
+    name: an_undescribed_field_is_caught
     decision: D01M91JBXQ58ZQ5ECCKPE4DJB9W
     decisionDoc: docs/decisions/D01M91JBXQ58ZQ5ECCKPE4DJB9W.md
     statement: >-
@@ -26,7 +26,7 @@ records:
     check: crates/seikika-model/src/reserved/contract.rs
     scope: [crates/seikika-model/reserved/kinds.yaml]
   - id: reserved-kinds-not-redeclared
-    name: reserved.redeclared
+    name: declaring_a_reserved_kind_is_refused
     decision: D01M91JBXQ58ZQ5ECCKPE4DJB9W
     decisionDoc: docs/decisions/D01M91JBXQ58ZQ5ECCKPE4DJB9W.md
     statement: >-
@@ -47,7 +47,7 @@ records:
     policy: .seikika/assessment-pr.json
     scope: [crates/seikika-model/reserved/kinds.yaml]
   - id: reserved-kinds-expand-contract
-    name: reserved.removed
+    name: a_removed_field_is_caught_unless_deprecated_first
     decision: D01M91JBYV2Z4TGTJ6YQ1XVXJ61
     decisionDoc: docs/decisions/D01M91JBYV2Z4TGTJ6YQ1XVXJ61.md
     statement: >-
@@ -59,7 +59,7 @@ records:
     - crates/seikika-model/reserved/kinds.yaml
     - crates/seikika-model/reserved/released.json
   - id: reserved-kinds-deprecation-warns
-    name: reserved.deprecated
+    name: reading_a_deprecated_reserved_field_warns_without_failing
     decision: D01M91JBYV2Z4TGTJ6YQ1XVXJ61
     decisionDoc: docs/decisions/D01M91JBYV2Z4TGTJ6YQ1XVXJ61.md
     statement: >-
@@ -69,7 +69,7 @@ records:
     check: crates/seikika-model/tests/reserved.rs
     scope: [crates/seikika-model/src/validate.rs]
   - id: reserved-kinds-bound-not-fed
-    name: reserved.bound
+    name: reserved kind bound twice
     decision: D01M91JBYV2Z4TGTJ6YQ1XVXJ61
     decisionDoc: docs/decisions/D01M91JBYV2Z4TGTJ6YQ1XVXJ61.md
     statement: >-
@@ -90,7 +90,7 @@ records:
     policy: .seikika/assessment-pr.json
     scope: [crates/seikika-model/src/page.rs]
   - id: reserved-kinds-facts-only
-    name: reserved.judgement
+    name: a_threshold_in_the_core_is_caught
     decision: D01M91JBZYCJTWTDF6KFTVT5YPK
     decisionDoc: docs/decisions/D01M91JBZYCJTWTDF6KFTVT5YPK.md
     statement: >-
@@ -113,7 +113,7 @@ records:
     - crates/seikika-model/reserved/kinds.yaml
     - crates/seikika-cli/src/meta.rs
   - id: reserved-kinds-membership-tuples
-    name: core membership tuples
+    name: emits_only_what_the_model_has
     decision: D01M91JC11SHN4M9K4K4T60AV3Q
     decisionDoc: docs/decisions/D01M91JC11SHN4M9K4K4T60AV3Q.md
     statement: >-
@@ -123,7 +123,7 @@ records:
     check: crates/seikika-model/src/reserved/authz.rs
     scope: [crates/seikika-model/src/reserved/authz.rs]
   - id: reserved-kinds-interactions-grant-nothing
-    name: interactions grant nothing
+    name: emits_only_what_the_model_has
     decision: D01M91JC11SHN4M9K4K4T60AV3Q
     decisionDoc: docs/decisions/D01M91JC11SHN4M9K4K4T60AV3Q.md
     statement: >-
@@ -183,7 +183,7 @@ records:
     - crates/seikika-derive/src/model_kinds.rs
     - packages/meta-scoring/fragments/languages.yaml
   - id: a-group-says-how-to-reach-it
-    name: a team says what it is for and how to reach it
+    name: A team says what it is for and how to reach it
     decision: D01MAREVH5MTEBPXNMQQKYZGRV9
     decisionDoc: docs/decisions/D01MAREVH5MTEBPXNMQQKYZGRV9.md
     statement: >-
