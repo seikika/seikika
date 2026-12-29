@@ -189,7 +189,9 @@ An administrator sets this in the `PRs required` ruleset:
 A pull request, and its entry in the queue, runs only the gated jobs its changes can affect
 (D01M96TKCBNA3SX4678JFVTJXWF).
 The `changes` job runs `mise run check:ci-changes HEAD^1`, and its log names the file that selected
-each job. `merge-readiness` accepts a job skipped as unaffected. The whole-repository jobs (`rust`,
+each job. `merge-readiness` accepts a job skipped as unaffected. When GitHub finds no runner for one of the
+Windows and macOS builds, `embedded-ui-second-try` runs those builds once more, and `merge-readiness`
+takes its result instead. If that finds no runner either, rerun the failed jobs later. The whole-repository jobs (`rust`,
 `rust-rehearsals`, `rust-self-portal`, `rust-workspace`) always run, and main runs every job. Run
 `mise run check:ci-changes` before you push to see what your branch will run. A new job in
 `ci.yml` must be classified in `scripts/ci-changes.py`; `mise run test:ci-changes` fails until it is.

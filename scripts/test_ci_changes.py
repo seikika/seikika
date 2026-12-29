@@ -371,6 +371,29 @@ class ThisRepository(unittest.TestCase):
         jobs["rust-workspace"]["result"] = "skipped"
         self.assertFalse(ready())
 
+    def test_builds_that_no_runner_took_get_one_second_try(self):
+        jobs = yaml.safe_load(self.ci)["jobs"]
+        first, second = jobs["embedded-ui-portability"], jobs["embedded-ui-second-try"]
+        for key in ("strategy", "runs-on", "steps", "timeout-minutes"):
+            self.assertEqual(first[key], second[key], key)
+        self.assertEqual(
+            " ".join(second["if"].split()),
+            "${{ !cancelled() && github.event_name != 'push' && "
+            "needs.embedded-ui-portability.result == 'abandoned' }}",
+        )
+        gate = jobs["merge-readiness"]["steps"][-1]["run"]
+        passes = {("success", "skipped"), ("success", "success"), ("abandoned", "success")}
+        for one in ("success", "failure", "cancelled", "abandoned", "skipped"):
+            for two in ("success", "failure", "cancelled", "abandoned", "skipped"):
+                results = {"changes": {"result": "success", "outputs": {}},
+                           "embedded-ui-portability": {"result": one},
+                           "embedded-ui-second-try": {"result": two}}
+                result = subprocess.run(["bash", "-c", gate], env={"RESULTS": json.dumps(results)},
+                                        capture_output=True, text=True)
+                self.assertIn(result.returncode, (0, 1), result.stderr)
+                expected = (one, two) in passes
+                self.assertEqual(result.returncode == 0, expected, (one, two))
+
     def test_deployment_defaults_is_covered_by_the_two_producers(self):
         contracts = yaml.safe_load((ROOT / ".seikika/testing/contracts.yaml").read_text())
         contract = next(c for c in contracts if c["id"] == "product-security-deployment-defaults")

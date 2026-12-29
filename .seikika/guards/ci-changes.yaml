@@ -32,3 +32,14 @@ records:
     basis: measured
     check: scripts/test_ci_changes.py
     scope: [.github/workflows/ci.yml]
+  - id: ci-changes-second-try
+    name: ci.second-try
+    decision: D01MAZK36GAHJ0DWJ3SCNVX4NP3
+    decisionDoc: docs/decisions/D01MAZK36GAHJ0DWJ3SCNVX4NP3.md
+    statement: >-
+      When no hosted runner takes a Windows or macOS build, a pull request or
+      a queue entry runs the same builds once more, and merge-readiness passes
+      only if all of them pass then.
+    basis: measured
+    check: scripts/test_ci_changes.py
+    scope: [.github/workflows/ci.yml]
