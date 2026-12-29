@@ -10,8 +10,8 @@ records:
     basis: measured
     check: crates/seikika-serve/tests/authz.rs
     scope:
-    - crates/seikika-capabilities/src/panels/mod.rs
-    - crates/seikika-capabilities/src/panels/answers.rs
+    - crates/seikika-serve/src/capabilities/panels/mod.rs
+    - crates/seikika-serve/src/capabilities/panels/answers.rs
   - id: keys-stay-in-their-request
     name: a catalog file cannot lead a tool's credential elsewhere
     decision: D01MAR2918JH5W2SB8DNP1JS1DK

@@ -49,11 +49,11 @@ impl Capability for DocumentPages {
     }
 
     fn prepare(&self, published: &Published) {
-        crate::part::<Documents>(published).prepare_search();
+        crate::capabilities::part::<Documents>(published).prepare_search();
     }
 
     fn measure(&self, published: &Published, age: Duration) {
-        let indexed = crate::part::<Documents>(published).searchable();
+        let indexed = crate::capabilities::part::<Documents>(published).searchable();
         let behind = if indexed { 0 } else { age.as_secs() };
         seikika_telemetry::catalog::set_index_freshness("documents", behind);
     }

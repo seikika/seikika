@@ -97,8 +97,7 @@ Small, shallow workspace; heavy dependencies isolated in leaf crates (D44, D46):
 | `seikika-connect` | Connector runtime, control channel, command scheduler, conformance kit |
 | `seikika-exec` | `Executor` trait; stdio, HTTP, GitHub Actions, webhook implementations |
 | `seikika-api` | axum REST + OpenAPI generation; MCP (rmcp); UI host; the `Capability` contract for what a portal shows beside its catalog |
-| `seikika-capabilities` | The capabilities: documentation pages, tool panels and live workloads, each behind `Capability` |
-| `seikika-serve` | Runs a portal: what `seikika serve`, `push` and `token create` do, and all that a server links |
+| `seikika-serve` | Runs a portal: what `seikika serve`, `push` and `token create` do, and all that a server links. Documentation pages, tool panels and live workloads are private modules in it, each behind `Capability` |
 | `seikika-cli` | The `seikika` binary: its subcommands, and the standards tooling (reports, assessments, package installation) |
 | `seikika-scaffold` | Runs the steps of a Backstage software template over files in memory |
 | `seikika-templates` | Reads what a template fetches and carries out what it publishes, as a previewed and approved action |

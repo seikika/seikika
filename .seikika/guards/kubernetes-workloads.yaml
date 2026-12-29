@@ -11,7 +11,7 @@ records:
       it.
     basis: measured
     check: crates/seikika-serve/tests/authz.rs
-    scope: [crates/seikika-capabilities/src/workloads/mod.rs]
+    scope: [crates/seikika-serve/src/capabilities/workloads/mod.rs]
   - id: container-values-stay-in-the-cluster
     name: what a container was given or printed never leaves the connector
     decision: D01MAP48TAJWBHMQ4JQ8W2V42N0
@@ -52,4 +52,4 @@ records:
     check: crates/seikika-serve/tests/authz.rs
     scope:
     - crates/seikika-api/src/live.rs
-    - crates/seikika-capabilities/src/workloads/live.rs
+    - crates/seikika-serve/src/capabilities/workloads/live.rs

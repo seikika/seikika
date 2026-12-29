@@ -54,13 +54,13 @@ verdicts:
     revision: 1
     verdict: fail
     reason: >-
-      Two dependents use it well: seikika-capabilities goes through one
-      documented module, and seikika-serve builds the state and starts it. The
-      command line reaches into eleven modules, among them assess, report,
-      view, connectors, confine and actions. Most of that is offline work:
-      reports, assessment plans and program lookup need no server. Of the 30
-      modules in lib.rs 22 are public, and the crate docs do not say which of
-      them others may rely on.
+      seikika-serve uses it well: its capabilities go through one documented
+      module, and the rest builds the state and starts it. The command line
+      reaches into eleven modules, among them assess, report, view,
+      connectors, confine and actions. Most of that is offline work: reports,
+      assessment plans and program lookup need no server. Of the 30 modules in
+      lib.rs 22 are public, and the crate docs do not say which of them others
+      may rely on.
     suggestion: >-
       Move assessment and report composition, which need no HTTP, behind a
       documented interface that does not depend on the host. Then make the
@@ -112,17 +112,17 @@ verdicts:
     verdict: pass
     reason: >-
       Riskiest first: what a caller may see or start. I removed ten
-      protections one at a time and ran the tests of this crate, seikika-serve
-      and seikika-capabilities. Seven losses failed a test: the reader of a
-      restricted part, inputs that name the entity, a plan asked for by
-      somebody who is no administrator, two plans at once, records that a
-      store cannot keep, which was the gap of the last review, the turns of a
-      caller and the messages of a capability. The eighth, a waiver that no
-      longer holds, failed the test of the command line. Two went unnoticed,
-      and neither shows anything to the wrong person: a capability that is
-      still loading does not count as such, and a read that waits is repeated
-      in full. Rules for hidden runs, which I broke in the last round, have
-      not changed and still have their tests.
+      protections one at a time and ran the tests of this crate and
+      seikika-serve. Seven losses failed a test: the reader of a restricted
+      part, inputs that name the entity, a plan asked for by somebody who is
+      no administrator, two plans at once, records that a store cannot keep,
+      which was the gap of the last review, the turns of a caller and the
+      messages of a capability. The eighth, a waiver that no longer holds,
+      failed the test of the command line. Two went unnoticed, and neither
+      shows anything to the wrong person: a capability that is still loading
+      does not count as such, and a read that waits is repeated in full. Rules
+      for hidden runs, which I broke in the last round, have not changed and
+      still have their tests.
     quotes:
     - path: crates/seikika-api/tests/snapshot_checks.rs
       line: 776
