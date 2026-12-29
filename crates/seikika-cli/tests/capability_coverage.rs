@@ -181,3 +181,31 @@ fn accepts_opaque_producers_and_rejects_nonportable_sources() {
         repo.run(&b, 2);
     }
 }
+
+#[test]
+fn different_producers_can_cover_disjoint_files_of_one_requirement() {
+    let repo = Repo::new();
+    let mut bundle = repo.bundle();
+    let mut other = bundle["runs"][0].clone();
+    other["id"] = json!("second");
+    other["provider"] = json!("second-tool");
+    other["source"]["subjects"]
+        .as_array_mut()
+        .unwrap()
+        .remove(0);
+    bundle["runs"][0]["source"]["subjects"]
+        .as_array_mut()
+        .unwrap()
+        .pop();
+    assert_eq!(repo.run(&bundle, 1)["requirements"][0]["evaluated"], 1);
+    bundle["runs"].as_array_mut().unwrap().push(other);
+    let result = repo.run(&bundle, 0);
+    let row = &result["requirements"][0];
+    assert_eq!(row["evaluated"], 2);
+    assert_eq!(row["implementations"]["any / any"], 1);
+    assert_eq!(row["implementations"]["second-tool / any"], 1);
+    assert_eq!(
+        result["runs"]["r"]["subjects"]["one.py"]["rules"],
+        json!(["R1"])
+    );
+}

@@ -89,7 +89,17 @@ class LineCoverageTest(unittest.TestCase):
             package={"name": "example", "path": "crates/example"},
         ), [])
 
-    def test_a_crate_keeps_only_its_own_sources(self):
+    def test_coverage_is_scoped_to_workspace_crates_and_local_sources(self):
+        from rust_coverage import CRATES
+
+        root = Path(__file__).resolve().parents[1]
+        metadata = json.loads(subprocess.check_output(
+            ["cargo", "metadata", "--format-version=1", "--no-deps", "--locked"], cwd=root,
+        ))
+        members = {p["name"] for p in metadata["packages"] if p["id"] in metadata["workspace_members"]}
+        self.assertFalse(set(CRATES) - members)
+        self.assertIn("--no-default-features", CRATES["seikika-secrets"])
+
         keep = rust_sources("crates/seikika-model")
         self.assertTrue(keep("crates/seikika-model/src/manifest.rs"))
         # Its integration tests, a crate whose name extends it, and the crates
@@ -100,7 +110,7 @@ class LineCoverageTest(unittest.TestCase):
         self.assertFalse(keep("crates/seikika-model/src/schema.json"))
 
     def test_rust_job_objects_are_the_test_binaries_cargo_built(self):
-        from rust_coverage import CRATES, test_executables
+        from rust_coverage import test_executables
 
         messages = "\n".join([
             json.dumps({"reason": "compiler-artifact", "profile": {"test": False},
@@ -118,12 +128,6 @@ class LineCoverageTest(unittest.TestCase):
             test_executables(messages),
             ["/t/deps/seikika_model-1", "/t/deps/reference-2"],
         )
-        # Every measured crate is a workspace member, and secrets keeps the
-        # remote backends out of its binary.
-        for name in CRATES:
-            self.assertTrue(Path(__file__).resolve().parents[1].joinpath(
-                "crates", name, "Cargo.toml").is_file(), name)
-        self.assertIn("--no-default-features", CRATES["seikika-secrets"])
 
     def test_the_instrumented_build_shares_a_callers_target_dir(self):
         from rust_coverage import ROOT, coverage_target_dir

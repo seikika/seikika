@@ -10,15 +10,15 @@ records:
     check: crates/seikika-cli/tests/input_bundles.rs
     scope: [crates/seikika-cli/src/report/bundle.rs]
   - id: history-d01m7tcj31v0000000000000000
-    name: the_sdk_acks_on_arrival_and_honours_cancel_deadlines_and_partial_results
+    name: remote_resync_completion_covers_reconciled_deletions
     decision: D01M7TCJ31V0000000000000000
     decisionDoc: docs/decisions/D01M7TCJ31V0000000000000000.md
     statement: >-
-      The connector SDK must acknowledge commands and respect cancellation
-      deadlines.
+      An HTTP connector can register, receive a resync and acknowledge and
+      complete it with a reconciled snapshot.
     basis: measured
-    check: crates/seikika-connect/src/sdk.rs
-    scope: [crates/seikika-connect/src/sdk.rs]
+    check: crates/seikika-api/tests/api.rs
+    scope: [crates/seikika-api/src/connectors.rs, crates/seikika-connect/src]
   - id: history-d01m7tcj31y0000000000000000
     name: facets_actions_and_revocation
     decision: D01M7TCJ31Y0000000000000000
@@ -28,15 +28,15 @@ records:
     check: crates/seikika-serve/tests/authz.rs
     scope: [crates/seikika-api/src]
   - id: history-d01m7tcj3210000000000000000
-    name: default_portal_inherits_only_package_definitions_and_tests_local_docs
+    name: a_new_portal_scores_its_own_docs_scorecard
     decision: D01M7TCJ3210000000000000000
     decisionDoc: docs/decisions/D01M7TCJ3210000000000000000.md
     statement: >-
-      A default portal inherits package definitions and exercises local
-      documentation.
+      A new portal scores its own documentation scorecard from its own
+      inventory.
     basis: measured
     check: crates/seikika-cli/tests/init.rs
-    scope: [crates/seikika-cli/src]
+    scope: [crates/seikika-cli/src, packages/meta-scoring]
   - id: history-d01m7tcj3240000000000000000
     name: plan_reports_provenance_changes_with_equal_values
     decision: D01M7TCJ3240000000000000000
@@ -97,15 +97,17 @@ records:
     check: crates/seikika-authz/tests/authn.rs
     scope: [crates/seikika-authz/src]
   - id: history-d01m7v8p2vr0000000000000000
-    name: nested_lists_from_two_includes_are_equal_or_conflict
+    name: json_and_yaml_validate_as_the_same_reference_manifest
     decision: D01M7V8P2VR0000000000000000
     decisionDoc: docs/decisions/D01M7V8P2VR0000000000000000.md
     statement: >-
-      Manifest includes must merge equal nested lists and reject incompatible
-      values.
+      The reference portal validates with the same declarations in JSON and
+      YAML.
     basis: measured
-    check: crates/seikika-model/src/load.rs
-    scope: [crates/seikika-model/src/load.rs]
+    check: crates/seikika-model/tests/reference.rs
+    scope:
+    - crates/seikika-model/src/load.rs
+    - crates/seikika-model/src/validate.rs
   - id: history-d01m7v9mt880000000000000000
     name: the_sdk_acks_on_arrival_and_honours_cancel_deadlines_and_partial_results
     decision: D01M7V9MT880000000000000000
@@ -127,14 +129,14 @@ records:
     check: crates/seikika-exec/src/executor/connector.rs
     scope: [crates/seikika-exec/src/executor/connector.rs]
   - id: history-d01m7vdd2wg0000000000000000
-    name: field_origins_follow_package_and_portal_declarations
+    name: include_merges_policy_files
     decision: D01M7VDD2WG0000000000000000
     decisionDoc: docs/decisions/D01M7VDD2WG0000000000000000.md
     statement: >-
-      Package and portal fields retain their source declarations in the
-      assembled manifest.
+      Splitting policies into includes preserves the canonical declared
+      document byte for byte.
     basis: measured
-    check: crates/seikika-model/src/load.rs
+    check: crates/seikika-model/tests/reference.rs
     scope: [crates/seikika-model/src/load.rs]
   - id: history-d01m7vdd2wh0000000000000000
     name: nested_lists_from_two_includes_are_equal_or_conflict
@@ -185,13 +187,15 @@ records:
     check: crates/seikika-serve/tests/authz.rs
     scope: [crates/seikika-api/src]
   - id: history-d01m7vqjxmr0000000000000000
-    name: undescribed MCP inputs fail silver
+    name: run_fields_follow_the_same_role_boundary_on_rest_and_mcp
     decision: D01M7VQJXMR0000000000000000
     decisionDoc: docs/decisions/D01M7VQJXMR0000000000000000.md
-    statement: MCP tool inputs must carry descriptions.
+    statement: >-
+      REST and MCP expose the same run details to authorized callers and
+      withhold them from other readers.
     basis: measured
-    check: .seikika/tests/standards.test.yaml
-    scope: [.seikika/standards]
+    check: crates/seikika-serve/tests/authz.rs
+    scope: [crates/seikika-api/src/mcp.rs, crates/seikika-api/src/actions.rs]
   - id: history-d01m7vqjxms0000000000000000
     name: numbered_batches_apply_once_and_in_order_over_http
     decision: D01M7VQJXMS0000000000000000
@@ -212,88 +216,6 @@ records:
     basis: measured
     check: crates/seikika-cli/tests/ratchet.rs
     scope: [crates/seikika-cli/src]
-  - id: history-d01m7vz2dpr0000000000000000
-    name: >-
-      tag-pinned actions fail bronze, and zizmor's unpinned-uses isn't counted
-      twice
-    decision: D01M7VZ2DPR0000000000000000
-    decisionDoc: docs/decisions/D01M7VZ2DPR0000000000000000.md
-    statement: A tag-pinned workflow action must fail the bronze pin requirement.
-    basis: measured
-    check: .seikika/tests/standards.test.yaml
-    scope: [.seikika/standards]
-  - id: history-d01m7w3pwp00000000000000000
-    name: >-
-      an invalid skill fails bronze and names the frontmatter, pronoun and
-      secret
-    decision: D01M7W3PWP00000000000000000
-    decisionDoc: docs/decisions/D01M7W3PWP00000000000000000.md
-    statement: Invalid skill frontmatter must fail and identify the offending field.
-    basis: measured
-    check: .seikika/tests/standards.test.yaml
-    scope: [.seikika/standards]
-  - id: history-d01m7w4frjr0000000000000000
-    name: a configured connector with no kinds, tests or CI stops at bronze
-    decision: D01M7W4FRJR0000000000000000
-    decisionDoc: docs/decisions/D01M7W4FRJR0000000000000000.md
-    statement: A connector without configured kinds, tests or CI must fail the floor.
-    basis: measured
-    check: .seikika/tests/standards.test.yaml
-    scope: [.seikika/standards]
-  - id: history-d01m7w56b7r0000000000000000
-    name: a private package with no lockfile and no check script stops at bronze
-    decision: D01M7W56B7R0000000000000000
-    decisionDoc: docs/decisions/D01M7W56B7R0000000000000000.md
-    statement: >-
-      A private npm application missing its lockfile and check script must
-      fail.
-    basis: measured
-    check: .seikika/tests/standards.test.yaml
-    scope: [.seikika/standards]
-  - id: history-d01m7w5beag0000000000000000
-    name: a described draft 2020-12 schema that nothing compiles stops at bronze
-    decision: D01M7W5BEAG0000000000000000
-    decisionDoc: docs/decisions/D01M7W5BEAG0000000000000000.md
-    statement: A schema that no host compiles must lose credit.
-    basis: measured
-    check: .seikika/tests/standards.test.yaml
-    scope: [.seikika/standards]
-  - id: history-d01m7wmsms00000000000000000
-    name: a plugin with a bad name, a shell command and a secret fails bronze
-    decision: D01M7WMSMS00000000000000000
-    decisionDoc: docs/decisions/D01M7WMSMS00000000000000000.md
-    statement: A malformed plugin carrying a shell command and secret must fail.
-    basis: measured
-    check: .seikika/tests/standards.test.yaml
-    scope: [.seikika/standards]
-  - id: history-d01m7wmsms10000000000000000
-    name: >-
-      an alias that does not point at AGENTS.md fails bronze and names the
-      secret
-    decision: D01M7WMSMS10000000000000000
-    decisionDoc: docs/decisions/D01M7WMSMS10000000000000000.md
-    statement: A harness alias must resolve to the canonical instructions.
-    basis: measured
-    check: .seikika/tests/standards.test.yaml
-    scope: [.seikika/standards]
-  - id: history-d01m7wmsms20000000000000000
-    name: a canonical file whose check command is not in CI fails that rule
-    decision: D01M7WMSMS20000000000000000
-    decisionDoc: docs/decisions/D01M7WMSMS20000000000000000.md
-    statement: A check named in the canonical instructions must be exercised by CI.
-    basis: measured
-    check: .seikika/tests/standards.test.yaml
-    scope: [.seikika/standards]
-  - id: history-d01m7wmsms30000000000000000
-    name: a cited decision that is not a row fails, and a real citation passes
-    decision: D01M7WMSMS30000000000000000
-    decisionDoc: docs/decisions/D01M7WMSMS30000000000000000.md
-    statement: >-
-      A citation of a nonexistent decision must fail while a known citation
-      resolves.
-    basis: measured
-    check: .seikika/tests/standards.test.yaml
-    scope: [.seikika/standards]
   - id: history-d01m7wmsms50000000000000000
     name: the repository level is the lowest constituent it watches
     decision: D01M7WMSMS50000000000000000
@@ -311,14 +233,14 @@ records:
     check: crates/seikika-cli/tests/oci.rs
     scope: [crates/seikika-cli/src]
   - id: history-d01m7xehj0g0000000000000000
-    name: field_origins_follow_package_and_portal_declarations
+    name: errors_in_included_files_name_the_file
     decision: D01M7XEHJ0G0000000000000000
     decisionDoc: docs/decisions/D01M7XEHJ0G0000000000000000.md
     statement: >-
-      Diagnostics depend on retaining the declaration origin through portal
-      composition.
+      Diagnostics identify the included file and the original location of its
+      invalid rule.
     basis: measured
-    check: crates/seikika-model/src/load.rs
+    check: crates/seikika-model/tests/reference.rs
     scope: [crates/seikika-model/src/load.rs]
   - id: history-d01m7xja1fg0000000000000000
     name: a_gate_prints_what_changed
@@ -347,13 +269,13 @@ records:
     check: .seikika/tests/standards.test.yaml
     scope: [.seikika/standards]
   - id: history-d01m7y5vwnawb8k1dnmy31kqpq0
-    name: a_waiver_lapses_at_its_expiry_or_when_a_pinned_file_changes
+    name: a_waiver_requires_its_cited_decision_to_exist
     decision: D01M7Y5VWNAWB8K1DNMY31KQPQ0
     decisionDoc: docs/decisions/D01M7Y5VWNAWB8K1DNMY31KQPQ0.md
-    statement: A waiver must stop applying when it expires or its pinned input changes.
+    statement: A waiver is invalid until the decision it cites exists.
     basis: measured
     check: crates/seikika-cli/tests/ratchet.rs
-    scope: [crates/seikika-cli/src]
+    scope: [crates/seikika-model/src/validate.rs, docs/decisions]
   - id: history-d01m7y6x38aerpbt0yh1ag5tbrd
     name: a_mobile_app_with_pinned_doctor_and_duplicate_root_eas
     decision: D01M7Y6X38AERPBT0YH1AG5TBRD
@@ -540,24 +462,6 @@ records:
     basis: measured
     check: scripts/check-npm-release.mjs
     scope: [.github/workflows/publish-npm.yml, scripts/release/publish-npm.ts]
-  - id: history-d01m8chmd6th2axrwt9e49g4v6v
-    name: a connector with crate documentation alone fails the public guide rule
-    decision: D01M8CHMD6TH2AXRWT9E49G4V6V
-    decisionDoc: docs/decisions/D01M8CHMD6TH2AXRWT9E49G4V6V.md
-    statement: >-
-      Crate documentation alone must not satisfy the public connector guide
-      requirement.
-    basis: measured
-    check: .seikika/tests/standards.test.yaml
-    scope: [.seikika/standards]
-  - id: history-d01m8crs50g5086p5dcfqn636ba
-    name: a standards package without a guide fails bronze
-    decision: D01M8CRS50G5086P5DCFQN636BA
-    decisionDoc: docs/decisions/D01M8CRS50G5086P5DCFQN636BA.md
-    statement: A standards package without a public guide must fail the adoption floor.
-    basis: measured
-    check: .seikika/tests/standards.test.yaml
-    scope: [.seikika/standards]
   - id: history-d01m8d9ak7q9b18b10fc38wb2bq
     name: >-
       saved_file_preflight_collects_path_and_related_evidence_without_an_unrelated_runner
@@ -649,15 +553,15 @@ records:
     check: crates/seikika-cli/tests/standards_coverage.rs
     scope: [crates/seikika-cli/src]
   - id: history-d01m8sc8wecx37k4jtvnb5rz7xc
-    name: accepts_opaque_producers_and_rejects_nonportable_sources
+    name: different_producers_can_cover_disjoint_files_of_one_requirement
     decision: D01M8SC8WECX37K4JTVNB5RZ7XC
     decisionDoc: docs/decisions/D01M8SC8WECX37K4JTVNB5RZ7XC.md
     statement: >-
-      Portable outcomes must accept opaque producers and reject source kinds
-      tied to a specific tool.
+      A second producer can close the remaining file gap for a capability
+      without losing the first producer’s finding.
     basis: measured
     check: crates/seikika-cli/tests/capability_coverage.rs
-    scope: [crates/seikika-cli/src]
+    scope: [crates/seikika-cli/src/coverage]
   - id: history-d01m8t5aemqyhb9yy2tmv9pyg49
     name: refresh_repins_a_stale_assessment_and_records_who_checked_it
     decision: D01M8T5AEMQYHB9YY2TMV9PYG49

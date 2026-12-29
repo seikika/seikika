@@ -383,7 +383,7 @@ assert:
       an invalid skill fails bronze and names the frontmatter, pronoun and
       secret
     expect: |-
-      score('maintainer-skill', 'skill:plugins/demo/unsafe').level == 'none' && score('maintainer-skill', 'skill:plugins/demo/unsafe').evidence['valid-frontmatter'] == ["Directory name 'unsafe' must match skill name 'Unsafe'"] && score('maintainer-skill', 'skill:plugins/demo/unsafe').evidence['description-says-when'] == ['12 characters (expected 20 to 1024)', 'missing a usage cue such as when, whenever, before or after'] && score('maintainer-skill', 'skill:plugins/demo/unsafe').evidence['third-person'] == ['pronoun: you'] && score('maintainer-skill', 'skill:plugins/demo/unsafe').evidence['no-hidden-instructions'] == ['3 hidden characters, Markdown comments or unreadable text files'] && score('maintainer-skill', 'skill:plugins/demo/unsafe').evidence['no-hardcoded-secrets'] == ['SKILL.md:9 github-token'] && score('maintainer-skill', 'skill:plugins/demo/unsafe').evidence['portable-paths'] == ['SKILL.md:4'] && score('maintainer-skill', 'skill:plugins/demo/unsafe').rules['has-procedure'] == 'fail'
+      score('maintainer-skill', 'skill:plugins/demo/unsafe').rules['valid-frontmatter'] == 'fail' && score('maintainer-skill', 'skill:plugins/demo/unsafe').level == 'none' && score('maintainer-skill', 'skill:plugins/demo/unsafe').evidence['valid-frontmatter'] == ["Directory name 'unsafe' must match skill name 'Unsafe'"] && score('maintainer-skill', 'skill:plugins/demo/unsafe').evidence['description-says-when'] == ['12 characters (expected 20 to 1024)', 'missing a usage cue such as when, whenever, before or after'] && score('maintainer-skill', 'skill:plugins/demo/unsafe').evidence['third-person'] == ['pronoun: you'] && score('maintainer-skill', 'skill:plugins/demo/unsafe').evidence['no-hidden-instructions'] == ['3 hidden characters, Markdown comments or unreadable text files'] && score('maintainer-skill', 'skill:plugins/demo/unsafe').evidence['no-hardcoded-secrets'] == ['SKILL.md:9 github-token'] && score('maintainer-skill', 'skill:plugins/demo/unsafe').evidence['portable-paths'] == ['SKILL.md:4'] && score('maintainer-skill', 'skill:plugins/demo/unsafe').rules['has-procedure'] == 'fail'
   # Connectors (synthetic fixtures: one gold, one bronze, two below bronze)
   - name: a documented connector that CI conformance-tests reaches gold
     expect: >-
@@ -422,6 +422,10 @@ assert:
       'connector:crates/demo/unlisted').rules['public-guide'] == 'fail'
   - name: a configured connector with no kinds, tests or CI stops at bronze
     expect: >-
+      score('maintainer-connector',
+      'connector:crates/demo/partial').rules['exercised-in-ci'] == 'fail' &&
+      score('maintainer-connector',
+      'connector:crates/demo/partial').rules['has-tests'] == 'fail' &&
       score('maintainer-connector', 'connector:crates/demo/partial').level ==
       'bronze' && score('maintainer-connector',
       'connector:crates/demo/partial').rules['names-its-kinds'] == 'fail' &&
@@ -524,6 +528,8 @@ assert:
       secret
     expect: >-
       score('maintainer-agent-doc',
+      'agent-doc:agents/demo/unsafe/CLAUDE.md').rules['single-source'] ==
+      'fail' && score('maintainer-agent-doc',
       'agent-doc:agents/demo/unsafe/CLAUDE.md').level == 'none' &&
       score('maintainer-agent-doc',
       'agent-doc:agents/demo/unsafe/CLAUDE.md').evidence['single-source'] ==
@@ -565,6 +571,10 @@ assert:
   - name: a private package with no lockfile and no check script stops at bronze
     expect: >-
       score('maintainer-package',
+      'package-json:packages/demo/partial/package.json').rules['has-a-check']
+      == 'fail' && score('maintainer-package',
+      'package-json:packages/demo/partial/package.json').rules['locked'] ==
+      'fail' && score('maintainer-package',
       'package-json:packages/demo/partial/package.json').level == 'bronze' &&
       score('maintainer-package',
       'package-json:packages/demo/partial/package.json').evidence['locked'] ==
@@ -627,6 +637,8 @@ assert:
   - name: a described draft 2020-12 schema that nothing compiles stops at bronze
     expect: >-
       score('maintainer-schema',
+      'json-schema:schema/demo/partial.schema.json').rules['wired-in'] ==
+      'fail' && score('maintainer-schema',
       'json-schema:schema/demo/partial.schema.json').level == 'bronze' &&
       score('maintainer-schema',
       'json-schema:schema/demo/partial.schema.json').evidence['titled'] ==
@@ -732,6 +744,8 @@ assert:
       mcp.json']
   - name: a plugin with a bad name, a shell command and a secret fails bronze
     expect: >-
+      score('maintainer-plugin',
+      'plugin:plugins/demo/unsafe').rules['no-secret-headers'] == 'fail' &&
       score('maintainer-plugin', 'plugin:plugins/demo/unsafe').level == 'none'
       && score('maintainer-plugin',
       'plugin:plugins/demo/unsafe').rules['manifest-valid'] == 'fail' &&

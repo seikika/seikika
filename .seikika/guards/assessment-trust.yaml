@@ -169,19 +169,6 @@ records:
     basis: measured
     check: crates/seikika-maintainer-facts/src/skills.rs
     scope: [crates/seikika-maintainer-facts/src/skills.rs]
-  - id: skill-reviews-scored
-    name: >-
-      a skill's current review passes bronze, a gap stops it there, and an
-      unreviewed skill is missing
-    decision: D01M92J9CE7BXAQVSM820PZ8EY6
-    decisionDoc: docs/decisions/D01M92J9CE7BXAQVSM820PZ8EY6.md
-    statement: >-
-      review-skill passes a skill with a current gap-free review at silver,
-      stops one with a gap at bronze, and reports an unreviewed one as
-      missing.
-    basis: measured
-    check: .seikika/tests/standards.test.yaml
-    scope: [.seikika/standards/skills.yaml]
   - id: calibration-labels-not-tuned
     name: labels-not-tuned
     decision: D01M92BWVM0DGQ2WAM3F7CZGK53
