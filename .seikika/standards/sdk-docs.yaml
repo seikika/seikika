@@ -1,7 +1,7 @@
 kinds:
   - name: SdkDocs
     description: Documentation consumers can find through a Rust crate or npm package.
-    identityFrom: [connector:surfaces]
+    identityFrom: [connector:sdk-docs]
     display:
       summary: path
       facts:
@@ -25,9 +25,9 @@ kinds:
         type: list
         items: string
         description: Rustdoc diagnostics and gaps in the package reference.
-    sources: {default: [connector:surfaces]}
+    sources: {default: [connector:sdk-docs]}
     map:
-    - from: surfaces/sdk-docs
+    - from: sdk-docs/sdk-docs
       id: "'sdk-docs:' + record.name"
       set: >-
         {'name': record.name, 'path': record.path, 'entryPoints': record.entryPoints,

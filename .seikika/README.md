@@ -117,7 +117,25 @@ those tools on `PATH` writes `unknown` for ci-lint rules and diverges from the p
 Run `mise run seikika:check` for local validation and fixture tests. The first run installs
 the CLI and connectors pinned in [mise.toml](../mise.toml). Use
 `SEIKIKA_SOURCE=1 mise run seikika:check` to test an unreleased change.
-CI and the full reports below use the checkout build.
+
+For everyday reports and assessments, run `mise install`, `pnpm install --frozen-lockfile`
+and `python3 -m pip install --require-hashes -r scripts/requirements-report.txt` in a Python
+environment. Put Cargo on PATH for metadata. The first run uses authenticated `gh` with
+Actions read access to download the internal connector. The Maintainer connector workflow
+builds it weekly from the pinned release commit on main. Setup checks the workflow origin
+and archive digest and reuses the binary under `target/local` while its checksum matches.
+
+```bash
+mise run seikika:report
+mise run seikika:assess -- --queue --limit 5
+python3 scripts/local.py assess brief page:overview
+python3 scripts/local.py assess findings
+```
+
+The local view skips the connectors listed in `vars.local_skip`, including coverage and
+SDK docs, so it can run without compiling Rust. Only refresh an assessment after reading
+its evidence again. CI, baseline updates and the full reports below use the checkout build.
+Set `SEIKIKA_SOURCE=1` on either mise task to use that build locally.
 
 ```bash
 seikika report .seikika --skip runner,github-actions               # ~1 s: every scorecard, with evidence for failing rules
@@ -170,10 +188,11 @@ To register it in an MCP client (for example Claude Code's `.mcp.json`), use the
 |---|---|---|---|
 | `workspace` ([commands](../docs/reference/workspace-connector.md)) | `crate`, `doc`, `file`, `repo`, `dependency`, `package-json`, declared data kinds | Cargo metadata and Rust syntax, text patterns, npm manifests, YAML and JSON | Runs the requested kind's job and filters by external ID |
 | `workflow-inventory` ([package](../packages/github-actions/README.md)) | `workflow`, `action-ref` | Workflow files and external actions | Reads the selected workflows |
-| `maintainer` ([crate](../crates/seikika-maintainer-facts), not released) | `skill`, `connector`, `agent-doc`, `plugin`, `standard-package`, `json-schema`, `example`, `site-page`, `doc-conventions` | Facts only this repository reads: one record per `SKILL.md`, `seikika-connector-*` crate, `AGENTS.md` and its aliases, plugin, standard package, JSON Schema, example write-up and docs page, and each Markdown file's status banner, Sources section and decision ids ([workspace-debundling.md](../docs/design/workspace-debundling.md) §3.5) | Re-reads one of them |
+| `maintainer` ([crate](../crates/seikika-maintainer-facts), internal artifact) | `skill`, `connector`, `agent-doc`, `plugin`, `standard-package`, `json-schema`, `example`, `site-page`, `doc-conventions` | Facts only this repository reads: one record per `SKILL.md`, `seikika-connector-*` crate, `AGENTS.md` and its aliases, plugin, standard package, JSON Schema, example write-up and docs page, and each Markdown file's status banner, Sources section and decision ids ([workspace-debundling.md](../docs/design/workspace-debundling.md) §3.5) | Re-reads one of them |
 | `seikika-assessments` ([crate](../crates/seikika-connector-assessments), declared by the core) | `assessment`, `finding` | The assessment files under `.seikika/assessments/` and the other assessment directories, checked against this portal's rubrics | Re-reads one assessment |
 | `tokei` ([crate](../crates/seikika-connector-tokei), from the [languages package](../packages/languages)) | `language`, `code-unit` | The tokei library over the checkout: lines of code, comments and blanks per language, and per crate, npm package, standard package, plugin and the repository, added to the core's Language and Unit under `tokei` | Recounts and returns the named languages or units |
-| `surfaces` (the runner binary) | `command`, `mcp-tool`, `scorecard`, `rule`, `kind`, `field`, `connector`, `rubric`, `sdk-docs` | Runs `seikika describe` and the [SDK documentation check](../scripts/sdk-docs.mjs) | Reruns jobs for the requested record kinds |
+| `surfaces` (the runner binary) | `command`, `mcp-tool`, `ui-page` | Runs `seikika describe` and discovers UI pages | Reruns jobs for the requested record kinds |
+| `sdk-docs` (the runner binary) | `sdk-docs` | Runs the [SDK documentation check](../scripts/sdk-docs.mjs) including Rustdoc | Reruns the check |
 | `meta-signals` (the runner binary, from the meta-scoring package) | `portal`, `scorecard`, `rubric` | Runs [`seikika-meta-signals`](../crates/seikika-meta-signals) on `.seikika`: text heuristics over rubric criteria, criteria every assessment passes, the meta rule that gates each fact, and the meta cards' committed levels | Reruns it |
 | `ci-lint` (the runner binary) | `zizmor`, `actionlint` | Runs both linters over `.github/workflows` and `actions/`; one record per file, clean ones included | Reruns them |
 | `github-actions` (the github binary) | `workflow-runs` | Run history per workflow on `main` from the GitHub API: fail rate, re-runs, failing streak, p90 time | Re-reads it |
