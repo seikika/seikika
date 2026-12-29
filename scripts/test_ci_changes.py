@@ -305,7 +305,7 @@ class ThisRepository(unittest.TestCase):
         )
         return {job for job, reason in repository.select(list(paths)).items() if reason}
 
-    def test_every_job_is_gated_always_run_or_a_control_job(self):
+    def test_job_classification_gating_and_merge_readiness_agree(self):
         known = set(ci_changes.JOBS) | ci_changes.ALWAYS | ci_changes.CONTROL_JOBS
         self.assertEqual(
             set(self.blocks) - known, set(), "classify the new job in ci-changes.py"
@@ -314,7 +314,10 @@ class ThisRepository(unittest.TestCase):
             known - set(self.blocks), set(), "remove the job ci.yml no longer has"
         )
 
-    def test_each_gated_job_waits_for_the_selection_and_reads_its_own_output(self):
+        block = self.blocks["merge-readiness"]
+        self.assertIn("- changes\n", block)
+        self.assertIn('.changes.result == "success"', block)
+
         changes = self.blocks["changes"]
         for job in ci_changes.JOBS:
             block = self.blocks[job]
@@ -343,11 +346,6 @@ class ThisRepository(unittest.TestCase):
     def test_always_run_jobs_do_not_wait_for_the_selection(self):
         for job in ci_changes.ALWAYS:
             self.assertNotIn("needs.changes", self.blocks[job], job)
-
-    def test_merge_readiness_requires_the_selection_to_succeed(self):
-        block = self.blocks["merge-readiness"]
-        self.assertIn("- changes\n", block)
-        self.assertIn('.changes.result == "success"', block)
 
     def test_a_skipped_required_job_blocks_but_an_unaffected_job_can_skip(self):
         gate = yaml.safe_load(self.ci)["jobs"]["merge-readiness"]["steps"][-1]["run"]

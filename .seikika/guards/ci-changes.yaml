@@ -1,7 +1,7 @@
 # Guards for the path-aware CI and merge queue decisions. See reserved-kinds.yaml for the format.
 records:
   - id: ci-changes-jobs-classified
-    name: test_every_job_is_gated_always_run_or_a_control_job
+    name: test_job_classification_gating_and_merge_readiness_agree
     decision: D01M96TKCBNA3SX4678JFVTJXWF
     decisionDoc: docs/decisions/D01M96TKCBNA3SX4678JFVTJXWF.md
     statement: >-

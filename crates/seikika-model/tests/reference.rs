@@ -108,6 +108,9 @@ fn negative_cases_are_rejected() {
 #[test]
 fn include_merges_policy_files() {
     let dir = scratch_copy();
+    let declared =
+        || serde_json::to_vec(&seikika_model::load::load(&dir).unwrap().declared()).unwrap();
+    let original = declared();
     let path = dir.join("seikika.yaml");
     let mut doc: Value = serde_norway::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
     let policies = doc.as_object_mut().unwrap().remove("policies").unwrap();
@@ -119,6 +122,11 @@ fn include_merges_policy_files() {
         serde_norway::to_string(&serde_json::json!({ "policies": policies })).unwrap(),
     )
     .unwrap();
+    assert_eq!(
+        declared(),
+        original,
+        "splitting policies changed the canonical document"
+    );
     let report = seikika_model::validate_portal(&dir).unwrap();
     assert!(report.ok(), "{:#?}", report.errors);
     assert_eq!(
@@ -326,4 +334,21 @@ fn manifest_loading_preserves_runtime_references() {
     let config = manifest.unwrap().connectors[0].config.clone().unwrap();
     assert_eq!(config["appId"], "${env:GITHUB_APP_ID}");
     assert_eq!(config["privateKey"], "${secret:github-app-private-key}");
+}
+
+#[test]
+fn json_and_yaml_validate_as_the_same_reference_manifest() {
+    let dir = scratch_copy();
+    let path = dir.join("seikika.yaml");
+    let yaml = seikika_model::load::load(&path).unwrap();
+    let input: Value = serde_norway::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+    let json = dir.join("seikika.json");
+    std::fs::write(&json, serde_json::to_vec(&input).unwrap()).unwrap();
+    let loaded = seikika_model::load::load(&json).unwrap();
+    assert_eq!(loaded.declared(), yaml.declared());
+    for source in [yaml, loaded] {
+        let (manifest, errors) = seikika_model::validate_source(&source);
+        assert!(manifest.is_some() && errors.is_empty(), "{errors:?}");
+    }
+    std::fs::remove_dir_all(dir).unwrap();
 }

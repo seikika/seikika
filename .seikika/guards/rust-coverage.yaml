@@ -1,7 +1,7 @@
 # Guards for the Rust line-coverage scope. See reserved-kinds.yaml for the format.
 records:
   - id: rust-coverage-crates-listed
-    name: test_a_crate_keeps_only_its_own_sources
+    name: test_coverage_is_scoped_to_workspace_crates_and_local_sources
     decision: D01M96Z5JVK381Y9S8H89TM7NRJ
     decisionDoc: docs/decisions/D01M96Z5JVK381Y9S8H89TM7NRJ.md
     statement: >-
@@ -10,4 +10,4 @@ records:
       lines, and the seikika-secrets job keeps remote backends out.
     basis: measured
     check: scripts/test_line_coverage.py
-    scope: [scripts/rust_coverage.py, scripts/line_coverage.py]
+    scope: [Cargo.toml, scripts/rust_coverage.py, scripts/line_coverage.py]

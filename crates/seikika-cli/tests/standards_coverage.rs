@@ -577,3 +577,72 @@ fn experiment_promoted_to_maintained_code_needs_its_own_review() {
     assert_eq!(go["example"], "sdk/main.go");
     assert_eq!(go["count"], 2);
 }
+
+// The standards suite owns each verdict. Reuse its real fixture inventory and change
+// just one rule outcome at a time so a sibling assertion cannot mask a missing check.
+#[test]
+fn decision_fixtures_reject_false_passes() {
+    use seikika_derive::{DerivedState, FullRecompute, testing};
+    use std::sync::Arc;
+
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.seikika");
+    let source = seikika_model::load::load(&root).unwrap();
+    let (manifest, errors) = seikika_model::validate_source(&source);
+    assert!(errors.is_empty(), "{errors:?}");
+    let manifest = manifest.unwrap();
+    let snapshot = seikika_store::load_fixtures(&root).unwrap().snapshot();
+    let baseline = Arc::new(FullRecompute.recompute(&manifest, &snapshot));
+    let file = String::from("tests/standards.test.yaml");
+    assert!(manifest.tests.contains(&file));
+    let run = |state| testing::run(&root, std::slice::from_ref(&file), state).unwrap();
+    let clean = run(baseline.clone());
+    let roster: Value = serde_norway::from_str(
+        &fs::read_to_string(root.join("guards/standards-fixtures.yaml")).unwrap(),
+    )
+    .unwrap();
+    let guards = roster["records"].as_array().unwrap();
+    assert!(!guards.is_empty());
+    let boolean = seikika_expr::Expr::compile("false")
+        .unwrap()
+        .eval(&[])
+        .unwrap();
+    let rejected = format!("evaluated to {boolean:?}");
+    for guard in guards {
+        let name = guard["name"].as_str().unwrap();
+        assert_eq!(guard["check"], format!(".seikika/{file}"));
+        let mut cases = clean.iter().filter(|case| case.name == name);
+        assert!(
+            cases.next().is_some_and(|case| case.passed) && cases.next().is_none(),
+            "{name}"
+        );
+        let [card, subject, rules @ ..] = guard["probe"].as_array().unwrap().as_slice() else {
+            panic!("missing probe for {name}");
+        };
+        assert!(!rules.is_empty(), "{name}");
+        for rule in rules {
+            let mut changed = baseline.clone();
+            let result = Arc::make_mut(&mut changed)
+                .scores
+                .get_mut(card.as_str().unwrap())
+                .unwrap()
+                .get_mut(subject.as_str().unwrap())
+                .unwrap()
+                .rules
+                .as_mut()
+                .unwrap()
+                .get_mut(rule.as_str().unwrap())
+                .unwrap();
+            assert_eq!(result, "fail", "{name} / {rule}");
+            "pass".clone_into(result);
+            let case = run(changed)
+                .into_iter()
+                .find(|case| case.name == name)
+                .unwrap();
+            assert_eq!(
+                case.error.as_ref(),
+                Some(&rejected),
+                "{name} accepted a false pass for {rule}"
+            );
+        }
+    }
+}
