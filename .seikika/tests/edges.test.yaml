@@ -102,3 +102,7 @@ assert:
     expect: >-
       score('maintainer-task-runner',
       'task-runner:mise:mise.toml').rules['config-valid'] == 'fail'
+  - name: maintainer-crate tests-pass on crate:seikika-connector-git-files
+    expect: >-
+      score('maintainer-crate',
+      'crate:seikika-connector-git-files').rules['tests-pass'] == 'fail'

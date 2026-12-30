@@ -96,7 +96,7 @@ caching) comes back only when these numbers regress (D44, [developer-velocity.md
 
 | Level | Check | Proves | Command |
 |---|---|---|---|
-| Unit | Crate tests (CEL conversion, lazy lists, CODEOWNERS parsing, hub coalescing, DSL conversion, JWT verification) | Local behaviour | `mise run test:rust` (`cargo test`); one crate with every feature: `mise run test:rust:crate CRATE`; some crates with their test binaries side by side, after `mise run build` and without doc tests: `mise run test:rust:quick CRATE...`; the ignored tests that need Postgres, on a throwaway server: `mise run test:postgres [NAME]` |
+| Unit | Crate tests (CEL conversion, lazy lists, CODEOWNERS parsing, hub coalescing, DSL conversion, JWT verification) | Local behaviour | `mise run test:rust` (`cargo test`); one crate with every feature: `mise run test:rust:crate CRATE`; some crates with their test binaries side by side, after `mise run build` and without doc tests: `mise run test:rust:quick CRATE... [--only NAME]`, which fails when no test has that name; the ignored tests that need Postgres, on a throwaway server: `mise run test:postgres [NAME]` |
 | Line coverage | One record per package: each crate in `CRATES` in `scripts/rust_coverage.py` (`seikika-secrets`, `-expr`, `-model`, `-derive`, `-connect-core`, `-org`: crates whose own tests need no Postgres, OpenFGA, network or tool on PATH, D01M96Z5JVK381Y9S8H89TM7NRJ), the infrastructure standards package, and each npm package the `node --test` suites load | Which counted lines in that package ran; a crate counts only its own `src/` lines under its own tests | `python3 scripts/rust_coverage.py` (outside CI it prints its last records while no file that these tests read has changed; `--fresh` measures again), `python3 scripts/py_coverage.py`, `node scripts/js-coverage.mjs` |
 | Contract | JSON Schemas for manifest, connector and executor messages; golden protocol transcripts | Wire formats | `seikika validate`, `tools/validate.py` |
 | Parity | `seikika validate` vs `tools/validate.py` on the shared accept/reject cases | Validator equivalence | `mise run check:parity` |
@@ -189,7 +189,8 @@ An administrator sets this in the `PRs required` ruleset:
 A pull request, and its entry in the queue, runs only the gated jobs its changes can affect
 (D01M96TKCBNA3SX4678JFVTJXWF).
 The `changes` job runs `mise run check:ci-changes HEAD^1`, and its log names the file that selected
-each job. `merge-readiness` accepts a job skipped as unaffected. The whole-repository jobs (`rust`,
+each job. `merge-readiness` accepts a job skipped as unaffected. The ARM macOS build of the
+embedded UI runs on main only, because GitHub drops the job when it has no such runner. The whole-repository jobs (`rust`,
 `rust-rehearsals`, `rust-self-portal`, `rust-workspace`) always run, and main runs every job. Run
 `mise run check:ci-changes` before you push to see what your branch will run. A new job in
 `ci.yml` must be classified in `scripts/ci-changes.py`; `mise run test:ci-changes` fails until it is.

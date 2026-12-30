@@ -600,7 +600,7 @@ async fn local_store(
 
 /// What a served portal shows and answers beside its catalog.
 pub fn capabilities() -> Vec<Arc<dyn seikika_api::capability::Capability>> {
-    seikika_capabilities::all()
+    crate::capabilities::all()
 }
 
 /// Validate and serve a portal until shutdown.
@@ -633,7 +633,7 @@ pub fn serve(
     let manifest = crate::manifest::manifest_from(&src).expect("validated above");
     let rt = tokio::runtime::Runtime::new().expect("tokio runtime");
     let database_url_for_fga = database_url.clone();
-    rt.block_on(async move {
+    let code = rt.block_on(async move {
         // Init after the runtime exists (OTLP batch exporters need it) and before listen.
         let _telemetry = match init_serve_telemetry() {
             Ok(g) => g,
@@ -745,7 +745,25 @@ pub fn serve(
             manifest = state.manifest_hash.as_str(),
         );
         serve_until_stopped(state, listener, grace, stop).await
-    })
+    });
+    end(rt);
+    code
+}
+
+/// How long a server that is done waits for threads that still read a disk or ask a secret store.
+const LEFT_OVER: std::time::Duration = std::time::Duration::from_secs(2);
+
+/// End what still runs: the commands of actions that outlasted their time in
+/// [`serve_until_stopped`], and the threads of the runtime. Dropping the runtime would wait for
+/// those threads for as long as a stalled disk or a silent secret store keeps them.
+fn end(rt: tokio::runtime::Runtime) {
+    seikika_api::actions::stop_commands();
+    let since = std::time::Instant::now();
+    rt.shutdown_timeout(LEFT_OVER);
+    if since.elapsed() >= LEFT_OVER {
+        // The telemetry has ended with the runtime's work.
+        eprintln!("seikika: exiting with work still in progress");
+    }
 }
 
 /// Clients that keep a connection open learn to open another within this time.

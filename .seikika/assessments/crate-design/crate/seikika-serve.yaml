@@ -1,13 +1,13 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-serve
 rubric: crate-design
-subjectHash: 31e8e8043150
+subjectHash: 4f9aa061f637
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor:
   kind: agent
   name: Claude Code 0.21.0 release assessor
   model: claude-opus-5-6
-at: 2026-12-28T02:58:46Z
+at: 2026-12-29T21:37:12Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
@@ -16,8 +16,10 @@ verdicts:
       The crate docs say it runs a portal: what seikika serve, push and token
       create do. The code is that and no more. It reads the settings, opens
       the store, starts OpenFGA, puts the capabilities into the server and
-      keeps a background server alive. docs/v1-spec.md §4 had no row for the
-      crate; the change that adds this review adds one.
+      keeps a background server alive, and ends what still runs when a server
+      stops. Documents, tool panels and workloads are in it since they stopped
+      being a crate of their own. They are what a portal shows beside its
+      catalog, and no other program uses them.
     quotes:
     - path: crates/seikika-serve/src/lib.rs
       line: 1
@@ -25,10 +27,10 @@ verdicts:
         //! Runs a portal: what `seikika serve`, `seikika push` and `seikika
         token create` do.
     - path: docs/v1-spec.md
-      line: 101
+      line: 100
       text: >-
         | `seikika-serve` | Runs a portal: what `seikika serve`, `push` and
-        `token create` do, and all that a server links |
+        `token create` do, and all that a server links.
   - criterion: small-contract
     revision: 1
     verdict: pass
@@ -37,9 +39,14 @@ verdicts:
       three modules, all documented, with settings as paths and strings, so no
       type of a database or an engine comes out. Two helpers do not belong to
       running a portal: the command line also takes shell_path and sha256_hex
-      from here, for init and the lock file.
+      from here, for init and the lock file. The capabilities are private: the
+      rest of the crate gets one function that lists them, and a test fails
+      when one of them is opened.
     quotes:
-    - {path: crates/seikika-serve/src/lib.rs, line: 10, text: pub mod server;}
+    - {path: crates/seikika-serve/src/lib.rs, line: 11, text: pub mod server;}
+    - path: crates/seikika-serve/src/capabilities/mod.rs
+      line: 15
+      text: pub(crate) fn all() -> Vec<Arc<dyn Capability>> {
     - path: crates/seikika-cli/src/init.rs
       line: 3
       text: use seikika_serve::manifest::shell_path;
@@ -83,10 +90,21 @@ verdicts:
       Postgres returns an ended token on purpose, so that it is refused as
       expired, and the line that passes its end on is the only thing that ends
       it. No test covers that line, nor the one that refuses a stored scope
-      this release does not know. The code does both correctly today.
+      this release does not know. The code does both correctly today. A server
+      that stops no longer waits for a slow disk or a silent secret store, and
+      it ends the commands of its actions. I took each away, and a test
+      failed. The capabilities were reviewed in the same way as a crate of
+      their own. All seven protections that decide who sees a page, a log or a
+      panel failed a test when removed. Six smaller losses went unnoticed,
+      among them whether a refresh reads the records behind a panel again.
+      Their code has not changed since, and the same tests pass here. A
+      refresh that a connector calls a success without an answer is now tested
+      as a failure.
     suggestion: >-
       Beside the test for the holder, store a token that has ended and one
-      with an unknown scope, and require that neither signs anybody in.
+      with an unknown scope, and require that neither signs anybody in. Then
+      refresh an entity that has a panel and require that the records behind
+      the panel are read again.
     since: 2026-12-28
     quotes:
     - path: crates/seikika-serve/src/server.rs
@@ -108,8 +126,11 @@ verdicts:
     - path: crates/seikika-serve/src/server/database_tests.rs
       line: 43
       text: async fn a_database_that_names_two_openfga_stores_stops_the_start() {
+    - path: crates/seikika-serve/tests/documents.rs
+      line: 224
+      text: async fn a_document_facet_hides_pages_links_and_search_results() {
     - path: crates/seikika-cli/tests/serve.rs
-      line: 293
+      line: 464
       text: fn a_detached_server_that_is_killed_takes_openfga_with_it() {
 summary: >-
   What a server needs is in one place with a small interface. The end of a

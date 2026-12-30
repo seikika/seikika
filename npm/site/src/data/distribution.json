@@ -144,11 +144,6 @@
     "task": "Connect GitHub to a portal",
     "url": "https://crates.io/crates/seikika-scaffold"
   },
-  "seikika-capabilities": {
-    "guide": "/maintainers/architecture/",
-    "task": "Decide where a new capability goes",
-    "url": "https://crates.io/crates/seikika-capabilities"
-  },
   "seikika-serve": {
     "guide": "/operators/deploy/",
     "task": "Deploy a portal",

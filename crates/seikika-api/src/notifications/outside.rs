@@ -163,10 +163,20 @@ pub(crate) fn outside(s: &AppState) -> &Outside {
     s.outside.get_or_init(|| Outside::load(s))
 }
 
+/// [`outside`], for whoever may be the first to ask. Finding a secret can call a remote service, so
+/// that stays off the async workers.
+pub(crate) async fn loaded(s: &Arc<AppState>) -> &Outside {
+    if s.outside.get().is_none() {
+        let of = s.clone();
+        let _ = tokio::task::spawn_blocking(move || outside(&of).lines.len()).await;
+    }
+    outside(s)
+}
+
 /// Send what is due, until the process exits. An instance that is stopping claims nothing more,
 /// and its shutdown waits for the messages it is sending.
 pub(crate) async fn delivery_loop(s: Arc<AppState>) {
-    let lines = &outside(&s).lines;
+    let lines = &loaded(&s).await.lines;
     let Some(pg) = s.pg.clone().filter(|_| !lines.is_empty()) else {
         return;
     };
@@ -497,8 +507,8 @@ fn outcome(attempt: Attempt, number: i32, repeatable: bool) -> Outcome {
 
 /// Each channel's last day, for the operator page: counts and the newest problem, never who was
 /// sent what.
-pub(crate) async fn status(s: &AppState) -> Vec<Value> {
-    let outside = outside(s);
+pub(crate) async fn status(s: &Arc<AppState>) -> Vec<Value> {
+    let outside = loaded(s).await;
     let counts = match &s.pg {
         Some(pg) if !outside.lines.is_empty() => pg.delivery_status(&s.manifest.portal.name).await,
         _ => Ok(vec![]),

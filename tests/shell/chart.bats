@@ -1,9 +1,9 @@
 #!/usr/bin/env bats
 
 setup() {
-  # GitHub's runners have Helm. Elsewhere a missing Helm is shown as a skipped test.
+  # GitHub's runners have Helm. Elsewhere, also under ci-local.py, a missing Helm is a skipped test.
   if ! command -v helm >/dev/null; then
-    [ -z "${CI:-}" ] || return 1
+    [ -z "${GITHUB_ACTIONS:-}" ] || return 1
     skip "helm is not installed"
   fi
   chart="$BATS_TEST_DIRNAME/../../charts/seikika"

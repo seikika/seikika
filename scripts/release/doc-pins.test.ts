@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { refresh } from "./doc-pins.ts";
+import { refresh, refreshMaintainer } from "./doc-pins.ts";
 
 test("example pins follow the peeled release commit together", () => {
   const before = { version: "1.0.0", sha: "a".repeat(40) };
@@ -30,4 +30,13 @@ test("only literal versions match, even for callers outside the CLI", () => {
   assert.equal(refresh(text, { version: "1.[01].0", sha: "" }, target), text);
   const line = "uses: seikika/seikika/actions/report@" + "a".repeat(40) + " # v1.1.10";
   assert.equal(refresh(line, { version: "1.1.1", sha: "" }, target), line);
+});
+
+test("maintainer binaries and connector source move together", () => {
+  const before = { version: "0.20.0", sha: "a".repeat(40) };
+  const after = { version: "0.21.0", sha: "b".repeat(40) };
+  const config = ({version, sha}: typeof before) =>
+    `seikika_release = "${version}"\nseikika_commit = "${sha}"\nother = "0.20.0"`;
+  assert.equal(refreshMaintainer(config(before), before, after), config(after));
+  assert.throws(() => refreshMaintainer(config(before), {...before, sha: after.sha}, after));
 });

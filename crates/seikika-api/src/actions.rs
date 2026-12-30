@@ -24,6 +24,7 @@ use std::time::Duration;
 mod line;
 mod storage;
 pub use line::HubLine;
+pub use seikika_exec::executor::stop_commands;
 pub(crate) use storage::private_directory;
 
 fn unavailable(detail: String) -> Response {

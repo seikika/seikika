@@ -101,6 +101,27 @@ MCP, CLI, data model, properties) and test against
 [examples/reference-portal](./examples/reference-portal/README.md): your pipeline must reproduce its
 `expected/` outputs byte for byte, and its acceptance scenarios define "done".
 
+**Everyday local work.** Run `mise run seikika:check` to validate the portal and run fixture
+tests. It installs the pinned release under `target/local` on first use. Without mise, run
+`python3 scripts/local.py setup` once per checkout, then use
+`python3 scripts/local.py` to validate the portal and run its fixture tests. Pass CLI arguments such as
+`python3 scripts/local.py validate .seikika`.
+See [local reports and assessments](.seikika/README.md#run-it) for prerequisites and commands
+to read scores, the review queue, findings and briefs. The first run needs authenticated
+GitHub CLI access to Actions artifacts. These commands read Cargo metadata without compiling
+Rust. They skip expensive checks such as coverage and SDK docs.
+
+For unreleased changes, run `SEIKIKA_SOURCE=1 mise run seikika:check` or build and use
+`python3 scripts/local.py --source quick` or pass CLI arguments after `--source`.
+Rebuild after source changes. Keep CI, generated files, baseline updates and full verification on
+the checkout build. Use `scripts/self-portal.sh serve` for the full internal portal.
+
+For each release, compare the starter on the same machine with
+`python3 scripts/local_perf.py --baseline PREVIOUS_BIN_DIR CANDIDATE_BIN_DIR`.
+Supply directories with the CLI and matching connectors. Save stdout as JSON and investigate
+flagged medians before changing `vars.seikika_release` and `vars.seikika_commit` in `mise.toml`. See the
+[starter measurement plan](benchmark/proposals.json) for the scope and thresholds.
+
 **Building:** run `mise trust` and `mise install` for the development toolchain (see
 [local prerequisites](./docs/design/maintainer-sdlc.md#5-local-prerequisites)). The checks are mise
 tasks with the names CI calls ([task-runners.md](./docs/design/task-runners.md), D01M94XJB5Q7H95Y1S8HVWW5G2P):

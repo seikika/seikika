@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-exec
 rubric: crate-design
-subjectHash: dcfc937dde9e
+subjectHash: e79206d8d5ab
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor:
   kind: agent
@@ -18,7 +18,7 @@ contributors:
   - Codex v0.12.0 release assessor
   - Codex 0.18.1 release assessor
   - Codex 0.20 evidence reconciliation
-at: 2026-12-28T02:58:46Z
+at: 2026-12-29T21:37:12Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
@@ -28,7 +28,8 @@ verdicts:
       the run lifecycle and approval grants between portals. They leave
       authorization and storage to the caller, and the code follows. Inputs
       that depend on other inputs, new since the last review, are checked
-      where previews are made.
+      where previews are made. A server that stops can now end the commands
+      that this crate started.
     quotes:
     - path: crates/seikika-exec/src/lib.rs
       line: 1
@@ -53,12 +54,12 @@ verdicts:
     since: 2026-12-05
     quotes:
     - path: crates/seikika-api/src/actions.rs
-      line: 1604
+      line: 1605
       text: >-
         const WAITING: [&str; 4] = ["proposed", "dispatched",
         "executor_succeeded", "verifying"];
     - path: crates/seikika-api/src/actions.rs
-      line: 1064
+      line: 1065
       text: if e == lifecycle::TokenError::Stale && p.preview.unreached {
   - criterion: replaceable-defaults
     revision: 1
@@ -85,16 +86,19 @@ verdicts:
       rules again, and a test failed each time. Self-approval, stale
       verification, execution timeouts, a clone that somebody else holds, an
       input whose condition does not hold and the credentials in a
-      repository's address have direct tests. All 70 tests passed here.
+      repository's address have direct tests. A stopping server ends its
+      commands, also one that starts too late. I left out each kill, and a
+      test failed. It should start no further push to a repository either, and
+      no test notices when it does. All 72 tests passed here.
     quotes:
     - path: crates/seikika-exec/src/run.rs
       line: 544
       text: fn a_run_that_failed_for_a_reason_was_not_interrupted() {
     - path: crates/seikika-exec/src/executor/mod.rs
-      line: 646
+      line: 728
       text: fn what_a_failed_command_said_is_in_the_log_alone() {
     - path: crates/seikika-exec/src/executor/federated.rs
-      line: 327
+      line: 328
       text: fn a_clone_moves_only_when_nobody_else_holds_it() {
     - path: crates/seikika-exec/src/check.rs
       line: 290
@@ -108,7 +112,7 @@ verdicts:
         fn verification_distinguishes_a_new_effect_from_an_existing_condition()
         {
     - path: crates/seikika-exec/src/executor/mod.rs
-      line: 684
+      line: 791
       text: async fn stops_an_action_that_outlives_its_budget() {
 summary: >-
   Action runs are one job with replaceable executors and direct tests of

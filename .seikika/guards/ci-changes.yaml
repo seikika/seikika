@@ -1,7 +1,7 @@
 # Guards for the path-aware CI and merge queue decisions. See reserved-kinds.yaml for the format.
 records:
   - id: ci-changes-jobs-classified
-    name: ci.jobs-classified
+    name: test_job_classification_gating_and_merge_readiness_agree
     decision: D01M96TKCBNA3SX4678JFVTJXWF
     decisionDoc: docs/decisions/D01M96TKCBNA3SX4678JFVTJXWF.md
     statement: >-
@@ -12,7 +12,7 @@ records:
     check: scripts/test_ci_changes.py
     scope: [.github/workflows/ci.yml, scripts/ci-changes.py]
   - id: ci-changes-selects-inputs
-    name: ci.selects-inputs
+    name: test_a_crate_and_its_path_dependencies_select_the_job
     decision: D01M96TKCBNA3SX4678JFVTJXWF
     decisionDoc: docs/decisions/D01M96TKCBNA3SX4678JFVTJXWF.md
     statement: >-
@@ -23,12 +23,23 @@ records:
     check: scripts/test_ci_changes.py
     scope: [scripts/ci-changes.py]
   - id: ci-changes-merge-queue
-    name: ci.merge-queue
+    name: test_the_merge_queue_runs_what_a_pull_request_runs
     decision: D01MAZK36GAHJ0DWJ3SCNVX4NP3
     decisionDoc: docs/decisions/D01MAZK36GAHJ0DWJ3SCNVX4NP3.md
     statement: >-
       ci.yml runs for the merge queue, and each of its steps that compares
       with the base of a pull request also compares with the queue's base.
+    basis: measured
+    check: scripts/test_ci_changes.py
+    scope: [.github/workflows/ci.yml]
+  - id: ci-changes-arm-mac
+    name: test_only_main_waits_for_an_arm_mac
+    decision: D01M96TKCBNA3SX4678JFVTJXWF
+    decisionDoc: docs/decisions/D01M96TKCBNA3SX4678JFVTJXWF.md
+    statement: >-
+      A pull request and a queue entry build the embedded UI on Windows and
+      Intel macOS. Main also builds it on ARM macOS, for which GitHub does not
+      always have a runner.
     basis: measured
     check: scripts/test_ci_changes.py
     scope: [.github/workflows/ci.yml]

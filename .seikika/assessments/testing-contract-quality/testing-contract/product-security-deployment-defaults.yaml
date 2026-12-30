@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-deployment-defaults
 rubric: testing-contract-quality
-subjectHash: 53feb303be19
+subjectHash: 052af87f70b5
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
 assessor:
   kind: agent
@@ -24,7 +24,7 @@ contributors:
   - Codex 0.18.1 release assessor
   - Claude Code production readiness reviewer
   - Codex 0.20 startup review
-at: 2026-12-28T03:24:46Z
+at: 2026-12-29T21:37:12Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -41,10 +41,10 @@ verdicts:
       that is not verified, and an ID built from an email.
     quotes:
     - path: crates/seikika-cli/tests/serve.rs
-      line: 447
+      line: 618
       text: fn a_shared_portal_without_what_protects_it_does_not_start() {
     - path: crates/seikika-serve/src/server.rs
-      line: 1283
+      line: 1301
       text: assert_eq!(listen_addr(None, None), "127.0.0.1:8080");
     - path: scripts/security-smoke.py
       line: 159
@@ -107,6 +107,9 @@ verdicts:
       image/Dockerfile, which sets the port, the state directory and who may
       read openfga. The build itself now stops if the server could read that
       program. Reachability from outside depends on the deployment's network.
+      Since then server.rs changed where it names its capabilities and how a
+      server ends, and security-smoke.py and serve.rs passed again. The image
+      now has OpenFGA 1.23.1, and GitHub built it and ran a portal from it.
     quotes:
     - path: scripts/security-smoke.py
       line: 104

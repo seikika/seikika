@@ -1,7 +1,7 @@
 # Guards for the friction-report decision. See reserved-kinds.yaml for the format.
 records:
   - id: friction-labels-agree
-    name: friction.labels
+    name: test_the_form_and_design_tables_agree_with_the_friction_labels
     decision: D01M96BRJD6A4VTSAFRW5QRPRPT
     decisionDoc: docs/decisions/D01M96BRJD6A4VTSAFRW5QRPRPT.md
     statement: >-
@@ -15,7 +15,7 @@ records:
     - .github/ISSUE_TEMPLATE/friction.yml
     - docs/design/friction-reports.md
   - id: friction-key-looked-up-first
-    name: friction.one-issue-per-key
+    name: test_a_second_sighting_comments_instead_of_opening_and_is_counted
     decision: D01M96BRJD6A4VTSAFRW5QRPRPT
     decisionDoc: docs/decisions/D01M96BRJD6A4VTSAFRW5QRPRPT.md
     statement: >-
@@ -27,7 +27,7 @@ records:
     check: scripts/test_friction.py
     scope: [scripts/friction.py]
   - id: health-findings-own-namespace
-    name: friction.health-kind
+    name: test_a_finding_opens_a_health_issue_keyed_by_finding_key
     decision: D01M974GY521ZQJ5WYY5BY2P3E1
     decisionDoc: docs/decisions/D01M974GY521ZQJ5WYY5BY2P3E1.md
     statement: >-

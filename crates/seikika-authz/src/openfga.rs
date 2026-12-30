@@ -920,7 +920,7 @@ impl OpenFga {
 /// leaves those checks reading an empty table, so every `can_view` denies.
 ///
 /// Every column must hold what OpenFGA's own writes would. `user_type` in particular follows
-/// `tuple.GetUserTypeFromUser` (OpenFGA v1.22.1, `pkg/tuple/tuple.go`): a userset (`type:id#rel`) or
+/// `tuple.GetUserTypeFromUser` (OpenFGA v1.23.1, `pkg/tuple/tuple.go`): a userset (`type:id#rel`) or
 /// a wildcard (`*`, `type:*`) is `userset`, anything else `user`. Some of OpenFGA's reads filter on
 /// it and others don't, so a wrong value denies intermittently, whenever the check takes a path that
 /// filters (docs/research-log/2026-11-21-openfga-wrong-denials.md).

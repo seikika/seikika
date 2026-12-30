@@ -52,6 +52,9 @@ fn negative_cases_are_rejected() {
 fn include_merges_policy_files() {
     let scratch = case::scratch_copy(&reference());
     let dir = scratch.path();
+    let declared =
+        || serde_json::to_vec(&seikika_model::load::load(dir).unwrap().declared()).unwrap();
+    let original = declared();
     let path = dir.join("seikika.yaml");
     let mut doc: Value = serde_norway::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
     let policies = doc.as_object_mut().unwrap().remove("policies").unwrap();
@@ -63,6 +66,11 @@ fn include_merges_policy_files() {
         serde_norway::to_string(&serde_json::json!({ "policies": policies })).unwrap(),
     )
     .unwrap();
+    assert_eq!(
+        declared(),
+        original,
+        "splitting policies changed the canonical document"
+    );
     let report = seikika_model::validate_portal(dir).unwrap();
     assert!(report.ok(), "{:#?}", report.errors);
     assert_eq!(
@@ -258,9 +266,9 @@ fn manifest_loading_preserves_runtime_references() {
                 "SEIKIKA_SECRET_GITHUB_APP_PRIVATE_KEY",
                 "secret-only-credential",
             )
-            .status()
+            .output() // Kept out of this suite's own list of results.
             .unwrap();
-        assert!(result.success());
+        assert!(result.status.success(), "{result:?}");
         return;
     }
     let loaded = seikika_model::load::load(&reference()).unwrap();
@@ -269,4 +277,21 @@ fn manifest_loading_preserves_runtime_references() {
     let config = manifest.unwrap().connectors[0].config.clone().unwrap();
     assert_eq!(config["appId"], "${env:GITHUB_APP_ID}");
     assert_eq!(config["privateKey"], "${secret:github-app-private-key}");
+}
+
+#[test]
+fn json_and_yaml_validate_as_the_same_reference_manifest() {
+    let scratch = case::scratch_copy(&reference());
+    let dir = scratch.path();
+    let path = dir.join("seikika.yaml");
+    let yaml = seikika_model::load::load(&path).unwrap();
+    let input: Value = serde_norway::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+    let json = dir.join("seikika.json");
+    std::fs::write(&json, serde_json::to_vec(&input).unwrap()).unwrap();
+    let loaded = seikika_model::load::load(&json).unwrap();
+    assert_eq!(loaded.declared(), yaml.declared());
+    for source in [yaml, loaded] {
+        let (manifest, errors) = seikika_model::validate_source(&source);
+        assert!(manifest.is_some() && errors.is_empty(), "{errors:?}");
+    }
 }

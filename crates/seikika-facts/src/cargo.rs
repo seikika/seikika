@@ -11,7 +11,7 @@ pub(crate) fn run() -> Result<(), String> {
     let cfg = measure::options(json!({"crates":true,"dependencies":true}))?;
     let root = measure::root(&cfg);
     let want_crates = cfg["crates"].as_bool().unwrap_or(true);
-    let meta = match cargo_metadata(&root) {
+    let meta = match cargo_metadata(&root, &[]) {
         Ok(v) => v,
         Err(e) if want_crates => return Err(e),
         Err(_) => return Ok(()),
@@ -72,9 +72,10 @@ fn library_kind(kind: &str) -> bool {
     )
 }
 
-fn cargo_metadata(root: &Path) -> Result<Value, String> {
+pub(crate) fn cargo_metadata(root: &Path, flags: &[&str]) -> Result<Value, String> {
     let out = std::process::Command::new("cargo")
         .args(["metadata", "--no-deps", "--format-version", "1"])
+        .args(flags)
         .current_dir(root)
         .output()
         .map_err(|e| format!("cargo metadata: {e}"))?;

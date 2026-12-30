@@ -25,6 +25,6 @@ connectors:
           parse: ndjson
           kinds: [source]
         - name: rust
-          command: [python3, -B, packages/task-runner/clippy.py, .]
+          command: [seikika-facts, clippy]
           parse: ndjson
           kinds: [crate]

@@ -1453,3 +1453,34 @@ scorecards:
         assert!(text.contains(message), "{text}");
     }
 }
+
+#[test]
+fn a_waiver_requires_its_cited_decision_to_exist() {
+    let repo = tempfile::tempdir().unwrap();
+    let dir = repo.path().join(".seikika");
+    portal(&dir, &[("b", false, &[])]);
+    let id = "D01M7W5BEAG0000000000000000";
+    std::fs::write(dir.join("seikika.yaml"), format!(
+        "{MANIFEST}\nwaivers:\n  - {{scorecard: quality, entity: 'thing:b', rule: tested, decision: {id}, reason: Reviewed exception., expires: 2099-12-31}}\n"
+    )).unwrap();
+    let validate = || {
+        Command::new(env!("CARGO_BIN_EXE_seikika"))
+            .arg("validate")
+            .arg(&dir)
+            .output()
+            .unwrap()
+    };
+    let missing = validate();
+    let message = String::from_utf8_lossy(&missing.stdout);
+    assert!(
+        !missing.status.success()
+            && message.contains(id)
+            && message.contains("/waivers/0/decision"),
+        "{missing:?}"
+    );
+    let decisions = repo.path().join("docs/decisions");
+    std::fs::create_dir_all(&decisions).unwrap();
+    std::fs::write(decisions.join(format!("{id}.md")), "decided: 2026-01-01\n").unwrap();
+    let present = validate();
+    assert!(present.status.success(), "{present:?}");
+}

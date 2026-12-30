@@ -51,8 +51,8 @@ install_tool() {
   trap '[[ $? -eq 0 ]] || not_installed' EXIT
   case "$tool" in
     openfga)
-      url=https://github.com/openfga/openfga/releases/download/v1.22.1/openfga_1.22.1_linux_amd64.tar.gz
-      sha=80d2d4b582762c02dc86b1246f7f6f54d6854259727b36e5b5c43ba90792814a
+      url=https://github.com/openfga/openfga/releases/download/v1.23.1/openfga_1.23.1_linux_amd64.tar.gz
+      sha=57a3d933d4b1545279b5a5503acc72a45de90a68f915745b8a4e27d4f7f97545
       current && return
       fetch openfga
       ;;

@@ -1,0 +1,313 @@
+name: Assurance boundary cases
+fixtureSet: assurance
+assert:
+  - name: maintainer-connector exercised-in-ci on connector:crates/demo/focused
+    expect: >-
+      score('maintainer-connector',
+      'connector:crates/demo/focused').rules['exercised-in-ci'] == 'pass'
+  - name: >-
+      maintainer-connector speaks-the-protocol on
+      connector:crates/demo/focused
+    expect: >-
+      score('maintainer-connector',
+      'connector:crates/demo/focused').rules['speaks-the-protocol'] == 'pass'
+  - name: maintainer-connector closes-snapshots on connector:crates/demo/focused
+    expect: >-
+      score('maintainer-connector',
+      'connector:crates/demo/focused').rules['closes-snapshots'] == 'pass'
+  - name: maintainer-connector exercised-in-ci on connector:crates/demo/partial
+    expect: >-
+      score('maintainer-connector',
+      'connector:crates/demo/partial').rules['exercised-in-ci'] == 'fail'
+  - name: >-
+      maintainer-agent-doc checks-run-in-ci on
+      agent-doc:agents/demo/unsafe/CLAUDE.md
+    expect: >-
+      score('maintainer-agent-doc',
+      'agent-doc:agents/demo/unsafe/CLAUDE.md').rules['checks-run-in-ci'] ==
+      'pass'
+  - name: maintainer-skill description-says-when on skill:plugins/demo/focused
+    expect: >-
+      score('maintainer-skill',
+      'skill:plugins/demo/focused').rules['description-says-when'] == 'pass'
+  - name: maintainer-skill one-level-deep on skill:plugins/demo/focused
+    expect: >-
+      score('maintainer-skill',
+      'skill:plugins/demo/focused').rules['one-level-deep'] == 'pass'
+  - name: maintainer-skill within-body-budget on skill:plugins/demo/focused
+    expect: >-
+      score('maintainer-skill',
+      'skill:plugins/demo/focused').rules['within-body-budget'] == 'pass'
+  - name: maintainer-skill description-says-when on skill:plugins/demo/partial
+    expect: >-
+      score('maintainer-skill',
+      'skill:plugins/demo/partial').rules['description-says-when'] == 'fail'
+  - name: maintainer-skill description-says-when on skill:plugins/demo/unsafe
+    expect: >-
+      score('maintainer-skill',
+      'skill:plugins/demo/unsafe').rules['description-says-when'] == 'fail'
+  - name: maintainer-site titled on site-page:npm/site/src/content/docs/index.md
+    expect: >-
+      score('maintainer-site',
+      'site-page:npm/site/src/content/docs/index.md').rules['titled'] ==
+      'fail'
+  - name: maintainer-plugin manifest-valid on plugin:plugins/demo/focused
+    expect: >-
+      score('maintainer-plugin',
+      'plugin:plugins/demo/focused').rules['manifest-valid'] == 'fail'
+  - name: user-cli has-help on command:owner
+    expect: score('user-cli', 'command:owner').rules['has-help'] == 'pass'
+  - name: maintainer-page-intent destination-matched on page:ready
+    expect: >-
+      score('maintainer-page-intent',
+      'page:ready').rules['destination-matched'] == 'fail'
+  - name: maintainer-page-intent task-stated on page:ready
+    expect: >-
+      score('maintainer-page-intent', 'page:ready').rules['task-stated'] ==
+      'fail'
+  - name: maintainer-page-intent task-stated on page:no-task
+    expect: >-
+      score('maintainer-page-intent', 'page:no-task').rules['task-stated'] ==
+      'fail'
+  - name: maintainer-decision-guard names-the-breach on decision-guard:measured
+    expect: >-
+      score('maintainer-decision-guard',
+      'decision-guard:measured').rules['names-the-breach'] == 'fail'
+  - name: maintainer-decision-guard names-the-breach on decision-guard:mismatch
+    expect: >-
+      score('maintainer-decision-guard',
+      'decision-guard:mismatch').rules['names-the-breach'] == 'fail'
+  - name: maintainer-decision-guard catches-something on decision-guard:mismatch
+    expect: >-
+      score('maintainer-decision-guard',
+      'decision-guard:mismatch').rules['catches-something'] == 'fail'
+  - name: >-
+      maintainer-package ci-installs-from-the-lockfile on
+      package-json:packages/demo/focused/package.json
+    expect: >-
+      score('maintainer-package',
+      'package-json:packages/demo/focused/package.json').rules['ci-installs-from-the-lockfile']
+      == 'fail'
+  - name: >-
+      maintainer-product-security checks-in-ci on
+      testing-contract:product-security-deployment-defaults
+    expect: >-
+      score('maintainer-product-security',
+      'testing-contract:product-security-deployment-defaults').rules['checks-in-ci']
+      == 'fail'
+  - name: >-
+      release-security executable-evidence on
+      testing-contract:product-security-deployment-defaults
+    expect: >-
+      score('release-security',
+      'testing-contract:product-security-deployment-defaults').rules['executable-evidence']
+      == 'fail'
+  - name: maintainer-testing evidence-resolves on testing-contract:verified
+    expect: >-
+      score('maintainer-testing',
+      'testing-contract:verified').rules['evidence-resolves'] == 'fail'
+  - name: maintainer-storybook-review scope-declared on storybook-review:good
+    expect: >-
+      score('maintainer-storybook-review',
+      'storybook-review:good').rules['scope-declared'] == 'fail'
+  - name: maintainer-storybook-review evidence-resolves on storybook-review:good
+    expect: >-
+      score('maintainer-storybook-review',
+      'storybook-review:good').rules['evidence-resolves'] == 'fail'
+  - name: maintainer-crate tests-pass on crate:seikika-expr
+    expect: >-
+      score('maintainer-crate', 'crate:seikika-expr').rules['tests-pass'] ==
+      'fail'
+  - name: maintainer-task-runner-tasks short-body on task:just:bundle
+    expect: >-
+      score('maintainer-task-runner-tasks',
+      'task:just:bundle').rules['short-body'] == 'pass'
+  - name: maintainer-task-runner formatted on task-runner:just:justfile
+    expect: >-
+      score('maintainer-task-runner',
+      'task-runner:just:justfile').rules['formatted'] == 'pass'
+  - name: maintainer-task-runner docs-name-tasks on task-runner:just:justfile
+    expect: >-
+      score('maintainer-task-runner',
+      'task-runner:just:justfile').rules['docs-name-tasks'] == 'fail'
+  - name: maintainer-task-runner docs-name-tasks on task-runner:mise:mise.toml
+    expect: >-
+      score('maintainer-task-runner',
+      'task-runner:mise:mise.toml').rules['docs-name-tasks'] == 'fail'
+  - name: >-
+      maintainer-package-contract no-dead-parameters on
+      package:pkg-fixture/unused
+    expect: >-
+      score('maintainer-package-contract',
+      'package:pkg-fixture/unused').rules['no-dead-parameters'] == 'fail'
+  - name: >-
+      maintainer-package-contract parameters-described on
+      package:pkg-fixture/unused
+    expect: >-
+      score('maintainer-package-contract',
+      'package:pkg-fixture/unused').rules['parameters-described'] == 'fail'
+  - name: >-
+      maintainer-package-contract no-dead-parameters on
+      package:pkg-fixture/missing
+    expect: >-
+      score('maintainer-package-contract',
+      'package:pkg-fixture/missing').rules['no-dead-parameters'] == 'fail'
+  - name: >-
+      maintainer-package-contract parameters-described on
+      package:pkg-fixture/missing
+    expect: >-
+      score('maintainer-package-contract',
+      'package:pkg-fixture/missing').rules['parameters-described'] == 'fail'
+  - name: >-
+      maintainer-ci-speed cancels-superseded-runs on
+      workflow:.github/workflows/demo/slow.yml
+    expect: >-
+      score('maintainer-ci-speed',
+      'workflow:.github/workflows/demo/slow.yml').rules['cancels-superseded-runs']
+      == 'pass'
+  - name: >-
+      maintainer-ci-speed fast-feedback on
+      workflow:.github/workflows/demo/slow.yml
+    expect: >-
+      score('maintainer-ci-speed',
+      'workflow:.github/workflows/demo/slow.yml').rules['fast-feedback'] ==
+      'pass'
+  - name: >-
+      maintainer-ci-reliability fail-rate-under-5 on
+      workflow:.github/workflows/demo/slow.yml
+    expect: >-
+      score('maintainer-ci-reliability',
+      'workflow:.github/workflows/demo/slow.yml').rules['fail-rate-under-5']
+      == 'pass'
+  - name: >-
+      maintainer-ci-speed cancels-superseded-runs on
+      workflow:.github/workflows/demo/steady.yml
+    expect: >-
+      score('maintainer-ci-speed',
+      'workflow:.github/workflows/demo/steady.yml').rules['cancels-superseded-runs']
+      == 'pass'
+  - name: >-
+      maintainer-ci-speed fast-feedback on
+      workflow:.github/workflows/demo/steady.yml
+    expect: >-
+      score('maintainer-ci-speed',
+      'workflow:.github/workflows/demo/steady.yml').rules['fast-feedback'] ==
+      'pass'
+  - name: >-
+      maintainer-ci-reliability fail-rate-under-5 on
+      workflow:.github/workflows/demo/steady.yml
+    expect: >-
+      score('maintainer-ci-reliability',
+      'workflow:.github/workflows/demo/steady.yml').rules['fail-rate-under-5']
+      == 'pass'
+  - name: >-
+      maintainer-ci-speed cancels-superseded-runs on
+      workflow:.github/workflows/demo/unsafe.yml
+    expect: >-
+      score('maintainer-ci-speed',
+      'workflow:.github/workflows/demo/unsafe.yml').rules['cancels-superseded-runs']
+      == 'pass'
+  - name: >-
+      maintainer-ci-speed fast-feedback on
+      workflow:.github/workflows/demo/unsafe.yml
+    expect: >-
+      score('maintainer-ci-speed',
+      'workflow:.github/workflows/demo/unsafe.yml').rules['fast-feedback'] ==
+      'pass'
+  - name: >-
+      maintainer-ci-reliability fail-rate-under-20 on
+      workflow:.github/workflows/demo/unsafe.yml
+    expect: >-
+      score('maintainer-ci-reliability',
+      'workflow:.github/workflows/demo/unsafe.yml').rules['fail-rate-under-20']
+      == 'pass'
+  - name: >-
+      maintainer-ci-reliability main-not-stuck-red on
+      workflow:.github/workflows/demo/unsafe.yml
+    expect: >-
+      score('maintainer-ci-reliability',
+      'workflow:.github/workflows/demo/unsafe.yml').rules['main-not-stuck-red']
+      == 'fail'
+  - name: meta-track focused on track:demo/focused
+    expect: score('meta-track', 'track:demo/focused').rules['focused'] == 'pass'
+  - name: meta-campaign has-milestone on campaign:demo/met
+    expect: >-
+      score('meta-campaign', 'campaign:demo/met').rules['has-milestone'] ==
+      'pass'
+  - name: health-campaign closes-when-met on campaign:demo/met
+    expect: >-
+      score('health-campaign', 'campaign:demo/met').rules['closes-when-met']
+      == 'fail'
+  - name: meta-campaign bounded on campaign:demo/sprint
+    expect: >-
+      score('meta-campaign', 'campaign:demo/sprint').rules['bounded'] ==
+      'pass'
+  - name: meta-voice rules-heard on portal:seikika
+    expect: score('meta-voice', 'portal:seikika').rules['rules-heard'] == 'pass'
+  - name: meta-portal scores-standards on portal:seikika
+    expect: >-
+      score('meta-portal', 'portal:seikika').rules['scores-standards'] ==
+      'fail'
+  - name: meta-portal scores-standards on portal:peer
+    expect: score('meta-portal', 'portal:peer').rules['scores-standards'] == 'fail'
+  - name: meta-waiver bounded on waiver:demo/ready/tested/service:held
+    expect: >-
+      score('meta-waiver',
+      'waiver:demo/ready/tested/service:held').rules['bounded'] == 'pass'
+  - name: meta-rubric within-budget on rubric:demo/sharp
+    expect: >-
+      score('meta-rubric', 'rubric:demo/sharp').rules['within-budget'] ==
+      'pass'
+  - name: meta-rule readable on rule:demo/sprawling/present
+    expect: >-
+      score('meta-rule', 'rule:demo/sprawling/present').rules['readable'] ==
+      'pass'
+  - name: meta-rule no-nested-loops on rule:demo/sprawling/present
+    expect: >-
+      score('meta-rule',
+      'rule:demo/sprawling/present').rules['no-nested-loops'] == 'fail'
+  - name: meta-rule pins-both-outcomes on rule:demo/sprawling/present
+    expect: >-
+      score('meta-rule',
+      'rule:demo/sprawling/present').rules['pins-both-outcomes'] == 'fail'
+  - name: >-
+      meta-assessment qualified-assessor on
+      assessment:crate-design/crate:seikika-derive
+    expect: >-
+      score('meta-assessment',
+      'assessment:crate-design/crate:seikika-derive').rules['qualified-assessor']
+      == 'pass'
+  - name: review-crate passes-review on crate:seikika-derive
+    expect: >-
+      score('review-crate', 'crate:seikika-derive').rules['passes-review'] ==
+      'fail'
+  - name: review-scorecard no-doubts on scorecard:seikika/operator-cli
+    expect: >-
+      score('review-scorecard',
+      'scorecard:seikika/operator-cli').rules['no-doubts'] == 'fail'
+  - name: sdlc-stage has-exit-criterion on sdlc-stage:demo-done/plan
+    expect: >-
+      score('sdlc-stage',
+      'sdlc-stage:demo-done/plan').rules['has-exit-criterion'] == 'pass'
+  - name: review-sdlc-stage passes-review on sdlc-stage:demo-done/plan
+    expect: >-
+      score('review-sdlc-stage',
+      'sdlc-stage:demo-done/plan').rules['passes-review'] == 'fail'
+  - name: review-rubric passes-review on rubric:seikika/judged-clean
+    expect: >-
+      score('review-rubric',
+      'rubric:seikika/judged-clean').rules['passes-review'] == 'fail'
+  - name: >-
+      release-security release-review on
+      testing-contract:product-security-reviewed
+    expect: >-
+      score('release-security',
+      'testing-contract:product-security-reviewed').rules['release-review'] ==
+      'fail'
+  - name: >-
+      A misplaced permissions block in action metadata cannot grant a workflow
+      token
+    expect: >-
+      score('maintainer-ci-security',
+      'workflow:actions/report/action.yml').rules['least-privilege-token'] ==
+      'pass'

@@ -440,7 +440,7 @@ authz: {model: authz/model.fga, tuples: []}
     assert!(text(&forged).contains("OpenFGA:"), "{}", text(&forged));
     assert!(
         !cache
-            .join("tools/openfga/1.22.1")
+            .join("tools/openfga/1.23.1")
             .join(target)
             .join("openfga")
             .exists()

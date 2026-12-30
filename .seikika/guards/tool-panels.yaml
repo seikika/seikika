@@ -1,7 +1,7 @@
 # Guards for tool panels and the http connector. See reserved-kinds.yaml for the format.
 records:
   - id: panels-share-entity-permissions
-    name: a tool's data is shown only to those who may view the entity
+    name: panels_are_shown_to_whoever_may_view_the_entity_and_no_one_else
     decision: D01MAR2918JH5W2SB8DNP1JS1DK
     decisionDoc: docs/decisions/D01MAR2918JH5W2SB8DNP1JS1DK.md
     statement: >-
@@ -10,10 +10,10 @@ records:
     basis: measured
     check: crates/seikika-serve/tests/authz.rs
     scope:
-    - crates/seikika-capabilities/src/panels/mod.rs
-    - crates/seikika-capabilities/src/panels/answers.rs
+    - crates/seikika-serve/src/capabilities/panels/mod.rs
+    - crates/seikika-serve/src/capabilities/panels/answers.rs
   - id: keys-stay-in-their-request
-    name: a catalog file cannot lead a tool's credential elsewhere
+    name: the_credential_goes_to_no_other_host
     decision: D01MAR2918JH5W2SB8DNP1JS1DK
     decisionDoc: docs/decisions/D01MAR2918JH5W2SB8DNP1JS1DK.md
     statement: >-
@@ -26,7 +26,7 @@ records:
     - crates/seikika-connector-http/src/client.rs
     - crates/seikika-connector-http/src/template.rs
   - id: diagrams-run-without-an-origin
-    name: a diagram in a repository runs nothing in the portal's page
+    name: diagrams
     decision: D01MAR2919BYY8VPKJKET18229F
     decisionDoc: docs/decisions/D01MAR2919BYY8VPKJKET18229F.md
     statement: >-
@@ -40,7 +40,7 @@ records:
     - npm/ui/src/diagram-frame.js
     - crates/seikika-api/src/ui.rs
   - id: only-administrators-announce
-    name: only a portal administrator puts a banner on every page
+    name: an_announcement_reaches_everyone_and_only_an_administrator_makes_one
     decision: D01MAR58W2J9DMQ1Y4KE8GQ3B1B
     decisionDoc: docs/decisions/D01MAR58W2J9DMQ1Y4KE8GQ3B1B.md
     statement: >-

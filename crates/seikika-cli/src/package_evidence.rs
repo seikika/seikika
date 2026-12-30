@@ -122,7 +122,10 @@ impl Evidence {
 
 /// What a scorecard rates: its kind and which of that kind's entities. Evidence holds only for
 /// the scope it was tested on.
-fn card_scope(m: &seikika_model::Manifest, sc: &seikika_model::manifest::Scorecard) -> String {
+pub(crate) fn card_scope(
+    m: &seikika_model::Manifest,
+    sc: &seikika_model::manifest::Scorecard,
+) -> String {
     if let Some(name) = &sc.target_trait {
         let implementers: BTreeSet<_> = m
             .kinds
@@ -137,7 +140,7 @@ fn card_scope(m: &seikika_model::Manifest, sc: &seikika_model::manifest::Scoreca
 }
 
 /// The test portal a package ships, if it has one.
-fn test_portal(package: &Path) -> Option<std::path::PathBuf> {
+pub(crate) fn test_portal(package: &Path) -> Option<std::path::PathBuf> {
     let dir = package.join("tests");
     ["seikika.yaml", "seikika.yml", "seikika.json"]
         .iter()

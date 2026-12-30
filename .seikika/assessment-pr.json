@@ -15,6 +15,28 @@
   },
   "routes": [
     {
+      "id": "retrospective-follow-through",
+      "subject": "Evidence that a maintainer retrospective addressed observed costs",
+      "paths": ["docs/design/maintainer-retrospectives.md", "docs/research-log/*retrospect*.md", "scripts/retro.py"],
+      "owner": "group:maintainers",
+      "risk": "medium",
+      "checks": [],
+      "criteria": {
+        "follow-through": "For a retrospective, cite observed workarounds alongside reports, the cause addressed in the round, and evidence from checking the previous fix. Preserve unsuccessful attempts. For the first round, establish the baseline. For changes to the procedure or collector, verify these obligations survive."
+      }
+    },
+    {
+      "id": "third-party-permissions",
+      "subject": "Permission for new or materially changed third-party use",
+      "paths": ["AGENTS.md", "docs/design/seikika-and-tools.md", "examples/*", "Cargo.toml", "Cargo.lock", "package.json", "pnpm-lock.yaml", "crates/*", "npm/*", "packages/*", "scripts/*", ".github/workflows/*", "actions/*", "mise.toml", "image/*", "plugins/*", "integrations/*"],
+      "owner": "group:maintainers",
+      "risk": "high",
+      "checks": [],
+      "criteria": {
+        "third-party-permissions": "Identify any new or materially changed tool or service use. If none, cite the unchanged scope. Otherwise require a maintainer review reference confirming the intended account, plan, version, data and use against applicable terms, licenses and agreements. Cite the reviewer, decision and conditions without copying private evidence. Reject prohibited or out-of-scope use. Missing, stale or unclear permission requires escalation and a pause."
+      }
+    },
+    {
       "id": "remote-plan-readers",
       "subject": "Full remote plans published to pull requests",
       "paths": ["crates/seikika-cli/src/main.rs", "crates/seikika-cli/src/*plan*", "crates/seikika-derive/src/plan*", "crates/seikika-api/src/*plan*", "actions/*", ".github/workflows/*", "scripts/*plan*", "docs/design/sdlc.md"],

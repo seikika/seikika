@@ -109,3 +109,7 @@ assert:
     expect: score('operator-cli', 'command:validate').rules['has-help'] == 'pass'
   - name: user-mcp described
     expect: score('user-mcp', 'mcp-tool:search').rules['described'] == 'pass'
+  - name: meta-campaign has-milestone on campaign:demo/sprint
+    expect: >-
+      score('meta-campaign', 'campaign:demo/sprint').rules['has-milestone'] ==
+      'pass'

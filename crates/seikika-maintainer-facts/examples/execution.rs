@@ -1,5 +1,5 @@
-//! Reconcile the workspace job's libtest transcript with the Rust sources named
-//! in correctness contracts. Cargo's artifact stream disambiguates binaries with
+//! Reconcile what each test binary of the workspace job printed (scripts/test-receipt.sh keeps it)
+//! with the Rust sources named in correctness contracts. Cargo's artifact stream disambiguates binaries with
 //! the same target name. Never infer success from a suite total or a test list.
 //! The user-contracts mode verifies the MCP suite against the CLI inventory.
 //! The task-runs mode checks root task commands against the Git index.
@@ -34,7 +34,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .filter(|v| !v.is_empty())
             .ok_or("missing RUNNER_TEMP")?,
     );
-    let observed = results(&fs::read_to_string(temp.join("workspace.log"))?);
+    let mut observed = Cases::new();
+    let receipts = temp.join("receipts");
+    let printed = fs::read_dir(&receipts).map_err(|e| format!("{}: {e}", receipts.display()))?;
+    for receipt in printed {
+        let path = receipt?.path();
+        let binary = path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .ok_or("bad receipt name")?;
+        results(binary, &fs::read_to_string(&path)?, &mut observed);
+    }
     let cargo = std::process::Command::new("cargo")
         .args(["test", "--locked", "--no-run", "--message-format=json"])
         .stderr(std::process::Stdio::inherit())
@@ -59,7 +69,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if receipts.is_empty() {
         return Err("no Rust contracts".into());
     }
-    let mut report = json!({"rust":receipts});
+    let mut report = json!({"rust":receipts,"guards":guard_receipts(&binaries, &observed)?});
     if env::var_os("GITHUB_ACTIONS").is_some() {
         if env::var("GITHUB_JOB")? != "rust-workspace"
             || env::var("SEIKIKA_REQUIRE_OPENFGA")? != "1"
@@ -97,6 +107,66 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         serde_json::to_vec_pretty(&report)?,
     )?;
     Ok(())
+}
+
+// A selector must identify a case that actually passed in the workspace job.
+// Disposable database cases have a separate runner resolved by the facts collector.
+fn guard_receipts(
+    binaries: &BTreeMap<String, PathBuf>,
+    observed: &Cases,
+) -> Result<Vec<Value>, Box<dyn std::error::Error>> {
+    let mut receipts = Vec::new();
+    for file in fs::read_dir(".seikika/guards")? {
+        let path = file?.path();
+        if !path.extension().is_some_and(|ext| ext == "yaml") {
+            continue;
+        }
+        let doc: Value = serde_norway::from_str(&fs::read_to_string(path)?)?;
+        for guard in doc["records"].as_array().ok_or("missing records")? {
+            let Some(file) = guard["check"].as_str().filter(|s| s.ends_with(".rs")) else {
+                continue;
+            };
+            let selector = guard["name"].as_str().ok_or("missing test selector")?;
+            let source = fs::read_to_string(file)?;
+            let (target, case) = selected(file, &source, selector)?;
+            if guard.get("runner").is_some() {
+                if !observed.iter().any(|((bin, name), statuses)| {
+                    name == &case
+                        && binaries.get(bin) == Some(&PathBuf::from(&target))
+                        && matches!(statuses.as_slice(), [status] if status.starts_with("ignored"))
+                }) {
+                    return Err(format!(
+                        "{file}: expected explicitly ignored database case {case}"
+                    )
+                    .into());
+                }
+                continue;
+            }
+            let passed = verify(&target, &[case], binaries, observed)?;
+            receipts.push(json!({"guard":guard["id"],"file":file,"passed":passed}));
+        }
+    }
+    receipts.sort_by_key(|r| r["guard"].to_string());
+    Ok(receipts)
+}
+
+fn selected(file: &str, source: &str, selector: &str) -> Result<(String, String), String> {
+    let mut cases = expected(file, source)?
+        .into_iter()
+        .filter(|name| name.rsplit("::").next() == Some(selector));
+    let Some(name) = cases.next().filter(|_| cases.next().is_none()) else {
+        return Err(format!("{file}: missing or ambiguous selector {selector}"));
+    };
+    if let Some((parent, module)) = file.rsplit_once('/')
+        && parent.contains("/tests/")
+        && module != "main.rs"
+    {
+        return Ok((
+            format!("{parent}/main.rs"),
+            format!("{}::{name}", module.trim_end_matches(".rs")),
+        ));
+    }
+    Ok((file.to_owned(), name))
 }
 
 // Conventional Rust module paths. An unsupported layout needs an explicit
@@ -163,35 +233,24 @@ fn artifacts(text: &str) -> Result<BTreeMap<String, PathBuf>, String> {
     Ok(binaries)
 }
 
-fn results(log: &str) -> Cases {
-    let mut observed = Cases::new();
-    let mut target = None;
+/// The outcomes in what one binary printed, or none unless its suite passed.
+fn results(binary: &str, printed: &str, observed: &mut Cases) {
     let mut pending = Vec::new();
-    for line in log.lines() {
-        if let Some(run) = line.trim_start().strip_prefix("Running ") {
-            pending.clear();
-            target = run
-                .strip_suffix(')')
-                .and_then(|s| s.rsplit_once('/'))
-                .map(|(_, name)| name);
-        } else if let Some(binary) = target {
-            if let Some((case, status)) = line
-                .strip_prefix("test ")
-                .and_then(|s| s.split_once(" ... "))
-            {
-                pending.push((case, status));
-            } else if line.starts_with("test result: ok. ") {
-                for (case, status) in pending.drain(..) {
-                    observed
-                        .entry((binary.into(), case.into()))
-                        .or_default()
-                        .push(status.into());
-                }
-                target = None;
+    for line in printed.lines() {
+        if let Some((case, status)) = line
+            .strip_prefix("test ")
+            .and_then(|s| s.split_once(" ... "))
+        {
+            pending.push((case, status));
+        } else if line.starts_with("test result: ok. ") {
+            for (case, status) in pending.drain(..) {
+                observed
+                    .entry((binary.into(), case.into()))
+                    .or_default()
+                    .push(status.into());
             }
         }
     }
-    observed
 }
 
 fn verify(
@@ -236,6 +295,28 @@ mod tests {
     use super::*;
 
     #[test]
+    fn guard_selectors_require_one_case_and_use_the_integration_target() {
+        let file = "crates/sdk/tests/probes/compat.rs";
+        let source = "#[test] fn checks() {}";
+        assert_eq!(
+            selected(file, source, "checks").unwrap(),
+            (
+                "crates/sdk/tests/probes/main.rs".into(),
+                "compat::checks".into()
+            )
+        );
+        assert!(selected(file, source, "check").is_err());
+        assert!(
+            selected(
+                file,
+                &format!("{source} mod inner {{ {source} }}"),
+                "checks"
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
     fn absent_ignored_truncated_duplicate_and_wrong_binary_fail() {
         let file = "crates/checkout/src/add.rs";
         let names = expected(file, "mod tests { #[tokio::test] async fn rejects() {} }").unwrap();
@@ -243,20 +324,34 @@ mod tests {
             ("checkout-1".into(), "crates/checkout/src/lib.rs".into()),
             ("other-2".into(), "crates/other/src/lib.rs".into()),
         ]);
-        let log = "     Running unittests src/lib.rs (target/debug/deps/checkout-1)\ntest add::tests::rejects ... ok\ntest result: ok. 1 passed; 0 failed\n";
-        let run = |log: &str| verify(file, &names, &bins, &results(log));
+        let log = "running 1 test\ntest add::tests::rejects ... ok\n\ntest result: ok. 1 passed; 0 failed\n";
+        let observed = |binary: &str, log: &str| {
+            let mut observed = Cases::new();
+            results(binary, log, &mut observed);
+            observed
+        };
+        let run = |log: &str| verify(file, &names, &bins, &observed("checkout-1", log));
         assert_eq!(run(log).unwrap()[0]["case"], "add::tests::rejects");
+        assert!(verify(file, &names, &bins, &observed("other-2", log)).is_err());
         for bad in [
             log.replace(" ... ok", " ... ignored"),
             log.replace(" ... ok", " ... FAILED"),
-            log.replace("checkout-1", "other-2"),
             log.replace("rejects", "skips"),
             log.replace("result: ok", "result: FAILED"),
+            log.replace("test result", ""),
             log.repeat(2),
         ] {
             assert!(run(&bad).is_err(), "{bad}");
         }
         assert!(expected(file, "fn unused() {}").is_err());
-        assert!(verify("crates/checkout/src/main.rs", &names, &bins, &results(log)).is_err());
+        assert!(
+            verify(
+                "crates/checkout/src/main.rs",
+                &names,
+                &bins,
+                &observed("checkout-1", log)
+            )
+            .is_err()
+        );
     }
 }

@@ -1,6 +1,7 @@
 //! Reusable checkout primitives. Each invocation reads one input family.
 //! Packages own their record selection, interpretation and scoring.
 mod cargo;
+mod clippy;
 mod contracts;
 mod data;
 mod declared;
@@ -23,13 +24,14 @@ fn main() -> Result<(), String> {
         Some("files") => files::run(),
         Some("data") => declared::run(),
         Some("cargo") => cargo::run(),
+        Some("clippy") => clippy::run(),
         Some("npm") => packages::run(),
         Some("select") => select(),
         Some("legacy-workflows") => legacy::workflows(),
         Some("legacy-expo") => legacy::expo(),
         Some("legacy-storybook") => legacy::storybook(),
         Some("legacy-betterer") => legacy::betterer(),
-        _ => Err("usage: seikika-facts files|data|cargo|npm|select [--json CONFIG]".into()),
+        _ => Err("usage: seikika-facts files|data|cargo|clippy|npm|select [--json CONFIG]".into()),
     }
 }
 
