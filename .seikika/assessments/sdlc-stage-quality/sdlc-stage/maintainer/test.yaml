@@ -22,7 +22,8 @@ verdicts:
       the parity check and the portal tests. The parity check is now a Rust
       program, crates/seikika-maintainer-facts/examples/execution/parity.rs,
       and builds its cases with the same code as the model tests. All 89 cases
-      agreed here. With a CLI that forgot one kind of error, it named the 6
+      gave their recorded result here, including those that only the CLI
+      rejects. With a CLI that forgot one kind of error, it named the 6
       affected cases and exited with 1.
       crates/seikika-derive/tests/reference.rs compares generated files byte
       for byte.

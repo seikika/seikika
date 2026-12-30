@@ -20,9 +20,10 @@ verdicts:
     reason: >-
       crates/seikika-maintainer-facts/examples/execution/parity.rs compares
       the CLI with the reference validator on the accepted reference portal
-      and on 88 broken versions of it. All agreed here. With a CLI that forgot
-      one kind of error, the check failed. seikika validate prints an error
-      count and sets its exit status.
+      and on 88 broken versions of it. All gave their recorded result here,
+      including those that only the CLI rejects. With a CLI that forgot one
+      kind of error, the check failed. seikika validate prints an error count
+      and sets its exit status.
   - criterion: agent-can-complete
     revision: 1
     verdict: pass
