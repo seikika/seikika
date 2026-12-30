@@ -40,8 +40,12 @@ records:
     - cargo test
     - cargo clippy --all-targets -- -D warnings
     - seikika test .seikika
-    - python scripts/validate-parity.py
-    checks: [.github/workflows/ci.yml, scripts/validate-parity.py]
+    - >-
+      cargo run --quiet --locked -p seikika-maintainer-facts --example
+      execution -- parity
+    checks:
+    - .github/workflows/ci.yml
+    - crates/seikika-maintainer-facts/examples/execution/parity.rs
     references:
     - examples/reference-portal
     - packages/github-actions/tests
