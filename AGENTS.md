@@ -243,7 +243,8 @@ The full loop, check pyramid and measured timings are in
 - **Before each push**, run CI's own jobs here: `python3 scripts/ci-local.py start`, then `wait` until
   it ends, and `start --failed` after a committed fix. It reads ci.yml, tests HEAD merged into the
   base (`--base REF`) in a checkout of its own, and names the first error of each failed step. Run
-  one command with CI's pinned tools as `python3 scripts/ci-local.py exec -- mise run check`. Keep no
+  one command with CI's pinned tools as `python3 scripts/ci-local.py exec -- mise run check`, or source what
+  `python3 scripts/ci-local.py env` prints. Keep no
   private list of checks. Fix the script when it falls short.
 - **Before each commit**, stage the intended hunks and run Open Code Review on the staged candidate.
   Inspect the findings, review again after restaging, and record the matching Git trailer.

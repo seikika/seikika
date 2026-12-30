@@ -20,6 +20,7 @@ import json
 import re
 import subprocess
 import sys
+import time
 
 REPO = "repos/seikika/seikika"
 # What a log says when the machinery failed. The first match names the cause.
@@ -34,7 +35,12 @@ FAILED = {"failure", "timed_out", "startup_failure"}
 
 
 def api(path):
-    done = subprocess.run(["gh", "api", path], capture_output=True, text=True)
+    # One round makes hundreds of calls, and GitHub answers a few with a 502.
+    for wait in (2, 8, 0):
+        done = subprocess.run(["gh", "api", path], capture_output=True, text=True)
+        if not done.returncode or not re.search(r"HTTP 5\d\d", done.stderr):
+            break
+        time.sleep(wait)
     if done.returncode:
         raise RuntimeError(f"gh api {path.split('?')[0]}: {done.stderr.strip()}")
     return done.stdout
