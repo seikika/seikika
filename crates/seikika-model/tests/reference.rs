@@ -323,9 +323,9 @@ fn manifest_loading_preserves_runtime_references() {
                 "SEIKIKA_SECRET_GITHUB_APP_PRIVATE_KEY",
                 "secret-only-credential",
             )
-            .status()
+            .output() // Kept out of this suite's own list of results.
             .unwrap();
-        assert!(result.success());
+        assert!(result.status.success(), "{result:?}");
         return;
     }
     let loaded = seikika_model::load::load(&reference()).unwrap();

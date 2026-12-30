@@ -626,9 +626,11 @@ jobs:
           SEIKIKA_REQUIRE_OPENFGA: "1"
           SEIKIKA_REQUIRE_LANDLOCK: "1"
           CARGO_TERM_COLOR: never
+          SEIKIKA_TEST_RECEIPTS: ${{ runner.temp }}/receipts
+          CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER: ${{ github.workspace }}/scripts/test-receipt.sh
         run: |
-          set -o pipefail
-          mise run test:rust 2>&1 | tee "$RUNNER_TEMP/workspace.log"
+          rm -rf "$SEIKIKA_TEST_RECEIPTS" && mkdir "$SEIKIKA_TEST_RECEIPTS"
+          mise run test:rust
           mise run test:rust:receipts
           echo "deployment=$GITHUB_SHA/$GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
       - name: Retain per-contract Rust execution evidence
