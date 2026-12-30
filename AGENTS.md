@@ -218,7 +218,7 @@ docs/v1-spec.md              the implementation contract for v1
 Cargo.toml, crates/          Rust workspace (v1-spec §4); `seikika-cli` builds the `seikika` binary
 yamark.toml                  YAML formatting (Yamark 0.6.1, D97)
 crates/seikika-model/schema/ JSON Schemas compiled into the binary (manifest, protocols, assessments)
-scripts/                     repo checks and acceptance scripts (validate-parity.py, m2–m4-acceptance.sh)
+scripts/                     repo checks and acceptance scripts (m2–m4-acceptance.sh)
 npm/ui/                      the minimal UI (Astro + Vue; dist/ is embedded in the binary)
 npm/                         pnpm workspace for the embedded UI, Vue kit, report integration and site
 examples/reference-portal/   reference implementation anchor: manifest, schemas, fixtures, oracle, authz tests

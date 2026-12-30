@@ -12,7 +12,7 @@ Requires: pyyaml, jsonschema.
 import glob, importlib.util, json, os, sys
 import jsonschema
 
-# `python -I` (validate-parity.py) does not put this directory on sys.path.
+# `python -I` (the parity check) does not put this directory on sys.path.
 _spec = importlib.util.spec_from_file_location(
     "yamlutil", os.path.join(os.path.dirname(os.path.abspath(__file__)), "yamlutil.py"))
 _yamlutil = importlib.util.module_from_spec(_spec)

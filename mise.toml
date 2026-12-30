@@ -213,7 +213,7 @@ tags = ["seikika:maintainer:test"]
 [tasks."check:parity"]
 description = "Check seikika validate against the reference portal's validator"
 depends = ["build:rust"]
-run = "python3 scripts/validate-parity.py"
+run = "cargo run --quiet --locked -p seikika-maintainer-facts --example execution -- parity"
 tags = ["seikika:maintainer:test"]
 
 [tasks."check:generated"]
