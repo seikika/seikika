@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-cli
 rubric: crate-design
-subjectHash: fad1bc96a1a3
+subjectHash: 0ab3ffe4788b
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor:
   kind: agent
@@ -30,7 +30,7 @@ contributors:
   - Codex 0.18 release assessor
   - Codex 0.18.1 release assessor
   - Codex 0.20 startup review
-at: 2026-12-29T10:09:31Z
+at: 2026-12-29T21:37:12Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
@@ -49,7 +49,7 @@ verdicts:
       line: 1
       text: //! The `seikika` binary (docs/v1-spec.md §7.7).
     - path: docs/v1-spec.md
-      line: 102
+      line: 101
       text: >-
         | `seikika-cli` | The `seikika` binary: its subcommands, and the
         standards tooling (reports, assessments, package installation) |
@@ -69,7 +69,7 @@ verdicts:
       line: 29
       text: pub(crate) mod portable;
     - path: crates/seikika-cli/src/main.rs
-      line: 53
+      line: 54
       text: >-
         For machine-readable command and MCP tool descriptions, run seikika
         describe.
@@ -101,20 +101,26 @@ verdicts:
       error, a waiver that lapsed and the lock file. A failed read of a
       connector is found by the function's own tests and by the M2 script. One
       went unnoticed: a server error in answer to a stranger would count as a
-      refusal. A test still says to replace it when remote plans ship, which
-      they now do.
+      refusal. New since then, package suites count towards the edits of a
+      rule that a portal has caught. I broke five parts of the match between
+      the two. A failing package suite and another scope were noticed. A card
+      with other levels, other rules or another policy was not. This report is
+      advice and decides no exit code. The stop of a background server failed
+      once in 91 runs. A likely cause, a slow disk, is fixed in seikika-serve,
+      and the test now prints the reason. A test still says to replace it when
+      remote plans ship, which they now do.
     quotes:
     - path: crates/seikika-cli/tests/serve.rs
-      line: 797
+      line: 970
       text: >-
         fn
         a_portal_that_believes_its_callers_or_lost_its_access_model_fails_verification()
         {
     - path: crates/seikika-cli/tests/serve.rs
-      line: 748
+      line: 921
       text: fn a_deployed_portal_is_verified_against_its_checkout() {
     - path: crates/seikika-cli/tests/serve.rs
-      line: 447
+      line: 618
       text: fn a_shared_portal_without_what_protects_it_does_not_start() {
     - path: scripts/m2-acceptance.sh
       line: 253

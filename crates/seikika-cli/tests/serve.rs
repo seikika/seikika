@@ -703,9 +703,11 @@ fn a_shared_server_signs_only_with_the_key_it_is_given() {
         let said = String::from_utf8_lossy(&started.stdout).into_owned();
         let error = String::from_utf8_lossy(&started.stderr).into_owned();
         assert!(started.status.success(), "{said}{error}");
-        assert!(seikika(&["--stop"]).status.success());
+        let stopped = seikika(&["--stop"]);
         let log = said.split("log ").nth(1).and_then(|s| s.split(')').next());
         let log = std::fs::read_to_string(log.unwrap()).unwrap();
+        let error = String::from_utf8_lossy(&stopped.stderr);
+        assert!(stopped.status.success(), "{error}{log}");
         // One file for every start.
         let last = log.rsplit("telemetry initialized").next().unwrap();
         (said, last.to_owned())

@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-api
 rubric: crate-design
-subjectHash: 202d38a598b1
+subjectHash: 80d81e7c1fbd
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor:
   kind: agent
@@ -25,19 +25,19 @@ contributors:
   - Codex 0.17 release assessor
   - Codex 0.18.1 release assessor
   - Claude Code 0.20.0 release assessor
-at: 2026-12-29T10:09:31Z
+at: 2026-12-29T21:37:12Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
     verdict: pass
     reason: >-
       The crate runs one portal server and hosts it over REST, MCP and the
-      browser. Documents, panels and workloads left for their own crate, and
-      what stays for them is a contract that the server owns. New is the plan
-      of a changed manifest over the stored records, which a server does for
-      an administrator. Two parts still pull the other way: the report and
-      assess modules also serve the command line without a server, and the
-      package description says that MCP and the UI arrive in M4.
+      browser. Documents, panels and workloads are in seikika-serve, and what
+      stays for them is a contract that the server owns. New is the plan of a
+      changed manifest over the stored records, which a server does for an
+      administrator. Two parts still pull the other way: the report and assess
+      modules also serve the command line without a server, and the package
+      description says that MCP and the UI arrive in M4.
     quotes:
     - path: crates/seikika-api/src/lib.rs
       line: 1
@@ -122,16 +122,20 @@ verdicts:
       shows anything to the wrong person: a capability that is still loading
       does not count as such, and a read that waits is repeated in full. Rules
       for hidden runs, which I broke in the last round, have not changed and
-      still have their tests.
+      still have their tests. What a connector may read and write is worked
+      out before it starts now. I dropped each of the two rules, and a test
+      failed each time. A surface whose secret is still on its way answers
+      that it is not ready, and no test notices when it refuses the token
+      instead.
     quotes:
     - path: crates/seikika-api/tests/snapshot_checks.rs
       line: 776
       text: read a request it refuses
     - path: crates/seikika-cli/tests/serve.rs
-      line: 649
+      line: 822
       text: fn a_remote_plan_is_the_local_one_over_the_portals_records() {
     - path: crates/seikika-serve/tests/authz.rs
-      line: 1607
+      line: 1662
       text: async fn a_run_on_a_hidden_entity_does_not_exist_for_others() {
     - path: crates/seikika-api/tests/actions_republish.rs
       line: 414
