@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-model
 rubric: crate-design
-subjectHash: 9a7be66a3934
+subjectHash: a5a39884128b
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor:
   kind: agent
@@ -25,19 +25,19 @@ contributors:
   - Codex 0.17 release assessor
   - Codex 0.18 release assessor
   - Claude Code 0.20.0 release assessor
-at: 2026-12-30T00:21:00Z
+at: 2026-12-30T23:45:00Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
     verdict: fail
     reason: >-
       The crate docs promise manifest types, loading and validation. The rules
-      for inputs that depend on other inputs, new since the last review, fit
-      that. The crate also resolves forge URLs, writes a persistent dispute
-      journal, locks a clone directory, finds a tool on this machine's PATH,
-      finds the running program again after an upgrade, pins OpenFGA archives
-      and holds the options for the git that a portal runs. The docs and
-      docs/v1-spec.md §4 name none of these.
+      for inputs that depend on other inputs fit that. The crate also resolves
+      forge URLs, writes a persistent dispute journal, locks a clone
+      directory, finds a tool on this machine's PATH, finds the running
+      program again after an upgrade, pins OpenFGA archives and holds the
+      options for the git that a portal runs. The docs and docs/v1-spec.md §4
+      name none of these.
     suggestion: >-
       Document the shared domain contracts in the crate overview and place
       operational behavior outside the model where appropriate.
@@ -111,14 +111,16 @@ verdicts:
       their sources, and a shared score opens only to groups that may read its
       inputs. Identity: a portal declares the same thing however its path is
       spelled, and kinds keep the meaning that released versions gave them,
-      0.20 included. New since the last review is a test that loading keeps
-      references to secrets and variables as they are written, so that no
-      value gets into the stored manifest. Also new, loading remembers which
-      file of a package a definition came from, for packages whose reviews
-      nobody trusted too. I let that record count as trust, and a test failed.
-      The options for git have a test of their values. A manifest in JSON must
-      load as the same one in YAML. All tests that ran passed here. I found no
-      test for the refusal of a fixture directory that is a symlink.
+      0.20 included. A test checks that loading keeps references to secrets
+      and variables as they are written, so that no value gets into the stored
+      manifest. Loading also remembers which file of a package a definition
+      came from, for packages whose reviews nobody trusted too. I let that
+      record count as trust, and a test failed. The options for git have a
+      test of their values. A manifest in JSON must load as the same one in
+      YAML. The broken portals in tests/cases.json are now built by code that
+      the parity check shares, so both see the same input. All tests that ran
+      passed here. I found no test for the refusal of a fixture directory that
+      is a symlink.
     quotes:
     - path: crates/seikika-model/tests/failing_manifests.rs
       line: 142
@@ -142,7 +144,7 @@ verdicts:
       line: 133
       text: if dir.is_symlink() || !dir.is_dir() {
     - path: crates/seikika-model/tests/reference.rs
-      line: 315
+      line: 258
       text: fn manifest_loading_preserves_runtime_references() {
 summary: >-
   Manifests are checked strictly and each refusal is pinned by a test. The

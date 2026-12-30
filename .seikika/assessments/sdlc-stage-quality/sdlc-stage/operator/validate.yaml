@@ -1,34 +1,35 @@
 apiVersion: seikika.com/assessment/v1
 entity: sdlc-stage:operator/validate
 rubric: sdlc-stage-quality
-subjectHash: a6e80fd66f85
+subjectHash: 3b533f6319de
 rubricHash: b1c40c7a36a1a39118b954ed3fb431375cce6339c61e3b4d4e5011195db2f3b2
 assessor:
   kind: agent
-  name: Codex independent release stage reviewer
-  model: GPT-6
+  name: Claude Code 0.21.0 release assessor
+  model: claude-opus-5-6
 contributors:
+  - Codex independent release stage reviewer
   - Codex release crate and stage assessor
   - cursor-assessor-21
   - Codex
-at: 2026-12-05
+at: 2026-12-30T23:45:00Z
 verdicts:
   - criterion: executable-exit
     revision: 1
     verdict: pass
     reason: >-
       crates/seikika-maintainer-facts/examples/execution/parity.rs compares
-      the CLI against the reference validator on the accepted reference and
-      mutated negative cases. The command emits an error count and exit
-      status.
+      the CLI with the reference validator on the accepted reference portal
+      and on 88 broken versions of it. All agreed here. With a CLI that forgot
+      one kind of error, the check failed. seikika validate prints an error
+      count and sets its exit status.
   - criterion: agent-can-complete
     revision: 1
     verdict: pass
     reason: >-
-      The pre-#380 0.6.0 CLI validated examples/repo-portal-starter and
-      examples/reference-portal with zero errors. The 0.5.0 executable
-      rejected the current reference schema and reported the affected kind
-      paths.
+      The CLI built from this checkout validated examples/repo-portal-starter
+      and examples/reference-portal with zero errors. For each of the 88
+      broken portals of the parity check it reported the expected error code.
   - criterion: reuses-artifacts
     revision: 1
     verdict: pass
@@ -47,10 +48,9 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      docs/audits/evidence/assessment-improvement-2026-11-28/batch-06/stage-timings.csv
-      records three local reference validations under 0.07 seconds. I measured
-      0.45 seconds for the current examples/reference-portal on the pre-#380
-      0.6.0 CLI.
+      seikika validate took 0.21 seconds for examples/reference-portal and
+      0.15 seconds for examples/repo-portal-starter here, with a debug build
+      and another check running.
 summary: >-
   CLI validation and the mutation-based parity check cover the canonical
   manifest and its relationships. The examples establish the required CLI
