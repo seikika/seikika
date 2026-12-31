@@ -1,11 +1,13 @@
 ---
 availability:
   requires: [catalog-files]
-title: Build a portal from Backstage catalog files
+title: Build a shared portal from catalog files
 description: Run a shared portal over the catalog-info.yaml files in your repositories, including groups and users, with sign-in, tokens and Postgres.
 sidebar:
   order: 13
 ---
+
+This guide sets up a portal for your team, with sign-in and a database. To see your services on your own machine first, start with [three commands and no database](/start/your-services/).
 
 If your repositories hold `catalog-info.yaml` files, Seikika reads them without a running Backstage. You get the same entities and relations that the [Backstage connector](/connectors/backstage/) gives. If Backstage still runs, start with [Move from Backstage to Seikika](/operators/migrate-from-backstage/).
 

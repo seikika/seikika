@@ -3,7 +3,7 @@ title: Compare Seikika
 description: Compare portal frameworks and the tools Seikika can use for standards checks.
 sidebar:
   order: 1
-last_verified: 2026-12-05
+last_verified: 2026-12-29
 ---
 
 Use these comparisons to decide what to evaluate for your team. Start with the task you need to support, such as finding service owners, rolling out a standard, or keeping existing checks in CI.
@@ -11,6 +11,7 @@ Use these comparisons to decide what to evaluate for your team. Start with the t
 | If you're evaluating | Read |
 |---|---|
 | An open-source portal framework | [Backstage](/compare/backstage/) |
+| Whether Seikika is mature enough for your company | [Questions to ask before you choose Seikika](/compare/choosing/) |
 | A connector or integration protocol | [Connector protocols compared](/compare/protocols/) |
 | A commercial catalog and standards product | [Port](/compare/port/), [Cortex](/compare/cortex/), [OpsLevel](/compare/opslevel/) |
 | A baseline for repository checks | [Betterer](/compare/betterer/) |

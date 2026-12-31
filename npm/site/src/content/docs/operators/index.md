@@ -15,18 +15,22 @@ For a first rollout, choose the deliverable your team needs. A CI gate gives a r
 
 | Goal | Guide |
 |---|---|
-| Create a portal and choose its connectors and packages | [Quickstart](/start/quickstart/) |
+| See your own services in a portal on your machine | [See your own services](/start/your-services/) |
+| Give your team a portal over its services, with sign-in | [Build a shared portal from catalog files](/operators/catalog-files/) |
+| Check one repository and choose its packages | [Quickstart](/start/quickstart/) |
 | Score one checkout and catch regressions in CI | [Gate pull requests](/operators/ci/) |
 | Learn how a running catalog works | [Explore a portal](/start/portal/) |
 | Define catalog data and rules | [Portal manifest reference](/operators/manifest/) |
 | Import repositories, tool results, or group membership | [Choose a connector](/connectors/) |
 | Understand how a portal works and what a move from Backstage involves | [How Seikika works and how you switch](/operators/how-it-works/) |
 | Take over a Backstage catalog | [Move from Backstage to Seikika](/operators/migrate-from-backstage/) |
+| Replace a Backstage plugin that you wrote | [Move your own plugins](/operators/move-plugins/) |
 | Apply existing checks to a repository or service | [Choose a standards package](/packages/) |
 | Review a configuration change | [Change a portal](/operators/portal/) |
 | Equip your agent to maintain the portal | [Install the operator plugin](/agents/operator-plugin/) |
 | Run a shared service | [Deploy and operate a portal](/operators/deploy/) |
 | Diagnose runtime issues | [Monitor and troubleshoot a portal](/operators/observability/) |
+| Answer a security review | [Review Seikika's security](/operators/security/) |
 | Configure access for people and integrations | [Authentication and authorization](/operators/access/) |
 | Define a self-service action | [Define a self-service action](/operators/actions/) |
 | Offer actions from several repositories | [Federate repository actions](/operators/federate-actions/) |

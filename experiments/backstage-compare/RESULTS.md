@@ -1,5 +1,36 @@
 # Results: Seikika against Backstage, beyond DX
 
+## 0.20.0 scored run (2026-12-29)
+
+The first scored round against a **published release containing PR 833**: Seikika `v0.20.0`
+(commit `106076cf9`, image `seikika-local:0.20.0`, OpenFGA v1.22.1) vs Backstage v1.58.0
+(create-app 0.9.5). Medians of 5 per arm per size, parity rule D01M857ZB468ZM2YS6GNSEG6YB9.
+Records in [.seikika/comparisons/](../../.seikika/comparisons); benchmark outcome and
+`experiments/claims/backstage-compare/decision.json` updated (scope: outcome, `check:claims`
+passes). Kept local pending the 0.21.0 release; raw JSON in
+`/mnt/project-files/backstage-effort/scored-0.20.0/`. Full write-up:
+[research log](../../docs/research-log/2026-12-29-0-20-0-scored-comparison-round-against-backstage.md).
+
+**Seikika is ahead or at parity on 8 of 9 factors and behind only on capabilities — there solely
+on `community` (4 contributors vs 2,826).** Every functional capability now ships and is at parity
+(docs, API docs, docs search, templates, Kubernetes, notifications, scorecards, permission rule,
+MCP read); that is the change from round 3, which was behind on capabilities because 0.19-era
+Seikika lacked them. Security is now 3 rules ahead (owner-only fields and both extension-isolation
+rules, the last true on the image).
+
+10k medians, Seikika vs Backstage: ready 1.06 / 5.2 s; catalog-readable 3.0 / 53.8 s; get 35,685 /
+2,211 rps (p95 0.71 / 11.03 ms); list 2,489 / 192 rps; cold get 21,043 / 2,394 rps; recovery 0.46 /
+3.19 s; loaded memory 217 / 795 MB; install 319 / 668 MB; 1,349 / 2,848 packages; 17 / 87 known
+vulns; 100% / 0% provenance; upgrade 0 / 48.2 lines.
+
+Losses stated plainly: capabilities behind on `community`; `highVulns` = 1 (OpenFGA 1.22.1,
+GHSA-637h-v79h-mvqf) fails the high=0 bar though far under Backstage's 60; `rollbackManualSteps` = 1
+(the 0.20.0 policy-approval restart to go back by binary) fails the 0-step bar, Backstage 1.2;
+loopback-by-default fails for both. Two harness fixes were needed to run against 0.20.0 (prepare.sh
+image program list; footprint.py import), no measurement logic changed.
+
+---
+
 *Round 4 ran 2026-12-25 on the harness at `c5e2ca9b`. It is a rehearsal against the shipped
 `seikika-local:0.17.0` image (built from the release's own Dockerfile and archives, OpenFGA
 v1.22.1) and Backstage v1.58.0 (create-app 0.9.5, Node 24.24.0), set up by

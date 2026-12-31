@@ -368,7 +368,7 @@ export const connectors: Record<string, ConnectorProfile> = {
     family: 'Identity',
     runtime: 'remote',
     headline: 'User directory and team access',
-    purpose: 'Receive users and groups from an identity provider. User attributes support directory lookups, while group updates feed the portal’s access policy.',
+    purpose: 'Receive users and groups from an identity provider. From release 0.21, it accepts what Entra ID and Okta send. User attributes support directory lookups, while group updates feed the portal’s access policy.',
     useCases: [
       {
         title: 'Find a colleague’s contact details',

@@ -3033,26 +3033,15 @@
     },
     "vs-backstage-capabilities": {
       "product:seikika": {
-        "api-docs": [
-          "7395fe09"
-        ],
         "community": [
           "23d964f4"
-        ],
-        "docs": [
-          "ed9204ff"
-        ],
-        "docs-search": [
-          "36d64b73"
-        ],
-        "kubernetes": [
-          "6e2306a6"
-        ],
-        "notifications": [
-          "b1be71cc"
-        ],
-        "templates": [
-          "3c9b2cc1"
+        ]
+      }
+    },
+    "vs-backstage-change-safety": {
+      "product:seikika": {
+        "rollback-steps": [
+          "98021d54"
         ]
       }
     },
@@ -3065,9 +3054,6 @@
     },
     "vs-backstage-security": {
       "product:seikika": {
-        "extension-credential-isolated": [
-          "0bb2c087"
-        ],
         "loopback-by-default": [
           "84162ce5"
         ]
@@ -3075,8 +3061,14 @@
     },
     "vs-backstage-supply-chain": {
       "product:seikika": {
+        "high-vulnerabilities": [
+          "08c119c2"
+        ],
         "known-vulnerabilities": [
           "36612b1f"
+        ],
+        "packages": [
+          "60bde77f"
         ]
       }
     }
@@ -6908,6 +6900,9 @@
       "site-page:npm/site/src/content/docs/authors/npm.mdx": {
         "level": "gold"
       },
+      "site-page:npm/site/src/content/docs/authors/portal-components.md": {
+        "level": "gold"
+      },
       "site-page:npm/site/src/content/docs/authors/registries.mdx": {
         "level": "gold"
       },
@@ -6926,10 +6921,16 @@
       "site-page:npm/site/src/content/docs/compare/acknowledgments.md": {
         "level": "gold"
       },
+      "site-page:npm/site/src/content/docs/compare/backstage-setup.md": {
+        "level": "gold"
+      },
       "site-page:npm/site/src/content/docs/compare/backstage.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/compare/betterer.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/compare/choosing.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/compare/cortex.md": {
@@ -7337,6 +7338,9 @@
       "site-page:npm/site/src/content/docs/operators/migrate-from-backstage.md": {
         "level": "gold"
       },
+      "site-page:npm/site/src/content/docs/operators/move-plugins.md": {
+        "level": "gold"
+      },
       "site-page:npm/site/src/content/docs/operators/notifications.md": {
         "level": "gold"
       },
@@ -7368,6 +7372,9 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/secrets.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/operators/security.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/standards.md": {
@@ -7667,6 +7674,9 @@
       "site-page:npm/site/src/content/docs/start/versions.mdx": {
         "level": "gold"
       },
+      "site-page:npm/site/src/content/docs/start/your-services.md": {
+        "level": "gold"
+      },
       "site-page:npm/site/src/content/docs/users/actions.md": {
         "level": "gold"
       },
@@ -7677,6 +7687,9 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/users/refresh.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/users/your-component.md": {
         "level": "gold"
       }
     },
@@ -7995,6 +8008,9 @@
           "portable": 1
         },
         "level": "bronze"
+      },
+      "task:mise:check:example-pages": {
+        "level": "gold"
       },
       "task:mise:check:example-registrations": {
         "failing": {
@@ -14927,20 +14943,17 @@
     "vs-backstage-capabilities": {
       "product:seikika": {
         "failing": {
-          "api-docs": 1,
-          "community": 1,
-          "docs": 1,
-          "docs-search": 1,
-          "kubernetes": 1,
-          "notifications": 1,
-          "templates": 1
+          "community": 1
         },
-        "level": "none"
+        "level": "workflows"
       }
     },
     "vs-backstage-change-safety": {
       "product:seikika": {
-        "level": "bronze"
+        "failing": {
+          "rollback-steps": 1
+        },
+        "level": "none"
       }
     },
     "vs-backstage-extensibility": {
@@ -14969,7 +14982,6 @@
     "vs-backstage-security": {
       "product:seikika": {
         "failing": {
-          "extension-credential-isolated": 1,
           "loopback-by-default": 1
         },
         "level": "none"
@@ -14978,7 +14990,9 @@
     "vs-backstage-supply-chain": {
       "product:seikika": {
         "failing": {
-          "known-vulnerabilities": 1
+          "high-vulnerabilities": 1,
+          "known-vulnerabilities": 1,
+          "packages": 1
         },
         "level": "none"
       }

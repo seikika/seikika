@@ -29,6 +29,7 @@ const website = {
     <nav aria-label="Main">
       <a href="/start/">Docs</a>
       {channel === 'stable' && <a href="/next/start/" data-docs-channel-switch>Next docs</a>}
+      <a href="/compare/">Compare</a>
       <a href="/blog/">Blog</a>
       <a href="/report/">Report</a>
       <a href={github}>GitHub <span aria-hidden="true">→</span></a>
@@ -39,22 +40,41 @@ const website = {
   <main data-pagefind-body>
     <section class="home-wrap home-hero" aria-labelledby="_top">
       <div class="home-intro">
-        <h1 id="_top" tabindex="-1">Make engineering standards <em>testable.</em></h1>
-        <p>Good standards explain what’s required, show how to check it, and make it easy to follow. Use Seikika’s open-source CLI to save a Git baseline from your existing checks and catch regressions in CI. Share the evidence in the developer portal.</p>
+        <h1 id="_top" tabindex="-1">Help people and agents make <em>good software.</em></h1>
+        <p>A catalog, scorecards and self-service actions, backed by evidence you can inspect.</p>
         <div class="home-actions">
-          <a class="home-primary" href="/start/quickstart/">Try the quickstart <span aria-hidden="true">→</span></a>
-          <a class="home-link" href="/start/openclausespec/">Try one standard in Python and Rust <span aria-hidden="true">→</span></a>
-          <a class="home-link" href="/reports/openfga.html">Explore the OpenFGA v1.23.0 report <span aria-hidden="true">→</span></a>
-          <a class="home-link" href="/report/">See Seikika’s own report <span aria-hidden="true">→</span></a>
+          <a class="home-primary" href="/start/your-services/">See your own services in a portal <span aria-hidden="true">→</span></a>
+          <a class="home-link" href="/compare/">Compare Seikika with other tools <span aria-hidden="true">→</span></a>
+          <a class="home-link" href="/compare/choosing/">Questions to ask before you choose <span aria-hidden="true">→</span></a>
         </div>
       </div>
-      <div class="home-figure">
-        <CalibrationIllustration />
-        <div class="home-example">
-          <div class="home-example-label"><a href="/start/quickstart/#3-break-a-link-and-catch-the-regression">Quickstart example</a><span>New finding</span></div>
-          <pre><code>✗ worse   doc:README.md · docs
-    links-resolve: + portal.md</code></pre>
-          <p class="home-example-summary">README.md now links to a missing portal.md.</p>
+      <figure class="home-screen">
+        <a href="/start/your-services.png" aria-label="View the full-size portal page">
+          <img src="/start/your-services.png" width="2200" height="1320" decoding="async" alt="The portal page of a service called Checkout shows its owner Payments, its lifecycle, the shop that uses it and the ledger it depends on." />
+        </a>
+      </figure>
+    </section>
+
+    <section class="home-portal" aria-labelledby="standards-title">
+      <div class="home-wrap home-portal-grid">
+        <div>
+          <h2 id="standards-title">Make engineering standards testable.</h2>
+          <p>Good standards explain what’s required, show how to check it, and make it easy to follow. Use the CLI to save a Git baseline from your existing checks and catch regressions in CI. Share the evidence in the portal.</p>
+          <div class="home-portal-links">
+            <a href="/start/quickstart/">Try the quickstart <span aria-hidden="true">→</span></a>
+            <a href="/start/openclausespec/">Try one standard in Python and Rust <span aria-hidden="true">→</span></a>
+            <a href="/reports/openfga.html">Explore the OpenFGA v1.23.0 report <span aria-hidden="true">→</span></a>
+            <a href="/report/">See Seikika’s own report <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+        <div class="home-figure">
+          <CalibrationIllustration />
+          <div class="home-example">
+            <div class="home-example-label"><a href="/start/quickstart/#3-break-a-link-and-catch-the-regression">Quickstart example</a><span>New finding</span></div>
+            <pre><code>✗ worse   doc:README.md · docs
+      links-resolve: + portal.md</code></pre>
+            <p class="home-example-summary">README.md now links to a missing portal.md.</p>
+          </div>
         </div>
       </div>
     </section>

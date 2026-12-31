@@ -18,8 +18,8 @@ Use these settings in the connector’s `config` object in `seikika.yaml`. [Conn
 | `token` | Omitted | Set `${env:GITLAB_TOKEN}`. Commands such as `seikika report` also use `GITLAB_TOKEN` when this is omitted. A running portal does not pass it to the connector. Supply a secret reference to a token with `read_api` and visibility of the group. |
 | `minAccess` | `30` (Developer) | Minimum numeric access level for a direct member to appear in the group’s members list. |
 | `ciLint` | `false` | Requires an explicit `url` or `apiUrl` and an authenticated token. Enable it to check each active, group-owned project's CI configuration at its default branch commit, including projects in subgroups. |
-| `templates` | Omitted | In the Next edition, an object that maps an action name to a Backstage template in a project of this GitLab, with `repository`, `ref` and `template`. The token needs the `api` scope. [Bring your Backstage templates](https://seikika.com/next/operators/backstage-templates/) |
-| `gitea`, `argocd`, `kubernetes` | Omitted | In the Next edition, the other places that those templates may change. [Give access to other places](https://seikika.com/next/operators/backstage-templates/#give-access-to-other-places) |
+| `templates` | Omitted | From release 0.21, an object that maps an action name to a Backstage template in a project of this GitLab, with `repository`, `ref` and `template`. The token needs the `api` scope. [Bring your Backstage templates](/operators/backstage-templates/) |
+| `gitea`, `argocd`, `kubernetes` | Omitted | From release 0.21, the other places that those templates may change. [Give access to other places](/operators/backstage-templates/#give-access-to-other-places) |
 | `kinds` | `[group, project]` | Select the record kinds this instance advertises and reads. Declare the same kinds in `records`. |
 
 ## Connect a group
@@ -59,7 +59,7 @@ Look for a `group` record with an ID such as `gitlab:group/acme`. Check the `mem
 
 The members list includes active direct members at Developer access or higher by default. The access map also preserves the numeric levels of active direct members below the threshold. Set `config.minAccess` to a different GitLab numeric access level if your portal needs it. To represent inherited membership, map the parent relationship in your portal. The connector can resync both kinds and refresh by external ID. [GitLab group member API](https://docs.gitlab.com/api/group_members/) · [Group mapping in a working portal](https://github.com/seikika/seikika/blob/main/examples/federated-actions/gitlab-org/seikika.yaml)
 
-A full read lists active projects only, so an archived project leaves the catalog. Projects shared with the group are included unless `ciLint` is on. In the Next edition, a refresh of a single project or group follows the same rules. Up to 0.20 it can also report an archived project, or one outside the group, until the next full read.
+A full read lists active projects only, so an archived project leaves the catalog. Projects shared with the group are included unless `ciLint` is on. From release 0.21, a refresh of a single project or group follows the same rules. Up to 0.20 it can also report an archived project, or one outside the group, until the next full read.
 
 With `ciLint` enabled, each project also has `ciLint.revision`, a nullable Boolean `ciLint.valid` and a `ciLint.diagnostics` list. A branch or lint read failure leaves the verdict null. Use the recorded diagnostic to distinguish missing access and API failures from an invalid configuration. [Operator examples](/examples/) · [CI Lint API](https://docs.gitlab.com/api/lint/)
 

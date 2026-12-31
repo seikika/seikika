@@ -111,4 +111,4 @@ Use a parent you trust to sign approvals and select source revisions. Review cha
 | `no-runner` or `runner-not-allowed` | Check the child's runner and the parent's runner policy. |
 | A push is rejected | Check the run record, credentials, and branch protection. Use a review branch if the destination requires a merge. |
 
-Current federation covers action discovery, approvals, execution, and verification. Catalog, score, and report roll-up across children remain proposals. See [what Seikika supports](/concepts/capabilities/).
+Current federation covers action discovery, approvals, execution, and verification. A served parent can also show its children's reports through [`federation.reportSources`](/operators/access/#give-a-parent-portal-a-read-token). Catalog and score roll-up across children remain proposals. See [what Seikika supports](/concepts/capabilities/).

@@ -7,7 +7,7 @@ sidebar:
   order: 14
 ---
 
-Use this page once your portal reads `catalog-info.yaml` files. [Build a portal from Backstage catalog files](/operators/catalog-files/) sets it up.
+Use this page once your portal reads `catalog-info.yaml` files. [Build a shared portal from catalog files](/operators/catalog-files/) sets it up.
 
 ## What the connector reads
 

@@ -81,7 +81,7 @@ export default defineConfig({
           label: 'Guides',
           items: [
             { label: 'Start', collapsed: true, items: [
-              'start', 'start/openclausespec', 'start/quickstart', 'start/install', 'start/run', 'start/portal',
+              'start', ...(showCatalogFiles ? ['start/your-services'] : []), 'start/openclausespec', 'start/quickstart', 'start/install', 'start/run', 'start/portal',
               'start/versions', 'start/troubleshooting',
             ] },
             ...(showData ? [{ label: 'Collect and reuse data', collapsed: true, items: [
@@ -99,7 +99,7 @@ export default defineConfig({
             { label: 'Operators', collapsed: true, items: [
               'operators', 'operators/portal', 'operators/ratchets', 'operators/ci',
               ...(showObservations ? ['operators/observations'] : []),
-              'operators/deploy', ...(showChart ? ['operators/deploy-kubernetes'] : []), ...(showInstances ? ['operators/instances'] : []), ...(showRecovery ? ['operators/recover'] : []), 'operators/observability', 'operators/access',
+              'operators/deploy', ...(showChart ? ['operators/deploy-kubernetes'] : []), ...(showInstances ? ['operators/instances'] : []), ...(showRecovery ? ['operators/recover'] : []), 'operators/observability', 'operators/security', 'operators/access',
               ...(showDocuments ? ['operators/documentation'] : []),
               ...(showChecks ? ['operators/permission-checks'] : []),
               ...(showNamedReaders ? ['operators/restricted-fields'] : []),
@@ -114,12 +114,12 @@ export default defineConfig({
               'operators/compiled-skills/playground', 'operators/assessments',
               'operators/surfaces', ...(showCatalogFiles ? ['operators/catalog-files', 'operators/catalog-files-upkeep'] : []),
               ...(showCodeHosts ? ['operators/code-hosts'] : []),
-              ...(showBackstageMove ? ['operators/how-it-works', 'operators/migrate-from-backstage'] : []),
+              ...(showBackstageMove ? ['operators/how-it-works', 'operators/migrate-from-backstage'] : []), 'operators/move-plugins',
             ] },
             { label: 'Package authors', collapsed: true, items: [
-              'authors', 'authors/registries', 'authors/connectors', 'authors/connector-quickstart', 'authors/secrets',
+              'authors', 'authors/registries', 'authors/connectors', 'authors/portal-components', 'authors/connector-quickstart', 'authors/secrets',
             ] },
-            { label: 'Users', collapsed: true, items: ['users', 'users/actions', 'users/refresh'] },
+            { label: 'Users', collapsed: true, items: ['users', ...(showCatalogFiles ? ['users/your-component'] : []), 'users/actions', 'users/refresh'] },
             { label: 'Agents', collapsed: true, items: [{ autogenerate: { directory: 'agents' } }] },
             { label: 'Maintainers', collapsed: true, items: [{ autogenerate: { directory: 'maintainers' } }] },
           ],
@@ -159,7 +159,7 @@ export default defineConfig({
           label: 'Compare',
           // Listed by hand so the protocols group gets a label and follows the pages; add new compare pages here.
           items: [
-            'compare', 'compare/backstage', 'compare/port', 'compare/cortex', 'compare/opslevel',
+            'compare', 'compare/backstage', 'compare/choosing', 'compare/backstage-setup', 'compare/port', 'compare/cortex', 'compare/opslevel',
             'compare/betterer', 'compare/openssf-scorecard', 'compare/dx-fabric',
             'compare/linters-and-formatters', 'compare/acknowledgments',
             { label: 'Connector protocols', items: [{ autogenerate: { directory: 'compare/protocols' } }] },

@@ -1,19 +1,30 @@
 ---
 title: Seikika vs Backstage
-description: Compare the two portal frameworks, see what a move carries over, and plan a small pilot beside an existing catalog.
+description: Decide between Seikika and Backstage. Compare features, maturity, your own plugins and upgrades, and see what a move carries over.
 sidebar:
   order: 2
 relationship: replace
 peer: Backstage
 peer_url: https://backstage.io/
-last_verified: 2026-12-25
+last_verified: 2026-12-29
 claim_sources:
   - https://backstage.io/docs/overview/what-is-backstage/
   - https://backstage.io/docs/features/software-catalog/descriptor-format/
   - https://github.com/seikika/seikika/blob/main/experiments/backstage-compare/RESULTS.md
 ---
 
-Backstage is an open-source framework for composing a portal application with plugins. Seikika is an open-source framework for configuring a catalog, standards, and actions in Git. You can start with Seikika's repository checks while your team keeps using an existing Backstage portal.
+Backstage is a framework: you build your own portal application from its packages and plugins. Seikika is a ready-made portal, not yet at version 1.0: you run a published program and describe your catalog, permissions, standards and actions in files that you review in Git. Both are open source and run on your own servers.
+
+## Decide which one fits
+
+| Choose Backstage if | Consider Seikika if |
+|---|---|
+| You need a large community, companies that sell support, or a long record in production | You want standards that are checked, with evidence for each result, and accept a young product with one maintainer |
+| Your teams rely on your own plugins or particular public ones | Most of what you need is a catalog, ownership, documentation, scorecards and actions |
+| Your templates use your own scaffolder actions, or your TechDocs need MkDocs plugins | You do not want to build and upgrade a TypeScript application |
+| You want to design the portal's pages yourself in React | You want to review catalog, permissions and standards as configuration, with tests |
+
+You do not have to decide first. Both products read the same `catalog-info.yaml` files, so you can [see your own services in a Seikika portal](/start/your-services/) on your laptop and keep the files if you choose Backstage. If Backstage already runs, Seikika can read its catalog beside it.
 
 ## Compare capabilities
 
@@ -21,18 +32,20 @@ Backstage is an open-source framework for composing a portal application with pl
 |---|---|---|
 | Catalog | `catalog-info.yaml`, catalog providers, and a standard entity model | Portal-defined kinds and fields populated by connectors |
 | Configuration | A TypeScript application, plugins, and `app-config` | A portal manifest and versioned packages |
-| Developer workflows | Software Templates, TechDocs, and plugins | Repository reports, scorecards, and configured self-service actions. From 0.20, an action [creates a repository from a template](/operators/create-service/) on GitHub. In the Next edition, it can also [run a Backstage template file](https://seikika.com/next/operators/backstage-templates/) |
-| Documentation | TechDocs builds sites with MkDocs. API pages support OpenAPI, AsyncAPI, and GraphQL | Seikika 0.20 displays [TechDocs folders and OpenAPI files](/operators/documentation/) without a build. MkDocs plugins do not run |
-| Kubernetes | The plugin shows a component's workloads, logs and metrics, and reads clusters when a page opens | Seikika 0.20 shows [a component's workloads](/operators/kubernetes/) from the same annotations, with events, current CPU and memory use, and logs if the operator allows them. It has no shell |
-| Sign-in | A sign-in page with built-in providers and resolvers | A proxy or identity provider in front of the portal, which checks its token. From 0.20, the portal [signs people in](/operators/browser-sign-in/) with one OpenID Connect provider |
-| Permissions | A policy written in TypeScript | An OpenFGA authorization model with tests |
+| Self-service | Software Templates with scaffolder actions | [Actions](/operators/actions/) with a preview, an approval and a check of the result. People request and approve them [in the browser](/users/actions/). An action can [create a repository from a template](/operators/create-service/) on GitHub, or [run a Backstage template file](/operators/backstage-templates/) that publishes to GitHub or GitLab |
+| Standards | Tech Insights, a community plugin | [Scorecards](/concepts/scorecards/) with levels, evidence and a fix for each rule, and [checks in CI](/operators/ci/) that let old findings wait |
+| Documentation | TechDocs builds sites with MkDocs. API pages support OpenAPI, AsyncAPI, and GraphQL | Displays [TechDocs folders and OpenAPI files](/operators/documentation/) without a build. MkDocs plugins do not run |
+| Kubernetes | The plugin shows a component's workloads, logs and metrics, and reads clusters when a page opens | Shows [a component's workloads](/operators/kubernetes/) from the same annotations, with events, current CPU and memory use, and logs if the operator allows them. It has no shell |
+| Sign-in | A sign-in page with built-in providers and resolvers | A proxy or identity provider in front of the portal, which checks its token. The portal also [signs people in](/operators/browser-sign-in/) with one OpenID Connect provider |
+| Permissions | A policy written in TypeScript, or roles from a community plugin | An OpenFGA [authorization model](/operators/access/) with tests. You change who sees what by editing files, without a build. A change goes live when you restart the portal. In 0.20, it also needs an approval |
 | Audit log | An auditor service that plugins call. It writes events to the backend's log | In the Next edition, the portal records [sign-ins, changes, approvals and refusals](https://seikika.com/next/operators/audit-log/). Administrators read them in the portal, and they are also in the server's log |
-| Integrations | A broad plugin and provider ecosystem | First-party connectors and a protocol for custom connectors. Seikika 0.20 shows [builds, incidents, errors and code quality](/operators/tool-panels/) from twelve tools on the pages of a component and its team, and a tech radar. Few of the other plugins have an equivalent |
-| Deployment | Build, configure, and run the portal app | Run the CLI for one repo or deploy a shared service with Postgres |
+| Integrations | A broad plugin and provider ecosystem | First-party connectors and a protocol for custom connectors. Shows [builds, incidents, errors and code quality](/operators/tool-panels/) from twelve tools on the pages of a component and its team, and a tech radar. Of the 32 most downloaded plugins that are not part of Backstage, 11 have no equivalent, cost insights among them ([list](https://github.com/seikika/seikika/blob/main/docs/research-log/2026-12-26-which-backstage-plugins-teams-install-and-the-tools-behind-them.md)) |
+| Your own plugins | React and Node packages in the app | Seikika loads no Backstage plugins. [Decide what to build for each one](/operators/move-plugins/) |
+| Deployment | Build, configure, and run the portal app | Run the published container image or program with your configuration and Postgres. You build it yourself only to [add your own components](/authors/portal-components/) |
+| Upgrades | Update the packages of your app and your plugins, then build and test it | Replace the image or program. It changes its own database tables at the start. If you add your own components, you build the program again for each release. [Check an upgrade first](/start/versions/#verify-an-upgrade) |
+| Maturity | Open source since 2020, a CNCF project with a large community | First release in November 2026, before version 1.0, one maintainer. [Read the questions to ask first](/compare/choosing/) |
 
 See [Backstage's feature overview](https://backstage.io/docs/overview/what-is-backstage/), [Backstage deployment docs](https://backstage.io/docs/deployment/), and [Build a portal](/operators/).
-
-Choose Backstage when your teams rely on templates with scaffolder actions of your own or that publish outside GitHub, MkDocs plugins in their TechDocs, or other particular plugins. Try Seikika when you want a committed baseline for a set of repositories or want to review catalog and standards configuration in Git.
 
 ## Pilot alongside an existing catalog
 
@@ -43,52 +56,22 @@ Choose Backstage when your teams rely on templates with scaffolder actions of yo
 
 ## Move the catalog to Seikika
 
-[Move from Backstage to Seikika](/operators/migrate-from-backstage/) takes one Backstage catalog from import to cutover. From 0.20, a portal can [read the catalog files itself](/operators/catalog-files/). Clients that call Backstage's catalog API can keep calling it, because Seikika [answers the same API for reads](/connectors/backstage/surface/).
+[Move from Backstage to Seikika](/operators/migrate-from-backstage/) takes one Backstage catalog from import to cutover. A portal can also [read the catalog files itself](/operators/catalog-files/). Clients that call Backstage's catalog API can keep reading from it with a new address and token, because Seikika [answers most of the same reads](/connectors/backstage/surface/).
 
-Plugins, sign-in providers and permission policies do not carry over. In the latest release you rebuild templates as [self-service actions](/operators/actions/). The Next edition [runs template files that publish to GitHub](https://seikika.com/next/operators/backstage-templates/). You rebuild policies as an [authorization model](/operators/access/), and sign-in with a proxy or [an identity provider](/operators/browser-sign-in/). Seikika 0.20 [reads TechDocs folders as they are](/operators/documentation/), without MkDocs plugins.
+Plugins, sign-in providers and permission policies do not carry over. A portal [runs template files](/operators/backstage-templates/) that publish to GitHub or GitLab, when it supports their steps. If a template uses your own scaffolder actions, you rebuild it as [self-service actions](/operators/actions/). You rebuild policies as an [authorization model](/operators/access/), and sign-in with a proxy or [an identity provider](/operators/browser-sign-in/). Seikika [reads TechDocs folders as they are](/operators/documentation/), without MkDocs plugins.
 
-## Compare the effort to set up a portal
+## What we measured
 
-**Seikika lost on tool calls in all four rounds, and on tokens in three. It won on time in the fourth, for a new installation with an unreleased build.** Of twelve tests Seikika lost seven, won one, and four were inconclusive. In each round, ten coding agents set up a portal over the same 48 catalog entities, five per product. All forty portals passed the same six checks of their catalog API.
+These results are for release 0.20.0 or older. We have not measured 0.21 against Backstage.
 
-| Median per agent | Round 1 | Round 2 | Round 3 | Round 4 |
-|---|---|---|---|---|
-| Tool calls, Seikika | 27 | 14 | 11 | 9 |
-| Tool calls, Backstage | **12** | **6** | **6** | **6** |
-| Tokens, Seikika | 159,708 | 87,262 | 83,362 | 69,985 |
-| Tokens, Backstage | **95,336** | 65,647 | **66,510** | **63,500** |
-| Time, Seikika | 490 s | 575 s | 129 s | **81 s** |
-| Time, Backstage | 543 s | 334 s | 207 s | 187 s |
+**Setup effort: Seikika lost more tests than it won.** Coding agents set up both products in five rounds. For the first task, Seikika lost seven of twelve tests, won one, and four were inconclusive. It needed more tool calls than Backstage in all four rounds. For the second task, with browser sign-in, Seikika won one test, the time from existing catalog files, and five were inconclusive. [Results and limits of the setup tests](/compare/backstage-setup/)
 
-Bold marks the lower side of a difference that passed the test set before the round. The others were inconclusive, which does not mean equal.
+**Speed and memory: Seikika was ahead in our test.** On one machine with 4 CPUs and 10,000 components, release 0.20.0 used about 217 MB under load, and Backstage 1.58.0 about 795 MB. Seikika answered about 35,700 requests a second for one entity, and Backstage about 2,200. Releases before 0.20 are slower than Backstage on the first read after a catalog change. We ran these tests ourselves, on one machine and with generated requests. [This measurement, all rounds, methods and limits](https://github.com/seikika/seikika/blob/main/experiments/backstage-compare/RESULTS.md)
 
-Backstage was version 1.58.0 in every round. Seikika was 0.17.0 in round 1 and an unreleased development build after that.
+**Community: Seikika is far behind.** We counted 4 contributors to Seikika and 2,826 to Backstage.
 
-- **Round 1:** no Seikika connector read groups and users from `catalog-info.yaml` files, so each agent wrote a reader.
-- **Round 2:** Seikika had that connector, and both products' documentation held a guide for the task. All Backstage agents took a longer optional route in theirs.
-- **Round 3:** `seikika init` wrote the portal from the catalog files, and Seikika noticed edited files on local disk within seconds. A portal that reads GitHub still waits for its interval. Backstage's guide had a shorter refresh interval and no optional route.
-- **Round 4:** `seikika install` fetched the connectors and the permission server. The connectors came from a stand-in on the same machine, because the build had no release. We replaced one Backstage run after our test machine ran out of disk space. The rules we had set did not cover that fault. With the replaced run counted instead, Seikika still wins on time, but its two losses in this round become inconclusive.
+**Known vulnerabilities: neither product is free of them.** A scan found 17 in what release 0.20.0 ships, one of them of high severity, in the bundled OpenFGA 1.22.1. It found 87 in Backstage 1.58.0, 60 of them high. Release 0.21 bundles OpenFGA 1.23.1, and we have not repeated the scan for it. Scan the version you plan to run.
 
-The time result covers a new installation, and includes the checks that each agent chose to do. Backstage creates and builds an app, and Seikika's programs come ready to run. If you already run Backstage, it says nothing about your portal.
+**Going back a version: one manual step** for Seikika 0.20.0, and 1.2 on average for Backstage.
 
-We wrote both guides, and we changed Seikika after each of the first three rounds because of what they showed. The rounds had different conditions, so do not read a change between them as an improvement.
-
-One model did every setup in these four rounds, on one catalog in Backstage's own format. They covered the catalog API, not the web interface or browser sign-in. Read the method and limits of [round 1](https://github.com/seikika/seikika/blob/main/experiments/setup-ab/RESULTS.md), [round 2](https://github.com/seikika/seikika/blob/main/experiments/setup-ab-2/RESULTS.md), [round 3](https://github.com/seikika/seikika/blob/main/experiments/setup-ab-3/RESULTS.md) and [round 4](https://github.com/seikika/seikika/blob/main/experiments/setup-ab-4/RESULTS.md).
-
-### A later test with browser sign-in
-
-**A second task, on another catalog, gave one win for Seikika and five inconclusive tests.** The portals needed browser sign-in, an API token and PostgreSQL. Agents started either from existing catalog files or from repositories that had none. All 24 scored portals passed, six per product and start.
-
-| Median per agent | From catalog files: Seikika | From catalog files: Backstage | Without catalog files: Seikika | Without catalog files: Backstage |
-|---|---|---|---|---|
-| Tool calls | 10 | 10.5 | 7.5 | 9 |
-| Tokens | 88,875 | 93,019 | 74,663 | 77,222 |
-| Time | **154 s** | 720 s | 112 s | 212 s |
-
-Seikika was again an unreleased build whose connectors came from a stand-in on the same machine. **Much of the difference in time went to a weakness of Backstage that our guide names without a remedy.** One catalog file with an error stops updates from every repository. Five of the six Backstage agents wrote a module for it, which our checks did not ask for. An independent agent's rough estimate, which is not part of the registered test, puts the Backstage median at about 362 seconds without that work. Seikika is still faster by that estimate, but not by the strictest one. We replaced two Backstage runs after faults of our test machine, and no result changes with them counted. Read the [results and limits](https://github.com/seikika/seikika/blob/main/experiments/setup-signin-ab/RESULTS.md).
-
-## Read the product benchmarks
-
-Seikika's published comparison used Backstage 1.57 and a pinned Seikika build to measure performance and deployment properties. In that environment, Seikika served the tested entity reads faster and used fewer resources. Backstage covered more capabilities. See the [benchmark methods, results, and limitations](https://github.com/seikika/seikika/blob/main/experiments/backstage-compare/RESULTS.md) and the [report's comparison view](/report/#compare).
-
-The [documentation gap analysis](https://github.com/seikika/seikika/blob/main/docs/audits/public-docs-2026-11-26.md) evaluates a different question: how well the public docs help readers finish their work.
+**Real services: many connections were never tried on the real thing.** Most integrations were tested against stand-ins or other people's software, not the vendor's own service. [What each one was tested against](https://github.com/seikika/seikika/blob/main/docs/design/integration-evidence.md)

@@ -1,6 +1,6 @@
 ---
-title: Make engineering standards testable
-description: Use Seikika's open-source CLI and developer portal to compare findings against a Git baseline and trace engineering standards back to evidence.
+title: Developer portal and engineering standards
+description: Help people and agents make good software with an open-source developer portal. It has a catalog, scorecards and self-service actions, backed by evidence you can inspect.
 template: splash
 ---
 

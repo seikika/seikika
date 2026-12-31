@@ -44,7 +44,7 @@ targets:
         expr: 'max(seikika_snapshot_lag_seconds{service_name={{service}}})'
 ```
 
-A `grafana-observation` includes the target, service name, dashboard UID and link, observation time and each metric’s status and value. Empty series produce `no-data`. A query error or multiple samples can produce `unavailable`. Check the query in Grafana and aggregate to a single sample. If only the link is missing, check the dashboard UID and dashboard read access. [Grafana data source API](https://grafana.com/docs/grafana/latest/developer-resources/api-reference/http-api/api-legacy/data_source/) · [Prometheus query basics](https://prometheus.io/docs/prometheus/latest/querying/basics/)
+A `grafana-observation` includes the target, service name, dashboard UID and link, observation time and each metric’s status and value. Empty series produce `no-data`. A query error or multiple samples can produce `unavailable`. Check the query in Grafana and aggregate to a single sample. If only the link is missing, check the dashboard UID. If the token cannot read a dashboard, the whole read fails with `Grafana dashboard returned HTTP 403`. [Grafana data source API](https://grafana.com/docs/grafana/latest/developer-resources/api-reference/http-api/api-legacy/data_source/) · [Prometheus query basics](https://prometheus.io/docs/prometheus/latest/querying/basics/)
 
 ## Check the dashboard for a handoff
 

@@ -16,11 +16,11 @@ Use these settings in the connector’s `config` object in `seikika.yaml`. [Conn
 | `root` | Omitted | Local mode. Set to the directory containing one subdirectory per repository. Omit to read from a code host. From 0.20, a running portal notices within seconds when a file it read changes, or a repository is added or removed. |
 | `paths` | `[catalog-info.yaml]` | Exact descriptor paths relative to each repository root. With `backstage`, a path can hold `*` and `**`. |
 | `splitKinds` | `false` | Enable to emit a record per supported document with a kind and name. The default emits the parsed descriptor as `catalog-info`. |
-| `backstage` | Omitted | From 0.20, emit the records of the [Backstage connector](/connectors/backstage/), including groups and users, in place of split mode. Set `deployment` to the label in entity IDs, `orgFrom` to the repositories that may define groups and users, and `uiUrl` to link to a Backstage that still runs. Without `orgFrom`, leave `backstage-group` and `backstage-user` out of `records`, or the read fails. [Build a portal from catalog files](/operators/catalog-files/) |
+| `backstage` | Omitted | From 0.20, emit the records of the [Backstage connector](/connectors/backstage/), including groups and users, in place of split mode. Set `deployment` to the label in entity IDs, `orgFrom` to the repositories that may define groups and users, and `uiUrl` to link to a Backstage that still runs. Without `orgFrom`, leave `backstage-group` and `backstage-user` out of `records`, or the read fails. [Build a shared portal from catalog files](/operators/catalog-files/) |
 | `files` | `[]` | In split mode or with `backstage`, emit `file` for each listed path found. Declare that kind as well. |
 | `documents` | `false` | In 0.20 and later, with split mode or `backstage`, emit `document` for the TechDocs pages, decision records and API definitions that descriptors point to. Declare that kind as well. [Show documentation](/operators/documentation/) |
 | `readmes` | `false` | In 0.20 and later, with `documents`, also emit the `README.md` beside each descriptor that declares exactly one component. |
-| `host` | `github` | In the Next edition, where to read when `root` is omitted: `github`, `gitlab`, `azure-devops`, `bitbucket-cloud` or `bitbucket-data-center`. [Settings for each host](#read-another-code-host) |
+| `host` | `github` | From release 0.21, where to read when `root` is omitted: `github`, `gitlab`, `azure-devops`, `bitbucket-cloud` or `bitbucket-data-center`. [Settings for each host](#read-another-code-host) |
 | `apiUrl` | `GITHUB_API_URL`, then `https://api.github.com` | GitHub REST API root when reading remote files. Other hosts use `url`. |
 | `token` | Omitted | For GitHub, set `${env:GITHUB_TOKEN}`. Commands such as `seikika report` also use `GITHUB_TOKEN` when this is omitted. A running portal does not pass it to the connector. Secret reference for repository listing and file reads in remote mode. |
 
@@ -74,7 +74,7 @@ The connector can read a full snapshot and refresh records by external ID, excep
 
 ## Read another code host
 
-In the Next edition, `host` reads the same files from GitLab, Azure DevOps or Bitbucket. [Tokens, names and how changes arrive](https://seikika.com/next/operators/code-hosts/)
+From release 0.21, `host` reads the same files from GitLab, Azure DevOps or Bitbucket. [Tokens, names and how changes arrive](/operators/code-hosts/)
 
 | Setting | Hosts | How to use it |
 | --- | --- | --- |

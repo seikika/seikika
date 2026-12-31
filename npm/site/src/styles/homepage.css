@@ -170,6 +170,8 @@
 .home-workflow h3 span { color: var(--accent); font-size: .9em; }
 .home-workflow p { margin-top: .35rem; color: var(--muted); max-width: 33ch; }
 
+.project-home .home-screen { margin: 0; }
+.home-screen img { display: block; width: 100%; height: auto; border: 1px solid var(--palette-neutral-700); border-radius: .35rem; }
 .home-portal { background: var(--ink); color: var(--paper); }
 .home-portal-grid {
   display: grid;

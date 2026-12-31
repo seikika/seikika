@@ -78,7 +78,7 @@ panels:
 | `get.slash` | `/` | What a `/` in a `{{+ … }}` value becomes, for an API that puts something between folders, such as Jenkins’ `/job/`. |
 | `get.unknown` | `[404]` | Statuses that mean the tool has no such thing. |
 | `items` | The whole answer | CEL over `response` giving the list of items, or one item. |
-| `next` | Omitted | How to get the next page, for a kind without `key`: `link: true` for a `Link` header, `page: {query, first, step}` for a page number, where `first` and `step` default to 1, or `cursor: {query, value}` with CEL over `response`. In the Next edition, a page whose items `items` all leaves out is not taken for the last. A full read fails when the answer names a next page and `next` is not set. |
+| `next` | Omitted | How to get the next page, for a kind without `key`: `link: true` for a `Link` header, `page: {query, first, step}` for a page number, where `first` and `step` default to 1, or `cursor: {query, value}` with CEL over `response`. From release 0.21, a page whose items `items` all leaves out is not taken for the last. A full read fails when the answer names a next page and `next` is not set. |
 | `with` | Omitted | More requests for each item, by name. Each has `path` and `query`, which can use `item`, and gives its whole answer as `with.NAME`. With `items`, `next` or `limit` of its own, it gives the list of items on every page. `null` means that the tool has no such thing. |
 | `id` | Required without `key` | CEL giving the record’s external ID. |
 | `record` | The item | CEL over `item` and `with` giving the record. With `key`, it can also give a list of records. |
@@ -109,6 +109,14 @@ A `panels` rule puts records on a page. The connector does not need one: a kind 
 A request may take 12 seconds and an answer may have 8 MiB. A full read stops at 1,000 pages. If a list is longer than its `limit` or a page fails, the read fails and the stored records stay as they were.
 
 Only `GET` is sent, so an API that needs `POST`, such as a GraphQL one, cannot be read.
+
+## Check the settings before you deploy
+
+`seikika validate` does not check the expressions inside `config`. This command starts each connector with its settings and names the one that is wrong:
+
+```sh
+seikika connector test --all --portal .
+```
 
 ## Fix a failed read
 

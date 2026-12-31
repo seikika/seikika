@@ -5,13 +5,15 @@ sidebar:
   order: 5
 ---
 
+To put your own services in a portal, go to [See your own services](/start/your-services/) instead. It needs no source checkout.
+
 Use the hosted demo to browse public repositories. Use the local fixture to investigate a disputed ownership claim and find out why a repository falls short of its next scorecard level.
 
 To preview your own logo and color, follow [Brand a portal or report](/operators/branding/).
 
 ## Try the hosted demo
 
-[Open the hosted demo](https://demo.seikika.com/) and select **Catalog** to browse public repositories, workflows, and standards. Open **Public scorecards** for the scorecard definitions and rule evidence when the portal publishes them. **Operations** requires an approved Cloudflare account and portal admin access.
+[Open the hosted demo](https://demo.seikika.com/) and select **Catalog** to browse public repositories, workflows, and standards. It is Seikika's portal over its own code, with one service and no teams, APIs or builds. To see a service catalog, [use your own services](/start/your-services/). Open **Public scorecards** for the scorecard definitions and rule evidence when the portal publishes them. **Operations** requires an approved Cloudflare account and portal admin access.
 
 Anyone can [browse the public organization scorecards](/demo/organization/). Open the Workflow security track to see which checks passed and what needs attention.
 

@@ -43,7 +43,7 @@ connectors:
 
 [Parameter reference](/packages/backstage/reference/) · [Connector settings](/connectors/backstage/reference/)
 
-From 0.20, the Git files connector can send the same records from `catalog-info.yaml` files, without a running Backstage. [Build a portal from catalog files](/operators/catalog-files/)
+From 0.20, the Git files connector can send the same records from `catalog-info.yaml` files, without a running Backstage. [Build a shared portal from catalog files](/operators/catalog-files/)
 
 ## What each entity holds
 
@@ -76,4 +76,4 @@ seikika validate packages/backstage/tests
 seikika test packages/backstage/tests
 ```
 
-The test prints `18 passed, 0 failed`. In your own portal, run `seikika validate` and open one entity you know from each deployment. Check its owner and `backstageLink` before you add a scorecard. [Package source](https://github.com/seikika/seikika/tree/main/packages/backstage) · [Three-deployment example](https://github.com/seikika/seikika/tree/main/examples/backstage-federation)
+The test ends with `0 failed`. In your own portal, run `seikika validate` and open one entity you know from each deployment. Check its owner and `backstageLink` before you add a scorecard. [Package source](https://github.com/seikika/seikika/tree/main/packages/backstage) · [Three-deployment example](https://github.com/seikika/seikika/tree/main/examples/backstage-federation)

@@ -13,7 +13,7 @@ To apply your organization's branding, [add a logo and brand color](/operators/b
 
 | You have | Start with |
 |---|---|
-| A Kubernetes cluster | The Helm chart, in the Next edition's [Kubernetes guide](https://seikika.com/next/operators/deploy-kubernetes/) |
+| A Kubernetes cluster | [The Helm chart](/operators/deploy-kubernetes/), from release 0.21 |
 | A Linux host or a virtual machine | [A systemd service behind Caddy](https://github.com/seikika/seikika/tree/main/examples/linux-host) |
 | Docker Compose | [Three instances behind HAProxy](https://github.com/seikika/seikika/tree/main/examples/high-availability) |
 | Cloudflare | [A Worker and a Container](https://github.com/seikika/seikika/tree/main/examples/cloudflare-containers) |

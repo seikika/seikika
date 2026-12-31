@@ -1,5 +1,10 @@
 # Adversarial Critique: Should Seikika Be Built at All?
 
+> **A dated review, kept as written.** It describes the plan of 2026-11-19, before the first release, and some of
+> what it criticizes has changed since. For the state of the project today, including who maintains it, read
+> [Questions to ask before you choose Seikika](https://seikika.com/compare/choosing/) and
+> [Review Seikika's security](https://seikika.com/operators/security/).
+
 *Written 2026-11-19 from the point of view of a skeptical platform-engineering lead at a company with
 500–5,000 engineers, who asks: "Why invent a framework instead of vibe-coding something on Backstage,
 Next.js or Django, or just buying something?" The aim is to **disprove** that Seikika is a worthwhile

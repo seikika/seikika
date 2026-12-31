@@ -11,21 +11,32 @@ records:
     stages: [operator/deploy, operator/monitor]
     hypotheses: [F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12, F13, F14]
     rival: >-
-      Backstage 1.57 from @backstage/create-app 0.9.4, built as its Dockerfile
-      does and run with its production config, on the same Postgres 16
+      Backstage 1.58.0 from @backstage/create-app 0.9.5 (round 3 used 1.57
+      from 0.9.4), built as its Dockerfile does and run with its production
+      config, on the same Postgres 16
     repos: [backstage/backstage@9342a5de]
     status: complete
-    ran: 2026-11-23
+    ran: 2026-12-29
     outcome: >-
-      Round 3: Seikika is ahead on seven of the eight pre-registered factors
-      and behind on capabilities (docs search, docs, templates, API docs,
-      Kubernetes, notifications, community). Security is 2 rules ahead and 6
-      at parity; both products listen on every interface as shipped, and in
-      neither can an extension be kept from the server's credentials (the
-      round 3 adjudication read OpenFGA's key from its memory). Round 1 lost
-      on filtered lists at 10k; rounds 1 and 2 measured Backstage's lists on
-      empty responses, a harness defect round 3 fixed with an equivalence
-      gate, and the round 1 loss stands at 2.4x rather than 6x (RESULTS.md)
+      0.20.0 scored run (2026-12-29, the first against a published release
+      that contains PR 833): Seikika is ahead or at parity on eight of the
+      nine factors and behind only on capabilities, and there solely on
+      community (4 contributors vs 2,826). Every functional capability now
+      ships and is at parity: docs, API docs, docs search, templates,
+      Kubernetes, notifications, scorecards, permission rule and MCP read.
+      Security is 3 rules ahead (owner-only fields and both
+      extension-isolation rules, the last measured true on the image by
+      sandbox.py) and 5 at parity; both products still listen on every
+      interface as shipped (loopback fails for both). Seikika leads every
+      performance and footprint rule and the agent surface. Losses to state
+      plainly: capabilities is behind on community; Seikika's
+      high-vulnerability count is 1 (OpenFGA 1.22.1, GHSA-637h-v79h-mvqf),
+      which still fails the high=0 bar though it is far under Backstage's 60;
+      and rollback now costs 1 manual step (the 0.20.0 policy-approval restart
+      to go back by binary), failing the 0-step bar while Backstage sits at
+      1.2. Round 3 (2026-11-23) was ahead on seven of eight and behind on
+      capabilities because 0.19-era Seikika lacked docs, templates, Kubernetes
+      and notifications; 0.20.0 ships them
     changed:
     - D01M857ZB3FZJZWX8G3BF5W1RNR
     - D01M857ZB468ZM2YS6GNSEG6YB9
@@ -39,6 +50,11 @@ records:
     - >-
       71d8655, 26b77f3: the server is non-dumpable, and OpenFGA gets no server
       credentials and needs a per-start key
+    - >-
+      0.20.0 round: two harness fixes to run against a published 0.20.0 —
+      prepare.sh derives the image's program list from stage-image-archives.sh
+      --list (its binary names changed), and footprint.py imports
+      ThreadPoolExecutor; no measurement logic changed
     servedValue: ''
     blockedOn: ''
     readme: experiments/backstage-compare/README.md
@@ -57,8 +73,13 @@ records:
       e66526c, scorecards 581be50 (Seikika 581be50)
     designer: the agent that wrote the README and ran the rounds
     adjudicator: >-
-      a fresh agent that designed no part of it and changed nothing,
-      2026-11-23 (ADJUDICATION.md)
+      round 3: a fresh agent that designed no part of it and changed nothing,
+      2026-11-23 (ADJUDICATION.md). 0.20.0 round: two independent agents that
+      saw the records, raw per-run JSON and pre-registered rules but not the
+      runner's conclusions, 2026-12-29; both reproduced the verdict exactly
+      with no record value unsupported by the raw data and nothing overturned,
+      and both flagged one stale evidence string (capNotifications), since
+      corrected; reports in /mnt/project-files/backstage-effort/scored-0.20.0/
     fitAudit: >-
       rounds 1 and 2: the pre-freeze commits fit but were undisclosed (now
       disclosed); 916f596 fits with its uses corrected to the MCP query tool,

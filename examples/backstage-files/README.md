@@ -1,6 +1,6 @@
 # A portal over Backstage catalog files
 
-This portal is the finished state of [Build a portal from Backstage catalog files](https://seikika.com/next/operators/catalog-files/).
+This portal is the finished state of [Build a shared portal from catalog files](https://seikika.com/next/operators/catalog-files/).
 It reads `catalog-info.yaml` files with the [Git files connector](../../crates/seikika-connector-git-files/README.md),
 maps them with the [Backstage package](../../packages/backstage/README.md), and needs no Backstage. The [compatibility design](../../docs/design/backstage-compatibility.md)
 explains which repositories may define groups, and why.

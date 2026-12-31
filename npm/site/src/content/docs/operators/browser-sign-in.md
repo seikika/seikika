@@ -5,7 +5,7 @@ availability:
   requires: [browser-sign-in]
 ---
 
-People can sign in to a shared portal with the identity provider your organization already uses. The portal supports any provider that implements OpenID Connect (OIDC), such as Okta, Keycloak, or Google. It also supports [GitHub.com accounts](#sign-people-in-with-github). A portal uses one provider.
+People can sign in to a shared portal with the identity provider your organization already uses. The portal supports any provider that implements OpenID Connect (OIDC), such as Entra ID, Okta, Keycloak, or Google. It also supports [GitHub.com accounts](#sign-people-in-with-github). A portal uses one provider.
 
 If you already run Google Identity-Aware Proxy or Cloudflare Access in front of the portal, keep it. [Choose an authentication mode](/operators/access/#choose-an-authentication-mode) covers those modes.
 
@@ -14,7 +14,7 @@ If you already run Google Identity-Aware Proxy or Cloudflare Access in front of 
 You need:
 
 - a portal served over HTTPS, or on a loopback address such as `http://127.0.0.1:8080` to try it with an [authorization model](/operators/access/#configure-permissions)
-- one catalog `User` for each person, with the email address the provider sends, or with their GitHub account ID
+- one catalog `User` for each person, with the email address the provider sends, or with their GitHub account ID. Users come from [catalog files](/operators/catalog-files/) or from a [Backstage you already run](/operators/migrate-from-backstage/). From 0.21, [Entra ID and Okta can send them](/operators/provisioning/)
 - permission to register an application with the provider
 
 ## Register the portal with the provider
@@ -48,7 +48,7 @@ These settings are optional:
 | `SEIKIKA_SESSION_TTL` | `12h` | How long a person stays signed in, from `5m` to `30d` |
 | `SEIKIKA_OIDC_SCOPES` | `email profile` | Scopes to request besides `openid` |
 | `SEIKIKA_SUBJECT_CLAIM` | `email` | The claim that identifies the person. Any other claim must contain the exact login of a catalog `User` |
-| `SEIKIKA_SUBJECT_EXTERNAL_ID` | Unset | From release 0.21. A prefix such as `idp`. The person is then the one `User` whose `externalIds` contain the prefix, a colon and the claim's value. Use it with a claim that never changes, such as `oid` for Entra ID or `sub` for Okta. [Set it up](https://seikika.com/next/operators/provisioning/#4-match-people-when-they-sign-in) |
+| `SEIKIKA_SUBJECT_EXTERNAL_ID` | Unset | From release 0.21. A prefix such as `idp`. The person is then the one `User` whose `externalIds` contain the prefix, a colon and the claim's value. Use it with a claim that never changes, such as `oid` for Entra ID or `sub` for Okta. [Set it up](/operators/provisioning/#4-match-people-when-they-sign-in) |
 | `SEIKIKA_AUDIENCE` and `SEIKIKA_JWKS_URL` | Unset | Set both to accept bearer tokens from the same issuer as well |
 
 Then start the portal with `seikika serve`. Programs and agents keep using [personal access tokens](/operators/access/#issue-a-personal-access-token), which work in this mode too.
@@ -123,4 +123,4 @@ A portal without Postgres keeps sessions in memory. A restart signs everyone out
 
 ## Call the API from a page
 
-Scripts on the portal's own pages use the session automatically for reads. A request that changes something must also send the value of the `__Host-seikika-csrf` cookie in the `x-seikika-csrf` header. Without it, the response is HTTP 403 with the code `csrf`. Command-line tools and agents should use a [personal access token](/operators/access/#issue-a-personal-access-token).
+Scripts on the portal's own pages use the session automatically for reads. A request that changes something must also send the value of the `__Host-seikika-csrf` cookie in the `x-seikika-csrf` header. On `127.0.0.1` without HTTPS, the cookie is called `seikika-csrf`. Without it, the response is HTTP 403 with the code `csrf`. Command-line tools and agents should use a [personal access token](/operators/access/#issue-a-personal-access-token).

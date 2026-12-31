@@ -54,7 +54,7 @@ To use another relation for one action, set the action's `permission` to its nam
 
 ## Design the form
 
-The portal builds the form from `inputs`. In the Next edition, the form can follow what the requester chooses:
+The portal builds the form from `inputs`. From release 0.21, the form can follow what the requester chooses:
 
 ```yaml
 inputs:
@@ -105,7 +105,7 @@ A requester can type any text into a field with suggestions. The portal does not
 | Create a repository from a template | From 0.20, use the GitHub connector's `templates` setting. Follow [Create a service from a template](/operators/create-service/). |
 | Run a command or dispatch a workflow | Use `command`, `github-workflow`, `gitlab-pipeline` or `webhook`. Set `expect.postcondition` to a check that demonstrates the effect. |
 
-**A `change` edits the Git checkout that contains the directory where you started `seikika`, not the repository of the target.** In the Next edition, the preview names the repository. In 0.20 it names only the branch. Start the server inside the checkout that the action changes, for example with `cd portal` and then `seikika serve .`. To change each component's own repository, declare the action there and [federate it](/operators/federate-actions/).
+**A `change` edits the Git checkout that contains the directory where you started `seikika`, not the repository of the target.** From release 0.21, the preview names the repository. In 0.20 it names only the branch. Start the server inside the checkout that the action changes, for example with `cd portal` and then `seikika serve .`. To change each component's own repository, declare the action there and [federate it](/operators/federate-actions/).
 
 Keep a repository change's effects inside its worktree. Seikika previews a `change` by running its command in a scratch worktree, then showing the diff. A side effect outside that worktree can happen during preview. A `change` or `command` starts with a cleared environment. To pass it a credential, set the variable on the server and list its name in the executor, such as `secrets: [DEPLOY_TOKEN]`. Use the least access needed for the target. A `command` runs in the directory where you started `seikika`.
 
@@ -132,11 +132,24 @@ What a command prints on standard output is its answer:
 - **For a run,** the last line that is a JSON object becomes `outputs`, such as `{"number": "REQ0010001", "url": "https://tickets.example/REQ0010001"}`. The run's page shows it under **What it made**. Use this when people need a number or link from an internal service, because `webhook` keeps only the response status.
 - **For a preview,** print the effects, such as `{"effects": [{"resource": "ticket", "operation": "create"}]}`. Each line of plain text counts as one effect too.
 
-Send messages for operators to standard error. When the command fails, the requester sees only its exit status. In the Next edition, the last 20 lines of standard error go to the server's log.
+Send messages for operators to standard error. When the command fails, the requester sees only its exit status. From release 0.21, the last 20 lines of standard error go to the server's log.
 
-`succeeded` means Seikika observed the expected result. A completed command with no postcondition, or with a condition that was already true, can finish as `unverified`. In the Next edition, a run can also tell the requester what it made. Return `links` as a list of `title` and `url`, and `text` as a list of `title` and `content`, in the run's outputs. For a `command`, print them as the last line of its output, in one JSON object. The run's page shows web addresses as links and the rest as plain text.
+`succeeded` means Seikika observed the expected result. A completed command with no postcondition, or with a condition that was already true, can finish as `unverified`. From release 0.21, a run can also tell the requester what it made. Return `links` as a list of `title` and `url`, and `text` as a list of `title` and `content`, in the run's outputs. For a `command`, print them as the last line of its output, in one JSON object. The run's page shows web addresses as links and the rest as plain text.
 
 See the [executor and action schema](https://github.com/seikika/seikika/blob/main/crates/seikika-model/schema/manifest.schema.json) for all executor types and options.
+
+## Replace a Backstage scaffolder action or form
+
+An action runs one executor. It has no list of steps, conditions between steps or shared workspace. Put a sequence in one script or CI workflow.
+
+| Your scaffolder action's code | Use |
+|---|---|
+| Edits files in a repository | `change`, with your script as `run` |
+| Needs Node packages, or takes minutes | `github-workflow` or `gitlab-pipeline`, with the code in that repository |
+| Calls one internal service | `webhook`. Seikika checks only the response status, so add a postcondition |
+| Is a short command on the portal's server | `command`. The program must be installed there |
+
+`inputs` accepts text, numbers, yes or no, lists and one level of objects, with `pattern`, `enum`, limits and defaults. `seikika validate` refuses `oneOf`, `anyOf` and `$ref`. There are no custom form fields. Release 0.20 also refuses `if`, and has no forms with several pages and no picker over the whole catalog, such as `OwnerPicker` or `EntityPicker`. `enumFrom` gives the choices from an expression over the action's target, as `entity`, and `policy`. For example, `"['group:web', 'group:payments']"` offers two groups. To let people choose any entity of a kind, make that kind the action's `kind`, so that they choose the target.
 
 ## Test allowed and refused requests
 
@@ -149,9 +162,9 @@ seikika test .seikika
 
 Expect five passing cases. They check who may approve, what happens with invalid input, what happens when a precondition blocks a run, and how a run fails when the origin rejects its push. The approved case checks the exact file on the scratch base. For a `change`, `seikika test` uses scratch repositories and leaves the real origin alone.
 
-**For a `command`, the test runs the command for real.** Anything it does outside the scratch copy happens, such as a call to a service or an edit to a file by its absolute path. For such an action, test only the requests that are refused, or point the command at a test system. In the Next edition, a case runs a command only if it says `runCommand: true`. Connectors still read your real checkout during a test, so a test cannot meet a postcondition about a file that a `command` changes. Check that case in a local portal.
+**For a `command`, the test runs the command for real.** Anything it does outside the scratch copy happens, such as a call to a service or an edit to a file by its absolute path. For such an action, test only the requests that are refused, or point the command at a test system. From release 0.21, a case runs a command only if it says `runCommand: true`. Connectors still read your real checkout during a test, so a test cannot meet a postcondition about a file that a `command` changes. Check that case in a local portal.
 
-List each test file under `tests` in the manifest, for example `tests: [tests/add-code-of-conduct.test.yaml]`. If `seikika test` prints `0 passed, 0 failed`, no file is listed. In the Next edition it also says `no tests`.
+List each test file under `tests` in the manifest, for example `tests: [tests/add-code-of-conduct.test.yaml]`. If `seikika test` prints `0 passed, 0 failed`, no file is listed. From release 0.21, it also says `no tests`.
 
 The portal must be in a Git repository. If you made it with `seikika init`, run `git init` in it first.
 

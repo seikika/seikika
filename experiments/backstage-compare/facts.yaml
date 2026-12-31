@@ -103,18 +103,19 @@ seikika:
     evidence: >-
       /v1/notifications (+ /read, /unread, /settings), the PortalNotifications
       and PortalNotificationSettings UI, the list_notifications MCP tool
-      (surface.py) and scripts/notification-delivery-acceptance.py; on the
-      effort branch, not yet on a release (added after round 4); tried with
-      Postfix and Mattermost, not with a mail provider or Slack
-      (docs/design/integration-evidence.md)
+      (surface.py, confirmed on the released v0.20.0 image) and
+      scripts/notification-delivery-acceptance.py; shipped in v0.20.0 (PR
+      833); tried with Postfix and Mattermost, not with a mail provider or
+      Slack (docs/design/integration-evidence.md)
   capPermissionRule:
     value: true
     evidence: an OpenFGA model in the manifest (docs/authorization.md)
   capMcpRead:
     value: true
     evidence: >-
-      27 MCP tools, 24 read-only (surface.py, effort branch 72b2424d), adding
-      panels, workload_activity and workload_logs
+      27 MCP tools, 24 read-only (surface.py, released v0.20.0), including
+      panels, search, workloads/workload_activity/workload_logs and the action
+      tools
   contributors:
     value: 4
     evidence: >-

@@ -9,9 +9,12 @@ Turn a lesson from a review into a check the next contributor can run. Keep an e
 
 ## Start with one task
 
+**Choosing a developer portal?** [See your own services in one](/start/your-services/), then read [Seikika vs Backstage](/compare/backstage/) and the [questions to ask before you choose](/compare/choosing/).
+
 **Share a testing standard across Python and Rust.** [Try OpenClauseSpec](/start/openclausespec/) with two archived test runs, then write a local rule and share it with another team. Browse [Seikika’s standards handbook](/standards/handbook.html) for worked examples and exceptions.
 
 <ul class="task-choices">
+<li><strong>See your own services in a portal</strong>Point Seikika at the repositories on your laptop. Get a page for each service with its owner and what it depends on, without a database or an account.<br><a href="/start/your-services/">Create a portal on your machine</a></li>
 <li><strong>Audit CI across an organization</strong>Start with a group inventory, share a local report, and trace a failing project through remediation.<br><a href="/examples/">Explore the operator examples</a></li>
 <li><strong>Review a change in one repository</strong>Rename a file in a practice checkout. See which link breaks, why continuous integration (CI) would block the change, and what clears the finding.<br><a href="/start/quickstart/">Try the repository quickstart</a></li>
 <li><strong>Find who owns a repository</strong>Inspect a catalog where the service descriptor and Git’s CODEOWNERS file name different teams. See what the portal can verify before assigning work.<br><a href="/start/portal/">Explore a portal</a></li>
@@ -36,7 +39,7 @@ Already have a repository in mind? Start with a recent review and [audit one exp
 
 ## Explore further
 
-- [Browse the hosted demo](https://demo.seikika.com/) or [view the public organization scorecards](/demo/organization/). Operations requires sign-in.
+- [View the public organization scorecards](/demo/organization/), or browse [Seikika's portal over its own code](https://demo.seikika.com/). It has one service, and shows no teams, APIs or builds.
 - [Follow a live request in Grafana](/demo/observability/) using the demo's OpenTelemetry metrics, logs, and traces.
 - [Browse Reference](/reference/) for APIs, CLI commands, SDKs, and schemas.
 - [Install Seikika](/start/install/) or check [what Seikika supports](/concepts/capabilities/).
