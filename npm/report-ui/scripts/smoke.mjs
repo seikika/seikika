@@ -200,9 +200,10 @@ try {
   await page.getByRole("heading", { name: "Payments API" }).waitFor();
   // The owner claim and the ownership record both link the group, by its name, with its id as the title.
   await page.locator('dl a[title="group:payments"]', { hasText: /^Payments$/ }).first().waitFor();
-  // The portal adds its own sections. Every section of the report is in both.
+  // The portal adds its own sections and leaves out Assessments while it has none. Every other
+  // section of the report is in both.
   const offlineTabs = await page.getByRole("tab").evaluateAll(tabs => tabs.map(tab => tab.id));
-  assert.deepEqual(offlineTabs.filter(tab => !liveTabs.includes(tab)), []);
+  assert.deepEqual(offlineTabs.filter(tab => !liveTabs.includes(tab)), ["tab-assessments"]);
   await page.getByRole("tab", { name: /^(Scorecards|Standards)\b/ }).click();
   await page.getByRole("heading", { name: "Scorecards", exact: true }).waitFor();
   await page.keyboard.press("Home");
