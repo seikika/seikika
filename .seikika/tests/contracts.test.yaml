@@ -1,0 +1,118 @@
+name: Contracts with users
+assert:
+  - name: public-contract specified passes on solid and fails on hollow
+    expect: >-
+      score('public-contract', 'public-contract:solid').rules['specified'] ==
+      'pass' && score('public-contract',
+      'public-contract:hollow').rules['specified'] == 'fail'
+  - name: public-contract change-decided passes on solid and fails on hollow
+    expect: >-
+      score('public-contract',
+      'public-contract:solid').rules['change-decided'] == 'pass' &&
+      score('public-contract',
+      'public-contract:hollow').rules['change-decided'] == 'fail'
+  - name: public-contract behavior-decided passes on solid and fails on hollow
+    expect: >-
+      score('public-contract',
+      'public-contract:solid').rules['behavior-decided'] == 'pass' &&
+      score('public-contract',
+      'public-contract:hollow').rules['behavior-decided'] == 'fail'
+  - name: public-contract tested-in-ci passes on solid and fails on hollow
+    expect: >-
+      score('public-contract', 'public-contract:solid').rules['tested-in-ci']
+      == 'pass' && score('public-contract',
+      'public-contract:hollow').rules['tested-in-ci'] == 'fail'
+  - name: >-
+      public-contract checked-against-release passes on solid and fails on
+      unlisted
+    expect: >-
+      score('public-contract',
+      'public-contract:solid').rules['checked-against-release'] == 'pass' &&
+      score('public-contract',
+      'public-contract:unlisted').rules['checked-against-release'] == 'fail'
+  - name: public-contract behavior-guarded passes on solid and fails on unlisted
+    expect: >-
+      score('public-contract',
+      'public-contract:solid').rules['behavior-guarded'] == 'pass' &&
+      score('public-contract',
+      'public-contract:unlisted').rules['behavior-guarded'] == 'fail'
+  - name: >-
+      public-contract independently-checked passes on solid and fails on
+      unlisted
+    expect: >-
+      score('public-contract',
+      'public-contract:solid').rules['independently-checked'] == 'pass' &&
+      score('public-contract',
+      'public-contract:unlisted').rules['independently-checked'] == 'fail'
+  - name: public-contract researched passes on solid and fails on bare
+    expect: >-
+      score('public-contract', 'public-contract:solid').rules['researched'] ==
+      'pass' && score('public-contract',
+      'public-contract:bare').rules['researched'] == 'fail'
+  - name: >-
+      review-public-contract current-review passes on solid and fails on
+      outdated-review
+    expect: >-
+      score('review-public-contract',
+      'public-contract:solid').rules['current-review'] == 'pass' &&
+      score('review-public-contract',
+      'public-contract:outdated-review').rules['current-review'] == 'fail'
+  - name: >-
+      review-public-contract review-has-no-gaps passes on solid and fails on
+      hollow
+    expect: >-
+      score('review-public-contract',
+      'public-contract:solid').rules['review-has-no-gaps'] == 'pass' &&
+      score('review-public-contract',
+      'public-contract:hollow').rules['review-has-no-gaps'] == 'fail'
+  - name: >-
+      observable-behavior has-a-stance passes on solid-order and fails on
+      hollow-order
+    expect: >-
+      score('observable-behavior',
+      'observable-behavior:solid-order').rules['has-a-stance'] == 'pass' &&
+      score('observable-behavior',
+      'observable-behavior:hollow-order').rules['has-a-stance'] == 'fail'
+  - name: >-
+      observable-behavior change-is-caught passes on solid-order and fails on
+      unlisted-order
+    expect: >-
+      score('observable-behavior',
+      'observable-behavior:solid-order').rules['change-is-caught'] == 'pass'
+      && score('observable-behavior',
+      'observable-behavior:unlisted-order').rules['change-is-caught'] ==
+      'fail'
+  - name: >-
+      A contract with every kind of evidence is gold and one with a title
+      alone has no level
+    expect: >-
+      score('public-contract', 'public-contract:solid').level == 'gold' &&
+      score('public-contract', 'public-contract:bare').level == 'none'
+  - name: A contract nobody has reviewed has no review level
+    expect: >-
+      entity('public-contract:bare').reviewState == 'missing' &&
+      score('review-public-contract', 'public-contract:bare').level == 'none'
+  - name: >-
+      A review of an earlier version is stale and one with a failed criterion
+      stays bronze
+    expect: >-
+      entity('public-contract:outdated-review').reviewState == 'stale' &&
+      score('review-public-contract', 'public-contract:hollow').level ==
+      'bronze'
+  - name: A blank reason is not a decision
+    expect: >-
+      score('observable-behavior',
+      'observable-behavior:unlisted-order').rules['has-a-stance'] == 'fail'
+  - name: A contract with no listed behavior can't pass as decided
+    expect: >-
+      score('public-contract',
+      'public-contract:bare').rules['behavior-decided'] == 'fail' &&
+      score('public-contract',
+      'public-contract:bare').rules['behavior-guarded'] == 'fail'
+  - name: Behavior counts against its own contract only
+    expect: >-
+      entity('public-contract:hollow').undecided ==
+      ['observable-behavior:hollow-order'] &&
+      entity('public-contract:solid').undecided.size() == 0 &&
+      entity('public-contract:outdated-review').unguarded ==
+      ['observable-behavior:outdated-order']

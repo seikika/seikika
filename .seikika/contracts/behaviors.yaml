@@ -1,0 +1,181 @@
+# What people can see and may come to rely on, documented or not (Hyrum's Law). Scored by
+# observable-behavior and, for each surface, by public-contract (docs/design/public-contracts.md).
+# `stance` is promised, hidden, unstable or undecided. An undecided one says what we suggest in
+# `proposal`. `name` is a test in the file `check` that fails when the behavior changes.
+records:
+# Connector protocol: the healthy example.
+  - id: connector-v050-messages-accepted
+    contract: connector-protocol
+    observed: Every message that v0.5.0 accepted is accepted today.
+    stance: promised
+    reason: The wire major is frozen (D01M944WKK8VSJEPRFPPDH137R7).
+    name: this_portal_accepts_everything_v0_5_0_accepted
+    check: crates/seikika-connect-core/tests/probes/compat.rs
+  - id: connector-later-release-registers
+    contract: connector-protocol
+    observed: >-
+      A connector from a later release registers with an older portal and
+      learns which features it may use.
+    stance: promised
+    reason: Features are negotiated in `welcome` (D01M939Q54YMW25S35NCQ97VXP5).
+    name: a_connector_from_a_later_release_registers_and_learns_what_it_may_use
+    check: crates/seikika-connect-core/tests/probes/compat.rs
+  - id: connector-other-major-refused
+    contract: connector-protocol
+    observed: A connector that names another wire major is refused.
+    stance: promised
+    reason: A refusal is safer than misreading a message.
+    name: a_connector_that_names_another_major_is_refused
+    check: crates/seikika-connect-core/tests/probes/compat.rs
+
+# Reserved kinds
+  - id: reserved-field-removal
+    contract: reserved-kinds
+    observed: >-
+      A field of a reserved kind disappears only after a release that
+      deprecates it.
+    stance: promised
+    reason: Decided in D01M91JBYV2Z4TGTJ6YQ1XVXJ61.
+    name: a_removed_field_is_caught_unless_deprecated_first
+    check: crates/seikika-model/src/reserved/contract.rs
+  - id: reserved-field-type
+    contract: reserved-kinds
+    observed: A field or relation of a reserved kind keeps its type.
+    stance: promised
+    reason: Decided in D01M91JBYV2Z4TGTJ6YQ1XVXJ61.
+    name: a_retyped_field_or_relation_is_caught
+    check: crates/seikika-model/src/reserved/contract.rs
+
+# Manifest
+  - id: manifest-unknown-key
+    contract: manifest
+    observed: >-
+      An unknown key is an error, also one that starts with `x-`. A manifest
+      that uses a new feature therefore fails on an older release.
+    stance: undecided
+    proposal: Promise the error. A typo that passes silently would turn a check off.
+    name: every_misconfiguration_fails_exactly_as_pinned
+    check: crates/seikika-model/tests/failing_manifests.rs
+  - id: manifest-repeated-key
+    contract: manifest
+    observed: >-
+      When a key appears twice in one mapping, the last one wins without a
+      warning. A second `scorecards` at the end of the file replaces every
+      scorecard above it.
+    stance: undecided
+    proposal: >-
+      Refuse a repeated key before 1.0, because it can remove a gate
+      unnoticed.
+  - id: manifest-release-field
+    contract: manifest
+    observed: >-
+      `portal.seikika` is required and described as the pinned Seikika
+      version, and any text is accepted. A portal that says 9.99 validates on
+      0.20.
+    stance: undecided
+    proposal: >-
+      Before 1.0, either compare it with the running release or make it
+      optional and say it is a note.
+  - id: manifest-api-version
+    contract: manifest
+    observed: Only `seikika.com/v1alpha1` is accepted as the apiVersion.
+    stance: undecided
+    proposal: >-
+      Promise that 1.0 reads v1alpha1 and v1 with the same meaning, so nobody
+      has to edit every file on the day they upgrade.
+  - id: manifest-diagnostic-codes
+    contract: manifest
+    observed: >-
+      Each problem that `seikika validate` prints ends in a code such as
+      `[schema]`.
+    stance: undecided
+    proposal: >-
+      Promise the codes and the exit status. Declare the wording of messages
+      unstable.
+    name: every_misconfiguration_fails_exactly_as_pinned
+    check: crates/seikika-model/tests/failing_manifests.rs
+  - id: manifest-yaml-dialect
+    contract: manifest
+    observed: >-
+      `yes` and `on` are text and not booleans, aliases work, the merge key
+      `<<` is an unknown key, and a file that starts with a byte order mark is
+      refused.
+    stance: undecided
+    proposal: >-
+      Promise the text and alias rules, and accept the byte order mark that
+      some Windows editors add.
+  - id: manifest-include-order
+    contract: manifest
+    observed: >-
+      Files that a glob includes are read in sorted path order, which decides
+      the order of kinds and scorecards.
+    stance: undecided
+    proposal: Promise it. Renaming a file already reorders pages today.
+
+# Package identity
+  - id: package-pin-method
+    contract: package-identity
+    observed: The lock file names its format, and each pin is a bare content digest.
+    stance: undecided
+    proposal: Name the digest's method beside it in the next lock format.
+
+# Saved scorecard results
+  - id: baseline-invalid-is-kept
+    contract: ratchet-baseline
+    observed: >-
+      A baseline that cannot be read stops the report with exit status 2, and
+      `--update` leaves the file alone.
+    stance: undecided
+    proposal: Promise it. Overwriting would erase the record a team is held to.
+    name: update_preserves_an_invalid_baseline
+    check: crates/seikika-cli/tests/ratchet.rs
+  - id: baseline-evidence-keys
+    contract: ratchet-baseline
+    observed: >-
+      Known findings are stored as short hashes of their text, so a reworded
+      finding counts as a new one.
+    stance: undecided
+    proposal: >-
+      Say in the documentation that rules with `findingIdentity` survive
+      rewording and others do not.
+
+# Assessment files
+  - id: assessment-subject-hash
+    contract: assessment-files
+    observed: >-
+      An assessment stores the first 12 hexadecimal digits of the version it
+      judged. A change in how that version is computed makes every assessment
+      outdated at once.
+    stance: undecided
+    proposal: >-
+      Promise the calculation for each kind the core ships, and pin it with a
+      fixture from a release.
+
+# Portable datasets
+  - id: dataset-unknown-metadata
+    contract: portable-datasets
+    observed: >-
+      Optional metadata from a future release is ignored, and a new required
+      meaning is refused.
+    stance: promised
+    reason: Decided in D01MA3Z6KGVYKDSGGEX0YFN07RV.
+    name: understands_original_and_future_optional_metadata_but_not_new_meanings
+    check: crates/seikika-cli/tests/datasets.rs
+
+# Access model
+  - id: access-model-refuses-conditions
+    contract: access-model
+    observed: >-
+      A model with a condition on a type, or that mixes `or` and `and` without
+      parentheses, is refused.
+    stance: undecided
+    proposal: Promise the refusal and list it. Accepting either later only adds.
+    name: dsl_rejects_unsupported_features
+    check: crates/seikika-authz/tests/fga.rs
+  - id: access-model-answers-as-openfga
+    contract: access-model
+    observed: A check gets the answer OpenFGA gives, or is passed to OpenFGA.
+    stance: undecided
+    proposal: Promise it. The design already relies on it.
+    name: random_portals_are_answered_as_openfga_answers_them
+    check: crates/seikika-authz/tests/graph.rs

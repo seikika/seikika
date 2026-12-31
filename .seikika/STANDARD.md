@@ -290,6 +290,57 @@ Scorecard `maintainer-connector` over `Connector` entities, owned by group:maint
 | `exercised-in-ci` | gold | measured | `entity.conformanceMentions > 0 \|\| (entity.pushOnly && entity.ciMentions > 0)` | The conformance kit is the run that proves the protocol shapes the static rules infer; a connector CI never starts can drift from the protocol unnoticed. | Run seikika connector test on this binary from CI. A push-only connector has no resync for that kit; an acceptance script must start it instead. |
 | `no-hardcoded-secrets` | bronze | measured | `entity.secretHits.size() == 0` | Connectors are open source and carry tokens for systems such as GitHub, so a credential in the tree is published with it. It sits at bronze so such a connector cannot pass the ratchet. [Thresholds: why credentials sit at bronze](https://github.com/seikika/seikika/blob/main/docs/design/thresholds.md) | Remove the hardcoded credentials in the evidence. Read tokens from the environment or from SEIKIKA_CONNECTOR_CONFIG. |
 
+## Public contracts, evidence
+
+Each surface users build on has a written contract, a settled way to change, and tests that would notice a break before a release.
+
+**Why:** Once users write files, expressions and programs against a surface, a change to it breaks work we can't see or repair. The connector protocol got research, a specification and conformance tests first; this card shows which other surfaces have not.
+
+See [Public contracts](https://github.com/seikika/seikika/blob/main/docs/design/public-contracts.md).
+
+Scorecard `public-contract` over `PublicContract` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `specified` | bronze | measured | `entity.namedIn.size() > 0` | Without a written promise, users take whatever the current release does as the contract, and so must we. | Write the page a user would check before relying on the surface. Set `specification` in .seikika/contracts/surfaces.yaml to it and `name` to the word it uses. |
+| `change-decided` | bronze | measured | `entity.decisions.size() > 0 && entity.missingPaths.size() == 0` | A rule for change that is settled before users arrive costs a meeting; settled after, it costs every user a migration. | Record how the surface may change (what is additive, what needs notice, how old copies are read) in docs/decisions/ and list it under `decisions`. Correct any listed path that no longer exists. |
+| `behavior-decided` | silver | measured | `entity.behaviors.size() > 0 && entity.undecided.size() == 0` | With enough users, every observable behavior is depended on by someone, whatever the documentation promises (Hyrum's Law). The only free moment to decide is before that. | List what users can see in .seikika/contracts/behaviors.yaml and set each `stance` to promised, hidden or unstable. |
+| `tested-in-ci` | silver | measured | `entity.tests.size() > 0 && entity.tests.all(t, !(t in entity.notInCi))` | A test that CI never runs stops nothing from shipping. | List the test files under `tests` and run each from a job in .github/workflows/ci.yml. |
+| `checked-against-release` | silver | measured | `entity.releaseChecks.size() > 0 && entity.releaseChecks.all(t, t in entity.tests && !(t in entity.notInCi))` | Tests written with the code change with the code. Only something frozen at a release shows that a file or client from then still works. | Keep what a release accepted or produced as a fixture, compare the current build with it in a test, and list that file under both `tests` and `releaseChecks`. |
+| `behavior-guarded` | gold | measured | `entity.behaviors.size() > 0 && entity.unguarded.size() == 0` | A decision that nothing enforces lasts until the next refactoring. | For each listed behavior, name the test that fails when it changes (`name` and `check` in .seikika/contracts/behaviors.yaml). |
+| `independently-checked` | gold | measured | `entity.independentChecks.size() > 0 && entity.independentChecks.all(t, t in entity.tests && !(t in entity.notInCi))` | One implementation agrees with its own mistakes, and users then depend on them. | Test the surface with a second implementation, an upstream conformance suite or generated input. List the file under both `tests` and `independentChecks`. |
+| `researched` | gold | measured | `entity.research.size() > 0` | Others have already paid for many of these choices, and what they regret is cheapest to learn before the surface is fixed. | Compare the surface with the closest established one, record it in docs/research-log/ or its design document, and list it under `research`. |
+
+## Public contracts, reviewed
+
+An independent review of whether each contract is clear, covers what users can see, and would be caught breaking. No review means no level.
+
+**Why:** Files that exist and tests that run don't show that a promise is clear or that a test would notice the break that matters. That takes a reader.
+
+See [Public contracts](https://github.com/seikika/seikika/blob/main/docs/design/public-contracts.md).
+
+Scorecard `review-public-contract` over `PublicContract` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `current-review` | bronze | judged | `entity.reviewState == 'fresh'` | A surface nobody has reviewed is a gap, and so is a review of an earlier version of its specification. | Run `seikika assess brief ID --portal .seikika` for the contract, write the assessment, then `seikika assess check .seikika`. |
+| `review-has-no-gaps` | silver | judged | `entity.reviewState == 'fresh' && entity.reviewGaps.size() == 0` | A failed or uncertain criterion names a way the contract can still break for users. | Close each listed gap in the specification, behavior list or tests, then have someone who did not make the change review it again. |
+
+## Observable behavior, decided and guarded
+
+Each behavior users can come to rely on is promised, hidden or visibly unstable, and a test in CI fails when it changes.
+
+**Why:** Users depend on orders, defaults, error texts and generated ids that no document promises. Deciding each one keeps an accident from becoming a contract.
+
+See [Public contracts](https://github.com/seikika/seikika/blob/main/docs/design/public-contracts.md).
+
+Scorecard `observable-behavior` over `ObservableBehavior` entities, owned by group:maintainers. `seikika report` lists what fails now. *Measured* rules check facts a tool or connector read; *judged* rules pass on an agent's assessment (`seikika assess`).
+
+| Rule | Level | Basis | Passes when | Why | Fix |
+|---|---|---|---|---|---|
+| `has-a-stance` | decided | measured | `entity.stance in ['promised', 'hidden', 'unstable'] && entity.reason.matches('[^[:space:]]')` | An undecided behavior becomes a promise the day someone relies on it. | Set `stance` in .seikika/contracts/behaviors.yaml to promised, hidden or unstable and give the `reason`. |
+| `change-is-caught` | guarded | measured | `entity.guardGaps.size() == 0` | Without a check, a refactoring changes the behavior and the first report comes from a user. | Write a test that fails when the behavior changes. Name it in `name` and its file in `check`. |
+
 ## Rust crate line coverage
 
 Line coverage for a Rust crate, summed by llvm-cov over the crate's own src/ lines as its own tests run them. scripts/rust_coverage.py lists the measured crates (CRATES) and the cargo test arguments for each. A crate is listed when its tests need no Postgres, OpenFGA, network or tool on PATH. Remote secret backends are not in the seikika-secrets job. A crate with no coverage record is outside this card.

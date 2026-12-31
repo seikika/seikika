@@ -1,0 +1,375 @@
+# The surfaces people outside this repository write, store or build against. Scored by
+# public-contract and review-public-contract (docs/design/public-contracts.md).
+# List only what exists: an empty list is a gap the scorecard shows. `decisions` are records on how
+# the surface may change, not on what it is. `releaseChecks` and `independentChecks` repeat entries
+# of `tests`.
+
+records:
+- id: connector-protocol
+  title: Connector protocol
+  name: protocol
+  category: protocol
+  door: one-way
+  promise: >-
+    A connector written in any language keeps working. New messages and
+    fields are sent only to a peer that negotiated them, and peers ignore
+    unknown ones.
+  dependents: >-
+    Connector authors, in Rust, Python, TypeScript, Go or any language that
+    reads lines.
+  storedIn:
+  - connector source code in other repositories
+  - published connector binaries
+  specification: extensions/connectors/v1.md
+  schemas: [crates/seikika-model/schema/connector-messages.schema.json]
+  decisions:
+  - docs/decisions/D01M944WKK8VSJEPRFPPDH137R7.md
+  - docs/decisions/D01M939Q54YMW25S35NCQ97VXP5.md
+  research:
+  - docs/research-log/2026-12-05-connector-protocols-compared.md
+  - docs/research-log/2026-12-07-seikika-connector-protocol-review.md
+  tests:
+  - crates/seikika-connect-core/tests/probes/compat.rs
+  - crates/seikika-connect-core/src/sim.rs
+  - extensions/connectors/tests/installed.py
+  releaseChecks: [crates/seikika-connect-core/tests/probes/compat.rs]
+  independentChecks: [extensions/connectors/tests/installed.py]
+  gaps: [The HTTP binding has no specification of its own.]
+
+- id: entity-ids
+  title: Entity IDs
+  name: entity ID
+  category: identity
+  door: one-way
+  promise: >-
+    Intended: an ID names the same thing for as long as it exists, its
+    allowed characters are written down, and two spellings never mean one
+    entity by accident.
+  dependents: >-
+    Everyone who writes a mapping, a link, a waiver, a permission or a
+    script.
+  storedIn:
+  - links and scripts
+  - waivers, baselines and assessments in customers' repositories
+  - permission data
+  - other portals' reports
+  schemas: [crates/seikika-model/schema/manifest.schema.json]
+  research: [docs/design/identity-resolution.md]
+  tests: [crates/seikika-derive/tests/mapping_problems.rs]
+  gaps:
+  - No page says which characters, letter case or length an ID may have.
+  - Aliases for renamed entities are designed and not built.
+
+- id: rule-expressions
+  title: Rule expressions (CEL)
+  name: CEL
+  category: language
+  door: one-way
+  promise: >-
+    Intended: an expression that passes validation gives the same answer for
+    the same facts in every release, including when a fact is missing.
+  dependents: >-
+    Operators and package authors, in every rule, mapping, condition and
+    computed field.
+  storedIn: [customers' manifests, shared packages]
+  tests:
+  - crates/seikika-expr/src/eval.rs
+  - crates/seikika-expr/src/lib.rs
+  - fuzz/fuzz_targets/cel.rs
+  gaps:
+  - No reference page for the language, its functions and its variables.
+  - The type checking and conformance suite the design calls for do not exist.
+  - No test pins results across a change of the expression library.
+
+- id: manifest
+  title: Portal manifest
+  name: manifest
+  category: format
+  door: one-way
+  promise: >-
+    Intended: a manifest that a release accepts is accepted, with the same
+    meaning, by every later release with the same apiVersion.
+  dependents: Operators, package authors and the agents that write for them.
+  storedIn: [customers' repositories, shared packages, published examples]
+  specification: npm/site/src/content/docs/operators/manifest.md
+  schemas: [crates/seikika-model/schema/manifest.schema.json]
+  research: [docs/design/manifest-contract.md]
+  tests:
+  - crates/seikika-model/tests/released_manifest.rs
+  - crates/seikika-model/tests/failing_manifests.rs
+  - crates/seikika-model/tests/reference.rs
+  - examples/reference-portal/tools/validate.py
+  - fuzz/fuzz_targets/manifest.rs
+  releaseChecks: [crates/seikika-model/tests/released_manifest.rs]
+  independentChecks: [fuzz/fuzz_targets/manifest.rs]
+  gaps: [No decision on what may change under one apiVersion.]
+
+- id: reserved-kinds
+  title: Reserved kinds
+  name: reserved
+  category: format
+  door: costly
+  promise: >-
+    A field of a kind the core ships is never retyped, and is removed only
+    in a major release after a deprecation.
+  dependents: Operators and packages that read or extend the core's kinds.
+  storedIn: [customers' rules and page layouts, shared packages]
+  specification: docs/design/reserved-kinds.md
+  schemas: [crates/seikika-model/reserved/kinds.yaml]
+  decisions: [docs/decisions/D01M91JBYV2Z4TGTJ6YQ1XVXJ61.md]
+  research: [docs/research-log/2026-12-04-reserved-kinds.md]
+  tests: [crates/seikika-model/src/reserved/contract.rs]
+  releaseChecks: [crates/seikika-model/src/reserved/contract.rs]
+
+- id: http-api
+  title: HTTP API
+  name: HTTP API
+  category: api
+  door: costly
+  promise: 'Intended: within /v1, only additions.'
+  dependents: Scripts, apps, bots and agents that read a portal or run actions.
+  storedIn: [customers' scripts and apps]
+  specification: npm/site/src/content/docs/users/api.md
+  schemas: [crates/seikika-model/schema/entity-view.schema.json]
+  tests:
+  - crates/seikika-api/tests/api.rs
+  - crates/seikika-api/tests/restricted_catalog.rs
+  gaps:
+  - The design promises an OpenAPI file for each portal, and there is none.
+  - The stability policy is a proposal, and no check enforces it.
+
+- id: agent-tools
+  title: Agent tools (MCP)
+  name: tool
+  category: api
+  door: costly
+  promise: >-
+    Intended: tool names, inputs and result shapes only gain optional parts
+    within a major version.
+  dependents: Agents, their saved instructions and the skills written for them.
+  storedIn: [agent instructions and skills, client allow lists]
+  specification: npm/site/src/content/docs/reference/mcp.mdx
+  tests: [crates/seikika-serve/tests/mcp.rs]
+  gaps: ["No check covers the shape of a tool's result."]
+
+- id: package-identity
+  title: Package identity and lock file
+  name: seikika.lock
+  category: identity
+  door: one-way
+  promise: >-
+    A pinned package has the same content on every machine, whichever server
+    delivered it.
+  dependents: Package authors, and every portal that includes a package.
+  storedIn: [seikika.lock in customers' repositories, git tags, container registries]
+  specification: docs/design/packages.md
+  decisions:
+  - docs/decisions/D01M7WVNEYS0000000000000000.md
+  - docs/decisions/D01M95S4SCV0HFGRSW0WHZT89F4.md
+  research:
+  - docs/research-log/2026-11-20-package-registries.md
+  - docs/research-log/2026-12-08-oci-package-installs-against-local-registries-ghcr-and-docker.md
+  tests:
+  - crates/seikika-cli/tests/oci.rs
+  - crates/seikika-cli/tests/install.rs
+  - crates/seikika-model/tests/package_include.rs
+  gaps:
+  - No text says exactly how the content digest is computed.
+  - The pin does not say which method made it.
+
+- id: ratchet-baseline
+  title: Saved scorecard results
+  name: baseline
+  category: format
+  door: costly
+  promise: >-
+    Intended: a saved baseline from an earlier release is compared correctly, or
+    refused with the way to renew it.
+  dependents: Repositories that gate changes on their scores.
+  storedIn: [results.json in customers' repositories]
+  specification: npm/site/src/content/docs/operators/ratchets.mdx
+  tests: [crates/seikika-cli/tests/ratchet.rs]
+  gaps:
+  - No schema, and no decision on how the format may change.
+  - No test reads a baseline that an earlier release wrote.
+
+- id: assessment-files
+  title: Assessment files
+  name: assessment
+  category: format
+  door: costly
+  promise: >-
+    Intended: an assessment written for one release stays readable, and says
+    which version it judged.
+  dependents: Reviewers and agents that record judgments.
+  storedIn: [assessments in customers' repositories]
+  specification: npm/site/src/content/docs/operators/assessments.md
+  schemas: [crates/seikika-model/schema/assessment.schema.json]
+  tests: [crates/seikika-cli/tests/assess.rs]
+  gaps:
+  - No decision on how the format may change.
+  - Nothing reads assessments that an earlier release wrote.
+
+- id: portable-datasets
+  title: Portable datasets
+  name: dataset
+  category: format
+  door: costly
+  promise: >-
+    Version 1 stays readable throughout the CLI's major line, and retirement is
+    announced two minor releases ahead.
+  dependents: Independent producers and the portals that read them.
+  storedIn: [published snapshots, producers' code]
+  specification: docs/design/portable-datasets.md
+  decisions:
+  - docs/decisions/D01MA3Z6KGVYKDSGGEX0YFN07RV.md
+  - docs/decisions/D01MA5AXGH33H3HV6SXA4EH1J9T.md
+  research: [docs/research-log/2026-12-18-portable-datasets.md]
+  tests:
+  - crates/seikika-cli/tests/datasets.rs
+  - scripts/data_release.py
+  releaseChecks: [scripts/data_release.py]
+
+- id: access-model
+  title: Access model language
+  name: OpenFGA
+  category: language
+  door: costly
+  promise: >-
+    Intended: the parts of the OpenFGA modeling language we accept mean exactly
+    what they mean in OpenFGA.
+  dependents: Operators who write who may see and do what.
+  storedIn: [model.fga and its tests in customers' repositories]
+  specification: npm/site/src/content/docs/operators/access.md
+  research:
+  - docs/research-log/2026-11-24-openfga-v1-23-0-vs-spicedb-v1-57-1.md
+  - docs/research-log/2026-12-29-openfga-1-23-1-with-seikika.md
+  tests:
+  - crates/seikika-authz/tests/graph.rs
+  - crates/seikika-authz/tests/fga.rs
+  independentChecks: [crates/seikika-authz/tests/graph.rs]
+  gaps:
+  - No page lists which parts of the language are accepted. Conditions and modules are refused.
+  - No decision on how the accepted parts may change.
+
+- id: backstage-compatibility
+  title: Backstage compatibility
+  name: Backstage
+  category: compatibility
+  door: costly
+  promise: >-
+    Seikika reads Backstage's entity envelope and serves its catalog API for
+    reads. It does not load Backstage plugins.
+  dependents: Teams moving from Backstage, and clients written for its catalog API.
+  storedIn: [catalog-info.yaml files, templates, Backstage clients]
+  specification: docs/design/backstage-compatibility.md
+  decisions: [docs/decisions/D01M96M10XSZJYC4C76G674BR14.md]
+  research:
+  - docs/research-log/2026-12-06-radical-compatibility-with-backstage-federation-as-connectors-a.md
+  - docs/research-log/2026-12-26-eighteen-public-catalogs-against-a-real-backstage.md
+  tests:
+  - crates/seikika-connector-backstage/tests/connector.rs
+  - scripts/backstage-acceptance.sh
+  independentChecks: [scripts/backstage-acceptance.sh]
+
+- id: command-line
+  title: Command line
+  name: seikika
+  category: api
+  door: costly
+  promise: 'Intended: commands, flags, exit codes and JSON output that scripts use only gain optional parts.'
+  dependents: CI jobs, scripts and agents.
+  storedIn: [customers' CI workflows and scripts]
+  specification: npm/site/src/content/docs/start/cli.mdx
+  tests: [crates/seikika-cli/tests/describe.rs]
+  gaps:
+  - >-
+    No page lists the exit codes in one place, and no decision covers how
+    commands may change.
+  - Nothing compares the commands or their JSON with the last release's.
+
+- id: page-extensions
+  title: Page extensions
+  name: extension
+  category: api
+  door: costly
+  promise: >-
+    Intended: a component written for contract version 2 keeps drawing in
+    later releases.
+  dependents: Operators who add their own pages and blocks.
+  storedIn: [extension bundles in customers' images]
+  specification: examples/catalog-ui-extensions/README.md
+  schemas: [npm/report-ui/src/extensions/contract.ts]
+  decisions: [docs/decisions/D01M8YZ0QK5J44R9626NKAWVWNG.md]
+  research: [docs/research-log/2026-12-03-extension-contract-v2-and-display-eject.md]
+
+- id: surface-programs
+  title: Surface programs
+  name: surface
+  category: protocol
+  door: costly
+  promise: 'Intended: a program that answers as another product''s API keeps starting and receiving requests the same way.'
+  dependents: Authors of programs behind /x/NAME/.
+  storedIn: [surface programs in other repositories]
+  specification: docs/design/surfaces.md
+  decisions: [docs/decisions/D01M96X8TGAM7WXTFXRARRX1PCQ.md]
+  research: [docs/research-log/2026-12-07-surfaces-and-the-backstage-catalog-api.md]
+  tests: [crates/seikika-cli/tests/surface_check.rs]
+
+- id: deployment-settings
+  title: Deployment settings
+  name: SEIKIKA_
+  category: operations
+  door: costly
+  promise: 'Intended: a documented environment variable or chart value keeps its name and meaning, or is announced before it goes.'
+  dependents: Whoever deploys a portal.
+  storedIn: [customers' deployment files]
+  specification: npm/site/src/content/docs/operators/deploy.md
+  gaps: [No list separates supported variables from internal ones.]
+
+- id: metrics
+  title: Metrics
+  name: metric
+  category: operations
+  door: costly
+  promise: 'Intended: a listed metric keeps its name, unit and labels.'
+  dependents: Operators' dashboards and alerts.
+  storedIn: [customers' dashboards and alert rules]
+  specification: npm/site/src/content/docs/operators/observability.md
+  tests: [crates/seikika-telemetry/src/lib.rs]
+
+- id: github-steps
+  title: GitHub Actions steps
+  name: ratchet
+  category: api
+  door: costly
+  promise: 'Intended: published steps keep their inputs, outputs and exit behavior.'
+  dependents: Repositories that run Seikika in CI.
+  storedIn: [customers' workflows]
+  specification: actions/report/README.md
+  schemas:
+  - actions/setup/action.yml
+  - actions/ratchet/action.yml
+  - actions/report/action.yml
+  - actions/build-portal/action.yml
+  gaps:
+  - >-
+    No decision on how inputs may change, and nothing compares them with the
+    last release's.
+
+- id: portal-database
+  title: Portal database
+  name: PgStore
+  category: format
+  door: two-way
+  promise: >-
+    An upgrade migrates the database. Its tables are not an interface:
+    nobody should query them.
+  dependents: Operators who upgrade, back up and restore.
+  storedIn: [customers' Postgres databases]
+  specification: docs/design/schema-contracts.md
+  schemas: [crates/seikika-store/schema-contract.yaml]
+  decisions: [docs/decisions/D01M98P6QTXK4Z61E1A9GH8GBEB.md]
+  research:
+  - docs/research-log/2026-12-07-schema-contracts-audit-against-flyway-liquibase-atlas-sqitch.md
+  tests: [crates/seikika-store/src/schema_contract/tests.rs]

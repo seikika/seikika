@@ -90,7 +90,9 @@ impl<'a> Contracts<'a> {
                 let selected = if self_test {
                     workflow == Some(path) && entry["ciCommands"].is_object() && missing.is_empty()
                 } else {
-                    self.configured_for(&ci, path, field == "tests")
+                    let target = nested_test_target(self.root, path).filter(|_| field == "tests");
+                    let target = target.as_deref().unwrap_or(path);
+                    self.configured_for(&ci, target, field == "tests")
                         && (!matches!(field.as_str(), "tests" | "check")
                             || rust_source_selected(self.root, path))
                 };
@@ -179,6 +181,18 @@ impl<'a> Contracts<'a> {
                     .is_some_and(|body| test_selected(body, relative))
         })
     }
+}
+
+// Cargo builds `tests/NAME/main.rs` as the target NAME. A module beside it runs with that target
+// when `main.rs` declares it. Returns the path the target would have as a single file.
+fn nested_test_target(root: &Path, path: &str) -> Option<String> {
+    let (package, relative) = path.split_once("/tests/")?;
+    let (target, module) = relative.strip_suffix(".rs")?.split_once('/')?;
+    let main = format!("{package}/tests/{target}/main.rs");
+    let reached = root.join(path).is_file()
+        && (module == "main"
+            || (!module.contains('/') && declares(root, &root.join(main), module)));
+    reached.then(|| format!("{package}/tests/{target}.rs"))
 }
 
 // Conventional source modules need a chain of declarations from a crate
@@ -352,6 +366,13 @@ fn cargo_selects(line: &str, path: &str) -> bool {
 /// A test file must occupy an execution position. Reading, printing, compiling
 /// or checking the presence of a path does not select the corresponding test.
 fn test_selected(ci: &str, path: &str) -> bool {
+    // ClusterFuzzLite runs every target its build script leaves behind.
+    if path.starts_with("fuzz/fuzz_targets/") && path.ends_with(".rs") {
+        return ci.lines().any(|line| {
+            line.trim_start()
+                .starts_with("google/clusterfuzzlite/actions/run_fuzzers@")
+        });
+    }
     if path.ends_with(".rs") || path.starts_with(".github/workflows/") {
         return path.starts_with(".github/workflows/")
             || ci.lines().any(|line| cargo_selects(line, path));
@@ -527,6 +548,43 @@ run='python tools/test.py'",
             let task = format!("[tasks.\"test:rust\"]\nrun = \"{command}\"\n");
             std::fs::write(root.join("mise.toml"), task).unwrap();
             let ci = Contracts::read(root);
+            assert_eq!(ci.not_in_ci(&contract, &["tests".into()]).len(), missing);
+        }
+    }
+
+    #[test]
+    fn a_module_of_a_test_target_runs_when_its_main_declares_it() {
+        let workflow = "jobs: {suite: {steps: [{run: 'cargo test --locked'}]}}";
+        let tmp = scratch(&[
+            (".github/workflows/ci.yml", workflow),
+            ("crates/api/tests/probes/main.rs", "mod compat;"),
+            ("crates/api/tests/probes/compat.rs", ""),
+            ("crates/api/tests/probes/orphan.rs", ""),
+            ("crates/api/tests/fixtures/sample.rs", ""),
+        ]);
+        let ci = Contracts::read(tmp.path());
+        let missing = |file: &str| {
+            let path = format!("crates/api/tests/{file}");
+            ci.not_in_ci(&json!({"tests":[path]}), &["tests".into()])
+                .len()
+        };
+        assert_eq!(missing("probes/main.rs"), 0);
+        assert_eq!(missing("probes/compat.rs"), 0);
+        assert_eq!(missing("probes/orphan.rs"), 1);
+        assert_eq!(missing("probes/absent.rs"), 1);
+        assert_eq!(missing("fixtures/sample.rs"), 1);
+    }
+
+    #[test]
+    fn fuzz_targets_need_a_step_that_runs_them() {
+        for (uses, missing) in [
+            ("google/clusterfuzzlite/actions/run_fuzzers@884713a", 0),
+            ("google/clusterfuzzlite/actions/build_fuzzers@884713a", 1),
+        ] {
+            let workflow = format!("jobs: {{fuzz: {{steps: [{{uses: '{uses}'}}]}}}}");
+            let tmp = scratch(&[(".github/workflows/fuzz.yml", &workflow)]);
+            let ci = Contracts::read(tmp.path());
+            let contract = json!({"tests":["fuzz/fuzz_targets/cel.rs"]});
             assert_eq!(ci.not_in_ci(&contract, &["tests".into()]).len(), missing);
         }
     }
