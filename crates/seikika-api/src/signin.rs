@@ -8,6 +8,7 @@
 //! | CSRF | a token derived from the session's, for a page to repeat in [`CSRF_HEADER`] | no | `Strict` |
 //! | flow | one sign-in's state, nonce, PKCE verifier and destination, for ten minutes | yes | `Lax`, as the provider sends the browser back from another site |
 
+use crate::audit::note;
 use crate::routes::problem;
 use crate::state::AppState;
 use axum::Json;
@@ -58,6 +59,8 @@ pub(crate) fn required() -> Response {
         header::CONTENT_TYPE,
         HeaderValue::from_static("application/problem+json"),
     );
+    r.extensions_mut()
+        .insert(crate::audit::Code("unauthenticated".into()));
     r
 }
 
@@ -72,6 +75,8 @@ pub(crate) fn token_needed() -> Response {
         header::CONTENT_TYPE,
         HeaderValue::from_static("application/problem+json"),
     );
+    r.extensions_mut()
+        .insert(crate::audit::Code("unauthenticated".into()));
     r
 }
 
@@ -140,6 +145,7 @@ impl Cookies<'_> {
 }
 
 fn not_configured() -> Response {
+    note(|n| n.nothing = true);
     problem(
         StatusCode::NOT_FOUND,
         "sign-in-not-configured",
@@ -213,6 +219,13 @@ fn failed(error: &SignInError) -> Response {
             "The identity provider or the portal's database is out of reach. Try again shortly.",
         ),
     };
+    let reason = match error {
+        SignInError::Stale => "sign-in-expired",
+        SignInError::Refused(_) => "refused-by-provider",
+        SignInError::Rejected(_) => "not-verified",
+        SignInError::Unavailable(_) => "unavailable",
+    };
+    note(|n| n.reason = Some(reason));
     page(status, "Sign-in did not finish", text)
 }
 
@@ -268,25 +281,28 @@ async fn finish(
     let sent = header(headers, "cookie").unwrap_or_default();
     let flow = cookie(&sent, &cookies.name("signin")).unwrap_or_default();
     let verified = sign_in.verify(back, &flow).await.map_err(|e| failed(&e))?;
-    if s.snapshot().is_none() {
-        return Err(page(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "The portal is starting",
-            "Its catalog is not loaded yet. Try again shortly.",
-        ));
-    }
     let id = Identity {
         subject: verified.subject.clone(),
         method: "session",
         limits: Limits::default(),
         holder: None,
     };
+    crate::audit::identified(&id);
+    if s.snapshot().is_none() {
+        note(|n| n.reason = Some("starting"));
+        return Err(page(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "The portal is starting",
+            "Its catalog is not loaded yet. Try again shortly.",
+        ));
+    }
     if let Err(refusal) = s.person_for_identity(&id) {
         if refusal.status() != StatusCode::FORBIDDEN {
             return Err(failed(&SignInError::Unavailable(
                 "the portal could not look the person up".into(),
             )));
         }
+        note(|n| n.reason = Some("identity-unmapped"));
         tracing::warn!("a person the identity provider knows matches no single catalog User");
         return Err(page(
             StatusCode::FORBIDDEN,
@@ -322,8 +338,20 @@ async fn logout(State(s): State<Arc<AppState>>, headers: HeaderMap) -> Response 
     // Another site's request comes without the `Strict` cookie. Clearing cookies then would sign
     // out a browser that never asked, so an answer to no session changes nothing.
     let Some(session) = s.authn.session_token(|name| header(&headers, name)) else {
+        note(|n| n.nothing = true);
         return r;
     };
+    if let Ok(Some(subject)) = sign_in.session_subject(&session).await {
+        let id = Identity {
+            subject,
+            method: "session",
+            limits: Limits::default(),
+            holder: None,
+        };
+        crate::audit::identified(&id);
+        // This notes the person, and somebody who left the catalog may still sign out.
+        let _ = s.person_for_identity(&id);
+    }
     if !from_this_portal(&s.authn, &headers) {
         return forged();
     }

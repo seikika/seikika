@@ -26,6 +26,9 @@ pub use metrics_prom::{metrics_served, metrics_text};
 pub use resource::service_name;
 pub use scrub::scrub_value;
 
+/// The `tracing` target of the audit log's lines (docs/design/audit-log.md).
+pub const AUDIT: &str = "seikika::audit";
+
 /// Hex `trace_id` for the current tracing span when an OTel context is attached.
 ///
 /// Used so JSON stderr lines (and tests) can assert correlation without depending on

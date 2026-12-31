@@ -125,6 +125,27 @@
         }
       }
     },
+    "audit": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "How long the audit log of a served portal is kept and who reads it. Without Postgres the log is only in the server's output.",
+      "properties": {
+        "days": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4000,
+          "default": 400,
+          "description": "How many days of events the database keeps. 0 removes them, except those about access tokens and changed configurations."
+        },
+        "readers": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {"type": "string", "pattern": "^group:[^\\s#]+$"},
+          "description": "Groups whose members read the audit log, besides the portal's administrators. The log names entities that these readers may not be allowed to see."
+        }
+      }
+    },
     "notifications": {
       "type": "object",
       "additionalProperties": false,

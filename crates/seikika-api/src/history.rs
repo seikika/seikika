@@ -481,14 +481,10 @@ pub(crate) async fn entity_data(
 ) -> Result<Value, Response> {
     let s = &session.state;
     let read = begin(session, q.days)?;
-    let seen = if read.p.derived.entities.contains_key(&id) {
-        s.visibility(&read.caller, &[&id]).await?
-    } else {
-        Vec::new()
-    };
-    let Some(vis) = seen.first().copied().filter(|v| v.view) else {
-        return Err(not_found(format!("no entity {id}")));
-    };
+    let vis = s.visibility(&read.caller, &[&id]).await?[0];
+    if !vis.view || !read.p.derived.entities.contains_key(&id) {
+        return Err(crate::routes::missing_entity(&id));
+    }
     let rows = recorded(
         s,
         &read,

@@ -1336,11 +1336,7 @@ pub async fn refresh_entity(
     };
     // An entity the caller may not see is answered as one that does not exist.
     let Some(e) = p.derived.entities.get(&id).filter(|_| visible) else {
-        return problem(
-            StatusCode::NOT_FOUND,
-            "not-found",
-            format!("no entity {id}"),
-        );
+        return crate::routes::missing_entity(&id);
     };
     let allowed = match may_refresh(&s, &caller, &id).await {
         Ok(allowed) => allowed,

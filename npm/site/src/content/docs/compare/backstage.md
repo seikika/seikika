@@ -26,6 +26,7 @@ Backstage is an open-source framework for composing a portal application with pl
 | Kubernetes | The plugin shows a component's workloads, logs and metrics, and reads clusters when a page opens | Seikika 0.20 shows [a component's workloads](/operators/kubernetes/) from the same annotations, with events, current CPU and memory use, and logs if the operator allows them. It has no shell |
 | Sign-in | A sign-in page with built-in providers and resolvers | A proxy or identity provider in front of the portal, which checks its token. From 0.20, the portal [signs people in](/operators/browser-sign-in/) with one OpenID Connect provider |
 | Permissions | A policy written in TypeScript | An OpenFGA authorization model with tests |
+| Audit log | An auditor service that plugins call. It writes events to the backend's log | In the Next edition, the portal records [sign-ins, changes, approvals and refusals](https://seikika.com/next/operators/audit-log/). Administrators read them in the portal, and they are also in the server's log |
 | Integrations | A broad plugin and provider ecosystem | First-party connectors and a protocol for custom connectors. Seikika 0.20 shows [builds, incidents, errors and code quality](/operators/tool-panels/) from twelve tools on the pages of a component and its team, and a tech radar. Few of the other plugins have an equivalent |
 | Deployment | Build, configure, and run the portal app | Run the CLI for one repo or deploy a shared service with Postgres |
 

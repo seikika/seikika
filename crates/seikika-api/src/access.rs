@@ -158,6 +158,7 @@ impl AppState {
     /// subjects, else by login).
     pub(crate) async fn person(&self, headers: &HeaderMap) -> Result<Person, Response> {
         let get = |name: &str| crate::signin::header(headers, name);
+        crate::audit::presented(headers);
         let id = match self.authn.authenticate(get).await {
             Ok(id) => id,
             Err(AuthError::Missing) if self.authn.sign_in().is_some() => {
@@ -193,6 +194,7 @@ impl AppState {
                 ));
             }
         };
+        crate::audit::identified(&id);
         // A browser sends a session's cookie by itself, so a request that may change something must
         // also prove that one of the portal's own pages made it.
         if id.method == "session"
@@ -210,6 +212,10 @@ impl AppState {
         &self,
         id: &seikika_authz::authn::Identity,
     ) -> Result<Person, Response> {
+        let mapped = self.user_for(id);
+        if let Some((user, _)) = &mapped {
+            crate::audit::mapped(user);
+        }
         if !crate::scope::permits(&id.limits) {
             let scope = id.limits.scope.map_or("", |s| s.name());
             return Err(problem(
@@ -229,7 +235,7 @@ impl AppState {
                 "shared access requires an authorization model",
             ));
         }
-        let (user, subject) = self.user_for(id).ok_or_else(|| {
+        let (user, subject) = mapped.ok_or_else(|| {
             problem(
                 StatusCode::FORBIDDEN,
                 "identity-unmapped",

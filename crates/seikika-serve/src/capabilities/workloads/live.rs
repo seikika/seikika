@@ -11,8 +11,8 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::{Json, Router};
 use seikika_api::capability::{
-    AppState, Caller, Guard, Question, Unanswered, ask, coherent, problem, redacted, snapshot_for,
-    unkept,
+    AppState, Caller, Guard, Question, Unanswered, ask, coherent, missing_entity, problem,
+    redacted, snapshot_for, unkept,
 };
 use seikika_connect::hub::{now, rfc3339};
 use seikika_model::manifest::Connector;
@@ -69,7 +69,7 @@ async fn allowed<'a>(
     let vis = s.visibility(&caller, &[id]).await?[0];
     let missing = |what: String| problem(StatusCode::NOT_FOUND, "not-found", what);
     if !vis.view || !p.derived.entities.contains_key(id) {
-        return Err(missing(format!("no entity {id}")));
+        return Err(missing_entity(id));
     }
     let forbidden = |what: &str, guard: Guard<'_>| {
         let who = redacted(&p.derived, id, guard);

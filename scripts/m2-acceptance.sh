@@ -151,6 +151,19 @@ WANT=$(python3 -c 'import json; print(len(json.load(open("'"$PORTAL"'/authz/tupl
 }
 SNAPS=$(psql -h 127.0.0.1 -p "$PORT" -U postgres -At -c "SELECT count(*) FROM seikika.snapshots")
 echo "  $SNAPS snapshots recorded (first: $SNAP1)"
+echo "4b. the audit log outlives a restart and is copied from a place (seikika audit)"
+curl -fs -o /dev/null -X PUT -H x-seikika-user:dave -H 'content-type: application/json' \
+  "$URL/v1/entities/repository:payments-api/native/tier" -d '{"value":"1"}'
+"$SEIKIKA" audit --url "$URL" --as user:dave --after 0 --limit 1 -o json >"$WORK/audit.ndjson"
+python3 - "$WORK/audit.ndjson" <<'PY'
+import json, sys
+events = [json.loads(line) for line in open(sys.argv[1])]
+places = [e["seq"] for e in events]
+assert places == sorted(set(places)), places
+assert events[0]["event"] in ("policy.change", "access.change"), events[0]
+assert any(e["event"] == "field.write" and e["actor"]["user"] == "user:dave" for e in events), events
+print(f"  {len(events)} events, from the first start to a change just now")
+PY
 echo "5. concurrent writer and publisher contracts, and schema contracts, in an isolated database"
 "$PGBIN/createdb" -h 127.0.0.1 -p "$PORT" -U postgres publication_contract
 SEIKIKA_TEST_DATABASE_URL="postgres://postgres@127.0.0.1:$PORT/publication_contract" \
@@ -163,6 +176,11 @@ SEIKIKA_TEST_DATABASE_URL="postgres://postgres@127.0.0.1:$PORT/publication_contr
   cargo test --locked -p seikika-store --test notifications -- --ignored --test-threads=1
 SEIKIKA_TEST_DATABASE_URL="postgres://postgres@127.0.0.1:$PORT/publication_contract" \
   cargo test --locked -p seikika-store --test history -- --ignored
+SEIKIKA_TEST_DATABASE_URL="postgres://postgres@127.0.0.1:$PORT/publication_contract" \
+  cargo test --locked -p seikika-store --test audit -- --ignored
+"$PGBIN/createdb" -h 127.0.0.1 -p "$PORT" -U postgres audit_contract
+SEIKIKA_TEST_DATABASE_URL="postgres://postgres@127.0.0.1:$PORT/audit_contract" \
+  cargo test --locked -p seikika-api --lib audit::tests -- --ignored
 "$PGBIN/createdb" -h 127.0.0.1 -p "$PORT" -U postgres control_contract
 SEIKIKA_TEST_DATABASE_URL="postgres://postgres@127.0.0.1:$PORT/control_contract" \
   cargo test --locked -p seikika-store --test control_pg -- --ignored --test-threads=1

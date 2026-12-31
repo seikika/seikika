@@ -292,6 +292,10 @@ pub(crate) async fn act(
     headers: HeaderMap,
     Json(command): Json<Command>,
 ) -> Result<Response, Response> {
+    crate::audit::note(|n| {
+        n.target = Some(command.assignment.clone());
+        n.detail("action", serde_json::json!(command.action));
+    });
     let snap = state.snapshot();
     let caller = state.caller(&headers).await?;
     let snap = snap.ok_or_else(crate::routes::synchronizing)?;
@@ -310,7 +314,10 @@ pub(crate) async fn act(
         .await?
         .is_empty()
     {
-        return Err(unavailable());
+        let mut hidden = unavailable();
+        let there = crate::audit::Missing::Other(true);
+        hidden.extensions_mut().insert(there);
+        return Err(hidden);
     }
     let binding = assignment.binding.clone();
     Ok(response(

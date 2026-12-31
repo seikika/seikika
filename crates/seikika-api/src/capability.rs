@@ -12,7 +12,9 @@ pub use crate::access::{Caller, Guard, Reader, Visibility, redacted, withheld};
 pub use crate::connectors::{RecordId, last_read};
 pub use crate::live::{Question, Turns as LiveTurns, Unanswered, ask, reads};
 pub use crate::reads::owner_is_visible;
-pub use crate::routes::{coherent, of_snapshot, problem, snapshot_for, unkept, with_snapshot};
+pub use crate::routes::{
+    coherent, missing_entity, of_snapshot, problem, snapshot_for, unkept, with_snapshot,
+};
 pub use crate::state::{AppState, Published};
 pub use crate::turns::{TooMany, Turn, Turns};
 

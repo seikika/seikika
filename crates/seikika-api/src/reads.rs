@@ -774,11 +774,7 @@ pub(crate) async fn options_data(
         .unwrap_or(false)
         || !p.derived.entities.contains_key(&q.entity)
     {
-        return Err(problem(
-            StatusCode::NOT_FOUND,
-            "not-found",
-            format!("no entity {}", q.entity),
-        ));
+        return Err(missing_entity(&q.entity));
     }
     let allowed = s
         .allowed(caller, &action.permission, &q.entity)

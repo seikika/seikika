@@ -263,6 +263,8 @@ pub struct AppState {
     pub(crate) planning: Arc<tokio::sync::Mutex<()>>,
     /// The surfaces that are listening (crate::surfaces).
     pub surfaces: crate::surfaces::Surfaces,
+    /// Who did what (crate::audit).
+    pub(crate) audit: Arc<crate::audit::Log>,
 }
 
 pub(crate) type LocalPublicationGuard = Arc<tokio::sync::OwnedRwLockReadGuard<()>>;
@@ -782,9 +784,17 @@ impl AppState {
                 full,
                 all: &all,
                 previous_snapshot: previous_snapshot.as_ref(),
+                audit_days: crate::audit::days(self),
+                audit_readers: self.manifest.audit.as_ref().map_or(&[], |a| &a.readers),
             };
             match pg.in_reach(pg.publish_installing(&publication)).await {
-                Ok(Some((head, installed))) => {
+                Ok(Some(done)) => {
+                    let (head, installed) = (done.head, done.installed);
+                    done.audited.iter().for_each(crate::audit::print);
+                    // The writer prints these, and stores them once the log can be written again.
+                    done.unrecorded
+                        .into_iter()
+                        .for_each(|e| self.audit.record(e));
                     let ours = installed || installed_the_same(pg, &head, &tuples).await;
                     graph = graph.filter(|_| ours);
                     permission_generation = head.generation;

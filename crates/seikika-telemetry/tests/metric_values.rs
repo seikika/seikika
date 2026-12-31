@@ -26,6 +26,7 @@ fn each_recorder_writes_its_own_metric_with_its_own_value() {
     catalog::set_snapshot_lag(3.5);
     catalog::set_snapshot_age(7.5);
     catalog::record_publication_failure();
+    catalog::record_audit_lost(4);
     catalog::record_authz(5, 2);
     catalog::record_run("deploy", "succeeded");
     catalog::record_mcp_tool("search", "error");
@@ -50,6 +51,7 @@ seikika_recompute_seconds 0.25
 seikika_snapshot_lag_seconds 3.5
 seikika_snapshot_age_seconds 7.5
 seikika_publication_failures_total 1
+seikika_audit_lost_total 4
 seikika_authz_checks_total{decision="allow"} 5
 seikika_authz_checks_total{decision="deny"} 2
 seikika_run_transitions_total{state="succeeded"} 1

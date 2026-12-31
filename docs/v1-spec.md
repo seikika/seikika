@@ -382,6 +382,7 @@ limits, response order and per-operation errors.
 | `POST /v1/announcements` · `DELETE /v1/announcements/{id}` | A portal administrator tells everyone something: `title`, `body`, `link` and `until`. Answers 201 with `id` (D01MAR58W2J9DMQ1Y4KE8GQ3B1B) |
 | `POST /v1/notifications/read` | Marks `notifications: [{id, revision}]` read, or unread with `read: false`; `through: <revision>` marks everything the caller sees up to it |
 | `GET /v1/notifications/settings` · `POST /v1/notifications/settings` | The caller's muted connectors, and `email` where the portal sends it. A change names `mute`, `unmute` and `email`; what it leaves out stays |
+| `GET /v1/audit?after=&before=&event=&outcome=&actor=&target=&since=&until=&limit=` | The audit log, for administrators and `audit.readers` (D01MB0XAJSG9ZW74CKQA48QX1SQ) |
 | `GET /v1/scorecards` · `/v1/scorecards/{name}?rule=&outcome=&level=` | Scorecards with level counts and per-entity results with failing rules and evidence (D66). Supply `entity=<id>` on the named scorecard to explain that subject's eligibility. `GET /v1/entities?filter=` may read `scores['<card>']`. |
 | `GET /v1/campaigns` · `/v1/campaigns/{name}` · `/v1/views/campaign/{name}` | Campaign progress over visible entities (D01M7Y11G0YZT23W26Z9D3XW68Y) |
 | `GET /v1/scorecards/{name}/history` · `/v1/campaigns/{name}/history` · `/v1/entities/{id}/history` | Results by day, with Postgres; `days`, `owner`, and `rule` on a scorecard (D01MATYNC7QKF9R8R61Z5H7RN70) |
@@ -549,7 +550,7 @@ Migrations are expand/contract only. Tables (schema `seikika`):
 | `notification_settings` | `(portal, reader)` | Muted senders, and whether to email this person |
 | `notification_channels` | `(portal, channel)` | How far email and each webhook have read the inbox |
 | `notification_deliveries` | `(id, revision, channel, reader)` | One message to one person on one channel: its state, attempts and last problem |
-| `audit` | `id` | Every authorization decision that denied, every write, command and run transition |
+| `audit` | `seq` | Who did what, to what and with what result: every sign-in, change, action and refusal ([audit-log.md](./design/audit-log.md)) |
 
 <a id="81-durable-workflow-tables"></a>
 
@@ -678,7 +679,7 @@ Webhooks and MCP share the service URL.
 OTel traces and logs via `seikika-telemetry` (init before listeners; honour `OTEL_*`); Prometheus
 `/metrics` from the same catalog: `seikika_recompute_seconds`, `seikika_snapshot_lag_seconds`
 (how long an input has waited to be published; `seikika_snapshot_age_seconds` is the time since the last
-publication), `seikika_publication_failures_total`, `seikika_http_request_seconds{method,route,status}`,
+publication), `seikika_publication_failures_total`, `seikika_audit_lost_total`, `seikika_http_request_seconds{method,route,status}`,
 `seikika_postgres_connections{state}`, `seikika_ingest_records_total`,
 `seikika_command_duration_seconds{status}`, `seikika_run_transitions_total{state}`,
 `seikika_authz_checks_total{decision}`, `seikika_mcp_tool_calls_total{tool}`,

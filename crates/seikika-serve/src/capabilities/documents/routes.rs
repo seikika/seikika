@@ -11,8 +11,8 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::{Extension, Router};
 use seikika_api::capability::{
-    AppState, Caller, Published, TooMany, Turn, Visibility, of_snapshot, problem, snapshot_for,
-    with_snapshot,
+    AppState, Caller, Published, TooMany, Turn, Visibility, missing_entity, of_snapshot, problem,
+    snapshot_for, with_snapshot,
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -91,7 +91,7 @@ async fn readable(
 ) -> Result<Vec<Arc<Document>>, Response> {
     let vis = s.visibility(caller, &[entity]).await?[0];
     if !vis.view || !p.derived.entities.contains_key(entity) {
-        return Err(missing(&format!("no entity {entity}")));
+        return Err(missing_entity(entity));
     }
     Ok(crate::capabilities::part::<Documents>(p)
         .of(entity)

@@ -54,6 +54,7 @@ or the [open questions](questions.md). For build and review instructions, see [A
   - [design/dashboards.md](design/dashboards.md): dashboards via agent artifacts + MCP; operator-only UI views; history
   - [design/sdlc.md](design/sdlc.md): **SDLC layer 3 (operator)**, local → CI → PR → preview → prod, remote plan, GitHub Actions
   - [design/notifications.md](design/notifications.md): ownership-routed notifications, GitHub App, Actions for service repos
+  - [design/audit-log.md](design/audit-log.md): who did what in a served portal, and who was refused
   - [design/identity-resolution.md](design/identity-resolution.md): matching one service across many tools
   - [design/action-entities.md](design/action-entities.md): action-created entities, TTL, day-2 actions
   - [design/typescript-builder.md](design/typescript-builder.md): the typed TS builder that prints the canonical manifest

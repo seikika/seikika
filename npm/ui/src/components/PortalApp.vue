@@ -9,6 +9,7 @@ import { portalQuery } from "../graphql";
 import { restorePortalRoute } from "../routes";
 import SignInLink from "./SignInLink.vue";
 import PortalStatus from "./PortalStatus.vue";
+import PortalAudit from "./PortalAudit.vue";
 import PortalLiveView from "./PortalLiveView.vue";
 import PortalEntityTools from "./PortalEntityTools.vue";
 import PortalTrend from "./PortalTrend.vue";
@@ -34,7 +35,7 @@ const api = usePortalApi();
 const extensionFetch = portalFetch();
 provide(portalApi, api);
 const empty: ReportData = { portal: rememberedPortal() ?? "Developer portal", catalog: {}, scorecards: {}, scores: {} };
-const extraViews = ["search", "docs", "operations", "standard-decisions", "github-actions", "notifications", "tech-radar"];
+const extraViews = ["search", "docs", "operations", "standard-decisions", "github-actions", "notifications", "tech-radar", "audit-log"];
 function publicReport(data: ReportData | undefined) {
   return data?.publicCatalog === true || data?.viewerMethod === "guest";
 }
@@ -85,8 +86,9 @@ async function pollInbox() {
   if (before !== JSON.stringify(unread.value)) inboxTick.value++;
 }
 watch(() => Boolean(report.value) && !guest.value, (signedIn) => { if (signedIn) void countUnread(); });
-/** Only administrators may open operations, so nobody else is offered it. */
+/** Only administrators may open operations, so nobody else is offered it. The audit log can have readers of its own. */
 const operates = ref(false);
+const audits = ref(false);
 const rated = computed(() => Object.keys(report.value?.scorecards ?? {}).length > 0);
 /** Nobody is signed out or a guest until the first answer says so: the frame does not wait for it. */
 const working = computed(() => report.value ? !guest.value : result.value === null);
@@ -103,6 +105,7 @@ const tabs = computed<HostTab[] | undefined>(() => {
   if (hasGitHubActions(data)) out.push({ id: "github-actions", label: "GitHub Actions", group: "standards" });
   if (rated.value) out.push({ id: "standard-decisions", label: "Standard decisions", group: "standards" });
   if (operates.value) out.push({ id: "operations", label: "Operations", group: "admin" });
+  if (audits.value) out.push({ id: "audit-log", label: "Audit log", group: "admin" });
   return out;
 });
 const federation = computed(() => report.value?.federationStatus);
@@ -139,6 +142,7 @@ async function askSnapshot() {
     return;
   }
   operates.value = next.body.admin === true;
+  audits.value = next.body.audit === true;
   const filling = Boolean(reading.value);
   reading.value = next.body.reading ?? 0;
   unreadable.value = next.body.unreadable ?? 0;
@@ -249,10 +253,11 @@ onUnmounted(() => {
       <PortalDecisions v-if="route.mode === 'standard-decisions' && !guest" :scope="route.query?.entity" :rule="route.query?.rule" />
       <PortalDocs v-else-if="route.mode === 'docs' && !guest" :entity="route.query?.entity ?? ''" :data="data" :page="route.query?.page ?? ''"
         :focus="route.query?.focus ?? ''" :reading="reading" :snapshot="data.snapshot" />
+      <PortalAudit v-else-if="route.mode === 'audit-log' && report && !guest" :query="{ ...route.query }" />
       <PortalRadar v-else-if="route.mode === 'tech-radar' && !guest" :snapshot="data.snapshot" />
       <PortalNotifications v-else-if="route.mode === 'notifications' && report && !guest"
         :all="route.query?.view === 'all'" :settings="route.query?.view === 'settings'" :announce="route.query?.view === 'announce'" :announces="announces" :data="data" :tick="inboxTick" @changed="countUnread" />
-      <template v-else-if="['github-actions', 'notifications'].includes(route.mode) && !report">
+      <template v-else-if="['github-actions', 'notifications', 'audit-log'].includes(route.mode) && !report">
         <PortalLoading v-if="!result" :title="openingTitle('#' + route.mode)" />
         <PortalStatus v-else :result="result" loading="" @retry="reload" />
       </template>

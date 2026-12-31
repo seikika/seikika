@@ -136,6 +136,8 @@ A `report:read` token can make `GET` requests to `/v1/views/report` and `/v1/vie
 
 A `read` token can make `GET` and `HEAD` requests to `/v1`, except connector commands, and ask for a refresh with `POST /v1/entities/{id}/refresh`. It can't ingest, run actions or use MCP. Those requests get HTTP 403 `insufficient-scope`. It can also call a [surface](/operators/surfaces/) with any method, which 0.19 refused. The surface then reads the catalog as that person and can't write to Seikika, but it can change data of its own unless it checks the token's scope.
 
+In the Next edition, an `audit:read` token can read the [audit log](https://seikika.com/next/operators/audit-log/) and nothing else, if its user may read it. The log also shows who was refused.
+
 Responses to an expiring token carry a `seikika-token-expires` header. The parent shows that time as `tokenExpires` on the source and adds a `warning` once expiry is seven days away. Issue a new token before then. Store it in the environment variable that the source's `token` field refers to. A portal without Postgres takes the same limits in `SEIKIKA_PATS`, for example `division=<token>;scope=report:read;expires=2027-03-01T00:00:00Z`. Make each token yourself as `tbx_` and a random value, such as `echo "tbx_$(openssl rand -hex 24)"`. A token that does not start with `tbx_` gets HTTP 401. Separate several entries with commas.
 
 Keep [connector secrets](/operators/secrets/) separate from user credentials. For vulnerability reporting, follow the [security policy](https://github.com/seikika/seikika/security/policy).

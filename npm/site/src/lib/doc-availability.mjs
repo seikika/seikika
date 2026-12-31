@@ -17,6 +17,7 @@ const capabilities = {
   'scim-provisioning': ['cli:0.21.0', 'connector:scim'],
   'reserved-kinds': ['cli:0.22.0'],
   'named-readers': ['cli:0.21.0'],
+  'audit-log': ['cli:0.22.0'],
   'distributed-inputs': ['cli:0.15.0', 'connector:runner'],
   'several-instances': ['cli:0.20.0'],
   'portal-recovery': ['cli:0.20.0'],

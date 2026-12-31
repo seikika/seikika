@@ -97,6 +97,15 @@ groups:
           {{ $labels.connector }} left out {{ $value }} records, almost all it
           had. The catalog keeps them. Check the source. If they are gone on
           purpose, an administrator can accept it with seikika connector resync.
+    - alert: SeikikaAuditLost
+      expr: sum by (job) (increase(seikika_audit_lost_total[15m])) > 0
+      labels: {severity: warning}
+      annotations:
+        summary: Seikika's audit log misses events
+        description: >-
+          The database did not take {{ $value }} audit events in the last 15
+          minutes. They are in the server's output, under seikika::audit. Check
+          the database.
     - alert: SeikikaSourceNeverRead
       expr: min by (job, connector, kind) (seikika_connector_never_read) == 1
       for: 30m

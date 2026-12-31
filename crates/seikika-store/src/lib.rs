@@ -2,8 +2,9 @@
 //! records and native values through a consistent [`InputSnapshot`]. [`MemStore`] and the NDJSON
 //! fixture loader support local development and tests. [`PgStore`] persists inputs, published
 //! snapshots and authorization tuples, personal access tokens, action runs, spent confirmation
-//! tokens, [`notifications`] and the history of scorecard results.
+//! tokens, [`notifications`], the history of scorecard results and the [`audit`] log.
 
+pub mod audit;
 #[cfg(feature = "postgres")]
 pub mod control;
 #[cfg(feature = "exec")]
@@ -20,7 +21,8 @@ pub use exec::ExecStore;
 
 #[cfg(feature = "postgres")]
 pub use pg::{
-    PgStore, Publication, PublicationHead, StoredToken, TokenGrant, create_missing_database,
+    Installation, PgStore, Publication, PublicationHead, Revocation, StoredToken, TokenGrant,
+    create_missing_database,
 };
 
 use serde::{Deserialize, Serialize};

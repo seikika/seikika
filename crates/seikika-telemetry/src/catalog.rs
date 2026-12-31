@@ -58,6 +58,9 @@ pub mod names {
     /// Snapshots that could not be computed or stored.
     pub const PUBLICATION_FAILURES_TOTAL: &str = "seikika_publication_failures_total";
 
+    /// Audit events that no database keeps, because it was out of reach for too long.
+    pub const AUDIT_LOST_TOTAL: &str = "seikika_audit_lost_total";
+
     /// Every v1 required name that must appear in a scrape (stubs included).
     pub const REQUIRED: &[&str] = &[
         INGEST_RECORDS_TOTAL,
@@ -82,6 +85,7 @@ pub mod names {
         HTTP_REQUEST_SECONDS,
         POSTGRES_CONNECTIONS,
         PUBLICATION_FAILURES_TOTAL,
+        AUDIT_LOST_TOTAL,
     ];
 }
 
@@ -131,6 +135,13 @@ pub fn set_snapshot_age(seconds: f64) {
 pub fn record_publication_failure() {
     if let Some(c) = global() {
         c.publication_failures.inc();
+    }
+}
+
+/// Count audit events that are given up.
+pub fn record_audit_lost(events: u64) {
+    if let Some(c) = global() {
+        c.audit_lost.inc_by(events);
     }
 }
 

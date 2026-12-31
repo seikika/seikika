@@ -11,15 +11,15 @@ mod selector;
 use crate::capabilities::arg;
 use axum::Router;
 use axum::extract::{Path, Query, State};
-use axum::http::{HeaderMap, StatusCode};
+use axum::http::HeaderMap;
 use axum::response::Response;
 use axum::routing::get;
 use live::is_live;
 use markdown::{activity_markdown, log_markdown, markdown};
 use seikika_api::capability::{
     AppState, Caller, Capability, Guard, Projection, Published, Reader, RecordId, Source, Tool,
-    Visibility, encoded, last_read, problem, reads, redacted, snapshot_for, unkept, with_snapshot,
-    withheld,
+    Visibility, encoded, last_read, missing_entity, reads, redacted, snapshot_for, unkept,
+    with_snapshot, withheld,
 };
 use seikika_connect::hub::rfc3339;
 use seikika_expr::{Expr, ExprValue};
@@ -429,11 +429,7 @@ async fn workloads(
         Err(r) => return r,
     };
     if !vis.view || !p.derived.entities.contains_key(&id) {
-        return problem(
-            StatusCode::NOT_FOUND,
-            "not-found",
-            format!("no entity {id}"),
-        );
+        return missing_entity(&id);
     }
     let mut body = json!({"snapshot": p.snapshot_id, "entity": id, "selection": null,
                           "clusters": [], "items": [], "total": 0, "logs": null});

@@ -2,6 +2,7 @@
 
 mod action_tests;
 mod assess;
+mod audit;
 mod authoring;
 mod catalog_check;
 mod causes;
@@ -330,6 +331,14 @@ enum Command {
         /// Maximum number of results.
         #[arg(long)]
         limit: Option<u8>,
+        #[command(flatten)]
+        remote: Remote,
+    },
+    /// Read a portal's audit log: who did what and what was refused. For portal administrators and
+    /// the groups that `audit.readers` names; `-o json` prints one event on each line.
+    Audit {
+        #[command(flatten)]
+        select: audit::Select,
         #[command(flatten)]
         remote: Remote,
     },
@@ -703,7 +712,8 @@ enum TokenCommand {
         label: Option<String>,
         /// Narrow the token to one scope: `report:read` lets it read the report and nothing
         /// else (a parent portal's reader token); `read` lets it read `/v1`, ask for
-        /// refreshes and use surfaces, such as the Backstage-compatible API, and write nothing.
+        /// refreshes and use surfaces, such as the Backstage-compatible API, and write nothing;
+        /// `audit:read` lets it read the audit log and nothing else, if its user may.
         #[arg(long)]
         scope: Option<String>,
         /// Refuse the token after this long: a whole number and s, m, h or d (`90d`). Omitted, the
@@ -984,6 +994,9 @@ fn main() -> ExitCode {
     // Other subcommands stay quiet so stdout JSON (describe, report) stays clean.
     if let Some((remote, tool, args)) = read_call(&command) {
         return client::tool(&remote.target(), tool, args, &remote.output);
+    }
+    if let Command::Audit { select, remote } = &command {
+        return audit::run(&remote.target(), select, &remote.output);
     }
     dispatch(command)
 }

@@ -1040,3 +1040,80 @@ async fn a_token_belongs_to_the_person_and_not_to_the_name() {
     all("user:ada").await;
     assert_eq!(who("tbx_second").await, "403");
 }
+
+static OUTPUT: Mutex<Vec<u8>> = Mutex::new(Vec::new());
+
+/// Writes to [`OUTPUT`].
+struct Output;
+
+impl std::io::Write for Output {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        OUTPUT.lock().unwrap().write(bytes)
+    }
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+/// What the audit log says of sign-ins, read where a company's log system reads it: in the
+/// server's own output, once the server has ended.
+#[tokio::test]
+async fn sign_ins_are_in_the_output_with_who_and_without_a_secret() {
+    let lines = tracing_subscriber::fmt().json().with_writer(|| Output);
+    // Only this test starts a server, so only its events are written.
+    tracing::subscriber::set_global_default(lines.finish()).unwrap();
+    let p = Portal::start().await;
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let (stop, stopped) = tokio::sync::oneshot::channel::<()>();
+    let served = seikika_api::serve_until(p.state.clone(), listener, async {
+        let _ = stopped.await;
+    });
+    let served = tokio::spawn(served);
+
+    let browser = p.browser().await;
+    let cookies = browser.cookies();
+    let logout = [
+        ("cookie", cookies.as_str()),
+        ("x-seikika-csrf", &browser.csrf),
+    ];
+    let out = p.send(Method::POST, "/auth/logout", &logout, "").await;
+    assert_eq!(out.status, 200);
+    p.lie(|idp| idp.claims = json!({"email": "stranger@acme.example"}));
+    assert_eq!(p.sign_in().await.status, 403);
+    // A page asks who is there before anybody signs in. That is no refusal.
+    assert_eq!(p.get("/v1/me", "").await.status, 401);
+    let bearer = [("authorization", "Bearer tbx_stolen")];
+    let r = p.send(Method::GET, "/v1/me", &bearer, "").await;
+    assert_eq!(r.status, 401);
+    stop.send(()).unwrap();
+    served.await.unwrap().unwrap();
+
+    let output = String::from_utf8(OUTPUT.lock().unwrap().clone()).unwrap();
+    let lines = output.lines().map(|l| serde_json::from_str(l).unwrap());
+    let audit = lines.filter(|l: &Value| l["target"] == "seikika::audit");
+    let events: Vec<Value> = audit
+        .map(|l| serde_json::from_str(l["fields"]["record"].as_str().unwrap()).unwrap())
+        .collect();
+    let of = |name: &str, outcome: &str| -> Vec<&Value> {
+        let of = events.iter();
+        of.filter(|e| e["event"] == name && e["outcome"] == outcome)
+            .collect()
+    };
+    for name in ["sign-in", "sign-out"] {
+        let done = of(name, "success");
+        assert_eq!(done.len(), 1, "{events:#?}");
+        assert_eq!(done[0]["actor"]["user"], "user:alice");
+    }
+    let refused = of("sign-in", "refused");
+    assert_eq!(refused.len(), 1, "{events:#?}");
+    assert_eq!(refused[0]["reason"], "identity-unmapped");
+    assert_eq!(refused[0]["actor"]["subject"], "stranger@acme.example");
+    let token = of("read", "refused");
+    assert_eq!(token.len(), 1, "{events:#?}");
+    assert_eq!(token[0]["actor"]["method"], "pat");
+    assert_eq!(events.len(), 4, "{events:#?}");
+    let text = json!(events).to_string();
+    for secret in [&*browser.session, &*browser.csrf, "tbx_stolen", "code=c"] {
+        assert!(!text.contains(secret), "{text}");
+    }
+}

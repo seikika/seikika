@@ -101,16 +101,19 @@ pub enum Scope {
     /// write, no MCP. On a surface any method is allowed, because the surface acts with a
     /// credential of this same scope. That credential itself reaches no surface.
     Read,
+    /// Read the audit log (`GET /v1/audit`), and nothing else: what a job that copies it to
+    /// another system needs. `read` leaves it out, so no surface can read it.
+    AuditRead,
 }
 
 impl Scope {
-    /// The scope written as `report:read` or `read`.
+    /// The scopes as an operator writes them.
+    pub const NAMES: &str = "report:read, audit:read or read";
+
+    /// The scope with this written name.
     pub fn parse(s: &str) -> Option<Scope> {
-        match s {
-            "report:read" => Some(Scope::ReportRead),
-            "read" => Some(Scope::Read),
-            _ => None,
-        }
+        let all = [Scope::ReportRead, Scope::Read, Scope::AuditRead];
+        all.into_iter().find(|scope| scope.name() == s)
     }
 
     /// The scope's written name.
@@ -118,6 +121,7 @@ impl Scope {
         match self {
             Scope::ReportRead => "report:read",
             Scope::Read => "read",
+            Scope::AuditRead => "audit:read",
         }
     }
 
@@ -131,13 +135,16 @@ impl Scope {
                         "/v1/views/report" | "/v1/views/report/children/{key}"
                     )
             }
+            Scope::AuditRead => matches!(method, "GET" | "HEAD") && route == "/v1/audit",
             Scope::Read if route.starts_with("/x/") => true,
             Scope::Read => match method {
                 "GET" | "HEAD" => {
                     route.starts_with("/v1/")
                         && !matches!(
                             route,
-                            "/v1/connectors/{name}/commands" | "/v1/connectors/{name}/records"
+                            "/v1/connectors/{name}/commands"
+                                | "/v1/connectors/{name}/records"
+                                | "/v1/audit"
                         )
                 }
                 "POST" => matches!(route, "/v1/entities/{id}/refresh" | "/v1/graphql"),
@@ -242,7 +249,7 @@ fn static_pat(entry: &str) -> Result<(String, String, Limits), String> {
             Some(("scope", s)) => {
                 limits.scope = Some(
                     Scope::parse(s.trim())
-                        .ok_or(format!("unknown scope {s:?} (report:read or read)"))?,
+                        .ok_or(format!("unknown scope {s:?} ({})", Scope::NAMES))?,
                 )
             }
             Some(("expires", at)) => {
@@ -410,6 +417,17 @@ pub fn pat_hash(token: &str) -> String {
 
 /// How a personal access token starts, which tells it from a JWT.
 const PAT_PREFIX: &str = "tbx_";
+
+/// What names a stored token to an operator: the start of its hash, which is no use as a token.
+pub fn token_id(hash: &str) -> &str {
+    hash.get(..12).unwrap_or(hash)
+}
+
+/// The [`token_id`] of a personal access token. None for any other bearer token.
+pub fn pat_id(token: &str) -> Option<String> {
+    let hash = token.starts_with(PAT_PREFIX).then(|| pat_hash(token))?;
+    Some(token_id(&hash).to_owned())
+}
 
 /// A new personal access token: `tbx_` + 48 hex digits from the OS random source.
 pub fn new_pat() -> std::io::Result<String> {

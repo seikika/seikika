@@ -841,6 +841,11 @@
           "38ae9a83"
         ]
       },
+      "page:audit-log": {
+        "review-journey": [
+          "409c02ef"
+        ]
+      },
       "page:campaigns": {
         "review-journey": [
           "21a84740"
@@ -4846,6 +4851,9 @@
       "doc:docs/design/assurance.md": {
         "level": "silver"
       },
+      "doc:docs/design/audit-log.md": {
+        "level": "silver"
+      },
       "doc:docs/design/backstage-comparison.md": {
         "level": "silver"
       },
@@ -6501,6 +6509,12 @@
       "page:assessments": {
         "level": "mapped"
       },
+      "page:audit-log": {
+        "failing": {
+          "review-journey": 1
+        },
+        "level": "illustrated"
+      },
       "page:campaign": {
         "level": "mapped"
       },
@@ -7237,6 +7251,9 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/assessments.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/operators/audit-log.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/backstage-permissions.md": {
@@ -14230,6 +14247,9 @@
         "level": "silver"
       },
       "command:assess-submit": {
+        "level": "silver"
+      },
+      "command:audit": {
         "level": "silver"
       },
       "command:catalog-check": {

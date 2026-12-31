@@ -45,7 +45,7 @@ pub(super) fn portal(name: Option<&str>) -> Option<&'static str> {
         "PortalHome" => "query PortalHome { home { snapshot teams owned read_at:readAt } }",
         "PortalOperations" => "query PortalOperations { operations }",
         "PortalStatus" => {
-            "query PortalStatus { portalStatus { snapshot admin reading unreadable } }"
+            "query PortalStatus { portalStatus { snapshot admin audit reading unreadable } }"
         }
         "Ownership" => "query Ownership($id:String!) { explain(id:$id,field:\"ownership\") }",
         "EntityHistory" => "query EntityHistory($id:String!) {entityHistory(id:$id,options:{})}",

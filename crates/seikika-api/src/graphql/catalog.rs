@@ -1,6 +1,6 @@
 //! Catalog query roots. The transport supplies the caller once for all fields.
 use super::{Context, Entity, Read, account_of, failure};
-use crate::{connectors, reads};
+use crate::{audit, connectors, reads};
 use async_graphql::{Object, Result};
 use axum::http::StatusCode;
 use serde_json::{Value, json};
@@ -10,10 +10,15 @@ pub(super) struct Query;
 #[Object]
 impl Query {
     async fn me(&self, ctx: &Context<'_>) -> Result<Value> {
-        let (_, caller) = account_of(ctx)?;
-        Ok(
-            json!({"user":caller.user,"subject":caller.subject,"admin":caller.reader.admin,"method":caller.method}),
-        )
+        let (state, caller) = account_of(ctx)?;
+        let mut me = json!({"user":caller.user,"subject":caller.subject,"admin":caller.reader.admin,"method":caller.method});
+        if audit::reads::readable(state, caller)
+            .await
+            .map_err(failure)?
+        {
+            me["audit"] = json!(true);
+        }
+        Ok(me)
     }
     async fn snapshot_info(&self, ctx: &Context<'_>) -> Result<Value> {
         let Read {
@@ -38,7 +43,10 @@ impl Query {
         let read = ctx.data::<Read>()?;
         match read.entity(id).await {
             Ok(e) => Ok(Some(e)),
-            Err(r) if !read.rest && r.status() == StatusCode::NOT_FOUND => Ok(None),
+            Err(r) if !read.rest && r.status() == StatusCode::NOT_FOUND => {
+                audit::refused_within(None, &r);
+                Ok(None)
+            }
             Err(r) => Err(failure(r)),
         }
     }
@@ -294,6 +302,11 @@ impl Query {
         Ok(PortalStatus {
             snapshot: read.snapshot.snapshot_id.clone(),
             admin,
+            // Without an answer the log is not offered, and the rest of the page goes on.
+            audit: matches!(
+                audit::reads::readable(&read.state, &read.caller).await,
+                Ok(true)
+            ),
             reading: connectors::reading(&read.state, read.snapshot.input_version),
             unreadable: admin.then(|| connectors::unreadable(&read.state)),
         })
@@ -303,6 +316,7 @@ impl Query {
 struct PortalStatus {
     snapshot: String,
     admin: bool,
+    audit: bool,
     reading: usize,
     unreadable: Option<usize>,
 }

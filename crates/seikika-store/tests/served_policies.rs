@@ -52,6 +52,8 @@ async fn publish(db: &PgStore, policy: &str, by: By<'_>, seen: Option<&Publicati
         full: true,
         previous_snapshot: seen,
         all: &[],
+        audit_days: 400,
+        audit_readers: &[],
     })
     .await
     .unwrap();

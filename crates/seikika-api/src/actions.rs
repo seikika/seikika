@@ -398,11 +398,7 @@ pub(crate) async fn list_data(
     if let Some(id) = &q.entity
         && !seen.contains(id)
     {
-        return Err(problem(
-            StatusCode::NOT_FOUND,
-            "not-found",
-            format!("no entity {id}"),
-        ));
+        return Err(crate::routes::missing_entity(id));
     }
     let mut out = Vec::new();
     for o in on {
@@ -459,15 +455,11 @@ async fn seen(
     caller: &crate::access::Caller,
     ids: &BTreeSet<String>,
 ) -> Result<BTreeSet<String>, Response> {
-    let known: BTreeSet<String> = ids
-        .iter()
-        .filter(|id| p.derived.entities.contains_key(*id))
-        .cloned()
-        .collect();
-    let visibility = crate::reads::visibilities(s, caller, &known).await?;
+    // Those that do not exist are asked about too: an answer that came sooner would tell.
+    let visibility = crate::reads::visibilities(s, caller, ids).await?;
     Ok(visibility
         .into_iter()
-        .filter(|(_, v)| v.view)
+        .filter(|(id, v)| v.view && p.derived.entities.contains_key(id))
         .map(|(id, _)| id)
         .collect())
 }
@@ -483,12 +475,14 @@ async fn resolve<'a>(
     entity: Option<&str>,
 ) -> Result<(&'a federation::Offered, String), Response> {
     // The usual request names an entity the action applies to: one check, not one per target.
-    if let Some(id) = entity
-        && seen(s, p, caller, &[id.to_owned()].into())
-            .await?
-            .contains(id)
-        && let Ok(found) = federation::resolve(all, &p.derived, name, entity, &|_| true)
-    {
+    let known = match entity {
+        Some(id) => {
+            let seen = seen(s, p, caller, &[id.to_owned()].into()).await?;
+            seen.contains(id)
+        }
+        None => false,
+    };
+    if known && let Ok(found) = federation::resolve(all, &p.derived, name, entity, &|_| true) {
         return Ok(found);
     }
     let named: Vec<&federation::Offered> = all.iter().filter(|o| o.action.name == name).collect();
@@ -511,7 +505,12 @@ async fn resolve<'a>(
         } else {
             StatusCode::UNPROCESSABLE_ENTITY
         };
-        problem(code, "not-offered", e)
+        let mut r = problem(code, "not-offered", e);
+        if let Some(id) = entity.filter(|_| !known) {
+            let missing = crate::audit::Missing::Entity(id.to_owned());
+            r.extensions_mut().insert(missing);
+        }
+        r
     })
 }
 
@@ -675,6 +674,7 @@ async fn prepared(
 ) -> Result<Prepared, Unanswered> {
     let all = federation::offered(&s.manifest, &p.derived);
     let (off, entity) = resolve(s, p, caller, &all, name, body.entity.as_deref()).await?;
+    crate::audit::note(|n| n.target = Some(entity.clone()));
     // A server previews and runs child code only where the child said it may and this portal's
     // runners admit it: a preview runs the child's own commands.
     if let Some(c) = &off.child
@@ -733,6 +733,7 @@ async fn authorize(
     permission: &str,
     entity: &str,
 ) -> Result<(), Response> {
+    crate::audit::note(|n| n.detail("permission", permission));
     if s.allowed(caller, permission, entity).await? {
         return Ok(());
     }
@@ -787,6 +788,16 @@ fn refuses_approvals(s: &AppState, p: &Prepared) -> Option<String> {
     })
 }
 
+/// Name in the audit log which action a request asks for, and on what if it says so.
+fn asked(name: &str, body: &RunBody) {
+    crate::audit::note(|n| {
+        n.detail("action", name);
+        if body.entity.is_some() {
+            n.target.clone_from(&body.entity);
+        }
+    });
+}
+
 /// `POST /v1/actions/{name}/previews` — validation, blockers, approvals, the executor's effects
 /// and a confirm token. Changes nothing.
 pub async fn preview(
@@ -795,6 +806,7 @@ pub async fn preview(
     Path(name): Path<String>,
     Json(body): Json<RunBody>,
 ) -> Response {
+    asked(&name, &body);
     let mut moves = Moves::default();
     loop {
         let context = action_context(&s, &headers, ActionRequest::Read, &moves).await;
@@ -1037,6 +1049,7 @@ pub async fn create_run(
     Json(body): Json<RunBody>,
 ) -> Response {
     let via = via.map_or("api", |v| v.0.0);
+    asked(&name, &body);
     let mut moves = Moves::default();
     loop {
         let context = action_context(&s, &headers, ActionRequest::Run, &moves).await;
@@ -1106,6 +1119,10 @@ async fn run_on(
         &snapshot.snapshot_id,
     );
     let work = run.admit(&lifecycle::timestamp(), p.reviewed);
+    crate::audit::note(|n| {
+        n.detail("run", run.id.as_str());
+        n.detail("state", run.state.as_str());
+    });
     // Started now, it could only fail. A run that waits for approval is checked when it is approved.
     if work == lifecycle::Work::Dispatch && p.preview.unreached {
         return Ok(unreached());
@@ -1114,7 +1131,7 @@ async fn run_on(
         .admit(&token, &run, snapshot.permission_generation, &guard)
         .await
     {
-        Ok(true) => storage::record_run(&run),
+        Ok(true) => lease.record_run(&run),
         Ok(false) => return Ok(token_used(&run.id)),
         Err(e) => return Ok(unconfirmed(&e, &run.id)),
     }
@@ -1222,24 +1239,46 @@ pub(crate) async fn runs_data(
     Ok(json!({"runs": shown}))
 }
 
+/// Name in the audit log what a request about a run is about.
+fn about(run: &Run) {
+    crate::audit::note(|n| {
+        n.detail("action", run.action.as_str());
+        n.detail("entity", run.entity.as_str());
+    });
+}
+
 async fn visible_run(
     s: &Arc<AppState>,
     caller: &crate::access::Caller,
     id: &str,
 ) -> Result<Run, Response> {
-    let not_found = || problem(StatusCode::NOT_FOUND, "not-found", format!("no run {id}"));
-    let run = storage::get(s, id)
-        .await
-        .map_err(unavailable)?
-        .ok_or_else(not_found)?;
+    let not_found = |there: bool| {
+        let detail = format!("no run {id}");
+        let mut r = problem(StatusCode::NOT_FOUND, "not-found", detail);
+        r.extensions_mut()
+            .insert(crate::audit::Missing::Other(there));
+        r
+    };
+    let Some(run) = storage::get(s, id).await.map_err(unavailable)? else {
+        // Ask as if it were there: an answer that came sooner would tell that it is not.
+        let snapshot = s.snapshot();
+        let any = snapshot
+            .as_ref()
+            .and_then(|p| p.derived.entities.keys().next());
+        let kind = any.and_then(|id| id.split(':').next()).unwrap_or_default();
+        s.visibility(caller, &[&format!("{kind}:{id}")]).await?;
+        return Err(not_found(false));
+    };
     if run.requested_by == caller.user {
+        about(&run);
         return Ok(run);
     }
     let v = s.visibility(caller, &[run.entity.as_str()]).await?;
     if v.first().is_some_and(|v| v.view) {
+        about(&run);
         Ok(run)
     } else {
-        Err(not_found())
+        Err(not_found(true))
     }
 }
 
@@ -1361,6 +1400,8 @@ async fn decide_on(
         Err(r) => return Ok(r),
     };
     let reject = matches!(body.decision, ApprovalDecision::Reject);
+    let decision = if reject { "reject" } else { "approve" };
+    crate::audit::note(|n| n.detail("decision", decision));
     let note = body.note.as_ref();
     let decided = decide(&mut run, reject, &caller.user, &member, note);
     if matches!(decided, Ok(true)) {

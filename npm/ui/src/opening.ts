@@ -11,7 +11,7 @@ export function rememberPortal(name: string) {
 
 const PAGES: Record<string, string> = {
   "": "Home", overview: "Home", catalog: "Catalog", docs: "Documentation", actions: "Create and request", action: "Create and request", notifications: "Notifications",
-  search: "Search", operations: "Operations", scorecards: "Scorecards", "tech-radar": "Tech radar", "github-actions": "GitHub Actions", "standard-decisions": "Standard decisions",
+  search: "Search", operations: "Operations", "audit-log": "Audit log", scorecards: "Scorecards", "tech-radar": "Tech radar", "github-actions": "GitHub Actions", "standard-decisions": "Standard decisions",
 };
 
 /** The page an address opens, in words that need no data: what a reader sees while the data is on its way. */
