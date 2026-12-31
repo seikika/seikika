@@ -704,7 +704,10 @@ def environment():
     """The caller's environment plus what the setup actions give a job on GitHub."""
     env = dict(os.environ)
     tools = [TOOLS / "python/bin", TOOLS / "node/bin", TOOLS]
-    env["PATH"] = ":".join([*map(str, tools), env["PATH"]])
+    # A runner has no build output on PATH. A `target/debug` of the caller would give the steps
+    # programs that were built from another commit.
+    callers = [p for p in env["PATH"].split(":") if Path(p).parent.name != "target"]
+    env["PATH"] = ":".join([*map(str, tools), *callers])
     env |= {
         "CI": "true", "MISE_OFFLINE": "1", "MISE_TASK_RUN_AUTO_INSTALL": "false",
         "MISE_TRUSTED_CONFIG_PATHS": str(TREE), "MISE_CEILING_PATHS": str(HOME),

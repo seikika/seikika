@@ -112,6 +112,31 @@ class ReleaseTest(unittest.TestCase):
                     [c.args[0] for c in sleep.call_args_list], [slept] if slept else []
                 )
 
+    def test_a_fresh_artifact_gets_a_minute_and_a_lasting_404_still_fails(self):
+        missing = ValueError(
+            "unexpected dataset read failure: error: GitHub refused the artifact download: HTTP 404."
+        )
+        waits = list(gate.ARTIFACT_WAITS)
+        for kind, reads, slept, error in [
+            ("github", [missing, gate.EXPECTED], waits[:1], None),
+            ("github", [missing, None], waits[:1], None),
+            ("github", [missing] * (len(waits) + 1), waits, "HTTP 404"),
+            ("github", [ValueError("HTTP 401")], [], "HTTP 401"),
+            ("directory", [missing], [], "HTTP 404"),
+        ]:
+            with (
+                self.subTest(kind=kind, reads=reads),
+                patch.object(gate, "read_once", side_effect=reads) as read_once,
+                patch.object(gate.time, "sleep") as sleep,
+            ):
+                if error:
+                    with self.assertRaisesRegex(ValueError, error):
+                        gate.read({"kind": kind}, "a" * 64)
+                else:
+                    self.assertEqual(gate.read({"kind": kind}, "a" * 64), reads[-1])
+                self.assertEqual([c.args[0] for c in sleep.call_args_list], slept)
+                self.assertEqual(read_once.call_count, len(reads))
+
     def test_a_failed_limit_lookup_keeps_the_download_error(self):
         with (
             patch.object(

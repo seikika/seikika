@@ -25,6 +25,8 @@ PINNED = {
 
 # Longest wait, in seconds, for the API rate limit to reset. The job stops after 30 minutes.
 LONGEST_WAIT = 600
+# Seconds between tries while GitHub answers 404 for an artifact.
+ARTIFACT_WAITS = (5, 15, 40)
 
 
 def verify(archive, expected):
@@ -95,6 +97,19 @@ def rate_limit_wait():
 
 
 def read(origin, pin):
+    # GitHub can answer 404 for a moment after the step that uploaded the artifact.
+    for wait in ARTIFACT_WAITS if origin.get("kind") == "github" else ():
+        try:
+            return read_in_limit(origin, pin)
+        except ValueError as error:
+            if "artifact download: HTTP 404" not in str(error):
+                raise
+        print(f"GitHub does not serve the artifact yet. Retrying in {wait} seconds.", flush=True)
+        time.sleep(wait)
+    return read_in_limit(origin, pin)
+
+
+def read_in_limit(origin, pin):
     # Every workflow shares the token's limit, so an unrelated burst can refuse this download.
     try:
         return read_once(origin, pin)

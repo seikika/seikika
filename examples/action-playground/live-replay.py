@@ -163,7 +163,9 @@ def drive(portal, target, case, restart):
             model_still_verifying = case.get("model") and (
                 publication["facts"]["release"] != target.release or publication["facts"]["healthy"] != target.release
             )
-            if event == "refresh" and target.example != "fix" and not model_still_verifying and (
+            # A target that was healthy before the action needs no refresh: its run ends after `finish`.
+            ends = event == "refresh" or (event == "finish" and case.get("model"))
+            if ends and target.example != "fix" and not model_still_verifying and (
                 len(checkpoints) == len(case["events"]) - 1 or "boundary" in case or case.get("model")
             ):
                 api.wait(lambda: api.expect(portal, path, 200)["state"] not in ("approved", "confirmed", "verifying"),

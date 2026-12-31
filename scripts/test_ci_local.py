@@ -599,6 +599,13 @@ class Merge(unittest.TestCase):
 
 
 class Environment(unittest.TestCase):
+    def test_a_round_does_not_run_the_callers_build_output(self):
+        path = "/work/seikika/target/debug:/usr/bin:/work/target/release:/home/me/target-tools/bin"
+        with mock.patch.dict(os.environ, {"PATH": path}):
+            found = ci.environment()["PATH"].split(":")
+        self.assertEqual(found[-2:], ["/usr/bin", "/home/me/target-tools/bin"])
+        self.assertEqual(found[:-2], [str(ci.TOOLS / "python/bin"), str(ci.TOOLS / "node/bin"), str(ci.TOOLS)])
+
     def test_env_prints_what_exec_sets_and_a_shell_can_read_it(self):
         with tempfile.TemporaryDirectory() as tmp:
             tools = Path(tmp) / "it's here"
