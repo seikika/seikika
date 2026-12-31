@@ -690,7 +690,7 @@ def released_cli():
             folder.mkdir(parents=True, exist_ok=True)
             url = f"https://github.com/{SLUG}/releases/download/{tag}/{name}.tar.xz"
             for end in ("", ".sha256"):
-                fetch = ["curl", "-fsSL", "--retry", "3", "--max-time", "90", "-o", f"{name}.tar.xz{end}"]
+                fetch = ["curl", "-fsSL", "--retry", "3", "--retry-all-errors", "--max-time", "90", "-o", f"{name}.tar.xz{end}"]
                 subprocess.run([*fetch, url + end], cwd=folder, check=True)
             subprocess.run(["sha256sum", "--check", "--quiet", f"{name}.tar.xz.sha256"], cwd=folder, check=True)
             subprocess.run(["tar", "-xJf", f"{name}.tar.xz", f"{name}/seikika"], cwd=folder, check=True)

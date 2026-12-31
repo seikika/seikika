@@ -118,6 +118,16 @@ records:
     basis: measured
     check: scripts/scale-gate.py
     scope: [scripts/scale-gate.py]
+  - id: scale-gate-allocator
+    name: scale-gate.py::measure
+    decision: D01MB5R7R9SE9YJJ0PYEGZVFKVN
+    decisionDoc: docs/decisions/D01MB5R7R9SE9YJJ0PYEGZVFKVN.md
+    statement: >-
+      The scale gate counts mimalloc apart from the other parallel work and
+      fails when it finds none.
+    basis: measured
+    check: scripts/scale-gate.py
+    scope: [scripts/scale-gate.py]
   - id: history-d01m7y5vwnawb8k1dnmy31kqpq0
     name: a_waiver_requires_its_cited_decision_to_exist
     decision: D01M7Y5VWNAWB8K1DNMY31KQPQ0

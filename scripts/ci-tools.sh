@@ -32,7 +32,7 @@ unpack() { # archive member strip: a failed extraction leaves nothing in $dir
   mv -fT -- "$tmp/$tool.d/${2##*/}" "$dir/${2##*/}"
 }
 fetch() { # member [strip]: install $tool from the archive at $url
-  curl -fsSL --connect-timeout 15 --retry 3 -o "$tmp/$tool.tgz" "$url"
+  curl -fsSL --connect-timeout 15 --retry 3 --retry-all-errors -o "$tmp/$tool.tgz" "$url"
   echo "$sha  $tmp/$tool.tgz" | sha256sum -c - >/dev/null
   unpack "$tmp/$tool.tgz" "$1" "${2:-0}"
   echo "installed $tool from $url"
@@ -91,7 +91,7 @@ install_tool() {
       url=https://proxy.golang.org/golang.org/toolchain/@v/v0.0.1-go1.27.4.linux-amd64.zip
       sha=7ecd542f86ccbbb5017de33ac529872bc48c71f4edb658d63a18d2206f482b9b
       current && return
-      curl -fsSL --connect-timeout 15 --retry 3 -o "$tmp/gofmt.zip" "$url"
+      curl -fsSL --connect-timeout 15 --retry 3 --retry-all-errors -o "$tmp/gofmt.zip" "$url"
       echo "$sha  $tmp/gofmt.zip" | sha256sum -c - >/dev/null
       # Python reads the zip, as for rustsec-osv: not every runner image has unzip.
       python3 -I - "$tmp/gofmt.zip" "$tmp/gofmt" <<'EOF'
@@ -148,7 +148,7 @@ EOF
       url=https://github.com/open-policy-agent/opa/releases/download/v1.4.2/opa_linux_amd64_static
       sha=2c0ccdbbe0b8e2a5d12d9c42d92f1f34f494ffb32d1f3c4ddc36101be637d66f
       current && return
-      curl -fsSL --connect-timeout 15 --retry 3 -o "$tmp/opa" "$url"
+      curl -fsSL --connect-timeout 15 --retry 3 --retry-all-errors -o "$tmp/opa" "$url"
       echo "$sha  $tmp/opa" | sha256sum -c - >/dev/null
       install -T -m 755 "$tmp/opa" "$dir/opa"
       ;;
@@ -165,7 +165,7 @@ EOF
       url=https://github.com/alibaba/open-code-review/releases/download/v1.14.9/opencodereview-linux-amd64
       sha=0aa015188399050504beb5dff362f4ca1932e1a5fc3a035a98c8076a55130617
       current && return
-      curl -fsSL --connect-timeout 15 --retry 3 -o "$tmp/ocr" "$url"
+      curl -fsSL --connect-timeout 15 --retry 3 --retry-all-errors -o "$tmp/ocr" "$url"
       echo "$sha  $tmp/ocr" | sha256sum -c - >/dev/null
       install -T -m 755 "$tmp/ocr" "$dir/ocr"
       echo "installed ocr 1.14.9"
@@ -174,7 +174,7 @@ EOF
       url=https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_linux_amd64
       sha=fb7dab19a8bd9bbe5c3189f09d4b7ee1820c9553a23bac202648a56efd2f6ee8
       current && return
-      curl -fsSL --connect-timeout 15 --retry 3 -o "$tmp/osv-scanner" "$url"
+      curl -fsSL --connect-timeout 15 --retry 3 --retry-all-errors -o "$tmp/osv-scanner" "$url"
       echo "$sha  $tmp/osv-scanner" | sha256sum -c - >/dev/null
       install -T -m 755 "$tmp/osv-scanner" "$dir/osv-scanner"
       echo "installed osv-scanner 2.7.1"
@@ -183,7 +183,7 @@ EOF
       url=https://github.com/koalaman/shellcheck/releases/download/v0.11.0/shellcheck-v0.11.0.linux.x86_64.tar.xz
       sha=8c3be12b05d5c177a04c29e3c78ce89ac86f1595681cab149b65b97c4e227198
       current && return
-      curl -fsSL --connect-timeout 15 --retry 3 -o "$tmp/shellcheck.tar.xz" "$url"
+      curl -fsSL --connect-timeout 15 --retry 3 --retry-all-errors -o "$tmp/shellcheck.tar.xz" "$url"
       echo "$sha  $tmp/shellcheck.tar.xz" | sha256sum -c -
       unpack "$tmp/shellcheck.tar.xz" shellcheck-v0.11.0/shellcheck 1
       ;;
@@ -193,8 +193,8 @@ EOF
       current && return
       # Some runner caches replay an expired GitHub asset redirect (HTTP 618).
       # Fetch a fresh redirect on failure; both paths must match the same pin.
-      if ! curl -fsSL --connect-timeout 15 --retry 3 -o "$tmp/shfmt" "$url"; then
-        curl -fsSL --connect-timeout 15 --retry 3 -o "$tmp/shfmt" "$url?fresh=$(date +%s)"
+      if ! curl -fsSL --connect-timeout 15 --retry 3 --retry-all-errors -o "$tmp/shfmt" "$url"; then
+        curl -fsSL --connect-timeout 15 --retry 3 --retry-all-errors -o "$tmp/shfmt" "$url?fresh=$(date +%s)"
       fi
       echo "$sha  $tmp/shfmt" | sha256sum -c -
       install -T -m 755 "$tmp/shfmt" "$dir/shfmt"
@@ -206,7 +206,7 @@ EOF
       url=https://registry.npmjs.org/bats/-/bats-1.12.0.tgz
       sha=cf310f0815f74826cfc1bdd9e8f82b975ae2fb8e861aebdb2d4119de40770a5a
       current && return
-      curl -fsSL --connect-timeout 15 --retry 3 -o "$tmp/bats.tgz" "$url"
+      curl -fsSL --connect-timeout 15 --retry 3 --retry-all-errors -o "$tmp/bats.tgz" "$url"
       echo "$sha  $tmp/bats.tgz" | sha256sum -c -
       tar -xzf "$tmp/bats.tgz" -C "$tmp"
       "$tmp/package/install.sh" "$(cd "$dir" && pwd)/bats-core"

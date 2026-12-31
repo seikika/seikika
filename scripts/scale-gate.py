@@ -4,14 +4,18 @@
 Wall-clock time on a shared CI runner is noisy, and a 10 s budget set for 4 vCPU says nothing on a
 2 vCPU runner. Instruction counts under Valgrind's Callgrind repeat to within about 0.01%. One count
 is not enough: moving work out of rayon's parallel stages into the serial path barely changes the
-total, yet it costs most of the wall time. So the gate counts two things in one run, with rayon on
+total, yet it costs most of the wall time. So the gate counts three things in one run, with rayon on
 two threads (Valgrind serialises them, but counts each separately):
 
   serial    instructions inside `FullRecompute::recompute` on the main thread, which only blocks
             while the pool works, so this is the recompute's serial path;
-  parallel  instructions on rayon's worker threads.
+  parallel  instructions on rayon's worker threads, without the allocator;
+  allocator instructions in mimalloc on those threads. It is C, so its count depends on the
+            machine's C compiler: gcc 13 gives 4.6% more than gcc 15, and clang 18 gives 21% less.
+            Its tolerance is wider for that reason, and still about 2% of all parallel work.
 
-Either one growing by more than the tolerance is a regression (exit 1). `--update` records the
+One of them growing by more than its tolerance is a regression (exit 1). The baseline is committed,
+so a count includes what main has grown since it was recorded. `--update` records the
 counts when nothing regressed; `--ci` also fails when a count fell by more than the tolerance and
 the baseline doesn't record it, as the report ratchet does (D66). The absolute budget
 (docs/v1-spec.md §10.4) is timed on a schedule instead (.github/workflows/scale-slo.yml).
@@ -31,12 +35,21 @@ import tempfile
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASELINE = os.path.join(REPO, "crates/seikika-derive/examples/scale-gate.json")
-FORMAT = "seikika-scale-gate/v1"
+FORMAT = "seikika-scale-gate/v2"
 RECOMPUTE = "<seikika_derive::FullRecompute as seikika_derive::DerivedState>::recompute"
+TOLERANCE = {"serial": 2, "parallel": 2, "allocator": 10}  # percent
+
+
+def functions(profile, *options):
+    """(instructions, function) for each row of a Callgrind file."""
+    rows = subprocess.run(["callgrind_annotate", "--threshold=100", *options, profile],
+                          capture_output=True, text=True, check=True).stdout
+    found = re.findall(r"^\s*([\d,]+) .*?:(\S.*)$", rows, re.M)
+    return [(int(count.replace(",", "")), name) for count, name in found]
 
 
 def measure(binary, services, threads):
-    """Run the scale example once under Callgrind; return (serial, parallel) instruction counts."""
+    """Run the scale example once under Callgrind; return its instruction counts."""
     out = tempfile.mkdtemp(prefix="scale-gate-")
     env = dict(os.environ, RAYON_NUM_THREADS=str(threads), SCALE_RUNS="1", SCALE_BUDGET_SECS="1000000")
     run = subprocess.run(
@@ -54,12 +67,14 @@ def measure(binary, services, threads):
         m = re.search(r"^summary:\s*(\d+)", open(f).read(), re.M)
         totals[f] = int(m.group(1)) if m else 0
     main = files[0]  # thread 1
-    annotate = subprocess.run(["callgrind_annotate", "--inclusive=yes", "--threshold=100", main],
-                              capture_output=True, text=True, check=True).stdout
-    serial = next((int(row.split()[0].replace(",", "")) for row in annotate.splitlines() if RECOMPUTE in row), None)
+    serial = next((count for count, name in functions(main, "--inclusive=yes") if RECOMPUTE in name), None)
     if serial is None:
         sys.exit(f"no {RECOMPUTE} in the main thread's profile")
-    return serial, sum(v for f, v in totals.items() if f != main)
+    workers = [f for f in files if f != main]
+    allocator = sum(count for f in workers for count, name in functions(f) if re.match(r"_?mi_", name))
+    if not allocator:
+        sys.exit("no mimalloc function in the workers' profiles")
+    return {"serial": serial, "parallel": sum(totals[f] for f in workers) - allocator, "allocator": allocator}
 
 
 def main():
@@ -73,10 +88,10 @@ def main():
     base = json.load(open(BASELINE)) if os.path.exists(BASELINE) else None
     services = base["services"] if base else 10_000
     threads = base["threads"] if base else 2
-    tol = (base["tolerancePercent"] if base else 2) / 100
-    serial, parallel = measure(a.binary, services, threads)
-    now = {"serial": serial, "parallel": parallel}
-    print(f"instructions: serial {serial:,}, parallel {parallel:,} ({services} services, {threads} threads)")
+    tolerance = base["tolerancePercent"] if base else TOLERANCE
+    now = measure(a.binary, services, threads)
+    counts = ", ".join(f"{k} {v:,}" for k, v in now.items())
+    print(f"instructions: {counts} ({services} services, {threads} threads)")
 
     worse, better = [], []
     for k, v in now.items():
@@ -84,6 +99,7 @@ def main():
             continue
         was = base[k]
         change = (v - was) / was
+        tol = tolerance[k] / 100
         line = f"{k} {was:,} → {v:,} ({change:+.2%})"
         if change > tol:
             worse.append(line)
@@ -98,13 +114,14 @@ def main():
 
     def write():
         doc = {"format": FORMAT, "services": services, "threads": threads,
-               "tolerancePercent": round(tol * 100), **now}
+               "tolerancePercent": tolerance, **now}
         with open(BASELINE, "w") as f:
             json.dump(doc, f, indent=2, sort_keys=True)
             f.write("\n")
 
     if worse:
-        print(f"scale gate: {len(worse)} regression(s) against {os.path.relpath(BASELINE, REPO)}")
+        print(f"scale gate: {len(worse)} regression(s) against {os.path.relpath(BASELINE, REPO)}. "
+              "To see your own part, measure the base branch on this machine too")
         return 1
     if base is None or (a.update and better):
         if not a.update:
