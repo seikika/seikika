@@ -5,8 +5,8 @@ subjectHash: e64ec1061326
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
 assessor:
   kind: agent
-  name: Claude Code 0.21.0 release assessor
-  model: claude-opus-5-6
+  name: Codex 0.21 release evidence reviewer
+  model: gpt-6
 contributors:
   - Codex release 0.5 assessor
   - Codex release contract reviewer
@@ -22,20 +22,18 @@ contributors:
   - Codex adoption review
   - Codex execution evidence review
   - Claude Code 0.20.0 release assessor
-at: 2026-12-31T02:47:00Z
+  - Claude Code 0.21.0 release assessor
+at: 2026-12-31T03:34:02Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
     verdict: pass
     reason: >-
-      The fixture builds a Rust cycle, two npm cycles, private imports,
-      unresolved and private path aliases, deployment files imported from
-      Astro and Rust, and pinned demo links. Each must be reported. The probe
-      has three guest reports: the usual scorecard, a different one and none.
-      The live portal app has gained charts of history and a restart when a
-      session ends, but the guest link still depends only on the scorecards in
-      the report. Imports built from computed strings are outside the gate, as
-      the design says.
+      The checker fixtures include Rust and npm cycles, a private import, path
+      aliases and imports that couple modules to one deployment. PortalApp now
+      imports the GraphQL client. The guest tests still cover the separate
+      risk of a fixed navigation link when the supplied cards change or
+      disappear.
     quotes:
     - path: scripts/check-coupling.test.mjs
       line: 75
@@ -47,7 +45,8 @@ verdicts:
       text: 'imports deployment data: ~deployment/script.js'
     - path: npm/report-ui/scripts/probe.mjs
       line: 1140
-      text: '"hosted-portal--guest-report-without-scorecards": async (page) => {'
+      text: '"hosted-portal--guest-report-without-scorecards": async (page) =>
+        {'
     - path: npm/ui/src/components/PortalApp.vue
       line: 60
       text: const hasPublicScorecards = computed(
@@ -55,12 +54,17 @@ verdicts:
     revision: 2
     verdict: pass
     reason: >-
-      The cycle members and link findings are written by hand, and the test
-      compares them exactly. It also requires exit status 1 in the blocking
-      mode and 0 for the clean fixture. The guest probe looks for the recovery
-      scorecard's name and destination, and requires that the default
-      readiness scorecard is absent, so a fixed link would fail.
+      The test checks known cycle members and private edges and requires the
+      blocking process to exit with an error. One guest story requires the
+      link to be absent. A second opens the supplied scorecards, requires a
+      recovery link and excludes the default readiness link. A visible but
+      hard-coded destination would fail.
     quotes:
+    - path: npm/report-ui/scripts/probe.mjs
+      line: 1150
+      text: >-
+        const recovery = page.locator('#report-body
+        a[href="#scorecard/recovery"]');
     - path: scripts/check-coupling.test.mjs
       line: 120
       text: >-
@@ -76,16 +80,11 @@ verdicts:
     revision: 2
     verdict: pass
     reason: >-
-      The test starts the checker as a process on a small workspace with real
-      Cargo and pnpm manifests, so discovery and resolution run as they do in
-      the gate. It passed, and the checker reports no finding in this
-      checkout. The guest cases run the live portal component in a browser on
-      the built Storybook, with fixture answers in place of a server. The
-      probe now also fails when a story's own interaction failed. I built the
-      Storybook from this branch and ran the whole probe: 269 stories in four
-      views each, 1,076 passed and none failed. After later changes to the
-      tools on an entity's page, and again after the pages changed how they
-      ask the server, I built it anew, and all 1,076 passed.
+      The fixture launches the actual checker against small manifests. I ran
+      the fixture and the checker on the projected tree. It found 53 modules,
+      114 internal edges and no violations. The guest check uses a rendered
+      portal with supplied cards. It does not prove a live server sent the
+      right cards.
     quotes:
     - path: scripts/check-coupling.test.mjs
       line: 30
@@ -96,5 +95,7 @@ verdicts:
       line: 1305
       text: "the story's play function failed:"
 summary: >-
-  The gate is tested on a workspace built to break each rule, and passes
-  on this checkout.
+  Reviewed the 0.21 projection on c98ab763 with #1049 (2566b252), #1026
+  (f666dd6f) and #1051 (406f589b). The local checker found no prohibited
+  link. Both the breaking fixture and the guest variants in Storybook
+  passed.

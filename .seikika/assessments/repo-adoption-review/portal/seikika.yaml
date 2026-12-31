@@ -5,29 +5,24 @@ subjectHash: 75c7b7aa8460
 rubricHash: 401698c34fe97f2e68fbe9fbf967e55008c17bf6bf5113f9a433785172198b1a
 assessor:
   kind: agent
-  name: Claude Code 0.21.0 release assessor
-  model: claude-opus-5-6
+  name: Codex 0.21 release evidence reviewer
+  model: gpt-6
 contributors:
   - Claude Code 0.20.0 release assessor
   - Codex repository adoption review
   - Codex 0.20 evidence reconciliation
-at: 2026-12-31T03:42:20Z
+  - Claude Code 0.21.0 release assessor
+at: 2026-12-31T03:34:01Z
 verdicts:
   - criterion: scope
     revision: 1
     verdict: fail
     reason: >-
-      Resolved all 9,330 tracked files on this version. Of 2,130 programming
-      files, 2,073 have a check, in 12 languages. One is a generated bundle
-      that is ignored, and 56 are excluded, each with a written reason. One
-      reason is still wrong. It calls all of the infrastructure example and
-      package test inputs, but they include a shipped collector and the
-      scripts that a reader runs by hand. Ruff reaches the Python files by
-      another list. Nothing reaches
-      examples/infrastructure/integration/check-ui.cjs: ESLint skips
-      everything outside npm, and no task or workflow names it, although the
-      README tells readers to run it. This time I counted assignments and did
-      not run each checker over all its files.
+      The infrastructure exclusion covers both example stacks and maintained
+      tooling. The repository tells people to run the integration scripts, but
+      calls the whole tree test input. Python has separate coverage. I found
+      no corresponding JavaScript check for the integration UI script. The
+      declared exclusion is still too wide.
     suggestion: >-
       Exclude only the polyglot stacks and policy examples, so that the
       collector, the scripts and their tests count as maintained code, and
@@ -49,12 +44,11 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      One of the 24 connectors is new since the last review: the SDK reference
-      has a connector of its own, split from the one for commands and pages,
-      which no longer collects it. Ruff and OSV deliver SARIF, the core
-      supplies the model, languages and assessments, and tokei counts lines.
-      The documents source reads the same files as the docs source, for a
-      stated reason.
+      The portal lists 24 inputs. The standards use the language resolver,
+      assessment connector and the output of existing linters and advisory
+      checks. The second read of documentation supplies searchable reader
+      content. The new decision links point into suites that already run
+      instead of adding a separate runner per decision.
     quotes:
     - path: .seikika/seikika.yaml
       line: 581
@@ -71,12 +65,11 @@ verdicts:
     revision: 1
     verdict: fail
     reason: >-
-      The brief still drops links from reviewed files to their language, now
-      15 of 6,597, including language:lean, language:pan and
-      language:forge-config. The Lean models have a language here, under
-      another name, and a check. The package counts reviewed files by incoming
-      links, so a dropped file cannot count there even when its review ran. I
-      did not work out the outcome for each lost link.
+      The projected adoption brief lost 15 of 6,597 links from reviewed files
+      to languages. The warnings include lean, pan and forge-config. A
+      configured Lean tool does not repair a link to another identifier.
+      Counting inbound reviews can understate coverage while these links are
+      missing.
     suggestion: >-
       Reconcile the producer slugs with the resolver, enumerate all unmatched
       files and compare the reported and reviewed counts against a tracked
@@ -99,11 +92,12 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      Ran the adoption trial on this version. Two teams include the file-size
-      package with different limits and share its command, so neither copies
-      it. A fixed file list reached silver, discovery gold, and a new language
-      or a broken quote bronze. This portal includes the shared packages with
-      parameters. CI and the site share one script for the report.
+      I ran the disposable adoption trial with the projected CLI. Two
+      components inherit file-size policy and share a command. The fixture
+      with an assigned but unexecuted check stopped at silver. The reviewed
+      case reached gold and a repeat stayed there. The fixed inventory reached
+      silver. That separates editing a shared policy from proving its
+      coverage.
     quotes:
     - path: packages/file-size/fragments/file-size.yaml
       line: 11
@@ -120,12 +114,11 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      Repeated the control on this version. In a fresh copy of the starter,
-      adding "/docs/ @alice" to CODEOWNERS made the ratchet exit 1 and name
-      owners-are-teams with @alice. Replacing the person with a team matched
-      the baseline again without an update. CI runs the same control on the
-      real action, and the workflow files have a named owner. I did not repeat
-      the run without the Python producer.
+      I created a starter baseline with a team owner. Adding /docs/ @alice
+      made the check exit 1 and name repository:acme/pilot and
+      owners-are-teams. Substituting @acme/docs restored the same baseline. In
+      the adoption trial, omitting web checks left the gap visible. The report
+      identifies what the repository owner needs to change.
     quotes:
     - path: .github/workflows/ci.yml
       line: 1051
@@ -134,6 +127,7 @@ verdicts:
         CODEOWNERS)
     - {path: .github/CODEOWNERS, line: 2, text: .github/ @loganvolkers}
 summary: >-
-  Nearly every maintained file has a check, and a regression reaches its
-  owner. The exclusion of the infrastructure scripts and the dropped links
-  to languages are still open.
+  Reviewed the 0.21 projection on c98ab763 with #1049 (2566b252), #1026
+  (f666dd6f) and #1051 (406f589b). The trial distinguished missing
+  coverage and broken evidence from a reviewed project. The infrastructure
+  exclusion and missing language links remain open.

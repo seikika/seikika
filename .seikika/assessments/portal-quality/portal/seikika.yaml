@@ -5,8 +5,8 @@ subjectHash: 75c7b7aa8460
 rubricHash: ab65cfb583845a5d3263859d0717d59f5f65428510839e138aeb0cbcca91f8a3
 assessor:
   kind: agent
-  name: Claude Code 0.21.0 release assessor
-  model: claude-opus-5-6
+  name: Codex 0.21 release evidence reviewer
+  model: gpt-6
 contributors:
   - Codex v0.6 release evidence reviewer
   - claude-code independent assessor
@@ -21,19 +21,19 @@ contributors:
   - Codex 0.16 operator release assessor
   - Codex repository adoption review
   - Claude Code 0.20.0 release assessor
-at: 2026-12-31T03:42:20Z
+  - Claude Code 0.21.0 release assessor
+at: 2026-12-31T03:34:01Z
 verdicts:
   - criterion: serves-the-goals
     revision: 2
     verdict: pass
     reason: >-
-      The 83 scorecards sit on the same eight tracks as at the last review,
-      with the same cards on each, and no track or goal changed since. What
-      counts as the guard of a decision has changed: a named test case now
-      counts too. Its card stays on the maintainer track. Maintainer,
-      delivery, docs, product security, operator, standards, evidence and
-      comparison each have cards for the goal that their description states. I
-      found no card on a track whose goal does not ask for it.
+      The eight tracks cover the repository, release, documentation, security,
+      operator use, standards, evidence and comparison with Backstage. I
+      traced the 83 scorecards through the track assignments. For example, the
+      guard work still measures maintainer obligations, and operator
+      verification measures a running portal. Each track has measures for its
+      stated goals. Ownership is concentrated in one group.
     quotes:
     - path: .seikika/campaigns.yaml
       line: 9
@@ -50,12 +50,11 @@ verdicts:
     revision: 1
     verdict: fail
     reason: >-
-      The example card says that bronze is a write-up a reader can follow. Its
-      checks count command lines and links, so an example that leaves out a
-      prerequisite passes. No rubric judges an Example, and an Example has no
-      parent that is judged. The gap has a price: at an earlier review,
-      following the campaign guide to the letter reminded nobody, which only a
-      person or an agent carrying it out could notice.
+      The example scorecard promises a write-up a reader can follow. Counting
+      commands or links cannot tell whether a reader has the prerequisites.
+      SitePage review does not cover the Example kind and there is no assessed
+      parent for it. That gap survives the new links from decisions to suite
+      cases.
     suggestion: >-
       Add a rubric for Example, or widen the writing rubric to it: replay the
       write-up on a clean checkout and judge whether its prerequisites and
@@ -73,13 +72,10 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      Two rubrics judge a kind with one parent. Sibling stages of a layer
-      agree on 10% of the verdicts. Pages now agree on 80%, which is just
-      enough to be a candidate for one judgement at the parent. But that
-      parent is only the page that a page names as its alternative, not one
-      that contains it, and two of the seven pages fail for sentences of their
-      own. One verdict there could not say which page to fix, so I keep the
-      rubric on the pages.
+      Stage siblings agree on only 10% of parent and criterion pairs. Page
+      siblings reach 80%, but the alternative page relation is not a common
+      owner of the task. Search and Operations share a file but need different
+      repairs. One parent answer would erase that distinction.
     quotes:
     - path: .seikika/standards/pages.yaml
       line: 84
@@ -91,14 +87,12 @@ verdicts:
     revision: 2
     verdict: pass
     reason: >-
-      Of 743 verdicts to refresh, scorecard-quality accounts for 330 and
-      sdlc-stage-quality for 135, together 63%. Two open campaigns include the
-      review of scorecards. The reviews of stages have led to work now: since
-      the last one Seikika got a command that verifies a deployed portal, a
-      plan against the running portal, a rehearsal of going back to an older
-      image and a check of package registries, and 13 verdicts on stages rose,
-      most of them because of it. Still, 22 of the 27 stages have an open
-      finding, and no campaign holds them.
+      For December 2026 I checked the largest two local costs. Scorecard
+      quality accounts for 330 of 743 verdicts and stage quality for 135. Two
+      campaigns target scorecard review. The deployed portal check in
+      d600e190a on December 28 addresses the operator verification gap.
+      Twenty-two of 27 stages still have a failure or uncertainty. That makes
+      the follow-through incomplete.
     suggestion: >-
       Put the open findings on stages in a campaign, or retire the stages
       whose exit is only planned, before paying for another 135 verdicts.
@@ -118,12 +112,10 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      Both waivers accept a second version of a library that a dependency
-      requires. Each names the upstream release that ends it, expires on
-      2027-06-01 and lapses when the manifest that needs it changes. Their
-      reasons still hold. The five open campaigns have end dates and between 7
-      and 319 subjects short. The module coupling campaign reached its goal
-      and is ended.
+      The two dependency waivers describe what must change in tokei and
+      oauth2. Each expires in June 2027 and binds the manifest that creates
+      the need. The campaign end dates bound the work. The goals for bronze
+      and gold scorecard review remain open given the current findings.
     quotes:
     - path: .seikika/waivers.yaml
       line: 27
@@ -136,7 +128,7 @@ verdicts:
     - {path: .seikika/campaigns.yaml, line: 148, text: 'end: 2027-03-27'}
     - {path: .seikika/campaigns.yaml, line: 162, text: 'end: 2027-03-31'}
 summary: >-
-  The goals are covered and the exceptions end. Examples still have no
-  review of whether a reader can follow them. The reviews of crates and of
-  SDLC stages have both led to work, and most stages still have an open
-  finding.
+  Reviewed the 0.21 projection on c98ab763 with #1049 (2566b252), #1026
+  (f666dd6f) and #1051 (406f589b). The tracks cover their goals. An
+  example can still meet its checks without teaching someone how to run
+  it.
