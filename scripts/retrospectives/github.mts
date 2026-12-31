@@ -133,12 +133,18 @@ function lastSuccessfulCheck(checks: Job[]) {
 }
 
 export const platforms = ["ubuntu-24.04", "ubuntu-24.04-arm", "macos-15-intel", "macos-15", "windows-2025"];
-export const registryChecks = platforms.map(os => "registry-smoke / Smoke (" + os + ", locked)");
+const smoke = (os: string) => "registry-smoke / Smoke (" + os + ", locked)";
+export const registryChecks = platforms.map(smoke);
+const parallel = ["windows-2025-stdio", "windows-2025-scim",
+  "macos-15-intel-portal", "macos-15-intel-connectors"].map(smoke);
 
-// Earlier releases installed every Windows binary in the same job.
+// A single new job identifies the full layout, even during partial capacity failures.
+// Keep the old rosters for release accounts collected before the split.
 export function requiredInstalls(jobs: { name: string }[]) {
-  const connectors = "registry-smoke / Smoke (windows-2025-connectors, locked)";
-  const split = ["cli", "tools"].map(key => "registry-smoke / Smoke (windows-2025-" + key + ", locked)");
+  const connectors = smoke("windows-2025-connectors");
+  const split = ["windows-2025-cli", "windows-2025-tools"].map(smoke);
+  if (jobs.some(job => parallel.includes(job.name)))
+    return [...registryChecks.filter(name => name !== smoke("macos-15-intel")), ...split, ...parallel];
   if (jobs.some(job => split.includes(job.name))) return [...registryChecks, connectors, ...split];
   return jobs.some(job => job.name === "prepare" || job.name === connectors)
     ? [...registryChecks, connectors] : registryChecks;
