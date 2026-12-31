@@ -15,10 +15,11 @@ const OWNER = "group:maintainers";
 async function open(page, hash) {
   await page.goto("about:blank");
   await page.goto(`${base}/?as=maintainer#${hash}`);
-  // The shell shows at once, so wait for the page's own content instead.
+  // The shell shows at once, so wait for the page's own content instead. Loading messages are lines
+  // of their own that end in "…"; a search result may quote a page that says "Loading".
   await page.waitForFunction(() => {
     const main = document.querySelector("main");
-    return main && !main.querySelector("[aria-busy=true]") && !/Loading/.test(main.innerText) && main.innerText.length > 80;
+    return main && !main.querySelector("[aria-busy=true]") && !/^Loading .*…$/m.test(main.innerText) && main.innerText.length > 80;
   }, null, { timeout: PATIENCE });
 }
 
