@@ -25,7 +25,7 @@ On error, check the entity ID, working directory and availability of the portal 
 
 ## Automated checks
 
-Portal: `.seikika/writing/seikika.yaml`. Scorecard: `maintainer-site`. Source digest: `sha256:8640a950d0127531b938ccefd871c580860e5d923623c5a4535a27fb87fffbd3`.
+Portal: `.seikika/writing/seikika.yaml`. Scorecard: `maintainer-site`. Source digest: `sha256:34107c96d0f29864a002c692ca3d4ee51c065b0a75f15a41763ffc81672a74b4`.
 
 Entity kind `SitePage`. Scorecard owner `group:maintainers`.
 Track `docs`.
@@ -38,15 +38,15 @@ See [Site standards](https://github.com/seikika/seikika/blob/main/docs/design/si
   See [Starlight frontmatter](https://starlight.astro.build/reference/frontmatter/).
 
 - **described** (bronze)
-  Passes when `entity.descriptionChars > 0`.
+  Passes when `entity.descriptionChars >= 20`.
   Why: Without a description, search engines and link previews fall back to whatever text they scrape, and a reader cannot judge the page before opening it.
-  On failure: Set `description:` in the page's frontmatter. It is the summary a reader and a search index see.
+  On failure: Set `description:` in the page's frontmatter to a sentence of at least 20 characters. It is the summary a reader and a search index see.
   See [Starlight frontmatter](https://starlight.astro.build/reference/frontmatter/).
 
 - **links-resolve** (bronze)
   Passes when `entity.missingFiles.size() == 0`.
   Why: A root-relative link resolves against the deployed site base. A wrong base or missing target sends the reader to a 404.
-  On failure: Fix or remove the links in the evidence. A root-relative link must name a content page, public file, or Astro route under the site's configured base.
+  On failure: Fix or remove the links in the evidence. A root-relative link must name a published content page, public file, or Astro route under the site's configured base. A draft is not published, and a page with its own `slug:` is served at that address only.
 
 - **reachable** (silver)
   Passes when `entity.inSidebar`.

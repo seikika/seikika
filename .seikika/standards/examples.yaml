@@ -84,8 +84,9 @@ scorecards:
       check: entity.commandLines > 0
       evidence: "[string(entity.commandLines) + ' command lines']"
       fix: >-
-        Name the command that checks this example (seikika, cargo, npm, python,
-        fga, or a ./run script). A reader should be able to reproduce it.
+        Write the command that checks this example in backticks or a code block
+        (seikika, mise, cargo, npm, python, fga, or a ./run script). A reader
+        should be able to reproduce it.
       rationale: >-
         An example nobody can run is a claim, not a procedure. Naming the check
         lets a reader confirm it still works before copying it, as the reference
@@ -96,8 +97,8 @@ scorecards:
       evidence: "['does not point at a design doc or a decision']"
       fix: >-
         Link the write-up at the design doc (`docs/design/<topic>.md`) or the
-        decision (`docs/decisions/<id>.md`) it demonstrates, so the example is
-        not a second source of truth.
+        decision (`docs/decisions/<id>.md`) it demonstrates. The file has to
+        exist. The example is then not a second source of truth.
       rationale: >-
         An example that does not point at its design drifts from it unnoticed,
         and a reader cannot tell which of the two to believe.

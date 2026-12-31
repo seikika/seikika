@@ -140,3 +140,7 @@ harness/run.sh up s1 seikika       # then launch one agent with prompts/seikika.
 harness/run.sh finish s1 seikika
 python3 ../setup-ab/harness/analyze.py results/runs.tsv
 ```
+
+## Reading the completed study
+
+This note was added after the run. The study follows the [DX Benchmarks design](../../docs/design/dx-benchmarks.md).

@@ -67,25 +67,37 @@ assert:
       score('maintainer-package',
       'package-json:packages/demo/focused/package.json').rules['has-a-check']
       == 'pass'
-  - name: maintainer-package described at 1
+  - name: maintainer-package described at 20 and one short of it
     expect: >-
       score('maintainer-package',
       'package-json:packages/demo/focused/package.json').rules['described'] ==
-      'pass'
-  - name: maintainer-schema described at 1
+      'pass' && score('maintainer-package',
+      'package-json:packages/demo/short/package.json').rules['described'] ==
+      'fail' && score('maintainer-package',
+      'package-json:packages/demo/short/package.json').evidence['described']
+      == ['19 characters (expected at least 20)']
+  - name: maintainer-schema described at 20 and one short of it
     expect: >-
       score('maintainer-schema',
       'json-schema:schema/demo/focused.schema.json').rules['described'] ==
-      'pass'
+      'pass' && score('maintainer-schema',
+      'json-schema:schema/demo/short.schema.json').rules['described'] ==
+      'fail' && score('maintainer-schema',
+      'json-schema:schema/demo/short.schema.json').evidence['described'] ==
+      ['19 characters (expected at least 20)']
   - name: maintainer-schema titled at 1
     expect: >-
       score('maintainer-schema',
       'json-schema:schema/demo/focused.schema.json').rules['titled'] == 'pass'
-  - name: maintainer-site described at 1
+  - name: maintainer-site described at 20 and one short of it
     expect: >-
       score('maintainer-site',
       'site-page:npm/site/src/content/docs/index.md').rules['described'] ==
-      'pass'
+      'pass' && score('maintainer-site',
+      'site-page:npm/site/src/content/docs/short.md').rules['described'] ==
+      'fail' && score('maintainer-site',
+      'site-page:npm/site/src/content/docs/short.md').evidence['described'] ==
+      ['19 characters (expected at least 20)']
   - name: maintainer-skill has-procedure at 3
     expect: >-
       score('maintainer-skill',

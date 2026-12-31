@@ -16,7 +16,7 @@ pub fn analyse(root: &Path, rel: &str, review: Option<&PageReview>) -> Value {
     let description = fm_string(&fm, "description");
     let draft = fm["draft"] == true;
     let sidebar_hidden = fm["sidebar"]["hidden"] == true || fm["hidden"] == true;
-    let slug = slug(rel);
+    let slug = page_slug(rel, &fm);
     let (applicable, review_hash, dependencies, missing) = review
         .filter(|_| !draft)
         .and_then(|config| config.version(root, rel))
@@ -251,6 +251,43 @@ fn slug(rel: &str) -> String {
     }
 }
 
+/// The address Starlight gives a page: its `slug:` when it sets one, else its path.
+fn page_slug(rel: &str, fm: &Value) -> String {
+    let own = fm_string(fm, "slug");
+    match own.trim_matches('/') {
+        "" => slug(rel),
+        own => own.to_owned(),
+    }
+}
+
+/// Whether a content page is served at `target`. A draft is left out of the published site, and
+/// a page with its own `slug:` is no longer at the address of its file.
+fn content_page(root: &Path, site: &str, target: &str) -> bool {
+    let base = format!("{site}/src/content/docs");
+    let served = |rel: &str| {
+        std::fs::read_to_string(root.join(rel)).is_ok_and(|text| {
+            let fm = parsed(frontmatter(&text));
+            fm["draft"] != true && page_slug(rel, &fm) == target
+        })
+    };
+    let files = if target.is_empty() {
+        vec!["index".to_owned()]
+    } else {
+        vec![target.to_owned(), format!("{target}/index")]
+    };
+    files
+        .iter()
+        .flat_map(|file| ["md", "mdx"].map(|ext| format!("{base}/{file}.{ext}")))
+        .any(|rel| served(&rel))
+        || walkdir::WalkDir::new(root.join(&base))
+            .into_iter()
+            .flatten()
+            .filter(|e| e.file_type().is_file())
+            .filter_map(|e| Some(e.path().strip_prefix(root).ok()?.to_str()?.to_owned()))
+            .filter(|rel| rel.ends_with(".md") || rel.ends_with(".mdx"))
+            .any(|rel| served(&rel))
+}
+
 fn read_config(root: &Path, dir: &str) -> String {
     ["astro.config.mjs", "astro.config.ts", "astro.config.js"]
         .iter()
@@ -334,17 +371,10 @@ fn site_link_exists(root: &Path, rel: &str, target: &str) -> bool {
             return false;
         }
     }
-    let base = root.join(dir).join("src/content/docs");
-    if slug.is_empty() {
-        return base.join("index.md").is_file() || base.join("index.mdx").is_file();
-    }
-    base.join(format!("{slug}.md")).is_file()
-        || base.join(format!("{slug}.mdx")).is_file()
-        || base.join(&slug).join("index.md").is_file()
-        || base.join(&slug).join("index.mdx").is_file()
-        || public_file(root, dir, &slug)
+    public_file(root, dir, &slug)
         || astro_page(root, dir, &slug)
         || generated_page(root, dir, &slug)
+        || content_page(root, dir, &slug)
 }
 
 /// A file shipped next to the site (`public/report/index.html` → `/report/`).
@@ -576,6 +606,31 @@ mod tests {
         std::fs::write(tmp.0.join(guide), header).unwrap();
         std::fs::write(tmp.0.join(config), "sidebar: ['connectors']").unwrap();
         assert_eq!(route(), None, "sidebar only lists the directory");
+    }
+
+    #[test]
+    fn a_link_follows_the_address_a_page_is_served_at() {
+        let docs = "npm/site/src/content/docs";
+        let root = scratch(
+            "served-address",
+            &[
+                (&format!("{docs}/moved.md"), "---\nslug: guides/new\n---\n"),
+                (&format!("{docs}/unfinished.md"), "---\ndraft: true\n---\n"),
+                (
+                    &format!("{docs}/plain/index.md"),
+                    "---\ntitle: Plain\n---\n",
+                ),
+            ],
+        );
+        let from = format!("{docs}/other.md");
+        let exists = |target: &str| site_link_exists(&root.0, &from, target);
+        assert!(exists("/guides/new/"));
+        assert!(!exists("/moved/"), "the file's own address is gone");
+        assert!(!exists("/unfinished/"), "a draft is not published");
+        assert!(exists("/plain/"));
+        assert!(!exists("/"));
+        let page = analyse(&root.0, &format!("{docs}/moved.md"), None);
+        assert_eq!(page["slug"], "guides/new");
     }
 
     #[test]

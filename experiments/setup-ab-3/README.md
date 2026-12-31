@@ -118,3 +118,7 @@ python3 ../setup-ab/harness/analyze.py results/runs.tsv
 ```
 
 The designer's command that finishes a run starts while the host log is still open. That one line, which names `next.sh`, is removed from each host log.
+
+## Reading the completed study
+
+This note was added after the run. The study follows the [DX Benchmarks design](../../docs/design/dx-benchmarks.md).

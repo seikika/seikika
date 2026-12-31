@@ -20,16 +20,45 @@ pub fn record(root: &Path, rel: &str, known: &BTreeSet<String>) -> Option<Value>
     }))
 }
 
-/// `## Sources` or a numbered `## 5. Sources`.
+/// A `## Sources` (or numbered `## 5. Sources`) section that names something a reader can look
+/// up: a link, a web address, a path in backticks, or an entry with a year, number or version.
+/// The heading alone, or `TODO` under it, names nothing.
 fn has_sources(text: &str) -> bool {
-    text.lines().any(|l| {
-        l.starts_with('#')
-            && l.trim_start_matches('#')
-                .trim()
-                .trim_start_matches(|c: char| c.is_ascii_digit() || c == '.')
-                .trim()
-                .starts_with("Sources")
-    })
+    let depth = |line: &str| {
+        let hashes = line.chars().take_while(|c| *c == '#').count();
+        (hashes > 0 && line[hashes..].starts_with(' ')).then_some(hashes)
+    };
+    let mut section: Option<usize> = None;
+    let mut fenced = false;
+    for line in text.lines() {
+        if line.trim_start().starts_with("```") {
+            fenced = !fenced;
+        }
+        match depth(line).filter(|_| !fenced) {
+            Some(level) if section.is_some_and(|open| level > open) => {}
+            Some(level) => section = is_sources_heading(line).then_some(level),
+            None if section.is_some() && names_a_source(line) => return true,
+            None => {}
+        }
+    }
+    false
+}
+
+fn is_sources_heading(line: &str) -> bool {
+    line.trim_start_matches('#')
+        .trim()
+        .trim_start_matches(|c: char| c.is_ascii_digit() || c == '.')
+        .trim()
+        .starts_with("Sources")
+}
+
+fn names_a_source(line: &str) -> bool {
+    let letters = line.chars().filter(|c| c.is_alphabetic()).count();
+    letters > 2
+        && (line.contains("](")
+            || line.contains("://")
+            || line.matches('`').count() > 1
+            || line.chars().any(|c| c.is_ascii_digit()))
 }
 
 /// `D84` stays `D84`. A ULID citation is canonicalised to uppercase.
@@ -117,6 +146,26 @@ fn has_status_banner(text: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::{decision_file_ids, known_decisions, missing_decisions};
+
+    #[test]
+    fn a_sources_section_has_to_name_a_source() {
+        for text in [
+            "# Design\n",
+            "## Sources\n",
+            "## Sources\n\nTODO\n",
+            "## Sources\n\n- None yet\n\n## Next\n\n[a link](elsewhere.md)\n",
+            "```md\n## Sources\n- [an example](a.md)\n```\n",
+        ] {
+            assert!(!super::has_sources(text), "{text:?}");
+        }
+        for text in [
+            "## Sources\n\n- [The specification](https://example.com/spec)\n",
+            "## 7. Sources\n\n### Primary\n\n- RFC 7519, section 4.1\n",
+            "### Sources (read in full)\n- `ossf/scorecard`, its README\n",
+        ] {
+            assert!(super::has_sources(text), "{text:?}");
+        }
+    }
 
     #[test]
     fn a_status_banner_needs_a_status_value() {

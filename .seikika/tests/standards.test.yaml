@@ -998,11 +998,11 @@ assert:
       'sdlc:demo-gap').rules['nothing-missing'] == 'fail' &&
       score('sdlc-layer', 'sdlc:demo-partial').level == 'silver' &&
       score('sdlc-layer', 'sdlc:demo-partial').evidence['every-stage-built']
-      == ['ship (partial)'] && score('sdlc-layer', 'sdlc:demo-done').level ==
-      'gold' && score('sdlc-layer', 'sdlc:demo-done').rules['stages-declared']
-      == 'pass' && score('sdlc-layer',
-      'sdlc:demo-done').rules['nothing-missing'] == 'pass' &&
-      score('sdlc-layer', 'sdlc:demo-done').rules['every-stage-built'] ==
+      == ['plan (open gaps)', 'ship (partial)'] && score('sdlc-layer',
+      'sdlc:demo-done').level == 'gold' && score('sdlc-layer',
+      'sdlc:demo-done').rules['stages-declared'] == 'pass' &&
+      score('sdlc-layer', 'sdlc:demo-done').rules['nothing-missing'] == 'pass'
+      && score('sdlc-layer', 'sdlc:demo-done').rules['every-stage-built'] ==
       'pass'
   - name: >-
       stages are reviewed against sdlc-stage-quality, and go stale when the
