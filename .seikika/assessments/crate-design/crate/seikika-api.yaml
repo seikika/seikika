@@ -1,12 +1,12 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-api
 rubric: crate-design
-subjectHash: 80d81e7c1fbd
+subjectHash: 95b356d42267
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor:
   kind: agent
-  name: Claude Code 0.21.0 release assessor
-  model: claude-opus-5-6
+  name: Codex 0.21 release evidence reviewer
+  model: gpt-6
 contributors:
   - cursor-assessor-19
   - Codex
@@ -25,20 +25,23 @@ contributors:
   - Codex 0.17 release assessor
   - Codex 0.18.1 release assessor
   - Claude Code 0.20.0 release assessor
-at: 2026-12-29T21:37:12Z
+  - Claude Code 0.21.0 release assessor
+at: 2026-12-31T03:34:01Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
     verdict: pass
     reason: >-
-      The crate runs one portal server and hosts it over REST, MCP and the
-      browser. Documents, panels and workloads are in seikika-serve, and what
-      stays for them is a contract that the server owns. New is the plan of a
-      changed manifest over the stored records, which a server does for an
-      administrator. Two parts still pull the other way: the report and assess
-      modules also serve the command line without a server, and the package
-      description says that MCP and the UI arrive in M4.
+      Hosting portal requests remains one job. The REST reader and browser
+      operations now resolve through one schema. The server still supplies the
+      caller, the published view and the response status. The application
+      supplies capabilities such as panels.
     quotes:
+    - path: crates/seikika-api/src/graphql.rs
+      line: 167
+      text: >-
+        pub(crate) async fn published(read: Read, document: &'static str,
+        variables: Value) -> Response {
     - path: crates/seikika-api/src/lib.rs
       line: 1
       text: //! Hosts a Seikika portal over REST, MCP and the browser UI.
@@ -54,13 +57,10 @@ verdicts:
     revision: 1
     verdict: fail
     reason: >-
-      seikika-serve uses it well: its capabilities go through one documented
-      module, and the rest builds the state and starts it. The command line
-      reaches into eleven modules, among them assess, report, view,
-      connectors, confine and actions. Most of that is offline work: reports,
-      assessment plans and program lookup need no server. Of the 30 modules in
-      lib.rs 22 are public, and the crate docs do not say which of them others
-      may rely on.
+      The schema and registered documents stay inside the server. The two
+      consumers do not share one narrow boundary. The CLI still reaches into
+      assessment and report internals even though seikika-serve can use a
+      documented capability interface.
     suggestion: >-
       Move assessment and report composition, which need no HTTP, behind a
       documented interface that does not depend on the host. Then make the
@@ -82,12 +82,10 @@ verdicts:
     revision: 1
     verdict: fail
     reason: >-
-      Authorization is behind the Authorizer trait and inputs are behind
-      Store. Everything else that must last is not. The state keeps a concrete
-      PgStore, which connector control, delivery of notifications and now
-      score history take directly. Run storage chooses between a Postgres
-      lease and its own file lease in this crate. A second durable backend
-      would change actions, control, history, notifications and state.
+      A caller can substitute the authorizer. A replacement shared store would
+      still change the public state and the connector, notification and lease
+      paths that know PgStore. Moving read projections behind the schema does
+      not remove that dependency.
     suggestion: >-
       Give the server one storage contract for runs, publication and leases
       first, then for control, history and notifications.
@@ -100,7 +98,7 @@ verdicts:
       line: 177
       text: 'fn shared(s: &AppState) -> Result<&PgStore, String> {'
     - path: crates/seikika-api/src/history.rs
-      line: 126
+      line: 127
       text: >-
         async fn expire(s: &AppState, pg: &seikika_store::PgStore, p:
         &Published, before: u64) {
@@ -111,23 +109,24 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      Riskiest first: what a caller may see or start. I removed ten
-      protections one at a time and ran the tests of this crate and
-      seikika-serve. Seven losses failed a test: the reader of a restricted
-      part, inputs that name the entity, a plan asked for by somebody who is
-      no administrator, two plans at once, records that a store cannot keep,
-      which was the gap of the last review, the turns of a caller and the
-      messages of a capability. The eighth, a waiver that no longer holds,
-      failed the test of the command line. Two went unnoticed, and neither
-      shows anything to the wrong person: a capability that is still loading
-      does not count as such, and a read that waits is repeated in full. Rules
-      for hidden runs, which I broke in the last round, have not changed and
-      still have their tests. What a connector may read and write is worked
-      out before it starts now. I dropped each of the two rules, and a test
-      failed each time. A surface whose secret is still on its way answers
-      that it is not ready, and no test notices when it refuses the token
-      instead.
+      The highest risks are disclosing hidden records, accepting arbitrary
+      operations and dispatching forbidden actions. The batch test checks
+      redaction, denied actions and the same snapshot on two results. It also
+      mixes absent data with an independent error. The suite rejects unknown
+      names and oversized groups. Separate tests exercise an input that closes
+      before dispatch. These examples do not exhaust combinations of
+      permissions and projections.
     quotes:
+    - path: crates/seikika-api/tests/restricted_catalog.rs
+      line: 439
+      text: async fn batches_keep_order_visibility_and_independent_errors() {
+    - path: crates/seikika-api/tests/restricted_catalog.rs
+      line: 507
+      text: >-
+        async fn only_bounded_groups_of_registered_page_reads_are_accepted() {
+    - path: crates/seikika-api/tests/restricted_catalog.rs
+      line: 462
+      text: assert_eq!(entity["actions"][0]["allowed"], false);
     - path: crates/seikika-api/tests/snapshot_checks.rs
       line: 776
       text: read a request it refuses
@@ -153,6 +152,7 @@ verdicts:
         fn fills(&self, _manifest: &Manifest, _connector: &str, _record: &str)
         -> bool {
 summary: >-
-  The server has one job, a clear contract for what plugs into it, and
-  tests that notice when a rule about access goes. The command line still
-  leans on its internals, and most durable state is tied to Postgres.
+  Reviewed the 0.21 projection on c98ab763 with #1049 (2566b252), #1026
+  (f666dd6f) and #1051 (406f589b). The registered reads share a server
+  boundary. The CLI still uses implementation modules and shared
+  operations require PostgreSQL.
