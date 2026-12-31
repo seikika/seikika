@@ -24,10 +24,11 @@ CONNECTOR_CONFIGS = {
     "gitlab": {"group": "acme"},
     "runner": {},
 }
+SCIM = "seikika-connector-scim"
 BINARIES = [
     CLI,
     *(f"seikika-connector-{name}" for name in CONNECTOR_CONFIGS),
-    "seikika-connector-scim",
+    SCIM,
 ]
 
 
@@ -136,6 +137,7 @@ def groups(has_tokei, legacy=False):
         portal.append("seikika-connector-tokei")
     independent = [name for name in BINARIES if name not in portal]
     return {"portal": portal, "cli": portal[:1], "tools": portal[1:],
+            "stdio": [name for name in independent if name != SCIM], "scim": [SCIM],
             "independent": independent, "all": portal + independent}
 
 
@@ -171,11 +173,10 @@ def smoke_registry(version, resolution, full, work, source_root, group, stage=No
             raise SystemExit("Unexpected set of installed executables")
         shutil.copytree(bin_dir, stage)
         return
-    if group != "portal":
-        check_independent(version, bin_dir, suffix, work, env, binaries)
-    if group == "independent":
-        return
-    exercise_portal(version, bin_dir, work, source_root, full, env)
+    # The portal group includes the runner. Check its registration before conformance.
+    check_registrations(version, bin_dir, suffix, work, env, binaries)
+    if group in ("portal", "all"):
+        exercise_portal(version, bin_dir, work, source_root, full, env)
 
 
 def exercise_portal(version, bin_dir, work, source_root, full, env):
@@ -228,7 +229,7 @@ def exercise_portal(version, bin_dir, work, source_root, full, env):
         )
 
 
-def check_independent(version, bin_dir, suffix, work, env, binaries):
+def check_registrations(version, bin_dir, suffix, work, env, binaries):
     for name, config in CONNECTOR_CONFIGS.items():
         if f"seikika-connector-{name}" not in binaries:
             continue
@@ -244,6 +245,8 @@ def check_independent(version, bin_dir, suffix, work, env, binaries):
             raise SystemExit(f"Unexpected {name} registration: {registration}")
         print(f"{name}: registered over stdio", flush=True)
 
+    if SCIM not in binaries:
+        return
     # SCIM has a separate HTTP entry point and requires a server URL.
     result = subprocess.run(
         [bin_dir / f"seikika-connector-scim{suffix}"], cwd=work,

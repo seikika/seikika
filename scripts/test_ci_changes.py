@@ -370,6 +370,27 @@ class ThisRepository(unittest.TestCase):
         jobs["rust-workspace"]["result"] = "skipped"
         self.assertFalse(ready())
 
+    def test_acceptance_tasks_run_once_and_both_jobs_gate_merge(self):
+        jobs = yaml.safe_load(self.ci)["jobs"]
+        suites = {
+            "acceptance": "m5 observations m2 m3 dx m4 sign-in docs",
+            "acceptance-examples": "argocd kubernetes tool-panels singer backstage port self-pages "
+                                   "create-service backstage-templates service-catalog",
+        }
+        for key, tasks in suites.items():
+            job = jobs[key]
+            self.assertIn(key, jobs["merge-readiness"]["needs"])
+            self.assertEqual(job["needs"], "changes")
+            self.assertFalse(job.get("continue-on-error"))
+            expected = ["acceptance:" + task for task in tasks.split()]
+            if key == "acceptance-examples":
+                expected.extend(["test:jira-answers", "test:package-registries"])
+            actual = []
+            for step in job["steps"]:
+                self.assertFalse(step.get("continue-on-error") or step.get("if"))
+                actual.extend(re.findall(r"mise run ((?:acceptance|test):[\w-]+)", step.get("run", "")))
+            self.assertCountEqual(actual, expected)
+
     def test_only_main_waits_for_a_mac(self):
         runner = yaml.safe_load(self.ci)["jobs"]["embedded-ui-portability"]["strategy"]["matrix"]["runner"]
         lists = re.fullmatch(
@@ -513,7 +534,8 @@ class ThisRepository(unittest.TestCase):
         self.assertIn("acceptance", self.select("experiments/evidence-contract/operation.py"))
 
     def test_a_package_an_acceptance_example_includes_runs_the_acceptance_job(self):
-        self.assertIn("acceptance", self.select("packages/service-catalog/README.md"))
+        selected = self.select("packages/service-catalog/README.md")
+        self.assertTrue({"acceptance", "acceptance-examples"} <= set(selected))
 
     def test_port_package_surface_and_oracle_changes_run_acceptance(self):
         for path in [
