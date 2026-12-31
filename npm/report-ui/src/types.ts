@@ -74,6 +74,8 @@ export interface ViewNext {
 /** The compact view facts a report embeds per entity (`$defs/facts` of entity-view.schema.json). */
 export interface EntityViewFacts {
   owner?: { owner?: string; status?: string | null; source: "ownership" | "owner" | "kind" | "portal" | "steward"; team?: string | null };
+  /** In a compact child publication: the position of this entity's owner in `ownerSets`. */
+  ownerIndex?: number;
   location?: { url: string; repository?: string; path?: string | null; from: string };
   next?: Record<string, ViewNext>;
   /** The page's display expressions evaluated for this entity, keyed `section/index`. */
@@ -348,6 +350,8 @@ export interface ReportData {
   entities?: Record<string, ReportEntity>;
   /** Shared field origins for compact child publications, scoped to this source. */
   provenanceSets?: Record<string, string>[];
+  /** Shared owners for compact child publications, found by a view's `ownerIndex`. */
+  ownerSets?: NonNullable<EntityViewFacts["owner"]>[];
   assessmentKinds?: string[];
   /** Assessment entities after combining reports, where the same kind can have different mappings. */
   assessmentIds?: string[];

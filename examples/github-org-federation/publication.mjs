@@ -16,9 +16,22 @@ function requireSelf(report) {
 export function compact(report) {
   requireSelf(report);
   // Only the outermost portal's composed navigation index is read. Keep source views,
-  // children, scores and catalog edges. Share identical per-field connector maps.
+  // children, scores and catalog edges. Share identical owners and per-field connector maps.
   const { federated, ...child } = report;
-  if (child.provenanceSets != null) return child;
+  if (child.provenanceSets != null || child.ownerSets != null) return child;
+  // Nearly every entity has one of a few owners.
+  const owners = new Map();
+  const views = Object.entries(report.views ?? {}).map(([name, view]) => {
+    if (!view.owner) return [name, view];
+    const { owner, ...rest } = view;
+    const signature = JSON.stringify(owner);
+    if (!owners.has(signature)) owners.set(signature, owners.size);
+    return [name, { ...rest, ownerIndex: owners.get(signature) }];
+  });
+  if (owners.size) {
+    child.views = Object.fromEntries(views);
+    child.ownerSets = [...owners.keys()].map(signature => JSON.parse(signature));
+  }
   const groups = new Map();
   for (const [name, entity] of Object.entries(report.entities ?? {})) {
     if (!entity.provenance) continue;

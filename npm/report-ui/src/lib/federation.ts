@@ -54,8 +54,9 @@ function pageSpec(value: unknown): boolean {
       && Object.keys(block).length === 1 && Object.values(block).every(record))));
 }
 
+const viewOwner = (value: unknown) => record(value) && textFields(value, ["owner", "status", "source"]);
 const viewFacts = (value: unknown) => record(value)
-  && (value.owner == null || record(value.owner) && textFields(value.owner, ["owner", "status", "source"]))
+  && (value.owner == null || viewOwner(value.owner))
   && (value.location == null || record(value.location) && typeof value.location.url === "string"
     && /^https?:\/\//.test(value.location.url) && textFields(value.location, ["repository", "path", "from"]))
   && optionalMap(value.next, viewNext)
@@ -85,7 +86,10 @@ function valid(data: unknown): data is ReportData {
       && links(value.links) && validMap(value.rules, rule => record(rule)
         && textFields(rule, ["level", "fix", "title", "rationale", "check", "basis", "unit"]) && links(rule.links)))
     && validMap(data.scores, rows => validMap(rows, score))
-    && optionalMap(data.views, viewFacts)
+    && (data.ownerSets == null || Array.isArray(data.ownerSets) && data.ownerSets.every(viewOwner))
+    && optionalMap(data.views, value => viewFacts(value) && record(value) && (value.ownerIndex === undefined
+      || value.owner == null && Array.isArray(data.ownerSets) && Number.isInteger(value.ownerIndex)
+        && (value.ownerIndex as number) >= 0 && (value.ownerIndex as number) < data.ownerSets.length))
     && (data.federated == null || record(data.federated)
       && (data.federated.pages == null || Array.isArray(data.federated.pages) && data.federated.pages.every(viewFacts))
       && optionalMap(data.federated.views, ids => validMap(ids, entry => record(entry) && Number.isInteger(entry.page)
@@ -328,7 +332,9 @@ export function aggregateReport(snapshot: ReportData): CatalogReport {
         if (source !== key) sources[source] ??= { title: String(repository), parent: key, repository: true };
         entitySources[entity] = { source, original };
         if (overview) out.entityOverview![entity] = overview;
-        const facts = withComposed(doc.views?.[original], composedPage(parent, path, original));
+        const { ownerIndex, ...view } = doc.views?.[original] ?? {};
+        if (ownerIndex !== undefined) view.owner = doc.ownerSets?.[ownerIndex];
+        const facts = withComposed(doc.views?.[original] && view, composedPage(parent, path, original));
         if (facts) out.views![entity] = { ...facts, owner: facts.owner && { ...facts.owner, owner: owner(facts.owner.owner) },
           next: facts.next && Object.fromEntries(entries(facts.next).map(([card, step]) => [id(card), step])),
           results: facts.results && Object.fromEntries(entries(facts.results)
