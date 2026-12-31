@@ -115,6 +115,8 @@ pub(super) struct Options {
 #[derive(Serialize, Deserialize, Default)]
 struct Snapshot {
     tables: Tables,
+    #[serde(skip)]
+    paths: engine::Paths,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     schemas: external::Schemas,
     observations: BTreeMap<String, Value>,

@@ -30,8 +30,9 @@ rejects a changed verdict, refuses disallowed statements, exhausts a zero
 request budget and checks a marker against the metrics event. It emits the
 decisions and a digest of inputs to the review. Missing probe output is an
 error. The digest covers the SQL implementation, tests, dependency lock,
-probe, benchmark harnesses, acceptance scripts and portal checks. Record
-the exact binary digest separately for each deployment.
+CLI entry point, probe, benchmark harnesses, acceptance scripts, portal
+checks, staging code and Acme input files. Record the exact binary and
+image digests separately for each deployment.
 
 Gate the six [rules](../../.seikika/sql/standards.yaml) with an explicit list of
 expected cards. A query that groups only the received rules could silently
@@ -90,6 +91,29 @@ the build, limits, credentials or inputs, even when the digest is unchanged.
   retention and backups like the original service data. A digest detects
   accidental changes. It provides no proof of who supplied the file.
 
+## Exercise the staging pair
+
+Use the [Cloudflare runbook](../../examples/cloudflare-containers/sql-staging/README.md)
+for a bounded release trial with the Acme example. Start with the previous
+release. Verify both Workers before replacing the image. Use separate
+credentials, check the new image digest and rotate both secrets. Run the
+client tests from a host outside the Workers. Confirm that the old secrets
+fail on their original origins. Do this without a cache.
+
+Expect five rows from the full child and two from the restricted child.
+Check both copies of Payments and Checkout. Each copy must keep its own
+portal and snapshot. Replaying the resulting capture offline must produce
+the same seven rows. A valid first child followed by a denied second child
+must produce no rows and exit 2. Keep the local OpenFGA tests in the suite.
+The staging example enforces a fixed visibility list and cannot exercise
+the production authorization graph.
+
+For a longer trial, repeat the 100-request check in consecutive windows.
+Record every window, including errors. Include the first request after
+sleep in the cold measurements. Measure the container cgroup alongside
+process memory. The SQL timing event excludes startup and HTTP transit.
+Require the exact subject list even when timings pass.
+
 ## Decide whether to promote
 
 Before the trial, record the target concurrency, latency percentiles, peak
@@ -123,6 +147,7 @@ Escalate any visibility or verdict change to the portal owner.
 
 ## Sources
 
+- [Release and staging evidence](../research-log/2026-12-31-sql-staging.md)
 - [Test record and scope](../research-log/2026-12-31-sql-rollout.md)
 - [Scorecards and rollout rubric](../../.seikika/sql/standards.yaml)
 - [SQL command and evidence format](../../crates/seikika-cli/src/sql.rs)

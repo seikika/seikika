@@ -45,7 +45,10 @@ scorecards:
     owner: group:maintainers
     track: evidence
     description: Exercise the local checkout, real scorecards and saved SQLite evidence.
-    rationale: A success code alone cannot detect empty inputs or a reversed decision.
+    rationale: >-
+      Connected requires a real checkout. Verified also checks opposite
+      decisions and migration because a success code can hide an empty result
+      or a reversed decision.
     levels: [connected, verified]
     rules:
     - name: checkout
@@ -54,8 +57,9 @@ scorecards:
       rationale: A fixture alone does not exercise the maintainer checkout.
       evidence: "['sql_readiness checkout against .seikika and the Git index']"
       fix: >-
-        Check crates/seikika-cli/src/sql.rs and the Assessment fixtures in
-        .seikika/.
+        Restore the tracked crates/seikika-cli/src/sql.rs path and at least one
+        Assessment fixture in .seikika/. Verify both counts in sql_readiness
+        checkout.
     - name: controls
       level: verified
       check: entity.controls
@@ -64,7 +68,8 @@ scorecards:
         task.
       evidence: "['sql_readiness controls on .seikika/author-benchmark']"
       fix: >-
-        Check batch order against both explicit-task outcomes in
+        Preserve query order in crates/seikika-cli/src/sql/session.rs. Restore
+        the explicit-task failure for no-task and pass for reference in
         .seikika/author-benchmark/.
     - name: migration
       level: verified
@@ -72,15 +77,19 @@ scorecards:
       rationale: Rewriting a query must preserve the original assessment.
       evidence: "['sql_readiness migrate on sqlite-v1.json']"
       fix: >-
-        Replay crates/seikika-cli/tests/fixtures/sqlite-v1.json and inspect any
-        changed verdict.
+        Require the saved result hash before writing in
+        crates/seikika-cli/src/sql.rs. Replay the matching capture for
+        crates/seikika-cli/tests/fixtures/sqlite-v1.json offline.
   - name: sql-safety
     kind: QueryEngine
     title: Query safety
     owner: group:maintainers
     track: evidence
     description: Exercise read grants, unavailable evidence and operational metrics.
-    rationale: An unsafe read or a false pass can change an operator decision.
+    rationale: >-
+      Restricted requires rejecting forbidden reads and false passes before an
+      operator can trust a decision. Observed also requires a redacted event
+      for diagnosing the decision.
     levels: [restricted, observed]
     rules:
     - name: isolation
@@ -105,21 +114,25 @@ scorecards:
       rationale: Operators need timing and volume without leaking selected fields.
       evidence: "['sql_readiness telemetry compares a returned marker with the event']"
       fix: >-
-        Keep rows and SQL out of the event in
-        crates/seikika-cli/src/sql/metrics.rs.
+        Report output_rows and execution time in
+        crates/seikika-cli/src/sql/metrics.rs. Exclude SQL and selected values.
 rubrics:
   - name: sql-rollout
     kind: QueryEngine
     subject: hash
     requireRubricHash: true
-    description: Review the intended deployment against the limits of local evidence.
+    description: >-
+      Follow docs/design/sql-readiness.md. Name the target, binary digest,
+      source of measurements and observation date. Reopen on a new image,
+      input, grant, worker limit or workload, even if the hash is unchanged.
     criteria:
     - name: federation
-      revision: 1
+      revision: 2
       question: Do child reads preserve tenant and snapshot boundaries?
       guidance: >-
         Fail if an alias crosses a child boundary or if denied or partial
-        results pass a check. Name the identity mode tested.
+        results pass a check. Compare the visible subjects with a known list and
+        verify revocation. Name the identity mode tested.
       examples:
       - verdict: pass
         case: Two local children return separate rows for one shared entity ID.
@@ -128,12 +141,12 @@ rubrics:
         case: Two pages from one child repeat the same entity ID.
         reason: The aggregate counts the same subject twice.
     - name: capacity
-      revision: 1
+      revision: 2
       question: Can this release meet the target workload and memory limits?
       guidance: >-
         Pass if the release meets the deployment latency and memory limits at
         target concurrency. Use unsure when the measurements or limits are
-        missing.
+        missing. Cite the concurrency, duration, peak and latency percentiles.
       examples:
       - verdict: pass
         case: >-

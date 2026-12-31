@@ -639,3 +639,29 @@ fn workspace_self_join_and_limits_share_a_snapshot() {
     assert_eq!(results[0], results[2]);
     assert_eq!(results[0], results[3]);
 }
+
+#[test]
+fn selective_registration_keeps_the_read_grammar_and_view_dependencies() {
+    let expr = "SELECT trim(' abc ') AS t, substring('hello',1,3) AS sub,
+        instr('hello','e') AS pos, length('hi') AS l, 'x'||'y' AS c,
+        coalesce(nullif(1,1),2) AS x, abs(-2) AS a, round(2.1) AS r,
+        replace(upper(lower('Ab')),'A','C') AS s, concat('f',substr('fox',2)) AS f";
+    let row = &run(&[expr], 0)["rows"][0];
+    assert_eq!(
+        row,
+        &json!({"t":"abc","sub":"hel","pos":2,"l":2,"c":"xy","x":2,"a":2,"r":2,"s":"CB","f":"fox"})
+    );
+    let aggs = "SELECT sum(a) s, count(*) n, min(a) lo, max(a) hi, avg(a) mean,
+        string_agg(b, ',' ORDER BY a) joined FROM (VALUES(1,'a'),(3,'b')) AS t(a,b)";
+    let row = &run(&[aggs], 0)["rows"][0];
+    assert_eq!(row["joined"], "a,b");
+    assert_eq!(row["mean"].as_f64(), Some(2.0));
+    let nested = r#"WITH services AS (
+        SELECT id FROM "catalog"."services" WHERE id='repository:payments-api')
+        SELECT id, row_number() OVER (ORDER BY id) AS rn, rank() OVER (ORDER BY id) AS r
+        FROM services"#;
+    assert_eq!(
+        run(&["--portal", PORTAL, nested], 0)["rows"],
+        json!([{"id":"repository:payments-api","rn":1,"r":1}])
+    );
+}

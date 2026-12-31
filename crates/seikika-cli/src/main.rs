@@ -59,10 +59,25 @@ struct Cli {
     command: Command,
 }
 
+// A one-shot query should not allocate the argument trees for every
+// maintainer and server command. Share the subcommand with help and describe.
+#[derive(Parser)]
+#[command(name = "seikika")]
+struct SqlCli {
+    #[command(subcommand)]
+    command: SqlCommand,
+}
+
 #[derive(Subcommand)]
-enum Command {
+enum SqlCommand {
     /// Join catalog data and live resources with a read-only DataFusion query.
     Sql(Box<sql::Options>),
+}
+
+#[derive(Subcommand)]
+enum Command {
+    #[command(flatten)]
+    Sql(SqlCommand),
     /// Create a portal with an interactive choice of connectors and standards packages.
     Init {
         /// Portal directory to create or initialize.
@@ -975,6 +990,10 @@ fn identity(path: &std::path::Path) -> ExitCode {
 
 fn main() -> ExitCode {
     quiet_on_closed_pipe();
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("sql")) {
+        let SqlCommand::Sql(options) = SqlCli::parse().command;
+        return sql::run(*options);
+    }
     let command = Cli::parse().command;
     // Telemetry for serve/mcp is installed in those entrypoints (Tokio runtime first).
     // Other subcommands stay quiet so stdout JSON (describe, report) stays clean.
@@ -986,7 +1005,7 @@ fn main() -> ExitCode {
 
 fn dispatch(command: Command) -> ExitCode {
     match command {
-        Command::Sql(o) => sql::run(*o),
+        Command::Sql(SqlCommand::Sql(o)) => sql::run(*o),
         Command::Init {
             path,
             yes,

@@ -17,6 +17,9 @@ use datafusion::{
     datasource::MemTable,
     execution::disk_manager::{DiskManager, DiskManagerMode},
     execution::runtime_env::RuntimeEnvBuilder,
+    execution::{SessionStateBuilder, SessionStateDefaults},
+    functions::{core, math, string, unicode},
+    functions_aggregate as aggregate, functions_window as window,
     logical_expr::{Expr, LogicalPlan, TableType},
     physical_plan::{ExecutionPlan, execute_stream},
     prelude::{SessionConfig, SessionContext},
@@ -103,6 +106,37 @@ fn physical(name: &str) -> &str {
     }
 }
 
+// Ordinary checkout scans build Arrow buffers directly. Captures use the
+// original v1 row format and materialize the column on the first full scan.
+pub(super) type Paths = Arc<OnceLock<Vec<RecordBatch>>>;
+
+pub(super) fn bind_paths(paths: &Paths, files: &str) -> Result<()> {
+    let schema = Arc::new(Schema::new(vec![field("workspace.files", "path")]));
+    let mut batches = Vec::new();
+    let mut builder = StringBuilder::new();
+    let mut count = 0;
+    for path in files.split_terminator('\0') {
+        builder.append_value(path);
+        count += 1;
+        if count == 8192 {
+            batches.push(RecordBatch::try_new(
+                schema.clone(),
+                vec![Arc::new(builder.finish())],
+            )?);
+            count = 0;
+        }
+    }
+    if count != 0 {
+        batches.push(RecordBatch::try_new(
+            schema,
+            vec![Arc::new(builder.finish())],
+        )?);
+    }
+    paths
+        .set(batches)
+        .map_err(|_| "checkout already bound".into())
+}
+
 #[derive(Debug)]
 struct Source {
     name: String,
@@ -110,7 +144,7 @@ struct Source {
     tables: Arc<Mutex<Tables>>,
     // This provider lives only for one immutable snapshot. Full path scans
     // recur in self joins and batches. Share the Arrow buffers in that case.
-    paths: OnceLock<Vec<RecordBatch>>,
+    paths: Paths,
 }
 
 fn field(name: &str, column: &str) -> Field {
@@ -193,15 +227,20 @@ impl TableProvider for Source {
         filters: &[Expr],
         limit: Option<usize>,
     ) -> DfResult<Arc<dyn ExecutionPlan>> {
+        if self.name == "workspace.files"
+            && let Some(batches) = self.paths.get()
+        {
+            return MemTable::try_new(self.schema(), vec![batches.clone()])?
+                .scan(state, projection, filters, limit)
+                .await;
+        }
         let indices = projection.map_or_else(
             || (0..self.schema.fields().len()).collect::<Vec<_>>(),
             |v| v.to_vec(),
         );
         let schema = Arc::new(self.schema.project(&indices)?);
         let shared = self.name == "workspace.files" && indices == [0] && limit.is_none();
-        let batches = if shared && let Some(existing) = self.paths.get() {
-            existing.clone()
-        } else {
+        let batches = {
             let tables = self
                 .tables
                 .lock()
@@ -237,6 +276,7 @@ pub(super) struct Database {
     pub(super) rt: tokio::runtime::Runtime,
     ctx: SessionContext,
     tables: Arc<Mutex<Tables>>,
+    paths: Paths,
     live: planner::Lookups,
     plans: VecDeque<LogicalPlan>,
     output_bytes: usize,
@@ -244,23 +284,85 @@ pub(super) struct Database {
 }
 
 impl Database {
-    pub(super) fn new() -> Result<Self> {
+    pub(super) fn new(snapshot: &Snapshot) -> Result<Self> {
         let rt = tokio::runtime::Builder::new_multi_thread()
-            .worker_threads(2)
+            .worker_threads(1)
             .enable_all()
             .build()?;
-        let config = SessionConfig::new().with_target_partitions(2);
+        // Each source supplies one partition. Repartitioning these bounded
+        // inputs adds exchange buffers and tasks to every small join.
+        let config = SessionConfig::new().with_target_partitions(1);
         let env = RuntimeEnvBuilder::new()
             .with_disk_manager_builder(DiskManager::builder().with_mode(DiskManagerMode::Disabled))
             .with_memory_limit(256 * 1024 * 1024, 1.0)
             .build_arc()?;
-        let ctx = SessionContext::new_with_config_rt(config, env);
+        // Omit file formats, table factories and functions outside the
+        // read grammar. Keep DataFusion's expression and physical planners.
+        let state = SessionStateBuilder::new()
+            .with_config(config)
+            .with_runtime_env(env)
+            .with_expr_planners(SessionStateDefaults::default_expr_planners())
+            .with_scalar_functions(vec![
+                core::coalesce(),
+                core::nullif(),
+                math::abs(),
+                math::round(),
+                string::lower(),
+                string::upper(),
+                string::concat(),
+                string::btrim(),
+                string::ltrim(),
+                string::rtrim(),
+                string::replace(),
+                unicode::character_length(),
+                unicode::strpos(),
+                unicode::substr(),
+            ])
+            .with_aggregate_functions(vec![
+                aggregate::count::count_udaf(),
+                aggregate::sum::sum_udaf(),
+                aggregate::average::avg_udaf(),
+                aggregate::min_max::min_udaf(),
+                aggregate::min_max::max_udaf(),
+                aggregate::string_agg::string_agg_udaf(),
+            ])
+            .with_window_functions(vec![
+                window::row_number::row_number_udwf(),
+                window::rank::rank_udwf(),
+            ])
+            .build();
+        let ctx = SessionContext::new_with_state(state);
+        planner::register_json(&ctx);
+        Ok(Self {
+            rt,
+            ctx,
+            tables: Arc::default(),
+            paths: snapshot.paths.clone(),
+            live: Default::default(),
+            plans: VecDeque::new(),
+            output_bytes: 0,
+            output_rows: 0,
+        })
+    }
+
+    fn register_inputs(&self, relations: &BTreeSet<String>) -> Result<()> {
+        if relations.is_empty() {
+            return Ok(());
+        }
+        let ctx = &self.ctx;
         let catalog = ctx.catalog("datafusion").ok_or("missing catalog")?;
-        let tables = Arc::default();
         for &(name, cols) in TABLES {
-            let (namespace, _) = name.split_once('.').ok_or("missing schema")?;
+            let (namespace, table) = name.split_once('.').ok_or("missing schema")?;
+            let needed = relations.contains(table)
+                || (name == "catalog.entities" && relations.contains("services"));
+            if !needed {
+                continue;
+            }
             if catalog.schema(namespace).is_none() {
                 catalog.register_schema(namespace, Arc::new(MemorySchemaProvider::new()))?;
+            }
+            if ctx.table_exist(name)? {
+                continue;
             }
             let fields = cols
                 .split_whitespace()
@@ -269,21 +371,12 @@ impl Database {
             let provider = Source {
                 name: name.into(),
                 schema: Arc::new(Schema::new(fields)),
-                tables: Arc::clone(&tables),
-                paths: OnceLock::new(),
+                tables: Arc::clone(&self.tables),
+                paths: self.paths.clone(),
             };
             ctx.register_table(name, Arc::new(provider))?;
         }
-        planner::register_json(&ctx);
-        Ok(Self {
-            rt,
-            ctx,
-            tables,
-            live: Default::default(),
-            plans: VecDeque::new(),
-            output_bytes: 0,
-            output_rows: 0,
-        })
+        Ok(())
     }
 
     pub(super) fn register(&self, name: &str, columns: &BTreeMap<String, Kind>) -> Result<()> {
@@ -307,15 +400,16 @@ impl Database {
             name: name.to_owned(),
             schema: Arc::new(Schema::new(fields)),
             tables: self.tables.clone(),
-            paths: OnceLock::new(),
+            paths: Paths::default(),
         };
         self.ctx.register_table(name, Arc::new(provider))?;
         Ok(())
     }
 
     pub(super) fn plan(&mut self, sql: &str) -> Result<BTreeSet<String>> {
-        let (statement, services) = planner::parse(sql)?;
-        if services && !self.ctx.table_exist("catalog.services")? {
+        let (statement, relations) = planner::parse(sql)?;
+        self.register_inputs(&relations)?;
+        if relations.contains("services") && !self.ctx.table_exist("catalog.services")? {
             let view = self.rt.block_on(self.ctx.sql(SERVICES))?;
             self.ctx
                 .register_table("catalog.services", view.into_view())?;

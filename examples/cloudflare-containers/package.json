@@ -9,7 +9,12 @@
   "devDependencies": {
     "wrangler": "4.171.0"
   },
+  "overrides": {
+    "miniflare": {
+      "ws": "8.23.4"
+    }
+  },
   "scripts": {
-    "check": "node --check worker.mjs"
+    "check": "node --check worker.mjs && node --check sql-staging/worker.mjs && node --check sql-staging/server.mjs && node --check sql-staging/test.mjs"
   }
 }

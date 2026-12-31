@@ -23,7 +23,7 @@ use datafusion::{
 };
 use serde_json::Value;
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     ops::ControlFlow,
     sync::{Arc, Mutex},
 };
@@ -32,16 +32,14 @@ pub(super) type Lookups = Arc<Mutex<Option<(Reads, BTreeMap<String, Value>)>>>;
 
 #[derive(Default)]
 struct Guard {
-    services: bool,
+    relations: BTreeSet<String>,
 }
 impl VisitorMut for Guard {
     type Break = &'static str;
     fn pre_visit_relation(&mut self, name: &mut ast::ObjectName) -> ControlFlow<Self::Break> {
-        self.services |= name
-            .0
-            .last()
-            .and_then(|part| part.as_ident())
-            .is_some_and(|ident| ident.value.eq_ignore_ascii_case("services"));
+        if let Some(relation) = name.0.last().and_then(|part| part.as_ident()) {
+            self.relations.insert(relation.value.to_ascii_lowercase());
+        }
         ControlFlow::Continue(())
     }
     fn pre_visit_statement(&mut self, s: &mut ast::Statement) -> ControlFlow<Self::Break> {
@@ -149,7 +147,7 @@ impl VisitorMut for Guard {
     }
 }
 
-pub(super) fn parse(sql: &str) -> Result<(Statement, bool)> {
+pub(super) fn parse(sql: &str) -> Result<(Statement, BTreeSet<String>)> {
     if sql.len() > 65536 {
         return Err("SQL exceeds 64 KiB".into());
     }
@@ -165,7 +163,7 @@ pub(super) fn parse(sql: &str) -> Result<(Statement, bool)> {
     if let ControlFlow::Break(why) = stmt.visit(&mut guard) {
         return Err(why.into());
     }
-    Ok((Statement::Statement(Box::new(stmt)), guard.services))
+    Ok((Statement::Statement(Box::new(stmt)), guard.relations))
 }
 
 fn text_array(value: &dyn Array) -> DfResult<&StringArray> {

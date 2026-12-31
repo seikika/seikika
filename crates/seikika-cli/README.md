@@ -407,3 +407,37 @@ four expected results and reported zero HTTP reads. Median SQL event time
 was 58.7 ms and the 95th percentile was 134.6 ms. Event time excludes process
 startup. The entire run took 2.72 seconds. A short local run cannot establish
 sustained throughput, remote API latency or safe tenant concurrency.
+
+### After reducing SQL startup work
+
+We repeated the same release comparisons after narrowing SQL command parsing,
+session setup and table registration and sharing Arrow path buffers. Each
+cell gives the medians from two separate runs, in order. Compare engines
+within a run. Samples include process startup and use warm filesystem caches.
+Peak resident memory comes from sampling the CLI process on Linux.
+
+| Query | SQLite ms | DataFusion ms | SQLite MiB | DataFusion MiB |
+| --- | ---: | ---: | ---: | ---: |
+| Select 1 | 11.67 / 9.92 | 12.25 / 8.85 | 23.6 / 23.7 | 50.8 / 51.0 |
+| Catalog join | 64.58 / 36.64 | 66.44 / 32.51 | 44.9 / 44.9 | 80.0 / 80.2 |
+| Workspace join | 35.64 / 32.33 | 25.02 / 18.38 | 32.7 / 32.8 | 72.0 / 72.0 |
+| One Argo CD key | 9.93 / 12.18 | 11.59 / 14.64 | 24.6 / 24.6 | 56.4 / 56.7 |
+
+The [first run](../../benchmark/sql-candidate.json) and
+[repeat](../../benchmark/sql-candidate-repeat.json) agree on the workspace
+advantage and the keyed lookup penalty. Startup and catalog order changed.
+SQLite used less memory in every comparison. In a separate
+[paired comparison](../../benchmark/sql-previous.json) and its
+[repeat](../../benchmark/sql-previous-repeat.json), the new CLI started
+44–47% faster than the previous DataFusion release. The largest resident
+memory savings came from the workspace join, about 6–7 MiB. The executable
+shrank from 177,279,448 to 161,179,344 bytes.
+
+Four queries shared one snapshot in
+[47.40 ms](../../benchmark/sql-candidate-batch.json) and
+[36.82 ms](../../benchmark/sql-candidate-batch-repeat.json), compared with
+187.14 and 144.19 ms in separate processes. All
+[100 local batches](../../benchmark/sql-candidate-load.json) passed in
+1.45 seconds with four workers. The 95th percentile SQL event took 59.9 ms.
+See the [staging record](../../docs/research-log/2026-12-31-sql-staging.md)
+for end-to-end measurements, deployment limits and remaining work.

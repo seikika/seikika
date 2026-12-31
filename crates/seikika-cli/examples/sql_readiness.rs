@@ -163,7 +163,19 @@ fn fingerprint(data: &Value) -> Result<String> {
     paths.sort();
     paths.extend(
         [
+            "examples/reference-portal/seikika.yaml",
+            "examples/reference-portal/fixtures/git-files.ndjson",
+            "examples/reference-portal/fixtures/github.ndjson",
+            "examples/reference-portal/fixtures/idp.ndjson",
+            "examples/reference-portal/fixtures/native.json",
             "Cargo.lock",
+            "Cargo.toml",
+            "crates/seikika-cli/src/main.rs",
+            "examples/cloudflare-containers/sql-staging/Dockerfile",
+            "examples/cloudflare-containers/sql-staging/wrangler.toml",
+            "examples/cloudflare-containers/sql-staging/worker.mjs",
+            "examples/cloudflare-containers/sql-staging/server.mjs",
+            "examples/cloudflare-containers/sql-staging/test.mjs",
             "crates/seikika-cli/Cargo.toml",
             "crates/seikika-cli/src/sql.rs",
             "crates/seikika-cli/tests/sql.rs",

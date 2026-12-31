@@ -30,7 +30,7 @@ pub(super) fn evaluate(
     event.queries = queries.len();
     event.stage("plan");
     sources::validate_children(o)?;
-    let mut db = Database::new()?;
+    let mut db = Database::new(snapshot)?;
     for (name, source) in sources {
         snapshot
             .schemas
@@ -69,11 +69,14 @@ pub(super) fn evaluate(
         if union.iter().any(|name| name.starts_with("evidence.")) {
             return Err("use --from CAPTURE to read materialized results and observations".into());
         }
-        sources::collect(o, &union, reads, &mut snapshot.tables)?;
+        sources::collect(o, &union, reads, snapshot)?;
         db.rt
             .block_on(external::collect(sources, &union, snapshot, reads))?;
     }
     event.input_rows = snapshot.tables.values().map(Vec::len).sum();
+    if let Some(batches) = snapshot.paths.get() {
+        event.input_rows += batches.iter().map(|b| b.num_rows()).sum::<usize>();
+    }
     event.stage("execute");
     let mut results = Vec::new();
     for (sql, plan) in queries.iter().zip(&plans) {
@@ -87,7 +90,7 @@ pub(super) fn evaluate(
             event.stage("verify");
             let mut frozen = Reads::new(o, true)?;
             frozen.deadline = reads.deadline;
-            let mut evaluator = Database::new()?;
+            let mut evaluator = Database::new(snapshot)?;
             for (name, columns) in &snapshot.schemas {
                 evaluator.register(name, columns)?;
             }

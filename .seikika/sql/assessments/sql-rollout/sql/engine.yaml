@@ -1,29 +1,35 @@
 apiVersion: seikika.com/assessment/v1
 entity: sql:engine
 rubric: sql-rollout
-subjectHash: 22711200e7d3
-rubricHash: 8b599c4cf9d0b6a4a75242c21b6513a02a59bfaf8c30049e09531f6df8445589
+subjectHash: 636c7911fedd
+rubricHash: 1ca083359347c3394355ae6ca7fb9fc65e58d41b7330ea4c1fabba68de332c77
 assessor: {kind: agent, name: Codex, model: GPT-6}
-at: 2026-12-31T07:22:06Z
+at: 2026-12-31T08:23:54Z
 verdicts:
   - criterion: federation
-    revision: 1
+    revision: 2
     verdict: pass
     reason: >-
-      In scripts/m3-acceptance.sh two loopback replicas retained the child
-      alias and redaction for a restricted dev user. A personal token read
-      both replicas. After revocation SQL returned no rows and HTTP 401.
-      crates/seikika-cli/src/sql/tests.rs also checks two independent
-      snapshots with a shared ID, duplicate pages and inconsistent totals.
-      This evidence covers the tested protocols and identities only.
+      On two Cloudflare staging Workers with separate bearer grants,
+      examples/cloudflare-containers/sql-staging/test.mjs checked five full
+      and two restricted subjects, including two shared IDs with distinct
+      snapshots. Replay matched all seven rows offline. The wrong second grant
+      gave 401 with no rows. Both retired grants returned 401.
+      scripts/m3-acceptance.sh separately checked local OpenFGA permissions,
+      redaction and personal token revocation on two replicas.
   - criterion: capacity
-    revision: 1
-    verdict: unsure
+    revision: 2
+    verdict: pass
     reason: >-
-      The paired samples cover four small workloads on one host. No operator
-      latency budget, worker memory ceiling or target concurrency was
-      supplied. Recheck the deployed build under sustained representative load
-      before enabling enforcement.
+      For the Acme staging workload in
+      examples/cloudflare-containers/sql-staging/README.md, two callers
+      completed ten windows of 100 warm checks in 248 seconds including
+      controls. Worst window median was 484 ms and p95 was 786 ms against 2 s
+      and 5 s. First checks took 3.54 s and 15.72 s against 45 s. Peak was
+      346779648 bytes against 768 MiB on a 1 GiB instance. See
+      docs/research-log/2026-12-31-sql-staging.md.
 summary: >-
-  Local federation checks passed. Hold production promotion pending
-  capacity review.
+  Staging only. Tested release SHA-256
+  8f9100ebde7d4bdb5e97bef4ed8a259dd85953ff1d115ad5a84a8c5d5496d91d.
+  Reassess production workloads, service identities and limits before
+  enabling enforcement.

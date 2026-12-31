@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 
 fn options(args: &[&str]) -> Options {
     let cli = crate::Cli::parse_from(["seikika", "sql"].into_iter().chain(args.iter().copied()));
-    let crate::Command::Sql(o) = cli.command else {
+    let crate::Command::Sql(crate::SqlCommand::Sql(o)) = cli.command else {
         panic!("expected SQL")
     };
     *o
@@ -56,10 +56,10 @@ fn evaluate(
     offline: bool,
 ) -> Result<Vec<Value>> {
     let sql = o.query.as_ref().unwrap();
-    let mut db = engine::Database::new()?;
+    let mut db = engine::Database::new(snapshot)?;
     let plan = db.plan(sql)?;
     if !offline {
-        sources::collect(o, &plan, reads, &mut snapshot.tables)?;
+        sources::collect(o, &plan, reads, snapshot)?;
     }
     db.evaluate(sql, &plan, snapshot, reads)
 }
@@ -321,5 +321,37 @@ fn a_redacted_child_cannot_make_a_standard_pass() {
         handle.join().unwrap();
         assert!(!assess(&mut rows, "redaction", snapshot.incomplete()).unwrap());
         assert_eq!(rows[0]["outcome"], "unknown");
+    }
+}
+
+#[test]
+fn checkout_column_spans_batches_and_binds_only_once() {
+    let mut snapshot = Snapshot::default();
+    let mut db = engine::Database::new(&snapshot).unwrap();
+    let query = "SELECT count(*) AS n, max(path) AS last FROM workspace.files";
+    let plan = db.plan(query).unwrap();
+    let files = "a\0".repeat(8192) + "z\nfile\0";
+    engine::bind_paths(&snapshot.paths, &files).unwrap();
+    assert!(engine::bind_paths(&snapshot.paths, "changed\0").is_err());
+    snapshot.tables.insert("workspace.files".into(), vec![]);
+    let reads = live::Reads::new(&options(&[query]), true).unwrap();
+    assert_eq!(
+        db.evaluate(query, &plan, &mut snapshot, &reads).unwrap(),
+        vec![json!({"n":8193, "last":"z\nfile"})]
+    );
+}
+
+#[test]
+fn direct_and_nested_sql_help_match() {
+    use clap::{Parser, error::ErrorKind};
+    for flag in ["--help", "-h", "--invalid", "--batch"] {
+        let args = ["seikika", "sql", flag];
+        let full = crate::Cli::try_parse_from(args).err().unwrap();
+        let direct = crate::SqlCli::try_parse_from(args).err().unwrap();
+        if matches!(flag, "--help" | "-h") {
+            assert_eq!(full.kind(), ErrorKind::DisplayHelp);
+        }
+        assert_eq!(direct.kind(), full.kind());
+        assert_eq!(direct.to_string(), full.to_string());
     }
 }

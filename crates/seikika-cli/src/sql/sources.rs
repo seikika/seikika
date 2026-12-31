@@ -11,8 +11,9 @@ pub(super) fn collect(
     o: &Options,
     plan: &BTreeSet<String>,
     client: &mut Reads,
-    tables: &mut Tables,
+    snapshot: &mut super::Snapshot,
 ) -> Result<()> {
+    let tables = &mut snapshot.tables;
     for name in plan {
         tables.insert(name.clone(), vec![]);
     }
@@ -35,8 +36,11 @@ pub(super) fn collect(
         if !files.status.success() {
             return Err("git ls-files failed".into());
         }
-        for file in std::str::from_utf8(&files.stdout)?.split_terminator('\0') {
-            rows.push(vec![json!(file)])
+        let paths = std::str::from_utf8(&files.stdout)?;
+        if o.capture.is_some() {
+            rows.extend(paths.split_terminator('\0').map(|path| vec![json!(path)]));
+        } else {
+            super::engine::bind_paths(&snapshot.paths, paths)?;
         }
     }
     for (name, flag, keys) in [
