@@ -133,6 +133,9 @@ bash "$sample/run.sh" trial "$work/orders" "$work/answer.json"
 
 Orders should be fresh and fail cutover. The other services remain missing.
 A trial accepts one batch per preparation. To repeat, use a new directory.
+Always name a service when preparing a request. Only use `prepare DIR all`
+for an operator batch. To check missing scope, oversized answers and repeat
+submissions locally, run `bats examples/github-fleet/requests.bats` with Bats 1.12.0.
 The packet expires after one hour. If it expires, prepare a new snapshot.
 Each preparation derives a request ID from the plan digest, selected service
 and available Seikika and GitHub run and attempt IDs. An unchanged subject

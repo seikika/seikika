@@ -1,18 +1,28 @@
 #!/usr/bin/env bash
 # Compile outside the checkout. The only executed workflow step is a known
 # preparation command, checked in full by verify-lock before path substitution.
+# Usage: bash examples/github-fleet/interop.sh (no arguments). Requires gh aw
+# v1.4.8 and the run.sh tools. TMPDIR selects where to retain the evidence.
+# Exits 0 on success, 2 for usage and nonzero on tool or contract failure.
 set -euo pipefail
 umask 077
+if (($#)); then
+  echo 'usage: bash examples/github-fleet/interop.sh' >&2
+  exit 2
+fi
 cd "$(dirname "$0")/../.."
 sample=examples/github-fleet
 work=$(mktemp -d)
 echo "Local interoperability evidence in $work"
 cp "$sample/workflows/fleet-review.md" "$work/"
 (
-  cd "$work"
+  cd "$work" || exit 1
   gh aw compile --no-check-update --action-mode action \
     --action-tag 77d9990c6365a3aec005be071518ac236abafce5 fleet-review.md
-) > "$work/compile.log" 2>&1 || { cat "$work/compile.log" >&2; exit 1; }
+) >"$work/compile.log" 2>&1 || {
+  cat "$work/compile.log" >&2
+  exit 1
+}
 grep -E 'warning:|Compiled [0-9]' "$work/compile.log" || true
 
 verify_lock() {
@@ -20,17 +30,17 @@ verify_lock() {
     --example github_fleet -- verify-lock "$1")
 }
 lock="$work/fleet-review.lock.yml"
-verify_lock "$lock" > "$work/prepare.sh"
+verify_lock "$lock" >"$work/prepare.sh"
 mkdir "$work/broken"
-sed 's/seikika_run/other_request_id/g' "$lock" > "$work/broken/fleet-review.lock.yml"
-if verify_lock "$work/broken/fleet-review.lock.yml" 2> "$work/broken.log"; then
+sed 's/seikika_run/other_request_id/g' "$lock" >"$work/broken/fleet-review.lock.yml"
+if verify_lock "$work/broken/fleet-review.lock.yml" 2>"$work/broken.log"; then
   echo "Unexpectedly accepted a renamed dispatch input" >&2
   exit 1
 fi
 grep -q 'compiled dispatch does not match' "$work/broken.log"
 
 # The demo checks the real preview, including approval and refusal of "all".
-bash "$sample/run.sh" demo "$work/demo" > "$work/demo.log"
+bash "$sample/run.sh" demo "$work/demo" >"$work/demo.log"
 requested=$(jq -er '.inputs.service' "$work/demo/preview.json")
 for service in "$requested" all; do
   run="$work/$service"
@@ -40,8 +50,8 @@ for service in "$requested" all; do
   if [[ $service != all ]]; then
     # Reject answers for the entire fleet when the requester selected one service.
     jq --slurpfile briefs "$run/agent/review.json" '{requestId:$briefs[0][0].requestId, answers:.}' \
-      "$sample/responses.json" > "$run/extra.json"
-    if bash "$sample/run.sh" trial "$run/fleet" "$run/extra.json" > "$run/refusal.log" 2>&1; then
+      "$sample/responses.json" >"$run/extra.json"
+    if bash "$sample/run.sh" trial "$run/fleet" "$run/extra.json" >"$run/refusal.log" 2>&1; then
       echo "Unexpectedly accepted out-of-scope assessments" >&2
       exit 1
     fi
@@ -49,7 +59,7 @@ for service in "$requested" all; do
     test ! -e "$run/fleet/portal/assessments"
   else
     # Same subjects and rubric, different plan. Old answers must not count.
-    if bash "$sample/run.sh" trial "$run/fleet" "$work/demo/responses.json" > "$run/replay.log" 2>&1; then
+    if bash "$sample/run.sh" trial "$run/fleet" "$work/demo/responses.json" >"$run/replay.log" 2>&1; then
       echo "Unexpectedly accepted an earlier response" >&2
       exit 1
     fi
@@ -60,19 +70,19 @@ for service in "$requested" all; do
   jq --slurpfile briefs "$run/agent/review.json" '
     ($briefs[0] | map(.entity)) as $ids |
     {requestId:$briefs[0][0].requestId, answers:map(select(.entity as $id | $ids | index($id)))}
-  ' "$sample/responses.json" > "$run/responses.json"
+  ' "$sample/responses.json" >"$run/responses.json"
   if [[ $service != all ]]; then
     cp -R "$run/fleet" "$run/tampered"
     packet=$(jq -er '.sources[0].sha256' "$run/tampered/export/plan.json")
-    printf x >> "$run/tampered/export/$packet.json"
-    if bash "$sample/run.sh" trial "$run/tampered" "$run/responses.json" > "$run/tampered.log" 2>&1; then
+    printf x >>"$run/tampered/export/$packet.json"
+    if bash "$sample/run.sh" trial "$run/tampered" "$run/responses.json" >"$run/tampered.log" 2>&1; then
       echo "Unexpectedly accepted a modified observation packet" >&2
       exit 1
     fi
     grep -q 'observation digest mismatch' "$run/tampered.log"
     test ! -e "$run/tampered/portal/assessments"
   fi
-  bash "$sample/run.sh" trial "$run/fleet" "$run/responses.json" > "$run/trial.log"
+  bash "$sample/run.sh" trial "$run/fleet" "$run/responses.json" >"$run/trial.log"
   jq -e --slurpfile before "$run/fleet/before.json" \
     '.observationPlanSha256 == $before[0].observationPlanSha256 and .observationPlanSha256 != null' \
     "$run/fleet/after.json" >/dev/null

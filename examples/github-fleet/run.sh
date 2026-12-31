@@ -1,20 +1,38 @@
 #!/usr/bin/env bash
 # Local rehearsal. No dispatch, model invocation or persistent portal writes.
+# Usage: run.sh [demo|scale] [NEW_DIR] | prepare NEW_DIR SERVICE | trial DIR RESPONSE
+# SERVICE is a roster alias or an explicit "all". See README.md for the toolchain
+# (Bash, jq, GNU coreutils, cached Cargo dependencies and Seikika). SEIKIKA_RUN,
+# GITHUB_RUN_ID and GITHUB_RUN_ATTEMPT bind a request when set. Exits 0 on
+# success, 2 for usage or repeat submission, nonzero on validation or tool errors.
 set -euo pipefail
 umask 077
-mode=${1:-demo}
+usage() {
+  echo 'use [demo|scale] [NEW_DIR], prepare NEW_DIR SERVICE or trial DIR RESPONSE' >&2
+  exit 2
+}
+mode=${1-demo}
 response=responses.json
 case "$mode" in
   trial)
-    work=${2:?supply the original, trusted preparation directory}
-    response=$(realpath "${3:?supply a response file}")
-    [[ ! -e $work/portal/assessments ]] || { echo "already reviewed" >&2; exit 2; }
+    [[ $# == 3 && -n $2 && -n $3 ]] || usage
+    work=$2
+    response=$(realpath "$3")
+    [[ ! -e $work/portal/assessments ]] || {
+      echo "already reviewed" >&2
+      exit 2
+    }
     ;;
   demo | prepare | scale)
+    if [[ $mode == prepare ]]; then
+      [[ $# == 3 && -n $2 && -n $3 ]] || usage
+    else
+      [[ $# -le 2 ]] || usage
+    fi
     work=${2:-$(mktemp -d)/fleet}
     mkdir -- "$work"
     ;;
-  *) echo 'use demo, prepare, trial or scale' >&2; exit 2 ;;
+  *) usage ;;
 esac
 work=$(cd "$work" && pwd)
 cd "$(dirname "$0")"
@@ -26,7 +44,7 @@ if [[ $mode == scale ]]; then
   source_dir="$work/synthetic"
   mkdir "$source_dir"
   for file in roster.json snapshots.json; do
-    jq '[range(1000) as $i | .[$i % 3] | .repo += "-\($i)"]' "$file" > "$source_dir/$file"
+    jq '[range(1000) as $i | .[$i % 3] | .repo += "-\($i)"]' "$file" >"$source_dir/$file"
   done
 fi
 if [[ $mode == trial ]]; then
@@ -42,14 +60,14 @@ else
 fi
 state="tree:$(sha256sum "$source_dir/roster.json" | cut -d' ' -f1)"
 args=(--observations "$work/export/plan.json" --observations-sha256 "$pin"
-  --observation-state "$state" --skip seikika,seikika-assessments -o json)
+  --observation-state "$state" --skip "seikika,seikika-assessments" -o json)
 if [[ $mode != trial ]]; then
-  seikika report "$work/portal" --collection require-existing "${args[@]}" > "$work/report.json"
+  seikika report "$work/portal" --collection require-existing "${args[@]}" >"$work/report.json"
   limit=$(jq length "$source_dir/roster.json")
   seikika assess check "$work/portal" "${args[@]}" --queue --with-briefs --limit "$limit" \
-    --run-manifest "$work/before.json" > "$work/queue.json"
+    --run-manifest "$work/before.json" >"$work/queue.json"
   service=all
-  if [[ $mode == prepare ]]; then service=${3-all}; fi
+  if [[ $mode == prepare ]]; then service=$3; fi
   # A new plan always issues a distinct request, even for identical subjects.
   request=$(printf '%s\0' "$pin" "$service" "${SEIKIKA_RUN-}" "${GITHUB_RUN_ID-}" \
     "${GITHUB_RUN_ATTEMPT-}" | sha256sum | cut -d' ' -f1)
@@ -59,11 +77,11 @@ if [[ $mode != trial ]]; then
     [.queue[].brief | select($service == "all" or .entity == "service:" + $service)
     | {requestId:$id, entity, subjectHash, rubricHash, facts, rubric}]
     | if length == 0 then error("unknown service") else . end end
-  ' "$work/queue.json" > "$work/review.json"
-  (cd "$work" && sha256sum review.json > review.sha256)
+  ' "$work/queue.json" >"$work/review.json"
+  (cd "$work" && sha256sum review.json >review.sha256)
   echo "Local evidence in $work"
   if [[ $mode == scale ]]; then
-    jq -c 'range(0; length; 20) as $i | .[$i:$i+20]' "$work/review.json" > "$work/batches.ndjson"
+    jq -c 'range(0; length; 20) as $i | .[$i:$i+20]' "$work/review.json" >"$work/batches.ndjson"
     jq -es --slurpfile roster "$source_dir/roster.json" '
       length == 50 and all(length == 20) and
       (map(.[].entity) | sort) == ($roster[0] | map("service:" + .repo) | sort)
@@ -80,7 +98,7 @@ if [[ $mode != trial ]]; then
 fi
 
 if [[ $mode == demo ]]; then
-  jq --arg id "$request" '{requestId:$id, answers:.}' responses.json > "$work/responses.json"
+  jq --arg id "$request" '{requestId:$id, answers:.}' responses.json >"$work/responses.json"
   response="$work/responses.json"
 fi
 # Keep the original portal clean until Seikika has verified the packet and
@@ -91,7 +109,7 @@ cp "$work/portal/seikika.yaml" "$candidate/portal/"
 cp "$work/review.json" "$candidate/"
 "${tool[@]}" "$candidate" "$response" "$(date -u +%FT%TZ)"
 seikika assess check "$candidate/portal" "${args[@]}" --require-fresh \
-  --run-manifest "$work/after.json" > "$work/check.json"
+  --run-manifest "$work/after.json" >"$work/check.json"
 jq -e --arg pin "$pin" --slurpfile briefs "$work/review.json" '
   .invalid == {} and
   (.rubrics.response | map(select(.state == "fresh" and .observationTrace.planSha256 == $pin) | .entity) | sort)
@@ -127,16 +145,16 @@ mkdir -p "$work/action/fixtures"
 cp action/seikika.yaml "$work/action/"
 seikika validate "$work/action"
 seikika describe portal "$work/action" | jq -c 'select(.kind == "portal")' \
-    > "$work/action/fixtures/seikika.ndjson"
+  >"$work/action/fixtures/seikika.ndjson"
 preview=(seikika run request-review --portal "$work/action" --fixtures --preview -o json)
-"${preview[@]}" --input service=orders | jq 'del(.confirm_token,.next)' > "$work/preview.json"
+"${preview[@]}" --input service=orders | jq 'del(.confirm_token,.next)' >"$work/preview.json"
 jq -e '.approval.required and .inputs.service == "orders" and
     .effects == [{"operation":"dispatch","ref":"main",
     "resource":"github:example-org/platform/actions/workflows/fleet-review.lock.yml"}]
     ' "$work/preview.json" >/dev/null
-if "${preview[@]}" --input service=all > "$work/refused.json" 2>&1; then
-    echo 'self-service accepted a fleet-wide request' >&2
-    exit 1
+if "${preview[@]}" --input service=all >"$work/refused.json" 2>&1; then
+  echo 'self-service accepted a fleet-wide request' >&2
+  exit 1
 fi
 jq -e '.errors | any(contains("service:") and contains("all"))' "$work/refused.json" >/dev/null
 echo "Preview requires approval for orders. Fleet-wide self-service refused."
