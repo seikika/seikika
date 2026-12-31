@@ -3195,6 +3195,11 @@
           "4f9e5892"
         ]
       },
+      "observable-behavior:reserved-ids": {
+        "has-a-stance": [
+          "863114a9"
+        ]
+      },
       "observable-behavior:reserved-name-taken": {
         "has-a-stance": [
           "b5335fac"
@@ -3619,6 +3624,7 @@
       },
       "public-contract:reserved-kinds": {
         "behavior-decided": [
+          "18a6a096",
           "c9db2fe1"
         ],
         "independently-checked": [
@@ -15789,7 +15795,10 @@
         "level": "guarded"
       },
       "observable-behavior:reserved-ids": {
-        "level": "guarded"
+        "failing": {
+          "has-a-stance": 1
+        },
+        "level": "none"
       },
       "observable-behavior:reserved-name-taken": {
         "failing": {
@@ -16226,7 +16235,7 @@
       },
       "public-contract:reserved-kinds": {
         "failing": {
-          "behavior-decided": 1,
+          "behavior-decided": 2,
           "independently-checked": 1
         },
         "level": "bronze"

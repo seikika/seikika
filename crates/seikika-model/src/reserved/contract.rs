@@ -6,10 +6,13 @@
 //! |---|---|---|
 //! | D01M91JBXQ58ZQ5ECCKPE4DJB9W: the list stays small | exactly the decided kinds | `reserved.count` |
 //! | D01M91JBYV2Z4TGTJ6YQ1XVXJ61: expand, migrate, contract | no released field or relation removed unless it was deprecated first | `reserved.removed` |
-//! | D01M91JBYV2Z4TGTJ6YQ1XVXJ61: what names an entity keeps naming it | no released kind builds its IDs another way | `reserved.reidentified` |
 //! | D01M91JBYV2Z4TGTJ6YQ1XVXJ61: a type never changes in place | no released field retyped, no relation retargeted | `reserved.retyped` |
 //! | D01M91JBZYCJTWTDF6KFTVT5YPK: the core measures, packages judge | the file declares kinds and nothing else | `reserved.judgement` |
 //! | D01M91JBXQ58ZQ5ECCKPE4DJB9W: the core owns their meaning | every kind and field is described and typed, and each kind has its `docs` | `reserved.undescribed` |
+//!
+//! One guard has no decision yet: `reserved.reidentified`, a released kind that builds its IDs another way.
+//! Links, waivers and assessments name those entities (`reserved-ids` in
+//! `.seikika/contracts/behaviors-reserved-kinds.yaml`).
 //!
 //! The released shape is `reserved/released.json`, written at each release
 //! (`docs/RELEASING.md`). Comparing with it, not with the last commit, lets a change add and rename
@@ -185,8 +188,7 @@ fn breaking(now: &Value, released: &Value) -> Problems {
                     "reserved.reidentified",
                     format!(
                         "{name} no longer builds an ID as `{id}`; links, waivers and \
-                         assessments written for the last release name it that way \
-                         (D01M91JBYV2Z4TGTJ6YQ1XVXJ61)"
+                         assessments written for the last release name it that way"
                     ),
                 ));
             }
