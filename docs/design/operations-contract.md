@@ -15,13 +15,15 @@ reports.
 | Did a metric change its type, unit or labels? | No, none of 23 | `every_metric_of_the_last_release_keeps_its_type_unit_and_labels` |
 | Did a GitHub step lose an input or output, or change a default? | No, in all five steps | `github_steps_keep_the_inputs_defaults_and_outputs_of_the_last_release` |
 | Do the ratchet and report steps take every `mode`? | Yes | `github_steps_still_take_every_mode_of_0_21_0` |
+| Do they fail the job, and name the result with the same word? | Yes | `github_steps_fail_the_job_and_name_the_result_as_0_21_0_did` |
+| Does the chart keep its values and defaults? | Yes, nothing changed yet | `the_chart_keeps_its_defaults` |
 
 The comparison with 0.20.0 found nothing gone either. The first test searches the code for the name and, in the
 same file, for the word. It can't tell whether a value still means the same, and it leaves out words that the
 code spells another way. We also started the 0.20.0 program with wrong settings, which gave the faults below.
 
-The Helm chart has no earlier release to compare with. Its `values.schema.json` refuses unknown keys, so
-its first release sets the names that later ones have to keep.
+The Helm chart was first published with 0.21.0. Its `values.schema.json` refuses unknown keys, so that
+release sets the names that later ones have to keep.
 
 ## Proposed rules
 

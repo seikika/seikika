@@ -36,3 +36,15 @@ records:
     proposal: Promise the words.
     name: github_steps_still_take_every_mode_of_0_21_0
     check: crates/seikika-model/tests/released_operations.rs
+  - id: step-verdict
+    contract: github-steps
+    observed: >-
+      The report and ratchet steps fail the job when the program does not exit
+      with 0, and put the word of the verdict in the output `result`: `pass`,
+      `stale`, `regressed`, `missing-baseline`, `unknown`, `incomplete` or
+      `error`.
+    stance: undecided
+    proposal: >-
+      Promise both. A gate that stops failing is not noticed.
+    name: github_steps_fail_the_job_and_name_the_result_as_0_21_0_did
+    check: crates/seikika-model/tests/released_operations.rs

@@ -52,3 +52,21 @@ records:
     observed: The date in `at` is not checked, so one in the future counts as current.
     stance: undecided
     proposal: Refuse a date in the future.
+  - id: assessment-one-per-subject
+    contract: assessment-files
+    observed: >-
+      Two assessments of one subject with the same rubric are an error, also
+      in different files.
+    stance: undecided
+    proposal: >-
+      Promise it.
+  - id: assessment-quotes
+    contract: assessment-files
+    observed: >-
+      A quote holds when the file has its words in that order. Line breaks and
+      repeated spaces make no difference.
+    stance: undecided
+    proposal: >-
+      Promise it. A formatter breaks long quotes over lines.
+    name: a_quote_that_breaks_its_lines_elsewhere_still_holds
+    check: crates/seikika-cli/tests/released.rs

@@ -74,3 +74,21 @@ records:
     proposal: Promise that it is dropped.
     name: a_value_from_a_connector_that_sources_leaves_out_is_reported_once
     check: crates/seikika-derive/tests/mapping_problems.rs
+  - id: manifest-same-meaning
+    contract: manifest
+    observed: >-
+      The reference portal of the last release gets the same entities, owners,
+      scores and permissions.
+    stance: undecided
+    proposal: >-
+      Promise it for every manifest. A changed default needs a new apiVersion.
+    name: a_portal_of_the_last_release_means_the_same
+    check: crates/seikika-cli/tests/released_outputs.rs
+  - id: manifest-failed-mapping
+    contract: manifest
+    observed: >-
+      When a mapping fails for a record, its entity is left out. `seikika
+      report` warns, and `seikika validate` says nothing.
+    stance: undecided
+    proposal: >-
+      Promise the warning, and keep the rest of the catalog.

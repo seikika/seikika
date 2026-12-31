@@ -17,3 +17,5 @@ records:
       reads is refused.
     stance: undecided
     proposal: Promise that no limit gets lower within version 1.
+    name: version_1_keeps_its_limits
+    check: crates/seikika-cli/src/report/bundle/dataset/io/tests.rs

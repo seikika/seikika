@@ -3,8 +3,8 @@
 //! example portal it published, loaded with its includes. The schema comparison covers fields no
 //! example uses. The examples cover the checks that come after the schema.
 //!
-//! Two other files that people keep have a schema as well, assessments and the messages of a
-//! connector, and get the same comparison.
+//! Three other things that people keep have a schema as well, and get the same comparison:
+//! assessments, the messages of a connector and the values of the Helm chart.
 //!
 //! `scripts/version-packages.sh` rewrites these files at each release, so a change stays free until
 //! a release ships it. When a test here fails, keep the old form readable. Edit the files only
@@ -17,6 +17,7 @@ use std::path::{Path, PathBuf};
 const SCHEMA: &str = include_str!("released/manifest.schema.json");
 const CONNECTOR_MESSAGES: &str = include_str!("released/connector-messages.schema.json");
 const ASSESSMENT: &str = include_str!("released/assessment.schema.json");
+const CHART: &str = include_str!("released/chart-values.schema.json");
 const PORTALS: &str = include_str!("released/portals.ndjson");
 
 /// Reported changes that a person found harmless since the last release, such as a condition that
@@ -241,7 +242,7 @@ fn every_field_of_the_released_schema_is_still_accepted() {
     );
 }
 
-/// Connectors and assessments that the last release accepted.
+/// Connectors, assessments and chart values that the last release accepted.
 #[test]
 fn every_field_of_the_other_released_schemas_is_still_accepted() {
     for (name, released, current) in [
@@ -254,6 +255,11 @@ fn every_field_of_the_other_released_schemas_is_still_accepted() {
             "assessments",
             ASSESSMENT,
             include_str!("../schema/assessment.schema.json"),
+        ),
+        (
+            "values of the Helm chart",
+            CHART,
+            include_str!("../../../charts/seikika/values.schema.json"),
         ),
     ] {
         let parse = |text: &str| serde_json::from_str::<Value>(text).unwrap();
@@ -391,9 +397,15 @@ fn write_released_manifest() {
     let root =
         std::env::var_os("SEIKIKA_RELEASED_FROM").map_or_else(|| here.join("../.."), PathBuf::from);
     let out = here.join("tests/released");
-    for name in ["manifest", "connector-messages", "assessment"] {
+    let schemas = "crates/seikika-model/schema";
+    for (dir, file, name) in [
+        (schemas, "manifest", "manifest"),
+        (schemas, "connector-messages", "connector-messages"),
+        (schemas, "assessment", "assessment"),
+        ("charts/seikika", "values", "chart-values"),
+    ] {
+        let schema = root.join(dir).join(format!("{file}.schema.json"));
         let name = format!("{name}.schema.json");
-        let schema = root.join("crates/seikika-model/schema").join(&name);
         let schema: Value =
             serde_json::from_str(&std::fs::read_to_string(schema).unwrap()).unwrap();
         let text = serde_json::to_string_pretty(&bare(&schema, false)).unwrap() + "\n";

@@ -40,8 +40,8 @@ These are trials on small portals. They don't cover every kind of rule or rubric
 longer has it, a subject that is now at `bronze` counts as changed and not as a regression. Proposal:
 refuse the baseline and name the scorecard and level. `--update` stays the way to accept the rename.
 
-**`seikika validate` has no JSON output**, so tools parse its text. Proposal: add it, then say that the
-text may change.
+**Nothing says that text output may change.** `seikika validate --format json` exists, and tools can still
+parse the text. Proposal: say that the text may change where a command also offers JSON.
 
 ## Sources
 

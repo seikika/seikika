@@ -64,3 +64,30 @@ records:
     proposal: Promise the documented words.
     name: every_variable_and_word_of_the_last_release_is_still_read
     check: crates/seikika-model/tests/released_operations.rs
+  - id: setting-empty
+    contract: deployment-settings
+    observed: >-
+      An empty `SEIKIKA_AUTH_MODE` or `SEIKIKA_AUTHZ_CHECKS` counts as unset.
+      The other variables have not been checked.
+    stance: undecided
+    proposal: >-
+      Promise that an empty variable counts as unset, for all of them.
+  - id: setting-closed-words
+    contract: deployment-settings
+    observed: >-
+      `SEIKIKA_AUTH_MODE` and `SEIKIKA_AUTHZ_CHECKS` take fixed words, and a
+      portal does not start with another one.
+    stance: undecided
+    proposal: >-
+      Promise the words.
+    name: every_way_to_check_permissions_of_0_21_0_is_still_the_same
+    check: crates/seikika-serve/tests/released_words.rs
+  - id: setting-chart-values
+    contract: deployment-settings
+    observed: >-
+      The Helm chart keeps the names, types and defaults of its values.
+    stance: undecided
+    proposal: >-
+      Promise it within a major version of the chart.
+    name: the_chart_keeps_its_defaults
+    check: crates/seikika-model/tests/released_operations.rs

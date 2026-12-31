@@ -184,10 +184,15 @@ fn play(steps: &[Value]) -> Vec<Value> {
     out
 }
 
-/// Whether `now` still says everything that `was` said. It may say more.
+/// Whether `now` still says everything that `was` said. It may say more, except in a command: new
+/// fields go only to a connector that negotiated them, and the one in the session did not.
 fn keeps(was: &Value, now: &Value, at: &str, lost: &mut Vec<String>) {
     match (was, now) {
         (Value::Object(was), Value::Object(now)) => {
+            if at.contains("/deliver/") {
+                let new = now.keys().filter(|key| !was.contains_key(*key));
+                lost.extend(new.map(|key| format!("{at}/{key} is new and not negotiated")));
+            }
             for (key, value) in was {
                 let now = now.get(key).unwrap_or(&Value::Null);
                 keeps(value, now, &format!("{at}/{key}"), lost);
@@ -217,6 +222,14 @@ fn a_session_with_the_last_release_goes_the_same_way() {
         keeps(was, &now, &format!("step {i}"), &mut lost);
     }
     assert!(lost.is_empty(), "{lost:#?}");
+}
+
+/// A connector that sends what one release allows may not fail with the next, so a limit never gets
+/// lower. The session covers the number of deliveries and the deadlines.
+#[test]
+fn a_message_of_8_mib_still_fits() {
+    let limit = seikika_connect_core::stdio::MAX_FRAME_BYTES;
+    assert!(limit >= 8 * 1024 * 1024, "{limit}");
 }
 
 /// A message that a connector may send has to be in the session, or a change to it goes unnoticed.

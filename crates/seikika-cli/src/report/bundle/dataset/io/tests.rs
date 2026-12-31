@@ -126,3 +126,17 @@ fn limits_manifest_and_total_bytes_on_both_sides() {
     assert!(files.root(&hex(b"{}")).is_err());
     assert_eq!(files.budget.bytes, LIMIT);
 }
+
+/// What a producer may publish under version 1. A limit can grow, and a lower one would refuse
+/// datasets that were valid when somebody published them.
+#[test]
+fn version_1_keeps_its_limits() {
+    const MIB: u64 = 1024 * 1024;
+    const { assert!(super::ROOT_LIMIT >= 4 * MIB) };
+    let mut budget = Budget::new();
+    budget.charge(128 * MIB).unwrap();
+    let mut budget = Budget::new();
+    for _ in 0..4096 {
+        budget.charge(32 * 1024).unwrap();
+    }
+}

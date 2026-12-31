@@ -16,6 +16,8 @@ struct Released {
     actions: BTreeMap<String, Step>,
     /// Each variable with the words that the documentation gives it, such as `off`.
     variables: BTreeMap<String, BTreeSet<String>>,
+    /// What each value of the Helm chart is when nobody sets it, by its path.
+    chart: BTreeMap<String, Value>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -163,6 +165,44 @@ fn steps(root: &Path) -> BTreeMap<String, Step> {
     out
 }
 
+/// The chart's values with their defaults. An empty map or list is a default too.
+fn chart(root: &Path) -> BTreeMap<String, Value> {
+    fn walk(at: String, value: &Value, out: &mut BTreeMap<String, Value>) {
+        match value.as_mapping().filter(|m| !m.is_empty()) {
+            None => {
+                out.insert(at, value.clone());
+            }
+            Some(map) => {
+                for (key, value) in map {
+                    walk(format!("{at}.{}", key.as_str().unwrap()), value, out);
+                }
+            }
+        }
+    }
+    let text = std::fs::read_to_string(root.join("charts/seikika/values.yaml")).unwrap();
+    let mut out = BTreeMap::new();
+    walk(
+        String::new(),
+        &serde_norway::from_str(&text).unwrap(),
+        &mut out,
+    );
+    out
+}
+
+/// `helm upgrade` with the same values file keeps the same deployment. The names and types are in
+/// the chart's schema, which `released_manifest.rs` compares.
+#[test]
+fn the_chart_keeps_its_defaults() {
+    let (released, now) = (released().chart, chart(&repository()));
+    assert!(released.len() > 10, "{}", released.len());
+    let changed: Vec<_> = released
+        .iter()
+        .filter(|(name, was)| now.get(*name) != Some(*was))
+        .map(|(name, was)| format!("{name}: {was:?} is now {:?}", now.get(name)))
+        .collect();
+    assert!(changed.is_empty(), "{changed:#?}");
+}
+
 /// A metric's name, type, unit and labels: the columns of the catalog without its notes.
 fn metrics(catalog: &str) -> String {
     let rows = catalog.lines().filter(|l| l.starts_with("| `seikika_"));
@@ -181,6 +221,7 @@ fn write_released_operations() {
     let names = Released {
         actions: steps(&root),
         variables: variables(&root),
+        chart: chart(&root),
     };
     let text = serde_json::to_string_pretty(&names).unwrap() + "\n";
     let released = "crates/seikika-model/tests/released/operations.json";
@@ -242,51 +283,145 @@ fn github_steps_keep_the_inputs_defaults_and_outputs_of_the_last_release() {
     assert!(problems.is_empty(), "{problems:#?}");
 }
 
-/// The words of `mode` in 0.21.0. A workflow that sets one of them stops when a step refuses it.
+/// Runs GitHub steps with a pretended `seikika`, which answers what `verdict.json` and `exit` hold.
 #[cfg(unix)]
-#[test]
-fn github_steps_still_take_every_mode_of_0_21_0() {
-    use std::os::unix::fs::PermissionsExt;
-    let dir = tempfile::tempdir().unwrap();
-    let program = dir.path().join("seikika");
-    std::fs::write(&program, "#!/bin/sh\necho \"called with $*\" >&2\n").unwrap();
-    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
-    std::fs::create_dir(dir.path().join("portal")).unwrap();
-    std::fs::write(dir.path().join("portal/seikika.yaml"), "").unwrap();
-    std::fs::write(dir.path().join("portal/results.json"), "{}").unwrap();
+struct Job {
+    dir: tempfile::TempDir,
+    actions: PathBuf,
+}
 
-    let actions = repository().join("actions").canonicalize().unwrap();
-    let ratchet = std::fs::read_to_string(actions.join("ratchet/action.yml")).unwrap();
-    let ratchet: Value = serde_norway::from_str(&ratchet).unwrap();
-    let ratchet = ratchet["runs"]["steps"][0]["run"].as_str().unwrap();
-    let report = "bash \"$GITHUB_ACTION_PATH/run.sh\"";
-    // Whether the step got as far as calling the program.
-    let takes = |step: &str, script: &str, mode: &str| {
+#[cfg(unix)]
+impl Job {
+    fn new() -> Self {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let program = dir.path().join("seikika");
+        let script = r#"#!/bin/sh
+echo "called with $*" >&2
+at=$(dirname "$0")
+while [ $# -gt 0 ]; do
+  if [ "$1" = --verdict ] && [ -f "$at/verdict.json" ]; then cp "$at/verdict.json" "$2"; fi
+  shift
+done
+exit "$(cat "$at/exit" 2>/dev/null || echo 0)"
+"#;
+        std::fs::write(&program, script).unwrap();
+        std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
+        std::fs::create_dir(dir.path().join("portal")).unwrap();
+        std::fs::write(dir.path().join("portal/seikika.yaml"), "").unwrap();
+        std::fs::write(dir.path().join("portal/results.json"), "{}").unwrap();
+        let actions = repository().join("actions").canonicalize().unwrap();
+        Job { dir, actions }
+    }
+
+    fn steps(&self, action: &str) -> Vec<Value> {
+        let text = std::fs::read_to_string(self.actions.join(action).join("action.yml")).unwrap();
+        let action: Value = serde_norway::from_str(&text).unwrap();
+        action["runs"]["steps"].as_sequence().unwrap().clone()
+    }
+
+    /// Runs the step with this `id` in `mode`, as a workflow does.
+    fn run(&self, action: &str, id: &str, mode: &str) -> std::process::Output {
+        let steps = self.steps(action);
+        let step = steps.iter().find(|s| s["id"] == *id).unwrap();
         let path = std::env::var("PATH").unwrap();
-        let out = std::process::Command::new("bash")
-            .args(["-c", script])
-            .current_dir(dir.path())
-            .env("PATH", format!("{}:{path}", dir.path().display()))
-            .env("GITHUB_ACTION_PATH", actions.join(step))
-            .env("GITHUB_OUTPUT", dir.path().join("output"))
-            .env("GITHUB_STEP_SUMMARY", dir.path().join("summary"))
-            .env("RUNNER_TEMP", dir.path())
+        let at = self.dir.path();
+        let _ = std::fs::remove_file(at.join("output"));
+        std::process::Command::new("bash")
+            .args(["-c", step["run"].as_str().unwrap()])
+            .current_dir(at)
+            .env("PATH", format!("{}:{path}", at.display()))
+            .env("GITHUB_ACTION_PATH", self.actions.join(action))
+            .env("GITHUB_OUTPUT", at.join("output"))
+            .env("GITHUB_STEP_SUMMARY", at.join("summary"))
+            .env("RUNNER_TEMP", at)
             .env("INPUT_WORKING_DIRECTORY", ".")
             .env("INPUT_PORTAL", "portal")
             .env("INPUT_MODE", mode)
             .env_remove("SEIKIKA_BIN")
             .output()
-            .unwrap();
+            .unwrap()
+    }
+
+    /// Runs the whole action: whether the job goes on, and the outputs of the step `id`.
+    fn passes(&self, action: &str, id: &str) -> (bool, BTreeMap<String, String>) {
+        let mut ok = self.run(action, id, "check").status.success();
+        let text = std::fs::read_to_string(self.dir.path().join("output")).unwrap_or_default();
+        let outputs: BTreeMap<_, _> = text
+            .lines()
+            .filter_map(|l| l.split_once('='))
+            .map(|(k, v)| (k.to_owned(), v.to_owned()))
+            .collect();
+        let steps = self.steps(action);
+        let after = steps.iter().skip_while(|s| s["id"] != *id).skip(1);
+        for step in after.filter(|s| s["run"].is_string()) {
+            // The one condition these steps use. With another one, this test has to learn it.
+            let condition = step["if"].as_str().unwrap_or_default();
+            assert_eq!(condition, format!("steps.{id}.outputs.exit-code != '0'"));
+            if outputs["exit-code"] != "0" {
+                assert!(step["continue-on-error"].is_null());
+                let script = step["run"].as_str().unwrap();
+                let run = std::process::Command::new("bash")
+                    .args(["-e", "-c", script])
+                    .output();
+                ok &= run.unwrap().status.success();
+            }
+        }
+        (ok, outputs)
+    }
+}
+
+/// The words of `mode` in 0.21.0. A workflow that sets one of them stops when a step refuses it.
+#[cfg(unix)]
+#[test]
+fn github_steps_still_take_every_mode_of_0_21_0() {
+    let job = Job::new();
+    // Whether the step got as far as calling the program.
+    let takes = |action: &str, id: &str, mode: &str| {
+        let out = job.run(action, id, mode);
         let text = [out.stdout, out.stderr].concat();
         String::from_utf8_lossy(&text).contains("called with report")
     };
-    for (step, script, modes) in [
-        ("ratchet", ratchet, &["ci", "check"] as &[&str]),
-        ("report", report, &["ci", "check", "update", "report"]),
+    for (action, id, modes) in [
+        ("ratchet", "score", &["ci", "check"] as &[&str]),
+        ("report", "run", &["ci", "check", "update", "report"]),
     ] {
         for mode in modes {
-            assert!(takes(step, script, mode), "{step} refuses mode: {mode}");
+            assert!(takes(action, id, mode), "{action} refuses mode: {mode}");
         }
-        assert!(!takes(step, script, "nonsense"), "{step} takes any mode");
+        assert!(!takes(action, id, "nonsense"), "{action} takes any mode");
     }
+}
+
+/// A workflow relies on these steps to stop a pull request, and branches on the word in `result`.
+/// `seikika-cli`'s released outputs hold the words that the program itself writes.
+#[cfg(unix)]
+#[test]
+fn github_steps_fail_the_job_and_name_the_result_as_0_21_0_did() {
+    let job = Job::new();
+    for (result, exit) in [
+        ("pass", 0),
+        ("stale", 0),
+        ("stale", 1),
+        ("regressed", 1),
+        ("missing-baseline", 1),
+        ("unknown", 1),
+        ("incomplete", 1),
+        ("error", 2),
+    ] {
+        let verdict = serde_json::json!({"result": result, "regressions": [], "exitCode": exit});
+        let verdict = serde_json::to_string_pretty(&verdict).unwrap();
+        std::fs::write(job.dir.path().join("verdict.json"), verdict).unwrap();
+        std::fs::write(job.dir.path().join("exit"), exit.to_string()).unwrap();
+        for (action, id) in [("ratchet", "score"), ("report", "run")] {
+            let (ok, outputs) = job.passes(action, id);
+            assert_eq!(ok, exit == 0, "{action}: {result} with exit status {exit}");
+            assert_eq!(outputs["result"], result, "{action}");
+            assert_eq!(outputs["exit-code"], exit.to_string(), "{action}");
+        }
+    }
+    // A program that ends without a verdict is an error too.
+    std::fs::remove_file(job.dir.path().join("verdict.json")).unwrap();
+    let (ok, outputs) = job.passes("report", "run");
+    assert!(!ok && outputs["result"] == "error", "{outputs:?}");
 }

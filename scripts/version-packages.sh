@@ -23,9 +23,19 @@ if ! git diff --quiet -- Cargo.toml; then
   # schemas, example portals, commands, settings, GitHub steps, metrics and a connector's session
   # (docs/design/public-contracts.md). The released tests fail a removal.
   if [[ -d crates/seikika-model ]]; then
+    # Two of these programs embed the built pages, which this job doesn't have. None of the
+    # snapshots shows a page, so an empty one does. Git ignores them.
+    for page in seikika-api/ui-dist/{index,diagram}.html \
+      seikika-cli/report-dist/{report.html,seikika-report.js}; do
+      mkdir -p "crates/${page%/*}"
+      [[ -e crates/$page ]] || : >"crates/$page"
+    done
+    assets=crates/seikika-api/ui-dist/assets.rs
+    [[ -e $assets ]] || echo 'const ASSETS: &[(&str, &str, &[u8], &[u8])] = &[];' >"$assets"
     version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Cargo.toml)
     SEIKIKA_RELEASE="v$version" cargo test -q -p seikika-model -p seikika-connect-core \
       write_released -- --ignored
+    SEIKIKA_RELEASE="v$version" cargo test -q -p seikika-cli --test released_outputs write_released -- --ignored
     # Nor can the next one take back what this one promises callers of /v1 and the MCP tools
     # (docs/design/api-contract.md).
     SEIKIKA_RELEASE="v$version" cargo test -q -p seikika-serve --test contract write_released -- --ignored
