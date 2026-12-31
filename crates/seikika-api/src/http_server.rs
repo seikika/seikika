@@ -13,6 +13,7 @@ use hyper_util::rt::{TokioIo, TokioTimer};
 use hyper_util::server::graceful::GracefulShutdown;
 use std::future::Future;
 use std::io;
+use std::net::SocketAddr;
 use std::pin::Pin;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -66,12 +67,14 @@ pub(crate) async fn serve(
     let mut http = hyper::server::conn::http1::Builder::new();
     http.timer(TokioTimer::new()).header_read_timeout(IDLE);
     let graceful = GracefulShutdown::new();
-    let serve = |stream: TcpStream| {
+    let serve = |stream: TcpStream, peer: SocketAddr| {
         let _ = stream.set_nodelay(true);
         let answering = Arc::new(AtomicBool::new(false));
         let io = TokioIo::new(Connection::new(stream, answering.clone()));
         let router = router.clone();
-        let service = hyper::service::service_fn(move |request: hyper::Request<Incoming>| {
+        let service = hyper::service::service_fn(move |mut request: hyper::Request<Incoming>| {
+            let peer = crate::audit::Peer(peer.ip().to_canonical());
+            request.extensions_mut().insert(peer);
             answering.store(true, Ordering::Relaxed);
             let (answer, answering) = (router.clone().call(request), answering.clone());
             async move {
@@ -91,7 +94,7 @@ pub(crate) async fn serve(
     loop {
         tokio::select! {
             accepted = listener.accept() => match accepted {
-                Ok((stream, _)) => serve(stream),
+                Ok((stream, peer)) => serve(stream, peer),
                 Err(error) => {
                     tracing::warn!(%error, "could not accept a connection");
                     tokio::time::sleep(ACCEPT_AGAIN).await;
@@ -101,8 +104,8 @@ pub(crate) async fn serve(
         }
     }
     // A client may have connected and sent its request before the listener closes.
-    while let Some(Ok((stream, _))) = futures_util::FutureExt::now_or_never(listener.accept()) {
-        serve(stream);
+    while let Some(Ok((stream, peer))) = futures_util::FutureExt::now_or_never(listener.accept()) {
+        serve(stream, peer);
     }
     drop(listener);
     // Closing a connection whose request has arrived but has not been read would lose it.
@@ -222,7 +225,6 @@ mod tests {
     use super::*;
     use axum::body::Bytes;
     use axum::routing::{get, post};
-    use std::net::SocketAddr;
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     use tokio::sync::{Notify, oneshot};
 

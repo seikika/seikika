@@ -196,6 +196,22 @@ tests:
         value: 1
     - {expr: 'ALERTS{alertstate="firing"}', eval_time: 30m, exp_samples: []}
 
+  - name: the audit log loses events
+    interval: 1m
+    input_series:
+    - series: seikika_snapshot_lag_seconds{job="portal",instance="a"}
+      values: 0+0x60
+    - series: seikika_audit_lost_total{job="portal",instance="a"}
+      values: 0+0x10 6+0x50
+    promql_expr_test:
+    - {expr: 'ALERTS{alertstate="firing"}', eval_time: 9m, exp_samples: []}
+    - expr: ALERTS{alertstate="firing"}
+      eval_time: 12m
+      exp_samples:
+      - labels: ALERTS{alertstate="firing",alertname="SeikikaAuditLost",job="portal",severity="warning"}
+        value: 1
+    - {expr: 'ALERTS{alertstate="firing"}', eval_time: 40m, exp_samples: []}
+
   - name: a connector never starts
     interval: 1m
     input_series:

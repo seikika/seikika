@@ -40,6 +40,7 @@ const SPARE: u32 = 2;
 const STARTUP_WAIT: Duration = Duration::from_secs(30);
 
 const TOKEN_SCOPE: &str = "0006_token_scope";
+const AUDIT: &str = "0016_audit";
 
 /// Migrations, applied in order at start-up under an advisory lock. Each is idempotent
 /// (expand-only, `IF NOT EXISTS`), so re-running is safe.
@@ -95,6 +96,7 @@ pub const MIGRATIONS: &[(&str, &str)] = &[
         "0015_score_history",
         include_str!("../migrations/0015_score_history.sql"),
     ),
+    (AUDIT, include_str!("../migrations/0016_audit.sql")),
 ];
 
 /// How long a request waits for one of the sessions that hold locks. Actions keep theirs while they run.
@@ -498,7 +500,9 @@ impl PgStore {
             .await
             .map_err(err)?;
         for (name, sql) in MIGRATIONS {
-            if *name == TOKEN_SCOPE && Self::has_token_scope(&mut tx).await? {
+            if (*name == TOKEN_SCOPE && Self::has_token_scope(&mut tx).await?)
+                || (*name == AUDIT && Self::has_audit(&mut tx).await?)
+            {
                 continue;
             }
             // include_str! is &'static; iterating the slice yields &&str — deref for SqlSafeStr.
@@ -518,6 +522,16 @@ impl PgStore {
         .fetch_one(&mut **tx)
         .await
         .map_err(err)
+    }
+
+    /// Whether [`AUDIT`] has run. Its indexes would lock a table that is written all the time, and
+    /// that the database cleans for minutes once many old events are removed.
+    async fn has_audit(tx: &mut Transaction<'_, Postgres>) -> Result<bool, StoreError> {
+        // The migration's last statement makes this one, and all of it is one transaction.
+        sqlx::query_scalar("SELECT to_regclass('seikika.audit_target') IS NOT NULL")
+            .fetch_one(&mut **tx)
+            .await
+            .map_err(err)
     }
 
     async fn write_native(
@@ -866,6 +880,45 @@ pub struct Publication<'a> {
     pub full: bool,
     pub previous_snapshot: Option<&'a PublicationHead>,
     pub all: &'a [Tuple],
+    /// For how many days the audit log is kept. With 0, only a change of the policy is stored in it.
+    pub audit_days: u16,
+    /// The groups that may read the audit log, as `group:name`.
+    pub audit_readers: &'a [String],
+}
+
+/// What [`PgStore::publish_installing`] did.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Installation {
+    pub head: PublicationHead,
+    /// Whether this call installed the candidate's tuples. It did not when the same snapshot was
+    /// already published, possibly by a release that derives other tuples.
+    pub installed: bool,
+    /// What there is to print about it for the audit log. It is stored, if it has to be.
+    pub audited: Vec<crate::audit::Event>,
+    /// Events that the audit log did not take. The publication went on without them.
+    pub unrecorded: Vec<crate::audit::Event>,
+}
+
+/// What [`PgStore::revoke_token`] did.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Revocation {
+    /// Nothing: the token is unknown, or was revoked before.
+    NotActive,
+    /// It is revoked, and the audit log says so.
+    Recorded,
+    /// It is revoked, and the audit log could not be written.
+    Unrecorded,
+}
+
+impl Installation {
+    fn elsewhere(head: PublicationHead) -> Self {
+        Self {
+            head,
+            installed: false,
+            audited: Vec::new(),
+            unrecorded: Vec::new(),
+        }
+    }
 }
 
 /// Whether the database ever served a policy under one of the digests `$1`. Releases that do not
@@ -1027,19 +1080,18 @@ impl PgStore {
         &self,
         p: &Publication<'_>,
     ) -> Result<Option<PublicationHead>, StoreError> {
-        Ok(self.publish_installing(p).await?.map(|(head, _)| head))
+        Ok(self.publish_installing(p).await?.map(|done| done.head))
     }
 
-    /// [`Self::publish`], and whether this call installed the candidate's tuples. It did not when
-    /// the same snapshot was already published, possibly by a release that derives other tuples.
+    /// [`Self::publish`], and what this call did for it.
     pub async fn publish_installing(
         &self,
         p: &Publication<'_>,
-    ) -> Result<Option<(PublicationHead, bool)>, StoreError> {
+    ) -> Result<Option<Installation>, StoreError> {
         // An instance that follows another needs no lock, nor does it wait for a publisher.
         let head = self.published_snapshot().await?;
         if let Some(head) = head.filter(|head| head.snapshot_id == p.snapshot_id) {
-            return Ok(Some((head, false)));
+            return Ok(Some(Installation::elsewhere(head)));
         }
         let mut tx = self.pool.begin().await.map_err(err)?;
         sqlx::query("SELECT pg_advisory_xact_lock(7462100001)")
@@ -1052,13 +1104,14 @@ impl PgStore {
         let mut generation = 1;
         let mut same_base = false;
         let mut policy_since = generation;
+        let mut replaced = None;
         if let Some((id, installed, installed_since, version)) = row {
             let head = PublicationHead {
                 snapshot_id: id,
                 generation: installed,
             };
             if head.snapshot_id == p.snapshot_id {
-                return Ok(Some((head, false)));
+                return Ok(Some(Installation::elsewhere(head)));
             }
             same_base = Some(&head) == p.previous_snapshot;
             let switching = head.policy_hash() != Some(p.manifest_hash);
@@ -1075,19 +1128,10 @@ impl PgStore {
             } else {
                 installed_since
             };
+            replaced = head.policy_hash().map(str::to_owned);
         }
-        Self::install_tuples(&mut tx, p, same_base).await?;
-        sqlx::query(
-            "INSERT INTO seikika.snapshots (snapshot_id, input_version, manifest_hash, summary)
-             VALUES ($1, $2, $3, $4) ON CONFLICT (snapshot_id) DO NOTHING",
-        )
-        .bind(p.snapshot_id)
-        .bind(p.input_version as i64)
-        .bind(p.manifest_hash)
-        .bind(p.summary)
-        .execute(&mut *tx)
-        .await
-        .map_err(err)?;
+        let access = Self::install_tuples(&mut tx, p, same_base).await?;
+        Self::store_snapshot(&mut tx, p).await?;
         sqlx::query(
             "INSERT INTO seikika.publication_head(singleton, snapshot_id, generation, policy_since) VALUES (true,$1,$2,$3)
             ON CONFLICT (singleton) DO UPDATE SET snapshot_id = EXCLUDED.snapshot_id, generation = EXCLUDED.generation, policy_since = EXCLUDED.policy_since",
@@ -1101,12 +1145,72 @@ impl PgStore {
         if policy_since == generation {
             Self::remember_policies(&mut tx).await?;
         }
+        let policy = (policy_since == generation).then(|| Self::policy_change(p, replaced));
+        let (audited, unrecorded) = Self::audit_change(&mut tx, p, policy, access).await?;
         tx.commit().await.map_err(err)?;
         let head = PublicationHead {
             snapshot_id: p.snapshot_id.to_owned(),
             generation,
         };
-        Ok(Some((head, true)))
+        Ok(Some(Installation {
+            head,
+            installed: true,
+            audited,
+            unrecorded,
+        }))
+    }
+
+    async fn store_snapshot(
+        tx: &mut sqlx::PgConnection,
+        p: &Publication<'_>,
+    ) -> Result<(), StoreError> {
+        sqlx::query(
+            "INSERT INTO seikika.snapshots (snapshot_id, input_version, manifest_hash, summary)
+             VALUES ($1, $2, $3, $4) ON CONFLICT (snapshot_id) DO NOTHING",
+        )
+        .bind(p.snapshot_id)
+        .bind(p.input_version as i64)
+        .bind(p.manifest_hash)
+        .bind(p.summary)
+        .execute(&mut *tx)
+        .await
+        .map_err(err)?;
+        Ok(())
+    }
+
+    /// Store what this publication changed for the audit log. Returns the events, and those that
+    /// should be stored and are not.
+    async fn audit_change(
+        tx: &mut sqlx::PgConnection,
+        p: &Publication<'_>,
+        policy: Option<crate::audit::Event>,
+        access: Vec<crate::audit::Event>,
+    ) -> Result<(Vec<crate::audit::Event>, Vec<crate::audit::Event>), StoreError> {
+        let changes = policy.into_iter().chain(access);
+        let changes = changes.map(crate::audit::Event::bounded);
+        // The policy that ends the log is the last thing in it.
+        let (mut stored, printed): (Vec<_>, Vec<_>) =
+            changes.partition(|event| p.audit_days > 0 || event.event == "policy.change");
+        if !crate::audit::insert_aside(tx, &stored).await? {
+            return Ok((printed, stored));
+        }
+        stored.extend(printed);
+        Ok((stored, Vec::new()))
+    }
+
+    /// The event for a manifest and access model that take over from `replaced`.
+    fn policy_change(p: &Publication<'_>, replaced: Option<String>) -> crate::audit::Event {
+        use crate::audit::{Event, Outcome};
+        let mut event = Event::new("policy.change", Outcome::Success);
+        let approved = replaced.is_some() && replaced.as_deref() == p.replaces_policy;
+        event.target = Some(p.manifest_hash.to_owned());
+        event.detail.insert("replaced".into(), replaced.into());
+        event.detail.insert("approved".into(), approved.into());
+        let days = p.audit_days.into();
+        event.detail.insert("audit_days".into(), days);
+        let release = env!("CARGO_PKG_VERSION");
+        event.detail.insert("release".into(), release.into());
+        event
     }
 
     /// Remove all but the newest `keep` input versions and snapshots. Records and native values
@@ -1163,7 +1267,7 @@ impl PgStore {
         tx: &mut sqlx::PgConnection,
         p: &Publication<'_>,
         same_base: bool,
-    ) -> Result<(), StoreError> {
+    ) -> Result<Vec<crate::audit::Event>, StoreError> {
         // A delta from other tuples than the installed ones says nothing, as when another instance
         // published first. Everyone waits for this transaction, so read what is there and write
         // the difference: writing every tuple again takes a round trip for each thousand of them.
@@ -1182,6 +1286,7 @@ impl PgStore {
                 installed.difference(&wanted).copied().collect(),
             )
         };
+        let access = crate::audit::access_change(p.all, &added, &removed, p.audit_readers);
         for (tuples, statement) in [
             (removed, "DELETE FROM seikika.derived_tuples t USING unnest($1::text[], $2::text[], $3::text[]) AS d(object, relation, subject)
                    WHERE (t.object,t.relation,t.subject) = (d.object,d.relation,d.subject)"),
@@ -1202,7 +1307,7 @@ impl PgStore {
                     .map_err(err)?;
             }
         }
-        Ok(())
+        Ok(access)
     }
 
     /// Store a token's hash for a subject, narrowed to a scope and expiring at a Unix second
@@ -1215,7 +1320,11 @@ impl PgStore {
         scope: Option<&str>,
         expires_at: Option<u64>,
     ) -> Result<(), StoreError> {
+        let mut detail = serde_json::Map::from_iter([("subject".to_owned(), subject.into())]);
+        detail.extend(scope.map(|scope| ("scope".to_owned(), scope.into())));
+        detail.extend(expires_at.map(|at| ("expires_at".to_owned(), at.into())));
         let expires_at = expires_at.map(|s| i64::try_from(s).unwrap_or(i64::MAX));
+        let mut tx = self.pool.begin().await.map_err(err)?;
         sqlx::query(
             "INSERT INTO seikika.tokens (token_hash, subject, label, scope, expires_at)
              VALUES ($1, $2, $3, $4, to_timestamp($5))",
@@ -1225,10 +1334,16 @@ impl PgStore {
         .bind(label)
         .bind(scope)
         .bind(expires_at)
-        .execute(&self.pool)
+        .execute(&mut *tx)
         .await
         .map_err(err)?;
-        Ok(())
+        // A token that nobody could find in the log is not made.
+        let event = crate::audit::token(&mut tx, "token.create", hash, detail).await?;
+        if !crate::audit::insert_aside(&mut tx, &[event]).await? {
+            let refused = "the audit log could not be written, so no token was created";
+            return Err(StoreError::Unavailable(refused.into()));
+        }
+        commit(tx).await
     }
 
     /// Every stored token, or those with one subject or holder, oldest first.
@@ -1265,17 +1380,28 @@ impl PgStore {
             .map_err(err)
     }
 
-    /// Refuse a token from the next request on. False when it is unknown or already revoked.
-    pub async fn revoke_token(&self, hash: &str) -> Result<bool, StoreError> {
-        let done = sqlx::query(
+    /// Refuse a token from the next request on, also when the audit log cannot say so.
+    pub async fn revoke_token(&self, hash: &str) -> Result<Revocation, StoreError> {
+        let mut tx = self.pool.begin().await.map_err(err)?;
+        let subject: Option<String> = sqlx::query_scalar(
             "UPDATE seikika.tokens SET revoked_at = now()
-             WHERE token_hash = $1 AND revoked_at IS NULL",
+             WHERE token_hash = $1 AND revoked_at IS NULL RETURNING subject",
         )
         .bind(hash)
-        .execute(&self.pool)
+        .fetch_optional(&mut *tx)
         .await
         .map_err(err)?;
-        Ok(done.rows_affected() > 0)
+        let Some(subject) = subject else {
+            return Ok(Revocation::NotActive);
+        };
+        let detail = serde_json::Map::from_iter([("subject".to_owned(), subject.into())]);
+        let event = crate::audit::token(&mut tx, "token.revoke", hash, detail).await?;
+        let recorded = crate::audit::insert_aside(&mut tx, &[event]).await?;
+        commit(tx).await?;
+        Ok(match recorded {
+            true => Revocation::Recorded,
+            false => Revocation::Unrecorded,
+        })
     }
 
     /// The unrevoked, unexpired tokens whose holder is not known, or has no external id yet: hash

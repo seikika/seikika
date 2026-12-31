@@ -85,12 +85,17 @@ pub fn router(state: Arc<AppState>) -> Router {
         .merge(crate::notifications::routes())
         .merge(crate::history::routes())
         .merge(crate::plans::routes())
+        .merge(crate::audit::reads::routes())
         .layer(axum::middleware::from_fn_with_state(
             state.clone(),
             coherent_read,
         ))
         .layer(axum::middleware::from_fn(problems_only))
         .layer(axum::middleware::from_fn(crate::scope::layer))
+        .layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            crate::audit::layer,
+        ))
         .layer(axum::middleware::from_fn_with_state(
             state.clone(),
             crate::http_server::layer,
@@ -297,6 +302,7 @@ pub fn problem(status: StatusCode, code: &str, detail: impl Into<String>) -> Res
         r.headers_mut()
             .insert(header::RETRY_AFTER, HeaderValue::from_static("2"));
     }
+    r.extensions_mut().insert(crate::audit::Code(code.into()));
     r
 }
 
@@ -928,12 +934,16 @@ pub(crate) async fn with_relations(
     Ok(())
 }
 
-pub(crate) fn missing_entity(id: &str) -> Response {
-    problem(
-        StatusCode::NOT_FOUND,
-        "not-found",
-        format!("no entity {id}"),
-    )
+/// The answer for an entity that does not exist, or that the caller may not see.
+pub fn missing_entity(id: &str) -> Response {
+    absent(id, format!("no entity {id}"))
+}
+
+pub(crate) fn absent(id: &str, detail: String) -> Response {
+    let mut r = problem(StatusCode::NOT_FOUND, "not-found", detail);
+    r.extensions_mut()
+        .insert(crate::audit::Missing::Entity(id.to_owned()));
+    r
 }
 
 #[derive(Deserialize)]
@@ -992,7 +1002,7 @@ async fn entity_page(
         Err(r) => return r,
     };
     let Some(entity) = entity else {
-        return problem(StatusCode::NOT_FOUND, "not-found", "no entity");
+        return absent(&id, "no entity".into());
     };
     let fields = &entity["fields"];
     let title = fields["title"]
@@ -1051,6 +1061,7 @@ async fn put_native(
     headers: HeaderMap,
     Json(body): Json<NativeBody>,
 ) -> Response {
+    crate::audit::note(|n| n.detail("field", field.as_str()));
     let snapshot = s.snapshot();
     let caller = match s.caller(&headers).await {
         Ok(c) => c,
@@ -1068,11 +1079,7 @@ async fn put_native(
     };
     // An entity the caller may not see is answered as one that does not exist.
     let Some(e) = p.derived.entities.get(&id).filter(|_| visible) else {
-        return problem(
-            StatusCode::NOT_FOUND,
-            "not-found",
-            format!("no entity {id}"),
-        );
+        return missing_entity(&id);
     };
     let kind = s
         .manifest

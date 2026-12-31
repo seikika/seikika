@@ -58,6 +58,12 @@ pub async fn resync_connector(
         Err(e) => return problem(e.status(), "invalid-request", e.body_text()),
     };
     let kind = wanted.kind;
+    crate::audit::note(|n| {
+        n.detail("kind", kind.as_str());
+        if let Some(up_to) = wanted.accept_removals {
+            n.detail("accept_removals", up_to);
+        }
+    });
     let declared = s.manifest.connectors.iter().find(|c| c.name == name);
     if !declared.is_some_and(|c| c.records.contains(&kind)) {
         let detail = format!("no connector {name} that reads {kind} is declared in the manifest");

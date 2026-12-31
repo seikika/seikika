@@ -8,6 +8,7 @@ pub mod access;
 pub mod actions;
 pub use seikika_model::artifacts;
 pub mod assess;
+mod audit;
 pub mod capability;
 pub mod confine;
 pub mod connectors;
@@ -110,6 +111,7 @@ pub fn app_state_with(
         live: Default::default(),
         planning: Default::default(),
         surfaces: Default::default(),
+        audit: Default::default(),
     });
     // A `connector` executor reaches the connectors through the hub.
     actions::HubLine::install(&s);
@@ -149,6 +151,8 @@ pub async fn serve_until(
     stop: impl Future<Output = ()>,
 ) -> std::io::Result<()> {
     mcp::trace_declare(&state.config.capabilities);
+    keep_running("audit log", &state, audit::write_loop);
+    keep_running("audit log expiry", &state, audit::expiry_loop);
     keep_running("snapshots", &state, AppState::run_snapshot_loop);
     keep_running("report sources", &state, report::sources_loop);
     keep_running("measurements", &state, AppState::measure_loop);
@@ -185,5 +189,7 @@ pub async fn serve_until(
         notifications::delivery_loop,
     );
     surfaces::spawn(&state, surfaces::api_url(listener.local_addr()?));
-    http_server::serve(listener, routes::router(state), stop).await
+    http_server::serve(listener, routes::router(state.clone()), stop).await?;
+    audit::finish(&state).await;
+    Ok(())
 }

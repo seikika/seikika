@@ -39,6 +39,7 @@ kinds:
 | `panels` | From 0.20, show what another tool knows about an entity on its page. | [Show builds, incidents and code quality](/operators/tool-panels/) |
 | `scorecards`, `tests` | Declare levels and rules, then check their outcomes with fixtures. | [The repo portal starter](https://github.com/seikika/seikika/tree/main/examples/repo-portal-starter) · [Ratchet options](/operators/ratchets/#choose-what-to-enforce) |
 | `authz` | Load an authorization model and provide relationship data. | [Authentication and authorization](/operators/access/) |
+| `audit` | In the Next edition, set who reads the audit log and how long it is kept. | [See who did what](https://seikika.com/next/operators/audit-log/) |
 | `actions` | Define inputs, approvals, the executor, and how to confirm the result. | [Define a self-service action](/operators/actions/) |
 | `federation`, `forges`, `ci` | Give a parent access to child actions and configure where the actions run. | [Federate repository actions](/operators/federate-actions/) |
 | `campaigns`, `tracks`, `waivers` | Track improvement and record exceptions. | [Track progress and change a standard](/operators/standards/) |

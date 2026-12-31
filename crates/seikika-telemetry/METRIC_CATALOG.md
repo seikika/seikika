@@ -35,5 +35,6 @@ counter.
 | `seikika_http_request_seconds` | histogram | s | `method`,`route`,`status` | `route` is the matched pattern, never the path. `status` is 499 when the sender left before the answer |
 | `seikika_postgres_connections` | gauge | 1 | `state` | `busy` \| `idle` \| `limit` |
 | `seikika_publication_failures_total` | counter | 1 | — | Snapshots that could not be computed or stored |
+| `seikika_audit_lost_total` | counter | 1 | — | Audit events that no database keeps, because it was out of reach for too long. They are in the log output |
 
 `SEIKIKA_MCP_TRACE` NDJSON is **not** part of this catalog (contract coverage, F9).

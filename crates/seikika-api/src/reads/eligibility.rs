@@ -1,7 +1,7 @@
 //! Explain one subject's membership independently of its rule outcomes.
 
-use super::{AppState, Caller, Guard, Published, problem};
-use axum::{http::StatusCode, response::Response};
+use super::{AppState, Caller, Guard, Published};
+use axum::response::Response;
 use seikika_model::manifest::Scorecard;
 use serde_json::json;
 
@@ -22,11 +22,7 @@ pub(super) async fn explain(
         .get(id)
         .filter(|_| visibility.view)
     else {
-        return Err(problem(
-            StatusCode::NOT_FOUND,
-            "not-found",
-            "no such entity",
-        ));
+        return Err(crate::routes::absent(id, "no such entity".into()));
     };
     let matches = state
         .manifest

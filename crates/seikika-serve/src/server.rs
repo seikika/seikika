@@ -389,6 +389,13 @@ async fn start_authz(
             authz.model
         ));
     }
+    let audited = manifest.audit.iter().any(|audit| !audit.readers.is_empty());
+    if audited && !seikika_authz::fga_dsl::has_relation(&model, "group", "member") {
+        return Err(format!(
+            "audit.readers names groups, but {} has no `member` relation on `group`, so nobody would be in them",
+            authz.model
+        ));
+    }
     let datastore = match database_url {
         Some(url) => {
             let configured = std::env::var("SEIKIKA_OPENFGA_DATASTORE_URI").ok();
@@ -976,11 +983,6 @@ async fn token_store(database_url: &str) -> Result<seikika_store::PgStore, ExitC
         .map_err(|e| refused(e.to_string()))
 }
 
-/// What names a stored token to an operator: the start of its hash, which is no use as a token.
-fn token_id(hash: &str) -> &str {
-    hash.get(..12).unwrap_or(hash)
-}
-
 /// Print the stored tokens, one per line, or one subject's.
 pub fn list_tokens(user: Option<&str>, database_url: &str) -> ExitCode {
     let rt = tokio::runtime::Runtime::new().expect("tokio runtime");
@@ -1007,7 +1009,7 @@ pub fn list_tokens(user: Option<&str>, database_url: &str) -> ExitCode {
             };
             println!(
                 "{}\t{}\t{}\t{}\t{}\t{}\t{state}\t{}",
-                token_id(&t.hash),
+                seikika_authz::authn::token_id(&t.hash),
                 t.subject,
                 t.label.as_deref().unwrap_or("-"),
                 t.scope.as_deref().unwrap_or("-"),
@@ -1051,14 +1053,27 @@ pub fn revoke_tokens(ids: &[String], user: Option<&str>, database_url: &str) -> 
                 }
             }
         }
+        use seikika_store::Revocation;
         let mut revoked = 0;
         for token in chosen {
             match pg.revoke_token(&token.hash).await {
-                Ok(true) => {
+                Ok(done @ (Revocation::Recorded | Revocation::Unrecorded)) => {
                     revoked += 1;
-                    println!("revoked {} of {}", token_id(&token.hash), token.subject);
+                    println!(
+                        "revoked {} of {}",
+                        seikika_authz::authn::token_id(&token.hash),
+                        token.subject
+                    );
+                    if done == Revocation::Unrecorded {
+                        eprintln!(
+                            "warning: the audit log could not be written and does not say so"
+                        );
+                    }
                 }
-                Ok(false) => println!("{} was already revoked", token_id(&token.hash)),
+                Ok(Revocation::NotActive) => println!(
+                    "{} was already revoked",
+                    seikika_authz::authn::token_id(&token.hash)
+                ),
                 Err(e) => return failed(e),
             }
         }
@@ -1086,7 +1101,7 @@ pub fn create_token(
     if let Some(s) = scope
         && Scope::parse(s).is_none()
     {
-        eprintln!("error: unknown scope {s:?} (report:read or read)");
+        eprintln!("error: unknown scope {s:?} ({})", Scope::NAMES);
         return ExitCode::from(2);
     }
     let expires_at = match expires_in {
@@ -1128,7 +1143,10 @@ pub fn create_token(
                 eprintln!(
                     "personal access token for {user}{limits} (shown once; only its hash is stored)"
                 );
-                eprintln!("to revoke it: seikika token revoke {}", token_id(&hash));
+                eprintln!(
+                    "to revoke it: seikika token revoke {}",
+                    seikika_authz::authn::token_id(&hash)
+                );
                 ExitCode::SUCCESS
             }
             Err(e) => {

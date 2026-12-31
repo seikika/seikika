@@ -38,6 +38,24 @@ const report: ReportData = {
     inScope: 2, includes: [{ scorecard: "readiness", atLeast: "silver" }], entities: { [id]: { meeting: true } } } },
 };
 
+const auditRequest = { method: "POST", route: "/v1/actions/{name}/runs", via: "api", address: "192.0.2.10", trace_id: "4bf92f3577b34da6a3ce929d0e0e4736" };
+const auditEvents = [
+  { seq: 7, id: "7", at: "2026-11-25T12:00:07.120Z", event: "run.finish", outcome: "failed", count: 1, target: "run_1", actor: { user: "user:alex", method: "portal" }, detail: { action: "restart", entity: id, state: "failed" } },
+  { seq: 6, id: "6", at: "2026-11-25T12:00:06.120Z", event: "action.run", outcome: "success", count: 1, target: id, actor: { user: "user:alex", subject: "alex@example.com", method: "session" }, request: auditRequest, detail: { action: "restart", run: "run_1", state: "approved" } },
+  { seq: 5, id: "5", at: "2026-11-25T12:00:05.120Z", event: "access.change", outcome: "success", count: 1, detail: { granted: ["user:alex member group:platform"] } },
+  { seq: 4, id: "4", at: "2026-11-25T12:00:04.120Z", event: "read", outcome: "refused", reason: "hidden", count: 1, target: "service:ledger", actor: { user: "user:sam", method: "session" }, request: { ...auditRequest, method: "GET", route: "/v1/entities/{id}" } },
+  { seq: 3, id: "3", at: "2026-11-25T12:00:03.120Z", last_at: "2026-11-25T12:00:09.000Z", event: "read", outcome: "refused", reason: "invalid-credentials", count: 1204, actor: { method: "pat", credential: "3f1c0a9b2d4e" }, request: { ...auditRequest, method: "GET", route: "/v1/entities" } },
+  { seq: 2, id: "2", at: "2026-11-25T12:00:02.120Z", event: "token.create", outcome: "success", count: 1, target: "token:3f1c0a9b2d4e", actor: { subject: "seikika", method: "database" }, detail: { subject: "alex", scope: "read", account: "ops" } },
+  { seq: 1, id: "1", at: "2026-11-25T12:00:01.120Z", event: "sign-in", outcome: "success", count: 1, actor: { user: "user:alex", subject: "alex@example.com", method: "session" }, request: { ...auditRequest, method: "GET", route: "/auth/callback" } },
+];
+function auditPage(query: URLSearchParams) {
+  const wanted = (event: (typeof auditEvents)[number]) => (!query.get("event") || event.event === query.get("event"))
+    && (!query.get("outcome") || event.outcome === query.get("outcome")) && (!query.get("actor") || event.actor?.user === query.get("actor"));
+  const before = Number(query.get("before") ?? Infinity);
+  const found = auditEvents.filter(event => wanted(event) && event.seq < before);
+  return { events: found.slice(0, 5), next: found.length > 5 ? found[4].seq : null };
+}
+
 const historyDays = Array.from({ length: 10 }, (_, i) => "2026-11-" + (15 + i));
 
 function story(route: string, data: unknown = report, status = 200, options: { /** The portal keeps results by day. */ history?: boolean; previewFails?: boolean; neverAnswers?: boolean; /** Sources that were not read yet. */ reading?: number; opsForbidden?: boolean; opsUnavailable?: boolean; connectorFailed?: boolean; opsUnauthenticated?: boolean; reportConnectionLost?: boolean; dispatchUncertain?: boolean; detailUnavailable?: boolean; ownershipRestricted?: boolean; detailSnapshotMismatch?: boolean; inbox?: unknown[]; /** How many times the inbox fails before it answers. */ inboxUnavailable?: number; announces?: boolean; panels?: Record<string, Record<string, unknown>>; panelsUnavailable?: boolean; owned?: { id: string; levels: Record<string, string>; failing: string[] }[] } = {}) {
@@ -65,7 +83,7 @@ function story(route: string, data: unknown = report, status = 200, options: { /
       const json = (body: unknown, status = 200, at = snapshot) => ({
         status, body: root && status === 200 ? { data: { [root]: body } } : body, snapshot: at,
       });
-      if (operationName === "PortalStatus") return json({ snapshot, admin: !options.opsForbidden, reading: options.reading ?? 0 });
+      if (operationName === "PortalStatus") return json({ snapshot, admin: !options.opsForbidden, audit: !options.opsForbidden, reading: options.reading ?? 0 });
       const url = new URL(path, "https://portal.example.com");
       if (url.pathname === "/v1/views/report") {
         if (options.neverAnswers) return new Promise(() => {});
@@ -199,6 +217,7 @@ function story(route: string, data: unknown = report, status = 200, options: { /
       if (url.pathname === docsBase) return json({ items: [{ path: "openapi.yaml", title: "Refunds API", section: [], format: "openapi" }, { path: "runbook.md", title: "Checkout runbook", section: [], format: "markdown" }] });
       if (url.pathname === docsBase + "/runbook.md") return json(runbook);
       if (url.pathname === docsBase + "/openapi.yaml") return json({ title: "Refunds API", operation: refundOperation });
+      if (url.pathname === "/v1/audit") return json(auditPage(url.searchParams));
       return json(null, 404);
     };
   };
@@ -374,6 +393,8 @@ export const MetaScorecard = story("catalog/Scorecard", {
 });
 export const Campaign = story("campaign/production");
 export const Operations = story("operations");
+export const AuditLog = story("audit-log");
+export const AuditLogNothingFound = story("audit-log?actor=user%3Anobody");
 const inbox = [
   { id: "ntf_3", revision: 3, entity: id, at: "2026-11-25T12:00:00Z", read: false, source: { type: "portal" }, severity: "high",
     title: "request-review on service:checkout needs your approval", event: "approval", run: "run:demo" },

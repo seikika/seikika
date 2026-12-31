@@ -16,6 +16,7 @@ const capabilities = {
   'browser-sign-in': ['cli:0.20.0'],
   'scim-provisioning': ['cli:0.21.0', 'connector:scim'],
   'named-readers': ['cli:0.21.0'],
+  'audit-log': ['cli:0.22.0'],
   'distributed-inputs': ['cli:0.15.0', 'connector:runner'],
   'several-instances': ['cli:0.20.0'],
   'portal-recovery': ['cli:0.20.0'],

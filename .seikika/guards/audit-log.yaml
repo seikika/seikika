@@ -1,0 +1,13 @@
+# Guards for the audit log. See reserved-kinds.yaml for the format.
+records:
+  - id: audit-events-hold-names-and-no-values
+    name: a_write_names_the_field_and_neither_its_value_nor_the_reason
+    decision: D01MB0XAJSG9ZW74CKQA48QX1SQ
+    decisionDoc: docs/decisions/D01MB0XAJSG9ZW74CKQA48QX1SQ.md
+    statement: >-
+      Every change and every refusal leaves an event that names who, what and
+      the result. No event holds a field's value, an action's input or a
+      credential, and a hidden entity is answered like a missing one.
+    basis: measured
+    check: crates/seikika-api/src/audit/tests.rs
+    scope: [crates/seikika-api/src/audit.rs, crates/seikika-api/src/routes.rs]

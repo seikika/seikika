@@ -435,6 +435,74 @@
       "usage": "seikika assess submit [OPTIONS] <FILES>..."
     },
     {
+      "name": "audit",
+      "about": "Read a portal's audit log: who did what and what was refused. For portal administrators and the groups that `audit.readers` names; `-o json` prints one event on each line",
+      "mcpTool": null,
+      "args": [
+        {
+          "name": "after",
+          "long": "after",
+          "positional": false
+        },
+        {
+          "name": "event",
+          "long": "event",
+          "positional": false
+        },
+        {
+          "name": "outcome",
+          "long": "outcome",
+          "positional": false
+        },
+        {
+          "name": "actor",
+          "long": "actor",
+          "positional": false
+        },
+        {
+          "name": "target",
+          "long": "target",
+          "positional": false
+        },
+        {
+          "name": "since",
+          "long": "since",
+          "positional": false
+        },
+        {
+          "name": "until",
+          "long": "until",
+          "positional": false
+        },
+        {
+          "name": "limit",
+          "long": "limit",
+          "positional": false
+        },
+        {
+          "name": "url",
+          "long": "url",
+          "positional": false
+        },
+        {
+          "name": "token",
+          "long": "token",
+          "positional": false
+        },
+        {
+          "name": "as_user",
+          "long": "as",
+          "positional": false
+        },
+        {
+          "name": "output",
+          "long": "output",
+          "positional": false
+        }
+      ],
+      "usage": "seikika audit [OPTIONS]"
+    },
+    {
       "name": "campaign",
       "about": "One campaign's progress over existing scorecards (entities still missing the goal). Without a name, lists the campaigns",
       "mcpTool": "campaign_report",

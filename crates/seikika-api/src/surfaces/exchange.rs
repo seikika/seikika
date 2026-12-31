@@ -128,6 +128,7 @@ impl Exchange {
         {
             return exchange_error(StatusCode::UNAUTHORIZED, "invalid_credentials");
         }
+        crate::audit::identified(&self.as_user(None));
         let now = get_current_timestamp();
         let mut header = Header::new(Algorithm::HS256);
         header.typ = Some(TOKEN_TYPE.into());
@@ -164,15 +165,19 @@ impl Exchange {
         {
             return None;
         }
-        Some(Identity {
-            subject: claims.sub,
+        Some(self.as_user(Some(claims.exp)))
+    }
+
+    fn as_user(&self, expires_at: Option<u64>) -> Identity {
+        Identity {
+            subject: self.user.clone(),
             method: "surface",
             limits: Limits {
-                expires_at: Some(claims.exp),
+                expires_at,
                 ..Limits::default()
             },
             holder: None,
-        })
+        }
     }
 }
 

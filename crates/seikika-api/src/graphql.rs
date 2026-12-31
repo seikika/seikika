@@ -114,6 +114,36 @@ fn problem(answer: &async_graphql::Response) -> Option<Response> {
         .take()
 }
 
+/// Tell the audit log which reads of a batch were refused, and what a single one was called.
+fn audited(request: &BatchRequest, answer: &BatchResponse) {
+    let named = |request: &Request| {
+        let registered = request.query.is_empty();
+        request.operation_name.clone().filter(|_| registered)
+    };
+    let (requests, answers) = match (request, answer) {
+        (BatchRequest::Batch(requests), BatchResponse::Batch(answers)) => (requests, answers),
+        (BatchRequest::Single(request), _) => {
+            // Its problem is the answer to the request, which is recorded as any other is.
+            if let Some(name) = named(request) {
+                crate::audit::note(|n| n.detail("operation", name));
+            }
+            return;
+        }
+        _ => return,
+    };
+    for (request, answer) in requests.iter().zip(answers) {
+        for error in &answer.errors {
+            let source = error.source.as_ref();
+            let source = source.and_then(|s| s.downcast_ref::<Mutex<Option<Response>>>());
+            if let Some(Ok(problem)) = source.map(|s| s.lock())
+                && let Some(problem) = problem.as_ref()
+            {
+                crate::audit::refused_within(named(request), problem);
+            }
+        }
+    }
+}
+
 fn invalid_document() -> Response {
     routes::problem(
         StatusCode::INTERNAL_SERVER_ERROR,
@@ -350,6 +380,7 @@ pub(crate) async fn execute(
         Err(response) => return routes::unkept(response),
     };
     record_operations(&request, &answer);
+    audited(&request, &answer);
     if let BatchResponse::Single(one) = &answer
         && let Some(response) = problem(one)
     {

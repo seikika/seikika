@@ -26,6 +26,9 @@ pub struct Manifest {
     /// How long results of scorecards are kept (docs/design/dashboards.md §5).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub history: Option<History>,
+    /// How long the audit log is kept and who reads it (docs/design/audit-log.md).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub audit: Option<Audit>,
     #[serde(default)]
     pub kinds: Vec<Kind>,
     /// Cross-kind field contracts declared by this portal or an included package.
@@ -679,6 +682,18 @@ pub struct History {
     /// Days kept; 0 records nothing. 400 when it is left out.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub days: Option<u16>,
+}
+
+/// The audit log of a served portal: who did what, and what was refused.
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Audit {
+    /// Days kept in the database; 0 keeps nothing there. 400 when it is left out.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub days: Option<u16>,
+    /// Groups whose members read it, besides the portal's administrators.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub readers: Vec<String>,
 }
 
 /// Notifications sent outside the portal, besides its inbox.

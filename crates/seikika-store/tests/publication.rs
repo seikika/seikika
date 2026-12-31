@@ -175,6 +175,8 @@ async fn publication_head_and_permissions_advance_atomically() {
         added: &allowed,
         removed: &[],
         full: false,
+        audit_days: 400,
+        audit_readers: &[],
     };
     let older = Publication {
         snapshot_id: "10.main",
@@ -993,6 +995,8 @@ async fn a_publication_waits_for_work_admitted_under_the_current_one() {
         added: &tuples,
         removed: &[],
         full: true,
+        audit_days: 400,
+        audit_readers: &[],
     };
     let head = db.publish(&first).await.unwrap().unwrap();
     let guard = db.lock_publication(&head.snapshot_id, head.generation);
@@ -1048,7 +1052,8 @@ async fn ended_sessions_and_revoked_tokens_name_nobody() {
         .await
         .unwrap();
     assert!(db.token_grant("token-revoked").await.unwrap().is_some());
-    assert!(db.revoke_token("token-revoked").await.unwrap());
+    let revoked = db.revoke_token("token-revoked").await.unwrap();
+    assert_eq!(revoked, seikika_store::Revocation::Recorded);
     assert_eq!(db.token_grant("token-revoked").await.unwrap(), None);
 }
 

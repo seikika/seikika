@@ -58,6 +58,7 @@ pub struct Catalog {
     pub http_request_seconds: HistogramVec,
     pub postgres_connections: IntGaugeVec,
     pub publication_failures: IntCounter,
+    pub audit_lost: IntCounter,
 }
 
 /// Labelled instrument families, created together before registration.
@@ -209,32 +210,20 @@ fn snapshot_age() -> Result<Option<Gauge>, prometheus::Error> {
         .transpose()
 }
 
+fn counter(name: &str, help: &str) -> Result<IntCounter, prometheus::Error> {
+    IntCounter::with_opts(Opts::new(name, help))
+}
+
+fn gauge(name: &str, help: &str) -> Result<Gauge, prometheus::Error> {
+    Gauge::with_opts(Opts::new(name, help))
+}
+
 impl Catalog {
     /// Create a registry with the catalog instruments and initialized labelled stubs.
     ///
     /// Returns an error if an instrument cannot be created or registered.
     pub fn new() -> Result<Self, prometheus::Error> {
         let registry = Registry::new();
-        let ingest_records = IntCounter::with_opts(Opts::new(
-            names::INGEST_RECORDS_TOTAL,
-            "Connector ingest records accepted",
-        ))?;
-        let ingest_batches = IntCounter::with_opts(Opts::new(
-            names::INGEST_BATCHES_TOTAL,
-            "Connector ingest batches accepted",
-        ))?;
-        let recomputes = IntCounter::with_opts(Opts::new(
-            names::RECOMPUTES_TOTAL,
-            "Derived-state recomputes completed",
-        ))?;
-        let recompute_seconds = Gauge::with_opts(Opts::new(
-            names::RECOMPUTE_SECONDS,
-            "Duration of the last recompute in seconds",
-        ))?;
-        let snapshot_lag_seconds = Gauge::with_opts(Opts::new(
-            names::SNAPSHOT_LAG_SECONDS,
-            "How long the newest input has waited to be published, in seconds",
-        ))?;
         let scoring_backlog = IntGauge::with_opts(Opts::new(
             names::SCORING_BACKLOG,
             "Entities waiting for score recomputation",
@@ -256,18 +245,28 @@ impl Catalog {
             http_request_seconds,
             postgres_connections,
         } = Labelled::new()?;
-        let publication_failures = IntCounter::with_opts(Opts::new(
-            names::PUBLICATION_FAILURES_TOTAL,
-            "Snapshots that could not be computed or stored",
-        ))?;
-
         let catalog = Self {
             registry,
-            ingest_records,
-            ingest_batches,
-            recomputes,
-            recompute_seconds,
-            snapshot_lag_seconds,
+            ingest_records: counter(
+                names::INGEST_RECORDS_TOTAL,
+                "Connector ingest records accepted",
+            )?,
+            ingest_batches: counter(
+                names::INGEST_BATCHES_TOTAL,
+                "Connector ingest batches accepted",
+            )?,
+            recomputes: counter(
+                names::RECOMPUTES_TOTAL,
+                "Derived-state recomputes completed",
+            )?,
+            recompute_seconds: gauge(
+                names::RECOMPUTE_SECONDS,
+                "Duration of the last recompute in seconds",
+            )?,
+            snapshot_lag_seconds: gauge(
+                names::SNAPSHOT_LAG_SECONDS,
+                "How long the newest input has waited to be published, in seconds",
+            )?,
             snapshot_age_seconds: snapshot_age()?,
             command_duration_seconds,
             run_transitions_total,
@@ -285,7 +284,14 @@ impl Catalog {
             index_freshness_seconds,
             http_request_seconds,
             postgres_connections,
-            publication_failures,
+            publication_failures: counter(
+                names::PUBLICATION_FAILURES_TOTAL,
+                "Snapshots that could not be computed or stored",
+            )?,
+            audit_lost: counter(
+                names::AUDIT_LOST_TOTAL,
+                "Audit events that no database keeps",
+            )?,
         };
         catalog.register()?;
         Ok(catalog)
@@ -338,6 +344,7 @@ impl Catalog {
             .register(Box::new(self.postgres_connections.clone()))?;
         self.registry
             .register(Box::new(self.publication_failures.clone()))?;
+        self.registry.register(Box::new(self.audit_lost.clone()))?;
 
         // Touch labelled stubs so scrape lists the metric families even at zero.
         let _ = self.run_transitions_total.with_label_values(&["pending"]);

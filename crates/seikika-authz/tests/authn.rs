@@ -435,6 +435,7 @@ fn the_read_scope_reads_v1_asks_for_refreshes_and_uses_surfaces() {
         ("POST", "/v1/entities/{id}/refresh", true),
         ("GET", "/v1/connectors/{name}/commands", false),
         ("GET", "/v1/connectors/{name}/records", false),
+        ("GET", "/v1/audit", false),
         ("POST", "/v1/ingest", false),
         ("PUT", "/v1/entities/{id}/native/{field}", false),
         ("POST", "/v1/actions/{name}/runs", false),
@@ -445,6 +446,21 @@ fn the_read_scope_reads_v1_asks_for_refreshes_and_uses_surfaces() {
         ("GET", "", false),
     ] {
         assert_eq!(read.allows(method, route), allowed, "{method} {route}");
+    }
+}
+
+#[test]
+fn a_token_to_export_the_audit_log_opens_nothing_else() {
+    let audit = Scope::parse("audit:read").unwrap();
+    assert!(audit.allows("GET", "/v1/audit"));
+    for (method, route) in [
+        ("POST", "/v1/audit"),
+        ("GET", "/v1/entities"),
+        ("GET", "/v1/me"),
+        ("POST", "/mcp"),
+        ("GET", "/x/{name}/{*path}"),
+    ] {
+        assert!(!audit.allows(method, route), "{method} {route}");
     }
 }
 

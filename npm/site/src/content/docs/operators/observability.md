@@ -36,6 +36,7 @@ Scrape `/metrics` from inside your network. The portal serves it on its own addr
 | Does the portal keep records that a source no longer reports? | `seikika_connector_held_removals` by `connector` and `kind`, in the Next edition | `SeikikaRemovalsHeld` |
 | Has a source never been read, because its connector does not start? | `seikika_connector_never_read` by `connector` and `kind`, in the Next edition | `SeikikaSourceNeverRead` |
 | Is a source read too seldom? | `seikika_connector_lag_seconds` against `seikika_connector_freshness_seconds` | `SeikikaSourceStale` |
+| Did the audit log lose events? | `seikika_audit_lost_total`, in the Next edition | `SeikikaAuditLost` |
 | Do writes wait for a database connection? | `seikika_postgres_connections`: `busy` equal to `limit` | `SeikikaDatabaseConnectionsFull` |
 
 The repository has these [alert rules for Prometheus](https://github.com/seikika/seikika/tree/main/ops/alerts). Load the three files with `rule_files`, then set the thresholds from your own baseline. A route that waits on purpose, such as a connector's request for commands, has a long duration, so the latency rule leaves it out. Status 499 means that the sender gave up before the portal answered.

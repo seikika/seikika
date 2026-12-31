@@ -482,6 +482,7 @@ async fn proxy(
         && req.uri().path().strip_prefix(&prefix) == Some(config.path.as_str())
         && req.method() == axum::http::Method::POST
     {
+        crate::audit::note(|n| n.event = Some("surface.token"));
         return match exchange {
             Some(exchange) => exchange.issue(req).await,
             None => unavailable(name),

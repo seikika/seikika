@@ -13,7 +13,12 @@ use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-pub(super) enum RunLease {
+pub(super) struct RunLease {
+    place: Place,
+    audit: Arc<crate::audit::Log>,
+}
+
+enum Place {
     Postgres(PgRunLease),
     Files(FileLease),
 }
@@ -79,16 +84,17 @@ pub(super) async fn lease(s: &AppState, id: &str) -> Result<Option<RunLease>, St
     if !safe_id(id) {
         return Err("invalid run id".into());
     }
-    if let Some(pg) = &s.pg {
-        return Ok(pg
-            .try_run_lease(id)
-            .await
-            .map_err(error)?
-            .map(RunLease::Postgres));
-    }
-    let directory = runs_dir(&s.manifest.portal.name);
-    let id = id.to_owned();
-    blocking(move || FileLease::acquire(directory, &id).map(|l| l.map(RunLease::Files))).await
+    let place = if let Some(pg) = &s.pg {
+        let lease = pg.try_run_lease(id).await.map_err(error)?;
+        lease.map(Place::Postgres)
+    } else {
+        let directory = runs_dir(&s.manifest.portal.name);
+        let id = id.to_owned();
+        let lease = blocking(move || FileLease::acquire(directory, &id)).await?;
+        lease.map(Place::Files)
+    };
+    let audit = s.audit.clone();
+    Ok(place.map(|place| RunLease { place, audit }))
 }
 
 async fn blocking<T: Send + 'static>(
@@ -293,12 +299,13 @@ fn write_file(directory: &Path, id: &str, doc: &[u8]) -> Result<(), String> {
         .map_err(error)
 }
 
-/// Count the state a stored run has reached.
-pub(super) fn record_run(run: &Run) {
-    seikika_telemetry::catalog::record_run(&run.action, &run.state);
-}
-
 impl RunLease {
+    /// Count the state a stored run has reached, and record that it ended.
+    pub(super) fn record_run(&self, run: &Run) {
+        seikika_telemetry::catalog::record_run(&run.action, &run.state);
+        self.audit.finished(run);
+    }
+
     pub(super) async fn admit(
         &mut self,
         token: &str,
@@ -313,8 +320,8 @@ impl RunLease {
             portal: &run.portal,
             changes: &changes,
         };
-        match self {
-            Self::Postgres(pg) => pg
+        match &mut self.place {
+            Place::Postgres(pg) => pg
                 .admit(
                     token,
                     seikika_exec::run::token_issued(token).ok_or("invalid confirmation")? as i64,
@@ -325,7 +332,7 @@ impl RunLease {
                 )
                 .await
                 .map_err(error),
-            Self::Files(lease) => {
+            Place::Files(lease) => {
                 let token = token.to_owned();
                 let run = run.clone();
                 lease
@@ -368,8 +375,8 @@ impl RunLease {
     ) -> Result<(), String> {
         let run = &*storable(run)?;
         let changes = run_changes(run);
-        match self {
-            Self::Postgres(pg) => {
+        match &mut self.place {
+            Place::Postgres(pg) => {
                 let doc = serde_json::to_string(run).map_err(error)?;
                 pg.save_authorized(
                     &run.id,
@@ -383,23 +390,23 @@ impl RunLease {
                 .await
                 .map_err(error)?;
             }
-            Self::Files(lease) => lease.save(run, Some(guard.local.clone())).await?,
+            Place::Files(lease) => lease.save(run, Some(guard.local.clone())).await?,
         }
-        record_run(run);
+        self.record_run(run);
         Ok(())
     }
 
     /// Store a run that has reached a state.
     pub(super) async fn save(&mut self, run: &Run) -> Result<(), String> {
         self.save_again(run).await?;
-        record_run(run);
+        self.record_run(run);
         Ok(())
     }
 
     /// Store what a run did, waiting for the database as long as it takes.
     pub(super) async fn save_outcome(&mut self, run: &Run) -> Result<(), String> {
         let run = &*storable(run)?;
-        if let Self::Postgres(pg) = self {
+        if let Place::Postgres(pg) = &mut self.place {
             let doc = serde_json::to_string(run).map_err(error)?;
             let changes = run_changes(run);
             let inbox = Inbox {
@@ -407,7 +414,7 @@ impl RunLease {
                 changes: &changes,
             };
             pg.save_outcome(&run.id, &doc, inbox).await.map_err(error)?;
-            record_run(run);
+            self.record_run(run);
             return Ok(());
         }
         self.save(run).await
@@ -417,8 +424,8 @@ impl RunLease {
     pub(super) async fn save_again(&mut self, run: &Run) -> Result<(), String> {
         let run = &*storable(run)?;
         let changes = run_changes(run);
-        match self {
-            Self::Postgres(pg) => {
+        match &mut self.place {
+            Place::Postgres(pg) => {
                 let doc = serde_json::to_string(run).map_err(error)?;
                 let inbox = Inbox {
                     portal: &run.portal,
@@ -426,7 +433,7 @@ impl RunLease {
                 };
                 pg.save(&run.id, &doc, inbox).await.map_err(error)
             }
-            Self::Files(lease) => lease.save(run, None).await,
+            Place::Files(lease) => lease.save(run, None).await,
         }
     }
 }

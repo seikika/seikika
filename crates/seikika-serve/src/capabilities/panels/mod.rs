@@ -20,8 +20,8 @@ use futures_util::future::join_all;
 use markdown::markdown;
 use seikika_api::capability::{
     AppState, Caller, Capability, Guard, Projection, Published, RecordId, Rest, Source, Tool, Turn,
-    Visibility, coherent, encoded, last_read, owner_is_visible, problem, redacted, snapshot_for,
-    unkept, with_snapshot, withheld,
+    Visibility, coherent, encoded, last_read, missing_entity, owner_is_visible, problem, redacted,
+    snapshot_for, unkept, with_snapshot, withheld,
 };
 use seikika_connect::hub::rfc3339;
 use seikika_expr::{Expr, ExprValue};
@@ -462,7 +462,7 @@ async fn viewed(
     let p = snapshot_for(s, min).await?;
     let vis = s.visibility(&caller, &[id]).await?[0];
     if !vis.view || !p.derived.entities.contains_key(id) {
-        return Err(missing(format!("no entity {id}")));
+        return Err(missing_entity(id));
     }
     Ok((caller, p, vis))
 }

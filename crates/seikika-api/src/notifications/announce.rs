@@ -95,6 +95,7 @@ pub async fn announce(
     };
     let id = seikika_exec::run::new_id("ann");
     message["announcement"] = json!(id);
+    crate::audit::note(|n| n.target = Some(id.clone()));
     let change = Change::Put(Notification {
         source: compose::PORTAL.into(),
         key: key(&id),
