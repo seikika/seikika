@@ -34,7 +34,7 @@ import { useGrown } from "../lib/motion";
 import { isTop, shortId } from "../lib/rings";
 import { trackPath, type Route } from "../lib/routes";
 import { floorOf, isComparative, ruleTitle } from "../lib/rules";
-import { blockers, isFailing, isPassing } from "../lib/status";
+import { blockers, isFailing, isHidden, isPassing } from "../lib/status";
 import type { Summary } from "../lib/summary";
 import { trackTitle, unassessedIn } from "../lib/tracks";
 import { fmt, plural } from "../lib/words";
@@ -208,14 +208,19 @@ const failCounts = computed(() => {
   const fails: Record<string, number> = {};
   const unrun: Record<string, number> = {};
   let provisional = 0;
+  let hidden = 0;
   for (const pair of scored.value) {
+    // A scored entity with its level kept but no rules is one whose rule results this reader
+    // may not see (details redacted upstream; same marker EntityScores reads). Its outcomes are
+    // unknown to us, so it must not be silently counted as passing — surface it instead.
+    if (isHidden(pair[1])) { hidden++; continue; }
     for (const [rule, o] of Object.entries(pair[1].rules || {})) {
       if (isFailing(o)) fails[rule] = (fails[rule] || 0) + 1;
       else if (o === "unknown") unrun[rule] = (unrun[rule] || 0) + 1;
     }
     if (unrunIn(sc.value, pair[1]).length) provisional++;
   }
-  return { fails, unrun, unrunNames: Object.keys(unrun).sort(), provisional };
+  return { fails, unrun, unrunNames: Object.keys(unrun).sort(), provisional, hidden };
 });
 // The rule that holds the most entities at the lowest occupied level below the top.
 const lever = computed(() => {
@@ -240,7 +245,7 @@ const unassessedShown = computed(() => {
   const scores = props.data.scores[props.active] || {};
   return ((props.data.unassessed || {})[props.active] || []).filter(id => (scores[id] || {}).level !== "skipped").length > 0;
 });
-const standNotes = computed(() => unassessedShown.value || failCounts.value.provisional > 0 || !!lever.value);
+const standNotes = computed(() => unassessedShown.value || failCounts.value.provisional > 0 || failCounts.value.hidden > 0 || !!lever.value);
 const topFails = computed(() => Object.entries(failCounts.value.fails).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 5).map(([rule, n]) => ({
   rule, n, level: ((sc.value.rules || {})[rule] || {}).level, fix: ((sc.value.rules || {})[rule] || {}).fix || "",
   share: Math.round((n / scored.value.length) * 100),
@@ -374,6 +379,7 @@ function toCatalog(event: MouseEvent, target: string) {
   <p v-else class="empty good">{{ failCounts.unrunNames.length ? "✓ No rule fails on any entity; some checks were not run." : "✓ No rule fails on any entity." }}</p>
   <p v-if="failCounts.unrunNames.length" class="sub unrun-note"><b class="provisional">{{ sc.trait ? "Unknown outcomes: " : "Not run in this build: " }}</b><span v-for="(n, i) in failCounts.unrunNames" :key="n" class="nr">{{ i ? ", " : "" }}<RuleLink :card="active" :rule="n" />{{ " " }}<BasisBadge
     :basis="basisOf((sc.rules || {})[n])" mini="tip" />{{ " (" + failCounts.unrun[n] + " of " + scored.length + ")" }}</span>{{ sc.trait ? ". Open the entity to check the available evidence." : ". A check that was not run is neither a pass nor a failure, so it is left out of the bars above and of which rule to fix first. Levels that need one are provisional: they hold only if it passes." }}</p>
+  <p v-if="failCounts.hidden" class="sub hidden-note"><b class="provisional">Not shown to you: </b>{{ failCounts.hidden + " of " + scored.length + (failCounts.hidden === 1 ? " entity is on a team" : " entities are on teams") + " whose rule results you may not see. Their outcomes are left out of the counts above, so a rule's real failure count may be higher than shown." }}</p>
   <h3 ref="hList" tabindex="-1" data-jump="entities">Entities</h3>
   <div v-if="rows.length" ref="filters" class="filters">
     <div v-for="s in segs" :key="s.label" class="seg" role="group" :aria-label="s.label"><button v-for="o in s.options" :key="o.value" :aria-pressed="s.current === o.value" @click="s.set(o.value); draw()">{{ o.label }}</button></div>

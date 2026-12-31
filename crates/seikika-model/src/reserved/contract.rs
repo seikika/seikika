@@ -8,7 +8,7 @@
 //! | D01M91JBYV2Z4TGTJ6YQ1XVXJ61: expand, migrate, contract | no released field or relation removed unless it was deprecated first | `reserved.removed` |
 //! | D01M91JBYV2Z4TGTJ6YQ1XVXJ61: a type never changes in place | no released field retyped, no relation retargeted | `reserved.retyped` |
 //! | D01M91JBZYCJTWTDF6KFTVT5YPK: the core measures, packages judge | the file declares kinds and nothing else | `reserved.judgement` |
-//! | D01M91JBXQ58ZQ5ECCKPE4DJB9W: the core owns their meaning | every kind and field is described and typed | `reserved.undescribed` |
+//! | D01M91JBXQ58ZQ5ECCKPE4DJB9W: the core owns their meaning | every kind and field is described and typed, and each kind has its `docs` | `reserved.undescribed` |
 //!
 //! The released shape is `reserved/released.json`, written at each release
 //! (`docs/RELEASING.md`). Comparing with it, not with the last commit, lets a change add and rename
@@ -137,13 +137,18 @@ fn blank(v: &Value) -> bool {
     v.as_str().is_none_or(|s| s.trim().is_empty())
 }
 
-/// `reserved.undescribed`: a kind without a description, a field without a type or description.
+/// `reserved.undescribed`: a kind without a description or part of its `docs`, a field without a type or description.
 fn undescribed(kinds: &[Value]) -> Problems {
     let mut out = Vec::new();
     for k in kinds {
         let name = k["name"].as_str().unwrap_or("?");
         if blank(&k["description"]) {
             out.push(format!("{name} has no description"));
+        }
+        for part in ["id", "question", "source"] {
+            if blank(&k["docs"][part]) {
+                out.push(format!("{name} has no docs.{part}"));
+            }
         }
         for (f, d) in k["fields"].as_object().into_iter().flatten() {
             if d["type"].as_str().is_none() {
@@ -273,7 +278,8 @@ mod tests {
     fn an_undecided_sixteenth_kind_is_caught() {
         let mut doc = shipped();
         doc["kinds"].as_array_mut().unwrap().push(json!({
-            "name": "Waiver", "description": "An accepted failure.", "fields": {}
+            "name": "Waiver", "description": "An accepted failure.", "fields": {},
+            "docs": {"id": "waiver:<name>", "question": "What is accepted?", "source": "A package."}
         }));
         assert_eq!(codes(&doc), ["reserved.count"]);
     }
@@ -324,6 +330,13 @@ mod tests {
     fn an_undescribed_field_is_caught() {
         let mut doc = shipped();
         kind(&mut doc, "Track")["fields"]["extra"] = json!({"type": "string"});
+        assert_eq!(codes(&doc), ["reserved.undescribed"]);
+    }
+
+    #[test]
+    fn a_kind_without_its_docs_is_caught() {
+        let mut doc = shipped();
+        kind(&mut doc, "Track")["docs"]["source"] = json!(" ");
         assert_eq!(codes(&doc), ["reserved.undescribed"]);
     }
 

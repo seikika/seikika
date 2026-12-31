@@ -10,7 +10,7 @@ it, for operators and package authors. It is about the box: the file that carrie
 | Question | Finding |
 |---|---|
 | Has the schema broken before? | From 0.7.0 to this checkout, no field was removed, retyped or made required. Conditions between fields changed in three places and need a reader's judgment |
-| Do published portals still validate? | All 14 example portals of 0.20.0 that stand alone do |
+| Do published portals still validate? | All 15 example portals of 0.21.0 that stand alone do |
 | Would we notice a break? | Now yes: [`released_manifest.rs`](../../crates/seikika-model/tests/released_manifest.rs) compares the schema and those portals with the last release |
 | Did older reserved names cost users? | `Language` became a reserved kind, so the 0.7.0 and 0.9.0 `languages` packages no longer validate |
 | How large is the promise? | 30 top-level sections. No portal in this repository uses `history`, `notifications` or `display`, and one or none outside our own uses `waivers`, `traits`, `collections` or `ui` |

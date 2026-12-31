@@ -15,7 +15,8 @@ pub(crate) struct Options {
 #[derive(Subcommand)]
 enum What {
     /// Print a kind's display keys, or with --resolved the page its entities get: the template
-    /// with those keys applied, each key marked with the file that set it.
+    /// with those keys applied, each key marked with the file that set it. It reads a checkout, not
+    /// a running server, so it takes --portal, not --url.
     Show {
         /// The kind, e.g. Crate.
         kind: String,

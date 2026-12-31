@@ -53,31 +53,10 @@ pub fn default_template(kind: &Kind) -> &'static str {
     }
 }
 
-/// The question each reserved kind's own section answers (docs/design/reserved-kinds.md §5).
-const OWN_QUESTIONS: [(&str, &str); 15] = [
-    ("Portal", "What does it hold?"),
-    ("Scorecard", "How do the entities it rates do?"),
-    ("Rule", "Which entities fail it?"),
-    ("Kind", "What's in it?"),
-    ("Field", "What values does it take?"),
-    ("PortalConnector", "What does it bring in?"),
-    ("Rubric", "What does it ask, and how do assessments go?"),
-    ("Track", "What does it hold?"),
-    ("Campaign", "How far along is it?"),
-    ("Assessment", "What did it find?"),
-    ("Action", "What does it do, and to what?"),
-    ("Language", "How much is written in it, and what checks it?"),
-    ("Unit", "What is in it, and what is it written in?"),
-    ("User", "What do they belong to and own?"),
-    ("Group", "What does it own, and how is it doing?"),
-];
-
-/// The question `kind`'s own section answers, if it is a reserved kind with one.
+/// The question `kind`'s own section answers, if it is a reserved kind
+/// (docs/design/reserved-kinds.md §5).
 pub fn own_question(kind: &str) -> Option<&'static str> {
-    OWN_QUESTIONS
-        .iter()
-        .find(|(name, _)| *name == kind)
-        .map(|(_, question)| *question)
+    crate::reserved::docs(kind).map(|docs| docs.question.as_str())
 }
 
 /// Every template, parsed.

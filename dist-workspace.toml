@@ -22,6 +22,11 @@ hosting = "github"
 install-updater = false
 # Signed build provenance for every artifact (verify with `gh attestation verify`, D90)
 github-attestations = true
+# Embed the list of Rust dependencies in every released binary: `cargo audit bin FILE` or `syft FILE`
+# reads it. The image copies these binaries, so its SBOM (image.yml) lists the crates too.
+# .github/actions/install-dist installs the pinned cargo-auditable for every job that builds archives,
+# in place of the step that `dist generate` adds to release.yml.
+cargo-auditable = true
 # Keep hand-patched release.yml Token-Permissions (top-level contents: read; job-level
 # write on host/announce). Without this, `dist generate` refuses the dirty CI file (cargo-dist#2320).
 allow-dirty = ["ci"]

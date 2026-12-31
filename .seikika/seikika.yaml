@@ -1202,3 +1202,4 @@ tests:
   - tests/mutations.test.yaml
   - tests/regressions.test.yaml
   - tests/assurance.test.yaml
+  - tests/contracts.test.yaml

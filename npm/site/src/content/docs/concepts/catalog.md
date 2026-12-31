@@ -19,4 +19,6 @@ The repo starter includes a README that links to a missing runbook. Follow one f
 
 Connectors collect facts. [The manifest](/operators/manifest/) defines what the portal does with those facts, including rules and relationships. A portal can also map a repository's ownership claim to a team, then show whether other records support the claim. [Explore a portal](/start/portal/) walks through that example.
 
+Seikika declares a few kinds itself in every portal, such as `Group`, `User`, `Scorecard` and `Action`. See the [reserved kinds](https://seikika.com/next/reference/reserved-kinds/) for what each one holds and how to fill it.
+
 Each page on this site becomes a `SitePage` entity in Seikika's own catalog. You can see its results in [this repository's report](/demo/report/). See the [glossary](/concepts/glossary/) for more terms.

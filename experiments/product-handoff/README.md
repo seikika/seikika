@@ -36,4 +36,4 @@ Read the JSON verdict rather than process success. Missing files, malformed JSON
 
 ## Reading the completed study
 
-This note was added after the trial. The [results](RESULTS.md) apply the [benchmark design guidance](../../docs/design/benchmark-authoring.md) to the package author and operator roles. Commit `8df06f927c479842886fbad6cedcc02b064fbb40` preserves the original protocol and prompts.
+This note was added after the trial. Check the grader against its controls with `python3 calibrate.py` from this directory. The [results](RESULTS.md) apply the [benchmark design guidance](../../docs/design/benchmark-authoring.md) to the package author and operator roles. Commit `8df06f927c479842886fbad6cedcc02b064fbb40` preserves the original protocol and prompts.

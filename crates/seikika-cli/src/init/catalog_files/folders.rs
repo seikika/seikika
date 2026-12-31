@@ -53,8 +53,9 @@ impl Folders {
         self.files.values().flatten()
     }
 
-    /// Whether `also` matches a file, and the descriptor files that nothing names.
-    pub(super) fn sorted(&self, also: &[GlobMatcher]) -> (bool, Vec<String>) {
+    /// The files that the portal reads: those at the top, those that `also` matches, and those that
+    /// a `Location` in one of them names.
+    fn read_files(&self, also: &[GlobMatcher]) -> BTreeSet<&str> {
         let matched = |path: &str| also.iter().any(|glob| glob.is_match(path));
         let mut read: BTreeSet<&str> = BTreeSet::new();
         let mut next: Vec<&str> = self.files.keys().map(String::as_str).collect();
@@ -71,11 +72,25 @@ impl Folders {
             let named = |path: &&str| targets.iter().any(|glob| glob.is_match(path));
             next.extend(self.files.keys().map(String::as_str).filter(named));
         }
+        read
+    }
+
+    /// The Backstage documents of the files that the portal reads.
+    pub(super) fn read_documents(&self, also: &[GlobMatcher]) -> impl Iterator<Item = &Value> {
+        let read = self.read_files(also);
+        read.into_iter().flat_map(|path| &self.files[path])
+    }
+
+    /// Whether `also` matches a file, and the descriptor files that nothing names.
+    pub(super) fn sorted(&self, also: &[GlobMatcher]) -> (bool, Vec<String>) {
+        let read = self.read_files(also);
         let unread = self.files.iter().filter(|(path, documents)| {
             !read.contains(path.as_str()) && is_descriptor(path) && documents.iter().any(is_entity)
         });
         (
-            self.files.keys().any(|path| matched(path)),
+            self.files
+                .keys()
+                .any(|path| also.iter().any(|glob| glob.is_match(path))),
             unread.map(|(path, _)| path.clone()).collect(),
         )
     }

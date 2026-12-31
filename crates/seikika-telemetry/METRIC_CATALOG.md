@@ -22,6 +22,7 @@ counter.
 | `seikika_run_transitions_total` | counter | 1 | `state` | States that action runs reached |
 | `seikika_authz_checks_total` | counter | 1 | `decision` | `allow` \| `deny` |
 | `seikika_mcp_tool_calls_total` | counter | 1 | `tool`,`outcome` | |
+| `seikika_graphql_operations_total` | counter | 1 | `operation`,`outcome` | One per completed registered operation, including each batch member. [Outcomes and rollout checks](../../experiments/graphql/README.md#monitor-the-rollout) |
 | `seikika_connector_lag_seconds` | gauge | s | `connector`,`kind` | Time since the connector last read every record of the kind |
 | `seikika_connector_freshness_seconds` | gauge | s | `connector`,`kind` | How old records may get before they are read again; only for kinds with a `freshness` policy |
 | `seikika_connector_failed_reads` | gauge | 1 | `connector`,`kind` | Reads that failed since the last successful one; 0 when the last one succeeded or was incomplete |

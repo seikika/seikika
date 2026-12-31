@@ -252,7 +252,12 @@ async fn groups_and_users_come_only_from_the_repositories_named() {
     // An empty list says that no repository may, which is no fault.
     let mut nowhere = checkouts.source(json!({"deployment": "acme", "orgFrom": []}));
     let sent = resync(&mut nowhere, ORG).await;
-    assert!(sent.failed.is_none() && sent.records.is_empty() && sent.closed.is_empty());
+    assert!(sent.failed.is_none() && sent.records.is_empty());
+    assert_eq!(
+        sent.closed.len(),
+        ORG.len(),
+        "a read that ended, with nobody in it"
+    );
     let sent = resync(&mut unnamed, COMPONENTS).await;
     assert_eq!(sent.failed, None);
     assert!(sent.logs[0].contains("org/catalog-info.yaml, payments/catalog-info.yaml"));

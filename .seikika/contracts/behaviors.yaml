@@ -138,6 +138,8 @@ records:
     proposal: >-
       Say in the documentation that rules with `findingIdentity` survive
       rewording and others do not.
+    name: a_baseline_that_0_20_0_wrote_still_holds
+    check: crates/seikika-cli/tests/ratchet.rs
 
 # Assessment files
   - id: assessment-subject-hash
@@ -150,6 +152,8 @@ records:
     proposal: >-
       Promise the calculation for each kind the core ships, and pin it with a
       fixture from a release.
+    name: an_assessment_that_0_20_0_wrote_is_still_fresh
+    check: crates/seikika-cli/tests/assess.rs
 
 # Portable datasets
   - id: dataset-unknown-metadata

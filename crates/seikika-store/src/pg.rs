@@ -908,7 +908,8 @@ impl PgStore {
         .map_err(err)?;
         match binding {
             Some((owner, _)) if owner != portal => Err(StoreError::Conflict(format!(
-                "the database's OpenFGA store is bound to portal {owner}"
+                "the database's OpenFGA store is bound to portal {owner}, so it cannot serve \
+                 {portal}; keep portal.name, or use another database"
             ))),
             Some((_, id)) => Ok(Some(id)),
             None => Ok(None),

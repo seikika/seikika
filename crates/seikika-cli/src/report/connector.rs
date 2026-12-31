@@ -55,6 +55,9 @@ async fn run(
     if let Some(cwd) = cwd {
         command.current_dir(cwd);
     }
+    if let Some(path) = seikika_model::artifacts::connector_path() {
+        command.env("PATH", path);
+    }
     let mut child = command
         .envs([seikika_connect::STDIO_PROTOCOL])
         .env("SEIKIKA_CONNECTOR_CONFIG", config.to_string())

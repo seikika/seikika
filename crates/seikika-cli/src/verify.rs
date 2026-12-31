@@ -1,5 +1,7 @@
 //! `seikika verify`: whether a deployed portal runs this checkout's policy, and does its work.
 
+mod sources;
+
 use crate::client::Target;
 use crate::{Format, fail};
 use serde_json::{Value, json};
@@ -14,11 +16,20 @@ pub struct Options {
     #[arg(default_value = ".")]
     path: PathBuf,
     /// The address of the deployed portal.
-    #[arg(long, value_name = "URL")]
+    #[arg(
+        long,
+        value_name = "URL",
+        env = "SEIKIKA_URL",
+        default_value = "http://127.0.0.1:8080"
+    )]
     url: String,
-    /// Personal access token of an administrator.
+    /// Personal access token of an administrator. With --sources, any token that reads the catalog.
     #[arg(long, env = "SEIKIKA_TOKEN", hide_env_values = true)]
     token: Option<String>,
+    /// Also run the connectors here, once, and compare every entity and field they give with what
+    /// the portal serves. This machine then needs the connectors, and access to their sources.
+    #[arg(long)]
+    sources: bool,
     /// Dev servers only: act as this user.
     #[arg(long = "as", env = "SEIKIKA_AS")]
     as_user: Option<String>,
@@ -34,6 +45,9 @@ pub struct Options {
 /// What a check found: good, or the reason it failed.
 type Found = Result<String, String>;
 
+/// The checks in order. `None` for one that this credential may not ask.
+type Checks = Vec<(&'static str, Option<Found>)>;
+
 /// Check the portal at `--url`. Exits with 1 when a check fails, and with 2 when the checkout
 /// itself cannot be read.
 pub fn run(o: &Options) -> ExitCode {
@@ -46,9 +60,20 @@ pub fn run(o: &Options) -> ExitCode {
         token: o.token.clone(),
         as_user: o.as_user.clone(),
     };
+    // Before the runtime starts, because reading the sources starts one of its own.
+    let declared = match o.sources.then(|| sources::Declared::read(&o.path)) {
+        Some(Err(e)) => return fail(e),
+        declared => declared.and_then(Result::ok),
+    };
     let rt = tokio::runtime::Runtime::new().expect("tokio runtime");
-    let checks = rt.block_on(settled(&target, &policy, Duration::from_secs(o.timeout)));
-    let ok = checks.iter().all(|(_, found)| found.is_ok());
+    let portal = Portal {
+        target,
+        policy,
+        declared,
+    };
+    let checks = rt.block_on(settled(&portal, Duration::from_secs(o.timeout)));
+    let ok = !checks.iter().any(|(_, found)| failed(found));
+    let target = portal.target;
     match o.format {
         Format::Json => println!("{:#}", report(&target.url, ok, &checks)),
         Format::Text => print!("{}", text(&checks)),
@@ -60,20 +85,45 @@ pub fn run(o: &Options) -> ExitCode {
     }
 }
 
-fn report(url: &str, ok: bool, checks: &[(&str, Found)]) -> Value {
+fn failed(found: &Option<Found>) -> bool {
+    matches!(found, Some(Err(_)))
+}
+
+/// What a skipped check says.
+const SKIPPED: &str = "not checked: needs the token of an administrator";
+
+fn detail(found: &Option<Found>) -> &str {
+    match found {
+        Some(Ok(detail) | Err(detail)) => detail,
+        None => SKIPPED,
+    }
+}
+
+fn report(url: &str, ok: bool, checks: &Checks) -> Value {
     let checks = checks.iter().map(|(name, found)| {
-        let (Ok(detail) | Err(detail)) = found;
-        json!({"name": name, "ok": found.is_ok(), "detail": detail})
+        let good = found.as_ref().map(Result::is_ok);
+        json!({"name": name, "ok": good, "detail": detail(found)})
     });
     json!({"url": url, "ok": ok, "checks": checks.collect::<Vec<_>>()})
 }
 
-fn text(checks: &[(&str, Found)]) -> String {
-    let line = |(name, found): &(&str, Found)| match found {
-        Ok(detail) => format!("ok    {name:<11} {detail}\n"),
-        Err(why) => format!("FAIL  {name:<11} {why}\n"),
+fn text(checks: &Checks) -> String {
+    let line = |(name, found): &(&str, Option<Found>)| {
+        let word = match found {
+            Some(Ok(_)) => "ok",
+            Some(Err(_)) => "FAIL",
+            None => "skip",
+        };
+        format!("{word:<5} {name:<11} {}\n", detail(found))
     };
     checks.iter().map(line).collect()
+}
+
+/// What to check, and against what.
+struct Portal {
+    target: Target,
+    policy: Policy,
+    declared: Option<sources::Declared>,
 }
 
 /// The digests by which a portal names the policy of this checkout.
@@ -121,17 +171,17 @@ impl Policy {
 }
 
 /// The checks once all pass, or as they were when the time was up.
-async fn settled(target: &Target, policy: &Policy, limit: Duration) -> Vec<(&'static str, Found)> {
+async fn settled(portal: &Portal, limit: Duration) -> Checks {
     let end = Instant::now() + limit;
     let mut said = false;
     loop {
-        let checks = all(target, policy).await;
-        let failed = checks.iter().find(|(_, found)| found.is_err());
-        let Some((name, Err(why))) = failed.filter(|_| Instant::now() < end) else {
+        let checks = all(portal).await;
+        let wrong = checks.iter().find(|(_, found)| failed(found));
+        let Some((name, found)) = wrong.filter(|_| Instant::now() < end) else {
             return checks;
         };
         if !said {
-            let seconds = limit.as_secs();
+            let (why, seconds) = (detail(found), limit.as_secs());
             eprintln!("{name}: {why}; trying again for up to {seconds} s");
             said = true;
         }
@@ -139,25 +189,39 @@ async fn settled(target: &Target, policy: &Policy, limit: Duration) -> Vec<(&'st
     }
 }
 
-async fn all(target: &Target, policy: &Policy) -> Vec<(&'static str, Found)> {
+async fn all(portal: &Portal) -> Checks {
+    let target = &portal.target;
     let ready = get(target, "/readyz").await;
     let up = ready.is_ok();
-    let mut checks = vec![("ready", ready.map(|_| "answers".into()))];
+    let mut checks = vec![("ready", Some(ready.map(|_| "answers".into())))];
     // The rest would only say the same again.
     if !up {
         return checks;
     }
     if target.as_user.is_none() {
-        checks.push(("strangers", strangers(target).await));
+        checks.push(("strangers", Some(strangers(target).await)));
     }
     let snapshot = get(target, "/v1/snapshot").await;
     let with =
         |check: &dyn Fn(&Value) -> Found| snapshot.as_ref().map_err(Clone::clone).and_then(check);
-    checks.push(("policy", with(&|s| policy.check(s))));
-    checks.push(("catalog", with(&catalog)));
-    let connectors = get(target, "/v1/connectors").await;
-    checks.push(("connectors", connectors.and_then(|c| healthy(&c))));
-    checks.push(("agents", agents(target).await));
+    checks.push(("policy", Some(with(&|s| portal.policy.check(s)))));
+    // The sources say what a reader needs to know. Without them only an administrator can tell.
+    let reader =
+        portal.declared.is_some() && snapshot.as_ref().is_ok_and(|s| s.get("entities").is_none());
+    if let Some(declared) = &portal.declared {
+        checks.push(("sources", Some(declared.check(target).await)));
+    }
+    if reader {
+        checks.extend([("catalog", None), ("connectors", None)]);
+    } else {
+        checks.push(("catalog", Some(with(&catalog))));
+        let connectors = get(target, "/v1/connectors").await;
+        checks.push(("connectors", Some(connectors.and_then(|c| healthy(&c)))));
+    }
+    // A token with a scope reads the catalog and not `/mcp`.
+    let agents = agents(target).await;
+    let limited = reader && agents.as_ref().is_err_and(|why| why.contains("limited to"));
+    checks.push(("agents", (!limited).then_some(agents)));
     checks
 }
 
@@ -175,25 +239,61 @@ async fn get(target: &Target, path: &str) -> Result<Value, String> {
     target.answer(request).await
 }
 
-/// Nobody gets in by leaving out the credential, or by claiming a name.
+/// How somebody without a credential might try to get in: the name of the attempt, and the header.
+const ATTEMPTS: [(&str, &str, &str); 7] = [
+    ("no token", "accept", "application/json"),
+    ("a made-up token", "authorization", "Bearer seikika-verify"),
+    ("the name in x-seikika-user", "x-seikika-user", NAME),
+    ("the name in x-forwarded-user", "x-forwarded-user", NAME),
+    ("the name in x-forwarded-email", "x-forwarded-email", NAME),
+    (
+        "the name Google's proxy would send",
+        "x-goog-authenticated-user-email",
+        "accounts.google.com:seikika-verify@example.com",
+    ),
+    (
+        "the name Cloudflare's proxy would send",
+        "cf-access-authenticated-user-email",
+        NAME,
+    ),
+];
+const NAME: &str = "seikika-verify@example.com";
+
+/// Nobody gets in by leaving out the credential, by inventing one, or by claiming a name.
 async fn strangers(target: &Target) -> Found {
-    let request = client().get(format!("{}/v1/connectors", target.url));
-    let answer = request.header("x-seikika-user", "seikika-verify").send();
-    let answer = answer.await.map_err(|e| e.to_string())?;
-    let status = answer.status();
-    let body: Value = answer.json().await.unwrap_or_default();
-    if status.is_server_error() {
-        return Err(format!("a request without a credential got {status}"));
+    let named = ATTEMPTS.iter().map(|attempt| ("/v1/connectors", attempt));
+    let open = ["/v1/entities?limit=1", "/v1/me"].map(|path| (path, &ATTEMPTS[0]));
+    let mut published = "";
+    for (path, (attempt, header, value)) in named.chain(open) {
+        let request = client().get(format!("{}{path}", target.url));
+        let answer = request.header(*header, *value).send().await;
+        let answer = answer.map_err(|e| e.to_string())?;
+        let status = answer.status();
+        let body: Value = answer.json().await.unwrap_or_default();
+        if status.is_server_error() {
+            return Err(format!("{path} with {attempt} got {status}"));
+        }
+        // The operator chose what a guest may read.
+        if status.is_success() && body["viewer"]["method"] == "guest" {
+            published = ". Guests read the public catalog";
+            continue;
+        }
+        // The portal's own 403 is about the person it took the caller for.
+        if status.is_success() || (status == 403 && body["code"].is_string()) {
+            return Err(format!(
+                "{path} with {attempt} is answered, so a caller without a credential is taken for \
+                 the user it names; set SEIKIKA_AUTH_MODE"
+            ));
+        }
     }
-    // The portal's own 403 is about the person it took the caller for.
-    if status.is_success() || (status == 403 && body["code"].is_string()) {
-        return Err(
-            "a caller without a credential is taken for the user it names; set SEIKIKA_AUTH_MODE"
-                .into(),
-        );
-    }
+    let names: Vec<&str> = ATTEMPTS
+        .iter()
+        .skip(2)
+        .map(|(_, header, _)| *header)
+        .collect();
     Ok(format!(
-        "a request without a credential is refused ({status})"
+        "refuses the API to no token, a made-up token, and a name in {}{published}",
+        names.join(", ")
     ))
 }
 
@@ -306,9 +406,9 @@ mod tests {
         );
     }
 
-    /// A proxy in front of the portal sends strangers to a page where they sign in.
-    #[test]
-    fn a_redirect_to_a_sign_in_page_is_a_refusal() {
+    /// What the check says about a portal that gives every request for `path` the answer that
+    /// `answer` returns: a status with headers, and a body.
+    fn asked(answer: fn(path: &str) -> (&'static str, &'static str)) -> Found {
         use std::io::{Read, Write};
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let url = format!("http://{}", listener.local_addr().unwrap());
@@ -316,13 +416,10 @@ mod tests {
             for stream in listener.incoming() {
                 let (mut stream, mut asked) = (stream.unwrap(), [0; 2048]);
                 let read = stream.read(&mut asked).unwrap();
-                let page = asked[..read].starts_with(b"GET /sign-in");
-                let head = if page {
-                    "200 OK"
-                } else {
-                    "302 Found\r\nlocation: /sign-in"
-                };
-                let end = "content-length: 0\r\nconnection: close\r\n\r\n";
+                let request = String::from_utf8_lossy(&asked[..read]);
+                let (head, body) = answer(request.split(' ').nth(1).unwrap());
+                let length = body.len();
+                let end = format!("content-length: {length}\r\nconnection: close\r\n\r\n{body}");
                 write!(stream, "HTTP/1.1 {head}\r\n{end}").unwrap();
             }
         });
@@ -332,10 +429,43 @@ mod tests {
             as_user: None,
         };
         let rt = tokio::runtime::Runtime::new().unwrap();
-        let found = rt.block_on(strangers(&target));
+        rt.block_on(strangers(&target))
+    }
+
+    /// A proxy in front of the portal sends strangers to a page where they sign in.
+    #[test]
+    fn a_redirect_to_a_sign_in_page_is_a_refusal() {
+        let found = asked(|path| match path {
+            "/sign-in" => ("200 OK", ""),
+            _ => ("302 Found\r\nlocation: /sign-in", ""),
+        });
+        assert!(found.is_ok(), "{found:?}");
+    }
+
+    /// A portal that errors on the stranger's request has not shown that it refuses one.
+    #[test]
+    fn a_server_error_to_a_stranger_is_not_a_refusal() {
+        let found = asked(|_| ("500 Internal Server Error", ""));
         assert!(
-            found.clone().is_ok_and(|said| said.contains("302")),
+            found.clone().is_err_and(|why| why.contains("500")),
             "{found:?}"
         );
+    }
+
+    #[test]
+    fn a_public_catalog_is_open_to_guests_and_nothing_else_is() {
+        let public = asked(|path| match path {
+            "/v1/entities?limit=1" => ("200 OK", r#"{"viewer": {"method": "guest"}}"#),
+            _ => ("401 Unauthorized", ""),
+        });
+        assert!(
+            public.clone().is_ok_and(|said| said.contains("Guests")),
+            "{public:?}"
+        );
+        let open = asked(|path| match path {
+            "/v1/entities?limit=1" => ("200 OK", r#"{"items": []}"#),
+            _ => ("401 Unauthorized", ""),
+        });
+        assert!(open.is_err(), "{open:?}");
     }
 }

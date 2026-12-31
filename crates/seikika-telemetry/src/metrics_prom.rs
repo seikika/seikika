@@ -45,6 +45,7 @@ pub struct Catalog {
     pub run_transitions_total: IntCounterVec,
     pub authz_checks_total: IntCounterVec,
     pub mcp_tool_calls_total: IntCounterVec,
+    pub graphql_operations_total: IntCounterVec,
     pub connector_lag_seconds: IntGaugeVec,
     pub connector_freshness_seconds: IntGaugeVec,
     pub connector_failed_reads: IntGaugeVec,
@@ -65,6 +66,7 @@ struct Labelled {
     run_transitions_total: IntCounterVec,
     authz_checks_total: IntCounterVec,
     mcp_tool_calls_total: IntCounterVec,
+    graphql_operations_total: IntCounterVec,
     connector_lag_seconds: IntGaugeVec,
     connector_freshness_seconds: IntGaugeVec,
     connector_failed_reads: IntGaugeVec,
@@ -109,6 +111,19 @@ fn connector_gauges() -> Result<[IntGaugeVec; 6], prometheus::Error> {
     ])
 }
 
+fn http_requests() -> Result<HistogramVec, prometheus::Error> {
+    HistogramVec::new(
+        HistogramOpts::new(
+            names::HTTP_REQUEST_SECONDS,
+            "Answered HTTP requests and how long each took",
+        )
+        .buckets(vec![
+            0.001, 0.005, 0.025, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0,
+        ]),
+        &["method", "route", "status"],
+    )
+}
+
 impl Labelled {
     fn new() -> Result<Self, prometheus::Error> {
         let command_duration_seconds = HistogramVec::new(
@@ -125,6 +140,13 @@ impl Labelled {
         let authz_checks_total = IntCounterVec::new(
             Opts::new(names::AUTHZ_CHECKS_TOTAL, "Authorization check outcomes"),
             &["decision"],
+        )?;
+        let graphql_operations_total = IntCounterVec::new(
+            Opts::new(
+                names::GRAPHQL_OPERATIONS_TOTAL,
+                "Completed registered portal reads",
+            ),
+            &["operation", "outcome"],
         )?;
         let mcp_tool_calls_total = IntCounterVec::new(
             Opts::new(names::MCP_TOOL_CALLS_TOTAL, "MCP tool invocations"),
@@ -149,16 +171,6 @@ impl Labelled {
             ),
             &["index"],
         )?;
-        let http_request_seconds = HistogramVec::new(
-            HistogramOpts::new(
-                names::HTTP_REQUEST_SECONDS,
-                "Answered HTTP requests and how long each took",
-            )
-            .buckets(vec![
-                0.001, 0.005, 0.025, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0,
-            ]),
-            &["method", "route", "status"],
-        )?;
         let postgres_connections = IntGaugeVec::new(
             Opts::new(
                 names::POSTGRES_CONNECTIONS,
@@ -172,6 +184,7 @@ impl Labelled {
             run_transitions_total,
             authz_checks_total,
             mcp_tool_calls_total,
+            graphql_operations_total,
             connector_lag_seconds,
             connector_freshness_seconds,
             connector_failed_reads,
@@ -180,10 +193,20 @@ impl Labelled {
             connector_never_read,
             action_runs_total,
             index_freshness_seconds,
-            http_request_seconds,
+            http_request_seconds: http_requests()?,
             postgres_connections,
         })
     }
+}
+
+fn snapshot_age() -> Result<Option<Gauge>, prometheus::Error> {
+    let age = Opts::new(
+        names::SNAPSHOT_AGE_SECONDS,
+        "Time since the last publication in seconds",
+    );
+    prom_aliases_enabled()
+        .then(|| Gauge::with_opts(age))
+        .transpose()
 }
 
 impl Catalog {
@@ -212,11 +235,6 @@ impl Catalog {
             names::SNAPSHOT_LAG_SECONDS,
             "How long the newest input has waited to be published, in seconds",
         ))?;
-        let age = Opts::new(
-            names::SNAPSHOT_AGE_SECONDS,
-            "Time since the last publication in seconds",
-        );
-        let snapshot_age_seconds = prom_aliases_enabled().then(|| Gauge::with_opts(age));
         let scoring_backlog = IntGauge::with_opts(Opts::new(
             names::SCORING_BACKLOG,
             "Entities waiting for score recomputation",
@@ -226,6 +244,7 @@ impl Catalog {
             run_transitions_total,
             authz_checks_total,
             mcp_tool_calls_total,
+            graphql_operations_total,
             connector_lag_seconds,
             connector_freshness_seconds,
             connector_failed_reads,
@@ -249,11 +268,12 @@ impl Catalog {
             recomputes,
             recompute_seconds,
             snapshot_lag_seconds,
-            snapshot_age_seconds: snapshot_age_seconds.transpose()?,
+            snapshot_age_seconds: snapshot_age()?,
             command_duration_seconds,
             run_transitions_total,
             authz_checks_total,
             mcp_tool_calls_total,
+            graphql_operations_total,
             connector_lag_seconds,
             connector_freshness_seconds,
             connector_failed_reads,
@@ -293,6 +313,8 @@ impl Catalog {
         self.registry
             .register(Box::new(self.mcp_tool_calls_total.clone()))?;
         self.registry
+            .register(Box::new(self.graphql_operations_total.clone()))?;
+        self.registry
             .register(Box::new(self.connector_lag_seconds.clone()))?;
         self.registry
             .register(Box::new(self.connector_freshness_seconds.clone()))?;
@@ -321,6 +343,9 @@ impl Catalog {
         let _ = self.run_transitions_total.with_label_values(&["pending"]);
         let _ = self.authz_checks_total.with_label_values(&["allow"]);
         let _ = self.mcp_tool_calls_total.with_label_values(&["get", "ok"]);
+        let _ = self
+            .graphql_operations_total
+            .with_label_values(&["PortalStatus", "ok"]);
         let _ = self.command_duration_seconds.with_label_values(&["ok"]);
         let _ = self.connector_lag_seconds.with_label_values(&["_", "_"]);
         let _ = self

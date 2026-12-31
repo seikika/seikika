@@ -31,6 +31,7 @@ import { useCatalogSide } from "../lib/catalog-sides";
 import LevelBar from "../components/LevelBar.vue";
 import PartsLegend from "../components/PartsLegend.vue";
 import RichText from "../components/RichText.vue";
+import ReservedKindNote from "../components/ReservedKindNote.vue";
 import RoleNote from "../components/RoleNote.vue";
 import { kindParts } from "../lib/bars";
 import { enc } from "../lib/href";
@@ -142,6 +143,7 @@ const kind = computed(() => {
     <div class="head"><div><h2 tabindex="-1">{{ kindTitle(data, unused) }}</h2><code v-if="kindTitle(data, unused) !== unused" class="kid">{{ unused }}</code></div><span class="sub">0 entities</span></div>
     <p v-if="kindDescription(data, unused)" class="lede"><RichText :text="kindDescription(data, unused)" /></p>
     <p class="empty">No {{ kindTitle(data, unused) }} entity is in this report yet. The kind is declared, so the list fills once a source sends one.</p>
+    <ReservedKindNote :data="data" :kind="unused" open />
   </section>
   <CatalogKinds v-else-if="!selected" :key="side ?? 'all'" :data="data" :summary="summary" :route="route" :groups="groups" :side="side" :other="kindTotal - sideKinds" :scored="scored" :compared="compared" />
   <div v-else :key="collectionKey">
@@ -164,6 +166,7 @@ const kind = computed(() => {
         <span v-if="!kind.decisions" class="sub">{{ kind.count }}</span>
       </div>
       <p v-if="kind.description" class="lede"><RichText :text="kind.description" /></p>
+      <ReservedKindNote :data="data" :kind="selected" />
       <UnitFileNote v-if="selected === 'Unit'" :data="data" />
       <RoleNote v-if="kind.roles" :roles="kind.roles" />
       <VerificationSummary v-if="kind.decisions" :kind="selected" :data="data" />

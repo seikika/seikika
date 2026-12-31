@@ -1,0 +1,500 @@
+{
+ "actions": [
+  "--as",
+  "--output",
+  "--token",
+  "--url",
+  "<id>"
+ ],
+ "assess-brief": [
+  "--dataset",
+  "--dataset-grants",
+  "--dataset-origin",
+  "--fixtures",
+  "--input-state",
+  "--inputs-sha256",
+  "--max-input-age",
+  "--observation-state",
+  "--observations",
+  "--observations-sha256",
+  "--output",
+  "--portal",
+  "--replay-inputs",
+  "--rubric",
+  "--skip",
+  "<entities>"
+ ],
+ "assess-calibrate": [
+  "--brief",
+  "--checks",
+  "--output",
+  "--rubric",
+  "<portal>"
+ ],
+ "assess-check": [
+  "--action",
+  "--campaign",
+  "--dataset",
+  "--dataset-grants",
+  "--dataset-origin",
+  "--entity",
+  "--entity-file",
+  "--fixtures",
+  "--input-state",
+  "--inputs-sha256",
+  "--limit",
+  "--max-input-age",
+  "--observation-state",
+  "--observations",
+  "--observations-sha256",
+  "--output",
+  "--queue",
+  "--replay-inputs",
+  "--require-fresh",
+  "--require-meets",
+  "--reviewer",
+  "--rubric",
+  "--run-manifest",
+  "--share-rubrics",
+  "--skip",
+  "--with-briefs",
+  "--with-primary-briefs",
+  "<portal>"
+ ],
+ "assess-findings": [
+  "--changed-since",
+  "--fixtures",
+  "--output",
+  "--skip",
+  "<portal>"
+ ],
+ "assess-impact": [
+  "--base",
+  "--changed-since",
+  "--output",
+  "<portal>"
+ ],
+ "assess-refresh": [
+  "--by",
+  "--fixtures",
+  "--portal",
+  "--rubric",
+  "--skip",
+  "<entity>"
+ ],
+ "assess-submit": [
+  "--connector",
+  "--portal",
+  "--token",
+  "--url",
+  "<files>"
+ ],
+ "campaign": [
+  "--as",
+  "--baseline",
+  "--output",
+  "--portal",
+  "--skip",
+  "--token",
+  "--url",
+  "<name>"
+ ],
+ "collection": [
+  "--after",
+  "--as",
+  "--limit",
+  "--output",
+  "--snapshot",
+  "--token",
+  "--url",
+  "<name>"
+ ],
+ "connector-drive": [
+  "--config",
+  "--format",
+  "--kinds",
+  "--out",
+  "<program>"
+ ],
+ "connector-records": [
+  "--name",
+  "--portal"
+ ],
+ "connector-test": [
+  "--all",
+  "--config",
+  "--name",
+  "--portal",
+  "<program>"
+ ],
+ "contract-check": [
+  "--against",
+  "<file>"
+ ],
+ "contract-guard": [
+  "--as",
+  "<file>"
+ ],
+ "contract-migrate": [
+  "--database-url-env",
+  "<file>"
+ ],
+ "contract-verify": [
+  "--as",
+  "--database-url-env",
+  "<file>"
+ ],
+ "derive": [
+  "--out",
+  "<path>"
+ ],
+ "describe-portal": [
+  "--results",
+  "<portals>"
+ ],
+ "display-eject": [
+  "--portal",
+  "<kind>"
+ ],
+ "display-preview": [
+  "--entity",
+  "--fixtures",
+  "--output",
+  "--portal",
+  "--skip",
+  "<kind>"
+ ],
+ "display-show": [
+  "--output",
+  "--portal",
+  "--resolved",
+  "<kind>"
+ ],
+ "doctor": [
+  "--mise",
+  "<path>"
+ ],
+ "explain": [
+  "--as",
+  "--field",
+  "--output",
+  "--rule",
+  "--token",
+  "--url",
+  "<id>"
+ ],
+ "get": [
+  "--as",
+  "--fields",
+  "--output",
+  "--token",
+  "--url",
+  "<id>"
+ ],
+ "graph": [
+  "--as",
+  "--depth",
+  "--direction",
+  "--output",
+  "--relation",
+  "--token",
+  "--url",
+  "<id>"
+ ],
+ "identity": [
+  "<path>"
+ ],
+ "init": [
+  "--admin",
+  "--from-catalog",
+  "--name",
+  "--org-from",
+  "--ratchet-sarif",
+  "--yes",
+  "<path>"
+ ],
+ "install": [
+  "--frozen",
+  "<path>"
+ ],
+ "lifecycle-plan": [
+  "--at",
+  "--entity",
+  "--fixtures",
+  "--output",
+  "--portal",
+  "--rubric",
+  "--skip",
+  "--web"
+ ],
+ "mcp": [
+  "--as",
+  "--output",
+  "--token",
+  "--url"
+ ],
+ "notifications": [
+  "--all",
+  "--as",
+  "--limit",
+  "--output",
+  "--token",
+  "--url"
+ ],
+ "owner": [
+  "--as",
+  "--output",
+  "--token",
+  "--url",
+  "<id>"
+ ],
+ "plan": [
+  "--base",
+  "--format",
+  "--local",
+  "<path>"
+ ],
+ "push": [
+  "--url",
+  "<path>"
+ ],
+ "query": [
+  "--as",
+  "--fields",
+  "--filter",
+  "--kind",
+  "--output",
+  "--token",
+  "--url"
+ ],
+ "rebellion-assignments": [],
+ "rebellion-digest": [
+  "<rule>",
+  "<scorecard>"
+ ],
+ "rebellion-file": [
+  "--case-id",
+  "--category",
+  "--event-id",
+  "--evidence",
+  "--reason",
+  "--revision",
+  "--scope",
+  "--subject-revision",
+  "<assignment>"
+ ],
+ "rebellion-identity": [],
+ "rebellion-list": [],
+ "rebellion-reject": [
+  "--case-id",
+  "--category",
+  "--event-id",
+  "--evidence",
+  "--reason",
+  "--revision",
+  "--scope",
+  "--subject-revision",
+  "<assignment>"
+ ],
+ "rebellion-respond": [
+  "--category",
+  "--event-id",
+  "--evidence",
+  "--previous",
+  "--reason",
+  "--until",
+  "<action>",
+  "<case>"
+ ],
+ "rebellion-show": [
+  "--handoff",
+  "--public-summary",
+  "<case>"
+ ],
+ "refresh": [
+  "--as",
+  "--output",
+  "--token",
+  "--url",
+  "<id>"
+ ],
+ "report": [
+  "--accept",
+  "--against",
+  "--all",
+  "--baseline",
+  "--cache",
+  "--capture-inputs",
+  "--capture-observations",
+  "--ci",
+  "--collection",
+  "--dataset",
+  "--dataset-grants",
+  "--dataset-id",
+  "--dataset-issuer",
+  "--dataset-origin",
+  "--dataset-plan",
+  "--dataset-scope",
+  "--export-dataset",
+  "--fail-on-unknown",
+  "--fixtures",
+  "--html",
+  "--input-cache",
+  "--input-plan",
+  "--input-state",
+  "--input-stores",
+  "--input-workers",
+  "--inputs-sha256",
+  "--keep-campaigns",
+  "--max-input-age",
+  "--observation-state",
+  "--observations",
+  "--observations-sha256",
+  "--out",
+  "--output",
+  "--plan-inputs",
+  "--preview-update",
+  "--replay-inputs",
+  "--skip",
+  "--timings",
+  "--tree",
+  "--update",
+  "--verdict",
+  "<path>"
+ ],
+ "resolve": [
+  "--portal",
+  "--records",
+  "<paths>"
+ ],
+ "run": [
+  "--approve",
+  "--as",
+  "--confirm",
+  "--entity",
+  "--fixtures",
+  "--identity-token-file",
+  "--input",
+  "--inputs",
+  "--note",
+  "--output",
+  "--portal",
+  "--preview",
+  "--record",
+  "--reject",
+  "--runs",
+  "--skip",
+  "--token",
+  "--url",
+  "--verify",
+  "--wait",
+  "--yes",
+  "<action>"
+ ],
+ "score": [
+  "--as",
+  "--output",
+  "--token",
+  "--url",
+  "<id>"
+ ],
+ "scorecard": [
+  "--as",
+  "--entity",
+  "--level",
+  "--outcome",
+  "--output",
+  "--rule",
+  "--token",
+  "--url",
+  "<name>"
+ ],
+ "search": [
+  "--as",
+  "--output",
+  "--token",
+  "--url",
+  "<query>"
+ ],
+ "serve": [
+  "--database-url",
+  "--detach",
+  "--fixtures",
+  "--listen",
+  "--stop",
+  "--store-command",
+  "<path>"
+ ],
+ "skills-check": [
+  "<entity>",
+  "<recipe>"
+ ],
+ "skills-compile": [
+  "--check",
+  "--format",
+  "--out-dir",
+  "<recipe>"
+ ],
+ "skills-preflight": [
+  "--entity",
+  "--portal",
+  "--skip",
+  "<path>"
+ ],
+ "skills-publish": [
+  "--check",
+  "--format",
+  "--portal",
+  "<scorecard>"
+ ],
+ "test": [
+  "--format",
+  "<path>"
+ ],
+ "token-create": [
+  "--database-url",
+  "--expires-in",
+  "--label",
+  "--scope",
+  "--user"
+ ],
+ "token-list": [
+  "--database-url",
+  "--user"
+ ],
+ "token-revoke": [
+  "--database-url",
+  "--user",
+  "<ids>"
+ ],
+ "tools-config": [
+  "--for",
+  "<path>"
+ ],
+ "tools-coverage-runs": [
+  "--evidence",
+  "--fail-on-gap",
+  "--format",
+  "--policy",
+  "<root>"
+ ],
+ "tools-install": [
+  "--dry-run",
+  "--via",
+  "<path>"
+ ],
+ "tools-overview": [
+  "--evidence",
+  "--format",
+  "<roots>"
+ ],
+ "validate": [
+  "--format",
+  "--tree",
+  "<path>"
+ ],
+ "vendor": [
+  "--portal",
+  "<spec>"
+ ]
+}

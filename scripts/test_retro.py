@@ -7,6 +7,7 @@
 from pathlib import Path
 import sys
 import unittest
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import retro
@@ -41,6 +42,18 @@ class Retro(unittest.TestCase):
         self.assertEqual((s["steps"][0]["failures"], s["steps"][0]["where"]), (2, "ci / rust / a"))
         self.assertEqual([i["number"] for i in s["friction"]], [1, 2])
         self.assertIn("| 1 (33%) |", retro.text(s))
+
+    def test_a_server_error_is_tried_again_and_a_refusal_is_not(self):
+        def answer(code, err=""):
+            return mock.Mock(returncode=code, stdout="ok", stderr=err)
+        bad = answer(1, "gh: Server Error (HTTP 502)")
+        for answers, calls in ([bad, answer(0)], 2), ([bad] * 3, 3), ([answer(1, "gh: Not Found (HTTP 404)")], 1):
+            with mock.patch("retro.subprocess.run", side_effect=answers) as ran, mock.patch("retro.time.sleep"):
+                if answers[-1].returncode:
+                    self.assertRaises(RuntimeError, retro.api, "x")
+                else:
+                    self.assertEqual(retro.api("x"), "ok")
+                self.assertEqual(ran.call_count, calls)
 
     def test_no_failures(self):
         self.assertIn("| 0 (none) |", retro.text(retro.summary([run("success")], [], [], "1")))

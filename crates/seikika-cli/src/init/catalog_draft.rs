@@ -1,7 +1,8 @@
 //! Draft the `catalog-info.yaml` files that repositories lack, from who owns them and who is in a team.
 //!
 //! A CODEOWNERS file says which team owns a repository, and a list of memberships says who is in
-//! it. Nothing here says what a component is or how far along it is, so the drafts say `unknown`.
+//! it. The checkout says where it came from and whether it has a docs folder, so that its page can
+//! show builds and documentation. Nothing here says what a component is or how far along it is, so the drafts say `unknown`.
 //! A file that exists is never changed, and what cannot be decided is listed instead of guessed.
 
 use super::catalog_files::{few, groups};
@@ -52,6 +53,7 @@ struct Component {
     name: String,
     /// The teams that own every file. The first one owns the component.
     teams: Vec<String>,
+    annotations: Vec<(&'static str, String)>,
 }
 
 /// Teams, and the emails of the people in each.
@@ -126,6 +128,38 @@ fn owners(repo: &Path) -> Result<Vec<String>, &'static str> {
     Ok(teams)
 }
 
+/// The project on github.com or gitlab.com that a checkout was cloned from.
+fn project(repo: &Path) -> Option<(&'static str, String)> {
+    let config = fs::read_to_string(repo.join(".git/config")).ok()?;
+    let origin = config.split("[remote \"origin\"]").nth(1)?;
+    let lines = origin.lines().skip(1).map(str::trim);
+    let mut lines = lines.take_while(|line| !line.starts_with('['));
+    let url = lines.find_map(|line| line.strip_prefix("url")?.trim_start().strip_prefix('='))?;
+    [
+        ("github.com", "github.com/project-slug"),
+        ("gitlab.com", "gitlab.com/project-slug"),
+    ]
+    .into_iter()
+    .find_map(|(host, annotation)| {
+        let (before, path) = url.trim().split_once(host)?;
+        // `https://github.com/`, `https://user@github.com/` and `git@github.com:`.
+        let whole = before.is_empty() || before.ends_with(['/', '@']);
+        let path = path.strip_prefix(['/', ':'])?.trim_end_matches('/');
+        let path = path.strip_suffix(".git").unwrap_or(path);
+        let plain = |c: char| c.is_ascii_alphanumeric() || "-_./".contains(c);
+        (whole && path.contains('/') && path.chars().all(plain))
+            .then(|| (annotation, path.to_owned()))
+    })
+}
+
+/// The annotations that a component's documentation and its panels need.
+fn annotations(repo: &Path) -> Vec<(&'static str, String)> {
+    let pages = ["mkdocs.yml", "docs/index.md", "docs/README.md"];
+    let documented = pages.iter().any(|page| repo.join(page).is_file());
+    let docs = documented.then(|| ("backstage.io/techdocs-ref", "dir:.".to_owned()));
+    project(repo).into_iter().chain(docs).collect()
+}
+
 fn scan(root: &Path, org: &str) -> Result<Draft, String> {
     let entries = fs::read_dir(root).map_err(|e| format!("{}: {e}", root.display()))?;
     let mut repos: Vec<_> = entries.flatten().map(|e| e.path()).collect();
@@ -152,6 +186,7 @@ fn scan(root: &Path, org: &str) -> Result<Draft, String> {
                 path: repo.join(DESCRIPTORS[0]),
                 name: name.into_owned(),
                 teams,
+                annotations: annotations(&repo),
             }),
             Err(why) => draft.skipped.push(format!("{name} ({why})")),
         }
@@ -159,16 +194,23 @@ fn scan(root: &Path, org: &str) -> Result<Draft, String> {
     Ok(draft)
 }
 
-fn component(name: &str, owner: &str) -> String {
+fn component(c: &Component) -> String {
+    let annotations = c.annotations.iter();
+    let annotations = annotations.map(|(name, value)| format!("\n    {name}: {}", json!(value)));
+    let annotations = match annotations.collect::<String>() {
+        none if none.is_empty() => none,
+        some => format!("\n  annotations:{some}"),
+    };
     format!(
         "# Drafted by `seikika catalog draft` from CODEOWNERS. Say what this is: type and lifecycle.
 apiVersion: backstage.io/v1alpha1
 kind: Component
-metadata: {{name: {}}}
+metadata:
+  name: {}{annotations}
 spec: {{type: unknown, lifecycle: unknown, owner: {}}}
 ",
-        json!(name),
-        json!(owner)
+        json!(c.name),
+        json!(c.teams[0])
     )
 }
 
@@ -259,7 +301,9 @@ pub fn run(options: &Options) -> Result<(), Box<dyn std::error::Error>> {
     } else {
         let list = options.members.as_deref().ok_or_else(|| {
             format!(
-                "--members is needed, because {} does not exist",
+                "--members is needed, because {} does not exist: give a CSV with one \
+                 `team,email` line per membership, or write {} yourself",
+                file.display(),
                 file.display()
             )
         })?;
@@ -268,7 +312,7 @@ pub fn run(options: &Options) -> Result<(), Box<dyn std::error::Error>> {
     if !options.dry_run {
         // The organization last: a run that stopped halfway can then be repeated.
         for c in &draft.components {
-            write_new(&c.path, &component(&c.name, &c.teams[0]))?;
+            write_new(&c.path, &component(c))?;
         }
         if let Some((text, _)) = &organization {
             fs::create_dir_all(root.join(org))?;

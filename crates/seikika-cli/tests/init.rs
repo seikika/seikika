@@ -1047,6 +1047,100 @@ fn catalog_draft_writes_what_codeowners_and_memberships_say() {
     assert!(said.contains("No catalog file at the top of: "), "{said}");
 }
 
+/// What `init --from-catalog` writes for three repositories, and what it says.
+fn portal_with(annotations: &str) -> (Scratch, String, String) {
+    let temp = Scratch::new();
+    let file = |repo: &str, text: &str| {
+        let dir = temp.0.join("repos").join(repo);
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("catalog-info.yaml"), text).unwrap();
+    };
+    file(
+        "org",
+        "apiVersion: backstage.io/v1alpha1\nkind: Group\nmetadata: {name: platform}\n",
+    );
+    file(
+        "web",
+        &format!(
+            "apiVersion: backstage.io/v1alpha1\nkind: Component\nmetadata: {{name: web, annotations: {annotations}}}\nspec: {{owner: platform}}\n"
+        ),
+    );
+    let args = "init portal --from-catalog repos --org-from org --owner platform";
+    let said = temp.ok(&args.split(' ').collect::<Vec<_>>(), "");
+    let written = fs::read_to_string(temp.0.join("portal/seikika.yaml")).unwrap();
+    (temp, said, written)
+}
+
+#[test]
+fn a_catalog_portal_shows_documentation_and_says_which_tools_it_can() {
+    let named = "{backstage.io/techdocs-ref: 'dir:.', jira/project-key: WEB, argocd/app-name: web}";
+    let (_temp, said, written) = portal_with(named);
+    assert!(
+        said.contains("Documentation: shown for the component"),
+        "{said}"
+    );
+    assert!(said.contains("name Argo CD (1), Jira (1)."), "{said}");
+    let before: Value = serde_norway::from_str(&written).unwrap();
+    assert_eq!(before["include"][0]["with"]["techdocs"], "default");
+    assert_eq!(before["connectors"][0]["config"]["documents"], true);
+    assert_eq!(before["include"].as_array().unwrap().len(), 1);
+
+    // Removing the `# ` in front of a line is all it takes.
+    let on: Value = serde_norway::from_str(&written.replace("# - {package", "- {package")).unwrap();
+    let packages = on["include"].as_array().unwrap();
+    assert_eq!(packages.len(), 3, "{written}");
+    assert!(packages[2]["with"]["url"].is_string(), "{written}");
+}
+
+#[test]
+fn a_catalog_portal_without_annotations_says_what_would_turn_them_on() {
+    let (_temp, said, written) = portal_with("{}");
+    for part in ["backstage.io/techdocs-ref", "no component names a tool yet"] {
+        assert!(said.contains(part), "{part}: {said}");
+    }
+    assert!(written.contains("# Show builds, incidents"), "{written}");
+    assert!(!written.contains("__"), "{written}");
+}
+
+#[test]
+fn the_starter_for_one_repository_names_the_one_for_many() {
+    let temp = Scratch::new();
+    let said = temp.ok(&["init", "portal", "--yes"], "");
+    assert!(
+        said.contains("seikika init portal --from-catalog DIR"),
+        "{said}"
+    );
+}
+
+#[test]
+fn catalog_draft_adds_the_annotations_that_a_checkout_shows() {
+    let temp = Scratch::new();
+    for (repo, url) in [
+        ("web", "git@github.com:acme/web.git"),
+        ("api", "https://token@gitlab.com/acme/group/api"),
+        ("evil", "https://notgithub.com/acme/evil"),
+    ] {
+        let dir = temp.0.join("repos").join(repo);
+        fs::create_dir_all(dir.join(".git")).unwrap();
+        fs::write(dir.join("CODEOWNERS"), "* @acme/platform\n").unwrap();
+        let config = format!("[core]\n\tbare = false\n[remote \"origin\"]\n\turl = {url}\n");
+        fs::write(dir.join(".git/config"), config).unwrap();
+    }
+    fs::write(temp.0.join("repos/web/mkdocs.yml"), "site_name: web\n").unwrap();
+    fs::write(temp.0.join("teams.csv"), "platform,ada@acme.example\n").unwrap();
+    temp.ok(&["catalog", "draft", "repos", "--members", "teams.csv"], "");
+    let of = |repo: &str| {
+        drafted(&temp, &format!("{repo}/catalog-info.yaml"))[0]["metadata"]["annotations"].clone()
+    };
+    let web = json!({"github.com/project-slug": "acme/web", "backstage.io/techdocs-ref": "dir:."});
+    assert_eq!(of("web"), web);
+    assert_eq!(
+        of("api"),
+        json!({"gitlab.com/project-slug": "acme/group/api"})
+    );
+    assert_eq!(of("evil"), Value::Null);
+}
+
 #[test]
 fn catalog_draft_refuses_a_list_it_cannot_read() {
     let temp = Scratch::new();

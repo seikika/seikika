@@ -215,11 +215,13 @@ scorecards:
         so a change that breaks it can merge unnoticed.
     - name: described
       level: gold
-      check: entity.descriptionChars > 0
-      evidence: "['no description']"
+      check: entity.descriptionChars >= 20
+      evidence: >-
+        entity.descriptionChars == 0 ? ['no description'] :
+        [string(entity.descriptionChars) + ' characters (expected at least 20)']
       fix: >-
-        Add a description. npm's package.json document says to put a description
-        in it, so a reader can tell packages apart.
+        Add a description of at least 20 characters. npm's package.json document
+        says to put a description in it, so a reader can tell packages apart.
       rationale: >-
         Without a description a reader has to open the code to learn what a
         package is for, which matters most in a repository with several.

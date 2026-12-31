@@ -494,7 +494,8 @@ fn local_plan_cannot_request_remote_inputs() {
     let local = plan("--local");
     assert!(local.status.success(), "{local:?}");
     assert!(!local.stdout.is_empty());
-    // Replace with an audience check when remote publication ships.
+    // `--remote URL` plans against a running portal (which this test has none of);
+    // here just confirm the flag requires its URL value rather than reading fixtures.
     let remote = plan("--remote");
     assert_eq!(remote.status.code(), Some(2));
     assert!(remote.stdout.is_empty());

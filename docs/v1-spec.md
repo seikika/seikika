@@ -348,6 +348,11 @@ pub struct Derived { pub snapshot: SnapshotId, pub entities: Entities, pub score
 
 ### 7.2 REST API (`/v1`, OpenAPI 3.1 generated per portal)
 
+The signed-in UI also sends registered read operations to `POST /v1/graphql`. This internal
+interface ships with the portal. Other clients can keep using the REST paths below.
+[Portal deployment and batching](../experiments/graphql/README.md) describes the request
+limits, response order and per-operation errors.
+
 | Method and path | Purpose |
 |---|---|
 | `GET /v1/entities?kind=&filter=<CEL>&fields=&cursor=&include=relations` | List, facet-shaped; `include=relations` adds each item's `inbound` and `outbound`, naming only entities the caller may view through fields the caller may read (D01M96X8TGAM7WXTFXRARRX1PCQ) |
@@ -499,7 +504,7 @@ may take their endpoint and token from a host (`ci:`) (built).
 | `seikika plan [--local --base MANIFEST | --remote URL] [--format md|json]` | §6.4 |
 | `seikika dev` | Watch, recompute over fixtures, serve API/MCP/UI locally, re-run affected tests |
 | `seikika build [--image REF] [--push]` | Build the portal image |
-| `seikika verify PATH --url URL [--timeout SECONDS]` | Checks of a deployed portal: ready, refuses strangers, runs the manifest and access model of `PATH`, holds a catalog, no failed read, MCP tools present. Exits with 1 when one fails; going back is up to the workflow that calls it |
+| `seikika verify PATH [--url URL] [--sources] [--timeout SECONDS]` | Checks of a deployed portal: ready, refuses strangers, runs the manifest and access model of `PATH`, holds a catalog, no failed read, MCP tools present. `--sources` reads the connectors here once and compares every entity and field; a `read` token is then enough, and the checks that need an administrator are skipped. Exits with 1 when one fails; going back is up to the workflow that calls it |
 | `seikika serve [--role all|api|worker]` | Run the server |
 | `seikika push [--url URL]` | Send a portal's fixtures through the ingest API and wait for the snapshot (dev and tests) |
 | `seikika derive [--out DIR]` | Recompute from fixtures; print a summary or write the reference-format outputs |
@@ -676,7 +681,8 @@ OTel traces and logs via `seikika-telemetry` (init before listeners; honour `OTE
 publication), `seikika_publication_failures_total`, `seikika_http_request_seconds{method,route,status}`,
 `seikika_postgres_connections{state}`, `seikika_ingest_records_total`,
 `seikika_command_duration_seconds{status}`, `seikika_run_transitions_total{state}`,
-`seikika_authz_checks_total{decision}`, `seikika_mcp_tool_calls_total{tool}`. Analytics sinks are
+`seikika_authz_checks_total{decision}`, `seikika_mcp_tool_calls_total{tool}`,
+`seikika_graphql_operations_total{operation,outcome}`. Analytics sinks are
 deferred beyond `none`/`otlp` (D6 keeps PostHog as a later reference sink). See
 [observability.md](./design/observability.md).
 

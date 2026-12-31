@@ -181,10 +181,11 @@ scorecards:
     - name: cites-sources
       level: silver
       check: entity.area != 'design' || entity.hasSources
-      evidence: "['design doc with no ## Sources section']"
+      evidence: "['design doc whose ## Sources section is missing or names no source']"
       fix: >-
-        End the design doc with a `## Sources` section (AGENTS.md working
-        rules).
+        End the design doc with a `## Sources` section that names what it relies
+        on: a link, a file, or a document with its number or year (AGENTS.md
+        working rules).
       rationale: >-
         Design docs make claims about other tools, standards and vendors. A
         Sources section lets a reader check them against primary sources instead

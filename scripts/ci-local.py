@@ -24,6 +24,7 @@ Steps that need GitHub itself are listed as "not run", with the reason. They are
     exec   -- COMMAND       puts mise, OpenFGA, Vale, ruff and the other pinned tools on PATH and sets
                             what CI sets, so a shell needs no exports. Tests that need OpenFGA fail
                             without it instead of being skipped
+    env                     prints what `exec` sets as `export` lines, for a file to source
 
 The checkout, logs and tools stay in $SEIKIKA_CI_LOCAL (default
 ~/.cache/seikika-ci-local, or /var/tmp/seikika-ci-local for root).
@@ -36,6 +37,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
 import shutil
 import signal
 from stat import S_ISDIR
@@ -1247,7 +1249,7 @@ def fingerprint():
 
 def run_command(args):
     command = args.command_line[1:] if args.command_line[:1] == ["--"] else args.command_line
-    if not command:
+    if not command and not args.print_env:
         raise SystemExit("ci-local: exec needs a command, such as `exec -- mise run check`")
     mark = TOOLS / ".exec"
     if not mark.exists() or mark.read_text() != fingerprint():
@@ -1293,6 +1295,10 @@ def run_command(args):
         env.pop(name, None)
         if name in os.environ:
             env[name] = os.environ[name]
+    if args.print_env:
+        print("\n".join(f"export {name}={shlex.quote(value)}" for name, value in sorted(env.items())
+                        if os.environ.get(name) != value))
+        return 0
     try:
         return subprocess.run(command, env=env).returncode
     except FileNotFoundError:
@@ -1339,7 +1345,9 @@ def main(argv=None):
     listing.set_defaults(run=list_steps)
     one = commands.add_parser("exec", help="run one command here with CI's tools and settings")
     one.add_argument("command_line", nargs=argparse.REMAINDER)
-    one.set_defaults(run=run_command)
+    one.set_defaults(run=run_command, print_env=False)
+    commands.add_parser("env", help="print what `exec` sets as `export` lines").set_defaults(
+        run=run_command, command_line=[], print_env=True)
     hidden = commands.add_parser("_run")
     hidden.add_argument("lanes", type=int)
     hidden.set_defaults(run=run_round)

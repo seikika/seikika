@@ -3,7 +3,7 @@ import { register } from "node:module";
 import test from "node:test";
 
 register("./ts-resolve.mjs", import.meta.url);
-const { canonicalDetailHash, catalogEntityPath, parseHash, reportRoute } = await import("../src/lib/routes.ts");
+const { canonicalDetailHash, catalogEntityPath, missingTarget, parseHash, reportRoute } = await import("../src/lib/routes.ts");
 
 // A report whose Scorecard kind is drawn on the core's model template (reserved-kinds.md §5), and
 // one from before it, where scorecards keep their dedicated view.
@@ -61,4 +61,11 @@ test("a name that every object has is a page that does not exist", () => {
   for (const hash of ["#catalog/constructor", "#catalog/__proto__", "#entity/__proto__", "#constructor", "#rule/ready/toString"])
     assert.equal(parseHash(hash).mode, "missing", hash);
   assert.deepEqual(parseHash("#catalog/Component"), { mode: "catalog", kind: "Component", query: {} });
+});
+
+test("a declared kind with no entity yet has a page, and an unknown kind has none", () => {
+  const data = report("model");
+  data.kinds.Group = { fields: {}, reserved: true };
+  assert.equal(missingTarget(data, parseHash("#catalog/Group")), null);
+  assert.equal(missingTarget(data, parseHash("#catalog/Grup")), "No kind is named “Grup”.");
 });

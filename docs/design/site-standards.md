@@ -53,10 +53,10 @@ Globs: `npm/site/src/content/docs/**/*.md` and `**/*.mdx`. Id `site-page:<path>`
 
 | Fact | Meaning |
 |---|---|
-| `title`, `descriptionChars` | Frontmatter. Empty title and a zero-length description fail bronze |
+| `title`, `descriptionChars` | Frontmatter. An empty title or a description under 20 characters fails bronze |
 | `draft`, `sidebarHidden` | `draft: true`, or `sidebar.hidden` / `hidden` |
 | `inSidebar` | False when the page is a draft or hidden. True for the home page. Otherwise the slug is under an `autogenerate` directory, or the config quotes the slug |
-| `missingFiles` | A markdown link whose target is neither a content page, nor a file under `npm/site/public`, nor an Astro page under `npm/site/src/pages`, nor a file next to the page. If the site has a base path, a root-relative link must include it |
+| `missingFiles` | A markdown link whose target is neither a published content page (a draft is not published, and a page with its own `slug:` is served only there), nor a file under `npm/site/public`, nor an Astro page under `npm/site/src/pages`, nor a file next to the page. If the site has a base path, a root-relative link must include it |
 | `secretHits` | `AKIA…` and `ghp_…` shapes, `path:line kind` |
 | `staleReleases` | A skipped minor or a Seikika release older than the previous installable minor before the root `Cargo.toml` version: manifest `seikika:` and Action `seikika-version:` pins, mise pins and `github:seikika/seikika…@` refs, links into a release tag, “Seikika 0.2”, “the 0.2 source CLI”, and availability claims such as “the first release after 0.5.0” or “the latest is v0.5.0”. History in prose, such as “Releases up to 0.6.0 read…”, is not a pin and is not reported |
 | `longCommandLines` | In `sh`, `bash`, `shell`, `zsh`, `console` (prompt lines) and PowerShell blocks: a line wider than 100 characters that could break at a space, or one command, continuation lines joined, longer than 160. A line that is one long token, such as a URL, passes |

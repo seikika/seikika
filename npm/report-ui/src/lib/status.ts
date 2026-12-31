@@ -19,6 +19,14 @@ export function isFailing(o) {
   return o != null && !isPassing(o) && o !== "skipped" && o !== "unknown";
 }
 
+// A scored entity whose level is kept but whose rule outcomes are withheld from this reader (details
+// redacted upstream: the level survives but `rules` is dropped). Its outcomes are unknown to the
+// reader, so counts must treat it as hidden, not as a silent pass or "0 of 0". `skipped` entities are
+// out of scope, not hidden.
+export function isHidden(score) {
+  return score != null && score.level !== "skipped" && !score.rules;
+}
+
 // The rules an entity still fails at or below `level` (what stands between it and that level).
 export function blockers(sc, score, level) {
   var order = sc.levels || [];

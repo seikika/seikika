@@ -1,0 +1,213 @@
+# What people can see on the surfaces that have no file of their own: deployment settings, metrics,
+# GitHub steps, page extensions, surface programs, Backstage compatibility and the database.
+records:
+# Deployment settings
+  - id: setting-names-of-the-last-release
+    contract: deployment-settings
+    observed: >-
+      Each environment variable that the documentation of 0.20.0 lists is
+      still used. The check finds a name that is gone, not a value that means
+      something else.
+    stance: undecided
+    proposal: Promise it. A name goes only after a minor release that warns.
+    name: every_variable_that_0_20_0_documents_is_still_used
+    check: crates/seikika-cli/tests/released_operations.rs
+  - id: setting-misspelled
+    contract: deployment-settings
+    observed: >-
+      A misspelled `SEIKIKA_` variable is ignored without a word, so a setting
+      can look active and not be.
+    stance: undecided
+    proposal: >-
+      Log a warning at the start that names it. An error would stop
+      deployments that set a variable for a later release.
+  - id: setting-switch-values
+    contract: deployment-settings
+    observed: >-
+      Switches differ in what turns them on. `SEIKIKA_ALLOW_UNRESTRICTED`
+      takes only `1`, `SEIKIKA_ALLOW_DEV_AUTH_OFF_LOOPBACK` also `true` and
+      `yes`, and `SEIKIKA_CONNECTORS` and `SEIKIKA_SURFACES` know only `off`.
+    stance: undecided
+    proposal: >-
+      Accept the same words everywhere and refuse the rest. A refusal can stop
+      a deployment that sets a wrong word today, so it needs a decision.
+  - id: setting-auth-default
+    contract: deployment-settings
+    observed: >-
+      Without `SEIKIKA_AUTH_MODE` a portal trusts the `x-seikika-user` header
+      on loopback and asks for a token on any other address.
+    stance: promised
+    reason: Decided in D01M885TA0R4HCZTVDSG9F0PHDQ.
+    name: header_auth_is_the_default_only_on_loopback
+    check: crates/seikika-serve/src/server.rs
+  - id: setting-dev-auth-off-loopback
+    contract: deployment-settings
+    observed: >-
+      A portal refuses to start with development sign-in on an address that
+      others can reach, unless a second variable accepts it.
+    stance: promised
+    reason: Decided in D01M885TA0R4HCZTVDSG9F0PHDQ.
+    name: explicit_dev_auth_off_loopback_needs_the_acknowledgement
+    check: crates/seikika-serve/src/server.rs
+
+# Metrics
+  - id: metric-names-units-labels
+    contract: metrics
+    observed: >-
+      Each metric of 0.20.0 keeps its name, type, unit and labels.
+    stance: promised
+    reason: >-
+      METRIC_CATALOG.md says that a rename or removal waits for a major
+      release.
+    name: every_metric_of_0_20_0_keeps_its_type_unit_and_labels
+    check: crates/seikika-telemetry/tests/prom_catalog.rs
+  - id: metric-label-values
+    contract: metrics
+    observed: >-
+      Alerts compare label values, such as `state="busy"`, `decision="deny"`
+      and the route pattern in `route`.
+    stance: undecided
+    proposal: >-
+      Promise the listed values and leave `route` out: it follows the
+      addresses of the API.
+    name: each_recorder_writes_its_own_metric_with_its_own_value
+    check: crates/seikika-telemetry/tests/metric_values.rs
+  - id: metric-not-recorded
+    contract: metrics
+    observed: >-
+      Two metrics of the catalog are never recorded:
+      `seikika_command_duration_seconds` has no values and
+      `seikika_scoring_backlog` is always 0.
+    stance: undecided
+    proposal: >-
+      Remove both before 1.0. An alert on the backlog can never fire.
+    name: each_recorder_writes_its_own_metric_with_its_own_value
+    check: crates/seikika-telemetry/tests/metric_values.rs
+  - id: metric-histogram-buckets
+    contract: metrics
+    observed: >-
+      Request durations are counted in fixed buckets, which dashboards name in
+      `le`.
+    stance: undecided
+    proposal: Promise that a bucket is only added.
+
+# GitHub steps
+  - id: github-step-inputs-outputs
+    contract: github-steps
+    observed: >-
+      The four steps of 0.20.0 keep their inputs, their defaults and their
+      outputs, and no input became required.
+    stance: undecided
+    proposal: Promise it within a major version.
+    name: github_steps_keep_the_inputs_defaults_and_outputs_of_0_20_0
+    check: crates/seikika-cli/tests/released_operations.rs
+  - id: github-step-default-mode
+    contract: github-steps
+    observed: >-
+      Without `mode`, the report and ratchet steps also fail when scores
+      improved and the baseline was not updated.
+    stance: undecided
+    proposal: Promise it. Changing the default would open or close gates.
+    name: github_steps_keep_the_inputs_defaults_and_outputs_of_0_20_0
+    check: crates/seikika-cli/tests/released_operations.rs
+  - id: github-step-source-build
+    contract: github-steps
+    observed: >-
+      The report step without `seikika-version` builds Seikika from source,
+      which works only while the source needs no more than the runner has.
+    stance: undecided
+    proposal: >-
+      Use the release that belongs to the step's revision when there is one.
+
+# Page extensions
+  - id: page-extension-bad-declaration
+    contract: page-extensions
+    observed: >-
+      A declaration with an unknown version, a conflict or a fault is left out
+      with a console warning. The other components still draw.
+    stance: undecided
+    proposal: Promise it. A page must not depend on one component.
+    name: >-
+      ID and selector conflicts disable both claimants in either order and
+      leave other targets intact
+    check: npm/report-ui/scripts/catalog-registry.test.mjs
+  - id: page-extension-page-or-layout
+    contract: page-extensions
+    observed: A kind with both a page and a version 1 layout gets neither.
+    stance: promised
+    reason: Decided in D01M8YZ0QK5J44R9626NKAWVWNG.
+    name: >-
+      a page and a v1 layout for the same kind conflict, and each lookup
+      returns only its own target
+    check: npm/report-ui/scripts/catalog-registry.test.mjs
+  - id: page-extension-inherited-style
+    contract: page-extensions
+    observed: >-
+      Components on an entity page mount in a shadow root, so the portal's
+      classes don't reach them, but its CSS variables do.
+    stance: undecided
+    proposal: >-
+      List the few variables that authors may use, and call the rest internal.
+  - id: page-extension-number-format
+    contract: page-extensions
+    observed: >-
+      `num` writes numbers in the en-US form whatever `locale` says, and a
+      missing value as a dash.
+    stance: undecided
+    proposal: Promise that it matches the portal, not one fixed form.
+
+# Surface programs
+  - id: surface-credential-scope
+    contract: surface-programs
+    observed: A surface reads the portal as its caller, only until its answer ends.
+    stance: promised
+    reason: Decided in D01M96X8TGAM7WXTFXRARRX1PCQ.
+    name: the_credential_ends_with_the_answer
+    check: crates/seikika-surface/tests/proxy.rs
+  - id: surface-stripped-headers
+    contract: surface-programs
+    observed: >-
+      Only headers about the content pass from a surface to the reader. It
+      can't set cookies, redirect or allow scripts.
+    stance: promised
+    reason: Decided in D01M96X8TGAM7WXTFXRARRX1PCQ.
+    name: an_answer_cannot_run_script_or_set_cookies_on_the_portal
+    check: crates/seikika-surface/tests/proxy.rs
+  - id: surface-body-limit
+    contract: surface-programs
+    observed: A request body over 1 MiB is refused unless the manifest allows more.
+    stance: undecided
+    proposal: Promise that the default is never lowered.
+    name: a_body_is_forwarded_up_to_its_limit
+    check: crates/seikika-surface/tests/proxy.rs
+
+# Backstage compatibility
+  - id: backstage-writes-refused
+    contract: backstage-compatibility
+    observed: The Backstage catalog address refuses writes with status 501.
+    stance: undecided
+    proposal: >-
+      Promise it until writes work. A client must not think that it saved
+      something.
+    name: facets_count_and_writes_are_refused
+    check: crates/seikika-surface-backstage/tests/catalog.rs
+  - id: backstage-order
+    contract: backstage-compatibility
+    observed: >-
+      Queries page in the order that the client asked for, and entities by
+      reference come back in the order of the request.
+    stance: undecided
+    proposal: Promise it. Backstage does the same.
+    name: queries_page_in_order_and_refs_answer_in_order
+    check: crates/seikika-surface-backstage/tests/catalog.rs
+
+# Portal database
+  - id: database-tables-readable
+    contract: portal-database
+    observed: >-
+      Whoever has the database's credentials can read its tables and may build
+      reports on them.
+    stance: undecided
+    proposal: >-
+      Say on the deployment page that the tables change without notice, and
+      name the API as the way to read.

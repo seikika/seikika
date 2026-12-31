@@ -1,15 +1,5 @@
 # Guards for what a portal adds to a kind's page. See reserved-kinds.yaml for the format.
 records:
-  - id: portals-place-sections
-    name: a_portal_places_sections_on_the_page_of_a_kind_it_did_not_define
-    decision: D01MATS2NYFCHPM0EMMPC1A7NGC
-    decisionDoc: docs/decisions/D01MATS2NYFCHPM0EMMPC1A7NGC.md
-    statement: >-
-      `display.pages` patches the page of any kind once, after the kind's own
-      page, and an error points at what the operator wrote.
-    basis: measured
-    check: crates/seikika-model/tests/display_keys.rs
-    scope: [crates/seikika-model/src/page.rs]
   - id: components-ask-as-the-reader
     name: checkReaderBlock
     decision: D01MATS2NYFCHPM0EMMPC1A7NGC

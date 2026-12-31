@@ -25,7 +25,7 @@ On error, check the entity ID, working directory and availability of the portal 
 
 ## Automated checks
 
-Portal: `.seikika/edit-schema/seikika.yaml`. Scorecard: `maintainer-schema`. Source digest: `sha256:621797f7494d060766e737009dd8d9daea61ae3ce420675c60be3347c8b45ed6`.
+Portal: `.seikika/edit-schema/seikika.yaml`. Scorecard: `maintainer-schema`. Source digest: `sha256:32f85f01512a36e9c064de5ff81e253ebe179f506c3b006424bff3c89aff4b3d`.
 
 Entity kind `JsonSchema`. Scorecard owner `group:maintainers`.
 Track `maintainer`.
@@ -43,9 +43,9 @@ See [Schema standards](https://github.com/seikika/seikika/blob/main/docs/design/
   On failure: Set $id to an absolute https URI. That is the schema's canonical identity in JSON Schema 2020-12.
 
 - **described** (bronze)
-  Passes when `entity.descriptionChars > 0`.
+  Passes when `entity.descriptionChars >= 20`.
   Why: Without a root description a reader has to work out which contract the document is from the code that loads it.
-  On failure: Add a root `description` saying which contract this document is. Readers and agents meet the schema before the code.
+  On failure: Add a root `description` of at least 20 characters saying which contract this document is. Readers and agents meet the schema before the code.
 
 - **titled** (silver)
   Passes when `entity.titleChars > 0`.

@@ -280,6 +280,12 @@
         "model": {
           "type": "string"
         },
+        "readers": {
+          "items": {
+            "$ref": "#/$defs/readerGrant"
+          },
+          "type": "array"
+        },
         "tests": {
           "items": {
             "type": "string"
@@ -377,6 +383,26 @@
         },
         "owner": {
           "$ref": "#/$defs/entityRef"
+        },
+        "reminders": {
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "daysBefore": {
+              "items": {
+                "maximum": 365,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "maxItems": 10,
+              "type": "array",
+              "uniqueItems": true
+            },
+            "start": {
+              "type": "boolean"
+            }
+          },
+          "type": "object"
         },
         "start": {
           "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
@@ -1644,6 +1670,66 @@
       ],
       "type": "object"
     },
+    "readerGrant": {
+      "additionalProperties": false,
+      "anyOf": [
+        {
+          "required": [
+            "fields"
+          ]
+        },
+        {
+          "required": [
+            "scorecards"
+          ]
+        }
+      ],
+      "properties": {
+        "fields": {
+          "additionalProperties": {
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array",
+            "uniqueItems": true
+          },
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "#/$defs/kindName"
+          },
+          "type": "object"
+        },
+        "groups": {
+          "items": {
+            "pattern": "^group:[^\\s#]+$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "scorecards": {
+          "additionalProperties": {
+            "items": {
+              "enum": [
+                "summary",
+                "details"
+              ]
+            },
+            "minItems": 1,
+            "type": "array",
+            "uniqueItems": true
+          },
+          "minProperties": 1,
+          "type": "object"
+        }
+      },
+      "required": [
+        "groups"
+      ],
+      "type": "object"
+    },
     "relation": {
       "additionalProperties": false,
       "properties": {
@@ -1998,6 +2084,12 @@
       "properties": {
         "config": {
           "type": "object"
+        },
+        "maxRequestMiB": {
+          "default": 1,
+          "maximum": 64,
+          "minimum": 1,
+          "type": "integer"
         },
         "name": {
           "$ref": "#/$defs/name"
@@ -2359,6 +2451,31 @@
               "type": "array",
               "uniqueItems": true
             }
+          },
+          "type": "object"
+        },
+        "pages": {
+          "additionalProperties": {
+            "additionalProperties": false,
+            "properties": {
+              "extends": {
+                "type": "string"
+              },
+              "sections": {
+                "items": {
+                  "type": "object"
+                },
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "sections"
+            ],
+            "type": "object"
+          },
+          "propertyNames": {
+            "$ref": "#/$defs/kindName"
           },
           "type": "object"
         }
@@ -2976,6 +3093,18 @@
         "type": "object"
       },
       "type": "array"
+    },
+    "history": {
+      "additionalProperties": false,
+      "properties": {
+        "days": {
+          "default": 400,
+          "maximum": 1100,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "type": "object"
     },
     "include": {
       "items": {

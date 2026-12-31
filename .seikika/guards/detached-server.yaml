@@ -1,16 +1,5 @@
 # Guards for `seikika serve --detach` and what `serve` creates. See reserved-kinds.yaml for the format.
 records:
-  - id: detached-server-restarts-only-after-a-crash
-    name: a_detached_server_answers_once_started_and_is_gone_once_stopped
-    decision: D01MATA2FQ4JVCRSPJTVEW5AQDA
-    decisionDoc: docs/decisions/D01MATA2FQ4JVCRSPJTVEW5AQDA.md
-    statement: >-
-      A server that `--detach` started runs again after it is killed, stays
-      stopped after `--stop`, and neither it nor its keeper lets a connector
-      read the environment.
-    basis: measured
-    check: crates/seikika-cli/tests/serve.rs
-    scope: [crates/seikika-serve/src/detach.rs]
   - id: only-serve-creates-a-database
     name: a_server_creates_its_missing_database_once_and_leaves_others_alone
     decision: D01MATA2FQ4JVCRSPJTVEW5AQDA

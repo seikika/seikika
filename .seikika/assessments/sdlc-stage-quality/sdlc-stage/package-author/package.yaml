@@ -8,32 +8,29 @@ assessor:
   name: Claude Code 0.21.0 release assessor
   model: claude-opus-5-6
 contributors: [Codex, Codex v0.6 release evidence reviewer, cursor-assessor-22]
-at: 2026-12-28T03:25:08Z
+at: 2026-12-31T09:30:00Z
 verdicts:
   - criterion: executable-exit
     revision: 1
     verdict: fail
     reason: >-
-      The listed check builds the archive once and never compares two, so it
-      would not notice an archive that differs. And it can differ: the tar
-      command in the guide keeps the permissions of the files. I packed the
-      same package twice, the second time as a checkout with a stricter umask
-      leaves it, and got another digest. Nothing checks that tools are pinned
-      with checksums.
+      The first half holds now. The check packs the same files with two
+      different permissions and compares the digests, and the guide's command
+      gave me one digest for both. The second half does not. Tool requirements
+      carry no checksums, and nothing checks for them.
     suggestion: >-
-      Add --mode=u=rwX,go=rX to the command, which gave me the same digest for
-      both, then pack two copies with different permissions in the check and
-      compare the digests.
+      Let a tool requirement hold a checksum for each platform, and fail the
+      check for one without it.
     since: 2026-12-05
     quotes:
     - path: npm/site/src/content/docs/authors/registries.mdx
       line: 47
-      text: keep the bytes the same each time you build it.
+      text: keep the bytes the same each time you build it, whatever your umask.
     - path: examples/package-registries/check.py
-      line: 402
+      line: 403
       text: >-
-        The README's reproducible archive: sorted names, no owners or times,
-        gzip -n.
+        The README's reproducible archive: sorted names, fixed modes, no owners
+        or times, gzip -n.
     - path: .seikika/sdlc/stages/package-author.yaml
       line: 81
       text: >-
@@ -96,5 +93,4 @@ verdicts:
       text: run = "python3 examples/package-registries/check.py"
 summary: >-
   Authors have a documented archive and a check that it installs. The
-  archive is not the same on every machine, which its guide promises, and
-  tools have no checksums.
+  archive no longer depends on the umask. Tools have no checksums.

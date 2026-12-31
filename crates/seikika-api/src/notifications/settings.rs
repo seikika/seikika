@@ -41,14 +41,12 @@ async fn document(s: &Arc<AppState>, settings: &Settings) -> Value {
 /// `GET /v1/notifications/settings` — the senders the caller muted, and, where the portal sends
 /// email, whether it emails them.
 pub async fn show(State(s): State<Arc<AppState>>, headers: HeaderMap) -> Response {
-    let caller = match s.caller(&headers).await {
-        Ok(c) => c,
-        Err(r) => return r,
-    };
-    match settings_of(&s, &caller.user).await {
-        Ok(settings) => private(document(&s, &settings).await),
-        Err(e) => unavailable(e),
-    }
+    crate::graphql::account(s, headers, crate::graphql::documents::SETTINGS, Value::Null).await
+}
+
+pub(crate) async fn settings_data(s: &Arc<AppState>, user: &str) -> Result<Value, Response> {
+    let settings = settings_of(s, user).await.map_err(unavailable)?;
+    Ok(document(s, &settings).await)
 }
 
 /// Body of `POST /v1/notifications/settings`. What it leaves out stays as it is.

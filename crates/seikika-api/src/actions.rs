@@ -360,6 +360,26 @@ pub async fn list(
         Ok(context) => context,
         Err(r) => return r,
     };
+    let read = crate::graphql::Read::guarded(s, caller, p);
+    crate::graphql::published(
+        read,
+        crate::graphql::documents::ACTIONS,
+        json!({"entity":q.entity}),
+    )
+    .await
+}
+
+pub(crate) async fn list_data(
+    read: &crate::graphql::Read,
+    entity: Option<String>,
+) -> Result<Value, Response> {
+    let crate::graphql::Read {
+        state: s,
+        snapshot: p,
+        caller,
+        ..
+    } = read;
+    let q = ListQuery { entity };
     let all = federation::offered(&s.manifest, &p.derived);
     let on = federation::on_entity(&all, &p.derived, q.entity.as_deref());
     // The entities the answer may name: the one asked about, or every target of every action, and
@@ -367,25 +387,22 @@ pub async fn list(
     let unreadable = federation::unreadable(&s.manifest, &p.derived);
     let mut named: BTreeSet<String> = match &q.entity {
         Some(id) => [id.clone()].into(),
-        None => targets(&p, &on),
+        None => targets(p, &on),
     };
     named.extend(
         unreadable
             .iter()
             .filter_map(|u| u["entity"].as_str().map(str::to_owned)),
     );
-    let seen = match seen(&s, &p, &caller, &named).await {
-        Ok(seen) => seen,
-        Err(r) => return r,
-    };
+    let seen = seen(s, p, caller, &named).await?;
     if let Some(id) = &q.entity
         && !seen.contains(id)
     {
-        return problem(
+        return Err(problem(
             StatusCode::NOT_FOUND,
             "not-found",
             format!("no entity {id}"),
-        );
+        ));
     }
     let mut out = Vec::new();
     for o in on {
@@ -396,10 +413,7 @@ pub async fn list(
         let a = &o.action;
         let target = q.entity.clone().or_else(|| o.entity.clone());
         let allowed = match &target {
-            Some(id) => match s.allowed(&caller, &a.permission, id).await {
-                Ok(b) => Some(b),
-                Err(r) => return r,
-            },
+            Some(id) => Some(s.allowed(caller, &a.permission, id).await?),
             None => None,
         };
         let mut v = federation::describe(o, &p.derived);
@@ -412,14 +426,13 @@ pub async fn list(
         v["annotations"] = json!(a.annotations);
         out.push(v);
     }
-    Json(
-        json!({"snapshot": p.snapshot_id, "actions": out, "approval_key": approval_key(&s),
+    Ok(
+        json!({"snapshot": p.snapshot_id, "actions": out, "approval_key": approval_key(s),
         "unreadable": unreadable
             .into_iter()
             .filter(|u| u["entity"].as_str().is_some_and(|e| seen.contains(e)))
             .collect::<Vec<_>>()}),
     )
-    .into_response()
 }
 
 /// Every entity the offers apply to.
@@ -1168,23 +1181,31 @@ pub async fn list_runs(
     headers: HeaderMap,
     Query(q): Query<RunsQuery>,
 ) -> Response {
-    let caller = match s.caller(&headers).await {
-        Ok(c) => c,
-        Err(r) => return r,
-    };
-    let runs: Vec<Run> = match storage::records(&s, false).await {
-        Ok(r) => r,
-        Err(e) => return unavailable(e),
-    }
-    .into_iter()
-    .filter(|r| q.entity.as_ref().is_none_or(|e| &r.entity == e))
-    .filter(|r| q.state.as_ref().is_none_or(|st| &r.state == st))
-    .collect();
+    crate::graphql::account(
+        s,
+        headers,
+        crate::graphql::documents::RUNS,
+        json!({"entity":q.entity,"state":q.state}),
+    )
+    .await
+}
+
+pub(crate) async fn runs_data(
+    s: &Arc<AppState>,
+    caller: &crate::access::Caller,
+    entity: Option<String>,
+    state: Option<String>,
+) -> Result<Value, Response> {
+    let q = RunsQuery { entity, state };
+    let runs: Vec<Run> = storage::records(s, false)
+        .await
+        .map_err(unavailable)?
+        .into_iter()
+        .filter(|r| q.entity.as_ref().is_none_or(|e| &r.entity == e))
+        .filter(|r| q.state.as_ref().is_none_or(|st| &r.state == st))
+        .collect();
     let ids: Vec<&str> = runs.iter().map(|r| r.entity.as_str()).collect();
-    let vis = match s.visibility(&caller, &ids).await {
-        Ok(v) => v,
-        Err(r) => return r,
-    };
+    let vis = s.visibility(caller, &ids).await?;
     let shown: Vec<Value> = runs
         .iter()
         .zip(vis)
@@ -1198,7 +1219,7 @@ pub async fn list_runs(
             doc
         })
         .collect();
-    private_run_json(json!({"runs": shown}))
+    Ok(json!({"runs": shown}))
 }
 
 async fn visible_run(
@@ -1228,27 +1249,25 @@ pub async fn get_run(
     headers: HeaderMap,
     Path(id): Path<String>,
 ) -> Response {
-    let caller = match s.caller(&headers).await {
-        Ok(c) => c,
-        Err(r) => return r,
-    };
-    let run = match visible_run(&s, &caller, &id).await {
-        Ok(run) => run,
-        Err(response) => return response,
-    };
-    let mut doc = match run_for_viewer(&s, &caller, &run).await {
-        Ok(doc) => doc,
-        Err(response) => return response,
-    };
+    crate::graphql::account(s, headers, crate::graphql::documents::RUN, json!({"id":id})).await
+}
+
+pub(crate) async fn run_data(
+    s: &Arc<AppState>,
+    caller: &crate::access::Caller,
+    id: &str,
+) -> Result<Value, Response> {
+    let run = visible_run(s, caller, id).await?;
+    let mut doc = run_for_viewer(s, caller, &run).await?;
     if doc.get("effects").is_some() {
         if run.state == "awaiting_approval" {
-            doc["can_review"] = json!(can_review(&s, &caller, &run).await);
+            doc["can_review"] = json!(can_review(s, caller, &run).await);
         }
-        if run.cancellable() && can_cancel(&caller, &run) && claim_only(&s, &caller).is_none() {
+        if run.cancellable() && can_cancel(caller, &run) && claim_only(s, caller).is_none() {
             doc["can_cancel"] = json!(true);
         }
     }
-    private_run_json(doc)
+    Ok(doc)
 }
 
 fn can_cancel(caller: &crate::access::Caller, run: &Run) -> bool {

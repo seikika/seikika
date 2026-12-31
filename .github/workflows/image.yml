@@ -66,6 +66,10 @@ jobs:
           context: image
           platforms: linux/amd64,linux/arm64
           push: true
+          # An SBOM attestation on the image index, made by BuildKit's scanner. Read it with
+          # `docker buildx imagetools inspect IMAGE:VERSION --format '{{ json .SBOM }}'`.
+          # actions/attest below signs the build provenance (D90).
+          sbom: true
           tags: ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.version }}
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:

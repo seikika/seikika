@@ -382,7 +382,7 @@ scorecards:
     facets: {summary: public, details: public}
 
   - name: observable-behavior
-    title: Observable behavior, decided and guarded
+    title: Observable behavior, decided
     kind: ObservableBehavior
     description: >-
       Each behavior users can come to rely on is promised, hidden or visibly
@@ -506,5 +506,7 @@ rubrics:
           command that converts it.
         reason: The user learns what to do and nothing is misread.
       - verdict: fail
-        case: A pin is a bare hash with no sign of how it was computed.
-        reason: A new algorithm makes every old pin look like tampering.
+        case: >-
+          A saved file has no format name, and a newer one is read as if it were
+          old.
+        reason: The parts that the old reader doesn't know are lost without a word.

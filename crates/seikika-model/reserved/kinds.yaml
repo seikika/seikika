@@ -3,14 +3,23 @@
 # portal's own kinds; kind extensions may add namespaced fields and relations to them
 # (D01M91JBYV2Z4TGTJ6YQ1XVXJ61). The portal's own model comes from the `seikika` connector, which runs
 # `seikika describe portal` on the portal itself, and its assessments from `seikika-assessments`.
+# `docs` is what readers are told about the kind beside its description: the shape of its ids, the
+# question its page answers and where its entities come from. The docs site, the portal and
+# `seikika describe reserved-kinds` read it. It is taken out before a manifest gets the kinds.
 # Facts only: thresholds and judgements belong to meta-standards packages (D01M91JBZYCJTWTDF6KFTVT5YPK).
 kinds:
   - name: Portal
+    docs:
+      id: portal:<name>
+      question: What does it hold?
+      source: >-
+        Every portal describes itself in one entity. A child portal in a
+        federation adds another.
     title: Described portal
     description: >-
-      The root of one described portal's standards graph: how many nodes each
-      family has, which families a scorecard or rubric covers, and what
-      re-judging the portal costs.
+      A portal: this one, or a child in a federation. It counts the portal's
+      scorecards, rules, kinds and other parts, and says which of them are
+      checked or reviewed.
     identityFrom: [connector:seikika]
     fields:
       portal: {type: string, description: "The portal's name."}
@@ -167,9 +176,13 @@ kinds:
         record.maxContestedPercent : 0}
     reserved: true
   - name: Scorecard
+    docs:
+      id: scorecard:<portal>/<name>
+      question: How do the entities it rates do?
+      source: Each entry under `scorecards` in the manifest.
     description: >-
-      A set of rules that rates entities of one kind. Each entity here
-      identifies its source portal and the scorecard declared there.
+      A set of rules that rates the entities of one kind, such as every
+      service.
     identityFrom: [connector:seikika]
     fields:
       portal:
@@ -261,9 +274,13 @@ kinds:
         record.liveEntities : null, 'hash': record.hash}
     reserved: true
   - name: Rule
+    docs:
+      id: rule:<portal>/<scorecard>/<name>
+      question: Which entities fail it?
+      source: Each rule of a scorecard in the manifest.
     description: >-
-      A rule of one of those scorecards: what it is made of, its tests and its
-      outcomes.
+      One rule of a scorecard: its check, its tests, and how many entities
+      pass and fail it.
     identityFrom: [connector:seikika]
     fields:
       portal: {type: string, description: The portal that declares the rule.}
@@ -339,9 +356,13 @@ kinds:
       relations: {ruleOf: "['scorecard:' + record.card]"}
     reserved: true
   - name: Kind
+    docs:
+      id: kind:<portal>/<Kind>
+      question: What's in it?
+      source: Each entry under `kinds` in the manifest. Reserved kinds are left out.
     description: >-
-      An entity kind declared in one of the portal manifests selected for
-      inspection. Its ID includes the source portal and the kind name.
+      A kind of entity the portal declares, such as `Service`: its fields, its
+      relations and the scorecards that rate it.
     identityFrom: [connector:seikika]
     fields:
       portal: {type: string, description: Portal that declares it.}
@@ -398,7 +419,15 @@ kinds:
         'hash': record.hash}
     reserved: true
   - name: Field
-    description: A field of a kind in one of the described portals.
+    docs:
+      id: field:<portal>/<Kind>.<field>
+      question: What values does it take?
+      source: >-
+        Each field of the portal's own kinds, and each field that an extension
+        adds to a reserved kind.
+    description: >-
+      A field of one of the portal's kinds: its type, what may set it and what
+      reads it.
     identityFrom: [connector:seikika]
     fields:
       portal: {type: string, description: Portal that declares it.}
@@ -465,8 +494,14 @@ kinds:
       relations: {fieldOf: "['kind:' + record.portal + '/' + record.kind]"}
     reserved: true
   - name: PortalConnector
+    docs:
+      id: connector:<portal>/<name>
+      question: What does it bring in?
+      source: Each entry under `connectors` in the manifest.
     title: Declared connector
-    description: A connector one of the described portals declares.
+    description: >-
+      A connector the portal declares: the records it sends, and which of them
+      are mapped, kept fresh and tested.
     identityFrom: [connector:seikika]
     fields:
       portal: {type: string, description: Portal that declares it.}
@@ -515,9 +550,13 @@ kinds:
         record.hash}
     reserved: true
   - name: Rubric
+    docs:
+      id: rubric:<portal>/<name>
+      question: What does it ask, and how do assessments go?
+      source: Each entry under `rubrics` in the manifest.
     description: >-
-      A rubric one of the described portals declares, with how it has been
-      used.
+      The questions a person or a coding agent answers about entities of one
+      kind, and how many assessments answer them.
     identityFrom: [connector:seikika]
     fields:
       portal: {type: string, description: Portal that declares it.}
@@ -565,9 +604,13 @@ kinds:
         : 0}
     reserved: true
   - name: Track
+    docs:
+      id: track:<portal>/<name>
+      question: What does it hold?
+      source: Each entry under `tracks` in the manifest.
     description: >-
-      A long-running program in one of the described portals: the goal a group
-      of scorecards and campaigns works toward.
+      A long-running program: the goal that a group of scorecards and
+      campaigns works toward.
     identityFrom: [connector:seikika]
     fields:
       portal: {type: string, description: Portal that declares it.}
@@ -609,9 +652,13 @@ kinds:
         record.hash}
     reserved: true
   - name: Campaign
+    docs:
+      id: campaign:<portal>/<name>
+      question: How far along is it?
+      source: Each entry under `campaigns` in the manifest.
     description: >-
-      A time-bound goal over existing scorecards in one of the described
-      portals: who owns it, its track, its dates and milestones.
+      A time-bound goal over existing scorecards: who owns it, its track, its
+      dates and its milestones.
     identityFrom: [connector:seikika]
     fields:
       portal: {type: string, description: Portal that declares it.}
@@ -672,6 +719,12 @@ kinds:
         'hash': record.hash}
     reserved: true
   - name: Assessment
+    docs:
+      id: assessment:<rubric>/<entity>
+      question: What did it find?
+      source: >-
+        Each file in the portal's `assessments/` directory, and each one sent
+        with `seikika assess submit`.
     description: >-
       One coding agent's (or person's) judgement of one entity against a
       rubric: a file in the portal's `assessments/` directory, written after
@@ -813,6 +866,10 @@ kinds:
         assessesPortal: "record.entity.startsWith('portal:') ? [record.entity] : []"
     reserved: true
   - name: Action
+    docs:
+      id: action:<portal>/<name>
+      question: What does it do, and to what?
+      source: Each entry under `actions` in the manifest.
     title: Action
     description: >-
       A self-service action a portal offers: what it acts on, who may run it,
@@ -876,6 +933,12 @@ kinds:
   # through the `seikika-languages` connector, which runs `seikika resolve --records` on the
   # checkout, when the manifest has a `languages` section.
   - name: Language
+    docs:
+      id: language:<slug>
+      question: How much is written in it, and what checks it?
+      source: >-
+        Each language found in the checkout, when the manifest has a `languages`
+        section.
     title: Language
     # What the code is written in describes the work, not the standards
     # (D01M9EKW8TNHM234TH7H35BRR3J).
@@ -1023,6 +1086,12 @@ kinds:
         record.checklists, 'units': record.units}
     reserved: true
   - name: Unit
+    docs:
+      id: unit:<ecosystem>/<path>
+      question: What is in it, and what is it written in?
+      source: >-
+        Each project found in the checkout, when the manifest has a `languages`
+        section.
     title: Unit
     role: standard
     display:
@@ -1092,6 +1161,13 @@ kinds:
   # identity provider with a `Group` or `User` entry that has no `fields` (identityFrom, sources,
   # map), and the core fills in the shape below. Unbound, they take only native values.
   - name: Group
+    docs:
+      id: group:<slug>
+      question: What does it own, and how is it doing?
+      source: >-
+        A connector you choose, such as your identity provider. Add a `Group`
+        entry without `fields` under `kinds`, and map the connector's records in
+        it.
     title: Group
     description: >-
       A group of people: a team, a division, a guild, a circle. One reporting
@@ -1168,6 +1244,13 @@ kinds:
     sources: {default: [native]}
     reserved: true
   - name: User
+    docs:
+      id: user:<login>
+      question: What do they belong to and own?
+      source: >-
+        A connector you choose, such as your identity provider. Add a `User`
+        entry without `fields` under `kinds`, and map the connector's records in
+        it.
     title: User
     description: A person who signs in, owns work through their groups, or both.
     identityFrom: [native]

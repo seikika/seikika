@@ -1,15 +1,5 @@
 # Guards for the portal's inbox. See reserved-kinds.yaml for the format.
 records:
-  - id: campaign-reminders
-    name: a_campaign_reminds_the_owners_of_what_falls_short
-    decision: D01MATXESGDPZ9P5MZPDRYVCXZ2
-    decisionDoc: docs/decisions/D01MATXESGDPZ9P5MZPDRYVCXZ2.md
-    statement: >-
-      Each owner of something that falls short gets one reminder for a day
-      that `reminders` names. It counts what the reader may see at each read.
-    basis: measured
-    check: crates/seikika-serve/tests/authz.rs
-    scope: [crates/seikika-api/src/notifications/campaign.rs]
   - id: notifications-are-sent-once
     name: instances_sending_together_send_once_and_in_order
     decision: D01MAP58HX5Q514SG6C4QXXJR30

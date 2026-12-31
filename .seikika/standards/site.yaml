@@ -185,11 +185,13 @@ scorecards:
         url: https://starlight.astro.build/reference/frontmatter/
     - name: described
       level: bronze
-      check: entity.descriptionChars > 0
-      evidence: "['no description']"
+      check: entity.descriptionChars >= 20
+      evidence: >-
+        entity.descriptionChars == 0 ? ['no description'] :
+        [string(entity.descriptionChars) + ' characters (expected at least 20)']
       fix: >-
-        Set `description:` in the page's frontmatter. It is the summary a reader
-        and a search index see.
+        Set `description:` in the page's frontmatter to a sentence of at least
+        20 characters. It is the summary a reader and a search index see.
       rationale: >-
         Without a description, search engines and link previews fall back to
         whatever text they scrape, and a reader cannot judge the page before
@@ -203,8 +205,9 @@ scorecards:
       evidence: entity.missingFiles
       fix: >-
         Fix or remove the links in the evidence. A root-relative link must name
-        a content page, public file, or Astro route under the site's configured
-        base.
+        a published content page, public file, or Astro route under the site's
+        configured base. A draft is not published, and a page with its own
+        `slug:` is served at that address only.
       rationale: >-
         A root-relative link resolves against the deployed site base. A wrong
         base or missing target sends the reader to a 404.

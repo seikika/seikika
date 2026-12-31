@@ -235,6 +235,8 @@ export interface Kind {
   role?: "meta" | "standard" | null;
   /** Declared by the core in every portal: listed in the meta-catalog even before it holds anything. */
   reserved?: boolean;
+  /** For a reserved kind, the shape of its ids and where its entities come from, in the core's words. */
+  docs?: { id: string; source: string } | null;
   /** The kind's page when its display keys change the template; else readers use `pageTemplates`. */
   page?: import("./entity-page/types").PageSpec | null;
   /** The fields its scorecards read, featured when its display names no facts (tier 0). */

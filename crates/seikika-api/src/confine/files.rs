@@ -117,6 +117,8 @@ impl Files {
         hidden.extend(credentials_of_the_server(env));
         let mut fixed = settings_of_programs(env);
         fixed.extend(root);
+        // On the connector's `PATH` too.
+        fixed.extend(seikika_model::artifacts::own_directory());
         fixed.push(seikika_model::package::cache_dir());
         let (mut readable, mut writable) = (Vec::new(), Vec::new());
         if crate::confine::files_available() {

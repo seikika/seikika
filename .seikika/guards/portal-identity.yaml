@@ -36,18 +36,23 @@ records:
     check: crates/seikika-identity/src/tests.rs
     scope: [crates/seikika-identity/src/command.rs]
   - id: schema-contract-compatibility
-    name: dropping_a_view_column_without_raising_min_reader_fails
-    decision: D01M98P6QTXK4Z61E1A9GH8GBEB
-    decisionDoc: docs/decisions/D01M98P6QTXK4Z61E1A9GH8GBEB.md
+    aliases: [schema-contract-moved]
+    decisions: [D01M98P6QTXK4Z61E1A9GH8GBEB]
     statement: >-
       seikika contract check --against refuses a change that removes or
       retypes a view column unless a new migration raises minReader, and an
-      edit to an applied migration.
+      edit to an applied migration. seikika contract check --against compares
+      a moved contract file with the base's file of the same contract name, so
+      a move cannot hide an edited migration.
     basis: measured
-    check: crates/seikika-cli/tests/schema_contract.rs
     scope:
     - crates/seikika-store/src/schema_contract.rs
     - crates/seikika-cli/src/contract.rs
+    evidence:
+    - check: crates/seikika-cli/tests/schema_contract.rs
+      name: dropping_a_view_column_without_raising_min_reader_fails
+    - check: crates/seikika-cli/tests/schema_contract.rs
+      name: a_moved_contract_is_checked_against_its_old_path
   - id: schema-contract-store
     name: the_store_declares_its_own_migrations_as_a_contract
     decision: D01M98P6QTXK4Z61E1A9GH8GBEB
@@ -108,17 +113,6 @@ records:
     scope:
     - crates/seikika-dx/src/serve.rs
     - crates/seikika-identity/src/presented.rs
-  - id: schema-contract-moved
-    name: a_moved_contract_is_checked_against_its_old_path
-    decision: D01M98P6QTXK4Z61E1A9GH8GBEB
-    decisionDoc: docs/decisions/D01M98P6QTXK4Z61E1A9GH8GBEB.md
-    statement: >-
-      seikika contract check --against compares a moved contract file with the
-      base's file of the same contract name, so a move cannot hide an edited
-      migration.
-    basis: measured
-    check: crates/seikika-cli/tests/schema_contract.rs
-    scope: [crates/seikika-cli/src/contract.rs]
   - id: identity-pin-via-and-verifier
     name: a_pin_names_its_verifier_apart_from_the_identitys_scheme
     decision: D01M9967ZPJWQQEPY3VJF7V0X95

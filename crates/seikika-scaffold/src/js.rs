@@ -131,3 +131,43 @@ fn host_url(text: String) -> String {
     }
     json!({"host": host, "query": query}).to_string()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::Instant;
+
+    #[test]
+    fn a_bounded_expression_is_evaluated() {
+        let engine = Engine::new(&BTreeMap::new(), 0, 0).unwrap();
+        let out: Value = engine
+            .call(
+                "replace",
+                &json!({"text": "hello world", "find": "world", "regex": false, "by": "there"}),
+            )
+            .unwrap();
+        assert_eq!(out, json!("hello there"));
+    }
+
+    #[test]
+    fn an_expression_that_never_finishes_is_stopped_not_left_to_hang() {
+        // A template author controls the regex and the text a `replace` filter runs. A
+        // catastrophic pattern backtracks effectively forever; the per-call interrupt must
+        // stop it so one hostile template cannot hang the portal.
+        let engine = Engine::new(&BTreeMap::new(), 0, 0).unwrap();
+        let text = format!("{}!", "a".repeat(40));
+        let started = Instant::now();
+        let stopped: Result<Value, String> = engine.call(
+            "replace",
+            &json!({"text": text, "find": "(a+)+$", "regex": true, "by": "x"}),
+        );
+        let message = stopped.expect_err("a never-finishing expression must be refused");
+        assert!(message.contains("computes for more than"), "{message}");
+        // The interrupt fires near the per-call deadline rather than running unbounded.
+        assert!(
+            started.elapsed() < TIME * 3,
+            "took {:?}, the per-call limit did not bite",
+            started.elapsed()
+        );
+    }
+}

@@ -5,7 +5,7 @@ description: >-
   Replaces the generated `curl | sh` installer, which checks nothing. When
   cargo-dist-version changes, update DIST_VERSION and every sum from the
   release's .sha256 files; CI fails until the versions agree, and the
-  download fails until the sums do.
+  download fails until the sums do. It also installs cargo-auditable.
 runs:
   using: composite
   steps:
@@ -48,6 +48,10 @@ runs:
         $bin = Join-Path $HOME '.cargo\bin'
         New-Item -ItemType Directory -Force -Path $bin | Out-Null
         Copy-Item (Join-Path $unpacked 'dist.exe') (Join-Path $bin 'dist.exe') -Force
+    - name: Install cargo-auditable, which dist calls for `cargo-auditable = true`
+      # Cargo checks the download against the registry's checksum.
+      shell: bash
+      run: cargo install cargo-auditable --version 0.7.8 --locked
     - name: Show the installed dist (fails if ~/.cargo/bin is not on PATH)
       shell: bash
       run: dist --version

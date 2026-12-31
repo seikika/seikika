@@ -691,6 +691,7 @@ fn kind_defs(m: &Manifest) -> Map<String, Value> {
         // The core declares it in every portal, so readers can list it with nothing in it yet.
         if kind.reserved {
             def["reserved"] = json!(true);
+            def["docs"] = json!(seikika_model::reserved::docs(&kind.name));
         }
         // The part of the portal's own model the kind holds, or null for the work's kinds: readers put
         // the model with the meta-standards, and a missing key marks a report from before this.
@@ -1410,46 +1411,51 @@ pub(crate) async fn view(
     Query(query): Query<ReportQuery>,
     headers: HeaderMap,
 ) -> Response {
-    let caller = match state.caller(&headers).await {
-        Ok(caller) => caller,
-        Err(response) => return response,
-    };
-    let Some(published) = state.snapshot() else {
-        return problem(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "starting",
-            "no snapshot yet",
-        );
-    };
-    let summary = match query.children.as_deref() {
+    crate::graphql::rest(
+        state,
+        headers,
+        None,
+        crate::graphql::documents::REPORT,
+        json!({"partial":query.partial, "children":query.children}),
+    )
+    .await
+}
+
+pub(crate) async fn report_data(
+    read: &crate::graphql::Read,
+    partial: bool,
+    children: Option<String>,
+) -> Result<(String, Value), Response> {
+    let crate::graphql::Read {
+        state,
+        caller,
+        snapshot: published,
+        ..
+    } = read;
+    let summary = match children.as_deref() {
         None | Some("full") => false,
         Some("summary") => true,
         Some(_) => {
-            return problem(
+            return Err(problem(
                 StatusCode::BAD_REQUEST,
                 "bad-request",
                 "children is full or summary",
-            );
+            ));
         }
     };
-    let federation = federation_problem(&state, published.input_version, None);
-    if !query.partial
-        && let Some((status, code, detail)) = federation
-    {
-        return problem(status, code, detail);
+    let federation = federation_problem(state, published.input_version, None);
+    if !partial && let Some((status, code, detail)) = federation {
+        return Err(problem(status, code, detail));
     }
-    let audience = match signed_in_audience(&state, &caller, &published).await {
-        Ok(audience) => audience,
-        Err(response) => return response,
-    };
-    live_report(
-        &state,
-        &published,
+    let audience = signed_in_audience(state, caller, published).await?;
+    compose_live(
+        state,
+        published,
         &audience,
-        Some(&caller),
+        Some(caller),
         federation,
         LiveRead {
-            if_none_match: headers.get(header::IF_NONE_MATCH),
+            if_none_match: read.if_none_match.as_ref(),
             summary,
             now: publications::now(),
         },
@@ -1462,21 +1468,27 @@ pub(crate) async fn view_child(
     axum::extract::Path(key): axum::extract::Path<String>,
     headers: HeaderMap,
 ) -> Response {
-    let caller = match state.caller(&headers).await {
-        Ok(caller) => caller,
-        Err(response) => return response,
-    };
-    let Some(published) = state.snapshot() else {
-        return problem(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "starting",
-            "no snapshot yet",
-        );
-    };
-    let audience = match signed_in_audience(&state, &caller, &published).await {
-        Ok(audience) => audience,
-        Err(response) => return response,
-    };
+    crate::graphql::rest(
+        state,
+        headers,
+        None,
+        crate::graphql::documents::CHILD,
+        json!({"key":key}),
+    )
+    .await
+}
+
+pub(crate) async fn child_data(
+    read: &crate::graphql::Read,
+    key: String,
+) -> Result<(String, Value), Response> {
+    let crate::graphql::Read {
+        state,
+        caller,
+        snapshot: published,
+        ..
+    } = read;
+    let audience = signed_in_audience(state, caller, published).await?;
     let viewer = viewer_of(Some(&audience));
     let entry = state
         .report_publications
@@ -1487,7 +1499,7 @@ pub(crate) async fn view_child(
                 .find(|child| child["key"] == key.as_str())
         });
     let Some(entry) = entry else {
-        return problem(StatusCode::NOT_FOUND, "not-found", "no such child");
+        return Err(problem(StatusCode::NOT_FOUND, "not-found", "no such child"));
     };
     let body = entry.to_string();
     let etag = format!(
@@ -1502,13 +1514,14 @@ pub(crate) async fn view_child(
         (header::CACHE_CONTROL, "private, no-store".to_owned()),
         (header::ETAG, etag.clone()),
     ];
-    if headers
-        .get(header::IF_NONE_MATCH)
+    if read
+        .if_none_match
+        .as_ref()
         .is_some_and(|v| v.as_bytes() == etag.as_bytes())
     {
-        return (StatusCode::NOT_MODIFIED, cache).into_response();
+        return Err((StatusCode::NOT_MODIFIED, cache).into_response());
     }
-    (cache, [(header::CONTENT_TYPE, "application/json")], body).into_response()
+    Ok((etag, entry))
 }
 
 /// What a signed-in caller may see of this snapshot, and which source audiences they are in.
@@ -1654,6 +1667,26 @@ fn live_report(
     federation: Option<FederationProblem>,
     read: LiveRead<'_>,
 ) -> Response {
+    match compose_live(state, published, audience, caller, federation, read) {
+        Ok((etag, report)) => {
+            crate::routes::unkept(([(header::ETAG, etag)], axum::Json(report)).into_response())
+        }
+        Err(response) => response,
+    }
+}
+
+#[expect(
+    clippy::result_large_err,
+    reason = "preserve the HTTP status, body and headers for REST callers"
+)]
+fn compose_live(
+    state: &AppState,
+    published: &Published,
+    audience: &Audience<'_>,
+    caller: Option<&Caller>,
+    federation: Option<FederationProblem>,
+    read: LiveRead<'_>,
+) -> Result<(String, Value), Response> {
     // The ETag comes first, from what the body is made of: a parent re-reading an unchanged
     // report receives 304 and no body, and the server builds nothing it would throw away.
     let LiveRead {
@@ -1675,7 +1708,7 @@ fn live_report(
         (header::ETAG, prepared.etag.clone()),
     ];
     if if_none_match.is_some_and(|v| v.as_bytes() == prepared.etag.as_bytes()) {
-        return (StatusCode::NOT_MODIFIED, cache).into_response();
+        return Err((StatusCode::NOT_MODIFIED, cache).into_response());
     }
     let mut children = children(&state.manifest, &published.derived, Some(audience));
     state
@@ -1711,8 +1744,7 @@ fn live_report(
             "code": code, "detail": detail, "pending": status == StatusCode::SERVICE_UNAVAILABLE
         });
     }
-    let body = report.to_string();
-    (cache, [(header::CONTENT_TYPE, "application/json")], body).into_response()
+    Ok((prepared.etag, report))
 }
 
 /// Read each report source when it is due (`refresh`, default 60 s), for as long as the server
@@ -2006,6 +2038,11 @@ mod tests {
         assert_eq!(report["kinds"]["Service"]["model"], Value::Null);
         assert_eq!(report["kinds"]["Scorecard"]["reserved"], true);
         assert!(report["kinds"]["Service"].get("reserved").is_none());
+        assert_eq!(
+            report["kinds"]["Scorecard"]["docs"]["id"],
+            "scorecard:<portal>/<name>"
+        );
+        assert!(report["kinds"]["Service"].get("docs").is_none());
         assert_eq!(report["scorecards"]["program-quality"]["role"], "meta");
         assert_eq!(report["scorecards"]["service"]["role"], "standard");
         assert_eq!(report["kinds"]["Waiver"]["role"], "meta");

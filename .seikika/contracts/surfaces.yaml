@@ -188,10 +188,10 @@ records:
   dependents: Repositories that gate changes on their scores.
   storedIn: [results.json in customers' repositories]
   specification: npm/site/src/content/docs/operators/ratchets.mdx
+  research: [docs/design/saved-files-contract.md]
   tests: [crates/seikika-cli/tests/ratchet.rs]
-  gaps:
-  - No schema, and no decision on how the format may change.
-  - No test reads a baseline that an earlier release wrote.
+  releaseChecks: [crates/seikika-cli/tests/ratchet.rs]
+  gaps: ['No schema, and no decision on how the format may change.']
 
 - id: assessment-files
   title: Assessment files
@@ -205,10 +205,11 @@ records:
   storedIn: [assessments in customers' repositories]
   specification: npm/site/src/content/docs/operators/assessments.md
   schemas: [crates/seikika-model/schema/assessment.schema.json]
+  research: [docs/design/saved-files-contract.md]
   tests: [crates/seikika-cli/tests/assess.rs]
+  releaseChecks: [crates/seikika-cli/tests/assess.rs]
   gaps:
   - No decision on how the format may change.
-  - Nothing reads assessments that an earlier release wrote.
 
 - id: portable-datasets
   title: Portable datasets
@@ -242,6 +243,7 @@ records:
   storedIn: [model.fga and its tests in customers' repositories]
   specification: npm/site/src/content/docs/operators/access.md
   research:
+  - docs/design/access-model-language.md
   - docs/research-log/2026-11-24-openfga-v1-23-0-vs-spicedb-v1-57-1.md
   - docs/research-log/2026-12-29-openfga-1-23-1-with-seikika.md
   tests:
@@ -281,12 +283,14 @@ records:
   dependents: CI jobs, scripts and agents.
   storedIn: [customers' CI workflows and scripts]
   specification: npm/site/src/content/docs/start/cli.mdx
+  research: [docs/design/saved-files-contract.md]
   tests: [crates/seikika-cli/tests/describe.rs]
+  releaseChecks: [crates/seikika-cli/tests/describe.rs]
   gaps:
   - >-
     No page lists the exit codes in one place, and no decision covers how
     commands may change.
-  - Nothing compares the commands or their JSON with the last release's.
+  - Nothing compares the JSON that commands print with the last release's.
 
 - id: page-extensions
   title: Page extensions
@@ -301,19 +305,29 @@ records:
   specification: examples/catalog-ui-extensions/README.md
   schemas: [npm/report-ui/src/extensions/contract.ts]
   decisions: [docs/decisions/D01M8YZ0QK5J44R9626NKAWVWNG.md]
-  research: [docs/research-log/2026-12-03-extension-contract-v2-and-display-eject.md]
+  research:
+    - docs/research-log/2026-12-03-extension-contract-v2-and-display-eject.md
+  tests: [npm/report-ui/scripts/catalog-registry.test.mjs]
+  gaps:
+  - No component from an earlier release is drawn in a later one.
+  - >-
+    The portal's CSS variables reach a component, and no list says which are
+    supported.
 
 - id: surface-programs
   title: Surface programs
   name: surface
   category: protocol
   door: costly
-  promise: 'Intended: a program that answers as another product''s API keeps starting and receiving requests the same way.'
+  promise: >-
+    Intended: a program that answers as another product's API keeps starting
+    and receiving requests the same way.
   dependents: Authors of programs behind /x/NAME/.
   storedIn: [surface programs in other repositories]
   specification: docs/design/surfaces.md
   decisions: [docs/decisions/D01M96X8TGAM7WXTFXRARRX1PCQ.md]
-  research: [docs/research-log/2026-12-07-surfaces-and-the-backstage-catalog-api.md]
+  research:
+    - docs/research-log/2026-12-07-surfaces-and-the-backstage-catalog-api.md
   tests: [crates/seikika-cli/tests/surface_check.rs]
 
 - id: deployment-settings
@@ -321,11 +335,20 @@ records:
   name: SEIKIKA_
   category: operations
   door: costly
-  promise: 'Intended: a documented environment variable or chart value keeps its name and meaning, or is announced before it goes.'
+  promise: >-
+    Intended: a documented environment variable or chart value keeps its
+    name and meaning, or is announced before it goes.
   dependents: Whoever deploys a portal.
   storedIn: [customers' deployment files]
   specification: npm/site/src/content/docs/operators/deploy.md
-  gaps: [No list separates supported variables from internal ones.]
+  research: [docs/design/operations-contract.md]
+  tests:
+  - crates/seikika-cli/tests/released_operations.rs
+  - crates/seikika-serve/src/server.rs
+  releaseChecks: [crates/seikika-cli/tests/released_operations.rs]
+  gaps:
+  - No list separates supported variables from internal ones.
+  - No decision on how a variable or chart value may change.
 
 - id: metrics
   title: Metrics
@@ -336,7 +359,12 @@ records:
   dependents: Operators' dashboards and alerts.
   storedIn: [customers' dashboards and alert rules]
   specification: npm/site/src/content/docs/operators/observability.md
-  tests: [crates/seikika-telemetry/src/lib.rs]
+  research: [docs/design/operations-contract.md]
+  tests:
+  - crates/seikika-telemetry/tests/prom_catalog.rs
+  - crates/seikika-telemetry/tests/metric_values.rs
+  releaseChecks: [crates/seikika-telemetry/tests/prom_catalog.rs]
+  gaps: [The rule on renames is in the metric catalog and in no decision.]
 
 - id: github-steps
   title: GitHub Actions steps
@@ -352,10 +380,10 @@ records:
   - actions/ratchet/action.yml
   - actions/report/action.yml
   - actions/build-portal/action.yml
-  gaps:
-  - >-
-    No decision on how inputs may change, and nothing compares them with the
-    last release's.
+  research: [docs/design/operations-contract.md]
+  tests: [crates/seikika-cli/tests/released_operations.rs]
+  releaseChecks: [crates/seikika-cli/tests/released_operations.rs]
+  gaps: [No decision on how inputs may change.]
 
 - id: portal-database
   title: Portal database

@@ -1,17 +1,5 @@
 # Guards of the decisions on how a portal keeps serving (experiments/operations).
 records:
-  - id: policy-digest-without-core-kinds
-    name: a_portal_declares_none_of_the_kinds_a_release_brings
-    decision: D01MARYC6RBCAS0DKXAB322W0MW
-    decisionDoc: docs/decisions/D01MARYC6RBCAS0DKXAB322W0MW.md
-    statement: >-
-      The digest of a portal's policy covers none of the kinds that Seikika
-      adds, so a release that changes one leaves every portal's digest alone.
-    basis: measured
-    check: crates/seikika-model/src/load.rs
-    scope:
-    - crates/seikika-model/src/load.rs
-    - crates/seikika-model/src/reserved.rs
   - id: policy-replaced-only-with-approval
     name: a_replaced_policy_returns_only_with_an_approval
     decision: D01MATQ2K6AEKJG40KF302TC2YC
@@ -27,14 +15,3 @@ records:
     - crates/seikika-api/src/state.rs
     - crates/seikika-serve/src/server.rs
     - crates/seikika-store/src/pg.rs
-  - id: history-is-trimmed
-    name: trimming_history_keeps_the_latest_rows_the_published_snapshot_and_every_record
-    decision: D01MARYC7RH0AF66Y1XAKZE0K30
-    decisionDoc: docs/decisions/D01MARYC7RH0AF66Y1XAKZE0K30.md
-    statement: >-
-      Trimming keeps the newest rows, the published snapshot and every
-      record.
-    basis: measured
-    check: crates/seikika-store/tests/publication.rs
-    runner: scripts/m2-acceptance.sh
-    scope: [crates/seikika-store/src/pg.rs]

@@ -21,7 +21,7 @@ To apply your organization's branding, [add a logo and brand color](/operators/b
 
 ## Prepare the deployment
 
-1. Choose a [release or source revision](/start/versions/) and pin it. For a container, replace `<version>` in `ghcr.io/seikika/seikika:<version>` with a [published image tag](https://github.com/seikika/seikika/pkgs/container/seikika) and add your portal directory at `/portal`. The [image Dockerfile](https://github.com/seikika/seikika/blob/v0.20.0/image/Dockerfile) lists what it contains. Without a container, put the CLI and required connectors on the host, and install OpenFGA. `seikika install` puts packages and OpenFGA in the cache of the user who runs it. If the portal runs as another user, or as one without a home directory, set `SEIKIKA_CACHE_DIR` to the same absolute path for both.
+1. Choose a [release or source revision](/start/versions/) and pin it. For a container, replace `<version>` in `ghcr.io/seikika/seikika:<version>` with a [published image tag](https://github.com/seikika/seikika/pkgs/container/seikika) and add your portal directory at `/portal`. The [image Dockerfile](https://github.com/seikika/seikika/blob/v0.21.0/image/Dockerfile) lists what it contains. Without a container, put the CLI and required connectors on the host, and install OpenFGA. `seikika install` puts packages and OpenFGA in the cache of the user who runs it. If the portal runs as another user, or as one without a home directory, set `SEIKIKA_CACHE_DIR` to the same absolute path for both.
 2. Provision Postgres. Use a database for this portal and store its connection URL as a secret. Configure transport security for the database. If OpenFGA needs a different connection URL, set `SEIKIKA_OPENFGA_DATASTORE_URI`.
 3. Configure [authentication and authorization](/operators/access/) and [connector secrets](/operators/secrets/). Keep the service behind HTTPS and limit access to internal endpoints such as `/metrics`. Set `SEIKIKA_CONNECTOR_CONFINEMENT=required` on a host with Landlock if the deployment depends on connector confinement.
 4. Run `seikika validate PATH_TO_PORTAL`, `seikika test PATH_TO_PORTAL`, and `seikika doctor PATH_TO_PORTAL`. Replace `PATH_TO_PORTAL` with the directory that holds the manifest.
@@ -52,21 +52,22 @@ curl -fsS http://127.0.0.1:8080/readyz
 
 `/healthz` shows that the process answers. `/readyz` returns `"ready":true` and a snapshot after the first catalog is available. Check its connector confinement counts. Verify that an authenticated user can read a known entity, that a caller without access receives a redacted result or denial, and that a connector has supplied recent data. See [the HTTP API reference](/users/api/) for requests you can adapt.
 
-In the Next edition, one command does most of this and compares the portal with the directory that you deployed. It does not look at what a particular reader may see:
+From release 0.21, one command does most of this and compares the portal with the directory that you deployed. It does not look at what a particular reader may see:
 
 ```bash
 export SEIKIKA_TOKEN=...
 seikika verify PATH_TO_PORTAL --url https://portal.example.com
 ```
 
-It needs a token of an administrator. It tries again for up to 60 seconds, because a new instance first reads its sources. Change that with `--timeout`. It exits with 1 when a check fails, so a deployment script can go back to the previous image.
+It needs a token of an administrator. From release 0.22, with `--sources`, it also reads your sources where you run it, compares every entity and field with the portal, and names what differs. A token with `--scope read` is then enough, and the checks that need an administrator are skipped. It tries again for up to 60 seconds, because a new instance first reads its sources. Change that with `--timeout`. It exits with 1 when a check fails, so a deployment script can go back to the previous image.
 
 | Check | What a failure means |
 |---|---|
 | `ready` | `/readyz` does not answer 200. The other checks are left out |
-| `strangers` | A caller without a credential is taken for the user it names. Set an [authentication mode](/operators/access/) |
+| `strangers` | The portal answers a caller without a credential, or takes a caller for the user that a header names. Set an [authentication mode](/operators/access/) |
 | `policy` | The portal runs another manifest or access model than this directory, or runs without its access model. A portal on 0.19 or earlier always fails here |
 | `catalog` | The token is not an administrator's, a connector did not start or has not finished its first read, or the catalog is empty |
+| `sources` | With `--sources`: an entity is missing, too many or different. A source that changed a moment ago can differ until the portal has read it |
 | `connectors` | The latest read of a source failed, or the portal [holds removals back](/operators/observability/) |
 | `agents` | `/mcp` lists no tools |
 

@@ -57,7 +57,7 @@ and protocol contracts of this repository.
 |---|---|---|
 | bronze | `draft-2020-12` | `$schema` is `https://json-schema.org/draft/2020-12/schema` |
 | bronze | `has-id` | `$id` is an absolute `https` URI |
-| bronze | `described` | The root `description` is non-empty |
+| bronze | `described` | The root `description` has at least 20 characters |
 | silver | `titled` | The root `title` is non-empty |
 | silver | `wired-in` | The compiler or the reference validator names the file |
 | gold | `local-refs` | Every `$ref` is a fragment in this file |

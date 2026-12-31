@@ -1,4 +1,4 @@
-# A portal over Backstage catalog files. https://seikika.com/next/operators/catalog-files/
+# A portal over Backstage catalog files. https://seikika.com/operators/catalog-files/
 apiVersion: seikika.com/v1alpha1
 
 portal:
@@ -7,7 +7,10 @@ portal:
   owner: __OWNER__
   seikika: __SEIKIKA__
 
-include: [{package: github:seikika/seikika/packages/backstage@v__RELEASE__}]
+include:
+  - package: github:seikika/seikika/packages/backstage@v__RELEASE__
+    with: {techdocs: default}
+  # __TOOLS__
 
 connectors:
   - name: catalog
@@ -21,6 +24,10 @@ connectors:
         deployment: default
         # Only these repositories may define groups and users: membership decides access.
         orgFrom: __ORG_FROM__
+      # The Markdown pages that `backstage.io/techdocs-ref: dir:.` names.
+      documents: true
+      # The README of every component as well.
+      # readmes: true
     records:
     - backstage-api
     - backstage-component
@@ -29,6 +36,7 @@ connectors:
     - backstage-resource
     - backstage-system
     - backstage-user
+    - document
 
 authz:
   model: authz/model.fga

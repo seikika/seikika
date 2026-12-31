@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { CliArg, CliCatalog, CliCommand, McpTool } from './cli-catalog';
+import type { CliArg, CliCatalog, CliCommand, McpTool, ReservedKind } from './cli-catalog';
 
 // Astro also bundles this loader under dist/.prerender during a docs build.
 function repoRoot(start: string): string {
@@ -59,12 +59,23 @@ function parseUsage(help: string): string | null {
   return line ? line.replace(/^Usage:\s*/, '').trim() : null;
 }
 
+/** The CLI whose interfaces this edition of the site documents. */
+function documentedSeikika(): string {
+  const seikika = process.env.SEIKIKA_DOCS_CHANNEL === 'stable' ? process.env.SEIKIKA_STABLE_BIN : resolveSeikika();
+  if (!seikika) throw new Error('A Stable documentation build requires SEIKIKA_STABLE_BIN from the published release');
+  return seikika;
+}
+
+/** The kinds the core declares in every portal, in its own words. Call only at build time (Node). */
+export function loadReservedKinds(): ReservedKind[] {
+  const records = runSeikika(documentedSeikika(), ['describe', 'reserved-kinds']).split(/\r?\n/).filter(Boolean);
+  return records.map(line => (JSON.parse(line) as { data: ReservedKind }).data);
+}
+
 /** Load catalog from live CLI. Call only at build / check time (Node). */
 export function loadCliCatalog(opts: { enrichHelp?: boolean; binary?: string } = {}): CliCatalog {
   const enrichHelp = opts.enrichHelp !== false;
-  const seikika = opts.binary ?? (process.env.SEIKIKA_DOCS_CHANNEL === 'stable'
-    ? process.env.SEIKIKA_STABLE_BIN : resolveSeikika());
-  if (!seikika) throw new Error('A Stable documentation build requires SEIKIKA_STABLE_BIN from the published release');
+  const seikika = opts.binary ?? documentedSeikika();
   const raw = runSeikika(seikika, ['describe']);
   const commands: CliCommand[] = [];
   const mcpTools: McpTool[] = [];

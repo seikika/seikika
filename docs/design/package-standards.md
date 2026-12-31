@@ -68,7 +68,7 @@ this repository.
 | bronze | `no-hardcoded-secrets` | No secret shape |
 | silver | `locked` | A lockfile sits beside the manifest or at a workspace root above it |
 | silver | `has-a-check` | At least one of `test`, `build`, `check`, `typecheck` |
-| gold | `described` | `description` is non-empty |
+| gold | `described` | `description` has at least 20 characters |
 | gold | `engines-declared` | `engines.node` is set |
 | gold | `ci-installs-from-the-lockfile` | At least one matching `npm ci` or frozen pnpm install and no detected unlocked install. Inspect the job result to confirm execution. |
 

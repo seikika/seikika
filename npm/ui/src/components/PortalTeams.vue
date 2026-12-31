@@ -87,9 +87,9 @@ const scorecards = computed(() => {
   return [...names].sort((a, b) => (scorecardTitles.value[a] ?? a).localeCompare(scorecardTitles.value[b] ?? b));
 });
 const roles = computed(() => new Set(scorecards.value.map(name => scorecardRole(props.data.scorecards[name]))));
-/** What falls to the reader's teams because it names no owner. It is not in the table. */
+/** What falls to the reader's teams because it names no owner. It is not in the table. Teams and people have none. */
 const byDefault = computed(() => teams.value.map(id => ({ id, count: Object.entries(props.data.views ?? {})
-  .filter(([entity, { owner }]) => browsable(props.data, props.visibleEntities[entity] ?? "") && owner?.owner === id && (owner.source === "kind" || owner.source === "portal")).length })).filter(({ count }) => count));
+  .filter(([entity, { owner }]) => !["Group", "User"].includes(props.visibleEntities[entity]) && browsable(props.data, props.visibleEntities[entity] ?? "") && owner?.owner === id && (owner.source === "kind" || owner.source === "portal")).length })).filter(({ count }) => count));
 const summary = computed(() => lifecycleSummary(props.data, rows.value.map(row => row.id)));
 const factColumns = computed(() => FACTS.filter(({ field }) => rows.value.some(row => row.facts[field])));
 const columns = computed<DataGridColumn<TeamRow>[]>(() => {

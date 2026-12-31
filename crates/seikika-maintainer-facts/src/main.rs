@@ -335,11 +335,12 @@ impl Maintainer {
         if self.examples.is_empty() || !kinds.contains(&"example") {
             return;
         }
+        let decisions = conventions::known_decisions(&self.root);
         for rel in paths.iter().filter(|p| Self::matches(&self.examples, p)) {
             out.record(
                 "example",
                 &format!("example:{rel}"),
-                examples::analyse(&self.root, rel),
+                examples::analyse(&self.root, rel, &decisions),
             );
         }
         out.snapshot_complete("example");
@@ -428,7 +429,12 @@ impl Maintainer {
     fn refresh_example(&self, id: &str, out: &mut Out) {
         let rel = id.strip_prefix("example:").unwrap_or("");
         if Self::matches(&self.examples, rel) && self.root.join(rel).is_file() {
-            out.record("example", id, examples::analyse(&self.root, rel));
+            let decisions = conventions::known_decisions(&self.root);
+            out.record(
+                "example",
+                id,
+                examples::analyse(&self.root, rel, &decisions),
+            );
         } else {
             out.not_found("example", id);
         }

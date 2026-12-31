@@ -282,7 +282,11 @@ pub async fn resync(
         })
         .collect::<Result<BTreeSet<_>, _>>()?;
     if config.org_nowhere {
-        // Not complete either: what an earlier setting read stays.
+        // There are none, which is a complete answer: the portal would count another as a failed
+        // read forever. It still holds back the removal of groups that an earlier setting read.
+        for kind in kinds.iter().filter(|k| is_org(k)) {
+            out.snapshot_complete(&model::record_kind(kind));
+        }
         kinds.retain(|k| !is_org(k));
     }
     if kinds.is_empty() {

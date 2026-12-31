@@ -92,32 +92,32 @@ use std::sync::Arc;
 const MIN_SESSION_TTL: std::time::Duration = std::time::Duration::from_secs(5 * 60);
 const MAX_SESSION_TTL: std::time::Duration = std::time::Duration::from_secs(30 * 24 * 3600);
 
+/// Map a stored token grant to an auth grant. A scope this build doesn't know narrows the token
+/// to nothing (`None`) rather than widening it; the expiry is carried through for the
+/// authenticator to enforce, and a negative stored expiry clamps to zero (already expired).
+fn grant_from(grant: seikika_store::TokenGrant) -> Option<Grant> {
+    let scope = match grant.scope.as_deref() {
+        None => None,
+        Some(s) => Some(Scope::parse(s)?),
+    };
+    let ids = grant.holder_ids.unwrap_or_default();
+    Some(Grant {
+        subject: grant.subject,
+        limits: Limits {
+            scope,
+            expires_at: grant.expires_at.map(|at| at.max(0).cast_unsigned()),
+        },
+        holder: grant.holder_user.map(|user| Holder { user, ids }),
+    })
+}
+
 struct PgPats(seikika_store::PgStore);
 
 #[async_trait::async_trait]
 impl PatLookup for PgPats {
     async fn grant_for(&self, hash: &str) -> Result<Option<Grant>, String> {
         let grant = self.0.token_grant(hash).await.map_err(|e| e.to_string())?;
-        let Some(grant) = grant else {
-            return Ok(None);
-        };
-        // A scope this build doesn't know narrows the token to nothing rather than widening it.
-        let scope = match grant.scope.as_deref() {
-            None => None,
-            Some(s) => match Scope::parse(s) {
-                Some(scope) => Some(scope),
-                None => return Ok(None),
-            },
-        };
-        let ids = grant.holder_ids.unwrap_or_default();
-        Ok(Some(Grant {
-            subject: grant.subject,
-            limits: Limits {
-                scope,
-                expires_at: grant.expires_at.map(|at| at.max(0).cast_unsigned()),
-            },
-            holder: grant.holder_user.map(|user| Holder { user, ids }),
-        }))
+        Ok(grant.and_then(grant_from))
     }
 
     async fn without_holder(&self) -> Result<Vec<(String, String)>, String> {
@@ -726,10 +726,10 @@ pub fn serve(
         let model = authz.as_ref().map(|a| a.model());
         config.earlier_digests = vec![seikika_api::state::policy_hash(&src.as_loaded_by_0_19(), model)];
         let state = seikika_api::app_state_with(manifest, &src.declared(), store, pg, config, authn, authz);
-        let listener = match tokio::net::TcpListener::bind(listen).await {
+        let listener = match bind(listen).await {
             Ok(l) => l,
             Err(e) => {
-                eprintln!("error: listen {listen}: {e}");
+                eprintln!("error: {e}");
                 return ExitCode::from(2);
             }
         };
@@ -1070,9 +1070,72 @@ pub fn revoke_tokens(ids: &[String], user: Option<&str>, database_url: &str) -> 
     })
 }
 
+/// Listen on `address`, or say why not and what to do about an address in use.
+async fn bind(address: &str) -> Result<tokio::net::TcpListener, String> {
+    tokio::net::TcpListener::bind(address).await.map_err(|e| {
+        let hint = match e.kind() {
+            std::io::ErrorKind::AddrInUse => {
+                " (another process holds it; pass --listen with a free address or port)"
+            }
+            _ => "",
+        };
+        format!("listen {address}: {e}{hint}")
+    })
+}
+
 fn failed(e: impl std::fmt::Display) -> ExitCode {
     eprintln!("error: {e}");
     ExitCode::from(1)
+}
+
+/// Decide a new token's expiry from the caller's `--expires-in` and the operator's optional
+/// lifetime cap (`SEIKIKA_TOKEN_MAX_TTL`). Returns the absolute expiry in Unix seconds (`None` means
+/// the token never expires) and an optional advisory to print. The default — no cap, no
+/// `--expires-in` — is unchanged: a non-expiring token, but now with a note pointing at the supported
+/// way to limit it. When the operator has set a cap, a new token must carry an expiry within it. Pure
+/// so the policy is unit-tested without a database.
+fn resolve_token_expiry(
+    expires_in: Option<&str>,
+    max_ttl: Option<&str>,
+    now: u64,
+) -> Result<(Option<u64>, Option<String>), String> {
+    use seikika_model::manifest::parse_duration;
+    let bad = |what: &str| format!("{what} takes a whole number and s, m, h or d, like 90d");
+    let requested = match expires_in {
+        None => None,
+        Some(d) => Some(
+            parse_duration(d)
+                .filter(|d| !d.is_zero())
+                .ok_or_else(|| bad("--expires-in"))?,
+        ),
+    };
+    let cap = match max_ttl {
+        None => None,
+        Some(c) => Some(
+            parse_duration(c)
+                .filter(|d| !d.is_zero())
+                .ok_or_else(|| bad("SEIKIKA_TOKEN_MAX_TTL"))?,
+        ),
+    };
+    match (cap, requested) {
+        (Some(_), None) => Err(format!(
+            "this portal requires --expires-in on new tokens, at most {} (SEIKIKA_TOKEN_MAX_TTL)",
+            max_ttl.unwrap_or_default()
+        )),
+        (Some(cap), Some(req)) if req > cap => Err(format!(
+            "--expires-in is longer than this portal's limit of {} (SEIKIKA_TOKEN_MAX_TTL)",
+            max_ttl.unwrap_or_default()
+        )),
+        (_, Some(req)) => Ok((Some(now + req.as_secs()), None)),
+        (None, None) => Ok((
+            None,
+            Some(
+                "note: this token never expires. Pass --expires-in (for example 90d) to limit it, \
+                 or revoke it with `seikika token revoke` when it is no longer needed."
+                    .to_owned(),
+            ),
+        )),
+    }
 }
 
 /// Create a personal access token, store its hash, and print the token once.
@@ -1089,15 +1152,18 @@ pub fn create_token(
         eprintln!("error: unknown scope {s:?} (report:read or read)");
         return ExitCode::from(2);
     }
-    let expires_at = match expires_in {
-        None => None,
-        Some(d) => match seikika_model::manifest::parse_duration(d).filter(|d| !d.is_zero()) {
-            Some(d) => Some(unix_now() + d.as_secs()),
-            None => {
-                eprintln!("error: --expires-in takes a whole number and s, m, h or d, like 90d");
-                return ExitCode::from(2);
+    let max_ttl = std::env::var("SEIKIKA_TOKEN_MAX_TTL").ok();
+    let expires_at = match resolve_token_expiry(expires_in, max_ttl.as_deref(), unix_now()) {
+        Ok((at, note)) => {
+            if let Some(note) = note {
+                eprintln!("{note}");
             }
-        },
+            at
+        }
+        Err(e) => {
+            eprintln!("error: {e}");
+            return ExitCode::from(2);
+        }
     };
     let rt = tokio::runtime::Runtime::new().expect("tokio runtime");
     rt.block_on(async move {
@@ -1144,6 +1210,46 @@ mod database_tests;
 #[cfg(test)]
 mod tests {
     use super::{auth_mode, default_auth_mode, listen_addr, shutdown_grace, url_on_command_line};
+
+    mod token_grants {
+        use super::super::grant_from;
+        use seikika_authz::authn::Scope;
+        use seikika_store::TokenGrant;
+
+        fn stored(scope: Option<&str>, expires_at: Option<i64>) -> TokenGrant {
+            TokenGrant {
+                subject: "user:ada".into(),
+                scope: scope.map(str::to_owned),
+                expires_at,
+                holder_user: None,
+                holder_ids: None,
+            }
+        }
+
+        #[test]
+        fn an_unknown_scope_narrows_the_token_to_nothing() {
+            // A scope string this build cannot parse must deny, never widen to full access.
+            assert!(grant_from(stored(Some("admin"), None)).is_none());
+            assert!(grant_from(stored(Some("report:write"), None)).is_none());
+        }
+
+        #[test]
+        fn a_known_scope_is_carried_through() {
+            let grant = grant_from(stored(Some("read"), None)).expect("known scope grants");
+            assert_eq!(grant.limits.scope, Some(Scope::Read));
+            assert_eq!(grant.subject, "user:ada");
+        }
+
+        #[test]
+        fn an_expired_token_still_resolves_so_the_authenticator_can_reject_it() {
+            // grant_for does not judge expiry; it reports the deadline for the authenticator.
+            let past = grant_from(stored(None, Some(1))).expect("a grant with an expiry");
+            assert_eq!(past.limits.expires_at, Some(1));
+            // A negative stored expiry clamps to zero (already expired), never wraps huge.
+            let negative = grant_from(stored(None, Some(-5))).expect("a grant");
+            assert_eq!(negative.limits.expires_at, Some(0));
+        }
+    }
 
     /// A portal that takes groups of readers from a model of its own.
     pub(super) fn with_model(model: &str) -> (tempfile::TempDir, seikika_model::Manifest) {
@@ -1357,6 +1463,62 @@ mod shared_policy_tests {
             assert!(validate_model_policy(&mode, false, true).is_ok());
         }
         assert!(validate_model_policy(&Mode::Dev, false, false).is_ok());
+    }
+
+    #[test]
+    fn no_expiry_and_no_cap_keeps_a_forever_token_but_advises() {
+        let (at, note) = resolve_token_expiry(None, None, 1_000).unwrap();
+        assert_eq!(at, None, "default is unchanged: the token never expires");
+        assert!(
+            note.unwrap().contains("--expires-in"),
+            "but the caller is nudged"
+        );
+    }
+
+    #[test]
+    fn an_explicit_expiry_is_absolute_and_unremarked() {
+        let (at, note) = resolve_token_expiry(Some("90d"), None, 1_000).unwrap();
+        assert_eq!(at, Some(1_000 + 90 * 24 * 60 * 60));
+        assert_eq!(note, None);
+    }
+
+    #[test]
+    fn a_cap_requires_an_expiry() {
+        let err = resolve_token_expiry(None, Some("90d"), 1_000).unwrap_err();
+        assert!(err.contains("requires --expires-in"));
+        assert!(err.contains("90d"));
+    }
+
+    #[test]
+    fn a_cap_rejects_a_longer_expiry_and_allows_a_shorter_one() {
+        assert!(
+            resolve_token_expiry(Some("180d"), Some("90d"), 1_000)
+                .unwrap_err()
+                .contains("longer than")
+        );
+        let (at, _) = resolve_token_expiry(Some("30d"), Some("90d"), 1_000).unwrap();
+        assert_eq!(at, Some(1_000 + 30 * 24 * 60 * 60));
+        // Equal to the cap is allowed.
+        assert!(resolve_token_expiry(Some("90d"), Some("90d"), 1_000).is_ok());
+    }
+
+    #[test]
+    fn a_malformed_duration_is_a_clear_error() {
+        assert!(
+            resolve_token_expiry(Some("soon"), None, 0)
+                .unwrap_err()
+                .contains("--expires-in")
+        );
+        assert!(
+            resolve_token_expiry(Some("0d"), None, 0)
+                .unwrap_err()
+                .contains("--expires-in")
+        );
+        assert!(
+            resolve_token_expiry(None, Some("lots"), 0)
+                .unwrap_err()
+                .contains("SEIKIKA_TOKEN_MAX_TTL")
+        );
     }
 }
 

@@ -78,6 +78,7 @@ fn address(route: &str) -> String {
 fn body(route: &str) -> Value {
     match route {
         "/mcp" => json!({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}),
+        "/v1/graphql" => json!({"operationName":"PortalHome"}),
         "/v1/ingest" => json!([]),
         "/v1/announcements" => json!({"title": "test"}),
         "/v1/rebellion" => {

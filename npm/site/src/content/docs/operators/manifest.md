@@ -16,7 +16,7 @@ apiVersion: seikika.com/v1alpha1
 portal:
   name: practice
   owner: group:platform
-  seikika: "0.20"
+  seikika: "0.21"
 kinds:
   - name: Service
     identityFrom: [native]
@@ -36,6 +36,7 @@ kinds:
 | `connectors` | Name the records to collect and how the connector runs. | [Connector directory](/connectors/) |
 | `connectors[].freshness` | Set how old each record kind may get before a running portal reads it again, such as `service: 15m`. A kind without a value is read when the portal starts. | Example below |
 | `kinds` | Define entity fields and map connector records to catalog identities and relationships. | [The catalog](/concepts/catalog/) |
+| `kindExtensions` | Add your own fields to a kind that you did not define, such as a kind that Seikika declares in every portal. | [Extend a kind](/concepts/federation/#extend-a-kind-under-your-own-namespace) · [Reserved kinds](https://seikika.com/next/reference/reserved-kinds/) |
 | `panels` | From 0.20, show what another tool knows about an entity on its page. | [Show builds, incidents and code quality](/operators/tool-panels/) |
 | `scorecards`, `tests` | Declare levels and rules, then check their outcomes with fixtures. | [The repo portal starter](https://github.com/seikika/seikika/tree/main/examples/repo-portal-starter) · [Ratchet options](/operators/ratchets/#choose-what-to-enforce) |
 | `authz` | Load an authorization model and provide relationship data. | [Authentication and authorization](/operators/access/) |

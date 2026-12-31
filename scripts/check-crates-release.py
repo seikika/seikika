@@ -78,16 +78,19 @@ def cargo_env(source_root=REPO):
     return env
 
 
-def copy_scaffold(destination, dependency):
+def copy_scaffold(destination, version):
     consumer = destination / "consumer"
     scaffold = REPO / "examples/connector-scaffold"
     shutil.copytree(scaffold / "src", consumer / "src")
     manifest = (scaffold / "Cargo.toml").read_text(encoding="utf-8")
+    # The scaffold names the released SDK from crates.io. Keep that dependency as
+    # the author copies it and only pin it to the version under release, so the
+    # [patch.crates-io] block the caller appends resolves it from the archive.
     manifest, replacements = re.subn(
-        r"(?m)^seikika-connect = .*?$", lambda _: f"seikika-connect = {dependency}", manifest
+        r'(?m)^seikika-connect = "[^"]*"$', f'seikika-connect = "={version}"', manifest
     )
     if replacements != 1:
-        raise SystemExit("Expected one seikika-connect dependency in the connector scaffold")
+        raise SystemExit("Expected one seikika-connect version dependency in the connector scaffold")
     return consumer, manifest
 
 
@@ -99,11 +102,11 @@ def check_packaged_sdk(archives, work):
         with tarfile.open(archives / f"{package}-{version}.crate") as archive:
             archive.extractall(work, filter="data")
 
-    # The SDK's normalized manifest refers to registry dependencies. Point its
-    # unpublished lockstep dependencies at their normalized archives as well.
-    consumer, manifest = copy_scaffold(work, f'{{ path = "../{SDK}-{version}" }}')
+    # Resolve the SDK, and its unpublished lockstep dependencies, from the
+    # normalized archives rather than crates.io.
+    consumer, manifest = copy_scaffold(work, version)
     manifest += "\n[patch.crates-io]\n"
-    for package in packages[1:]:
+    for package in packages:
         manifest += f'{package} = {{ path = "../{package}-{version}" }}\n'
     (consumer / "Cargo.toml").write_text(manifest, encoding="utf-8")
     subprocess.run(["cargo", "check"], cwd=consumer, env=cargo_env(), check=True)

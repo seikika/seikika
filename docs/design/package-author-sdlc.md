@@ -205,7 +205,8 @@ digest, data packages with typed parameters) stands. A package now has three par
   pin each app to the same version. CI consumers can set `seikika-version` on `actions/report`.
   See the [mise adoption decision](../decisions/D01M8BJDPAP97XH4AQSQCN1C0X2.md) and the
   [release guide](../RELEASING.md#install-what-a-consumer-needs).
-- **Not built:** WASM connectors (step 5), deterministic archives and the OCI mirror, Homebrew, npm and aqua registry entries.
+- **OCI mirror, built (2026-12-08, [D01M9A9DSE75H37K5HM2RZZVMW4](../decisions/D01M9A9DSE75H37K5HM2RZZVMW4.md)):** a package is also `oci://HOST/REPO:TAG` or `@sha256:…`, and `SEIKIKA_PACKAGE_MIRROR=oci://HOST[/PREFIX]` serves the same digest as git ([packages.md](./packages.md) §4.5).
+- **Not built:** WASM connectors (step 5), deterministic archives, Homebrew, npm and aqua registry entries.
 
 **Build order**, because each step unblocks the next stage in the catalogue:
 1. maintainer/release (`dist`, image, attestations);

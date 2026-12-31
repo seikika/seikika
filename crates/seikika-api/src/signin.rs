@@ -63,7 +63,7 @@ pub(crate) fn required() -> Response {
 
 /// 401 of a portal that no browser can sign in to, so that its pages offer no way to.
 pub(crate) fn token_needed() -> Response {
-    let detail = "this portal accepts access tokens only, which browsers cannot send";
+    let detail = "this portal has no browser sign-in: send a personal access token as `Authorization: Bearer <token>`";
     let body = json!({"type": "https://seikika.com/problems/unauthenticated",
         "title": "unauthenticated", "status": 401, "code": "unauthenticated", "detail": detail,
         "sign_in": null});

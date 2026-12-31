@@ -1,12 +1,12 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-connector-isolation
 rubric: testing-contract-quality
-subjectHash: 2adbf8b85613
+subjectHash: 87c62a26ad03
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
 assessor:
   kind: agent
-  name: Claude Code 0.21.0 release assessor
-  model: claude-opus-5-6
+  name: Codex 0.21 release evidence reviewer
+  model: gpt-6
 contributors:
   - Codex release 0.5 assessor
   - Codex release contract reviewer
@@ -24,23 +24,22 @@ contributors:
   - Claude Code production operations author (citations only)
   - Claude Code production readiness reviewer
   - Claude Code 0.20.0 release assessor
-at: 2026-12-29T21:37:12Z
+  - Claude Code 0.21.0 release assessor
+at: 2026-12-31T03:34:02Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
     verdict: pass
     reason: >-
-      Every way to a credential that the contract names has a direct test:
-      memory, variables, the settings of OpenFGA, a mounted directory, the
-      approval key, the state directory, another connector's temporary files,
-      the files that hold the server's own credentials, and the settings and
-      programs of its user. What a connector may read and write is now worked
-      out before it starts. I let it read everything and then write the
-      settings and the portal, and tests failed each time. A start that is
-      interrupted while OpenFGA comes up must leave neither the process nor
-      the directory with its settings, and a test sends the signal at
-      different moments.
+      The updated connector list checks for an administrator inside the read.
+      The more consequential boundary remains process startup. The confinement
+      suite exercises sibling processes, inherited variables, mounted secrets,
+      writes outside granted paths and access to shared state. A list
+      permission could never establish process isolation.
     quotes:
+    - path: crates/seikika-api/src/connectors.rs
+      line: 1201
+      text: crate::graphql::documents::CONNECTORS,
     - path: crates/seikika-api/src/confine.rs
       line: 254
       text: async fn a_confined_connector_cannot_read_a_sibling() {
@@ -57,42 +56,38 @@ verdicts:
         a_mounted_secrets_directory_stops_the_server_before_any_connector_starts()
         {
     - path: crates/seikika-api/src/connectors.rs
-      line: 1767
+      line: 1775
       text: async fn a_started_connector_has_only_the_listed_variables() {
     - path: crates/seikika-authz/src/openfga.rs
       line: 1073
       text: async fn the_datastore_uri_and_key_are_in_no_file() {
     - path: crates/seikika-api/src/connectors.rs
-      line: 1802
+      line: 1810
       text: >-
         async fn a_shared_server_starts_a_connector_that_cannot_read_its_files()
         {
     - path: crates/seikika-api/src/surfaces.rs
       line: 693
       text: >-
-        async fn a_shared_server_starts_a_surface_that_cannot_read_its_files() {
+        async fn a_shared_server_starts_a_surface_that_cannot_read_its_files()
+        {
     - path: crates/seikika-api/src/confine/files.rs
       line: 400
       text: async fn a_connector_keeps_its_own_files_and_not_the_servers() {
     - path: crates/seikika-cli/tests/serve.rs
       line: 137
       text: >-
-        fn a_signal_while_openfga_starts_leaves_neither_it_nor_its_directory() {
+        fn a_signal_while_openfga_starts_leaves_neither_it_nor_its_directory()
+        {
   - criterion: meaningful-oracles
     revision: 2
     verdict: pass
     reason: >-
-      The sibling test first opens the same file without confinement, so a
-      host that blocks every read cannot make it pass. The tests of file
-      access run the same attempts on a server that protects nothing, and
-      there every one works. The environment test reads the output of the
-      started program, not the list the server intends to pass. For a mounted
-      secret the server must not start, must leave the port closed and must
-      not print the key. The approval test looks for the public key in what
-      the server prints and for a file on disk. The one for OpenFGA reads the
-      settings as OpenFGA does, and then as another program. The one for an
-      interrupted start counts the directories that are left and looks for the
-      process.
+      The unconstrained control first opens the same file a confined peer must
+      fail to read. The environment test reads back the variables from a
+      launched child. Required mode must refuse to start the connector when
+      the sandbox cannot be installed. These controls distinguish confinement
+      from a broken command or an unreadable fixture.
     quotes:
     - path: crates/seikika-api/src/confine.rs
       line: 289
@@ -105,8 +100,9 @@ verdicts:
       line: 337
       text: assert!(!confined, "a confined connector signalled a sibling");
     - path: crates/seikika-api/src/connectors.rs
-      line: 1778
-      text: let out = started.unwrap().unwrap().wait_with_output().await.unwrap();
+      line: 1786
+      text: >-
+        let out = started.unwrap().unwrap().wait_with_output().await.unwrap();
     - path: crates/seikika-cli/tests/serve.rs
       line: 130
       text: assert!(!stderr.contains("sibling-key"), "{stderr}");
@@ -123,21 +119,11 @@ verdicts:
     revision: 2
     verdict: pass
     reason: >-
-      The sibling test needs Landlock and a user other than root, and in CI it
-      fails instead of skipping without them. On this version all 187 tests of
-      the server's library that need no script passed as an unprivileged user
-      with that requirement set, as did the server tests and
-      security-smoke.py. The file tests start a program the way a server
-      starts a connector or a surface. The test for signals needs Linux 6.12
-      and skips on an older kernel, where that protection does not exist. It
-      ran here on 6.18. The tests of file access need Linux 6.2 and fail on an
-      older kernel where CI requires Landlock. The interrupted start uses a
-      stand-in for OpenFGA that takes long to start. The test of OpenFGA's
-      settings runs on Linux only. All 187 passed again after the file rules
-      moved. The server tests and security-smoke.py passed again after it, and
-      once more with OpenFGA 1.23.1. In that round the test of the approval
-      key failed once in 91 runs, when its server did not stop. A likely cause
-      is fixed since, and the test prints the reason.
+      The supported Linux path exercises actual child processes and Landlock.
+      The sibling file test requires the host capability in CI. A separate
+      test of signals can skip on kernels without signal scopes. The
+      best-effort case separately exposes a missing boundary. These results do
+      not extend the isolation guarantee to other operating systems.
     quotes:
     - path: crates/seikika-api/src/confine.rs
       line: 258
@@ -147,7 +133,8 @@ verdicts:
       text: '"SEIKIKA_REQUIRE_LANDLOCK is set, but this test cannot run as root"'
     - path: crates/seikika-api/src/confine.rs
       line: 314
-      text: 'eprintln!("skipped: this kernel cannot keep signals inside a domain");'
+      text: >-
+        eprintln!("skipped: this kernel cannot keep signals inside a domain");
     - path: crates/seikika-api/src/confine/files.rs
       line: 281
       text: >-
@@ -157,6 +144,6 @@ verdicts:
       line: 1094
       text: fn without_such_memory_they_are_in_a_private_file_until_dropped() {
 summary: >-
-  Every way to a credential that the contract names has a direct test,
-  also when a start is interrupted. All of them passed on this version as
-  an unprivileged user.
+  Reviewed the 0.21 projection on c98ab763 with #1049 (2566b252), #1026
+  (f666dd6f) and #1051 (406f589b). The tests compare confined and
+  unconstrained access. The evidence is specific to supported Linux hosts.

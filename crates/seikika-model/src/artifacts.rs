@@ -8,7 +8,7 @@
 //! own: the first-party programs of the CLI's release ([`first_party`]) and the OpenFGA server
 //! ([`openfga_installed`]).
 
-use std::ffi::OsStr;
+use std::ffi::{OsStr, OsString};
 use std::path::PathBuf;
 
 /// A released executable: repository, app (binary) name and version.
@@ -126,6 +126,27 @@ fn present(program: PathBuf) -> PathBuf {
     }
 }
 
+/// The directory of the running program.
+pub fn own_directory() -> Option<PathBuf> {
+    Some(own_program().ok()?.parent()?.to_owned())
+}
+
+/// The `PATH` for a connector: this process's, and last the directory of the running program. The
+/// runner starts `seikika` by name, and whoever started this one may have named it by its path.
+pub fn connector_path() -> Option<OsString> {
+    with_directory(std::env::var_os("PATH"), own_directory())
+}
+
+fn with_directory(path: Option<OsString>, own: Option<PathBuf>) -> Option<OsString> {
+    let Some(own) = own else { return path };
+    let mut dirs: Vec<_> = path.iter().flat_map(std::env::split_paths).collect();
+    if !dirs.contains(&own) {
+        dirs.push(own);
+    }
+    // A directory whose name holds the separator cannot be in a `PATH`.
+    std::env::join_paths(dirs).ok().or(path)
+}
+
 /// The absolute path of `file` beside the running program or on `PATH`.
 pub fn on_this_machine(file: &str) -> Option<PathBuf> {
     let beside = std::env::current_exe()
@@ -235,6 +256,26 @@ mod tests {
         // Another build may replace this program while it runs.
         let own = std::env::current_exe().unwrap();
         assert_eq!(own_program().unwrap(), present(own));
+    }
+
+    #[test]
+    fn a_connector_finds_this_program_after_those_on_the_path() {
+        let own = Some(PathBuf::from("/opt/seikika"));
+        let path = |dirs: &str| Some(OsString::from(dirs));
+        assert_eq!(
+            with_directory(path("/bin:/usr/bin"), own.clone()),
+            path("/bin:/usr/bin:/opt/seikika")
+        );
+        assert_eq!(
+            with_directory(path("/opt/seikika:/bin"), own.clone()),
+            path("/opt/seikika:/bin")
+        );
+        assert_eq!(with_directory(None, own), path("/opt/seikika"));
+        assert_eq!(with_directory(path("/bin"), None), path("/bin"));
+        let odd = Some(PathBuf::from("/opt/a:b"));
+        assert_eq!(with_directory(path("/bin"), odd), path("/bin"));
+        let given = connector_path().unwrap();
+        assert!(std::env::split_paths(&given).any(|dir| Some(dir) == own_directory()));
     }
 
     #[test]

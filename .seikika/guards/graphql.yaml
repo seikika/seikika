@@ -1,0 +1,14 @@
+records:
+  - id: graphql-registered-portal-reads
+    name: registered_operations_apply_the_same_access_checks
+    decision: D01MB4WB16E60W6B5YQJ21Z313M
+    decisionDoc: docs/decisions/D01MB4WB16E60W6B5YQJ21Z313M.md
+    statement: >-
+      Outside dev mode the portal refuses ad hoc documents and unknown
+      operations. A registered entity read hides a restricted entity as it
+      hides a missing one.
+    basis: measured
+    check: crates/seikika-api/tests/restricted_catalog.rs
+    scope:
+    - crates/seikika-api/src/graphql.rs
+    - crates/seikika-api/src/graphql/documents.rs

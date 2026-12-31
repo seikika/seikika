@@ -56,35 +56,44 @@ function story(route: string, data: unknown = report, status = 200, options: { /
     let muted = ["deploys"];
     let email = true;
     return async (path, init) => {
-      const json = (body: unknown, status = 200, at = snapshot) => ({ status, body, snapshot: at });
+      const { operationName, variables } = path === "/v1/graphql" ? JSON.parse(String(init?.body)) : {};
+      const root = new Map([
+        ["PortalStatus", "portalStatus"], ["PortalUnread", "unread"], ["PortalHome", "home"], ["PortalOperations", "operations"],
+        ["EntityTools", "entity"], ["Ownership", "explain"], ["Radar", "entities"], ["Search", "entities"],
+        ["CampaignHistory", "campaignHistory"], ["ScorecardHistory", "scorecardHistory"], ["EntityHistory", "entityHistory"],
+      ]).get(operationName);
+      const json = (body: unknown, status = 200, at = snapshot) => ({
+        status, body: root && status === 200 ? { data: { [root]: body } } : body, snapshot: at,
+      });
+      if (operationName === "PortalStatus") return json({ snapshot, admin: !options.opsForbidden, reading: options.reading ?? 0 });
       const url = new URL(path, "https://portal.example.com");
       if (url.pathname === "/v1/views/report") {
         if (options.neverAnswers) return new Promise(() => {});
         if (options.reportConnectionLost && reportAttempts++ === 0) throw new Error("Connection lost");
         return json(data, status);
       }
-      if (url.pathname.endsWith("/history") && !options.history) return json({ title: "Not found" }, 404);
-      if (url.pathname === "/v1/scorecards/readiness/history") return json({ levels: ["none", "silver"], days: historyDays.map((day, i) => ({ day, inScope: 12, levels: { none: 12 - i, silver: i } })) });
-      if (url.pathname === "/v1/campaigns/production/history") return json({ targetPercent: 80, days: historyDays.map((day, i) => ({ day, inScope: 12, meeting: i })) });
-      if (url.pathname.endsWith("/history")) return json({ entity: id, changes: [
+      if (operationName?.endsWith("History") && !options.history) return json({ title: "Not found" }, 404);
+      if (operationName === "ScorecardHistory") return json({ levels: ["none", "silver"], days: historyDays.map((day, i) => ({ day, inScope: 12, levels: { none: 12 - i, silver: i } })) });
+      if (operationName === "CampaignHistory") return json({ targetPercent: 80, days: historyDays.map((day, i) => ({ day, inScope: 12, meeting: i })) });
+      if (operationName === "EntityHistory") return json({ entity: id, changes: [
         { day: "2026-11-24", scorecard: "readiness", from: "none", to: "silver", rules: [{ rule: "runbook", from: "fail", to: "pass" }] },
         { day: "2026-11-20", scorecard: "readiness", from: "silver", to: "none", rules: [] },
       ] });
-      if (url.pathname === "/v1/entities" && url.searchParams.get("kind") === "Technology") return json({
+      if (operationName === "Radar") return json({
         items: technologies.map(fields => ({ id: "technology:" + fields.title.toLowerCase(), fields })),
       });
-      if (url.pathname === "/v1/entities") return json({ items: url.searchParams.get("q") === "missing" ? [] : [entity, ...url.searchParams.get("q") === "ledger" ? [longId] : []] });
-      if (url.pathname === "/v1/views/home") {
+      if (operationName === "Search") return json({ items: variables.q === "missing" ? [] : [entity, ...variables.q === "ledger" ? [longId] : []] });
+      if (operationName === "PortalHome" || url.pathname === "/v1/views/home") {
         if (url.searchParams.has("public_catalog")) {
           const report = data as ReportData | null;
           return report?.publicCatalog || report?.viewerMethod === "guest" ? json(data) : json(null, 204);
         }
         return json({ teams: ["group:payments"], read_at: "2026-11-25T12:00:00Z", owned: options.owned ?? [{ id, levels: { readiness: "silver" }, failing: [] }] });
       }
-      if (url.pathname === "/v1/views/ops" && options.opsUnauthenticated) return json({ title: "Authentication required" }, 401);
-      if (url.pathname === "/v1/views/ops" && options.opsForbidden) return json({ title: "Access denied", detail: "Operations is available to portal administrators." }, 403);
-      if (url.pathname === "/v1/views/ops" && options.opsUnavailable && opsAttempts++ === 0) return json({ title: "Operations unavailable", detail: "Try loading operations again." }, 503);
-      if (url.pathname === "/v1/views/ops" && options.connectorFailed) return json({
+      if (operationName === "PortalOperations" && options.opsUnauthenticated) return json({ title: "Authentication required" }, 401);
+      if (operationName === "PortalOperations" && options.opsForbidden) return json({ title: "Access denied", detail: "Operations is available to portal administrators." }, 403);
+      if (operationName === "PortalOperations" && options.opsUnavailable && opsAttempts++ === 0) return json({ title: "Operations unavailable", detail: "Try loading operations again." }, 503);
+      if (operationName === "PortalOperations" && options.connectorFailed) return json({
         snapshot, input_version: 3, recompute_ms: 12,
         connectors: [{ name: "git", runtime: "in-image", registered: null, last_read: { service: null, team: null },
           failed_reads: Object.fromEntries(["service", "team"].map(kind => [kind, { failures: 3, status: "failed", at: "2026-11-25T12:00:00Z", retry_after: null,
@@ -94,7 +103,7 @@ function story(route: string, data: unknown = report, status = 200, options: { /
         pending_commands: [], unverified_ownership: [], orphans: ["workflow:dynamic/dependabot/dependabot-security-updates", ...Array.from({ length: 2632 }, (_, index) => `review-file:docs/${index}.md`)],
         diagnostics: [{ code: "connector-unavailable", location: "git", message: "The connector could not be reached." }],
       });
-      if (url.pathname === "/v1/views/ops") return json({
+      if (operationName === "PortalOperations") return json({
         snapshot, input_version: 3, recompute_ms: 12,
         connectors: [{ name: "git", runtime: "in-image", registered: "2026-11-25T12:00:00Z", last_read: { service: "2026-11-25T12:00:00Z" } }],
         notifications: [
@@ -110,18 +119,16 @@ function story(route: string, data: unknown = report, status = 200, options: { /
       });
       const panel = options.panels?.[url.pathname.split("/panels/")[1]];
       if (panel) return json(url.searchParams.get("fresh") === "true" && panel.live ? { ...panel, sources: [read()] } : panel);
-      if (url.pathname.startsWith("/v1/views/entity/") && options.detailUnavailable && detailAttempts++ === 0) return json({ detail: "Unavailable" }, 503);
-      if (url.pathname.startsWith("/v1/views/entity/")) return json({
-        assigned: url.pathname === "/v1/views/entity/" + encodeURIComponent(id),
-        restricted: {},
+      if (operationName === "EntityTools" && options.detailUnavailable && detailAttempts++ === 0) return json({ detail: "Unavailable" }, 503);
+      if (operationName === "EntityTools") return json({
         actions: [{ name: "refresh-slo", description: "Read the latest SLO data", allowed: true }],
         freshness: [{ connector: "git", kind: "service", last_read: "2026-11-25", problem: null }],
-        refreshable: true,
+        refreshable: true, assigned: variables.id === id, restricted: {},
       }, 200, options.detailSnapshotMismatch ? "demo-2" : snapshot);
       if (init?.method === "POST" && url.pathname.endsWith("/refresh")) return json({ commands: ["demo"] }, 202);
       if (url.pathname.startsWith("/v1/commands/")) return json({ status: "succeeded", snapshot });
-      if (url.pathname.endsWith("/explain") && options.ownershipRestricted) return json({ detail: "Restricted" }, 403);
-      if (url.pathname.endsWith("/explain")) return json({ authority: { status: "verified", explanation: "The ownership claim matches the repository." } });
+      if (operationName === "Ownership" && options.ownershipRestricted) return json({ detail: "Restricted" }, 403);
+      if (operationName === "Ownership") return json({ authority: { status: "verified", explanation: "The ownership claim matches the repository." } });
       if (url.pathname === "/v1/actions/request-review/previews" && options.previewFails) return json({ detail: "The preview service is unavailable. Try again." }, 503);
       if (url.pathname === "/v1/actions/request-review/previews") return json({
         effects: ["A review request will be sent to the payments team."],
@@ -162,7 +169,7 @@ function story(route: string, data: unknown = report, status = 200, options: { /
         assignments: [{ binding: { id: "review-safety", scope: id, standard: "readiness", rule: "runbook",
           issuer: "group:platform", revision: "demo-1" }, actions: ["challenge"] }], cases: [],
       });
-      if (url.pathname === "/v1/notifications/unread") return json({ unread: inbox.filter((n) => !n.read).length, more: false, announcement: banner, announces: options.announces === true });
+      if (operationName === "PortalUnread") return json({ unread: inbox.filter((n) => !n.read).length, more: false, announcement: banner, announces: options.announces === true });
       if (url.pathname === "/v1/announcements") return json({}, 201);
       if (url.pathname === "/v1/notifications/read") {
         const body = JSON.parse(String(init?.body));
@@ -192,8 +199,6 @@ function story(route: string, data: unknown = report, status = 200, options: { /
       if (url.pathname === docsBase) return json({ items: [{ path: "openapi.yaml", title: "Refunds API", section: [], format: "openapi" }, { path: "runbook.md", title: "Checkout runbook", section: [], format: "markdown" }] });
       if (url.pathname === docsBase + "/runbook.md") return json(runbook);
       if (url.pathname === docsBase + "/openapi.yaml") return json({ title: "Refunds API", operation: refundOperation });
-      if (url.pathname === "/v1/me") return json({ user: "user:alex", admin: !options.opsForbidden });
-      if (url.pathname === "/v1/snapshot") return json({ snapshot, reading: options.reading ?? 0 });
       return json(null, 404);
     };
   };
@@ -715,11 +720,12 @@ export const ScopedSearchChanged = {
   render: () => ({
     setup() {
       let firstPages = 0;
-      const request: PortalApi = async (path) => {
-        const cursor = new URL(path, "https://portal.example.com").searchParams.get("cursor");
-        if (cursor) return { status: 200, snapshot: "demo-2", body: { items: [entity] } };
-        if (firstPages++ === 0) return { status: 200, snapshot: "demo-1", body: { items: [], next_cursor: "next" } };
-        return { status: 200, snapshot: "demo-2", body: { items: [entity] } };
+      const request: PortalApi = async (path, init) => {
+        if (path.startsWith("/v1/search?")) return { status: 200, snapshot: "demo-1", body: { items: [], total: 0 } };
+        const { cursor } = JSON.parse(String(init?.body)).variables;
+        if (cursor) return { status: 200, snapshot: "demo-2", body: { data: { entities: { items: [entity] } } } };
+        if (firstPages++ === 0) return { status: 200, snapshot: "demo-1", body: { data: { entities: { items: [], next_cursor: "next" } } } };
+        return { status: 200, snapshot: "demo-2", body: { data: { entities: { items: [entity] } } } };
       };
       provide(portalApi, request);
       return () => h("main", { id: "report-body", tabindex: -1 }, h(PortalLiveView, { mode: "search", query: "checkout", projected: report, scoped: true }));
@@ -731,10 +737,11 @@ export const ScopedSearchInvalidCursor = {
   render: () => ({
     setup() {
       let firstPages = 0;
-      const request: PortalApi = async (path) => {
-        const cursor = new URL(path, "https://portal.example.com").searchParams.get("cursor");
-        if (cursor || firstPages++ === 0) return { status: 200, snapshot: "demo-1", body: { items: [], next_cursor: "next" } };
-        return { status: 200, snapshot: "demo-1", body: { items: [entity] } };
+      const request: PortalApi = async (path, init) => {
+        if (path.startsWith("/v1/search?")) return { status: 200, snapshot: "demo-1", body: { items: [], total: 0 } };
+        const { cursor } = JSON.parse(String(init?.body)).variables;
+        if (cursor || firstPages++ === 0) return { status: 200, snapshot: "demo-1", body: { data: { entities: { items: [], next_cursor: "next" } } } };
+        return { status: 200, snapshot: "demo-1", body: { data: { entities: { items: [entity] } } } };
       };
       provide(portalApi, request);
       return () => h("main", { id: "report-body", tabindex: -1 }, h(PortalLiveView, { mode: "search", query: "checkout", projected: report, scoped: true }));
