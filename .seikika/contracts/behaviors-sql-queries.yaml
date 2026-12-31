@@ -1,0 +1,86 @@
+# What people can see here and may come to rely on, documented or not. How to read and extend this
+# list: docs/design/public-contracts.md.
+records:
+  - id: sql-table-names
+    contract: sql-queries
+    observed: >-
+      A saved query names tables such as `catalog.services` and their columns.
+      `--tables` lists them.
+    stance: undecided
+    proposal: >-
+      Promise that a release only adds tables and columns, and compare the
+      list with the last release.
+  - id: sql-dialect
+    contract: sql-queries
+    observed: >-
+      The dialect is that of DataFusion with a limited set of functions, so a
+      new version of that library can change what a query means.
+    stance: undecided
+    proposal: >-
+      Document the functions, casts and JSON operators that we support, and
+      test each. Promise those and no others.
+    name: only_read_queries_and_deterministic_functions
+    check: crates/seikika-cli/tests/sql.rs
+  - id: sql-column-values
+    contract: sql-queries
+    observed: >-
+      Nested values such as `fields` are JSON text, and a condition comes out
+      as 1 or 0.
+    stance: undecided
+    proposal: >-
+      Promise both, or change them before the first release with the command.
+    name: live_values_keep_their_meaning_after_aliases_and_aggregation
+    check: crates/seikika-cli/src/sql/tests.rs
+  - id: sql-exit-status
+    contract: sql-queries
+    observed: >-
+      A standard exits with 1 when a check fails, is unknown or has no
+      subject, and with 2 when the query could not run.
+    stance: undecided
+    proposal: >-
+      Promise it with the exit statuses of the other commands.
+    name: missing_evidence_cannot_pass
+    check: crates/seikika-cli/tests/sql.rs
+  - id: sql-captures
+    contract: sql-queries
+    observed: >-
+      A capture is replayed without a network and must give the same rows in
+      the same order. An older program can't read every new capture.
+    stance: undecided
+    proposal: >-
+      Promise that every later release replays a capture, or names the step
+      that converts it.
+    name: sqlite_migration_preserves_verdict_and_never_overwrites
+    check: crates/seikika-cli/tests/sql.rs
+  - id: sql-source-files
+    contract: sql-queries
+    observed: >-
+      A `--source` file has the members `command`, `env` and `columns`, with
+      the types `text`, `integer` and `boolean`. The program that it names
+      prints rows as JSON.
+    stance: undecided
+    proposal: >-
+      Promise that only optional members and types are added, and give the
+      file a schema.
+    name: trusted_external_query_joins_and_replays_without_the_tool
+    check: crates/seikika-cli/tests/sql.rs
+  - id: sql-limits
+    contract: sql-queries
+    observed: >-
+      Queries, results, captures and external programs have size and time
+      limits, and a query makes at most 50 requests unless told otherwise.
+    stance: undecided
+    proposal: >-
+      Promise that no limit gets lower within a major release.
+    name: bounded_reads_reject_oversize_files_and_queries
+    check: crates/seikika-cli/tests/sql.rs
+  - id: sql-metrics-event
+    contract: sql-queries
+    observed: >-
+      `--metrics` prints one JSON event named `seikika.sql.v1` to standard
+      error.
+    stance: undecided
+    proposal: >-
+      Promise that members are only added while the name stays.
+    name: metrics_are_opt_in_and_do_not_include_values_or_query_text
+    check: crates/seikika-cli/tests/sql.rs

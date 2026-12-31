@@ -385,6 +385,8 @@ jobs:
           echo "SEIKIKA_OPENFGA_BIN=$RUNNER_TEMP/tools/openfga" >> "$GITHUB_ENV"
           echo "$RUNNER_TEMP/tools" >> "$GITHUB_PATH"
       - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
+      - name: Exercise SQL fixtures and the checkout with the built CLI
+        run: mise run test:sql
       # The same setup Pages and the Cloudflare preview use (scripts/self-report.sh): the CI
       # linters at the versions the committed baseline was made with, then `seikika doctor`
       # (every connector resolves, every tool at its pinned version, D90).

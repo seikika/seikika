@@ -98,6 +98,30 @@ records:
   - A broken rule still grants its level (proposal 1 of the design).
   - The comparisons with cel-go and with the last release are run by hand.
 
+- id: sql-queries
+  title: SQL queries
+  name: seikika sql
+  category: language
+  door: costly
+  promise: >-
+    Intended: a saved query, source file or capture gives the same answer in
+    later releases.
+  dependents: Whoever saves queries, and jobs that gate on their exit status.
+  storedIn: [scripts and CI workflows, saved queries, source files, captures]
+  specification: crates/seikika-cli/README.md
+  behaviorList: .seikika/contracts/behaviors-sql-queries.yaml
+  research:
+  - docs/research-log/2026-12-31-sql-launch.md
+  - docs/research-log/2026-12-31-sql-rollout.md
+  - docs/design/sql-readiness.md
+  tests:
+  - crates/seikika-cli/tests/sql.rs
+  - crates/seikika-cli/src/sql/tests.rs
+  gaps:
+  - No decision on adding SQL as a language, or on how it may change.
+  - No published release has the command, so nothing can be compared with one.
+  - No test lists the table and column names.
+
 - id: manifest
   title: Portal manifest
   name: manifest

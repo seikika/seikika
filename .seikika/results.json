@@ -1186,31 +1186,6 @@
         "quotes-hold": [
           "08d051dc"
         ]
-      },
-      "assessment:public-contract-quality/public-contract:command-line": {
-        "quotes-hold": [
-          "5aa35608",
-          "da33f00c"
-        ]
-      },
-      "assessment:public-contract-quality/public-contract:connector-protocol": {
-        "quotes-hold": [
-          "84df1854"
-        ]
-      },
-      "assessment:scorecard-quality/scorecard:seikika/maintainer-site": {
-        "quotes-hold": [
-          "00cdd83c",
-          "c6cd4baa",
-          "e0eb6690",
-          "ea9855d8",
-          "f168572b"
-        ]
-      },
-      "assessment:scorecard-quality/scorecard:seikika/vs-backstage-security": {
-        "quotes-hold": [
-          "a7a0c5d4"
-        ]
       }
     },
     "meta-connector": {
@@ -2913,6 +2888,11 @@
           "fe958d35"
         ]
       },
+      "observable-behavior:backstage-page-size": {
+        "has-a-stance": [
+          "b727317e"
+        ]
+      },
       "observable-behavior:backstage-references": {
         "change-is-caught": [
           "12cb1a33"
@@ -3032,6 +3012,11 @@
       "observable-behavior:cli-json-output": {
         "has-a-stance": [
           "03ab38ad"
+        ]
+      },
+      "observable-behavior:cli-refused-read": {
+        "has-a-stance": [
+          "125ea8a7"
         ]
       },
       "observable-behavior:cli-text-output": {
@@ -3193,6 +3178,11 @@
           "158d3cd9"
         ]
       },
+      "observable-behavior:metric-connector-lag": {
+        "has-a-stance": [
+          "7423745e"
+        ]
+      },
       "observable-behavior:metric-histogram-buckets": {
         "change-is-caught": [
           "12cb1a33"
@@ -3315,9 +3305,62 @@
           "65751ee7"
         ]
       },
+      "observable-behavior:setting-switched-off": {
+        "has-a-stance": [
+          "e091156a"
+        ]
+      },
       "observable-behavior:setting-words": {
         "has-a-stance": [
           "ce80af99"
+        ]
+      },
+      "observable-behavior:sql-captures": {
+        "has-a-stance": [
+          "752783c9"
+        ]
+      },
+      "observable-behavior:sql-column-values": {
+        "has-a-stance": [
+          "8376a9a0"
+        ]
+      },
+      "observable-behavior:sql-dialect": {
+        "has-a-stance": [
+          "5a757e7a"
+        ]
+      },
+      "observable-behavior:sql-exit-status": {
+        "has-a-stance": [
+          "1cc2774f"
+        ]
+      },
+      "observable-behavior:sql-limits": {
+        "has-a-stance": [
+          "3aa8d2de"
+        ]
+      },
+      "observable-behavior:sql-metrics-event": {
+        "has-a-stance": [
+          "049cf508"
+        ]
+      },
+      "observable-behavior:sql-source-files": {
+        "has-a-stance": [
+          "d67aed8a"
+        ]
+      },
+      "observable-behavior:sql-table-names": {
+        "change-is-caught": [
+          "12cb1a33"
+        ],
+        "has-a-stance": [
+          "292d8b3e"
+        ]
+      },
+      "observable-behavior:step-inputs-passed-on": {
+        "has-a-stance": [
+          "615d9147"
         ]
       },
       "observable-behavior:step-mode-words": {
@@ -3333,6 +3376,11 @@
       "observable-behavior:surface-body-limit": {
         "has-a-stance": [
           "2b9bb4c2"
+        ]
+      },
+      "observable-behavior:surface-start-time": {
+        "has-a-stance": [
+          "ca72dddc"
         ]
       },
       "observable-behavior:surface-time-limit": {
@@ -3474,7 +3522,8 @@
         "behavior-decided": [
           "41543bb9",
           "44c3116a",
-          "99cd6ee5"
+          "99cd6ee5",
+          "f0e11412"
         ],
         "behavior-guarded": [
           "99cd6ee5"
@@ -3486,6 +3535,7 @@
       "public-contract:command-line": {
         "behavior-decided": [
           "18b5c0b4",
+          "3d0265b3",
           "47cc4ecd",
           "4d658603",
           "9fe17597",
@@ -3521,6 +3571,7 @@
         "behavior-decided": [
           "63edd7db",
           "895dffec",
+          "bddc7953",
           "bdeaf329",
           "d2e25f6e",
           "da91fd9b",
@@ -3564,6 +3615,7 @@
         "behavior-decided": [
           "0985c155",
           "547691bd",
+          "7b538e14",
           "972184f6",
           "da8b13a3",
           "e34add3c"
@@ -3618,6 +3670,7 @@
       },
       "public-contract:metrics": {
         "behavior-decided": [
+          "152a7072",
           "46dba065",
           "7b9335bf",
           "8284b055",
@@ -3736,9 +3789,34 @@
           "a76555e8"
         ]
       },
+      "public-contract:sql-queries": {
+        "behavior-decided": [
+          "04f171a7",
+          "2148a14a",
+          "3710c5e4",
+          "5263829e",
+          "6e1915a1",
+          "7efc1363",
+          "89f76501",
+          "d6b6c5f5"
+        ],
+        "behavior-guarded": [
+          "7efc1363"
+        ],
+        "change-decided": [
+          "92746f73"
+        ],
+        "checked-against-release": [
+          "eb7682d3"
+        ],
+        "independently-checked": [
+          "aaa76dd4"
+        ]
+      },
       "public-contract:surface-programs": {
         "behavior-decided": [
           "33b683f0",
+          "9b37d8a9",
           "ac3b99e5"
         ],
         "behavior-guarded": [
@@ -4297,6 +4375,9 @@
           "results-recorded": 1
         },
         "level": "bronze"
+      },
+      "benchmark:sql-operator": {
+        "level": "gold"
       },
       "benchmark:standard-skills": {
         "failing": {
@@ -5309,6 +5390,9 @@
       "dependency:cargo:crypto_box": {
         "level": "gold"
       },
+      "dependency:cargo:datafusion": {
+        "level": "gold"
+      },
       "dependency:cargo:docker_credential": {
         "level": "gold"
       },
@@ -6169,6 +6253,9 @@
       "doc:docs/design/source-of-truth.md": {
         "level": "silver"
       },
+      "doc:docs/design/sql-readiness.md": {
+        "level": "silver"
+      },
       "doc:docs/design/standard-rebellion.md": {
         "level": "silver"
       },
@@ -6601,6 +6688,9 @@
       "doc:experiments/spec-ab/README.md": {
         "level": "silver"
       },
+      "doc:experiments/sql-operator/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/standard-skills/README.md": {
         "level": "silver"
       },
@@ -6724,6 +6814,9 @@
         "level": "gold"
       },
       "example:examples/cloudflare-containers/production-monitor/README.md": {
+        "level": "gold"
+      },
+      "example:examples/cloudflare-containers/sql-staging/README.md": {
         "level": "gold"
       },
       "example:examples/cncf-portfolio/README.md": {
@@ -7201,6 +7294,9 @@
         "level": "gold"
       },
       "example:experiments/spec-ab/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/sql-operator/README.md": {
         "level": "gold"
       },
       "example:experiments/standard-skills/README.md": {
@@ -9512,6 +9608,9 @@
       "task:mise:test:shell": {
         "level": "gold"
       },
+      "task:mise:test:sql": {
+        "level": "gold"
+      },
       "task:mise:test:starter-portal": {
         "level": "gold"
       },
@@ -10014,16 +10113,10 @@
         "level": "gold"
       },
       "assessment:public-contract-quality/public-contract:command-line": {
-        "failing": {
-          "quotes-hold": 2
-        },
-        "level": "none"
+        "level": "gold"
       },
       "assessment:public-contract-quality/public-contract:connector-protocol": {
-        "failing": {
-          "quotes-hold": 1
-        },
-        "level": "none"
+        "level": "gold"
       },
       "assessment:public-contract-quality/public-contract:deployment-settings": {
         "level": "gold"
@@ -10188,10 +10281,7 @@
         "level": "gold"
       },
       "assessment:scorecard-quality/scorecard:seikika/maintainer-site": {
-        "failing": {
-          "quotes-hold": 5
-        },
-        "level": "none"
+        "level": "gold"
       },
       "assessment:scorecard-quality/scorecard:seikika/maintainer-skill": {
         "level": "gold"
@@ -10299,10 +10389,7 @@
         "level": "gold"
       },
       "assessment:scorecard-quality/scorecard:seikika/vs-backstage-security": {
-        "failing": {
-          "quotes-hold": 1
-        },
-        "level": "none"
+        "level": "gold"
       },
       "assessment:scorecard-quality/scorecard:seikika/vs-backstage-supply-chain": {
         "level": "gold"
@@ -15669,6 +15756,12 @@
         },
         "level": "none"
       },
+      "observable-behavior:backstage-page-size": {
+        "failing": {
+          "has-a-stance": 1
+        },
+        "level": "none"
+      },
       "observable-behavior:backstage-references": {
         "failing": {
           "change-is-caught": 1,
@@ -15820,6 +15913,12 @@
         },
         "level": "none"
       },
+      "observable-behavior:cli-refused-read": {
+        "failing": {
+          "has-a-stance": 1
+        },
+        "level": "none"
+      },
       "observable-behavior:cli-text-output": {
         "failing": {
           "change-is-caught": 1,
@@ -15828,6 +15927,9 @@
         "level": "none"
       },
       "observable-behavior:connector-command-fields": {
+        "level": "guarded"
+      },
+      "observable-behavior:connector-commands-at-once": {
         "level": "guarded"
       },
       "observable-behavior:connector-deadlines": {
@@ -15992,6 +16094,12 @@
         },
         "level": "none"
       },
+      "observable-behavior:metric-connector-lag": {
+        "failing": {
+          "has-a-stance": 1
+        },
+        "level": "none"
+      },
       "observable-behavior:metric-histogram-buckets": {
         "failing": {
           "change-is-caught": 1,
@@ -16133,7 +16241,68 @@
         },
         "level": "none"
       },
+      "observable-behavior:setting-switched-off": {
+        "failing": {
+          "has-a-stance": 1
+        },
+        "level": "none"
+      },
       "observable-behavior:setting-words": {
+        "failing": {
+          "has-a-stance": 1
+        },
+        "level": "none"
+      },
+      "observable-behavior:sql-captures": {
+        "failing": {
+          "has-a-stance": 1
+        },
+        "level": "none"
+      },
+      "observable-behavior:sql-column-values": {
+        "failing": {
+          "has-a-stance": 1
+        },
+        "level": "none"
+      },
+      "observable-behavior:sql-dialect": {
+        "failing": {
+          "has-a-stance": 1
+        },
+        "level": "none"
+      },
+      "observable-behavior:sql-exit-status": {
+        "failing": {
+          "has-a-stance": 1
+        },
+        "level": "none"
+      },
+      "observable-behavior:sql-limits": {
+        "failing": {
+          "has-a-stance": 1
+        },
+        "level": "none"
+      },
+      "observable-behavior:sql-metrics-event": {
+        "failing": {
+          "has-a-stance": 1
+        },
+        "level": "none"
+      },
+      "observable-behavior:sql-source-files": {
+        "failing": {
+          "has-a-stance": 1
+        },
+        "level": "none"
+      },
+      "observable-behavior:sql-table-names": {
+        "failing": {
+          "change-is-caught": 1,
+          "has-a-stance": 1
+        },
+        "level": "none"
+      },
+      "observable-behavior:step-inputs-passed-on": {
         "failing": {
           "has-a-stance": 1
         },
@@ -16159,6 +16328,12 @@
       },
       "observable-behavior:surface-credential-scope": {
         "level": "guarded"
+      },
+      "observable-behavior:surface-start-time": {
+        "failing": {
+          "has-a-stance": 1
+        },
+        "level": "none"
       },
       "observable-behavior:surface-stripped-headers": {
         "level": "guarded"
@@ -16358,6 +16533,9 @@
         },
         "level": "bronze"
       },
+      "command:sql": {
+        "level": "silver"
+      },
       "command:template-import": {
         "level": "silver"
       },
@@ -16432,7 +16610,7 @@
       },
       "public-contract:backstage-compatibility": {
         "failing": {
-          "behavior-decided": 3,
+          "behavior-decided": 4,
           "behavior-guarded": 1,
           "checked-against-release": 1
         },
@@ -16440,7 +16618,7 @@
       },
       "public-contract:command-line": {
         "failing": {
-          "behavior-decided": 6,
+          "behavior-decided": 7,
           "behavior-guarded": 2,
           "change-decided": 1,
           "independently-checked": 1
@@ -16456,7 +16634,7 @@
       },
       "public-contract:deployment-settings": {
         "failing": {
-          "behavior-decided": 8,
+          "behavior-decided": 9,
           "behavior-guarded": 3,
           "change-decided": 1,
           "independently-checked": 1
@@ -16476,7 +16654,7 @@
       },
       "public-contract:github-steps": {
         "failing": {
-          "behavior-decided": 5,
+          "behavior-decided": 6,
           "behavior-guarded": 1,
           "change-decided": 1,
           "independently-checked": 1
@@ -16499,7 +16677,7 @@
       },
       "public-contract:metrics": {
         "failing": {
-          "behavior-decided": 6,
+          "behavior-decided": 7,
           "behavior-guarded": 3,
           "change-decided": 1,
           "independently-checked": 1
@@ -16562,9 +16740,19 @@
         },
         "level": "bronze"
       },
+      "public-contract:sql-queries": {
+        "failing": {
+          "behavior-decided": 8,
+          "behavior-guarded": 1,
+          "change-decided": 1,
+          "checked-against-release": 1,
+          "independently-checked": 1
+        },
+        "level": "none"
+      },
       "public-contract:surface-programs": {
         "failing": {
-          "behavior-decided": 2,
+          "behavior-decided": 3,
           "behavior-guarded": 1,
           "checked-against-release": 1,
           "independently-checked": 1

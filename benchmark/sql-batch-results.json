@@ -1,0 +1,53 @@
+{
+  "batch_median_us": 447135.0,
+  "batch_us": [
+    1230152,
+    479633,
+    422122,
+    393585,
+    375145,
+    472148,
+    1048113,
+    269143
+  ],
+  "controls": {
+    "benchmarkSha256": "b35d9fe580d11ddb706bbe055bd9a7d3a8416a6e98c59501d4cd9ed22ec7f2bf",
+    "good": true,
+    "partial": false,
+    "wrong": false
+  },
+  "rows": [
+    [
+      {
+        "n": 21
+      }
+    ],
+    [
+      {
+        "owner": "group:payments"
+      }
+    ],
+    [
+      {
+        "outcome": "pass"
+      }
+    ],
+    [
+      {
+        "n": 4
+      }
+    ]
+  ],
+  "separate_median_us": 2209022.5,
+  "separate_us": [
+    2849785,
+    2190390,
+    2215731,
+    2202314,
+    2219307,
+    2220576,
+    1597369,
+    1817972
+  ],
+  "sha256": "810ff1401119430bb3a4acb054929424d42fb212f8dfbfe7b2a2a1f6e8e7e9cd"
+}

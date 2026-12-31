@@ -179,6 +179,24 @@ def smoke_registry(version, resolution, full, work, source_root, group, stage=No
         exercise_portal(version, bin_dir, work, source_root, full, env)
 
 
+def check_installed_sql(cli, version, work):
+    # The registry job also tests historical releases without this command.
+    if tuple(map(int, version.split(".")[:2])) < (0, 22):
+        return
+    for decision, expected, status in [(1, "pass", 0), (0, "fail", 1)]:
+        query = f"SELECT 'probe' AS subject, {decision} AS passed"
+        result = subprocess.run(
+            [cli, "sql", "--budget", "0", "--standard", "installed", query],
+            cwd=work, text=True, stdout=subprocess.PIPE, timeout=30,
+        )
+        if result.returncode != status:
+            raise SystemExit(f"Expected SQL {expected} exit {status}, got {result.returncode}")
+        doc = json.loads(result.stdout)
+        row = {"subject": "probe", "standard": "installed", "passed": decision, "outcome": expected}
+        if doc["rows"] != [row] or doc["incomplete"] is not False or doc["http_reads"] != 0:
+            raise SystemExit(f"Installed SQL check reported an unexpected {expected} result")
+
+
 def exercise_portal(version, bin_dir, work, source_root, full, env):
     suffix = ".exe" if os.name == "nt" else ""
     has_tokei = ships_tokei(source_root)
@@ -193,6 +211,7 @@ def exercise_portal(version, bin_dir, work, source_root, full, env):
     if installed != f"seikika {version}":
         raise SystemExit(f"Expected seikika {version}, got {installed}")
     print(installed, flush=True)
+    check_installed_sql(cli, version, work)
     subprocess.run([cli, "validate", reference], cwd=work, check=True)
 
     fixture = work / "repo-fixture"

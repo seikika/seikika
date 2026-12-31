@@ -80,5 +80,108 @@
     "receipt": "benchmark/release-controls.json",
     "replayCommand": "node benchmark/release-verification.mts --controls",
     "replayFiles": [".github/workflows/ci.yml", ".github/workflows/crates-registry-smoke.yml"]
+  },
+  {
+    "id": "sql-engines",
+    "claim": "Compare elapsed time, sampled peak memory, binary bytes and HTTP reads for these four CLI workloads on one Linux host.",
+    "task": "Run startup, the Payments join, a 20,000-path indexed Git tree self-join and one selected Argo CD app among 100 keys. SQLite baseline d0ca13b0 versus this checkout using DataFusion.",
+    "artifact": "benchmark/sql-results.json contains rows, external request counts and per-process samples for both binaries.",
+    "measurement": "Build both with cargo build --locked -p seikika-cli. Discard one warmup per workload and arm. Alternate order across eight fresh-process pairs. Report medians of wall microseconds including output collection and sampled Linux VmHWM KiB at 500 microsecond sleep intervals.",
+    "unit": "Microseconds per fresh process, KiB per process, bytes per binary, requests per query",
+    "threshold": "Require exact rows, successful complete JSON, exit zero and exactly one observed and reported request for Argo CD, zero elsewhere. Stop at any mismatch or 30 s timeout. Call a case faster only with a median reduction over 10%, otherwise report a tie within 10% of baseline or a regression above it.",
+    "limits": ["Development profile, warm filesystem, sampled memory may miss peaks. No release throughput, steady-state engine, production API, or statistical significance claim."],
+    "sharedConditions": ["Same checkout for inputs, Linux host, toolchain and Cargo dev settings. Run target/debug/examples/sql_benchmark target/sql-baseline/seikika target/debug/seikika from the repository root, with loopback access and no live credentials."],
+    "heldOut": "Open calibration. Maintainers can see all controls and review the raw results.",
+    "controlRoles": {"targetMiss": "excess", "invalidSuccess": "wrong", "positive": "complete"},
+    "expected": {"wrong": false, "excess": false, "complete": true},
+    "observations": {
+      "wrong": {"pointer": "/wrong", "equals": true},
+      "excess": {"pointer": "/excess", "equals": true},
+      "complete": {"pointer": "/complete", "equals": true}
+    },
+    "graderFile": "crates/seikika-cli/examples/sql_benchmark.rs",
+    "benchmarkSource": "crates/seikika-cli/examples/sql_benchmark.rs",
+    "receipt": "benchmark/sql-controls.json",
+    "replayCommand": "cargo run --locked -q -p seikika-cli --example sql_benchmark -- --controls",
+    "replayFiles": ["examples/reference-portal/seikika.yaml", "crates/seikika-cli/examples/sql_benchmark.rs"]
+  },
+  {
+    "id": "sql-batch",
+    "claim": "On this host one batch cuts median elapsed time by at least 25% across four specified local reads.",
+    "task": "Read entity count, Payments owner, GitHub App outcome and relation count in four separate processes and one batch on the same candidate.",
+    "artifact": "benchmark/sql-batch-results.json records CLI digest, rows and samples in order per arm.",
+    "measurement": "Exclude one warmup pair. Alternate order over eight pairs. Time process creation through checked JSON output with a monotonic clock. Compare medians of the four-query task.",
+    "unit": "Microseconds per task",
+    "threshold": "Stop on nonzero exit, incomplete result, reported HTTP read or row mismatch. Withhold claim if batch median exceeds 75% of separate median.",
+    "limits": ["Warm filesystem and development binary. No release latency inference. Batch shares one snapshot. Separate processes reopen identical fixtures."],
+    "sharedConditions": ["Same revision, host, binary, zero HTTP budget, fixtures and expected rows. Run target/debug/examples/sql_batch_benchmark target/debug/seikika from the root while idle."],
+    "heldOut": "Open calibration. All inputs are public. The Rust harness checks expected rows.",
+    "controlRoles": {"targetMiss": "wrong", "invalidSuccess": "partial", "positive": "good"},
+    "expected": {"wrong": false, "partial": false, "good": true},
+    "observations": {
+      "wrong": {"pointer": "/wrong", "equals": true},
+      "partial": {"pointer": "/partial", "equals": true},
+      "good": {"pointer": "/good", "equals": true}
+    },
+    "graderFile": "crates/seikika-cli/examples/sql_batch_benchmark.rs",
+    "benchmarkSource": "crates/seikika-cli/examples/sql_batch_benchmark.rs",
+    "receipt": "benchmark/sql-batch-controls.json",
+    "replayCommand": "cargo run --locked -q -p seikika-cli --example sql_batch_benchmark -- --controls",
+    "replayFiles": ["examples/reference-portal/seikika.yaml", "crates/seikika-cli/examples/sql_batch_benchmark.rs"]
+  },
+  {
+    "id": "sql-operator",
+    "claim": "Three fresh operators can each implement the specified Git index release check with Seikika SQL, matching or exceeding Git full successes.",
+    "task": "Write a Node entry point on each pinned index with SQL or Git and Node under the instructions in prompts.",
+    "artifact": "Saved check.mjs submissions and per-case exit codes and output from grade.mjs.",
+    "measurement": "Count exact row and status matches across six invocations per submission. Verify method independently.",
+    "unit": "Fully correct submissions per arm",
+    "threshold": "Require three full SQL successes and no fewer than Git. Void a contaminated comparison.",
+    "limits": [
+      "One narrow operator task on synthetic indexes. No speed, preference or cost inference."
+    ],
+    "sharedConditions": [
+      "Same model, eight calls, local tools, sample policy and pinned path set per pair. See experiments/sql-operator/README.md."
+    ],
+    "heldOut": "Coordinator and judge can see grade.mjs. Participants are instructed to stay in separate work directories.",
+    "controlRoles": {
+      "targetMiss": "wrong",
+      "invalidSuccess": "partial",
+      "positive": "good"
+    },
+    "expected": {
+      "wrong": false,
+      "partial": false,
+      "good": true
+    },
+    "observations": {
+      "wrong": {
+        "pointer": "/wrong",
+        "equals": true
+      },
+      "partial": {
+        "pointer": "/partial",
+        "equals": true
+      },
+      "good": {
+        "pointer": "/good",
+        "equals": true
+      }
+    },
+    "graderFile": "experiments/sql-operator/grade.mjs",
+    "benchmarkSource": "experiments/sql-operator/grade.mjs",
+    "receipt": "experiments/sql-operator/controls.json",
+    "replayCommand": "node experiments/sql-operator/grade.mjs --controls",
+    "replayFiles": [
+      "experiments/sql-operator/README.md",
+      "experiments/sql-operator/prompts/a.md",
+      "experiments/sql-operator/prompts/b.md",
+      "experiments/sql-operator/prompts/c.md",
+      "experiments/sql-operator/prompts/d.md",
+      "experiments/sql-operator/prompts/e.md",
+      "experiments/sql-operator/prompts/f.md",
+      "experiments/sql-operator/prompts/SQL.md",
+      "experiments/sql-operator/prompts/Git.md"
+    ]
   }
 ]

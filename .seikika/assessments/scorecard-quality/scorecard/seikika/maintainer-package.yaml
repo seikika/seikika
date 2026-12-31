@@ -1,10 +1,13 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-package
 rubric: scorecard-quality
-subjectHash: 2eff3a9c4753
+subjectHash: ea1c27dec7a0
 rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
-assessor: {kind: agent, name: Codex execution evidence review, model: GPT-6}
-at: 2026-12-18T16:38:00Z
+assessor:
+  kind: agent
+  name: Claude Opus 4.8 independent maintainer reviewer
+  model: Claude Opus 4.8
+at: 2026-12-31T16:12:14Z
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -12,7 +15,8 @@ verdicts:
     reason: >-
       Manifest identity, dependency ranges, lockfiles and CI installs govern
       what maintainers install and build. docs/design/package-standards.md
-      scopes the card to application manifests.
+      scopes the card to application manifests. PR 1010 did not widen the
+      scope.
   - criterion: rules-measure-intent
     revision: 1
     verdict: pass
@@ -22,15 +26,24 @@ verdicts:
       npm ci and the root pnpm install select their own locks.
       .seikika/standards/packages.yaml requires that positive evidence as well
       as the absence of an unlocked install. scripts/test_ci_changes.py checks
-      the job is selected on each independent manifest and lock edit.
+      the job is selected on each independent manifest and lock edit. PR 1010
+      left the producer unchanged.
   - criterion: hard-to-game
     revision: 2
     verdict: pass
     reason: >-
-      The check_scripts probe in crates/seikika-facts/src/npm.rs counts only
-      tsc among true, exit 0, a shell no-op and tsc. The rule in
-      .seikika/standards/packages.yaml limits the claim to a declaration and
-      directs the reviewer to try a regression separately.
+      The card's gaming surface is the frozen-install and check_scripts
+      evidence, which PR 1010 did not touch: the check_scripts probe in
+      crates/seikika-facts/src/npm.rs counts only tsc among true, exit 0, a
+      shell no-op and tsc, and the rule limits the claim to a declaration and
+      sends the reviewer to try a regression separately. PR 1010 only raised
+      the gold described rule from >0 to >=20, which closes the one-character
+      shortcut; a package still cannot reach gold on a description alone,
+      since the frozen-CI-install gold rules are independent.
+    quotes:
+    - path: .seikika/standards/packages.yaml
+      line: 217
+      text: "check: entity.descriptionChars >= 20"
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: pass
@@ -38,6 +51,8 @@ verdicts:
       The unsafe fixture has an unbounded requirement and an unlocked install.
       Replacing the named range and changing an attributed npm install to npm
       ci address the corresponding fields in crates/seikika-facts/src/npm.rs.
+      PR 1010's longer description keeps the repair honest — a one-character
+      description no longer earns the gold described rule.
   - criterion: levels-justified
     revision: 1
     verdict: pass
@@ -45,7 +60,7 @@ verdicts:
       The rationale in .seikika/standards/packages.yaml explicitly separates
       bounded inputs at bronze, checked-in pins at silver and CI use of those
       pins at gold. docs/design/package-standards.md documents the same
-      tiering.
+      tiering. PR 1010 did not change the tiering.
   - criterion: covers-the-concern
     revision: 1
     verdict: pass
@@ -54,10 +69,15 @@ verdicts:
       paths in scripts/release/publish-npm.ts. The application at version
       2.0.0 with private removed fails publish-intent in
       .seikika/tests/standards.test.yaml. The private fixture and the
-      versioned public release fixture pass.
+      versioned public release fixture pass. PR 1010 did not change the
+      publish-intent rule.
 summary: >-
-  The card now requires an attributed frozen CI install and protects
-  applications outside the release inventory.
+  Re-reviewed on 2026-12-31 after PR 1010 (899fa3aff), which raised the
+  gold described rule from >0 to >=20 and left the npm.rs producer and
+  every other rule unchanged. The card still requires an attributed frozen
+  CI install and protects applications outside the release inventory, and
+  the tighter description only strengthens it; all six criteria continue
+  to pass.
 contributors:
   - codex-release-scorecard-assessor
   - cursor-assessor-06

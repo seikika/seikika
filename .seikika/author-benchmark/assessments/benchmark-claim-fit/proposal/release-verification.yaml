@@ -1,26 +1,26 @@
 apiVersion: seikika.com/assessment/v1
 entity: proposal:release-verification
 rubric: benchmark-claim-fit
-subjectHash: 0e29aed09da3
+subjectHash: bcc5685ae634
 rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
-assessor: {kind: agent, name: Independent release timing reviewer, model: GPT-6}
+assessor: {kind: agent, name: Codex SQL integration review, model: GPT-6}
 contributors:
   - >-
     Claude Code effort-branch integrator (checked on 2026-12-31 that two
     steps added to ci.yml leave the protocol as judged)
-at: 2026-12-31T09:28:53Z
+at: 2026-12-31T15:03:57Z
 verdicts:
   - criterion: claim-task-alignment
     revision: 1
     verdict: pass
     reason: >-
-      Splitting examples from acceptance and adding parallel Intel Mac and
-      Windows jobs can shorten the stage while increasing runner use. The
-      grader spans job creation through the last completion, including the
-      dependent Windows integration. It adds each job's active seconds once. A
-      publication delay before smoke jobs are created would leave these
-      measures unchanged. They establish only the two stage budgets.
+      The new SQL task runs in rust-self-portal. It leaves the two acceptance
+      jobs and the locked registry jobs unchanged. The grader measures both
+      elapsed time and total runner time, including Windows integration. These
+      budgets cover the selected stages only. They exclude SQL check time and
+      any delay before GitHub creates the first job in each stage.
     quotes:
+    - {path: .github/workflows/ci.yml, text: "run: mise run test:sql"}
     - path: .github/workflows/crates-registry-smoke.yml
       text: "needs: [version, smoke]"
     - {path: benchmark/release-verification.mts, text: runner += end - start;}
@@ -28,13 +28,11 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      All ten controls and the digest matched the receipt byte for byte.
-      Complete passed, slow and missing failed. On synthetic pages adapted
-      from the 0.21 jobs, the command accepted 1200, 900 and 8087 seconds
-      together and rejected 8088 runner seconds. The first grader accepted
-      Ubuntu for Windows integration and mixed run IDs on one page. I replayed
-      both cases after the repair. Both now exit 1 without grading, as do a
-      second attempt and a macos-15 label for the Intel connectors.
+      All ten controls and the digest matched the receipt byte for byte. Only
+      the complete control passed. I changed the completion time of
+      rust-self-portal in a copy of the 0.21 CI jobs page. The measured total
+      stayed at 5991 seconds. Marking acceptance as a second attempt on that
+      page caused the grader to reject the input.
     quotes:
     - path: benchmark/release-verification.mts
       text: page.jobs.some(j => j.workflow_name !== workflow || j.run_id !== id
@@ -44,21 +42,19 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      I inspected all 26 and 19 jobs in public runs 52916772635 and
-      52916772803 at 91ad181f0a847baeb6ec784888813cc10165a50f. One acceptance
-      and eight locked jobs took 1499 and 1013 elapsed seconds. My independent
-      totals of 1484 and 4507 runner seconds match the 5991 reference. Both
-      releases use the first main push and the same timing rule. Confirm the
-      event and run IDs against the release account because jobs omit the
-      event. This is open calibration with no model arms or blinded judge. A
-      single prospective release cannot isolate cache or capacity effects.
+      I verified that runs 52916772635 and 52916772803 were successful first
+      attempts for a push to main at 91ad181f0a847baeb6ec784888813cc10165a50f.
+      Replaying both jobs pages gave 1499 and 1013 elapsed seconds and 1484
+      and 4507 runner seconds. Check the event and SHA again for 0.22. The
+      same timing rule applies across the split jobs. Runner availability,
+      cache warmth and code changes can affect the comparison.
     quotes:
     - path: docs/RELEASING.md
       text: Publish Rust crates at the merge commit. Check their event and SHA.
 summary: >-
-  The historical timings reproduce and the repaired grader rejects the two
-  shortcuts. This review covers the prospective protocol only. The 0.22
-  release still needs its own first-attempt evidence. After this review
-  ci.yml got the acceptance:ui-bundles step in acceptance-examples and a
-  step in the rust job, which is not measured. The first adds work that
-  0.21 did not have, so it can only make the 0.22 budget harder to meet.
+  The SQL workflow edit preserves the stage definitions reviewed at
+  ad7c6b8a. The 0.21 timings reproduce. The 0.22 release still needs its
+  own first-attempt evidence. After this review ci.yml got the
+  acceptance:ui-bundles step in acceptance-examples and a step in the rust
+  job, which is not measured. The first adds work that 0.21 did not have,
+  so it can only make the 0.22 budget harder to meet.
