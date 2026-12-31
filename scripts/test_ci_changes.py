@@ -374,7 +374,7 @@ class ThisRepository(unittest.TestCase):
         jobs = yaml.safe_load(self.ci)["jobs"]
         suites = {
             "acceptance": "m5 observations m2 m3 dx m4 sign-in docs",
-            "acceptance-examples": "argocd kubernetes tool-panels singer backstage port self-pages "
+            "acceptance-examples": "argocd kubernetes tool-panels singer backstage port ui-bundles self-pages "
                                    "create-service backstage-templates service-catalog",
         }
         for key, tasks in suites.items():

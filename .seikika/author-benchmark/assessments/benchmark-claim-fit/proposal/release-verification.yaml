@@ -1,9 +1,13 @@
 apiVersion: seikika.com/assessment/v1
 entity: proposal:release-verification
 rubric: benchmark-claim-fit
-subjectHash: 49aebd32e22c
+subjectHash: 0e29aed09da3
 rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
 assessor: {kind: agent, name: Independent release timing reviewer, model: GPT-6}
+contributors:
+  - >-
+    Claude Code effort-branch integrator (checked on 2026-12-31 that two
+    steps added to ci.yml leave the protocol as judged)
 at: 2026-12-31T09:28:53Z
 verdicts:
   - criterion: claim-task-alignment
@@ -54,4 +58,7 @@ verdicts:
 summary: >-
   The historical timings reproduce and the repaired grader rejects the two
   shortcuts. This review covers the prospective protocol only. The 0.22
-  release still needs its own first-attempt evidence.
+  release still needs its own first-attempt evidence. After this review
+  ci.yml got the acceptance:ui-bundles step in acceptance-examples and a
+  step in the rust job, which is not measured. The first adds work that
+  0.21 did not have, so it can only make the 0.22 budget harder to meet.
