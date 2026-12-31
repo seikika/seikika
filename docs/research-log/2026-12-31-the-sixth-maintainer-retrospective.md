@@ -32,6 +32,7 @@ and read the latest transcripts of eight other sessions and the faults that thre
 | M3 acceptance once stopped at step 12 and named no cause | One rerun | Two bare commands under `set -e` | Each says what is missing, and a failed run ends by saying that the step is above the logs |
 | `live-replay` failed with "model-held-before native: request outcome" | 7 minutes in one session, 1 of 3 runs | That history ends on `finish`. The driver waited for verification to end only after `refresh` | It waits after `finish` too, if the target was healthy before the action |
 | A round of `ci-local.py` used the caller's `seikika-facts` | 25 minutes, and 17 scores that were lower for no reason | It kept the caller's PATH, with the checkout's `target/debug` in it. Our own `ci-local.py env` puts it there | A round leaves `target/` directories out of the caller's PATH |
+| `ci-local.py start` refused for want of disk | It cost this round a search for files to delete | It deleted the logs and build output of the last round, 7 GB here, only after that check | It deletes them first |
 | `rust-rehearsals` got HTTP 404 for an artifact that the step before had uploaded | One red release pull request | Probably GitHub does not serve a new artifact at once | Three more tries within a minute, then the same error |
 | The trusted publisher check in [RELEASING.md](../RELEASING.md) printed 0 for every crate | It read as "nothing is set up" just before a release | crates.io answers this request only for a signed-in owner | It asks for a token first, and says when crates.io refuses |
 

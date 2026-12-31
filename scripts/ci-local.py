@@ -953,13 +953,14 @@ def start(args):
             steps = steps + [[name, title] for title in more[name]]
     run, left = selected(jobs, args.job, args.all, base)
     HOME.mkdir(parents=True, exist_ok=True)
+    if not args.failed:
+        # Gigabytes of an earlier round, which must not count in the check for free disk.
+        shutil.rmtree(HOME / "jobs", ignore_errors=True)
     prepare(merge)
     ordinary = os.geteuid() == 0 and "rust" in run
     if ordinary and not ordinary_can_read():
         ordinary = False
         left |= {test: "cannot run as root" for tests in ORDINARY.values() for test in tests}
-    if not args.failed:
-        shutil.rmtree(HOME / "jobs", ignore_errors=True)
     for name in anew:
         shutil.rmtree(HOME / "jobs" / name, ignore_errors=True)
     plan = {
