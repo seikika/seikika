@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: proposal:setup-ab-4
 rubric: benchmark-claim-fit
-subjectHash: b62a90a76571
+subjectHash: 40b7522813e7
 rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
 assessor:
   kind: agent
@@ -11,6 +11,9 @@ contributors:
   - >-
     Claude Code effort-branch integrator (made the mirror.py edit, not
     independent)
+  - >-
+    Claude Code effort-branch integrator (checked on 2026-12-31 that the
+    note at the end of the README changes nothing that was judged)
 at: 2026-12-26
 verdicts:
   - criterion: claim-task-alignment
@@ -82,7 +85,9 @@ verdicts:
       tokens by hand and nothing on disk confirms them. And docker exec had
       umask 0000 on this host, where the container itself has 0022, which cost
       three Seikika agents one or two calls each. The loss on calls survives
-      without those calls.
+      without those calls. After this review the README got a note at its end
+      that links to the design of the DX Benchmarks. Its registered sections
+      are unchanged.
     suggestion: >-
       Have the harness save the runtime's usage report, model and effort for
       each run, check free disk space, and give docker exec a normal umask.
