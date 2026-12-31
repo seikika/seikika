@@ -32,14 +32,14 @@ records:
     basis: measured
     check: scripts/test_ci_changes.py
     scope: [.github/workflows/ci.yml]
-  - id: ci-changes-arm-mac
-    name: test_only_main_waits_for_an_arm_mac
+  - id: ci-changes-mac
+    name: test_only_main_waits_for_a_mac
     decision: D01M96TKCBNA3SX4678JFVTJXWF
     decisionDoc: docs/decisions/D01M96TKCBNA3SX4678JFVTJXWF.md
     statement: >-
-      A pull request and a queue entry build the embedded UI on Windows and
-      Intel macOS. Main also builds it on ARM macOS, for which GitHub does not
-      always have a runner.
+      A pull request and a queue entry build the embedded UI on Windows. Main
+      also builds it on Intel and ARM macOS, for which GitHub does not always
+      have a runner.
     basis: measured
     check: scripts/test_ci_changes.py
     scope: [.github/workflows/ci.yml]

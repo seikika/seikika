@@ -598,5 +598,22 @@ class Merge(unittest.TestCase):
                     ci.merge_commit(ours, theirs)
 
 
+class Environment(unittest.TestCase):
+    def test_env_prints_what_exec_sets_and_a_shell_can_read_it(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tools = Path(tmp) / "it's here"
+            tools.mkdir()
+            (tools / ".exec").write_text(ci.fingerprint())
+            out = io.StringIO()
+            with mock.patch.object(ci, "TOOLS", tools), contextlib.redirect_stdout(out):
+                self.assertEqual(ci.main(["env"]), 0)
+            script = out.getvalue() + 'printf "%s|%s" "$SEIKIKA_OPENFGA_BIN" "$PATH"'
+            openfga, path = subprocess.run(
+                ["bash", "-c", script], capture_output=True, text=True, check=True).stdout.split("|")
+        self.assertEqual(openfga, str(tools / "openfga"))
+        self.assertIn(str(tools), path.split(":"))
+        self.assertNotIn("export HOME=", script)
+
+
 if __name__ == "__main__":
     unittest.main()
