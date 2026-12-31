@@ -1184,20 +1184,6 @@
         "quotes-hold": [
           "08d051dc"
         ]
-      },
-      "assessment:scorecard-quality/scorecard:seikika/maintainer-site": {
-        "quotes-hold": [
-          "00cdd83c",
-          "c6cd4baa",
-          "e0eb6690",
-          "ea9855d8",
-          "f168572b"
-        ]
-      },
-      "assessment:scorecard-quality/scorecard:seikika/vs-backstage-security": {
-        "quotes-hold": [
-          "a7a0c5d4"
-        ]
       }
     },
     "meta-connector": {
@@ -10078,10 +10064,7 @@
         "level": "gold"
       },
       "assessment:scorecard-quality/scorecard:seikika/maintainer-site": {
-        "failing": {
-          "quotes-hold": 5
-        },
-        "level": "none"
+        "level": "gold"
       },
       "assessment:scorecard-quality/scorecard:seikika/maintainer-skill": {
         "level": "gold"
@@ -10189,10 +10172,7 @@
         "level": "gold"
       },
       "assessment:scorecard-quality/scorecard:seikika/vs-backstage-security": {
-        "failing": {
-          "quotes-hold": 1
-        },
-        "level": "none"
+        "level": "gold"
       },
       "assessment:scorecard-quality/scorecard:seikika/vs-backstage-supply-chain": {
         "level": "gold"
