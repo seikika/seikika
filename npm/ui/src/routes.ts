@@ -3,7 +3,8 @@ export function restorePortalRoute(url: URL) {
   const segments = url.pathname.split("/").filter(Boolean);
   if (!segments.length || segments.length === 1 && segments[0] === "report") return;
   const [section, id, detail] = segments;
-  let path = "missing";
+  // A page of today, such as /catalog/Component, or a name that the page for a wrong link repeats.
+  let path = segments.join("/");
   if (segments.length === 1) {
     if (section === "ops") path = "operations";
     if (section === "search" || section === "assessments") path = section;

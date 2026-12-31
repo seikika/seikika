@@ -47,11 +47,20 @@ fn name(path: &Path) -> Result<String, String> {
         .ok_or_else(|| format!("{}: portal.name is missing", file.display()))
 }
 
+/// The directory of the portal at `path`, as whoever starts it names it: through a link such as
+/// `current`, it stays the same when the link moves on.
+fn directory(path: &Path) -> PathBuf {
+    let dir = seikika_model::load::resolve(path).map_or_else(|_| path.to_owned(), |(dir, _)| dir);
+    std::path::absolute(&dir).unwrap_or(dir)
+}
+
 /// Where the state of a server in the background is kept.
 struct Files {
     server: PathBuf,
     keeper: PathBuf,
     log: PathBuf,
+    /// Names the directory of the portal that is served: another one can have the same name.
+    path: PathBuf,
     dir: PathBuf,
 }
 
@@ -62,6 +71,7 @@ impl Files {
             server: dir.join("serve.pid"),
             keeper: dir.join("keep.pid"),
             log: dir.join("serve.log"),
+            path: dir.join("serve.path"),
             dir,
         }
     }
@@ -71,7 +81,32 @@ impl Files {
         running(&self.keeper).or_else(|| running(&self.server))
     }
 
+    /// The directory that is served, when that is not the one of `portal`. A directory that is gone
+    /// was moved or replaced, and says nothing.
+    fn other(&self, portal: &Path) -> Option<PathBuf> {
+        let served = PathBuf::from(std::fs::read_to_string(&self.path).ok()?);
+        let real = served.canonicalize().ok()?;
+        let here = directory(portal);
+        (served != here && here.canonicalize().ok()? != real).then_some(served)
+    }
+
+    /// Why the portal `name` at `path` cannot start while `pid` serves one.
+    fn taken(&self, name: &str, path: &Path, pid: i32) -> String {
+        let log = self.log.display();
+        match self.other(path) {
+            None => format!(
+                "{name} is already served by pid {pid} (log {log}); `seikika serve {} --stop` stops it",
+                path.display()
+            ),
+            Some(other) => format!(
+                "another portal named {name}, in {}, is served by pid {pid} (log {log}); give this one its own portal.name",
+                other.display()
+            ),
+        }
+    }
+
     fn forget(&self) {
+        let _ = std::fs::remove_file(&self.path);
         let _ = std::fs::remove_file(&self.keeper);
         let _ = std::fs::remove_file(&self.server);
     }
@@ -258,6 +293,8 @@ async fn kept(path: &Path, listen: &str, fixtures: bool, files: &Files) -> ExitC
     };
     let mut stop = signal(SignalKind::terminate()).expect("a SIGTERM handler");
     let exe = std::env::current_exe().unwrap_or_else(|_| "seikika".into());
+    // A server that starts again takes connector control over from the one that ended.
+    let keeper = seikika_store::process_epoch();
     let (mut answered, mut pause) = (false, RESTART.0);
     loop {
         let mut cmd = tokio::process::Command::new(&exe);
@@ -266,6 +303,7 @@ async fn kept(path: &Path, listen: &str, fixtures: bool, files: &Files) -> ExitC
             cmd.arg("--fixtures");
         }
         cmd.stdin(std::process::Stdio::null()).process_group(0);
+        cmd.env(seikika_api::control::KEEPER, keeper);
         let mut server = match cmd.spawn() {
             Ok(server) => server,
             Err(e) => {
@@ -375,6 +413,15 @@ fn ready(
     }
 }
 
+/// The name and host of the database at `url`, without the user and the password.
+fn database(url: &str) -> Option<String> {
+    let url = url.split(['?', '#']).next()?;
+    let (_, rest) = url.split_once("://")?;
+    let (server, name) = rest.split_once('/')?;
+    let host = server.rsplit_once('@').map_or(server, |(_, host)| host);
+    (!name.is_empty() && !host.is_empty()).then(|| format!("{name} on {host}"))
+}
+
 /// Print what else to know about the server that just started: the key that children pin, and any
 /// connector that has not read its entities yet.
 fn notes(m: &seikika_model::Manifest, listen: &str, reading: u64) {
@@ -413,12 +460,7 @@ pub fn start(
     let files = Files::of(&m.portal.name);
     let (log_file, dir) = (&files.log, &files.dir);
     if let Some(pid) = files.running() {
-        eprintln!(
-            "error: {} is already served by pid {pid} (log {}); `seikika serve {} --stop` stops it",
-            m.portal.name,
-            log_file.display(),
-            path.display()
-        );
+        eprintln!("error: {}", files.taken(&m.portal.name, path, pid));
         return ExitCode::from(2);
     }
     let addr = reach(listen);
@@ -430,7 +472,10 @@ pub fn start(
         eprintln!("error: {}: {e}", dir.display());
         return ExitCode::from(2);
     }
+    // Without it, `--stop` goes by the name alone.
+    let _ = std::fs::write(&files.path, directory(path).as_os_str().as_encoded_bytes());
     let in_memory = database_url.is_none() && store_command.is_none();
+    let database = database_url.as_deref().and_then(database);
     let (mut child, since) = match spawn(
         path,
         listen,
@@ -459,7 +504,11 @@ pub fn start(
         log_file.display()
     );
     notes(&m, listen, reading);
+    if let Some(database) = database {
+        println!("it keeps its data in the PostgreSQL database {database}");
+    }
     if in_memory {
+        println!("it keeps its data in memory, so a restart loses what no source holds");
         println!("run records: {}/<run id>.json", dir.join("runs").display());
     }
     println!(
@@ -486,6 +535,14 @@ pub fn stop(path: &Path) -> ExitCode {
         println!("seikika: {portal} is not being served from this host");
         return ExitCode::SUCCESS;
     };
+    if let Some(other) = files.other(path) {
+        eprintln!(
+            "error: pid {pid} serves another portal named {portal}, in {}; to stop it: seikika serve --stop{}",
+            other.display(),
+            crate::manifest::shell_path(&other)
+        );
+        return ExitCode::from(2);
+    }
     let p = rustix::process::Pid::from_raw(pid).expect("running() checked it");
     if let Err(e) = rustix::process::kill_process(p, rustix::process::Signal::TERM) {
         eprintln!("error: cannot stop pid {pid}: {e}");
@@ -526,6 +583,17 @@ mod tests {
         assert_eq!(super::name(dir.path()).unwrap(), "acme");
         write("portal: {title: Acme}\n");
         assert!(super::name(dir.path()).unwrap_err().contains("portal.name"));
+    }
+
+    #[test]
+    fn the_database_is_named_without_its_credentials() {
+        let said = super::database("postgres://me:p%40ss@db.example:5432/seikika?sslmode=require");
+        assert_eq!(said.as_deref(), Some("seikika on db.example:5432"));
+        let bare = super::database("postgresql://db/portal");
+        assert_eq!(bare.as_deref(), Some("portal on db"));
+        // The server falls back to the user's name or a socket, which this does not guess.
+        assert_eq!(super::database("postgres://me:secret@db"), None);
+        assert_eq!(super::database("postgres:///portal?host=/run"), None);
     }
 
     #[test]
