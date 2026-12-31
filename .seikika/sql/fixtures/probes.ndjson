@@ -1,0 +1,3 @@
+{"type":"record","kind":"probe","externalId":"sql:healthy","data":{"id":"healthy","hash":"57b0ce173af1","checkout":true,"controls":true,"migration":true,"isolation":true,"budget":true,"telemetry":true}}
+{"type":"record","kind":"probe","externalId":"sql:broken","data":{"id":"broken","hash":"bb3235f6c8d3","checkout":false,"controls":false,"migration":false,"isolation":false,"budget":false,"telemetry":false}}
+{"type":"record","kind":"probe","externalId":"sql:partial","data":{"id":"partial","hash":"ffd2b7fc610d","checkout":true,"controls":false,"migration":true,"isolation":true,"budget":true,"telemetry":false}}

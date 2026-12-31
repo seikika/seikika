@@ -4185,6 +4185,9 @@
         },
         "level": "bronze"
       },
+      "benchmark:sql-operator": {
+        "level": "gold"
+      },
       "benchmark:standard-skills": {
         "failing": {
           "sound-method": 1
@@ -5196,6 +5199,9 @@
       "dependency:cargo:crypto_box": {
         "level": "gold"
       },
+      "dependency:cargo:datafusion": {
+        "level": "gold"
+      },
       "dependency:cargo:docker_credential": {
         "level": "gold"
       },
@@ -6053,6 +6059,9 @@
       "doc:docs/design/source-of-truth.md": {
         "level": "silver"
       },
+      "doc:docs/design/sql-readiness.md": {
+        "level": "silver"
+      },
       "doc:docs/design/standard-rebellion.md": {
         "level": "silver"
       },
@@ -6485,6 +6494,9 @@
       "doc:experiments/spec-ab/README.md": {
         "level": "silver"
       },
+      "doc:experiments/sql-operator/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/standard-skills/README.md": {
         "level": "silver"
       },
@@ -6608,6 +6620,9 @@
         "level": "gold"
       },
       "example:examples/cloudflare-containers/production-monitor/README.md": {
+        "level": "gold"
+      },
+      "example:examples/cloudflare-containers/sql-staging/README.md": {
         "level": "gold"
       },
       "example:examples/cncf-portfolio/README.md": {
@@ -7085,6 +7100,9 @@
         "level": "gold"
       },
       "example:experiments/spec-ab/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/sql-operator/README.md": {
         "level": "gold"
       },
       "example:experiments/standard-skills/README.md": {
@@ -9394,6 +9412,9 @@
         "level": "gold"
       },
       "task:mise:test:shell": {
+        "level": "gold"
+      },
+      "task:mise:test:sql": {
         "level": "gold"
       },
       "task:mise:test:starter-portal": {
@@ -16130,6 +16151,9 @@
           "exercised": 1
         },
         "level": "bronze"
+      },
+      "command:sql": {
+        "level": "silver"
       },
       "command:template-import": {
         "level": "silver"

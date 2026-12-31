@@ -132,6 +132,17 @@ shows pagerduty-on-call "Ann Reyes [level 1 accent]; Ben Okafor [level 2 neutral
 shows pagerduty-incidents "#1234 Refunds are failing [triggered danger]"
 shows sentry "This is an example Python exception [error danger]"
 shows sonarqube "payments [gate passed success]"
+echo "== SQL reads the same stored and live panel rows through the caller's session"
+sql_panels=(sql --child "demo=$URL" --panel component:default/payments=jenkins --panel component:default/payments=argocd)
+"$BIN/seikika" "${sql_panels[@]}" --dev-user ann 'SELECT panel,title,status FROM federation.panels' >"$WORK/sql.json"
+for panel in jenkins argocd; do
+  jq -e --arg panel "$panel" --slurpfile direct "$WORK/panel-$panel.json" \
+    '([.rows[] | select(.panel == $panel) | {title,status}] | sort) ==
+      ([$direct[0].items[] | {title,status}] | sort)' "$WORK/sql.json" >/dev/null || fail "SQL disagrees with $panel"
+done
+if SEIKIKA_SQL_DEMO_TOKEN=invalid "$BIN/seikika" "${sql_panels[@]}" 'SELECT count(*) FROM federation.panels' >"$WORK/denied.json" 2>&1; then
+  fail "SQL exposed panel counts without a valid session"
+fi
 jq -e '.items[0].facts | map({(.label): .value}) | add | .Bugs == "2" and .Coverage == "0.0%"' \
   "$WORK/panel-sonarqube.json" >/dev/null || fail "measures: $(cat "$WORK/panel-sonarqube.json")"
 

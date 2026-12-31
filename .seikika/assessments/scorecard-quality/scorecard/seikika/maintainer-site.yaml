@@ -1,174 +1,142 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-site
 rubric: scorecard-quality
-subjectHash: 8640a950d012
+subjectHash: "34107c96d0f2"
 rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
 assessor:
   kind: agent
-  name: Codex 0.20 independent maintainer reviewer
-  model: GPT-6
-at: 2026-12-27T13:49:09Z
+  name: Claude Opus 4.8 independent maintainer reviewer
+  model: Claude Opus 4.8
+at: "2026-12-31T16:12:14Z"
 verdicts:
   - criterion: one-concern
     revision: 1
     verdict: pass
     reason: >-
-      The docs maintainers decide whether a public page is ready for readers.
-      A copied install pin, link destination and sidebar entry all affect use
-      of that same published page.
-    quotes:
-    - path: .seikika/standards/site.yaml
-      line: 147
-      text: "Each public docs page: titled, described, linked, reachable from the"
-    - path: .seikika/standards/site.yaml
-      line: 148
-      text: sidebar, free of credentials, current with the release, with commands
-    - path: .seikika/standards/site.yaml
-      line: 161
-      text: "- title: 'Decision: a Starlight docs site'"
-  - criterion: rules-measure-intent
-    revision: 1
-    verdict: fail
-    reason: >-
-      For links-resolve I gave old.md the frontmatter slug actual. The
-      maintainer connector reported no missing file for /old/ even though that
-      route loses its content. The public guide check reads the override. The
-      link check instead tests whether old.md exists. Current-release also
-      needs a control for historical version references like the earlier
-      Backstage study.
-    quotes:
-    - path: crates/seikika-maintainer-facts/src/site.rs
-      line: 341
-      text: base.join(format!("{slug}.md")).is_file()
-    - path: crates/seikika-maintainer-facts/src/site.rs
-      line: 186
-      text: (slug_override.is_empty() || slug_override == slug)
-    - path: .seikika/standards/site.yaml
-      line: 209
-      text: A root-relative link resolves against the deployed site base. A wrong
-    suggestion: >-
-      Build the set of published paths from content slugs, including
-      overrides. Reject the old path and test historical prose separately from
-      installation instructions.
-    since: 2026-12-05
-  - criterion: hard-to-game
-    revision: 2
-    verdict: fail
-    reason: >-
-      I used the two lengths from the described challenge in real Markdown. A
-      single period and a 52-character summary yielded descriptionChars of 1
-      and 52. Both satisfy the bronze check, although the period tells a
-      reader nothing about the page. The #979 reviewer also saw a description
-      of just "x" pass. A letter alone would still earn credit.
-    quotes:
-    - path: .seikika/standards/site.yaml
-      line: 188
-      text: "check: entity.descriptionChars > 0"
-    - path: .seikika/tests/edges.test.yaml
-      line: 84
-      text: "- name: maintainer-site described at 1"
-    - path: .seikika/obligations/challenges.json
-      line: 25
-      text: >-
-        "maintainer-site": {"rule": "described", "challenge":
-        {"descriptionChars": 1}, "repair": {"descriptionChars": 52}},
-    suggestion: >-
-      Require a minimum trimmed length and at least one letter or number.
-      Check the period, the single letter and a useful summary through both
-      the producer and the rule.
-    since: 2026-12-05
-  - criterion: fixes-lead-to-pass
-    revision: 1
-    verdict: fail
-    reason: >-
-      The links-resolve fix permits naming the content route. In the same
-      scratch checkout the connector flagged /actual/ after I corrected the
-      link to the declared slug, while it accepted the obsolete /old/.
-      Removing the link would clear the evidence at the cost of the
-      destination.
-    quotes:
-    - path: .seikika/standards/site.yaml
-      line: 205
-      text: Fix or remove the links in the evidence. A root-relative link must name
-    - path: .seikika/standards/site.yaml
-      line: 206
-      text: a content page, public file, or Astro route under the site's configured
-    - path: crates/seikika-maintainer-facts/src/site.rs
-      line: 342
-      text: '|| base.join(format!("{slug}.mdx")).is_file()'
-    suggestion: >-
-      Resolve the published route and prove a link corrected to the declared
-      slug clears the finding without deleting it.
-    since: 2026-12-27
-  - criterion: levels-justified
-    revision: 1
-    verdict: fail
-    reason: >-
-      The levels distinguish standalone correctness, discoverability and
-      clarity. The bronze titled rule explains why a title matters but never
-      says why three characters is the minimum. Neither linked design source
-      gives that reason. The thresholds guide explains that Run should fit,
-      but the scorecard does not link to it.
-    suggestion: >-
-      Link the titled entry in docs/design/thresholds.md from the scorecard or
-      state the reason for the three-character floor in the rule.
-    since: 2026-12-27
-    quotes:
-    - path: .seikika/standards/site.yaml
-      line: 160
-      text: https://github.com/seikika/seikika/blob/main/docs/design/site-standards.md
-    - path: .seikika/standards/site.yaml
-      line: 162
-      text: https://github.com/seikika/seikika/blob/main/docs/decisions/D01M7X0RYD00000000000000000.md
-    - path: .seikika/standards/site.yaml
-      line: 171
-      text: entity.title.size() >= 3 &&
-    - path: .seikika/standards/site.yaml
-      line: 181
-      text: An untitled page reaches readers, browser tabs and search results with
-    - path: .seikika/standards/site.yaml
-      line: 155
-      text: a page that stands on its own and is current; silver puts it where
-    - path: docs/design/site-standards.md
-      line: 30
-      text: >-
-        | Does every command fit a code block? | Shell code blocks: 100
-        characters a line, 160 a command | silver |
-    - path: docs/design/thresholds.md
-      line: 48
-      text: The shortest real page titles are words such as "Run"
-  - criterion: covers-the-concern
-    revision: 1
-    verdict: pass
-    reason: >-
-      The nine checks cover the advertised title, summary, links, navigation,
-      credential patterns, releases, command size, filler and title
-      collisions. Procedural accuracy belongs to a separate reader review. The
-      two producer weaknesses concern how existing rules decide these
-      questions.
+      The scorecard measures whether a published docs page is ready for a
+      reader of the site: a title, a description, links that resolve, a place
+      in the sidebar, no credentials, the current release, and command width.
+      One audience, one layer.
     quotes:
     - path: docs/design/site-standards.md
       line: 17
       text: >-
         facts a reader hits: a title, a description, links that resolve, a place
         in the sidebar, no
-    - path: docs/design/site-standards.md
-      line: 18
+  - criterion: rules-measure-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      The links-resolve drift the 2026-12-05 review found is gone. The producer
+      now resolves a link against the address a page is served at, not its
+      file: page_slug reads a frontmatter slug and content_page tests the
+      served route, excluding drafts. The committed test gives moved.md the
+      slug guides/new and proves /guides/new/ resolves while the file's own
+      /moved/ does not. current-release also no longer flags a historical
+      reference to another product: the release patterns are anchored to the
+      word seikika, and of_another_product drops a version a possessive gives to
+      a non-Seikika owner, so "Backstage's 1.57" is not counted.
+    quotes:
+    - path: crates/seikika-maintainer-facts/src/site.rs
+      line: 255
+      text: "fn page_slug(rel: &str, fm: &Value) -> String {"
+    - path: crates/seikika-maintainer-facts/src/site.rs
+      line: 612
+      text: fn a_link_follows_the_address_a_page_is_served_at() {
+    - path: crates/seikika-maintainer-facts/src/site_text.rs
+      line: 121
+      text: ".is_some_and(|owner| !owner.to_ascii_lowercase().contains(\"seikika\"))"
+  - criterion: hard-to-game
+    since: "2026-12-05"
+    revision: 2
+    verdict: fail
+    reason: >-
+      The described rule rose from descriptionChars > 0 to >= 20, so the single
+      period and the one-letter summary the earlier reviews saw pass no longer
+      do, and descriptionChars counts the trimmed string, so whitespace alone
+      is zero. But a description of twenty punctuation characters, such as
+      twenty periods, still trims to twenty and earns the bronze credit while
+      telling a reader nothing. The same commit gave the sibling titled rule a
+      [\p{L}\p{N}] guard; described did not get it, so the plausible shortcut it
+      names for titles is still open for descriptions.
+    quotes:
+    - path: .seikika/standards/site.yaml
+      line: 188
+      text: "check: entity.descriptionChars >= 20"
+    - path: .seikika/standards/site.yaml
+      line: 172
+      text: "entity.title.matches(r'[\\p{L}\\p{N}]')"
+    - path: crates/seikika-maintainer-facts/src/site.rs
+      line: 35
+      text: '"descriptionChars": description.chars().count(),'
+    suggestion: >-
+      Require at least one letter or number in the description, the guard the
+      titled rule already applies, so a run of punctuation does not pass.
+  - criterion: fixes-lead-to-pass
+    revision: 1
+    verdict: pass
+    reason: >-
+      The links-resolve fix now tells the reader a draft is not published and a
+      page with its own slug is served at that address only. Following it —
+      naming the page's published slug — makes the rule pass, because
+      content_page resolves exactly that address; the committed test shows a
+      link to the declared slug resolving and the obsolete file path not. The
+      earlier gap, where correcting a link to the declared slug still failed,
+      is closed.
+    quotes:
+    - path: .seikika/standards/site.yaml
+      line: 209
+      text: configured base. A draft is not published, and a page with its own
+    - path: crates/seikika-maintainer-facts/src/site.rs
+      line: 265
+      text: "fn content_page(root: &Path, site: &str, target: &str) -> bool {"
+  - criterion: levels-justified
+    since: "2026-12-27"
+    revision: 1
+    verdict: fail
+    reason: >-
+      The thresholds guide now states why three characters is the title floor —
+      the shortest real titles are words such as "Run", two characters is a
+      placeholder. But the titled rule still links only the Starlight
+      frontmatter reference, and its rationale explains why a title matters, not
+      why three. A reader of the scorecard cannot reach the number's reason from
+      what the scorecard links or states.
+    quotes:
+    - path: .seikika/standards/site.yaml
+      line: 171
+      text: entity.title.size() >= 3 &&
+    - path: .seikika/standards/site.yaml
+      line: 184
+      text: "- title: Starlight frontmatter"
+    - path: docs/design/thresholds.md
+      line: 48
       text: >-
-        secret-shaped string, the release it asks the reader to install, how
-        wide its commands are, and the
+        The shortest real page titles are words such as "Run". Two characters
+        is a placeholder, and a blank or nested title isn't a title
+    suggestion: >-
+      Link the titled entry in docs/design/thresholds.md from the titled rule,
+      or state the three-character reason in its rationale.
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      The rules cover each fact the design names a reader hits: title,
+      description, resolving links, sidebar place, credential patterns, the
+      installed release, command width, filler and title collisions. Whether a
+      reader can follow the steps is left to a reader review, as the design
+      says.
+    quotes:
     - path: docs/design/site-standards.md
       line: 20
       text: Reviewers still judge whether readers can follow the steps.
-    - path: docs/design/site-standards.md
-      line: 31
-      text: >-
-        | Is the title unique, and is the prose free of filler? | Other pages'
-        titles; a deny list from the style guide | gold |
 summary: >-
-  I checked the 0.20.0 definitions, fixtures and producer on 27 December
-  2026. A frontmatter slug change exposes both a missed defect and a
-  rejected repair. A punctuation-only summary still passes.
+  Re-reviewed on 2026-12-31 after PR 1010 (899fa3aff) tightened the site rules.
+  links-resolve now follows a page's published slug and excludes drafts, and
+  its fix names that, so rules-measure-intent and fixes-lead-to-pass pass.
+  described rose to 20 characters but still has no letter-or-number guard, so a
+  run of punctuation passes it (hard-to-game, continuing). The three-character
+  title floor is now explained in the thresholds guide but the scorecard does
+  not link it (levels-justified, continuing).
 contributors:
   - Claude Code 0.20.0 release assessor
   - codex-release-scorecard-assessor

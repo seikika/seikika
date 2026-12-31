@@ -28,6 +28,7 @@ mod report;
 mod resolve;
 mod resync;
 mod run;
+mod sql;
 mod standards_graph;
 mod template;
 mod tools;
@@ -59,8 +60,25 @@ struct Cli {
     command: Command,
 }
 
+// A one-shot query should not allocate the argument trees for every
+// maintainer and server command. Share the subcommand with help and describe.
+#[derive(Parser)]
+#[command(name = "seikika")]
+struct SqlCli {
+    #[command(subcommand)]
+    command: SqlCommand,
+}
+
+#[derive(Subcommand)]
+enum SqlCommand {
+    /// Join catalog data and live resources with a read-only DataFusion query.
+    Sql(Box<sql::Options>),
+}
+
 #[derive(Subcommand)]
 enum Command {
+    #[command(flatten)]
+    Sql(SqlCommand),
     /// Create a portal: one that scores this repository, with an interactive choice of connectors and
     /// standards packages, or with --from-catalog a developer portal over many repositories, with their
     /// owners, documentation and tools.
@@ -990,6 +1008,10 @@ fn identity(path: &std::path::Path) -> ExitCode {
 
 fn main() -> ExitCode {
     quiet_on_closed_pipe();
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("sql")) {
+        let SqlCommand::Sql(options) = SqlCli::parse().command;
+        return sql::run(*options);
+    }
     let command = Cli::parse().command;
     // Telemetry for serve/mcp is installed in those entrypoints (Tokio runtime first).
     // Other subcommands stay quiet so stdout JSON (describe, report) stays clean.
@@ -999,7 +1021,12 @@ fn main() -> ExitCode {
     if let Command::Audit { select, remote } = &command {
         return audit::run(&remote.target(), select, &remote.output);
     }
-    dispatch(command)
+    match command {
+        Command::Sql(SqlCommand::Sql(o)) => sql::run(*o),
+        Command::Mcp { remote } => client::bridge(&remote.target()),
+        Command::Serve(o) => serve_command(*o),
+        command => dispatch(command),
+    }
 }
 
 fn dispatch(command: Command) -> ExitCode {
@@ -1032,7 +1059,6 @@ fn dispatch(command: Command) -> ExitCode {
         Command::Template { command } => template::command(command).unwrap_or_else(fail),
         Command::Identity { path } => identity(&path),
         Command::Vendor { spec, portal } => install::vendor(&spec, &portal),
-        Command::Serve(o) => serve_command(*o),
         Command::Push { path, url } => server::push(&path, &url),
         Command::Campaign {
             name,
@@ -1047,10 +1073,9 @@ fn dispatch(command: Command) -> ExitCode {
         Command::Lifecycle { what } => lifecycle::run(what),
         Command::Report(o) => report::run(&o),
         Command::Run(o) => run::run(&o),
-        Command::Mcp { remote } => client::bridge(&remote.target()),
         Command::Connector { command } => connector_command(command),
         Command::Token { command } => token_command(command),
-        _ => unreachable!("read commands are handled by read_call"),
+        _ => unreachable!("command already handled by main"),
     }
 }
 

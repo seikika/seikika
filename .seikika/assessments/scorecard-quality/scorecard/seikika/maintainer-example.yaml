@@ -1,50 +1,67 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-example
 rubric: scorecard-quality
-subjectHash: 49b7e682832e
+subjectHash: "924f27c39d03"
 rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
-assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
-at: 2026-12-18
+assessor:
+  kind: agent
+  name: Claude Opus 4.8 independent maintainer reviewer
+  model: Claude Opus 4.8
+at: "2026-12-31T16:12:14Z"
 verdicts:
   - criterion: one-concern
+    since: "2026-11-30"
     revision: 1
     verdict: fail
     reason: >-
-      The card covers both adopter-facing examples and experiments whose
-      README records a result. The same gold design-traceability and
-      runnable-procedure level is used for audiences with different decisions.
-      See .seikika/standards/examples.yaml,
-      crates/seikika-maintainer-facts/src/examples.rs,
-      docs/design/example-standards.md.
+      The card still covers both adopter-facing examples and experiments whose
+      README records a result, and scores both against the same gold
+      design-traceability and silver runnable-procedure levels, though the two
+      audiences make different decisions. PR 1010 tightened individual rules but
+      did not split the scope.
+    quotes:
+    - path: docs/design/example-standards.md
+      line: 4
+      text: "each example and experiment write-up and scores it with `maintainer-example`. The reference"
     suggestion: >-
       Distinguish reusable examples from archived experiment reports and score
       each against its reader's task.
-    since: 2026-11-30
   - criterion: rules-measure-intent
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      cites-the-design is set by examples.rs when the text contains docs/ or a
-      decision-shaped token. A generic reference to a documentation directory
-      does not establish a link to the applicable design. See
-      .seikika/standards/examples.yaml,
-      crates/seikika-maintainer-facts/src/examples.rs.
-    suggestion: >-
-      Resolve a link to a specific design document or existing decision and
-      verify its purpose in the write-up.
-    since: 2026-12-05
+      The 2026-12-05 gap is closed. cites-the-design was set by any "docs/"
+      substring or a decision-shaped token; the producer now resolves a local
+      Markdown link or a docs/*.md path and requires that file to exist, and
+      accepts a decision id only when it is in the recorded decision set. The
+      committed test shows that a bare mention of a documentation directory, or
+      a name such as "d1", is neither a command nor a citation, so passing the
+      rule now means a real design or decision is linked.
+    quotes:
+    - path: crates/seikika-maintainer-facts/src/examples.rs
+      line: 58
+      text: '&& path.starts_with("docs/")'
+    - path: crates/seikika-maintainer-facts/src/examples.rs
+      line: 186
+      text: fn a_mention_is_neither_a_command_nor_a_citation() {
   - criterion: hard-to-game
     revision: 2
-    verdict: fail
+    verdict: pass
     reason: >-
-      says-how-to-check — A command mentioned in prose and a runnable example
-      both supply one matching line. The score needs no result. See
-      .seikika/obligations/challenges.json and
-      .seikika/standards/examples.yaml.
-    suggestion: >-
-      Parse a runnable code example and bind it to the example's validation
-      result.
-    since: 2026-12-05
+      says-how-to-check no longer credits a command named in prose. command_lines
+      now counts a command only inside a fenced code block or inline backticks,
+      so "run cargo test" in a sentence does not pass while a backticked or
+      fenced command does. The same committed test pins the prose mention at
+      zero command lines. The concrete shortcut the earlier review named is
+      rejected; whether the command actually runs is the separate
+      covers-the-concern question below.
+    quotes:
+    - path: crates/seikika-maintainer-facts/src/examples.rs
+      line: 32
+      text: "Lines whose code, in a fence or in backticks, runs something. A sentence that mentions Python"
+    - path: .seikika/standards/examples.yaml
+      line: 84
+      text: "check: entity.commandLines > 0"
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: pass
@@ -66,21 +83,32 @@ verdicts:
       crates/seikika-maintainer-facts/src/examples.rs,
       docs/design/example-standards.md.
   - criterion: covers-the-concern
+    since: "2026-12-05"
     revision: 1
     verdict: fail
     reason: >-
-      docs/design/example-standards.md calls an example a procedure someone
-      can follow. says-how-to-check does not establish that its named command
-      succeeds or verifies the example. See .seikika/standards/examples.yaml,
-      crates/seikika-maintainer-facts/src/examples.rs,
-      docs/design/example-standards.md.
+      docs/design/example-standards.md calls an example a procedure someone can
+      follow. says-how-to-check now requires the command to be in code rather
+      than prose, but still does not establish that the named command succeeds
+      or verifies the example — no rule runs it. PR 1010 improved where the
+      command must appear, not whether it works.
+    quotes:
+    - path: .seikika/standards/examples.yaml
+      line: 84
+      text: "check: entity.commandLines > 0"
+    - path: docs/design/example-standards.md
+      line: 13
+      text: "**An example is a procedure someone can follow, not a second copy of the design.**"
     suggestion: >-
-      Exercise the declared command in a disposable example checkout and
-      expose its observed result.
-    since: 2026-12-05
+      Exercise the declared command in a disposable example checkout and expose
+      its observed result.
 summary: >-
-  A command mentioned in a research report can pass a check intended for a
-  runnable adopter example.
+  Re-reviewed on 2026-12-31 after PR 1010 (899fa3aff). cites-the-design now
+  needs an existing docs/*.md or a recorded decision, and says-how-to-check
+  counts a command only in code, so rules-measure-intent and hard-to-game
+  pass. The card still mixes adopter examples with experiment reports
+  (one-concern), and no rule runs the named command (covers-the-concern); both
+  continue.
 contributors:
   - codex-release-scorecard-assessor
   - cursor-assessor-08

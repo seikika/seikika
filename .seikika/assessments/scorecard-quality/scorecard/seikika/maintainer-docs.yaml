@@ -1,10 +1,13 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-docs
 rubric: scorecard-quality
-subjectHash: 3a56ddb88e0f
+subjectHash: "53647b2c1c4e"
 rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
-assessor: {kind: agent, name: Codex internal standards review, model: GPT-6}
-at: 2026-12-18
+assessor:
+  kind: agent
+  name: Claude Opus 4.8 independent maintainer reviewer
+  model: Claude Opus 4.8
+at: "2026-12-31T16:12:14Z"
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -16,28 +19,41 @@ verdicts:
       crates/seikika-maintainer-facts/src/conventions.rs, AGENTS.md.
   - criterion: rules-measure-intent
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      cites-sources is based on a heading starting with Sources. The
-      doc-conventions record does not check that the section contains a
-      citation, so a design can pass while offering no source for a reader to
-      check. See .seikika/standards/docs.yaml,
-      crates/seikika-maintainer-facts/src/conventions.rs.
-    suggestion: >-
-      Require at least one valid source in the section and distinguish an
-      empty heading from a sourced claim.
-    since: 2026-12-05
+      The 2026-12-05 gap is closed. cites-sources read only a heading before;
+      the producer now requires the Sources section to name something a reader
+      can look up — a link, a web address, backticked code, or an entry with a
+      digit — and ignores a heading alone, a TODO, a "None yet", and a Sources
+      heading inside a fenced code block. The committed test shows an empty or
+      placeholder section failing and a sourced one passing, so passing the rule
+      now means what its name says.
+    quotes:
+    - path: crates/seikika-maintainer-facts/src/conventions.rs
+      line: 51
+      text: "fn names_a_source(line: &str) -> bool {"
+    - path: crates/seikika-maintainer-facts/src/conventions.rs
+      line: 150
+      text: fn a_sources_section_has_to_name_a_source() {
   - criterion: hard-to-game
     revision: 2
-    verdict: fail
+    verdict: pass
     reason: >-
-      cites-sources — For a design document, the Sources heading flag gives
-      the same credit to an empty section and a populated one. See
-      .seikika/obligations/challenges.json and .seikika/standards/docs.yaml.
-    suggestion: >-
-      Require positive evidence when a layer or source is mandatory and add
-      negative fixtures for both omissions.
-    since: 2026-12-05
+      The empty-section shortcut no longer earns credit. has_sources now walks
+      only the lines under the Sources heading and returns true only on a line
+      that names a source, so an empty section, a TODO or a "None yet" fails
+      where before the heading alone passed. The producer excludes a Sources
+      heading in a fenced code block, closing the obvious dodge, and the test
+      pins both the failing and the passing cases.
+    quotes:
+    - path: crates/seikika-maintainer-facts/src/conventions.rs
+      line: 25
+      text: >-
+        A `## Sources` (or numbered `## 5. Sources`) section that names
+        something a reader can look
+    - path: .seikika/standards/docs.yaml
+      line: 183
+      text: "check: entity.area != 'design' || entity.hasSources"
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: pass
@@ -50,34 +66,50 @@ verdicts:
       crates/seikika-connect/src/facts/markdown.rs,
       .seikika/tests/standards.test.yaml.
   - criterion: levels-justified
+    since: "2026-12-05"
     revision: 1
     verdict: fail
     reason: >-
-      status-banner and cites-sources award silver vacuously to every
-      non-design document that satisfies bronze. The rationale explains
-      stronger design documentation, but no stronger reference-document
-      standard for that shared level. See .seikika/standards/docs.yaml,
-      crates/seikika-maintainer-facts/src/conventions.rs, AGENTS.md.
+      status-banner and cites-sources both guard only design documents
+      (`area != 'design' || …`), so every reference document earns their silver
+      the moment it reaches bronze, with no stronger requirement of its own. The
+      rationale argues for stronger design documentation but states no
+      corresponding bar for other documents at that shared level. PR 1010
+      tightened what a design's Sources must contain but did not change this
+      level scoping.
+    quotes:
+    - path: .seikika/standards/docs.yaml
+      line: 171
+      text: "level: silver"
+    - path: .seikika/standards/docs.yaml
+      line: 172
+      text: "check: entity.area != 'design' || entity.hasStatus"
     suggestion: >-
-      Limit silver to designs or define the corresponding stronger requirement
-      for other documents.
-    since: 2026-12-05
+      Limit silver to designs, or define the corresponding stronger requirement
+      for other documents at silver.
   - criterion: covers-the-concern
+    since: "2026-12-05"
     revision: 1
     verdict: fail
     reason: >-
-      The card description promises the SDLC layer is named. names-sdlc-layer
-      compares occurrences rather than requiring any layer, so a design can
-      lack layer context entirely and still pass. See
-      .seikika/standards/docs.yaml,
-      crates/seikika-maintainer-facts/src/conventions.rs, AGENTS.md.
+      The card promises the document names its SDLC layer. names-sdlc-layer
+      checks `counts.sdlc <= counts.layeredSdlc`, which a document with no
+      "SDLC" mention at all satisfies (0 <= 0), so a design can omit the layer
+      entirely and still pass. PR 1010 did not touch this rule.
+    quotes:
+    - path: .seikika/standards/docs.yaml
+      line: 140
+      text: "check: entity.counts.sdlc <= entity.counts.layeredSdlc"
     suggestion: >-
-      Add a required layer declaration for documents that the description says
-      must identify it.
-    since: 2026-12-05
+      Require a layer declaration for the documents the description says must
+      identify one, rather than only forbidding an unlayered mention.
 summary: >-
-  An empty Sources heading earns credit. The layer rule can also miss an
-  omitted layer.
+  Re-reviewed on 2026-12-31 after PR 1010 (899fa3aff) tightened cites-sources.
+  The Sources section must now name a source, so rules-measure-intent and
+  hard-to-game pass. The silver level still falls to every non-design document
+  for free (levels-justified), and names-sdlc-layer still passes a document
+  that never mentions a layer (covers-the-concern); both continue from
+  2026-12-05.
 contributors:
   - codex-release-scorecard-assessor
   - cursor-assessor-11

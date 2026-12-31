@@ -1,0 +1,26 @@
+name = "seikika-sql-staging"
+main = "worker.mjs"
+compatibility_date = "2026-11-26"
+workers_dev = true
+preview_urls = false
+
+[vars]
+SCOPE = "all"
+
+[observability]
+enabled = true
+
+[[containers]]
+class_name = "SqlStaging"
+scheduling_policy = "durable_object"
+
+[containers.images.base]
+dockerfile = "./Dockerfile"
+
+[[durable_objects.bindings]]
+name = "SQL_STAGE"
+class_name = "SqlStaging"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["SqlStaging"]

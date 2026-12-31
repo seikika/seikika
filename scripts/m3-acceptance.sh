@@ -3,6 +3,8 @@
 # reading derived tuples through a view (D38). Checks: the reference .fga.yaml passes through the
 # Authorizer (seikika test); A3/A4 facet shaping; A10 action authorization; PAT authentication;
 # a membership removal enforced within 60 s; OpenFGA never stored a tuple.
+# SQL checks require jq. Use only a disposable PGDIR. Success exits zero,
+# missing prerequisites exit 2 and an assertion failure returns nonzero.
 # Usage: SEIKIKA_OPENFGA_BIN=/path/to/openfga scripts/m3-acceptance.sh
 # PGPORT (default: a free port the kernel picks), PGBIN and PGDIR override the Postgres defaults.
 set -euo pipefail
@@ -92,6 +94,19 @@ echo "3. A3: erin sees levels, rule details redacted"
 as erin "$URL/v1/entities/repository:checkout-web/scorecards" | json '(d["scorecards"]["ownership"]["level"], d["scorecards"]["ownership"]["rules"])'
 echo "4. A4: bob sees failing rules"
 as bob "$URL/v1/entities/repository:checkout-web/scorecards" | json '{k: v["outcome"] for k, v in d["scorecards"]["ownership"]["rules"].items()}'
+echo "  SQL retains the child policy on two replicas"
+sql_children=(sql --child "east=$URL" --child "west=$REPLICA_URL" --scorecard ownership --budget 2)
+sql_query="SELECT portal, subject, failing FROM federation.assessments WHERE subject='repository:checkout-web' ORDER BY portal"
+# Both replicas must have published the ingested version before the comparison.
+as dave -f "$REPLICA_URL/v1/snapshot?min_snapshot=$V" >/dev/null
+if "$SEIKIKA" "${sql_children[@]}" --dev-user erin "$sql_query" >"$WORK/erin.json"; then
+  echo "SQL treated hidden rules as complete" >&2
+  exit 1
+else
+  [ "$?" = 1 ]
+fi
+jq -e '.incomplete and .http_reads == 2 and [.rows[].portal] == ["east","west"] and
+  all(.rows[]; (.failing | fromjson | .redacted == true))' "$WORK/erin.json" >/dev/null
 echo "5. A10: erin's preview is refused with the missing relation"
 BODY='{"entity":"repository:checkout-web","inputs":{"app":"snyk-security","justification":"Need scanning before the audit"}}'
 # A preview needs published permissions: until then the server answers 503 snapshot-not-ready,
@@ -125,6 +140,10 @@ json '(d["user"], d["method"])' <"$f"
 rm -f "$f"
 CODE=$(curl -s -o /dev/null -w '%{http_code}' -H "authorization: Bearer tbx_not_a_token" "$URL/v1/me")
 [ "$CODE" = 401 ] && echo "  unknown token: 401"
+SEIKIKA_SQL_EAST_TOKEN="$TOKEN" SEIKIKA_SQL_WEST_TOKEN="$TOKEN" \
+  "$SEIKIKA" sql --child "east=$URL" --child "west=$REPLICA_URL" --budget 2 \
+  "SELECT portal, id FROM federation.entities WHERE id='repository:payments-api' ORDER BY portal" >"$WORK/token-sql.json"
+jq -e '.http_reads == 2 and [.rows[].portal] == ["east","west"]' "$WORK/token-sql.json" >/dev/null
 ID=$("$SEIKIKA" token list --user alice | awk -F '\t' '$3 == "m3" && $7 == "active" { print $1 }')
 "$SEIKIKA" token revoke "$ID"
 "$SEIKIKA" token list --user alice |
@@ -133,6 +152,19 @@ for endpoint in "$URL" "$REPLICA_URL"; do
   CODE=$(curl -s -o /dev/null -w '%{http_code}' -H "authorization: Bearer $TOKEN" "$endpoint/v1/me")
   [ "$CODE" = 401 ] || exit 1
 done
+if SEIKIKA_SQL_EAST_TOKEN="$TOKEN" "$SEIKIKA" sql --child "east=$URL" \
+  'SELECT count(*) FROM federation.entities' >"$WORK/revoked.json" 2>"$WORK/revoked.err"; then
+  echo "SQL accepted a revoked token" >&2
+  exit 1
+else
+  [ "$?" = 2 ]
+fi
+[ ! -s "$WORK/revoked.json" ]
+grep -q 'HTTP 401' "$WORK/revoked.err"
+if [[ $(<"$WORK/revoked.err") == *"$TOKEN"* || $(<"$WORK/token-sql.json") == *"$TOKEN"* ]]; then
+  echo "SQL printed its credential" >&2
+  exit 1
+fi
 echo "  revoked token: 401 on both replicas"
 
 echo "7. both replicas retain a coherent snapshot through a failed permission publication"

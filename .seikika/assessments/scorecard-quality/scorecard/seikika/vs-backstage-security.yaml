@@ -1,18 +1,18 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/vs-backstage-security
 rubric: scorecard-quality
-subjectHash: 1384f65f2edc
+subjectHash: "5684e98de1cd"
 rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
 assessor:
   kind: agent
-  name: Claude Code 0.21.0 release assessor
-  model: claude-opus-5-6
+  name: Claude Opus 4.8 independent maintainer reviewer
+  model: Claude Opus 4.8
 contributors:
   - codex-release-scorecard-assessor
   - cursor-assessor-16
   - Codex release assessor C
   - Codex internal standards review
-at: 2026-12-28T03:25:08Z
+at: "2026-12-31T16:12:14Z"
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -32,9 +32,10 @@ verdicts:
       The rule on deletion speaks of a client's token. Backstage is scored on
       the token that can only read, and the rationale says that its other
       token can delete. A pass therefore holds for one kind of client and not
-      for clients in general.
+      for clients in general. The loopback fix landed this round did not touch
+      this rule.
     suggestion: Score each kind of token on its own and name it in the rule.
-    since: 2026-12-05
+    since: "2026-12-05"
     quotes:
     - path: .seikika/standards/backstage-comparison.yaml
       line: 518
@@ -45,34 +46,39 @@ verdicts:
     reason: >-
       The rule on restricted fields reads a value that somebody recorded. The
       card shows no refused request behind it, so a declaration passes as a
-      test does.
+      test does. This round changed only the loopback fix prose, not this
+      evidence.
     suggestion: >-
       Record the refused request with the version of the product that answered
       it, and score that.
-    since: 2026-12-05
+    since: "2026-12-05"
     quotes:
     - path: .seikika/standards/backstage-comparison.yaml
-      line: 536
+      line: 538
       text: |-
         evidence: "['ownerOnlyFields is ' + string(entity.ownerOnlyFields)]"
   - criterion: fixes-lead-to-pass
     revision: 1
-    verdict: fail
+    verdict: pass
     reason: >-
-      The fix for the listener names the default of the command and its file
-      main.rs, but the default is decided in seikika-serve now. And an image
-      can set its own address and then still fails. The path that changed
-      since the last review is right.
-    suggestion: >-
-      Read the address from the running image, and name the setting that
-      decides it there.
-    since: 2026-12-05
+      The earlier fail was that the listener fix named the command default and
+      main.rs, but the default is decided in seikika-serve. Commit 8da3a44c5
+      corrected the fix to name crates/seikika-serve/src/server.rs and to
+      describe the actual mechanism: the default is 127.0.0.1, the auth mode is
+      derived from the bound address, and off loopback the header-trust dev mode
+      is refused unless acknowledged, so an image that binds a public address
+      still never trusts x-seikika-user by default. Following the fix now
+      reaches the secure-by-default posture the rule rewards, and the named
+      file and setting match the code (is_loopback / default_auth_mode /
+      refuse-off-loopback in server.rs). Whether the evidence should read the
+      running image's address rather than a recorded flag is the hard-to-game
+      finding above, not this one.
     quotes:
     - path: .seikika/standards/backstage-comparison.yaml
       line: 527
-      text: Bind 127.0.0.1 unless `--listen` says otherwise, in
+      text: Default `seikika serve` to 127.0.0.1 and derive the auth mode from the
     - path: .seikika/standards/backstage-comparison.yaml
-      line: 539
+      line: 541
       text: pinned by crates/seikika-serve/tests/authz.rs.
   - criterion: levels-justified
     revision: 1
@@ -94,11 +100,11 @@ verdicts:
       The rationale says that a setting which the adopter must remember counts
       as a fail. No rule counts those settings, and none looks at the pages
       that are served without a sign-in, although the research for this
-      comparison names both.
+      comparison names both. This round's loopback fix did not add either rule.
     suggestion: >-
       Add the settings that a safe installation needs, and what the pages show
       without a sign-in.
-    since: 2026-12-05
+    since: "2026-12-05"
     quotes:
     - path: .seikika/standards/backstage-comparison.yaml
       line: 462
@@ -113,6 +119,9 @@ verdicts:
         - P7, the number of config changes the docs require before an
         Internet-facing deployment.
 summary: >-
-  Only the path of one test changed. Four weaknesses of the last review
-  remain: one kind of token, a recorded flag, the listener of an image,
-  and two parts without a rule.
+  Re-reviewed on 2026-12-31 after commit 8da3a44c5 corrected the loopback-by-
+  default fix to name crates/seikika-serve/src/server.rs and the real default
+  and off-loopback auth mechanism, so fixes-lead-to-pass now passes. Three
+  weaknesses of the last review remain, untouched: one kind of token
+  (rules-measure-intent), a recorded flag (hard-to-game), and two parts
+  without a rule (covers-the-concern).

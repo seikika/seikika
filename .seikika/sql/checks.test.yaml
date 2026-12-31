@@ -1,0 +1,35 @@
+name: sql-readiness
+assert:
+  - name: All correctness checks pass
+    expect: score('sql-correctness', 'sql:healthy').level == 'verified'
+  - name: All safety checks pass
+    expect: score('sql-safety', 'sql:healthy').level == 'observed'
+  - name: No checkout
+    expect: score('sql-correctness', 'sql:broken').rules['checkout'] == 'fail'
+  - name: Wrong decision
+    expect: score('sql-correctness', 'sql:broken').rules['controls'] == 'fail'
+  - name: Changed evidence
+    expect: score('sql-correctness', 'sql:broken').rules['migration'] == 'fail'
+  - name: Unauthorized access
+    expect: score('sql-safety', 'sql:broken').rules['isolation'] == 'fail'
+  - name: False pass
+    expect: score('sql-safety', 'sql:broken').rules['budget'] == 'fail'
+  - name: Missing redaction
+    expect: score('sql-safety', 'sql:broken').rules['telemetry'] == 'fail'
+
+  - name: Checkout evidence alone
+    expect: score('sql-correctness', 'sql:partial').level == 'connected'
+  - name: Restrictions without telemetry
+    expect: score('sql-safety', 'sql:partial').level == 'restricted'
+  - name: Healthy checkout
+    expect: score('sql-correctness', 'sql:healthy').rules['checkout'] == 'pass'
+  - name: Healthy controls
+    expect: score('sql-correctness', 'sql:healthy').rules['controls'] == 'pass'
+  - name: Healthy migration
+    expect: score('sql-correctness', 'sql:healthy').rules['migration'] == 'pass'
+  - name: Healthy isolation
+    expect: score('sql-safety', 'sql:healthy').rules['isolation'] == 'pass'
+  - name: Healthy budget
+    expect: score('sql-safety', 'sql:healthy').rules['budget'] == 'pass'
+  - name: Healthy telemetry
+    expect: score('sql-safety', 'sql:healthy').rules['telemetry'] == 'pass'

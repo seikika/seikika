@@ -1,0 +1,42 @@
+records:
+  - id: sql-operator
+    title: Author a release check against a Git index and a policy
+    question: Can fresh operators join two inputs and reject incomplete results?
+    layers: [operator]
+    stages: [operator/author]
+    hypotheses: [sql-operator-correctness]
+    rival: Git and Node builtins
+    repos:
+    - loganvolkers/valtio@c97e2aa95bea3803219fc0e347126ebe93fbc502
+    - loganvolkers/dependabot-proxy@5f186c538117cf00c0efad3d07dc14ed32dfa42c
+    - loganvolkers/graphify@48888a7c26a8f3eea7a7580cae60b15e49ed0eb9
+    status: complete
+    ran: 2026-12-31
+    outcome: >-
+      Holds. All three SQL submissions and all three Git and Node submissions
+      passed all six checks. Neither arm produced a false pass. The registered
+      threshold allows a tie.
+    changed:
+    - >-
+      A Git submission limited its process environment. A separate check
+      reproduced selection of the wrong index in a Git hook. The subsequent
+      workspace fix is outside this comparison.
+    servedValue: ''
+    blockedOn: ''
+    readme: experiments/sql-operator/README.md
+    results: experiments/sql-operator/RESULTS.md
+    protocol: 2
+    prompts: experiments/sql-operator/prompts
+    runsPerArm: 3
+    measure: Count submissions with all six output and status checks correct.
+    designer: Codex launch coordinator
+    adjudicator: Independent reviewer of saved submissions and native observations
+    frozenAt: e5138a56d1500decfd38a1ae10c5a8c699426343
+    spread: >-
+      Both arms scored 6/6/6. Physical lines were 24/24/29 for SQL and
+      38/42/52 for Git. Self-reported calls were 4/5/7 and 5/6/7.
+    fitAudit: >-
+      The judge verified outputs before opening the arm mapping and then
+      checked methods, prompts, hashes and path sets. Both arms got a read
+      invocation and a sample. Source setup was excluded. Access limits
+      depended on instructions.

@@ -26,6 +26,12 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def sql_result(passed, **overrides):
+    row = dict(subject="probe", standard="installed", passed=passed, outcome="pass" if passed else "fail")
+    report = {"rows": [row], "incomplete": False, "http_reads": 0, **overrides}
+    return subprocess.CompletedProcess([], 0 if passed else 1, stdout=json.dumps(report))
+
+
 class PreparedArchives(unittest.TestCase):
     def test_github_metadata_on_windows(self):
         # The v0.16.0 lookup failed before selecting a run because even the
@@ -178,10 +184,31 @@ class PreparedArchives(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, "Missing portal binary"):
                 verify("1.2.3", folder / "cli", folder, folder, False, {})
             shutil.copytree(folder / "tools", folder / "cli", dirs_exist_ok=True)
-            with patch("subprocess.check_output", return_value="seikika 1.2.3"), patch("subprocess.run") as calls:
+            results = [sql_result(1), sql_result(0), None, None]
+            with patch("subprocess.check_output", return_value="seikika 1.2.3"), patch("subprocess.run", side_effect=results) as calls:
                 verify("1.2.3", folder / "cli", folder, folder, False, {})
-                self.assertEqual(calls.call_count, 2)
+                self.assertEqual(calls.call_count, 4)
+                cli = folder / "cli/seikika"
+                for call, decision in zip(calls.call_args_list[:2], (1, 0)):
+                    query = f"SELECT 'probe' AS subject, {decision} AS passed"
+                    self.assertEqual(call.args[0], [cli, "sql", "--budget", "0", "--standard", "installed", query])
+                self.assertEqual(calls.call_args_list[2].args[0][:2], [cli, "validate"])
                 self.assertIn(folder / "cli/seikika-connector-runner", calls.call_args.args[0])
+
+    def test_sql_smoke_skips_old_versions_and_rejects_unreliable_verdicts(self):
+        check = runpy.run_path(str(ROOT / "scripts/check-crates-release.py"))["check_installed_sql"]
+        with patch("subprocess.run") as run:
+            check("seikika", "0.21.0", ROOT)
+            run.assert_not_called()
+        for results, message in [
+            ([sql_result(1), sql_result(1)], "Expected SQL fail exit 1"),
+            ([sql_result(1, rows=[])], "unexpected pass result"),
+            ([sql_result(1, incomplete=True)], "unexpected pass result"),
+            ([sql_result(1), sql_result(0, http_reads=1)], "unexpected fail result"),
+        ]:
+            with self.subTest(results=results), patch("subprocess.run", side_effect=results):
+                with self.assertRaisesRegex(SystemExit, message):
+                    check("seikika", "0.22.0", ROOT)
 
     def test_workflow_edits_wait_for_the_exact_main_tag(self):
         ci = yaml.safe_load((ROOT / ".github/workflows/ci.yml").read_text())
