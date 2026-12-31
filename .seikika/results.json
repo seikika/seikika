@@ -5329,6 +5329,9 @@
       "doc:examples/fixture-sensitivity/README.md": {
         "level": "silver"
       },
+      "doc:examples/github-fleet/README.md": {
+        "level": "silver"
+      },
       "doc:examples/github-org-federation/README.md": {
         "level": "silver"
       },
@@ -5753,6 +5756,9 @@
         "level": "gold"
       },
       "example:examples/fixture-sensitivity/README.md": {
+        "level": "gold"
+      },
+      "example:examples/github-fleet/README.md": {
         "level": "gold"
       },
       "example:examples/github-org-federation/README.md": {
@@ -7259,6 +7265,9 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/federate-actions.md": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/operators/github-agentic-workflows.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/operators/how-it-works.mdx": {
