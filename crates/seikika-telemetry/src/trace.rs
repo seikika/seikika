@@ -20,10 +20,8 @@ pub(crate) fn install_subscriber(
     logger_provider: Option<SdkLoggerProvider>,
 ) -> TraceStack {
     let filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| {
-        EnvFilter::new(match mode {
-            TelemetryMode::Local => "info",
-            TelemetryMode::Ci | TelemetryMode::Prod => "info",
-        })
+        // PostgreSQL notes everything that a repeated migration skips.
+        EnvFilter::new("info,sqlx::postgres::notice=warn")
     });
 
     let json = match opts.log_format.as_deref() {

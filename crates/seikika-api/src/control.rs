@@ -81,17 +81,33 @@ impl Default for Control {
             stored: Default::default(),
             lost: Notify::new(),
             diverged: AtomicBool::new(false),
-            holder: format!(
-                "{}/{}",
-                std::env::var("HOSTNAME").unwrap_or_else(|_| "instance".into()),
-                seikika_store::process_epoch()
-            ),
+            holder: format!("{}/{}", keeper_prefix(), seikika_store::process_epoch()),
             leader: Mutex::new(None),
             draining: AtomicBool::new(false),
             executing: AtomicUsize::new(0),
             runs: Default::default(),
         }
     }
+}
+
+/// Names the keeper that starts this server again when it ends (`seikika serve --detach`), in a
+/// word that no other keeper has.
+pub const KEEPER: &str = "SEIKIKA_KEEPER";
+
+/// What the names of all servers of this one's keeper start with, or of this host without one.
+fn keeper_prefix() -> String {
+    let host = std::env::var("HOSTNAME").unwrap_or_else(|_| "instance".into());
+    match std::env::var(KEEPER) {
+        Ok(keeper) => format!("{host}/{keeper}"),
+        Err(_) => host,
+    }
+}
+
+/// Whether `holder` was an earlier server of the keeper that started `own`. A keeper starts a
+/// server only once the one before has ended, so its lease protects nobody.
+fn is_predecessor(holder: &str, own: &str, kept: bool) -> bool {
+    let keeper = |name: &str| name.rsplit_once('/').map(|(keeper, _)| keeper.to_owned());
+    kept && holder != own && keeper(holder).is_some_and(|k| Some(k) == keeper(own))
 }
 
 /// Counts one action this instance is carrying out, so a shutdown waits for it.
@@ -946,6 +962,20 @@ async fn take_over(s: &Arc<AppState>, pg: &PgStore, term: i64) -> Result<(), Sto
     Ok(())
 }
 
+/// Release the lease of the server that this one's keeper ran before it, if that is `holder`.
+async fn end_predecessor(s: &AppState, pg: &PgStore, holder: Option<&str>, term: i64) -> bool {
+    let kept = std::env::var_os(KEEPER).is_some();
+    let Some(holder) = holder.filter(|h| is_predecessor(h, &s.control.holder, kept)) else {
+        return false;
+    };
+    let portal = &s.manifest.portal.name;
+    let released = pg.in_reach(pg.release_control(portal, term)).await.is_ok();
+    if released {
+        tracing::info!(instance = %holder, "the server before this one ended; taking connector control over");
+    }
+    released
+}
+
 /// Follow the leader's state until this instance takes over. Returns its term.
 async fn follow(s: &Arc<AppState>, pg: &PgStore) -> i64 {
     let portal = &s.manifest.portal.name;
@@ -962,6 +992,9 @@ async fn follow(s: &Arc<AppState>, pg: &PgStore) -> i64 {
                 continue;
             }
         };
+        if end_predecessor(s, pg, view.holder.as_deref(), view.term).await {
+            continue;
+        }
         s.control.see_leader(view.holder.clone());
         if seen.is_none_or(|rev| rev < view.rev)
             && let Ok(state) = pg
@@ -1099,6 +1132,17 @@ pub async fn drain(s: &AppState, grace: Duration) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_a_server_of_the_same_keeper_is_a_predecessor() {
+        let own = "host/k1/b";
+        assert!(is_predecessor("host/k1/a", own, true));
+        for other in ["host/k2/a", "other/k1/a", "host/a", "a", own] {
+            assert!(!is_predecessor(other, own, true), "{other}");
+        }
+        // Without a keeper, another instance on the same host may still be running.
+        assert!(!is_predecessor("host/a", "host/b", false));
+    }
 
     async fn sql(pg: &PgStore, statement: &'static str) {
         sqlx::raw_sql(statement).execute(&pg.pool).await.unwrap();

@@ -49,6 +49,10 @@ impl Drop for Measured {
     }
 }
 
+/// The route of a request that no route answers: the pages' own files, and addresses that do not
+/// exist.
+const UNMATCHED: &str = "<unmatched>";
+
 /// Whether the route is what a platform asks every second or two to see if the server works.
 fn is_probe(route: &str) -> bool {
     matches!(route, "/healthz" | "/readyz")
@@ -86,17 +90,14 @@ macro_rules! request_completed {
 /// Axum middleware: one `http.server.request` span per request, with a correlated log line and
 /// a measurement in `/metrics`. A health probe has its span and line at debug level, and a probe
 /// that fails has its line at info: three instances on Kubernetes would otherwise write more lines
-/// about probes than about people. `RUST_LOG=info,seikika_api::http_trace=debug` shows them all.
+/// about probes than about people. The files of a page, some twenty for each visit, are treated
+/// alike. `RUST_LOG=info,seikika_api::http_trace=debug` shows them all.
 pub async fn layer(req: Request, next: Next) -> Response {
     let method = req.method().clone();
-    let path = req
-        .extensions()
-        .get::<axum::extract::MatchedPath>()
-        .map(|route| route.as_str())
-        .unwrap_or("<unmatched>")
-        .to_owned();
-    let probe = is_probe(&path);
-    let span = if probe {
+    let route = req.extensions().get::<axum::extract::MatchedPath>();
+    let path = route.map_or(UNMATCHED, |route| route.as_str()).to_owned();
+    let quiet = is_probe(&path) || path == UNMATCHED;
+    let span = if quiet {
         request_span!(DEBUG, method, path)
     } else {
         request_span!(INFO, method, path)
@@ -117,7 +118,7 @@ pub async fn layer(req: Request, next: Next) -> Response {
         if status.is_server_error() {
             span.record("otel.status_code", "ERROR");
         }
-        if probe && status.is_success() {
+        if quiet && status.is_success() {
             request_completed!(DEBUG, status, method, path);
         } else {
             request_completed!(INFO, status, method, path);
@@ -208,6 +209,38 @@ mod tests {
         assert_eq!(completion["fields"]["trace_id"], trace_id);
         assert_eq!(completion["fields"]["status"], "200");
         assert_eq!(completion["fields"]["url.path"], "/entities/{id}");
+    }
+
+    #[tokio::test]
+    async fn only_a_page_file_that_fails_is_logged() {
+        let logs = Arc::new(Mutex::new(Vec::new()));
+        let capture = logs.clone();
+        let subscriber = tracing_subscriber::registry().with(
+            tracing_subscriber::fmt::layer()
+                .with_writer(move || LogWriter(capture.clone()))
+                .with_filter(tracing_subscriber::filter::LevelFilter::INFO),
+        );
+        let file = |uri: axum::http::Uri| async move {
+            match uri.path() {
+                "/app.js" => axum::http::StatusCode::OK,
+                _ => axum::http::StatusCode::INTERNAL_SERVER_ERROR,
+            }
+        };
+        let app = Router::new()
+            .fallback(file)
+            .layer(middleware::from_fn(layer));
+        let ask = |uri: &'static str| {
+            let request = Request::builder().uri(uri).body(Body::empty()).unwrap();
+            app.clone().oneshot(request)
+        };
+        let both = async {
+            ask("/app.js").await.unwrap();
+            assert!(logs.lock().unwrap().is_empty());
+            ask("/broken.js").await.unwrap();
+        };
+        both.with_subscriber(subscriber).await;
+        let said = String::from_utf8(logs.lock().unwrap().clone()).unwrap();
+        assert!(said.contains(UNMATCHED), "{said}");
     }
 
     #[tokio::test]

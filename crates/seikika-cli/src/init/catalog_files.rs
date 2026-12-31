@@ -4,6 +4,7 @@
 //! groups and users, and nobody is an administrator until the operator names one. Everything else
 //! comes from the files.
 
+mod extras;
 mod folders;
 
 use super::{DEFAULT_OWNER, InputType, check_destination, shell_path, write_new};
@@ -65,6 +66,8 @@ struct Found {
     unread: Vec<String>,
     /// The groups and users of each repository that defines any.
     org: BTreeMap<String, Vec<Member>>,
+    /// What the components' annotations name.
+    extras: extras::Extras,
 }
 
 fn documents(path: &Path) -> Vec<Value> {
@@ -151,6 +154,8 @@ fn scan(root: &Path, also: &[String]) -> Result<Found, String> {
         }
         let name = repo.file_name().unwrap_or_default().to_string_lossy();
         let folders = folders::Folders::read(&repo);
+        let documents = folders.read_documents(&also);
+        documents.for_each(|entity| found.extras.count(entity));
         let org: Vec<Member> = folders.documents().filter_map(member).collect();
         if !org.is_empty() {
             found.org.insert(name.clone().into_owned(), org);
@@ -346,7 +351,12 @@ pub fn create(path: &Path, options: &Options) -> Result<bool, Box<dyn std::error
         .replace("__ROOT__", &json!(root).to_string())
         .replace("__PATHS__", &json!(found.paths).to_string())
         .replace("__ORG_FROM__", &json!(options.org_from).to_string())
-        .replace("- {user: __ADMIN__, ", &admin);
+        .replace("- {user: __ADMIN__, ", &admin)
+        // As far as the list's items are indented.
+        .replace(
+            "# __TOOLS__",
+            &found.extras.includes().replace('\n', "\n  "),
+        );
     check_destination(path)?;
     let (authz, file) = (path.join("authz"), path.join("seikika.yaml"));
     write_new(&authz, &authz.join("model.fga"), MODEL)
@@ -398,13 +408,14 @@ It reads {} in {} repositories, and again when a file changes.{without}
 {people}.
 Portal owner: {owner}.
 Administrator: {admin}.
+{}
 
-Next:
+Next, with DATABASE_URL set to a PostgreSQL database, which `serve` creates if it is missing:
   seikika install{arg}
   SEIKIKA_AUTH_MODE=token seikika serve --listen 127.0.0.1:8080 --detach{arg}
   seikika token create --user catalog-reader --scope read
-`serve` runs without a database, keeping its state in memory. To keep the catalog across
-restarts, set DATABASE_URL to a PostgreSQL database, which `serve` creates if it is missing.
+  SEIKIKA_TOKEN=... seikika verify{arg} --sources
+`serve` also runs without a database, and keeps its state in memory. `token create` needs one.
 To let people sign in with your OpenID Connect provider, start it with these instead. Tokens work too:
   SEIKIKA_AUTH_MODE=oidc SEIKIKA_ISSUER=... SEIKIKA_OIDC_CLIENT_ID=... SEIKIKA_OIDC_CLIENT_SECRET=...
   SEIKIKA_PUBLIC_URL=http://127.0.0.1:8080, and SEIKIKA_PUBLIC_URL/auth/callback as redirect address
@@ -415,6 +426,7 @@ Guide: https://seikika.com/operators/catalog-files/",
         path.join("authz/model.fga").display(),
         few(found.paths.iter().cloned()),
         found.repos - found.without.len(),
+        found.extras.report(),
     );
     if let Some(first) = found.unread.first() {
         println!(

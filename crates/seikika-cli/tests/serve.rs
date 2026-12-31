@@ -881,6 +881,53 @@ fn a_remote_plan_is_the_local_one_over_the_portals_records() {
     assert!(text(&refused.stderr).contains("401"));
 }
 
+/// Two portals with one name share the place where the running server is noted.
+#[test]
+fn a_portal_does_not_stop_another_one_with_its_name() {
+    let root = tempfile::tempdir().unwrap();
+    let portal = |dir: &str| {
+        let dir = root.path().join(dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let text = "apiVersion: seikika.com/v1alpha1\nportal: {name: acme, title: Acme, owner: group:a, seikika: \"0.17\"}\n";
+        std::fs::write(dir.join("seikika.yaml"), text).unwrap();
+        dir
+    };
+    let (first, second) = (portal("first"), portal("second"));
+    let addr = format!("127.0.0.1:{}", free_port());
+    let seikika = |dir: &Path, args: &[&str]| {
+        let output = Command::new(env!("CARGO_BIN_EXE_seikika"))
+            .arg("serve")
+            .arg(dir)
+            .args(["--listen", &addr])
+            .args(args)
+            .env("SEIKIKA_STATE_DIR", root.path().join("state"))
+            .env("SEIKIKA_AUTH_MODE", "dev")
+            .env("SEIKIKA_CONNECTORS", "off")
+            .env_remove("DATABASE_URL")
+            .output()
+            .unwrap();
+        let said = [output.stdout, output.stderr].concat();
+        let said = String::from_utf8(said).unwrap();
+        (output.status.code(), said)
+    };
+    // As a deployment that points a link at its newest version does it.
+    let link = root.path().join("current");
+    std::os::unix::fs::symlink(&first, &link).unwrap();
+    let (code, said) = seikika(&link, &["--detach"]);
+    assert_eq!(code, Some(0), "{said}");
+
+    let refused = [["--stop"], ["--detach"]].map(|args| seikika(&second, &args));
+    std::fs::remove_file(&link).unwrap();
+    std::os::unix::fs::symlink(&second, &link).unwrap();
+    let (code, stopped) = seikika(&link, &["--stop"]);
+    for (code, said) in refused {
+        assert_eq!(code, Some(2), "{said}");
+        assert!(said.contains("another portal named acme, in"), "{said}");
+    }
+    assert_eq!(code, Some(0), "{stopped}");
+    assert!(stopped.contains("stopped acme"), "{stopped}");
+}
+
 /// `seikika verify` against a server that runs `served`, with the server's environment.
 fn verify(served: &Path, env: &[(&str, &str)], runs: &[&[&str]]) -> Vec<std::process::Output> {
     let dir = tempfile::tempdir().unwrap();

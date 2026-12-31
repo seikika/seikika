@@ -141,6 +141,9 @@ pub async fn asset(uri: Uri, headers: HeaderMap) -> Response {
     if path == "/robots.txt" {
         return StatusCode::NOT_FOUND.into_response();
     }
+    if is_document(path) {
+        return crate::routes::problem(StatusCode::NOT_FOUND, "not-found", unrouted(path));
+    }
     if ["/v1/", "/mcp", "/assets/", "/auth/"]
         .iter()
         .any(|reserved| path.starts_with(reserved))
@@ -148,6 +151,16 @@ pub async fn asset(uri: Uri, headers: HeaderMap) -> Response {
         return crate::routes::problem(StatusCode::NOT_FOUND, "not-found", unrouted(path));
     }
     shell()
+}
+
+/// Whether `path` names a file that a program looks for, such as `/openapi.json`. The page of the
+/// portal with status 200 would tell it that the file exists.
+fn is_document(path: &str) -> bool {
+    let name = path
+        .trim_start_matches("/.well-known")
+        .trim_start_matches('/');
+    let ending = name.rsplit_once('.').map(|(_, ending)| ending);
+    !name.contains('/') && matches!(ending, Some("json" | "yaml" | "yml" | "xml" | "txt"))
 }
 
 /// Why no route answers `path`. An entity ID with a plain slash, as the API itself prints it, looks
@@ -224,6 +237,16 @@ mod tests {
             unrouted("/v1/entities/component:web/actions"),
             "no route /v1/entities/component:web/actions. List an entity's actions at /v1/actions?entity=component:web"
         );
+    }
+
+    #[test]
+    fn a_file_that_is_not_there_is_told_from_a_page() {
+        for path in ["/openapi.json", "/sitemap.xml", "/.well-known/security.txt"] {
+            assert!(is_document(path), "{path}");
+        }
+        for page in ["/", "/catalog/Component", "/e/component:a.json", "/search"] {
+            assert!(!is_document(page), "{page}");
+        }
     }
 
     #[test]

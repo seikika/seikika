@@ -434,11 +434,21 @@ pub fn run(
     wizard(path, yes)
 }
 
+/// What this starter is, for somebody who came for the other one.
+const OTHER: &str = "\
+This portal scores one repository against standards.
+For a developer portal over many repositories, with their owners, documentation, builds and incidents,
+use a directory that holds one checkout each instead:
+  seikika init portal --from-catalog DIR
+  seikika catalog draft DIR --members teams.csv    (first, if they have no catalog-info.yaml files)
+  https://seikika.com/operators/catalog-files/";
+
 fn wizard(path: &Path, yes: bool) -> Result<(), Box<dyn std::error::Error>> {
     let mut prompt = Prompt {
         input: io::stdin().lock(),
         output: io::stdout().lock(),
     };
+    writeln!(prompt.output, "{OTHER}")?;
     let catalog: Catalog = serde_norway::from_str(include_str!("init-catalog.yaml"))
         .map_err(|e| format!("could not read the starter catalog: {e}"))?;
     let workspace = catalog

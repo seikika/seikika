@@ -118,8 +118,8 @@ verdicts:
       line: 118
       text: a_mistake_fails_with_its_file_and_reason
     - path: crates/seikika-cli/src/verify.rs
-      line: 186
-      text: return Err(format!("a request without a credential got {status}"));
+      line: 273
+      text: return Err(format!("{path} with {attempt} got {status}"));
     - path: crates/seikika-cli/tests/input_bundles.rs
       line: 497
       text: Replace with an audience check when remote publication ships
