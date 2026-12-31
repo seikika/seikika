@@ -2719,6 +2719,32 @@ assert:
       score('maintainer-schema',
       'json-schema:schema/demo/focused.schema.json').rules['has-id'] == 'pass'
   - name: >-
+      maintainer-schema rejects a malformed host and accepts a well-formed one
+      for has-id
+    expect: >-
+      score('maintainer-schema',
+      'json-schema:schema/demo/bad-host.json').rules['has-id'] == 'fail' &&
+      score('maintainer-schema',
+      'json-schema:schema/demo/focused.schema.json').rules['has-id'] == 'pass'
+  - name: >-
+      maintainer-schema rejects a long description with no letter or number
+      and accepts a real one for described
+    expect: >-
+      score('maintainer-schema',
+      'json-schema:schema/demo/filler-desc.json').rules['described'] == 'fail'
+      && score('maintainer-schema',
+      'json-schema:schema/demo/focused.schema.json').rules['described'] ==
+      'pass'
+  - name: >-
+      maintainer-site rejects a long description with no letter or number and
+      accepts a real one for described
+    expect: >-
+      score('maintainer-site',
+      'site-page:npm/site/src/content/docs/punct.md').rules['described'] ==
+      'fail' && score('maintainer-site',
+      'site-page:npm/site/src/content/docs/index.md').rules['described'] ==
+      'pass'
+  - name: >-
       maintainer-site rejects npm/site/src/content/docs/empty.md and accepts
       npm/site/src/content/docs/index.md for titled
     expect: >-

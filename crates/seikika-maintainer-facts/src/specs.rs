@@ -27,6 +27,7 @@ pub(crate) fn analyse(root: &Path, rel: &str, sources: &[String]) -> Value {
         "schemaId": doc["$id"].as_str().unwrap_or("").trim(),
         "titleChars": doc["title"].as_str().unwrap_or("").trim().chars().count() as i64,
         "descriptionChars": doc["description"].as_str().unwrap_or("").trim().chars().count() as i64,
+        "descriptionAlnum": doc["description"].as_str().unwrap_or("").chars().any(char::is_alphanumeric),
         "externalRefs": external_refs(&doc),
         "wired": wired(root, rel, sources),
         "draft202012": doc["$schema"].as_str().unwrap_or("").trim() == DRAFT_2020_12,
@@ -223,7 +224,23 @@ mod tests {
             false
         );
         assert!(rec["descriptionChars"].as_i64().unwrap() > 0);
+        assert_eq!(rec["descriptionAlnum"], true);
         assert!(rec["titleChars"].as_i64().unwrap() > 0);
+    }
+
+    #[test]
+    fn a_punctuation_only_description_has_no_letter_or_number() {
+        let schema = r##"{
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "$id": "https://seikika.com/schemas/demo.json",
+            "title": "Demo",
+            "description": "--- ... --- ... --- ...",
+            "$ref": "#/$defs/name"
+        }"##;
+        let tmp = scratch("punct", &[("schema/demo.schema.json", schema)]);
+        let rec = analyse(&tmp.0, "schema/demo.schema.json", &[]);
+        assert!(rec["descriptionChars"].as_i64().unwrap() >= 20);
+        assert_eq!(rec["descriptionAlnum"], false);
     }
 
     #[test]

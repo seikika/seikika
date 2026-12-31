@@ -1,13 +1,13 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-site
 rubric: scorecard-quality
-subjectHash: 34107c96d0f2
+subjectHash: 7359b5399618
 rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
 assessor:
   kind: agent
   name: Claude Opus 4.8 independent maintainer reviewer
   model: Claude Opus 4.8
-at: 2026-12-31T16:12:14Z
+at: 2026-12-31T17:10:00Z
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -38,40 +38,31 @@ verdicts:
       to a non-Seikika owner, so "Backstage's 1.57" is not counted.
     quotes:
     - path: crates/seikika-maintainer-facts/src/site.rs
-      line: 255
+      line: 256
       text: "fn page_slug(rel: &str, fm: &Value) -> String {"
     - path: crates/seikika-maintainer-facts/src/site.rs
-      line: 612
+      line: 613
       text: fn a_link_follows_the_address_a_page_is_served_at() {
     - path: crates/seikika-maintainer-facts/src/site_text.rs
       line: 121
       text: .is_some_and(|owner| !owner.to_ascii_lowercase().contains("seikika"))
   - criterion: hard-to-game
-    since: 2026-12-05
     revision: 2
-    verdict: fail
+    verdict: pass
     reason: >-
-      The described rule rose from descriptionChars > 0 to >= 20, so the
-      single period and the one-letter summary the earlier reviews saw pass no
-      longer do, and descriptionChars counts the trimmed string, so whitespace
-      alone is zero. But a description of twenty punctuation characters, such
-      as twenty periods, still trims to twenty and earns the bronze credit
-      while telling a reader nothing. The same commit gave the sibling titled
-      rule a [\p{L}\p{N}] guard; described did not get it, so the plausible
-      shortcut it names for titles is still open for descriptions.
+      described was tightened this round to carry the same guard titled
+      already has: besides 20 characters it now requires a letter or number
+      (entity.descriptionAlnum, computed in the producer). The twenty-period
+      filler that earned bronze under the length-only rule now fails, so the
+      concrete bypass the earlier reviews named is closed. Judging whether a
+      real description is meaningful stays a reader's job, as the design says.
     quotes:
     - path: .seikika/standards/site.yaml
-      line: 188
-      text: "check: entity.descriptionChars >= 20"
-    - path: .seikika/standards/site.yaml
-      line: 172
-      text: entity.title.matches(r'[\p{L}\p{N}]')
+      line: 193
+      text: "check: entity.descriptionChars >= 20 && entity.descriptionAlnum"
     - path: crates/seikika-maintainer-facts/src/site.rs
-      line: 35
-      text: '"descriptionChars": description.chars().count(),'
-    suggestion: >-
-      Require at least one letter or number in the description, the guard the
-      titled rule already applies, so a run of punctuation does not pass.
+      line: 36
+      text: '"descriptionAlnum": description.chars().any(char::is_alphanumeric),'
   - criterion: fixes-lead-to-pass
     revision: 1
     verdict: pass
@@ -85,10 +76,10 @@ verdicts:
       is closed.
     quotes:
     - path: .seikika/standards/site.yaml
-      line: 209
+      line: 216
       text: configured base. A draft is not published, and a page with its own
     - path: crates/seikika-maintainer-facts/src/site.rs
-      line: 265
+      line: 266
       text: "fn content_page(root: &Path, site: &str, target: &str) -> bool {"
   - criterion: levels-justified
     since: 2026-12-27
@@ -103,10 +94,10 @@ verdicts:
       reason from what the scorecard links or states.
     quotes:
     - path: .seikika/standards/site.yaml
-      line: 171
+      line: 176
       text: entity.title.size() >= 3 &&
     - path: .seikika/standards/site.yaml
-      line: 184
+      line: 189
       text: "- title: Starlight frontmatter"
     - path: docs/design/thresholds.md
       line: 48
@@ -130,14 +121,14 @@ verdicts:
       line: 20
       text: Reviewers still judge whether readers can follow the steps.
 summary: >-
-  Re-reviewed on 2026-12-31 after PR 1010 (899fa3aff) tightened the site
-  rules. links-resolve now follows a page's published slug and excludes
-  drafts, and its fix names that, so rules-measure-intent and
-  fixes-lead-to-pass pass. described rose to 20 characters but still has
-  no letter-or-number guard, so a run of punctuation passes it
-  (hard-to-game, continuing). The three-character title floor is now
-  explained in the thresholds guide but the scorecard does not link it
-  (levels-justified, continuing).
+  Re-reviewed on 2026-12-31. links-resolve follows a page's published slug
+  and excludes drafts, and its fix names that (rules-measure-intent,
+  fixes-lead-to-pass pass). This round gave described the same
+  letter-or-number guard titled already carries, via the new
+  descriptionAlnum fact, so a run of punctuation no longer passes it and
+  hard-to-game now passes. One finding continues: the three-character
+  title floor is explained in the thresholds guide but the scorecard does
+  not link it (levels-justified).
 contributors:
   - Claude Code 0.20.0 release assessor
   - codex-release-scorecard-assessor

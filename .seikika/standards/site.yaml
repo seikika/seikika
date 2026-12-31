@@ -67,6 +67,9 @@ kinds:
       descriptionChars:
         type: integer
         description: Characters in the frontmatter description.
+      descriptionAlnum:
+        type: boolean
+        description: The frontmatter description has at least one letter or number.
       draft: {type: boolean, description: The page is a draft.}
       sidebarHidden:
         type: boolean
@@ -108,7 +111,9 @@ kinds:
       set: >-
         {'path': record.path, 'slug': record.slug, 'title': record.title,
          'duplicateTitle': record.duplicateTitle,
-         'descriptionChars': record.descriptionChars, 'draft': record.draft,
+         'descriptionChars': record.descriptionChars,
+         'descriptionAlnum': has(record.descriptionAlnum) && record.descriptionAlnum,
+         'draft': record.draft,
          'sidebarHidden': record.sidebarHidden, 'inSidebar': record.inSidebar,
          'missingFiles': record.missingFiles, 'secretHits': record.secretHits,
          'staleReleases': has(record.staleReleases) ? record.staleReleases : [],
@@ -185,13 +190,16 @@ scorecards:
         url: https://starlight.astro.build/reference/frontmatter/
     - name: described
       level: bronze
-      check: entity.descriptionChars >= 20
+      check: entity.descriptionChars >= 20 && entity.descriptionAlnum
       evidence: >-
         entity.descriptionChars == 0 ? ['no description'] :
-        [string(entity.descriptionChars) + ' characters (expected at least 20)']
+        (!entity.descriptionAlnum ? ['description has no letter or number'] :
+        [string(entity.descriptionChars) + ' characters (expected at least
+        20)'])
       fix: >-
         Set `description:` in the page's frontmatter to a sentence of at least
-        20 characters. It is the summary a reader and a search index see.
+        20 characters, including a letter or number. It is the summary a reader
+        and a search index see.
       rationale: >-
         Without a description, search engines and link previews fall back to
         whatever text they scrape, and a reader cannot judge the page before

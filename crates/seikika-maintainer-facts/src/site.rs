@@ -33,6 +33,7 @@ pub fn analyse(root: &Path, rel: &str, review: Option<&PageReview>) -> Value {
         "title": title,
         "duplicateTitle": !title.is_empty() && title_elsewhere(root, rel, &title),
         "descriptionChars": description.chars().count(),
+        "descriptionAlnum": description.chars().any(char::is_alphanumeric),
         "draft": draft,
         "sidebarHidden": sidebar_hidden,
         "inSidebar": in_sidebar(root, rel, &slug, draft, sidebar_hidden),
@@ -682,9 +683,24 @@ mod tests {
         assert_eq!(page["slug"], "concepts/scorecards");
         assert_eq!(page["title"], "Scorecards");
         assert_eq!(page["descriptionChars"], 20);
+        assert_eq!(page["descriptionAlnum"], true);
         assert_eq!(page["inSidebar"], true);
         assert_eq!(page["missingFiles"], json!([]));
         assert_eq!(page["secretHits"], json!([]));
+    }
+
+    #[test]
+    fn a_punctuation_only_description_has_no_letter_or_number() {
+        let tmp = scratch(
+            "punct",
+            &[(
+                "npm/site/src/content/docs/punct.md",
+                "---\ntitle: Punctuation only\ndescription: \"--- ... --- ... --- ...\"\n---\nBody.\n",
+            )],
+        );
+        let page = analyse(&tmp.0, "npm/site/src/content/docs/punct.md", None);
+        assert!(page["descriptionChars"].as_i64().unwrap() >= 20);
+        assert_eq!(page["descriptionAlnum"], false);
     }
 
     #[test]
