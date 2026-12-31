@@ -23,7 +23,7 @@ contracts list. We added tests and made each change again, one at a time.
 | `unknown` renamed in the results | `commands_exit_and_answer_as_in_the_last_release` |
 | Quotes compared with their line breaks | `a_quote_that_breaks_its_lines_elsewhere_still_holds` |
 | 1 MiB of dataset in place of 128 | `version_1_keeps_its_limits` |
-| `query` gives 50 entities in place of 200 | `a_query_of_an_agent_gives_200_entities_unless_asked` |
+| `query` gives 50 entities in place of 200 | `an_agent_gets_200_entities_of_a_query_and_20_of_a_search_unless_asked` |
 | A history covers 30 days in place of 90 | `a_history_covers_90_days_unless_asked` |
 
 A changed default in the Helm chart, which the review did not try, fails `the_chart_keeps_its_defaults`.

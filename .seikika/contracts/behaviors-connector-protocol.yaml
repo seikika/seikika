@@ -87,3 +87,13 @@ records:
       Promise that neither gets shorter within v1.
     name: a_session_with_the_last_release_goes_the_same_way
     check: crates/seikika-connect-core/tests/probes/compat.rs
+  - id: connector-commands-at-once
+    contract: connector-protocol
+    observed: >-
+      A connector gets one command at a time, or as many as
+      `capabilities.max_concurrency` says.
+    stance: promised
+    reason: >-
+      The specification of version 1 says so.
+    name: a_connector_gets_no_more_commands_at_once_than_it_offers
+    check: crates/seikika-connect-core/tests/probes/compat.rs

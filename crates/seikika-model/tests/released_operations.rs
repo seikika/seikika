@@ -320,8 +320,34 @@ exit "$(cat "$at/exit" 2>/dev/null || echo 0)"
         action["runs"]["steps"].as_sequence().unwrap().clone()
     }
 
-    /// Runs the step with this `id` in `mode`, as a workflow does.
-    fn run(&self, action: &str, id: &str, mode: &str) -> std::process::Output {
+    /// The variables that a step gets from the action's inputs, which are the defaults or `given`.
+    fn inputs(&self, action: &str, step: &Value, given: &[(&str, &str)]) -> Vec<(String, String)> {
+        let text = std::fs::read_to_string(self.actions.join(action).join("action.yml")).unwrap();
+        let action: Value = serde_norway::from_str(&text).unwrap();
+        let word = |v: &Value| match v {
+            Value::String(text) => text.clone(),
+            Value::Null => String::new(),
+            other => serde_json::to_string(other).unwrap(),
+        };
+        let input = |name: &str| match given.iter().find(|(n, _)| *n == name) {
+            Some((_, value)) => (*value).to_owned(),
+            None => word(&action["inputs"][name]["default"]),
+        };
+        let variables = step["env"].as_mapping().unwrap().iter();
+        variables
+            .filter(|(name, _)| name.as_str().unwrap().starts_with("INPUT_"))
+            .map(|(name, value)| {
+                let value = word(value);
+                let named = value
+                    .strip_prefix("${{ inputs.")
+                    .and_then(|v| v.strip_suffix(" }}"));
+                (word(name), named.map_or(value.clone(), input))
+            })
+            .collect()
+    }
+
+    /// Runs the step with this `id`, as a workflow with the inputs `given` does.
+    fn run(&self, action: &str, id: &str, given: &[(&str, &str)]) -> std::process::Output {
         let steps = self.steps(action);
         let step = steps.iter().find(|s| s["id"] == *id).unwrap();
         let path = std::env::var("PATH").unwrap();
@@ -335,9 +361,7 @@ exit "$(cat "$at/exit" 2>/dev/null || echo 0)"
             .env("GITHUB_OUTPUT", at.join("output"))
             .env("GITHUB_STEP_SUMMARY", at.join("summary"))
             .env("RUNNER_TEMP", at)
-            .env("INPUT_WORKING_DIRECTORY", ".")
-            .env("INPUT_PORTAL", "portal")
-            .env("INPUT_MODE", mode)
+            .envs(self.inputs(action, step, given))
             .env_remove("SEIKIKA_BIN")
             .output()
             .unwrap()
@@ -345,7 +369,10 @@ exit "$(cat "$at/exit" 2>/dev/null || echo 0)"
 
     /// Runs the whole action: whether the job goes on, and the outputs of the step `id`.
     fn passes(&self, action: &str, id: &str) -> (bool, BTreeMap<String, String>) {
-        let mut ok = self.run(action, id, "check").status.success();
+        let mut ok = self
+            .run(action, id, &[("portal", "portal")])
+            .status
+            .success();
         let text = std::fs::read_to_string(self.dir.path().join("output")).unwrap_or_default();
         let outputs: BTreeMap<_, _> = text
             .lines()
@@ -378,7 +405,7 @@ fn github_steps_still_take_every_mode_of_0_21_0() {
     let job = Job::new();
     // Whether the step got as far as calling the program.
     let takes = |action: &str, id: &str, mode: &str| {
-        let out = job.run(action, id, mode);
+        let out = job.run(action, id, &[("portal", "portal"), ("mode", mode)]);
         let text = [out.stdout, out.stderr].concat();
         String::from_utf8_lossy(&text).contains("called with report")
     };
@@ -390,6 +417,70 @@ fn github_steps_still_take_every_mode_of_0_21_0() {
             assert!(takes(action, id, mode), "{action} refuses mode: {mode}");
         }
         assert!(!takes(action, id, "nonsense"), "{action} takes any mode");
+    }
+}
+
+/// What the steps of 0.21.0 asked the program for. Without `--ci` a gate lets more through, and an
+/// input that the step no longer passes on is ignored without a word.
+#[cfg(unix)]
+#[test]
+fn github_steps_pass_their_inputs_on_as_0_21_0_did() {
+    let job = Job::new();
+    let called = |action: &str, id: &str, given: &[(&str, &str)]| {
+        let given = [&[("portal", "portal")], given].concat();
+        let out = job.run(action, id, &given);
+        let text = String::from_utf8_lossy(&out.stderr).into_owned();
+        let args = text.lines().find_map(|l| l.strip_prefix("called with "));
+        let args = args.unwrap_or_else(|| panic!("{action} {given:?}: {text}"));
+        // The step writes into a new directory each time.
+        let words = args.split(' ').map(|word| match word.rsplit_once('/') {
+            Some((dir, file)) if dir.contains("/seikika-report.") => format!("OUT/{file}"),
+            _ => word.to_owned(),
+        });
+        words.collect::<Vec<_>>().join(" ")
+    };
+    let report = "report portal -o md --out OUT/report.md --verdict OUT/verdict.json";
+    let gate = "--baseline portal/results.json --ci";
+    for (action, id, html) in [
+        ("ratchet", "score", ""),
+        ("report", "run", " --html OUT/report.html"),
+    ] {
+        for (given, rest) in [
+            (&[] as &[(&str, &str)], format!("{html} {gate}")),
+            (&[("mode", "ci")], format!("{html} {gate}")),
+            (
+                &[("mode", "check")],
+                format!("{html} --baseline portal/results.json"),
+            ),
+            (
+                &[("skip", "runner,github")],
+                format!(" --skip runner,github{html} {gate}"),
+            ),
+            (
+                &[("baseline", "portal/other.json")],
+                format!("{html} --baseline portal/other.json --ci"),
+            ),
+        ] {
+            assert_eq!(
+                called(action, id, given),
+                format!("{report}{rest}"),
+                "{action} {given:?}"
+            );
+        }
+    }
+    for (given, rest) in [
+        (
+            ("mode", "update"),
+            " --html OUT/report.html --baseline portal/results.json --update",
+        ),
+        (("mode", "report"), " --html OUT/report.html"),
+        (("html", "false"), " --baseline portal/results.json --ci"),
+    ] {
+        assert_eq!(
+            called("report", "run", &[given]),
+            format!("{report}{rest}"),
+            "{given:?}"
+        );
     }
 }
 

@@ -91,3 +91,13 @@ records:
       Promise it within a major version of the chart.
     name: the_chart_keeps_its_defaults
     check: crates/seikika-model/tests/released_operations.rs
+  - id: setting-switched-off
+    contract: deployment-settings
+    observed: >-
+      `SEIKIKA_CONNECTORS=off` starts no connector and `SEIKIKA_SURFACES=off`
+      no surface.
+    stance: undecided
+    proposal: >-
+      Promise it.
+    name: connectors_and_surfaces_stay_off_when_switched_off
+    check: crates/seikika-cli/tests/released_switches.rs

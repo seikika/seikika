@@ -376,3 +376,60 @@ fn write_released_reference() {
     let text = serde_json::to_string_pretty(&all).unwrap() + "\n";
     std::fs::write(here.join("tests/released/reference.json"), text).unwrap();
 }
+
+/// A script that reads a portal must notice that it got nothing.
+#[test]
+fn a_read_that_the_portal_refuses_does_not_exit_with_0() {
+    use std::io::{Read as _, Write as _};
+    let refused = r#"{"jsonrpc":"2.0","id":1,"result":{"isError":true,"content":[{"type":"text","text":"no"}],"structuredContent":{"code":"not-found"}}}"#;
+    let found = r#"{"jsonrpc":"2.0","id":1,"result":{"content":[{"type":"text","text":"yes"}],"structuredContent":{}}}"#;
+    let reads: [&[&str]; 3] = [
+        &["get", "thing:a"],
+        &["query", "--kind", "Thing"],
+        &["score", "thing:a"],
+    ];
+    for (status, body, exit) in [
+        ("200 OK", found, 0),
+        ("200 OK", refused, 1),
+        ("403 Forbidden", "{}", 1),
+        ("401 Unauthorized", "{}", 2),
+    ] {
+        for read in reads {
+            let portal = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            let url = format!("http://{}", portal.local_addr().unwrap());
+            let answering = std::thread::spawn(move || {
+                let (mut stream, _) = portal.accept().unwrap();
+                // The body, a JSON object, can come after the headers.
+                let mut request = Vec::new();
+                while !request.ends_with(b"}") {
+                    let mut part = [0; 8192];
+                    let length = stream.read(&mut part).unwrap();
+                    assert!(length > 0, "the request ended early");
+                    request.extend(&part[..length]);
+                }
+                let length = body.len();
+                write!(stream, "HTTP/1.1 {status}\r\ncontent-type: application/json\r\nconnection: close\r\ncontent-length: {length}\r\n\r\n{body}").unwrap();
+            });
+            let out = Command::new(env!("CARGO_BIN_EXE_seikika"))
+                .args(read)
+                .args(["--url", &url])
+                .output()
+                .unwrap();
+            assert_eq!(
+                out.status.code(),
+                Some(exit),
+                "{read:?} after {status}: {body}"
+            );
+            answering.join().unwrap();
+        }
+    }
+    // Nobody listens there any more.
+    for read in reads {
+        let gone = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}", gone.local_addr().unwrap());
+        drop(gone);
+        let mut command = Command::new(env!("CARGO_BIN_EXE_seikika"));
+        let out = command.args(read).args(["--url", &url]).output().unwrap();
+        assert_eq!(out.status.code(), Some(2), "{read:?} without a portal");
+    }
+}

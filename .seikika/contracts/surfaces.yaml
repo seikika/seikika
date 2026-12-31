@@ -354,6 +354,7 @@ records:
   tests:
   - crates/seikika-connector-backstage/tests/connector.rs
   - scripts/backstage-acceptance.sh
+  - crates/seikika-surface-backstage/tests/catalog.rs
   independentChecks: [scripts/backstage-acceptance.sh]
 
 - id: command-line
@@ -442,10 +443,12 @@ records:
   - crates/seikika-serve/src/server.rs
   - crates/seikika-model/tests/released_manifest.rs
   - crates/seikika-serve/tests/released_words.rs
+  - crates/seikika-cli/tests/released_switches.rs
   releaseChecks:
   - crates/seikika-model/tests/released_operations.rs
   - crates/seikika-model/tests/released_manifest.rs
   - crates/seikika-serve/tests/released_words.rs
+  - crates/seikika-cli/tests/released_switches.rs
   gaps:
   - No list separates supported variables from internal ones.
   - No decision on how a variable or chart value may change.
@@ -465,10 +468,12 @@ records:
   - crates/seikika-telemetry/tests/prom_catalog.rs
   - crates/seikika-telemetry/tests/metric_values.rs
   - crates/seikika-api/src/http_trace.rs
+  - crates/seikika-api/tests/metric_meaning.rs
   releaseChecks:
   - crates/seikika-telemetry/tests/prom_catalog.rs
   - crates/seikika-telemetry/tests/metric_values.rs
   - crates/seikika-api/src/http_trace.rs
+  - crates/seikika-api/tests/metric_meaning.rs
   gaps: [The rule on renames is in the metric catalog and in no decision.]
 
 - id: github-steps

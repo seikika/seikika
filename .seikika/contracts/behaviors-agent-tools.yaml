@@ -19,7 +19,7 @@ records:
     stance: promised
     reason: >-
       Decided in D01MB50B40DMY7QKQSZZ0WWBJGE.
-    name: a_query_of_an_agent_gives_200_entities_unless_asked
+    name: an_agent_gets_200_entities_of_a_query_and_20_of_a_search_unless_asked
     check: crates/seikika-serve/tests/api_behaviors.rs
   - id: tool-protocol-version
     contract: agent-tools

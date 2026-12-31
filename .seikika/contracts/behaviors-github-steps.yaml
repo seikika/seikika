@@ -48,3 +48,14 @@ records:
       Promise both. A gate that stops failing is not noticed.
     name: github_steps_fail_the_job_and_name_the_result_as_0_21_0_did
     check: crates/seikika-model/tests/released_operations.rs
+  - id: step-inputs-passed-on
+    contract: github-steps
+    observed: >-
+      Each input of the report and ratchet steps reaches the program. Mode
+      `ci` also fails on a baseline that is out of date, and `skip` leaves out
+      connectors.
+    stance: undecided
+    proposal: >-
+      Promise it. An input without effect is not noticed.
+    name: github_steps_pass_their_inputs_on_as_0_21_0_did
+    check: crates/seikika-model/tests/released_operations.rs
