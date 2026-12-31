@@ -30,6 +30,7 @@ export interface Source {
 }
 
 export interface Panel extends Listed {
+  /** What to say when the tools answered and there is nothing. Null otherwise. */
   empty: string | null;
   links: { key: string; url: string }[];
   sources: Source[];

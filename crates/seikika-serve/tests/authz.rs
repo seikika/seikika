@@ -2659,6 +2659,13 @@ async fn a_live_panel_says_what_the_tool_does_not_know_or_refuses() {
         ]
     );
     assert_eq!(sources[2]["problem"], "the tool may not");
+    // A wrong address answers like this too, so the reason names it.
+    let unknown = sources[0]["problem"].as_str().unwrap();
+    assert!(unknown.contains("address"), "{unknown}");
+    assert!(
+        seen["empty"].is_null(),
+        "not beside lines or a failure: {seen}"
+    );
     assert_eq!(seen["total"], 1, "one key's failure hides no other: {seen}");
 }
 

@@ -47,7 +47,7 @@ const empty = computed(() => body.value && !redacted.value && !items.value.lengt
     <template v-else-if="body">
       <p v-if="redacted" class="sub"><DataValue :value="redacted" /></p>
       <p v-if="body.problem" class="sub">{{ body.problem }}.</p>
-      <p v-for="s in problems" :key="s.connector + s.key" role="status">{{ s.problem ?? (s.state === "unknown" ? "The tool has nothing by this name, or does not show it to the portal" : "Its connector has not read it yet") }}<template v-if="s.key && !s.problem">{{ ": " }}<code>{{ s.key }}</code></template></p>
+      <p v-for="s in problems" :key="s.connector + s.key" role="status">{{ s.state === "unknown" ? "The tool has nothing by this name, does not show it to the portal, or is at another address" : s.problem ?? "Its connector has not read it yet" }}<template v-if="s.key && s.state === 'unknown'">{{ ": " }}<code>{{ s.key }}</code></template></p>
       <p v-if="empty" class="sub">{{ body.empty ?? "Nothing to show" }}.</p>
       <ul v-if="items.length">
         <li v-for="(item, i) in all ? items : items.slice(0, SHOWN)" :key="i">

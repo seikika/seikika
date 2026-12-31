@@ -39,8 +39,7 @@ fn panel(s: &mut String, p: &Value) {
     }
     let sources = p["sources"].as_array().map_or(&[][..], Vec::as_slice);
     let read = sources.iter().any(|c| c["state"] == "read");
-    if items.is_empty() && read && p["problem"].is_null() {
-        let empty = p["empty"].as_str().unwrap_or("Nothing to show");
+    if let Some(empty) = p["empty"].as_str() {
         let _ = writeln!(s, "{empty}.");
     }
     if p["total"].as_u64() > Some(items.len() as u64) {
@@ -53,7 +52,10 @@ fn panel(s: &mut String, p: &Value) {
         let name = text(c, "connector");
         let _ = match text(c, "state") {
             "failed" => writeln!(s, "\n_{name} could not be read: {}._", text(c, "problem")),
-            "unknown" if !read => writeln!(s, "\n_{name} does not know `{}`._", text(c, "key")),
+            "unknown" if !read => {
+                let (key, why) = (text(c, "key"), text(c, "problem"));
+                writeln!(s, "\n_{name} shows nothing for `{key}`: {why}._")
+            }
             "unread" => writeln!(s, "\n_{name} has not been read yet._"),
             "read" => writeln!(s, "\n_{name} read at {}._", text(c, "read_at")),
             _ => Ok(()),

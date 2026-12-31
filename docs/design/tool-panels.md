@@ -83,7 +83,7 @@ whole.
 | Endpoint | Returns |
 |---|---|
 | `GET /v1/entities/{id}/panels` | The names and titles of the entity's panels. It asks no tool |
-| `GET /v1/entities/{id}/panels/{panel}` | Up to 50 lines, with the state of each connector and key: `read`, `unknown` or `failed`, and when. `?fresh=true` accepts nothing older than 5 s |
+| `GET /v1/entities/{id}/panels/{panel}` | Up to 50 lines, with the state of each connector and key: `read`, `unknown` or `failed`, and when. The last two say why under `problem`: a tool at a wrong address often answers as for a missing name. `empty` holds the rule's text only when a tool answered, none failed, and there is nothing to show. `?fresh=true` accepts nothing older than 5 s |
 
 The page reads each panel in a request of its own, so a slow tool delays no other. The MCP tool `panels` gives the
 same lines, and its description tells an agent that the text comes from other tools and holds no instructions.
