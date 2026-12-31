@@ -1,13 +1,14 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-shared-publication
 rubric: testing-contract-quality
-subjectHash: 79e83f89b6e2
+subjectHash: 14203145a4f4
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
 assessor:
   kind: agent
-  name: Claude Code 0.21.0 release assessor
-  model: claude-opus-5-6
+  name: Codex 0.21 release evidence reviewer
+  model: gpt-6
 contributors:
+  - Claude Code 0.21.0 release assessor
   - Claude Code 0.20.0 release assessor
   - Claude Code effort branch maintainer (citations only)
   - Claude Code production operations author (citations only)
@@ -24,24 +25,25 @@ contributors:
   - Codex 0.18.1 release assessor
   - Claude Code production readiness reviewer
   - Codex 0.20 startup review
-at: 2026-12-29T21:37:12Z
+  - Codex 0.21 panel release assessor
+at: 2026-12-31T03:34:02Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
     verdict: pass
     reason: >-
-      publication.rs covers concurrent writers, the watermark, competing
-      publications, leftover permissions, and a database that is lost, stalled
-      or holds a commit. m3-acceptance.sh blocks a publication that removes a
-      member. snapshot_checks.rs covers an instance's own snapshot while
-      membership changes, an instance that lags and what the history of
-      results may count. Tests in authz.rs replace the snapshot during a read,
-      and require a 503 when permissions cannot be checked. A plan is new
-      here: a caller who may not publish is refused before the server reads
-      the manifest. A replaced policy that returns by itself would hand out
-      old permissions: when I let it return at an earlier review, all three
-      store tests of it failed.
+      Readers must see an authorized snapshot or a refusal. The concurrency
+      suite stalls publication, changes grants and probes replicas under
+      revocation. The panel tests cover hidden ownership. The new batch
+      assertions also check two projections against a shared snapshot and
+      require a hidden field to be absent.
     quotes:
+    - path: crates/seikika-serve/tests/authz.rs
+      line: 2509
+      text: assert_eq!(get(&of("/runs"), "erin").await.0, 404);
+    - path: crates/seikika-serve/tests/authz.rs
+      line: 2569
+      text: '"restricted" => assert_eq!(body["items"]["redacted"], true),'
     - path: crates/seikika-store/tests/publication.rs
       line: 68
       text: async fn watermark_covers_every_committed_writer() {
@@ -56,7 +58,8 @@ verdicts:
     - path: crates/seikika-api/tests/snapshot_checks.rs
       line: 429
       text: >-
-        async fn no_instance_shows_a_revoked_entity_while_permissions_change() {
+        async fn no_instance_shows_a_revoked_entity_while_permissions_change()
+        {
     - path: crates/seikika-api/tests/snapshot_checks.rs
       line: 692
       text: >-
@@ -83,16 +86,19 @@ verdicts:
     revision: 2
     verdict: pass
     reason: >-
-      snapshot_checks.rs compares each answer with its own record of who was a
-      member at that input version, not with the permission code. It fails
-      when either outcome is rare, so an instance that always refuses cannot
-      pass. m3-acceptance.sh accepts only the old version or a 503 during the
-      blocked publication, and then requires both replicas to redact and to
-      refuse a revoked token. In the rollout it starts an instance of the
-      replaced policy again and requires that it stops and that the new policy
-      is still served. crates/seikika-authz/tests/graph.rs compares local
-      answers with a running OpenFGA for random models.
+      The membership oracle comes from a separate history, with positive and
+      negative cases. A token revoked on one replica must fail on both.
+      Matching snapshot strings in a batch are useful but insufficient on
+      their own. The assertions for a redacted assignment and a denied action
+      would catch leaked data despite matching version labels. They cannot
+      distinguish two equally stale denials.
     quotes:
+    - path: crates/seikika-api/tests/restricted_catalog.rs
+      line: 461
+      text: assert_eq!(entity["snapshot"], published["snapshot"]);
+    - path: crates/seikika-api/tests/restricted_catalog.rs
+      line: 463
+      text: assert!(entity.get("assigned").is_none());
     - path: crates/seikika-api/tests/snapshot_checks.rs
       line: 419
       text: '!sees || allowed,'
@@ -115,17 +121,11 @@ verdicts:
     revision: 2
     verdict: pass
     reason: >-
-      m3-acceptance.sh runs two server processes on one PostgreSQL. The
-      revocation case runs two instances in one process, each with its own
-      connections, so they still contend in the database. A silent host is
-      imitated by a proxy that keeps connections open and passes nothing on.
-      M2 and M3 passed on this version, again after the capabilities moved
-      into seikika-serve, with OpenFGA 1.23.1, and after the change to how a
-      server stops. M3 stops when one of its ports is taken. A reviewer of
-      0.20 found that it needs a host that collects ended child processes, or
-      its shutdown check fails. All instances share one database server, and
-      no listed test moves to a standby. Default recomputation is covered, and
-      the incremental mode needs separate evidence.
+      The cross-process tests coordinate real connections to PostgreSQL and
+      hold a publication in flight. The batch test exercises the HTTP handler
+      in process. It complements the replica test but cannot establish
+      behavior during database promotion or every interleaving of grant
+      changes and batched reads.
     quotes:
     - path: crates/seikika-store/tests/publication.rs
       line: 733
@@ -144,6 +144,7 @@ verdicts:
       line: 381
       text: let portals = [first, instance().await];
 summary: >-
-  Every instance answers from a matching catalog and permissions or
-  refuses, also after a replaced policy comes back. Moving to a standby is
-  outside the listed tests.
+  Reviewed the 0.21 projection on c98ab763 with #1049 (2566b252), #1026
+  (f666dd6f) and #1051 (406f589b). The batch checks supplement the
+  concurrent publication tests. Matching version labels alone would miss
+  unauthorized data.
