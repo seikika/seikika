@@ -4,7 +4,7 @@
 
 use serde_json::{Map, Value, json};
 use sha2::{Digest, Sha256};
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 /// The kinds Backstage's own model defines; any other kind keeps Seikika's `apiVersion`.
 const BACKSTAGE_KINDS: [&str; 9] = [
@@ -220,7 +220,8 @@ fn original_refs(item: &Value, deployment: &str) -> Vec<EntityRef> {
 }
 
 /// The ref of an id that no listed entity has: the one `deployment` gives it, or a rewritten one.
-fn missing_ref(id: &str, kinds: &[&str], deployment: Option<&str>) -> Option<String> {
+/// It never names a listed entity that merely has the same rewritten name.
+fn missing_ref(id: &str, kinds: &[&str], deployment: Option<&str>, refs: &Refs) -> Option<String> {
     let (kind, rest) = id.split_once(':')?;
     if !kinds.contains(&kind) || rest.is_empty() {
         return None;
@@ -228,7 +229,18 @@ fn missing_ref(id: &str, kinds: &[&str], deployment: Option<&str>) -> Option<Str
     let own = deployment
         .and_then(|d| rest.strip_prefix(d)?.strip_prefix('/'))
         .and_then(|slug| EntityRef::parse(&format!("{kind}:{slug}")));
-    Some(own.unwrap_or_else(|| ref_for(id, kind)).key())
+    let merged = own.is_some();
+    let r = own.unwrap_or_else(|| ref_for(id, kind));
+    // A ref that the deployment gave to a listed entity too leads to that one: they are merged.
+    if merged && refs.original.contains(&r.key()) {
+        return Some(r.key());
+    }
+    let free = |r: &EntityRef| !refs.made.contains(&r.key()) && !refs.original.contains(&r.key());
+    if free(&r) {
+        return Some(r.key());
+    }
+    let [short, long] = SUFFIXES.map(|digits| with_suffix(&r, id, digits));
+    Some(if free(&short) { short } else { long }.key())
 }
 
 /// An entity's relations to APIs that its Backstage names and does not have.
@@ -276,10 +288,11 @@ impl View {
         let mut items: Vec<&Value> = items.iter().filter(|i| i["id"].is_string()).collect();
         items.sort_by(|a, b| a["id"].as_str().cmp(&b["id"].as_str()));
         items.dedup_by(|a, b| a["id"] == b["id"]);
-        let (refs, others) = assign_refs(&items, deployment);
-        let key_of = |id: &str| refs.get(id).map(EntityRef::key);
-        let any_key =
-            |id: &str, kinds: &[&str]| key_of(id).or_else(|| missing_ref(id, kinds, deployment));
+        let refs = assign_refs(&items, deployment);
+        let key_of = |id: &str| refs.of.get(id).map(EntityRef::key);
+        let any_key = |id: &str, kinds: &[&str]| {
+            key_of(id).or_else(|| missing_ref(id, kinds, deployment, &refs))
+        };
         let mut relations = relations_between(&items, &key_of, &any_key);
         if let Some(deployment) = deployment {
             for item in &items {
@@ -289,12 +302,12 @@ impl View {
         }
         let none = BTreeSet::new();
         // How each entity's name is written, by ref.
-        let names: HashMap<String, &EntityRef> = refs.values().map(|r| (r.key(), r)).collect();
+        let names: HashMap<String, &EntityRef> = refs.of.values().map(|r| (r.key(), r)).collect();
         let mut built: Vec<(String, Value, Option<String>, bool)> = items
             .iter()
             .map(|item| {
                 let id = item["id"].as_str().unwrap_or_default();
-                let r = &refs[id];
+                let r = &refs.of[id];
                 let rels = relations.get(id).unwrap_or(&none);
                 let own = deployment.is_some_and(|d| {
                     item["fields"]["backstage"].is_object() && original_refs(item, d).contains(r)
@@ -317,9 +330,12 @@ impl View {
             by_uid: HashMap::new(),
             definitions: Vec::with_capacity(built.len()),
         };
+        let mut twice = Vec::new();
         for (key, entity, definition, written) in built {
             let i = view.entities.len();
-            view.by_ref.insert(key.clone(), i);
+            if view.by_ref.insert(key.clone(), i).is_some() {
+                twice.push(key.clone());
+            }
             if let Some(uid) = entity["metadata"]["uid"].as_str() {
                 view.by_uid.insert(uid.to_owned(), i);
             }
@@ -336,9 +352,13 @@ impl View {
             view.entities.push(entity);
             view.keys.push(key);
         }
-        for (other, id) in others {
+        // Only a deployment's own refs can spell out a full suffix. Such a ref names nobody.
+        for key in twice {
+            view.by_ref.remove(&key);
+        }
+        for (other, id) in &refs.others {
             if let Some(i) = key_of(id).and_then(|key| view.by_ref.get(&key).copied()) {
-                view.by_ref.entry(other).or_insert(i);
+                view.by_ref.entry(other.clone()).or_insert(i);
             }
         }
         view
@@ -450,44 +470,121 @@ fn definition_path(item: &Value) -> Option<String> {
     ))
 }
 
-/// Each item's ref, in id order, and the other refs `deployment` has for it. Entities of
-/// `deployment` take their own refs first; then a second id that sanitizes to a taken ref gets a
-/// hash suffix.
-fn assign_refs<'a>(
-    items: &[&'a Value],
-    deployment: Option<&str>,
-) -> (HashMap<&'a str, EntityRef>, Vec<(String, &'a str)>) {
-    let mut refs = HashMap::new();
-    let mut others = Vec::new();
-    let mut taken: BTreeSet<String> = BTreeSet::new();
-    if let Some(deployment) = deployment {
-        for item in items {
-            let id = item["id"].as_str().unwrap_or_default();
-            for r in original_refs(item, deployment) {
-                if refs.contains_key(id) {
-                    others.push((r.key(), id));
-                } else if taken.insert(r.key()) {
-                    refs.insert(id, r);
-                }
-            }
-        }
+/// The refs of one catalog.
+#[derive(Default)]
+struct Refs<'a> {
+    /// The ref each listed entity has.
+    of: HashMap<&'a str, EntityRef>,
+    /// The other refs that the deployment has for an entity.
+    others: Vec<(String, &'a str)>,
+    /// The refs that the deployment gave, claimed by one entity or by more.
+    original: HashSet<String>,
+    /// The refs that the other entities have.
+    made: HashSet<String>,
+}
+
+/// An id and the ref it could have, with the ref's key.
+type Candidate<'a> = (&'a str, String, EntityRef);
+
+fn id_of<'a>(item: &&'a Value) -> &'a str {
+    item["id"].as_str().unwrap_or_default()
+}
+
+/// Entities of `deployment` keep the refs they have there. Any other id gets the ref it sanitizes
+/// to, unless another entity has a claim to that one too: then each of them gets a hash suffix,
+/// and the bare ref names nobody. Whichever came first can't be told from the ids, and clients
+/// store refs, so an entity can't take one that is in use by having a similar id. An entity of
+/// `deployment` does take the ref it has there, also from an entity that was listed before.
+fn assign_refs<'a>(items: &[&'a Value], deployment: Option<&str>) -> Refs<'a> {
+    let mut refs = deployment.map_or_else(Refs::default, |d| refs_of_deployment(items, d));
+    let bare: Vec<Candidate> = (items.iter())
+        .filter(|item| !refs.of.contains_key(id_of(item)))
+        .map(|item| {
+            let id = id_of(item);
+            let r = ref_for(id, item["kind"].as_str().unwrap_or("Entity"));
+            (id, r.key(), r)
+        })
+        .collect();
+    for (id, key, r) in tell_apart(bare, &refs.original) {
+        refs.made.insert(key);
+        refs.of.insert(id, r);
     }
-    for item in items {
-        let id = item["id"].as_str().unwrap_or_default();
-        if refs.contains_key(id) {
+    refs
+}
+
+/// The refs that `deployment` itself gave. One that several entities claim names none of them.
+fn refs_of_deployment<'a>(items: &[&'a Value], deployment: &str) -> Refs<'a> {
+    let claims: Vec<Candidate> = (items.iter())
+        .flat_map(|item| {
+            let own = original_refs(item, deployment);
+            own.into_iter().map(move |r| (id_of(item), r.key(), r))
+        })
+        .collect();
+    let mut claimants: HashMap<String, BTreeSet<&str>> = HashMap::new();
+    for (id, key, _) in &claims {
+        claimants.entry(key.clone()).or_default().insert(id);
+    }
+    let mut refs = Refs::default();
+    for (id, key, r) in claims {
+        if claimants[&key].len() > 1 {
             continue;
         }
-        let mut r = ref_for(id, item["kind"].as_str().unwrap_or("Entity"));
-        if taken.contains(&r.key()) {
-            let mut stem = r.name.clone();
-            stem.truncate(54);
-            let stem = stem.trim_end_matches(['-', '_', '.']);
-            r.name = name_of(&format!("{stem}-{}", &sha256(id)[..8]));
+        if refs.of.contains_key(id) {
+            refs.others.push((key, id));
+        } else {
+            refs.of.insert(id, r);
         }
-        taken.insert(r.key());
-        refs.insert(id, r);
     }
-    (refs, others)
+    refs.original = claimants.into_keys().collect();
+    refs
+}
+
+/// Suffix the refs that more than one of `bare`, or `original` too, has a claim to.
+fn tell_apart<'a>(bare: Vec<Candidate<'a>>, original: &HashSet<String>) -> Vec<Candidate<'a>> {
+    let mut wanted: HashMap<String, u32> = HashMap::with_capacity(bare.len());
+    for (_, key, _) in &bare {
+        *wanted.entry(key.clone()).or_default() += 1;
+    }
+    let (mut contested, mut alone): (Vec<_>, Vec<_>) =
+        (bare.into_iter()).partition(|(_, key, _)| wanted[key] > 1 || original.contains(key));
+    // An id can also spell out the suffixed ref of another.
+    let mut suffixed: HashMap<String, u32> = HashMap::new();
+    let mut new = 0;
+    while new < contested.len() {
+        for (id, _, r) in &contested[new..] {
+            for digits in SUFFIXES {
+                let key = with_suffix(r, id, digits).key();
+                *suffixed.entry(key).or_default() += 1;
+            }
+        }
+        new = contested.len();
+        let (more, rest) = (alone.into_iter()).partition(|(_, key, _)| suffixed.contains_key(key));
+        contested.extend::<Vec<_>>(more);
+        alone = rest;
+    }
+    alone.extend(contested.into_iter().map(|(id, _, r)| {
+        let [short, long] = SUFFIXES.map(|digits| with_suffix(&r, id, digits));
+        let key = short.key();
+        let free = suffixed[&key] == 1 && !wanted.contains_key(&key) && !original.contains(&key);
+        let r = if free { short } else { long };
+        (id, r.key(), r)
+    }));
+    alone
+}
+
+/// Digits of an id's hash in a ref: a few, or as many as nobody can make two ids share.
+const SUFFIXES: [usize; 2] = [8, 32];
+
+/// `r` with the start of the hash of `id` at the end of its name.
+fn with_suffix(r: &EntityRef, id: &str, digits: usize) -> EntityRef {
+    // A deployment's own name can hold any character; a cleaned one is ASCII, safe to cut.
+    let mut stem = name_of(&r.name);
+    stem.truncate(62 - digits);
+    let stem = stem.trim_end_matches(['-', '_', '.']);
+    EntityRef {
+        name: name_of(&format!("{stem}-{}", &sha256(id)[..digits])),
+        ..r.clone()
+    }
 }
 
 /// Every relation of the listed entities, by entity id: each item's outbound edges and a group's
@@ -1192,6 +1289,133 @@ mod tests {
         );
         let keys: BTreeSet<&str> = (0..2).map(|i| v.key(i)).collect();
         assert_eq!(keys.len(), 2, "{keys:?}");
+        assert!(v.by_ref("component:acme/a-b").is_none(), "{keys:?}");
+    }
+
+    /// The id of the entity that `r` names, if any.
+    fn named<'a>(v: &'a View, r: &str) -> Option<&'a str> {
+        let i = v.by_ref(r)?;
+        v.entities[i]["metadata"]["annotations"]["seikika.com/id"].as_str()
+    }
+
+    #[test]
+    fn a_ref_never_passes_to_an_entity_that_is_added() {
+        let suffixed = |id: &str| format!("component:acme/a-b-{}", &sha256(id)[..8]);
+        let mut ids: Vec<String> = [
+            "component:acme/a b",
+            "component:acme/a-b",
+            "component:acme/a~b",
+            "component:acme/A-B",
+            "component:Acme/a-b",
+            "component:acme/other",
+        ]
+        .map(str::to_owned)
+        .into();
+        ids.extend([suffixed(&ids[0]), suffixed(&ids[2])]);
+        ids.push(ids[6].replace("a-b", "a+b"));
+        let view = |set: usize| {
+            let listed: Vec<Value> = (ids.iter().enumerate())
+                .filter(|(i, _)| set & (1 << i) != 0)
+                .map(|(_, id)| item(id, "Component", json!({}), json!({})))
+                .collect();
+            let v = View::build(&listed, "1", "p", None);
+            assert_eq!(v.by_ref.len(), listed.len(), "every entity has its own ref");
+            v
+        };
+        let views: Vec<View> = (0..1 << ids.len()).map(view).collect();
+        for (set, before) in views.iter().enumerate() {
+            for added in (0..ids.len()).filter(|i| set & (1 << i) == 0) {
+                let after = &views[set | (1 << added)];
+                for r in before.by_ref.keys() {
+                    let now = named(after, r);
+                    assert!(
+                        now.is_none() || now == named(before, r),
+                        "{r} named {:?}, and {now:?} once {} was added",
+                        named(before, r),
+                        ids[added]
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_ref_that_two_entities_claim_in_a_deployment_names_neither() {
+        let claim = |id: &str| {
+            let fields = json!({"backstageRef": "acme:component:shop/pay"});
+            item(id, "Component", fields, json!({}))
+        };
+        let first = claim("component:x/pay");
+        let v = View::build(std::slice::from_ref(&first), "1", "p", Some("acme"));
+        assert_eq!(named(&v, "component:shop/pay"), Some("component:x/pay"));
+        let v = View::build(&[first, claim("component:a/pay")], "1", "p", Some("acme"));
+        assert_eq!(named(&v, "component:shop/pay"), None);
+        assert_eq!(named(&v, "component:x/pay"), Some("component:x/pay"));
+        assert_eq!(named(&v, "component:a/pay"), Some("component:a/pay"));
+    }
+
+    #[test]
+    fn a_long_name_outside_ascii_in_a_deployment_can_be_an_owner() {
+        let name = "é".repeat(60);
+        let fields = json!({"owner": format!("group:acme/ops/a{name}")});
+        let pay = item("component:acme/pay", "Component", fields, json!({}));
+        let v = View::build(&[pay], "1", "p", Some("acme"));
+        assert_eq!(
+            entity(&v, "component:acme/pay")["relations"][0]["targetRef"],
+            format!("group:ops/a{name}")
+        );
+    }
+
+    /// Chosen: clients that moved from the deployment go on finding its entities. Whoever writes
+    /// the field that a portal maps to `backstageRef` can therefore take a ref over.
+    #[test]
+    fn a_deployment_takes_its_own_ref_from_an_entity_listed_before() {
+        let plain = |id: &str| item(id, "Component", json!({}), json!({}));
+        let claim = |of: &str| {
+            let fields = json!({"backstageRef": format!("acme:{of}")});
+            item("component:y/one", "Component", fields, json!({}))
+        };
+        let view = |items: &[Value]| View::build(items, "1", "p", Some("acme"));
+        let (a, b) = (plain("component:x/a-b"), plain("component:x/a+b"));
+        let bare = "component:x/a-b";
+        let own = |id: &str, digits: usize| format!("{bare}-{}", &sha256(id)[..digits]);
+
+        let before = view(std::slice::from_ref(&a));
+        assert_eq!(named(&before, bare), Some(bare));
+        let after = view(&[a.clone(), claim(bare)]);
+        assert_eq!(named(&after, bare), Some("component:y/one"));
+        assert_eq!(named(&after, &own(bare, 8)), Some(bare));
+
+        let short = own(bare, 8);
+        assert_eq!(named(&view(&[a.clone(), b.clone()]), &short), Some(bare));
+        let after = view(&[a, b, claim(&short)]);
+        assert_eq!(named(&after, &short), Some("component:y/one"));
+        assert_eq!(named(&after, &own(bare, 32)), Some(bare));
+    }
+
+    #[test]
+    fn a_relation_to_an_unlisted_entity_does_not_lead_to_one_with_a_similar_id() {
+        let of = |owner: &str| {
+            let v = View::build(
+                &[
+                    item("group:acme/a-b", "Group", json!({}), json!({})),
+                    item(
+                        "component:acme/pay",
+                        "Component",
+                        json!({"owner": owner}),
+                        json!({}),
+                    ),
+                ],
+                "1",
+                "p",
+                None,
+            );
+            entity(&v, "component:acme/pay")["relations"][0]["targetRef"].clone()
+        };
+        assert_eq!(of("group:acme/a-b"), "group:acme/a-b");
+        assert_eq!(of("group:acme/c d"), "group:acme/c-d");
+        let hash = &sha256("group:acme/a b")[..8];
+        assert_eq!(of("group:acme/a b"), format!("group:acme/a-b-{hash}"));
     }
 
     #[test]
