@@ -66,20 +66,29 @@ records:
   category: language
   door: one-way
   promise: >-
-    Intended: an expression that passes validation gives the same answer for
-    the same facts in every release, including when a fact is missing.
+    An expression that passes validation gives the same answer for the same
+    facts in every release, including when a fact is missing.
   dependents: >-
     Operators and package authors, in every rule, mapping, condition and
     computed field.
   storedIn: [customers' manifests, shared packages]
+  specification: npm/site/src/content/docs/reference/expressions.md
+  decisions: [docs/decisions/D01MB4Z3PDXJHTX1J49B7BX412C.md]
+  research:
+  - docs/design/cel-contract.md
+  - docs/research-log/2026-12-31-cel-conformance-and-observable-behavior.md
   tests:
-  - crates/seikika-expr/src/eval.rs
-  - crates/seikika-expr/src/lib.rs
+  - crates/seikika-expr/src/conformance.rs
+  - crates/seikika-expr/tests/contract.rs
+  - crates/seikika-expr/src/question.rs
+  - crates/seikika-derive/tests/unknown_rules.rs
+  - crates/seikika-model/tests/cel_types.rs
   - fuzz/fuzz_targets/cel.rs
+  releaseChecks: [crates/seikika-expr/tests/contract.rs]
+  independentChecks: [crates/seikika-expr/src/conformance.rs]
   gaps:
-  - No reference page for the language, its functions and its variables.
-  - The type checking and conformance suite the design calls for do not exist.
-  - No test pins results across a change of the expression library.
+  - A broken rule still grants its level (proposal 1 of the design).
+  - The comparisons with cel-go and with the last release are run by hand.
 
 - id: manifest
   title: Portal manifest

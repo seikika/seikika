@@ -6,7 +6,6 @@
 
 use cel::common::ast::{EntryExpr, Expr, IdedExpr};
 use std::collections::BTreeSet;
-use std::sync::OnceLock;
 
 /// What an expression is made of.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -125,33 +124,53 @@ fn entries(entries: &[cel::common::ast::IdedEntryExpr]) -> Vec<&IdedExpr> {
         .collect()
 }
 
+/// The functions of a portal's owner's expressions, by name: CEL's standard library and its strings
+/// extension. This list is a promise (`docs/design/cel-contract.md` §3), so it is written out: a
+/// new version of the `cel` crate that brings more functions does not widen what `seikika validate`
+/// accepts, and one that loses a function fails a test.
+pub const FUNCTIONS: &[&str] = &[
+    "bool",
+    "bytes",
+    "charAt",
+    "contains",
+    "double",
+    "duration",
+    "dyn",
+    "endsWith",
+    "format",
+    "getDate",
+    "getDayOfMonth",
+    "getDayOfWeek",
+    "getDayOfYear",
+    "getFullYear",
+    "getHours",
+    "getMilliseconds",
+    "getMinutes",
+    "getMonth",
+    "getSeconds",
+    "indexOf",
+    "int",
+    "join",
+    "lastIndexOf",
+    "lowerAscii",
+    "matches",
+    "replace",
+    "reverse",
+    "size",
+    "split",
+    "startsWith",
+    "string",
+    "substring",
+    "timestamp",
+    "trim",
+    "type",
+    "uint",
+    "upperAscii",
+];
+
 /// Whether an expression of a portal's owner may call `name`, as a global or a member function.
 pub fn declared(name: &str) -> bool {
-    static CACHE: OnceLock<std::sync::Mutex<std::collections::HashMap<String, bool>>> =
-        OnceLock::new();
-    let cache = CACHE.get_or_init(Default::default);
-    if let Some(&known) = cache
-        .lock()
-        .ok()
-        .and_then(|c| c.get(name).copied())
-        .as_ref()
-    {
-        return known;
-    }
-    // A global (`size()`) or a member function (`'a'.startsWith()`): either call fails with "no
-    // such overload" rather than "undeclared reference" when the function exists.
-    let probe = |src: String| match cel::Program::compile(&src) {
-        Ok(p) => !matches!(
-            p.execute(&crate::eval::library()),
-            Err(cel::ExecutionError::UndeclaredReference(_))
-        ),
-        Err(_) => true, // not a plain identifier; let evaluation decide
-    };
-    let ok = probe(format!("{name}()")) || probe(format!("'a'.{name}()"));
-    if let Ok(mut c) = cache.lock() {
-        c.insert(name.to_owned(), ok);
-    }
-    ok
+    FUNCTIONS.contains(&name)
 }
 
 /// Analyse `expr`, or the parse error.
@@ -425,6 +444,26 @@ mod tests {
             "true || string(\"score('a', 'x:1').rules['first'] == 'pass'\") == ''",
         ] {
             assert!(assertions(source).is_empty(), "{source}");
+        }
+    }
+
+    #[test]
+    fn every_listed_function_exists() {
+        for name in FUNCTIONS {
+            // Either call fails with "no such overload" when the function exists.
+            let exists = [format!("{name}()"), format!("'a'.{name}()")]
+                .iter()
+                .any(|call| {
+                    let program = cel::Program::compile(call).unwrap();
+                    !matches!(
+                        program.execute(&crate::eval::library()),
+                        Err(cel::ExecutionError::UndeclaredReference(_))
+                    )
+                });
+            assert!(exists, "{name}");
+        }
+        for name in ["now", "value", "optional", "quote", "sort", "greatest"] {
+            assert!(!declared(name), "{name}");
         }
     }
 

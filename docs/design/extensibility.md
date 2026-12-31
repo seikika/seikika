@@ -82,8 +82,8 @@ where it runs best:
 string concatenation, `map`/`select`). Anything else is emitted as a generated TypeScript transform
 function with the original JQ in a comment for review.
 
-**Risk:** cel-rust's conformance level. Mitigation: run the cel-spec conformance suite in CI, contribute
-fixes upstream, and fall back to running cel-go through the same Go FFI boundary used for OpenFGA if
+**Risk:** cel-rust's conformance level. Mitigation: `cargo test -p seikika-expr` runs cel-spec's cases through
+Seikika and records each deviation ([cel-contract.md](./cel-contract.md) §6), contribute fixes upstream, and fall back to running cel-go through the same Go FFI boundary used for OpenFGA if
 gaps block us.
 
 ### 2b. Where CEL and WASM fit: the four tiers
@@ -108,7 +108,7 @@ Custom behaviour uses the **first tier that can express it**:
 - *Cons:*
   - Limited expressiveness (no recursion or general fold), and awkward deep reshaping.
   - Lives in strings inside TS or Python (mitigated by Seikika's CEL checker and LSP).
-  - cel-rust conformance must be verified (Q10).
+  - cel-rust conformance is recorded, not assumed ([cel-contract.md](./cel-contract.md) §6).
 
 **WASM**
 - *Pros:*
@@ -124,8 +124,8 @@ Custom behaviour uses the **first tier that can express it**:
   - Harder to debug.
   - An extra build step.
 
-A manifest's CEL has the standard library and the `cel` crate's string extension: `charAt`, `format`, `indexOf`, `join`,
-`lastIndexOf`, `replace`, `reverse`, `split`, `substring` and `trim`. A `where` from an API caller has the standard library only (D01MATS2MY6RMZR32PYWJZN1V5K).
+A manifest's CEL has the standard library and the string extension. [The CEL contract](./cel-contract.md)
+lists every function and what an expression can rely on. A `where` from an API caller has the standard library only (D01MATS2MY6RMZR32PYWJZN1V5K).
 
 **Rule of thumb:** CEL by default; WASM only when a real programming language is needed; never either
 for I/O.

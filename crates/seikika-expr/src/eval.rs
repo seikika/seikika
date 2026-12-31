@@ -41,6 +41,11 @@ impl ExprValue {
         ExprValue(map_value(entries.into_iter().map(|(k, v)| (k, v.0))))
     }
 
+    /// Whether this is `null`, which a check answers when it cannot tell.
+    pub fn is_null(&self) -> bool {
+        self.0 == Value::Null
+    }
+
     /// The boolean, if this is one.
     pub fn as_bool(&self) -> Option<bool> {
         match self.0 {
@@ -134,9 +139,12 @@ pub struct Lazy(pub(crate) Box<dyn cel::common::value::Val>);
 /// the standard library only ([`crate::question`]), because these functions can make values that grow.
 pub(crate) fn library() -> Context<'static, 'static> {
     static LIBRARY: LazyLock<Arc<cel::Env>> = LazyLock::new(|| {
+        // It has optional values, whose calls `seikika validate` refuses. Leaving them out made a
+        // full recompute 1% slower, because the crate then finds the operators later in its map.
         let mut env = cel::Env::stdlib();
         env.add_extension(cel::extensions::strings)
             .expect("the standard library declares none of its functions");
+        crate::ordered::declare(&mut env).expect("no function has that name");
         Arc::new(env)
     });
     Context::with_env(LIBRARY.clone())
@@ -253,11 +261,22 @@ impl Env {
     }
 }
 
+/// Why an expression has no answer.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum NoAnswer {
+    /// It read a field, a key or an element that is not there, or worked with `null`.
+    Missing,
+    /// It cannot be worked out on these values, such as text compared with a number.
+    Failed(String),
+}
+
 /// A compiled expression, shareable across threads.
 #[derive(Clone)]
 pub struct Expr {
     pub source: String,
     program: Arc<Program>,
+    /// What runs: the program's expression with its loops in order ([`crate::ordered`]).
+    runs: Arc<cel::common::ast::IdedExpr>,
 }
 
 impl std::fmt::Debug for Expr {
@@ -270,9 +289,14 @@ impl Expr {
     /// Parse `source` once; the error is the parser's first line, for a diagnostic.
     pub fn compile(source: &str) -> Result<Expr, String> {
         Program::compile(source)
-            .map(|p| Expr {
-                source: source.to_owned(),
-                program: Arc::new(p),
+            .map(|p| {
+                let mut runs = p.expression().clone();
+                crate::ordered::fix(&mut runs);
+                Expr {
+                    source: source.to_owned(),
+                    program: Arc::new(p),
+                    runs: Arc::new(runs),
+                }
             })
             .map_err(|e| e.to_string().lines().next().unwrap_or_default().to_owned())
     }
@@ -324,7 +348,7 @@ impl Expr {
     /// As [`Expr::eval`], with errors that quote no value. For data that whoever reads the error
     /// may not see, such as what another tool answered.
     pub fn eval_discreet(&self, vars: &[(&str, &ExprValue)]) -> Result<ExprValue, String> {
-        with_vars(vars, |ctx| self.program.execute(ctx.0))
+        with_vars(vars, |ctx| ctx.0.resolve(&self.runs))
             .map(ExprValue)
             .map_err(|e| self.discreet(&e))
     }
@@ -344,16 +368,39 @@ impl Expr {
             }
             E::FunctionError { function, .. } => format!("'{function}' failed on its argument"),
             E::DivisionByZero(_) | E::RemainderByZero(_) => "Division by zero".into(),
+            E::IndexOutOfBounds(_) => "No such element".into(),
             _ => "a value has the wrong type".into(),
         }
     }
 
     /// Evaluate in a caller-provided scope (e.g. one with test functions registered).
     pub fn eval_in(&self, scope: &Scope<'_>) -> Result<ExprValue, String> {
-        self.program
-            .execute(scope.0)
+        scope
+            .0
+            .resolve(&self.runs)
             .map(ExprValue)
             .map_err(|e| e.to_string())
+    }
+
+    /// As [`Expr::eval_in`], and says why there is no answer: missing data or a mistake. The
+    /// reason quotes no value.
+    pub fn answer_in(&self, scope: &Scope<'_>) -> Result<ExprValue, NoAnswer> {
+        scope
+            .0
+            .resolve(&self.runs)
+            .map(ExprValue)
+            .map_err(|e| match &e {
+                // A list with fewer elements is data that is not there, like a field that is not set.
+                cel::ExecutionError::NoSuchKey(_) | cel::ExecutionError::IndexOutOfBounds(_) => {
+                    NoAnswer::Missing
+                }
+                // So is `null`, which also says "cannot tell" in `a || (known ? b : null)`. This
+                // error names the types of the operands, and no values.
+                cel::ExecutionError::NoSuchOverload(_) if e.to_string().contains("null_type") => {
+                    NoAnswer::Missing
+                }
+                _ => NoAnswer::Failed(self.discreet(&e)),
+            })
     }
 
     /// Evaluate and convert the result to JSON.
@@ -523,8 +570,8 @@ mod tests {
         assert_eq!(half.to_json(), Ok(json!(0.5)));
         let e = Expr::compile("h + h == 1.0").unwrap();
         assert_eq!(e.eval(&[("h", &half)]).unwrap().as_bool(), Some(true));
-        // cel-rust compares int and double by value, where the CEL spec has no such overload
-        // (Q10). JSON numbers rely on it: a rule compares an integer field with `0.5`.
+        // Numbers of different types compare by value, as cel-spec defines. JSON numbers rely on it:
+        // a rule compares an integer field with `0.5`.
         let one = ExprValue::from_json(&json!(1));
         let e = Expr::compile("i == 1.0 && i < 1.5").unwrap();
         assert_eq!(e.eval(&[("i", &one)]).unwrap().as_bool(), Some(true));

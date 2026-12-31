@@ -34,6 +34,7 @@ thread_local! {
     static ROOT: Context<'static, 'static> = {
         let mut env = Env::stdlib();
         env.set_options(RuntimeOptions::default().with_max_iterations(TURNS));
+        crate::ordered::declare(&mut env).expect("no function has that name");
         let mut root = Context::with_env(Arc::new(env));
         root.add_function(COMPILED, |text: Arc<String>, pattern: i64| {
             PATTERNS_IN_USE.with_borrow(|patterns| patterns[pattern as usize].is_match(&text))
@@ -103,6 +104,7 @@ impl Question {
         let mut expr = expr.ast().clone();
         let mut seen = Seen::default();
         seen.walk(&mut expr, false)?;
+        crate::ordered::fix(&mut expr);
         Ok(Self {
             expr,
             patterns: seen.patterns.into(),
@@ -414,6 +416,14 @@ mod tests {
                 let _ = question.eval(&[]);
             }
         }
+    }
+
+    /// No page mentions them. Whether they stay is open (docs/design/cel-contract.md §7).
+    #[test]
+    fn optional_values_are_accepted() {
+        let q = Question::compile("optional.of(1).orValue(2) == 1").unwrap();
+        assert_eq!(q.eval(&[]).ok().and_then(|v| v.as_bool()), Some(true));
+        assert!(Question::compile("optional.none().hasValue()").is_ok());
     }
 
     #[test]

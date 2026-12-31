@@ -110,6 +110,7 @@ fn report_views_carry_owner_location_and_next_steps() {
         "repository:app".into(),
         Score {
             scope_unknown: false,
+            failed: Default::default(),
             level: "bronze".into(),
             rules: Some(rules.into_iter().collect()),
             evidence: BTreeMap::new(),

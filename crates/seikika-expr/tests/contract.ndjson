@@ -1,0 +1,136 @@
+{"entity": {"id": "service:a", "name": "Größe", "n": 1, "half": 0.5, "one": 1.0, "neg": -3, "max": 9223372036854775807, "over": 18446744073709551615, "s": "abc", "nul": null, "tags": ["b", "a"], "none": [], "m": {"k": 1, "b": {"c": 2}}, "rows": [{"x": 1}, {"y": 2}], "mixed": [1, "a", 2.5, null], "at": "2026-12-31T02:00:00Z", "day": "2026-12-31"}}
+{"about": "missing fields", "expr": "entity.gone", "no answer": "missing"}
+{"about": "missing fields", "expr": "entity.gone == null", "no answer": "missing"}
+{"about": "missing fields", "expr": "has(entity.gone)", "answer": false}
+{"about": "missing fields", "expr": "has(entity.gone.x)", "no answer": "missing"}
+{"about": "missing fields", "expr": "has(entity.nul)", "answer": true}
+{"about": "missing fields", "expr": "entity.nul == null", "answer": true}
+{"about": "missing fields", "expr": "entity.nul > 1", "no answer": "missing"}
+{"about": "missing fields", "expr": "false || (has(entity.gone) ? entity.gone : null)", "no answer": "missing"}
+{"about": "missing fields", "expr": "true || (has(entity.gone) ? entity.gone : null)", "answer": true}
+{"about": "missing fields", "expr": "has(entity.m.k)", "answer": true}
+{"about": "missing fields", "expr": "has(entity.m.z)", "answer": false}
+{"about": "missing fields", "expr": "entity.m['z']", "no answer": "missing"}
+{"about": "missing fields", "expr": "'z' in entity.m", "answer": false}
+{"about": "missing fields", "expr": "entity.tags[5]", "no answer": "missing"}
+{"about": "missing fields", "expr": "entity.tags[-1]", "no answer": "missing"}
+{"about": "missing fields", "expr": "has(entity.s.x)", "no answer": "failed"}
+{"about": "missing fields", "expr": "entity.nul.x", "no answer": "missing"}
+{"about": "missing data beside an answer", "expr": "entity.gone == 1 || true", "answer": true}
+{"about": "missing data beside an answer", "expr": "true || entity.gone == 1", "answer": true}
+{"about": "missing data beside an answer", "expr": "entity.gone == 1 && false", "answer": false}
+{"about": "missing data beside an answer", "expr": "entity.gone == 1 && true", "no answer": "missing"}
+{"about": "missing data beside an answer", "expr": "entity.gone == 1 || false", "no answer": "missing"}
+{"about": "missing data beside an answer", "expr": "!(entity.gone == 1)", "no answer": "missing"}
+{"about": "missing data beside an answer", "expr": "entity.gone ? 1 : 2", "no answer": "missing"}
+{"about": "missing data beside an answer", "expr": "true ? 1 : entity.gone", "answer": 1}
+{"about": "missing data beside an answer", "expr": "entity.s < 1 || true", "answer": true}
+{"about": "missing data beside an answer", "expr": "entity.rows.exists(r, r.y == 2)", "answer": true}
+{"about": "missing data beside an answer", "expr": "entity.rows.exists(r, r.x == 3)", "no answer": "missing"}
+{"about": "missing data beside an answer", "expr": "entity.rows.all(r, r.x == 3)", "answer": false}
+{"about": "missing data beside an answer", "expr": "entity.rows.all(r, r.x == 1)", "no answer": "missing"}
+{"about": "missing data beside an answer", "expr": "entity.rows.exists_one(r, r.x == 1)", "no answer": "missing"}
+{"about": "missing data beside an answer", "expr": "entity.rows.filter(r, r.x == 1)", "no answer": "missing"}
+{"about": "missing data beside an answer", "expr": "entity.rows.map(r, r.x)", "no answer": "missing"}
+{"about": "missing data beside an answer", "expr": "entity.rows.map(r, has(r.x), r.x)", "answer": [1]}
+{"about": "empty lists", "expr": "entity.none.all(x, false)", "answer": true}
+{"about": "empty lists", "expr": "entity.none.exists(x, true)", "answer": false}
+{"about": "empty lists", "expr": "size(entity.none)", "answer": 0}
+{"about": "equality and order", "expr": "entity.n == '1'", "answer": false}
+{"about": "equality and order", "expr": "entity.n != '1'", "answer": true}
+{"about": "equality and order", "expr": "entity.n == 1.0", "answer": true}
+{"about": "equality and order", "expr": "entity.one == 1", "answer": true}
+{"about": "equality and order", "expr": "entity.n < 1.5", "answer": true}
+{"about": "equality and order", "expr": "entity.over > 1", "answer": true}
+{"about": "equality and order", "expr": "entity.one in [1]", "answer": true}
+{"about": "equality and order", "expr": "1 in entity.mixed", "answer": true}
+{"about": "equality and order", "expr": "entity.n < '2'", "no answer": "failed"}
+{"about": "equality and order", "expr": "entity.nul == ''", "answer": false}
+{"about": "equality and order", "expr": "entity.nul == false", "answer": false}
+{"about": "equality and order", "expr": "entity.nul < 1", "no answer": "missing"}
+{"about": "equality and order", "expr": "entity.tags == ['a', 'b']", "answer": false}
+{"about": "equality and order", "expr": "entity.m == {'b': {'c': 2.0}, 'k': 1}", "answer": true}
+{"about": "equality and order", "expr": "'B' < 'a'", "answer": true}
+{"about": "equality and order", "expr": "'é' < 'f'", "answer": false}
+{"about": "equality and order", "expr": "[1] < [2]", "no answer": "failed"}
+{"about": "equality and order", "expr": "entity.at < '2027'", "answer": true}
+{"about": "equality and order", "expr": "'a' in entity.s", "no answer": "failed"}
+{"about": "numbers", "expr": "entity.n + 1", "answer": 2}
+{"about": "numbers", "expr": "entity.n + 0.5", "no answer": "failed"}
+{"about": "numbers", "expr": "entity.half * 100", "no answer": "failed"}
+{"about": "numbers", "expr": "entity.one * 100", "no answer": "failed"}
+{"about": "numbers", "expr": "entity.n * 100.0", "no answer": "failed"}
+{"about": "numbers", "expr": "double(entity.n) * 100.0", "answer": 100.0}
+{"about": "numbers", "expr": "double(entity.half) * 100.0", "answer": 50.0}
+{"about": "numbers", "expr": "entity.max + 1", "no answer": "failed"}
+{"about": "numbers", "expr": "entity.over + 1", "no answer": "failed"}
+{"about": "numbers", "expr": "7 / 2", "answer": 3}
+{"about": "numbers", "expr": "entity.neg / 2", "answer": -1}
+{"about": "numbers", "expr": "entity.neg % 2", "answer": -1}
+{"about": "numbers", "expr": "1 / 0", "no answer": "failed"}
+{"about": "numbers", "expr": "1.0 / 0.0 > 1.0", "answer": true}
+{"about": "numbers", "expr": "int(1.9)", "answer": 1}
+{"about": "numbers", "expr": "int(-1.9)", "answer": -1}
+{"about": "numbers", "expr": "int('12')", "answer": 12}
+{"about": "numbers", "expr": "int(' 12')", "no answer": "failed"}
+{"about": "numbers", "expr": "int('1.5')", "no answer": "failed"}
+{"about": "numbers", "expr": "double('1e3')", "answer": 1000.0}
+{"about": "numbers", "expr": "uint(-1)", "no answer": "failed"}
+{"about": "numbers", "expr": "int(true)", "no answer": "failed"}
+{"about": "text", "expr": "string(entity.one)", "answer": "1"}
+{"about": "text", "expr": "string(entity.half)", "answer": "0.5"}
+{"about": "text", "expr": "string(true)", "answer": "true"}
+{"about": "text", "expr": "string(entity.nul)", "no answer": "missing"}
+{"about": "text", "expr": "string(entity.tags)", "no answer": "failed"}
+{"about": "text", "expr": "size(entity.name)", "answer": 5}
+{"about": "text", "expr": "entity.s + 1", "no answer": "failed"}
+{"about": "text", "expr": "entity.s.matches('b')", "answer": true}
+{"about": "text", "expr": "entity.s.matches('^b')", "answer": false}
+{"about": "text", "expr": "entity.s.matches('(?i)^ABC$')", "answer": true}
+{"about": "text", "expr": "entity.s.matches('(?=a)')", "no answer": "failed"}
+{"about": "text", "expr": "entity.s.contains('')", "answer": true}
+{"about": "text", "expr": "bool('true')", "answer": true}
+{"about": "text", "expr": "bool('yes')", "no answer": "failed"}
+{"about": "the strings extension", "expr": "entity.tags.join(',')", "answer": "b,a", "since": "0.21.0"}
+{"about": "the strings extension", "expr": "entity.none.join(',')", "answer": "", "since": "0.21.0"}
+{"about": "the strings extension", "expr": "entity.mixed.join(',')", "no answer": "failed"}
+{"about": "the strings extension", "expr": "'a,b,'.split(',')", "answer": ["a", "b", ""], "since": "0.21.0"}
+{"about": "the strings extension", "expr": "''.split(',')", "answer": [""], "since": "0.21.0"}
+{"about": "the strings extension", "expr": "entity.s.replace('b', 'x')", "answer": "axc", "since": "0.21.0"}
+{"about": "the strings extension", "expr": "entity.s.substring(1)", "answer": "bc", "since": "0.21.0"}
+{"about": "the strings extension", "expr": "entity.s.substring(1, 2)", "answer": "b", "since": "0.21.0"}
+{"about": "the strings extension", "expr": "entity.s.substring(9)", "no answer": "failed"}
+{"about": "the strings extension", "expr": "entity.s.indexOf('z')", "answer": -1, "since": "0.21.0"}
+{"about": "the strings extension", "expr": "entity.name.indexOf('e')", "answer": 4, "since": "0.21.0"}
+{"about": "the strings extension", "expr": "entity.name.charAt(2)", "answer": "ö", "since": "0.21.0"}
+{"about": "the strings extension", "expr": "' a '.trim()", "answer": "a", "since": "0.21.0"}
+{"about": "the strings extension", "expr": "'aÉ'.upperAscii()", "answer": "AÉ", "since": "0.21.0"}
+{"about": "the strings extension", "expr": "entity.s.reverse()", "answer": "cba", "since": "0.21.0"}
+{"about": "the strings extension", "expr": "'%s-%d'.format([entity.s, entity.n])", "answer": "abc-1", "since": "0.21.0"}
+{"about": "the strings extension", "expr": "'%.2f'.format([entity.half])", "answer": "0.50", "since": "0.21.0"}
+{"about": "time", "expr": "timestamp(entity.day)", "no answer": "failed"}
+{"about": "time", "expr": "timestamp(entity.day + 'T00:00:00Z') < timestamp(entity.at)", "answer": true}
+{"about": "time", "expr": "timestamp(entity.at) - timestamp('2026-12-30T00:00:00Z') > duration('24h')", "answer": true}
+{"about": "time", "expr": "string(timestamp(entity.at) - duration('24h'))", "answer": "2026-12-30T02:00:00Z"}
+{"about": "time", "expr": "duration('1d')", "no answer": "failed"}
+{"about": "time", "expr": "string(duration('90m'))", "answer": "5400s"}
+{"about": "time", "expr": "timestamp(entity.at).getFullYear()", "answer": 2026}
+{"about": "time", "expr": "timestamp(entity.at).getMonth()", "answer": 11}
+{"about": "time", "expr": "timestamp(entity.at).getDayOfWeek()", "answer": 4}
+{"about": "time", "expr": "timestamp(entity.at).getHours('Asia/Tokyo')", "answer": 11}
+{"about": "time", "expr": "int(timestamp(entity.at))", "answer": 1798682400}
+{"about": "answers that JSON cannot hold", "expr": "timestamp(entity.at)", "no answer": "failed"}
+{"about": "answers that JSON cannot hold", "expr": "{'t': duration('1s')}", "no answer": "failed"}
+{"about": "answers that JSON cannot hold", "expr": "bytes('a')", "no answer": "failed"}
+{"about": "answers that JSON cannot hold", "expr": "1.0 / 0.0", "no answer": "failed"}
+{"about": "lists and maps", "expr": "entity.tags + ['c']", "answer": ["b", "a", "c"]}
+{"about": "lists and maps", "expr": "entity.m.map(k, k)", "answer": ["b", "k"], "since": "0.22.0"}
+{"about": "lists and maps", "expr": "entity.m.filter(k, k != 'b')", "answer": ["k"]}
+{"about": "lists and maps", "expr": "{'b': 1, 'a': 2}.map(k, k).join('')", "answer": "ab", "since": "0.22.0"}
+{"about": "lists and maps", "expr": "{1: 'x'}", "answer": {"1": "x"}}
+{"about": "lists and maps", "expr": "{'a': 1, 'a': 2}", "no answer": "failed"}
+{"about": "lists and maps", "expr": "size(entity.m)", "answer": 2}
+{"about": "types", "expr": "type(entity.n) == type(1)", "answer": true}
+{"about": "types", "expr": "type(entity.half) == type(1.0)", "answer": true}
+{"about": "types", "expr": "type(entity.one) == type(1)", "answer": false}
+{"about": "types", "expr": "type(entity.n)", "answer": "int"}

@@ -212,7 +212,8 @@ Rules, in order of importance:
   claim not backed → `unverified` (no owner; claim kept); no claim and exactly one owning team →
   `inferred`; otherwise `none`. Only `verified` and `inferred` owners produce authorization tuples.
 - **Scorecards:** `appliesTo` false yields `skipped`. An applicability error records unknown scope.
-  A rule whose evaluation errors, for example because a field is missing, yields `unknown`.
+  A rule whose evaluation errors, for example because a field is missing, yields `unknown`. When the
+  reason is not missing data, the operator gets a `rule.error` diagnostic ([cel-contract.md](./design/cel-contract.md) §4).
   A trait-scoped expression receives the stable ID and the trait's declared fields.
   A level advances when it has a known result and its known rules pass or are waived. An
   all-unknown level stops advancement. A subject with no known results displays `none`.

@@ -1,0 +1,12 @@
+[package]
+name = "cel-release-comparison"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+# Its own workspace: it uses a published release, not this checkout.
+[workspace]
+
+[dependencies]
+seikika-expr = "=0.21.0"
+serde_json = "1"
