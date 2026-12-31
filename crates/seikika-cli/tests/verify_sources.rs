@@ -2,25 +2,33 @@
 
 use std::fs;
 use std::net::{TcpListener, TcpStream};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
 const READER: &str = "tbx_verify-sources-0123456789abcdef";
 const ADMIN: &str = "tbx_verify-admin-0123456789abcdef";
 
-/// The connector's program. Cargo builds it for no test of this package, so this one does.
-fn connector() -> PathBuf {
+/// A directory with the connectors alone, as `seikika install` keeps them: `seikika` is neither
+/// beside them nor on the PATH. Cargo builds them for no test of this package, so this one does.
+fn connectors() -> tempfile::TempDir {
+    let names =
+        ["git-files", "http", "runner", "assessments"].map(|n| format!("seikika-connector-{n}"));
     let seikika = Path::new(env!("CARGO_BIN_EXE_seikika"));
     let target = seikika.ancestors().nth(2).unwrap();
     let built = Command::new(env!("CARGO"))
-        .args(["build", "--quiet", "--locked", "--package"])
-        .args(["seikika-connector-git-files", "--target-dir"])
+        .args(["build", "--quiet", "--locked"])
+        .args(names.iter().flat_map(|name| ["--package", name]))
+        .arg("--target-dir")
         .arg(target)
         .current_dir(env!("CARGO_MANIFEST_DIR"))
         .status();
     assert!(built.unwrap().success());
-    target.join("debug")
+    let alone = tempfile::tempdir().unwrap();
+    for name in names {
+        fs::copy(target.join("debug").join(&name), alone.path().join(&name)).unwrap();
+    }
+    alone
 }
 
 fn seikika(connectors: &Path) -> Command {
@@ -29,6 +37,7 @@ fn seikika(connectors: &Path) -> Command {
         command.env_remove(name);
     }
     command.env("SEIKIKA_CONNECTORS_DIR", connectors);
+    command.env("PATH", "/usr/bin:/bin");
     command
 }
 
@@ -103,11 +112,12 @@ fn serve(connectors: &Path, dir: &Path) -> (Server, String) {
 #[test]
 fn a_reader_can_tell_whether_a_portal_serves_its_sources() {
     let temp = tempfile::tempdir().unwrap();
-    let connectors = connector();
+    let connectors = connectors();
+    let connectors = connectors.path();
     portal(temp.path());
-    let (_server, url) = serve(&connectors, temp.path());
+    let (_server, url) = serve(connectors, temp.path());
     let verify = |token: &str, timeout: &str| {
-        let output = seikika(&connectors)
+        let output = seikika(connectors)
             .arg("verify")
             .arg(temp.path())
             .args(["--sources", "--token", token, "--timeout", timeout])
@@ -130,7 +140,7 @@ fn a_reader_can_tell_whether_a_portal_serves_its_sources() {
     let other = tempfile::tempdir().unwrap();
     portal(other.path());
     owned_by(other.path(), "somebody-else");
-    let output = seikika(&connectors)
+    let output = seikika(connectors)
         .arg("verify")
         .arg(other.path())
         .args([

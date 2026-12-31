@@ -51,6 +51,9 @@ All three found `seikika init --from-catalog` from `--help` and the output of `i
 with data from stand-ins for the tools. They took 22 to 35 minutes and shared one home directory. That showed a fault:
 `serve --stop` went by the portal's name, so one agent stopped the server of another. It now compares the directory.
 
+Two agents saw `cannot run seikika` in the log again and again: the runner starts `seikika` by name, and it was not on
+the `PATH`. Connectors now get the directory of the running program as the last entry of theirs.
+
 They also met faults that remain: a panel says that a tool knows nothing of a component when the tool's address is
 wrong, the routes for documentation and panels are not in the API guide, and `seikika get` refuses a token that may
 only read.

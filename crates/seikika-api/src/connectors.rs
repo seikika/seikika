@@ -810,11 +810,18 @@ const CONNECTOR_ENV: &[&str] = &[
     "GITHUB_API_URL",
 ];
 
-/// The variables of `CONNECTOR_ENV` this process has, for a supervised connector's environment.
+/// The variables of `CONNECTOR_ENV` this process has and a `PATH` with this program, for a
+/// supervised connector's environment.
 pub fn connector_env() -> Vec<(String, String)> {
+    let value = |name: &str| match name {
+        "PATH" => seikika_model::artifacts::connector_path()?
+            .into_string()
+            .ok(),
+        _ => std::env::var(name).ok(),
+    };
     CONNECTOR_ENV
         .iter()
-        .filter_map(|k| std::env::var(k).ok().map(|v| ((*k).to_owned(), v)))
+        .filter_map(|k| value(k).map(|v| ((*k).to_owned(), v)))
         .collect()
 }
 
