@@ -3,7 +3,7 @@
 Shows the dashboards tagged for a component, and its firing alerts. It holds settings and no code or standards. Portal operators can use it without writing a connector.
 [Set up tool panels](https://seikika.com/next/operators/tool-panels/)
 
-It needs Seikika 0.22 or later. An older one stops the connector with ``unknown field `probe` ``: use the package at
+It needs Seikika 0.23 or later. An older one stops the connector with ``unknown field `probe` ``: use the package at
 the release of your Seikika.
 
 1. Store `grafana-token`, the token of a service account with the Viewer role, in your [secret store](https://seikika.com/operators/secrets/).

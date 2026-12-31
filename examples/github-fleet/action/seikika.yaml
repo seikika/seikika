@@ -1,0 +1,18 @@
+apiVersion: seikika.com/v1alpha1
+portal: {name: platform, owner: group:platform, seikika: "0.20"}
+actions:
+  - name: request-review
+    kind: Portal
+    description: Request an advisory review of one service in the fleet rehearsal.
+    approval: "[['user:ann', 'user:bob']]"
+    inputs:
+      type: object
+      additionalProperties: false
+      required: [service]
+      properties: {service: {type: string, enum: [payments, orders, archive]}}
+    executor:
+      type: github-workflow
+      repo: example-org/platform
+      workflow: fleet-review.lock.yml
+      ref: main
+    expect: {postcondition: has(outputs.workflow_run_id), within: 15m}

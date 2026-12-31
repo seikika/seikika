@@ -9,7 +9,7 @@ You can add pages to the portal's menu, and components to the pages of a kind in
 
 If you only need another arrangement of the standard sections, change the kind's `display` in the [manifest](/operators/manifest/). That needs no code.
 
-In the Next edition, the released program and container image serve your JavaScript from the portal's own files. In release 0.21 and earlier you [build it into the program](#build-it-into-the-program), and there are no pages of your own. Served modules and pages are a preview: they can change in a minor release, and its changelog says so. To see which one you have, run `seikika validate` on a manifest with `ui.bundles`: a program without this feature warns that the setting has no effect.
+In the Next edition, the released program and container image serve your JavaScript from the portal's own files. In release 0.22 and earlier you [build it into the program](#build-it-into-the-program), and there are no pages of your own. Served modules and pages are a preview: they can change in a minor release, and its changelog says so. To see which one you have, run `seikika validate` on a manifest with `ui.bundles`: a program without this feature warns that the setting has no effect.
 
 ## Add a page
 
@@ -269,7 +269,7 @@ Take it from the tag of your release, such as `v0.21.0` in place of `main`, when
 
 ## Build it into the program
 
-You need this in release 0.21 and earlier, and to show components in a report that has no portal behind it. Take a [source checkout and its toolchain](/start/install/#build-from-source). From the checkout root, give the absolute path of your module:
+You need this in release 0.22 and earlier, and to show components in a report that has no portal behind it. Take a [source checkout and its toolchain](/start/install/#build-from-source). From the checkout root, give the absolute path of your module:
 
 ```sh
 pnpm install --frozen-lockfile

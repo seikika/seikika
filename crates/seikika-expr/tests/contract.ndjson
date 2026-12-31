@@ -124,9 +124,9 @@
 {"about": "answers that JSON cannot hold", "expr": "bytes('a')", "no answer": "failed"}
 {"about": "answers that JSON cannot hold", "expr": "1.0 / 0.0", "no answer": "failed"}
 {"about": "lists and maps", "expr": "entity.tags + ['c']", "answer": ["b", "a", "c"]}
-{"about": "lists and maps", "expr": "entity.m.map(k, k)", "answer": ["b", "k"], "since": "0.22.0"}
+{"about": "lists and maps", "expr": "entity.m.map(k, k)", "answer": ["b", "k"], "since": "0.23.0"}
 {"about": "lists and maps", "expr": "entity.m.filter(k, k != 'b')", "answer": ["k"]}
-{"about": "lists and maps", "expr": "{'b': 1, 'a': 2}.map(k, k).join('')", "answer": "ab", "since": "0.22.0"}
+{"about": "lists and maps", "expr": "{'b': 1, 'a': 2}.map(k, k).join('')", "answer": "ab", "since": "0.23.0"}
 {"about": "lists and maps", "expr": "{1: 'x'}", "answer": {"1": "x"}}
 {"about": "lists and maps", "expr": "{'a': 1, 'a': 2}", "no answer": "failed"}
 {"about": "lists and maps", "expr": "size(entity.m)", "answer": 2}

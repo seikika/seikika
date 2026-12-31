@@ -59,7 +59,7 @@ export SEIKIKA_TOKEN=...
 seikika verify PATH_TO_PORTAL --url https://portal.example.com
 ```
 
-It needs a token of an administrator. From release 0.22, with `--sources`, it also reads your sources where you run it, compares every entity and field with the portal, and names what differs. A token with `--scope read` is then enough, and the checks that need an administrator are skipped. It tries again for up to 60 seconds, because a new instance first reads its sources. Change that with `--timeout`. It exits with 1 when a check fails, so a deployment script can go back to the previous image.
+It needs a token of an administrator. From release 0.23, with `--sources`, it also reads your sources where you run it, compares every entity and field with the portal, and names what differs. A token with `--scope read` is then enough, and the checks that need an administrator are skipped. It tries again for up to 60 seconds, because a new instance first reads its sources. Change that with `--timeout`. It exits with 1 when a check fails, so a deployment script can go back to the previous image.
 
 | Check | What a failure means |
 |---|---|

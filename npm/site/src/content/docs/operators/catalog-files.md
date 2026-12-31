@@ -18,7 +18,7 @@ You need:
 - a PostgreSQL server. `serve` creates its database if the user in `DATABASE_URL` may
 - to let people sign in, an application registered with your OpenID Connect provider
 
-**The check in step 4 and the lines in step 6 need release 0.22, which is the Next edition until it is published.** With release 0.21, replace `--sources` with `--url http://127.0.0.1:8080` in step 4 and use the token of an administrator. In step 6, turn on [documentation](/operators/documentation/) and [tools](/operators/tool-panels/) yourself.
+**The check in step 4 and the lines in step 6 need release 0.23, which is the Next edition until it is published.** With release 0.22, replace `--sources` with `--url http://127.0.0.1:8080` in step 4 and use the token of an administrator. In step 6, turn on [documentation](/operators/documentation/) and [tools](/operators/tool-panels/) yourself.
 
 ## 1. Create the portal
 

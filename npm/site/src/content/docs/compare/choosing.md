@@ -53,7 +53,7 @@ Each instance holds the whole catalog in memory. The first read after a catalog 
 
 We do not know how many people it takes, because we have not measured it.
 
-Some work is different from Backstage. You do not build an application. In release 0.21 and earlier, [your own components](/authors/portal-components/) are the exception. Configuration is text that you review, and an upgrade is a new image.
+Some work is different from Backstage. You do not build an application. In release 0.22 and earlier, [your own components](/authors/portal-components/) are the exception. Configuration is text that you review, and an upgrade is a new image.
 
 Other work stays the same. You run a service with Postgres, connect your identity provider, keep credentials for each tool, and help teams keep their catalog files right. Plan a pilot with one team and record the hours.
 
