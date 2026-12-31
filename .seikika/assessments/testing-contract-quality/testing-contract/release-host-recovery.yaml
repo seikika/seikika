@@ -1,12 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:release-host-recovery
 rubric: testing-contract-quality
-subjectHash: 91c3d9da4c6f
+subjectHash: d54d77d7be5b
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
-assessor:
-  kind: agent
-  name: Claude Code 0.21.0 release assessor
-  model: claude-opus-5-6
+assessor: {kind: agent, name: Codex 0.22 release assessor, model: GPT-6}
 contributors:
   - Codex release contract reviewer
   - claude-code
@@ -26,86 +23,117 @@ contributors:
   - Codex 0.18 release assessor
   - Codex 0.19 release assessor
   - Claude Code 0.20.0 release assessor
-at: 2026-12-28T03:24:47Z
+  - Claude Code 0.21.0 release assessor
+at: 2026-12-31T16:38:34Z
 verdicts:
-  - criterion: risk-coverage
-    revision: 1
-    verdict: pass
-    reason: >-
-      The host tests refuse a moved tag, a producer that is not on main, a
-      changed root manifest, a changed inventory and conflicting digests. One
-      upload is interrupted, one is rate limited, and the new draft is
-      invisible at first. test-publication-integrity.py requires that Pages
-      checks the linked installers before it reads the inventory and renders.
-      pilot.test.mts, which the contract does not list, accepts a recovered
-      installer run and refuses one for another revision. Only the guide
-      changed since the last review: it now names the rehearsal that deploys a
-      new image over the last release and goes back.
-    quotes:
-    - path: scripts/release/dist-host.test.ts
-      line: 123
-      text: refused(producer, /release tag changed/);
-    - path: scripts/release/dist-host.test.ts
-      line: 169
-      text: >-
-        assert.throws(() => inspectArtifacts(assets, tag), /artifact inventory
-        differs from manifest/);
-    - path: scripts/test-publication-integrity.py
-      line: 310
-      text: >-
-        def
-        test_early_docs_preparation_waits_for_the_exact_stable_edition(self):
-    - path: scripts/retrospectives/pilot.test.mts
-      line: 523
-      text: await waitForInstallers("102", sha, read(resume, restored), pause);
-  - criterion: meaningful-oracles
-    revision: 2
-    verdict: pass
-    reason: >-
-      The digests are computed in the test. Either the manifest or the
-      checksum file can disagree alone, and each must stop the run. The
-      stand-in for GitHub fails when the same file is uploaded twice, and
-      counts creations and publications. The pause must be the 137 seconds
-      that the reply asked for. The comparison with a conflicting remote
-      digest is made on the function, not through a whole publish.
-    quotes:
-    - path: scripts/release/dist-host.test.ts
-      line: 164
-      text: '{ name: "cli.tar.gz", state: "uploaded", digest: "sha256:incorrect" },'
-    - path: scripts/release/dist-host.test.ts
-      line: 186
-      text: >-
-        assert.throws(() => inspectArtifacts(assets, tag), /checksum file
-        differs: cli\.tar\.gz/);
-    - path: scripts/release/dist-host.test.ts
-      line: 269
-      text: assert.equal(done.publishes, 1);
-    - path: scripts/release/dist-host.test.ts
-      line: 272
-      text: assert.match(readFileSync(pauses, "utf8"), /137000/);
-  - criterion: reliable-execution
-    revision: 2
-    verdict: pass
-    reason: >-
-      Recovery runs as separate processes that share only what the stand-in
-      for GitHub recorded, as a later workflow run would. The source check
-      uses a real Git repository. The planning tests with the host cases and
-      the 27 workflow tests passed on this version, one of them skipped
-      outside the release PR. GitHub itself is simulated, so a live rate limit
-      or a deployed Stable site is outside these tests. Both release test
-      commands run in the same CI job.
-    quotes:
-    - path: scripts/release/dist-host.test.ts
-      line: 261
-      text: assert.equal(interrupted.uploads.length, 1);
-    - path: scripts/release/dist-host.test.ts
-      line: 264
-      text: >-
-        writeFileSync(state, JSON.stringify({ ...interrupted, rateLimit: true
-        }));
-    - path: .github/workflows/ci.yml
-      line: 245
-      text: mise run test:release:workflows
+- criterion: risk-coverage
+  revision: 1
+  verdict: pass
+  reason: >-
+    The tests challenge the tag and producer binding, then remove or add an
+    artifact and independently change the manifest digest and checksum file.
+    They exercise an interruption after an accepted upload and a throttled
+    retry. The Pages tests carry the release run and commit through to the
+    inventory check. A changed tag must stop the process. The conflicting
+    remote digest is a unit case.
+  quotes:
+  - path: scripts/release/dist-host.test.ts
+    line: 119
+    text: assert.equal(approved.status, 0, approved.stderr);
+  - path: scripts/release/dist-host.test.ts
+    line: 169
+    text: >-
+      assert.throws(() => inspectArtifacts(assets, tag), /artifact inventory
+      differs from manifest/);
+  - path: scripts/release/dist-host.test.ts
+    line: 183
+    text: >-
+      assert.throws(() => inspectArtifacts(assets, tag), /manifest digest
+      differs: cli\.tar\.gz/);
+  - path: scripts/release/dist-host.test.ts
+    line: 186
+    text: >-
+      assert.throws(() => inspectArtifacts(assets, tag), /checksum file
+      differs: cli\.tar\.gz/);
+  - path: scripts/test-publication-integrity.py
+    line: 405
+    text: '"-f", "release_run=123", "-f", f"release_sha={sha}",'
+  - path: scripts/test-publication-integrity.py
+    line: 431
+    text: self.assertEqual(guard["env"]["RELEASE_SHA"], "${{ inputs.release_sha }}")
+  - path: scripts/release/dist-host.test.ts
+    line: 123
+    text: refused(producer, /release tag changed/);
+  - path: scripts/release/dist-host.test.ts
+    line: 164
+    text: '{ name: "cli.tar.gz", state: "uploaded", digest: "sha256:incorrect" },'
+- criterion: meaningful-oracles
+  revision: 2
+  verdict: pass
+  reason: >-
+    The failed call must leave a draft with one accepted file. The fake host
+    rejects a duplicate upload. On recovery the test counts uploads, draft
+    creations and publications and checks the requested wait. An early
+    return or a second publication would fail even with a successful exit
+    code. The first draft delay must be 500 milliseconds.
+  quotes:
+  - path: scripts/release/dist-host.test.ts
+    line: 260
+    text: assert.equal(interrupted.draft, true);
+  - path: scripts/release/dist-host.test.ts
+    line: 261
+    text: assert.equal(interrupted.uploads.length, 1);
+  - path: scripts/release/dist-host.test.ts
+    line: 269
+    text: assert.equal(done.publishes, 1);
+  - path: scripts/release/dist-host.test.ts
+    line: 270
+    text: assert.equal(done.uploads.length, 3);
+  - path: scripts/release/dist-host.test.ts
+    line: 271
+    text: assert.equal(done.creates, 1);
+  - path: scripts/release/dist-host.test.ts
+    line: 272
+    text: assert.match(readFileSync(pauses, "utf8"), /137000/);
+  - path: scripts/release/dist-host.test.ts
+    line: 263
+    text: assert.equal(readFileSync(pauses, "utf8").trim(), "500");
+- criterion: reliable-execution
+  revision: 2
+  verdict: pass
+  reason: >-
+    The local host persists the first call's state across the second
+    invocation. The workflow test follows the real Pages job through the
+    installer gate and release inventory. The rehearsal runs in CI without
+    public writes. Only a live linked Pages run can establish that readers
+    received the approved edition. The Pages test checks workflow wiring. A
+    separate pilot test accepts recovered installer checks on the right
+    commit and rejects the wrong commit.
+  quotes:
+  - path: scripts/release/dist-host.test.ts
+    line: 258
+    text: assert.throws(execute);
+  - path: scripts/release/dist-host.test.ts
+    line: 268
+    text: assert.equal(done.draft, false);
+  - path: scripts/test-publication-integrity.py
+    line: 412
+    text: '"mise run check:docs:installers",'
+  - path: scripts/test-publication-integrity.py
+    line: 429
+    text: self.assertEqual(guard["run"], "mise run docs:release-inventory")
+  - path: .github/workflows/ci.yml
+    line: 249
+    text: mise run test:release:workflows
+  - path: scripts/retrospectives/pilot.test.mts
+    line: 544
+    text: await waitForInstallers("102", sha, read(resume, restored), pause);
+  - path: scripts/retrospectives/pilot.test.mts
+    line: 545
+    text: >-
+      await assert.rejects(waitForInstallers("102", sha, read(resume,
+      restored, { head_sha: "e".repeat(40) }), pause));
 summary: >-
-  A release that stops halfway goes on from the approved source, and a
-  file that differs stops it. The tests simulate GitHub.
+  The added SQL and split install tests do not replace the interruption,
+  digest or Stable recovery cases. Review the live installer and Pages
+  runs independently.

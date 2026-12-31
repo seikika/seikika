@@ -23,9 +23,9 @@ Set `SEIKIKA_AUTH_MODE` explicitly for a shared portal. The default is `dev` on 
 | `iap-google` | The signed assertion from Google Identity-Aware Proxy | The proxy and `SEIKIKA_AUDIENCE` |
 | `cloudflare-access` | The signed assertion from Cloudflare Access | `SEIKIKA_CF_TEAM_DOMAIN`, such as `https://acme.cloudflareaccess.com`, and `SEIKIKA_AUDIENCE` |
 
-The `oidc` mode accepts bearer tokens, for the API and agents. Seikika 0.20 also [signs people in from the browser](/operators/browser-sign-in/) with the same provider, or with GitHub in the `github` mode.
+The `oidc` mode accepts bearer tokens, for the API and agents. Seikika also [signs people in from the browser](/operators/browser-sign-in/) with the same provider, or with GitHub in the `github` mode.
 
-The default subject claim is `email`. Exactly one catalog User must have that email. Uppercase and lowercase ASCII letters count as the same, unless the catalog holds emails that differ only in case; then the claim must match one of them exactly. Missing and duplicate matches receive HTTP 403. Choose a trusted issuer that verifies email ownership. When an OIDC token carries `email_verified`, its value must be boolean true. A token without it is accepted; in the Next edition, the portal logs a warning the first time. A custom login claim must contain the exact bare login of an existing catalog User. For example, the claim for `user:alice` must be `alice`. From release 0.21, a claim that never changes can match an entry in a User's `externalIds` instead. [Match people when they sign in](https://seikika.com/next/operators/provisioning/#4-match-people-when-they-sign-in). Confirm the mapped portal identity with `GET /v1/me` before granting access. Keep the portal behind HTTPS and prevent clients from bypassing the access proxy. See the [authentication implementation](https://github.com/seikika/seikika/blob/main/crates/seikika-authz/src/authn.rs) for exact header names and token validation.
+The default subject claim is `email`. Exactly one catalog User must have that email. Uppercase and lowercase ASCII letters count as the same, unless the catalog holds emails that differ only in case; then the claim must match one of them exactly. Missing and duplicate matches receive HTTP 403. Choose a trusted issuer that verifies email ownership. When OIDC uses email as the subject, the portal checks `email_verified`. If present, it must be the boolean value `true`. The portal accepts tokens without this claim and logs a warning the first time it sees one. A custom login claim must contain the exact bare login of an existing catalog User. For example, the claim for `user:alice` must be `alice`. From release 0.21, a claim that never changes can match an entry in a User's `externalIds` instead. [Match people when they sign in](/operators/provisioning/#4-match-people-when-they-sign-in). Confirm the mapped portal identity with `GET /v1/me` before granting access. Keep the portal behind HTTPS and prevent clients from bypassing the access proxy. See the [authentication implementation](https://github.com/seikika/seikika/blob/main/crates/seikika-authz/src/authn.rs) for exact header names and token validation.
 
 Apply authentication changes on every replica. Drain instances using the old issuer, audience, subject claim or static token configuration before relying on a revocation. These settings belong to the serving process and are separate from the catalog policy digest.
 
@@ -49,9 +49,9 @@ Use the exact ID that `/v1/me` shows as `user` for that person. In a portal buil
 2. Ensure the OpenFGA executable is available to the server. Set `SEIKIKA_OPENFGA_BIN` to its path when needed. The server starts OpenFGA and loads the model.
 3. Verify one allowed and one denied or redacted read as different callers. Check the scorecard details as well as the entity itself. A caller may be able to see a score while its evidence stays restricted.
 
-**A rule under `authz.tuples` reads an entity's fields, not its relations.** To grant access through a relation, also keep the IDs of its targets in a field. If a rule fails for an entity, it grants nothing, and the entity can disappear for everyone, administrators included. `validate` does not notice. **Operations** and `seikika report` show the error, and in the Next edition so does the server's log.
+**A rule under `authz.tuples` reads an entity's fields, not its relations.** To grant access through a relation, also keep the IDs of its targets in a field. If a rule fails for an entity, it grants nothing, and the entity can disappear for everyone, administrators included. `validate` does not notice. Look for the error in **Operations**, in `seikika report` or in the server log.
 
-**Some answers show more than the policy allows.** `GET /v1/ops/derived` gives administrators the whole catalog, also entities that `can_view` hides from them. In the Next edition, so does a [plan against the running portal](/operators/portal/#3-compare-against-the-running-portal). A report that `seikika report` writes contains every entity, because a file cannot know its reader. Make someone an administrator, or publish a report, only if they may read everything.
+**Some answers show more than the policy allows.** `GET /v1/ops/derived` gives administrators the whole catalog, also entities that `can_view` hides from them. A [plan against the running portal](/operators/portal/#3-compare-against-the-running-portal) returns changes that can reveal hidden entities, field values and permissions. A report that `seikika report` writes contains every entity, because a file cannot know its reader. Make someone an administrator, or publish a report, only if they may read everything.
 
 ### Let members own their team's page
 
@@ -64,9 +64,9 @@ type group
     define can_view_details: member
 ```
 
-In the Next edition, `seikika init` writes this line for a new portal over catalog files. A member of a child group is a member of its parents, so they also see the owner-only fields of those.
+`seikika init` writes this line for a new portal over catalog files. A member of a child group is a member of its parents, so they also see the owner-only fields of those.
 
-The Next edition also [lets a group read one restricted field](https://seikika.com/next/operators/restricted-fields/) without making its members administrators.
+Seikika also [lets a group read one restricted field](/operators/restricted-fields/) without making its members administrators.
 
 ## Issue a personal access token
 
@@ -140,7 +140,7 @@ Keep [connector secrets](/operators/secrets/) separate from user credentials. Fo
 
 ## Roll out a shared policy on Postgres
 
-A portal's policy is its manifest and its OpenFGA model. The database remembers each policy it has served, as a digest. In the Next edition, a policy that it never served takes over when you restart the portal with it. So to roll out a change, start the new instances, then retire the old ones. In 0.20 and earlier, each change needs the approval below.
+A portal's policy is its manifest and its OpenFGA model. The database remembers each policy it has served, as a digest. Since 0.21, restarting the portal with a policy it has never served activates that policy. So to roll out a change, start the new instances, then retire the old ones. In 0.20 and earlier, each change needs the approval below.
 
 **A policy that was replaced returns only with your approval.** An old instance that restarts during a rollout therefore can't take the portal back. It answers HTTP 503 with the code `policy-not-approved`. Undoing an edit counts as a return too.
 
