@@ -1,0 +1,282 @@
+//! Run the public command, including authorization, replay and failure paths.
+use serde_json::{Value, json};
+use std::process::Command;
+
+fn run(args: &[&str], code: i32) -> Value {
+    let output = Command::new(env!("CARGO_BIN_EXE_seikika"))
+        .arg("sql")
+        .args(args)
+        .env_remove("SEIKIKA_URL")
+        .env_remove("SEIKIKA_TOKEN")
+        .env_remove("SEIKIKA_AS")
+        .env_remove("SEIKIKA_SQL_FIXTURE_TOKEN")
+        .current_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."))
+        .output()
+        .unwrap();
+    assert_eq!(
+        output.status.code(),
+        Some(code),
+        "{args:?}: {} {}",
+        String::from_utf8_lossy(&output.stderr),
+        String::from_utf8_lossy(&output.stdout)
+    );
+    if code == 2 {
+        assert!(!output.stderr.is_empty());
+        return Value::Null;
+    }
+    serde_json::from_slice(&output.stdout).unwrap()
+}
+
+const PORTAL: &str = "examples/reference-portal";
+
+#[test]
+fn catalog_and_assessment_match_reference() {
+    let result = run(
+        &[
+            "--portal",
+            PORTAL,
+            "SELECT s.id, s.owner, a.outcome FROM catalog.services s JOIN standards.assessments a ON a.subject=s.id WHERE a.standard='github-app-hygiene' AND s.id='repository:payments-api'",
+        ],
+        0,
+    );
+    assert_eq!(
+        result["rows"],
+        json!([{"id":"repository:payments-api","owner":"group:payments","outcome":"pass"}])
+    );
+    let counts = run(
+        &[
+            "--portal",
+            PORTAL,
+            "SELECT (SELECT count(*) FROM catalog.records) AS records, (SELECT count(*) FROM catalog.relations) AS edges",
+        ],
+        0,
+    );
+    for key in ["records", "edges"] {
+        assert!(counts["rows"][0][key].as_u64().unwrap() > 0);
+    }
+}
+
+#[test]
+fn only_read_queries_and_deterministic_functions() {
+    for sql in [
+        "ATTACH 'foo' AS bad",
+        "SELECT 1;SELECT 2",
+        "SELECT random()",
+        "PRAGMA database_list",
+        "DROP TABLE catalog.entities",
+        "SELECT load_extension('x')",
+        "SELECT ?",
+        "SELECT 1 AS x, 2 AS x",
+        "SELECT observe('repository','foo/bar')",
+    ] {
+        run(&[sql], 2);
+    }
+    let plan = run(&["--explain", "SELECT count(*) FROM workspace.files"], 0);
+    assert_eq!(plan["tables"], json!(["workspace.files"]));
+    let info = run(&["--tables"], 0);
+    assert!(info["argocd.applications"].is_array());
+    assert!(info["github.branch_protection"].is_array());
+}
+
+#[test]
+fn workspace_standard_replays_offline_and_rejects_changes() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("capture.json");
+    let path = file.to_str().unwrap();
+    let sql = "SELECT path AS subject, path='Cargo.toml' AS passed FROM workspace.files WHERE path='Cargo.toml'";
+    let result = run(
+        &[
+            "--workspace",
+            ".",
+            "--standard",
+            "tracked",
+            "--capture",
+            path,
+            sql,
+        ],
+        0,
+    );
+    assert_eq!(result["rows"][0]["outcome"], "pass");
+    let replay = run(&["--replay", path], 0);
+    assert_eq!(result["rows"], replay["rows"]);
+    assert_eq!(replay["offline"], true);
+    let materialized = run(
+        &[
+            "--from",
+            path,
+            "SELECT standard,result->>'outcome' AS outcome FROM evidence.results",
+        ],
+        0,
+    );
+    assert_eq!(
+        materialized["rows"][0],
+        json!({"standard":"tracked","outcome":"pass"})
+    );
+    run(&["SELECT * FROM evidence.observations"], 2);
+    let other = run(
+        &["--from", path, "SELECT COUNT(*) AS n FROM workspace.files"],
+        0,
+    );
+    assert!(other["rows"][0]["n"].as_u64().unwrap() > 1);
+    run(&["--from", path, "SELECT * FROM catalog.entities"], 2);
+    run(&["--capture", path, "SELECT 1"], 2);
+    let mut data: Value = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
+    data["capture"]["query"] = json!("SELECT 2");
+    std::fs::write(&file, data.to_string()).unwrap();
+    run(&["--replay", path], 2);
+}
+
+#[test]
+fn missing_evidence_cannot_pass() {
+    for (value, outcome) in [("0", "fail"), ("NULL", "unknown")] {
+        let result = run(
+            &[
+                "--standard",
+                "review",
+                &format!("SELECT 'foo' AS subject, {value} AS passed"),
+            ],
+            1,
+        );
+        assert_eq!(result["rows"][0]["outcome"], outcome);
+    }
+    run(&["--standard", "empty", "SELECT 1 WHERE 0"], 1);
+    run(
+        &[
+            "--standard",
+            "duplicate",
+            "SELECT 'a' AS subject,1 AS passed UNION ALL SELECT 'a',0",
+        ],
+        2,
+    );
+    let result = run(
+        &[
+            "--github",
+            "acme/test",
+            "--budget",
+            "0",
+            "--standard",
+            "reviews",
+            "SELECT full_name AS subject, coalesce(required_approvals,1)>0 AS passed FROM github.branch_protection",
+        ],
+        1,
+    );
+    assert_eq!(result["rows"][0]["outcome"], "unknown");
+    assert_eq!(result["http_reads"], 0);
+    assert_eq!(result["incomplete"], true);
+    let projected = run(
+        &[
+            "--github",
+            "acme/test",
+            "SELECT full_name FROM github.repositories",
+        ],
+        0,
+    );
+    assert_eq!(projected["http_reads"], 0);
+    assert_eq!(projected["rows"][0]["full_name"], "acme/test");
+}
+
+#[test]
+fn query_based_standard_matches_existing_rule() {
+    let result=run(&["--portal",PORTAL,"--standard","branch-protected",
+    "SELECT s.id AS subject, s.fields->>'defaultBranchProtected' AS passed, a.outcome AS existing
+     FROM catalog.services s JOIN standards.assessments a ON s.id=a.subject
+     WHERE a.standard='ownership' AND a.rule='branch-protected' AND s.fields->>'archived'=0 ORDER BY subject"],1);
+    let rows = result["rows"].as_array().unwrap();
+    assert_eq!(rows.len(), 4);
+    for row in rows {
+        assert_eq!(row["outcome"], row["existing"]);
+    }
+}
+
+#[test]
+fn preview_requires_one_subject() {
+    run(
+        &[
+            "--portal",
+            PORTAL,
+            "--preview-action",
+            "remove-app",
+            "SELECT id AS subject FROM catalog.entities",
+        ],
+        2,
+    );
+}
+
+#[test]
+fn argo_and_child_action_use_only_selected_endpoints() {
+    use std::io::{Read, Write};
+    let socket = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    socket.set_nonblocking(true).unwrap();
+    let url = format!("http://{}", socket.local_addr().unwrap());
+    let server = std::thread::spawn(move || {
+        for (path, data) in [
+            (
+                "GET /api/v1/applications/pay ",
+                json!({"metadata":{"name":"pay"},"status":{"health":{"status":"Healthy"},"sync":{"status":"Synced"}}}),
+            ),
+            (
+                "GET /v1/entities?limit=200 ",
+                json!({"snapshot":"one","items":[{"id":"service:pay","kind":"Service","fields":{}}],"next_cursor":null}),
+            ),
+            (
+                "POST /v1/actions/sync/previews ",
+                json!({"entity":"service:pay","effects":["sync"],"confirm_token":"sample"}),
+            ),
+        ] {
+            let start = std::time::Instant::now();
+            let mut stream = loop {
+                if let Ok((stream, _)) = socket.accept() {
+                    break stream;
+                }
+                assert!(start.elapsed().as_secs() < 15);
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            };
+            stream
+                .set_read_timeout(Some(std::time::Duration::from_secs(3)))
+                .unwrap();
+            let mut buf = [0; 4096];
+            let size = stream.read(&mut buf).unwrap();
+            let request = String::from_utf8_lossy(&buf[..size]);
+            assert!(request.starts_with(path));
+            assert!(!request.to_ascii_lowercase().contains("authorization:"));
+            let body = data.to_string();
+            write!(
+                stream,
+                "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                body.len()
+            )
+            .unwrap();
+        }
+    });
+    let output = Command::new(env!("CARGO_BIN_EXE_seikika"))
+        .args([
+            "sql",
+            "--argocd",
+            "pay",
+            "--argocd",
+            "unused",
+            "SELECT health_status,sync_status FROM argocd.applications WHERE name='pay'",
+        ])
+        .env("ARGOCD_URL", &url)
+        .env_remove("ARGOCD_TOKEN")
+        .output()
+        .unwrap();
+    let json: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(json["http_reads"], 1);
+    assert_eq!(
+        json["rows"][0],
+        json!({"health_status":"Healthy","sync_status":"Synced"})
+    );
+    let preview = run(
+        &[
+            "--child",
+            &format!("fixture={url}"),
+            "--preview-action",
+            "sync",
+            "SELECT portal,id AS subject FROM federation.entities",
+        ],
+        0,
+    );
+    assert_eq!(preview["entity"], "service:pay");
+    server.join().unwrap();
+}

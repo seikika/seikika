@@ -27,6 +27,7 @@ mod report;
 mod resolve;
 mod resync;
 mod run;
+mod sql;
 mod standards_graph;
 mod template;
 mod tools;
@@ -60,6 +61,8 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Join catalog data and live resources with a read-only SQLite query.
+    Sql(Box<sql::Options>),
     /// Create a portal with an interactive choice of connectors and standards packages.
     Init {
         /// Portal directory to create or initialize.
@@ -983,6 +986,7 @@ fn main() -> ExitCode {
 
 fn dispatch(command: Command) -> ExitCode {
     match command {
+        Command::Sql(o) => sql::run(*o),
         Command::Init {
             path,
             yes,
