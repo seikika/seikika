@@ -1,5 +1,8 @@
 # Qualify a SQL rollout
 
+*Status:* The checkout checks run in CI. Production use still requires
+capacity and authorization checks on the intended release deployment.
+
 The maintainer team owns the checkout checks. An operator owns the decision to
 use a specific binary, query, identity and set of providers. Start with a
 read-only job on an isolated worker. A passing query establishes a result for
