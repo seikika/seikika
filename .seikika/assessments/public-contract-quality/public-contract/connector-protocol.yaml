@@ -1,0 +1,76 @@
+apiVersion: seikika.com/assessment/v1
+entity: public-contract:connector-protocol
+rubric: public-contract-quality
+subjectHash: aa06ecd69eab
+rubricHash: cf2c59c80594ab6671add81b54b657906c141f1740271f22d2f29218bc44572e
+assessor:
+  kind: agent
+  name: Author of the rubric and of the behavior list
+  model: claude-opus-5-6
+at: 2026-12-31
+verdicts:
+  - criterion: promise-is-clear
+    revision: 1
+    verdict: pass
+    reason: >-
+      I tried two changes. A new required field is settled: the specification
+      calls it a break. A new message type is settled too: a connector ignores
+      what it does not know and uses a feature only once `welcome` lists it.
+      It doesn't say how long v1 stays after a v2 exists.
+    quotes:
+    - path: extensions/connectors/v1.md
+      text: >-
+        Introducing a required field would break older validating hosts. Use an
+        explicitly selected new major for an incompatible envelope.
+    - path: extensions/connectors/v1.md
+      text: >-
+        A connector also ignores what it does not know: a message type, a
+        command field or a feature.
+  - criterion: visible-behavior-is-listed
+    revision: 1
+    verdict: fail
+    reason: >-
+      The list has three entries, all about versions. The specification also
+      states a frame limit of 8 MiB, 30 seconds for the first registration and
+      a refresh that turns partial when a requested ID has no answer. An
+      author meets the last one first: a connector that leaves out a missing
+      ID today gets `partial`, and code depends on that.
+    suggestion: >-
+      List the frame limit, the two 30 second waits, redelivery and the status
+      of a refresh with an unanswered ID in .seikika/contracts/behaviors.yaml,
+      each with its test.
+    quotes:
+    - path: extensions/connectors/v1.md
+      text: >-
+        The host turns `succeeded` into `partial` if a requested ID got no
+        `record`, `delete` or `not_found`, and into `failed` if none did.
+    - path: extensions/connectors/v1.md
+      text: The supervisor allows 30 seconds for a valid first registration.
+  - criterion: break-would-be-caught
+    revision: 1
+    verdict: pass
+    reason: >-
+      If `not_found` were removed or `externalId` renamed, the messages kept
+      from v0.5.0 would fail `this_portal_accepts_everything_v0_5_0_accepted`.
+      The corpus is a committed file that is also checked against the frozen
+      v0.5.0 schema, so a build can't rewrite it to match. It covers the shape
+      of messages, not what the host does with them.
+    quotes:
+    - path: crates/seikika-connect-core/tests/probes/compat.rs
+      text: let problems = check::problems(&m, None);
+  - criterion: change-has-a-path
+    revision: 1
+    verdict: pass
+    reason: >-
+      The host names the major when it starts a connector, `welcome` lists the
+      features, and any other major is refused with a message that names both
+      versions. An old connector is therefore refused and never misread.
+    quotes:
+    - path: extensions/connectors/v1.md
+      text: >-
+        a portal refuses any other value at registration with a message naming
+        both versions
+summary: >-
+  Safe to build on. The list of visible behavior is too short: limits,
+  waits and the status of an incomplete refresh are missing. I wrote that
+  list, so a second reviewer should confirm the passes.

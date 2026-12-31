@@ -33,6 +33,15 @@ tracks:
     links:
     - title: Writing style rules
       url: https://github.com/seikika/seikika/blob/main/AGENTS.md
+  - name: contracts
+    title: Contracts with users
+    owner: group:maintainers
+    description: >-
+      Surfaces other people write, store or build against: a written promise,
+      a decided way to change, and checks that catch a break before a release.
+    links:
+    - title: Public contracts
+      url: https://github.com/seikika/seikika/blob/main/docs/design/public-contracts.md
   - name: product-security
     title: Product security
     owner: group:maintainers

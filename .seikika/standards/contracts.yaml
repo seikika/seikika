@@ -1,0 +1,512 @@
+# What Seikika can't take back: the surfaces other people write, store or build against, and the
+# behavior they can observe there (docs/design/public-contracts.md). Maintainer SDLC.
+# Declared in .seikika/contracts/*.yaml; included by .seikika/seikika.yaml.
+
+kinds:
+  - name: PublicContract
+    title: Public contracts
+    description: >-
+      A surface that people outside this repository write, store or build
+      against, how hard it is to change, and the evidence that it stays
+      stable.
+    identityFrom: [connector:workspace]
+    display:
+      summary: promise
+      facts:
+        - door
+        - {field: storedIn, label: Copies we cannot update}
+        - {field: undecided, label: Observable behavior not decided}
+        - {field: unguarded, label: Observable behavior no check protects}
+        - {field: releaseChecks, label: Checks against a past release}
+        - {field: reviewState, label: Review}
+        - {field: reviewGaps, label: Review gaps}
+      groupBy: door
+    fields:
+      title: {type: string, description: The surface's display name.}
+      name: {type: string, description: The word or phrase the specification must use for it.}
+      door:
+        type: string
+        description: >-
+          one-way (every user pays to change it), costly (a migration can carry
+          users across) or two-way (we can change it alone).
+      category:
+        type: string
+        description: >-
+          identity, language, format, protocol, api, compatibility or
+          operations.
+      promise:
+        type: string
+        description: What a user can rely on, or what we intend to promise when nothing is written yet.
+      dependents: {type: string, description: "Who writes, stores or builds against it."}
+      storedIn:
+        type: list
+        items: string
+        description: Where copies live that a Seikika release cannot update.
+      specification:
+        type: string
+        description: The document that states the contract for its users.
+      schemas:
+        type: list
+        items: string
+        description: Machine-readable definitions of it.
+      decisions:
+        type: list
+        items: string
+        description: Decision records that settle how it may change.
+      research:
+        type: list
+        items: string
+        description: Comparisons with prior art and measured trials.
+      tests:
+        type: list
+        items: string
+        description: Files whose checks exercise it.
+      releaseChecks:
+        type: list
+        items: string
+        description: The tests that compare it with something an earlier release shipped or accepted.
+      independentChecks:
+        type: list
+        items: string
+        description: >-
+          The tests that judge it by something other than our own implementation,
+          such as a second implementation, an upstream suite or generated input.
+      gaps:
+        type: list
+        items: string
+        description: What is known to be missing.
+      missingPaths: {type: list, items: string, description: Declared files that don't exist.}
+      notInCi:
+        type: list
+        items: string
+        description: Declared tests no CI workflow runs.
+      namedIn: {type: list, items: string, description: The specification when it exists and uses the contract's name.}
+      hash: {type: string, description: Version of the declaration with its specification and schemas.}
+      behaviors:
+        type: list
+        items: string
+        description: Observable behavior listed for this contract.
+        computed: inbound.behaviorOf.map(b, b.id)
+      undecided:
+        type: list
+        items: string
+        description: Listed behavior nobody has decided to promise, hide or keep unstable.
+        computed: >-
+          inbound.behaviorOf.filter(b, !(b.stance in ['promised', 'hidden',
+          'unstable'])).map(b, b.id)
+      unguarded:
+        type: list
+        items: string
+        description: Listed behavior without a CI check that names it.
+        computed: >-
+          inbound.behaviorOf.filter(b, b.check == '' || b.name == '' ||
+          (b.missingPaths + b.notNaming + b.notInCi).size() > 0).map(b, b.id)
+      reviewState:
+        type: string
+        description: "public-contract-quality assessment: fresh, stale or missing."
+        computed: >-
+          inbound.assessesPublicContract.size() == 0 ? 'missing' :
+          (inbound.assessesPublicContract[0].subjectHash == entity.hash &&
+          inbound.assessesPublicContract[0].rubricValid &&
+          (has(inbound.assessesPublicContract[0].rubricHash) &&
+          inbound.assessesPublicContract[0].rubricCurrent) ? 'fresh' : 'stale')
+      reviewGaps:
+        type: list
+        items: string
+        description: Failed, uncertain or uncited criteria from the stored review.
+        computed: >-
+          inbound.assessesPublicContract.size() == 0 ? [] :
+          inbound.assessesPublicContract[0].failing +
+          inbound.assessesPublicContract[0].unsure +
+          inbound.assessesPublicContract[0].uncited
+    sources: {default: [connector:workspace]}
+    map:
+    - from: workspace/public-contract
+      id: "'public-contract:' + record.id"
+      set: >-
+        {'title': record.title, 'name': record.name, 'door': record.door,
+         'category': record.category, 'promise': record.promise,
+         'dependents': record.dependents, 'storedIn': record.storedIn,
+         'specification': has(record.specification) ? record.specification : '',
+         'schemas': has(record.schemas) ? record.schemas : [],
+         'decisions': has(record.decisions) ? record.decisions : [],
+         'research': has(record.research) ? record.research : [],
+         'tests': has(record.tests) ? record.tests : [],
+         'releaseChecks': has(record.releaseChecks) ? record.releaseChecks : [],
+         'independentChecks': has(record.independentChecks) ? record.independentChecks : [],
+         'gaps': has(record.gaps) ? record.gaps : [],
+         'missingPaths': record.missingPaths, 'notInCi': record.notInCi,
+         'namedIn': record.namedIn, 'hash': record.hash}
+
+  - name: ObservableBehavior
+    title: Observable behavior
+    description: >-
+      Something a user can see and come to rely on, documented or not, such as
+      an order, a default, an error text or a generated id, and what we decided
+      about it.
+    identityFrom: [connector:workspace]
+    display:
+      summary: observed
+      facts:
+        - stance
+        - reason
+        - {field: guardGaps, label: Missing protection}
+      groupBy: stance
+    fields:
+      observed: {type: string, description: What a user can see today.}
+      contract: {type: string, description: The public contract it belongs to.}
+      stance:
+        type: string
+        description: >-
+          promised (it stays), hidden (users can no longer see it), unstable
+          (it visibly varies or is marked so) or undecided.
+      reason: {type: string, description: Why that is the stance.}
+      proposal: {type: string, description: The stance suggested while it is undecided.}
+      name: {type: string, description: The test that fails when this behavior changes.}
+      check: {type: string, description: The file that holds that test.}
+      missingPaths: {type: list, items: string, description: Declared files that don't exist.}
+      notInCi:
+        type: list
+        items: string
+        description: The check when no CI workflow runs it.
+      notNaming:
+        type: list
+        items: string
+        description: The check file when it lacks the named test.
+      hash: {type: string, description: Version of the entry as written.}
+      guardGaps:
+        type: list
+        items: string
+        description: Why no check protects it, or empty when one does.
+        computed: >-
+          entity.check == '' || entity.name == '' ? ['no named check'] :
+          entity.missingPaths.map(p, 'missing ' + p) + entity.notNaming.map(p, p +
+          ' has no ' + entity.name) + entity.notInCi.map(p, 'not run in CI: ' + p)
+    relations: {behaviorOf: {to: PublicContract, many: false}}
+    sources: {default: [connector:workspace]}
+    map:
+    - from: workspace/observable-behavior
+      id: "'observable-behavior:' + record.id"
+      set: >-
+        {'observed': record.observed, 'contract': record.contract,
+         'stance': record.stance, 'reason': has(record.reason) ? record.reason : '',
+         'proposal': has(record.proposal) ? record.proposal : '',
+         'name': has(record.name) ? record.name : '',
+         'check': has(record.check) ? record.check : '',
+         'missingPaths': record.missingPaths, 'notInCi': record.notInCi,
+         'notNaming': record.notNaming, 'hash': record.hash}
+      relations: {behaviorOf: "['public-contract:' + record.contract]"}
+
+# Assessments of a contract link to it, so its review state can read them.
+kindExtensions:
+  - kind: Assessment
+    namespace: s4s
+    owner: group:maintainers
+    description: Seikika for Seikika's links from an assessment to the entity it judged.
+    relations:
+      assessesPublicContract:
+        to: PublicContract
+        many: false
+        unresolved: ignore
+    map:
+    - from: seikika-assessments/assessment
+      id: "'assessment:' + record.rubric + '/' + record.entity"
+      set: "{}"
+      relations:
+        assessesPublicContract: >-
+          record.rubric == 'public-contract-quality' &&
+          record.entity.startsWith('public-contract:') ? [record.entity] : []
+
+scorecards:
+  - name: public-contract
+    title: Public contracts, evidence
+    kind: PublicContract
+    description: >-
+      Each surface users build on has a written contract, a settled way to
+      change, and tests that would notice a break before a release.
+    rationale: >-
+      Once users write files, expressions and programs against a surface, a
+      change to it breaks work we can't see or repair. The connector protocol
+      got research, a specification and conformance tests first; this card
+      shows which other surfaces have not.
+    links:
+    - title: Public contracts
+      url: https://github.com/seikika/seikika/blob/main/docs/design/public-contracts.md
+    owner: group:maintainers
+    track: contracts
+    levels: [bronze, silver, gold]
+    rules:
+    - name: specified
+      level: bronze
+      check: entity.namedIn.size() > 0
+      evidence: >-
+        entity.specification == '' ? ['no specification'] :
+        [entity.specification + ' is missing or never says ' + entity.name]
+      fix: >-
+        Write the page a user would check before relying on the surface. Set
+        `specification` in .seikika/contracts/surfaces.yaml to it and `name` to
+        the word it uses.
+      rationale: >-
+        Without a written promise, users take whatever the current release does
+        as the contract, and so must we.
+    - name: change-decided
+      level: bronze
+      check: entity.decisions.size() > 0 && entity.missingPaths.size() == 0
+      evidence: >-
+        (entity.decisions.size() == 0 ? ['no decision on how it may change'] :
+        []) + entity.missingPaths.map(p, 'missing ' + p)
+      fix: >-
+        Record how the surface may change (what is additive, what needs notice,
+        how old copies are read) in docs/decisions/ and list it under
+        `decisions`. Correct any listed path that no longer exists.
+      rationale: >-
+        A rule for change that is settled before users arrive costs a meeting;
+        settled after, it costs every user a migration.
+    - name: behavior-decided
+      level: silver
+      check: entity.behaviors.size() > 0 && entity.undecided.size() == 0
+      evidence: >-
+        entity.behaviors.size() == 0 ? ['no observable behavior listed'] :
+        entity.undecided
+      fix: >-
+        List what users can see in .seikika/contracts/behaviors.yaml and set
+        each `stance` to promised, hidden or unstable.
+      rationale: >-
+        With enough users, every observable behavior is depended on by someone,
+        whatever the documentation promises (Hyrum's Law). The only free moment
+        to decide is before that.
+    - name: tested-in-ci
+      level: silver
+      check: entity.tests.size() > 0 && entity.tests.all(t, !(t in entity.notInCi))
+      evidence: >-
+        entity.tests.size() == 0 ? ['no tests listed'] : entity.tests.filter(t,
+        t in entity.notInCi)
+      fix: >-
+        List the test files under `tests` and run each from a job in
+        .github/workflows/ci.yml.
+      rationale: A test that CI never runs stops nothing from shipping.
+    - name: checked-against-release
+      level: silver
+      check: >-
+        entity.releaseChecks.size() > 0 && entity.releaseChecks.all(t, t in
+        entity.tests && !(t in entity.notInCi))
+      evidence: >-
+        entity.releaseChecks.size() == 0 ? ['nothing compares it with a past
+        release'] : entity.releaseChecks.filter(t, !(t in entity.tests) || t in
+        entity.notInCi)
+      fix: >-
+        Keep what a release accepted or produced as a fixture, compare the
+        current build with it in a test, and list that file under both `tests`
+        and `releaseChecks`.
+      rationale: >-
+        Tests written with the code change with the code. Only something frozen
+        at a release shows that a file or client from then still works.
+    - name: behavior-guarded
+      level: gold
+      check: entity.behaviors.size() > 0 && entity.unguarded.size() == 0
+      evidence: >-
+        entity.behaviors.size() == 0 ? ['no observable behavior listed'] :
+        entity.unguarded
+      fix: >-
+        For each listed behavior, name the test that fails when it changes
+        (`name` and `check` in .seikika/contracts/behaviors.yaml).
+      rationale: >-
+        A decision that nothing enforces lasts until the next refactoring.
+    - name: independently-checked
+      level: gold
+      check: >-
+        entity.independentChecks.size() > 0 && entity.independentChecks.all(t, t
+        in entity.tests && !(t in entity.notInCi))
+      evidence: >-
+        entity.independentChecks.size() == 0 ? ['only our own implementation
+        judges it'] : entity.independentChecks.filter(t, !(t in entity.tests) ||
+        t in entity.notInCi)
+      fix: >-
+        Test the surface with a second implementation, an upstream conformance
+        suite or generated input. List the file under both `tests` and
+        `independentChecks`.
+      rationale: >-
+        One implementation agrees with its own mistakes, and users then depend
+        on them.
+    - name: researched
+      level: gold
+      check: entity.research.size() > 0
+      evidence: "['no comparison with prior art or measured trial']"
+      fix: >-
+        Compare the surface with the closest established one, record it in
+        docs/research-log/ or its design document, and list it under `research`.
+      rationale: >-
+        Others have already paid for many of these choices, and what they regret
+        is cheapest to learn before the surface is fixed.
+    facets: {summary: public, details: public}
+
+  - name: review-public-contract
+    title: Public contracts, reviewed
+    kind: PublicContract
+    description: >-
+      An independent review of whether each contract is clear, covers what
+      users can see, and would be caught breaking. No review means no level.
+    rationale: >-
+      Files that exist and tests that run don't show that a promise is clear
+      or that a test would notice the break that matters. That takes a reader.
+    links:
+    - title: Public contracts
+      url: https://github.com/seikika/seikika/blob/main/docs/design/public-contracts.md
+    owner: group:maintainers
+    track: contracts
+    levels: [bronze, silver]
+    ratchet: {advisory: true}
+    rules:
+    - name: current-review
+      level: bronze
+      check: entity.reviewState == 'fresh'
+      evidence: "['public-contract-quality assessment: ' + entity.reviewState]"
+      fix: >-
+        Run `seikika assess brief ID --portal .seikika` for the contract, write
+        the assessment, then `seikika assess check .seikika`.
+      rationale: >-
+        A surface nobody has reviewed is a gap, and so is a review of an earlier
+        version of its specification.
+    - name: review-has-no-gaps
+      level: silver
+      check: entity.reviewState == 'fresh' && entity.reviewGaps.size() == 0
+      evidence: >-
+        entity.reviewState == 'fresh' ? entity.reviewGaps :
+        ['public-contract-quality assessment: ' + entity.reviewState]
+      fix: >-
+        Close each listed gap in the specification, behavior list or tests, then
+        have someone who did not make the change review it again.
+      rationale: >-
+        A failed or uncertain criterion names a way the contract can still break
+        for users.
+    facets: {summary: public, details: public}
+
+  - name: observable-behavior
+    title: Observable behavior, decided
+    kind: ObservableBehavior
+    description: >-
+      Each behavior users can come to rely on is promised, hidden or visibly
+      unstable, and a test in CI fails when it changes.
+    rationale: >-
+      Users depend on orders, defaults, error texts and generated ids that no
+      document promises. Deciding each one keeps an accident from becoming a
+      contract.
+    links:
+    - title: Public contracts
+      url: https://github.com/seikika/seikika/blob/main/docs/design/public-contracts.md
+    owner: group:maintainers
+    track: contracts
+    levels: [decided, guarded]
+    rules:
+    - name: has-a-stance
+      level: decided
+      check: >-
+        entity.stance in ['promised', 'hidden', 'unstable'] &&
+        entity.reason.matches('[^[:space:]]')
+      evidence: >-
+        [entity.stance + (entity.proposal == '' ? '' : ', proposed: ' +
+        entity.proposal)]
+      fix: >-
+        Set `stance` in .seikika/contracts/behaviors.yaml to promised, hidden or
+        unstable and give the `reason`.
+      rationale: >-
+        An undecided behavior becomes a promise the day someone relies on it.
+    - name: change-is-caught
+      level: guarded
+      check: entity.guardGaps.size() == 0
+      evidence: entity.guardGaps
+      fix: >-
+        Write a test that fails when the behavior changes. Name it in `name` and
+        its file in `check`.
+      rationale: >-
+        Without a check, a refactoring changes the behavior and the first report
+        comes from a user.
+    facets: {summary: public, details: public}
+
+rubrics:
+  - name: public-contract-quality
+    kind: PublicContract
+    description: >-
+      Would someone who builds on this surface be safe from our next release?
+      Read the specification, the listed behavior in
+      .seikika/contracts/behaviors.yaml and the test bodies. Try the surface
+      where you can. The public-contract card already decides whether files
+      exist and tests run.
+    criteria:
+    - name: promise-is-clear
+      revision: 1
+      question: >-
+        Can a user tell from the specification which changes would break their
+        work and which could still happen?
+      guidance: >-
+        Pick two plausible changes and look for the sentence that settles each.
+        Fail when the user would have to read our source or ask.
+      examples:
+      - verdict: pass
+        case: >-
+          The connector guide says peers ignore unknown fields and that a new
+          message type is sent only after `welcome` offers it.
+        reason: >-
+          An author can tell that added fields are safe and new messages are
+          negotiated.
+      - verdict: fail
+        case: A page lists endpoints and says there is no deprecation policy.
+        reason: Nothing says whether a field may be renamed next month.
+    - name: visible-behavior-is-listed
+      revision: 1
+      question: >-
+        Does the behavior list include what a user would most likely come to
+        rely on by accident?
+      guidance: >-
+        Use the surface as a user would and note orders, defaults, limits, error
+        texts, ids, letter case and what an absent value does. Fail and name the
+        most consequential one that is missing from the list.
+      examples:
+      - verdict: pass
+        case: >-
+          The list covers page order, default page size, the cap, cursor format
+          and what an unset field returns.
+        reason: The behavior a script would hard-code is all there.
+      - verdict: fail
+        case: >-
+          The list covers documented fields only. Results also come back in a
+          stable order that no page mentions.
+        reason: Scripts take the first result, so the order is already relied on.
+    - name: break-would-be-caught
+      revision: 1
+      question: >-
+        Would the listed release checks fail if a change broke a file,
+        expression or client from the last release?
+      guidance: >-
+        Name a realistic breaking change and the assertion that would fail. Fail
+        when the fixture is regenerated from current code or covers only the
+        common case.
+      examples:
+      - verdict: pass
+        case: >-
+          Messages recorded from v0.5.0 are committed and checked against both
+          that release's schema and today's.
+        reason: Removing a field that v0.5.0 connectors send fails the test.
+      - verdict: fail
+        case: The expected output is rewritten by the build before it is compared.
+        reason: A break updates its own expectation.
+    - name: change-has-a-path
+      revision: 1
+      question: >-
+        If this surface has to change, is there a way across that a user can
+        follow without losing their work?
+      guidance: >-
+        Look for a version marker in what users store, a reader for the older
+        form, and notice before removal. Fail when an older copy would be
+        misread instead of refused or converted.
+      examples:
+      - verdict: pass
+        case: >-
+          Each saved file names its format, and a newer one is refused with the
+          command that converts it.
+        reason: The user learns what to do and nothing is misread.
+      - verdict: fail
+        case: >-
+          A saved file has no format name, and a newer one is read as if it were
+          old.
+        reason: The parts that the old reader doesn't know are lost without a word.

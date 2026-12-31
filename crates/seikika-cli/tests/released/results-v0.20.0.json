@@ -1,0 +1,27 @@
+{
+  "evidence": {
+    "quality": {
+      "thing:a": {
+        "documented": [
+          "2e3d90b1",
+          "ce53aea8"
+        ]
+      }
+    }
+  },
+  "format": "seikika-report/v1",
+  "portal": "demo",
+  "results": {
+    "quality": {
+      "thing:a": {
+        "failing": {
+          "documented": 2
+        },
+        "level": "bronze"
+      },
+      "thing:b": {
+        "level": "silver"
+      }
+    }
+  }
+}

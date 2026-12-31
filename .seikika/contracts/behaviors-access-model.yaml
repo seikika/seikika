@@ -1,0 +1,25 @@
+# What an author of an access model can see. The behaviors every model shares are in behaviors.yaml.
+records:
+  - id: access-model-validated-on-serve
+    contract: access-model
+    observed: >-
+      `seikika validate` does not read the access model. A mistake in it shows
+      when a portal starts or its access tests run.
+    stance: undecided
+    proposal: Read the model in `seikika validate`. It only adds an earlier error.
+  - id: access-model-lenient-text
+    contract: access-model
+    observed: >-
+      Some models are accepted that OpenFGA's own tools refuse, such as one
+      that defines a relation twice. The last definition counts.
+    stance: undecided
+    proposal: Accept only models that OpenFGA's tools accept, before 1.0.
+  - id: access-model-schema-version
+    contract: access-model
+    observed: >-
+      Only `schema 1.1` is accepted. Schema 1.2, modules, conditions and a
+      type list over several lines are refused.
+    stance: undecided
+    proposal: >-
+      Promise the refusal, and list it for operators. Accepting one later only
+      adds.

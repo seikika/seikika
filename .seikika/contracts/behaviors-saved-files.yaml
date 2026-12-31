@@ -1,0 +1,95 @@
+# What people can see in the files Seikika saves in their repositories, and on its command line.
+records:
+  - id: baseline-newer-format-refused
+    contract: ratchet-baseline
+    observed: >-
+      A baseline whose `format` is not seikika-report/v1 is refused with exit
+      status 2.
+    stance: undecided
+    proposal: Promise it. A file from a newer release must not be read by half.
+  - id: baseline-unknown-parts-ignored
+    contract: ratchet-baseline
+    observed: >-
+      Unknown keys at the top of a baseline are ignored. Without its
+      `evidence` part the baseline still matches.
+    stance: undecided
+    proposal: >-
+      Promise it, so that a later release can add a part and an older one
+      still gates.
+  - id: baseline-renamed-level
+    contract: ratchet-baseline
+    observed: >-
+      A stored level that the scorecard no longer has counts as the lowest.
+      After a level is renamed, a drop from it is reported as a change and not
+      as a regression.
+    stance: undecided
+    proposal: >-
+      Refuse a baseline with an unknown level and name the scorecard, so a
+      rename can't loosen a gate unseen.
+  - id: baseline-other-portal
+    contract: ratchet-baseline
+    observed: >-
+      The baseline stores the portal's name, and a baseline with another name
+      is compared as usual.
+    stance: undecided
+    proposal: Say that the name is a note. Portals get renamed.
+  - id: assessment-unknown-field
+    contract: assessment-files
+    observed: >-
+      An assessment with an unknown field, another `apiVersion` or an extra
+      criterion is an error, and its subject counts as not reviewed.
+    stance: undecided
+    proposal: >-
+      Promise the error for v1. New optional fields then need the newer
+      release everywhere the file is checked.
+  - id: assessment-orphan
+    contract: assessment-files
+    observed: >-
+      An assessment of an entity or rubric that no longer exists is an error,
+      not a leftover that is ignored.
+    stance: undecided
+    proposal: >-
+      Promise it, and document that removing a rubric means removing its
+      assessments.
+  - id: assessment-stale-counts-as-missing-level
+    contract: assessment-files
+    observed: >-
+      A changed subject or rubric makes an assessment stale. The file stays
+      valid.
+    stance: undecided
+    proposal: Promise it.
+    name: describe_brief_check_and_submit
+    check: crates/seikika-cli/tests/assess.rs
+
+  - id: cli-exit-status
+    contract: command-line
+    observed: >-
+      Exit status 0 means yes, 1 means a check says no, and 2 means the
+      command could not run.
+    stance: undecided
+    proposal: Promise it for every command and document it in one place.
+    name: exit_status_tells_a_failed_check_from_a_command_that_could_not_run
+    check: crates/seikika-cli/tests/describe.rs
+  - id: cli-commands-and-flags
+    contract: command-line
+    observed: Every command, flag and positional argument of 0.20.0 exists today.
+    stance: undecided
+    proposal: >-
+      Promise that a name goes only in a major release, after a release that
+      warns about it.
+    name: every_command_and_flag_of_0_20_0_still_exists
+    check: crates/seikika-cli/tests/describe.rs
+  - id: cli-flag-prefixes
+    contract: command-line
+    observed: >-
+      A shortened flag is refused, so a new flag can't change what a script
+      means.
+    stance: undecided
+    proposal: Promise it.
+  - id: cli-text-output
+    contract: command-line
+    observed: >-
+      `seikika validate` prints one line for each problem and offers no JSON.
+      People who want to process the result have to parse the text.
+    stance: undecided
+    proposal: Add JSON output first. Then declare the text unstable.
