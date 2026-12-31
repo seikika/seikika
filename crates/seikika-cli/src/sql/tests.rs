@@ -197,3 +197,129 @@ fn panel_rows_preserve_the_served_status() {
     handle.join().unwrap();
     assert_eq!(rows[0]["status"], "SUCCESS");
 }
+
+fn federated_score(version: &str, owner: &str) -> Value {
+    json!({"snapshot":version,"scorecard":"health","by_level":{"gold":1},
+           "count":1,"entities":[{"id":owner,"level":"gold","failing":{}}]})
+}
+
+#[test]
+fn scorecard_rows_must_agree_with_the_child_counts() {
+    for data in [
+        json!({"count":1,"by_level":{"gold":2},"entities":[]}),
+        json!({"count":1,"by_level":{"gold":1},"entities":[]}),
+        json!({"count":1,"by_level":{"silver":1},"entities":[{"id":"a","level":"gold","failing":{}}]}),
+        json!({"count":2,"by_level":{"gold":2},"entities":[{"id":"a","level":"gold","failing":{}},{"id":"a","level":"gold","failing":{}}]}),
+        json!({"count":1,"by_level":{"gold":1},"entities":[{"id":"a","level":"gold"}]}),
+        json!({"count":1,"by_level":{"gold":u64::MAX,"hidden":2}}),
+    ] {
+        let mut data = data;
+        data["snapshot"] = json!("one");
+        data["scorecard"] = json!("health");
+        let (url, handle) = server(vec![("/v1/scorecards/health", data)]);
+        let o = options(&[
+            "--child",
+            &format!("east={url}"),
+            "--scorecard",
+            "health",
+            "SELECT count(*) FROM federation.assessments",
+        ]);
+        let mut reads = live::Reads::new(&o, false).unwrap();
+        assert!(evaluate(&o, &mut reads, &mut Snapshot::default(), false).is_err());
+        handle.join().unwrap();
+    }
+}
+
+#[test]
+fn two_children_can_share_ids_but_have_different_snapshots() {
+    let mut routes = vec![];
+    let mut workers = vec![];
+    for alias in ["east", "west"] {
+        let (url, handle) = server(vec![
+            (
+                "/v1/entities?limit=200",
+                json!({"snapshot":alias,"items":[{"id":"shared","kind":"Service","fields":{}}],"next_cursor":null}),
+            ),
+            ("/v1/scorecards/health", federated_score(alias, "shared")),
+        ]);
+        routes.push(format!("{alias}={url}"));
+        workers.push(handle);
+    }
+    let o = options(&[
+        "--child",
+        &routes[0],
+        "--child",
+        &routes[1],
+        "--scorecard",
+        "health",
+        "SELECT e.portal, e.snapshot, a.subject, l.total FROM federation.entities e JOIN federation.assessments a ON e.portal=a.portal AND e.snapshot=a.snapshot AND e.id=a.subject JOIN federation.levels l ON l.portal=a.portal AND l.snapshot=a.snapshot AND l.level=a.level ORDER BY e.portal",
+    ]);
+    let mut reads = live::Reads::new(&o, false).unwrap();
+    let mut snapshot = Snapshot::default();
+    let actual = evaluate(&o, &mut reads, &mut snapshot, false).unwrap();
+    for handle in workers {
+        handle.join().unwrap();
+    }
+    assert_eq!(reads.count(), 4);
+    assert_eq!(
+        json!(actual),
+        json!([
+            {"portal":"east","snapshot":"east","subject":"shared","total":1},
+            {"portal":"west","snapshot":"west","subject":"shared","total":1}
+        ])
+    );
+    let mut replay = live::Reads::new(&o, true).unwrap();
+    assert_eq!(
+        evaluate(&o, &mut replay, &mut snapshot, true).unwrap(),
+        actual
+    );
+    assert_eq!(replay.count(), 0);
+}
+
+#[test]
+fn duplicate_ids_across_pages_are_not_two_subjects() {
+    let item = json!({"id":"same","kind":"Service","fields":{}});
+    let (url, handle) = server(vec![
+        (
+            "/v1/entities?limit=200",
+            json!({"snapshot":"one","items":[item],"next_cursor":"a"}),
+        ),
+        (
+            "/v1/entities?limit=200&cursor=a",
+            json!({"snapshot":"one","items":[item],"next_cursor":null}),
+        ),
+    ]);
+    let o = options(&[
+        "--child",
+        &format!("west={url}"),
+        "SELECT count(*) FROM federation.entities",
+    ]);
+    let mut reads = live::Reads::new(&o, false).unwrap();
+    assert!(evaluate(&o, &mut reads, &mut Snapshot::default(), false).is_err());
+    handle.join().unwrap();
+}
+
+#[test]
+fn a_redacted_child_cannot_make_a_standard_pass() {
+    for (level, details, label) in [
+        (json!("gold"), json!({"redacted":true}), "gold"),
+        (json!({"redacted":true}), json!({}), "hidden"),
+    ] {
+        let data = json!({"snapshot":"one","scorecard":"health","count":1,
+            "by_level":{(label):1},"entities":[{"id":"service:a","level":level,"failing":details}]});
+        let (url, handle) = server(vec![("/v1/scorecards/health", data)]);
+        let o = options(&[
+            "--child",
+            &format!("east={url}"),
+            "--scorecard",
+            "health",
+            "SELECT subject, 1 AS passed FROM federation.assessments",
+        ]);
+        let mut reads = live::Reads::new(&o, false).unwrap();
+        let mut snapshot = Snapshot::default();
+        let mut rows = evaluate(&o, &mut reads, &mut snapshot, false).unwrap();
+        handle.join().unwrap();
+        assert!(!assess(&mut rows, "redaction", snapshot.incomplete()).unwrap());
+        assert_eq!(rows[0]["outcome"], "unknown");
+    }
+}

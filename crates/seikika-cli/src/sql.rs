@@ -4,7 +4,9 @@
 mod engine;
 mod external;
 mod live;
+mod metrics;
 mod planner;
+mod session;
 mod sources;
 #[cfg(test)]
 mod tests;
@@ -22,8 +24,17 @@ type Tables = BTreeMap<String, Vec<Vec<Value>>>;
 #[derive(clap::Args)]
 pub(super) struct Options {
     /// One SELECT or WITH statement. Use --tables for relation names.
-    #[arg(required_unless_present_any=["tables","replay"])]
+    #[arg(required_unless_present_any=["tables","replay","batch"])]
     query: Option<String>,
+    /// JSON file with 1 to 32 read queries sharing one snapshot and HTTP budget.
+    #[arg(long, conflicts_with_all=["query","tables","replay","standard","capture","preview_action"])]
+    batch: Option<PathBuf>,
+    /// Print one redacted JSON timing and usage event to stderr.
+    #[arg(long)]
+    metrics: bool,
+    /// Shared deadline in seconds for requests, external commands and query execution.
+    #[arg(long, default_value_t=60, value_parser=clap::value_parser!(u64).range(1..=600))]
+    timeout: u64,
     /// Print available relations and columns without running source commands.
     #[arg(long, conflicts_with_all=["query","replay"])]
     tables: bool,
@@ -73,7 +84,7 @@ pub(super) struct Options {
     #[arg(long, requires = "child")]
     panel: Vec<String>,
     /// Maximum HTTP reads across direct providers and child portals.
-    #[arg(long, default_value_t = 50)]
+    #[arg(long, default_value_t = 50, value_parser=clap::value_parser!(u32).range(0..=10000))]
     budget: u32,
     /// Show source dependencies and DataFusion plan without reading any source.
     #[arg(long,conflicts_with_all=["capture","replay","preview_action","tables"])]
@@ -87,6 +98,9 @@ pub(super) struct Options {
     /// Rerun a captured query offline and check its result.
     #[arg(long,conflicts_with_all=["query","capture","standard","from","preview_action","portal","child","workspace","github","argocd"])]
     replay: Option<PathBuf>,
+    /// Verify replacement SQL against old evidence offline. Write a new --capture only on an exact match.
+    #[arg(long,requires_all=["query","capture"],conflicts_with_all=["replay","standard","from","portal","child","workspace","github","argocd","source","cache"])]
+    migrate: Option<PathBuf>,
     /// Query only the materialized inputs of a previous capture, offline.
     #[arg(long,conflicts_with_all=["portal","child","workspace","github","argocd","preview_action","tables"])]
     from: Option<PathBuf>,
@@ -108,6 +122,29 @@ struct Snapshot {
     finished: u64,
 }
 
+impl Snapshot {
+    // A level or failing-rule object can be hidden by the child policy.
+    // Never treat the absence of readable failures as a positive decision.
+    fn incomplete(&self) -> bool {
+        self.observations.values().any(|v| v["error"].is_string())
+            || self
+                .tables
+                .get("federation.assessments")
+                .is_some_and(|rows| {
+                    rows.iter().any(|r| {
+                        r.get(4).is_none_or(|level| !level.is_string())
+                            || r.get(5).is_none_or(|f| f["redacted"] == true)
+                    })
+                })
+            || self.tables.get("federation.levels").is_some_and(|rows| {
+                rows.iter().any(|r| {
+                    r.get(3).is_some_and(|l| l == "hidden")
+                        && r.get(4).and_then(Value::as_u64) != Some(0)
+                })
+            })
+    }
+}
+
 #[derive(Serialize, Deserialize)]
 struct Capture {
     version: u32,
@@ -115,6 +152,8 @@ struct Capture {
     standard: Option<String>,
     snapshot: Snapshot,
     result_hash: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    migrated_from: Option<String>,
     results: Vec<Value>,
 }
 
@@ -134,18 +173,48 @@ fn hash(value: &impl Serialize) -> Result<String> {
     Ok(hex)
 }
 
+const CAPTURE_LIMIT: u64 = 64 * 1024 * 1024;
+
+fn bounded_file(path: &Path, limit: u64) -> Result<Vec<u8>> {
+    use std::io::Read;
+    let meta = std::fs::metadata(path)?;
+    if !meta.is_file() || meta.len() > limit {
+        return Err(format!("expected regular file up to {limit} bytes").into());
+    }
+    let mut bytes = Vec::new();
+    std::fs::File::open(path)?
+        .take(limit + 1)
+        .read_to_end(&mut bytes)?;
+    if bytes.len() as u64 > limit {
+        return Err("file too large".into());
+    }
+    Ok(bytes)
+}
+
 fn save(path: &Path, capture: &Capture) -> Result<()> {
     let mut file = tempfile::NamedTempFile::new_in(path.parent().unwrap_or(Path::new(".")))?;
+    #[derive(Serialize)]
+    struct Envelope<'a> {
+        sha256: String,
+        capture: &'a Capture,
+    }
     serde_json::to_writer(
         &mut file,
-        &json!({"sha256":hash(capture)?,"capture":capture}),
+        &Envelope {
+            sha256: hash(capture)?,
+            capture,
+        },
     )?;
+    if file.as_file().metadata()?.len() > CAPTURE_LIMIT {
+        return Err("capture exceeds 64 MiB".into());
+    }
+    file.as_file().sync_all()?;
     file.persist_noclobber(path)?;
     Ok(())
 }
 
 fn load(path: &Path) -> Result<Capture> {
-    let mut data: Value = serde_json::from_reader(std::fs::File::open(path)?)?;
+    let mut data: Value = serde_json::from_slice(&bounded_file(path, CAPTURE_LIMIT)?)?;
     let capture: Capture = serde_json::from_value(data["capture"].take())?;
     if capture.version != 1
         || data["sha256"] != hash(&capture)?
@@ -233,15 +302,27 @@ fn preview(o: &Options, action: &str, rows: &[Value], reads: &live::Reads) -> Re
 }
 
 pub(super) fn run(options: Options) -> ExitCode {
-    execute(options).unwrap_or_else(crate::fail)
+    let enabled = options.metrics;
+    let mut event = metrics::Event::new(&options);
+    let result = execute(options, &mut event);
+    if enabled {
+        event.emit(&result);
+    }
+    result.unwrap_or_else(crate::fail)
 }
 
-fn inputs(o: &mut Options) -> Result<(Snapshot, Option<String>)> {
+fn inputs(o: &mut Options) -> Result<(Snapshot, Option<String>, Option<String>)> {
+    if let Some(path) = &o.migrate {
+        let c = load(path)?;
+        let digest = hash(&c)?;
+        o.standard = c.standard;
+        return Ok((c.snapshot, Some(c.result_hash), Some(digest)));
+    }
     if let Some(path) = &o.replay {
         let c = load(path)?;
         o.query = Some(c.query);
         o.standard = c.standard;
-        return Ok((c.snapshot, Some(c.result_hash)));
+        return Ok((c.snapshot, Some(c.result_hash), None));
     }
     if let Some(path) = &o.from {
         let c = load(path)?;
@@ -268,7 +349,7 @@ fn inputs(o: &mut Options) -> Result<(Snapshot, Option<String>)> {
             .map(|row| vec![json!(c.standard), row])
             .collect();
         snapshot.tables.insert("evidence.results".into(), results);
-        return Ok((snapshot, None));
+        return Ok((snapshot, None, None));
     }
     Ok((
         Snapshot {
@@ -276,10 +357,11 @@ fn inputs(o: &mut Options) -> Result<(Snapshot, Option<String>)> {
             ..Default::default()
         },
         None,
+        None,
     ))
 }
 
-fn execute(mut o: Options) -> Result<ExitCode> {
+fn execute(mut o: Options, event: &mut metrics::Event) -> Result<ExitCode> {
     let sources = external::load(&o.source)?;
     if o.tables {
         let mut schema = engine::schema();
@@ -289,63 +371,30 @@ fn execute(mut o: Options) -> Result<ExitCode> {
         println!("{schema}");
         return Ok(ExitCode::SUCCESS);
     }
-    let offline = o.replay.is_some() || o.from.is_some();
-    let (mut snapshot, expected) = inputs(&mut o)?;
-    let sql = o.query.as_deref().ok_or("missing query")?;
-    let mut db = engine::Database::new()?;
-    for (name, source) in &sources {
-        snapshot
-            .schemas
-            .insert(name.clone(), source.columns.clone());
-    }
-    for (name, columns) in &snapshot.schemas {
-        db.register(name, columns)?;
-    }
-    let plan = db.plan(sql)?;
-    if o.explain {
-        println!(
-            "{}",
-            json!({"tables":plan,"http_budget":o.budget,"plan":db.explain()?})
-        );
-        return Ok(ExitCode::SUCCESS);
-    }
+    let offline = o.replay.is_some() || o.from.is_some() || o.migrate.is_some();
+    let (mut snapshot, expected, migrated_from) = inputs(&mut o)?;
     let mut reads = live::Reads::new(&o, offline)?;
-    if !offline {
-        if plan.iter().any(|name| name.starts_with("evidence.")) {
-            return Err("use --from CAPTURE to read materialized results and observations".into());
-        }
-        sources::collect(&o, &plan, &mut reads, &mut snapshot.tables)?;
-        db.rt
-            .block_on(external::collect(&sources, &plan, &mut snapshot))?;
-    }
-    let mut rows = db.evaluate(sql, &plan, &mut snapshot, &reads)?;
-    if !offline {
-        snapshot.finished = now();
-        // Standards decide on frozen evidence. A changing or incomplete replay
-        // must not produce a different verdict from the acquisition pass.
-        if o.standard.is_some() {
-            let frozen = live::Reads::new(&o, true)?;
-            let mut evaluator = engine::Database::new()?;
-            for (name, columns) in &snapshot.schemas {
-                evaluator.register(name, columns)?;
-            }
-            let replayed = evaluator.evaluate(sql, &plan, &mut snapshot, &frozen)?;
-            if replayed != rows {
-                return Err("unstable query result. Add a deterministic ORDER BY".into());
-            }
-            rows = replayed;
-        }
-    }
-    let incomplete = snapshot
-        .observations
-        .values()
-        .any(|v| v["error"].is_string());
+    reads.deadline = event.start + std::time::Duration::from_secs(o.timeout);
+    event.reads = Some(reads.clone());
+    let Some(mut results) = session::evaluate(&o, &sources, &mut snapshot, &mut reads, event)?
+    else {
+        return Ok(ExitCode::SUCCESS);
+    };
+    event.stage("result");
+    let incomplete = snapshot.incomplete();
     let mut ok = !incomplete;
+    let batch = o.batch.is_some();
+    let mut rows = if batch {
+        vec![]
+    } else {
+        results.pop().ok_or("missing query result")?
+    };
     if let Some(name) = &o.standard {
         ok = assess(&mut rows, name, incomplete)?;
     }
-    let result_hash = hash(&rows)?;
-    if expected.is_some_and(|e| e != result_hash) {
+    if let Some(expected) = expected
+        && expected != hash(&rows)?
+    {
         return Err("replay differed from captured result".into());
     }
     if let Some(action) = &o.preview_action {
@@ -365,21 +414,26 @@ fn execute(mut o: Options) -> Result<ExitCode> {
             (k, metadata)
         })
         .collect::<BTreeMap<_, _>>();
-    let output = json!({"rows":rows,"started":snapshot.started,"finished":snapshot.finished,
+    let mut output = json!({"started":snapshot.started,"finished":snapshot.finished,
         "observations":observations,"incomplete":incomplete,"http_reads":reads.count(),
         "offline":offline,"ok":ok});
     if let Some(path) = &o.capture {
-        save(
-            path,
-            &Capture {
-                version: 1,
-                query: sql.to_owned(),
-                standard: o.standard,
-                snapshot,
-                result_hash,
-                results: rows,
-            },
-        )?;
+        let capture = Capture {
+            version: 1,
+            migrated_from,
+            query: o.query.ok_or("missing query")?,
+            standard: o.standard,
+            snapshot,
+            result_hash: hash(&rows)?,
+            results: rows,
+        };
+        save(path, &capture)?;
+        rows = capture.results;
+    }
+    if batch {
+        output["results"] = Value::Array(results.into_iter().map(Value::Array).collect());
+    } else {
+        output["rows"] = Value::Array(rows);
     }
     println!("{output}");
     Ok(if ok {

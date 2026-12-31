@@ -2290,6 +2290,159 @@
       "usage": "seikika skills publish [OPTIONS] <SCORECARD>"
     },
     {
+      "name": "sql",
+      "about": "Join catalog data and live resources with a read-only DataFusion query",
+      "mcpTool": null,
+      "args": [
+        {
+          "name": "query",
+          "long": null,
+          "positional": true
+        },
+        {
+          "name": "batch",
+          "long": "batch",
+          "positional": false
+        },
+        {
+          "name": "metrics",
+          "long": "metrics",
+          "positional": false
+        },
+        {
+          "name": "timeout",
+          "long": "timeout",
+          "positional": false
+        },
+        {
+          "name": "tables",
+          "long": "tables",
+          "positional": false
+        },
+        {
+          "name": "source",
+          "long": "source",
+          "positional": false
+        },
+        {
+          "name": "portal",
+          "long": "portal",
+          "positional": false
+        },
+        {
+          "name": "live",
+          "long": "live",
+          "positional": false
+        },
+        {
+          "name": "workspace",
+          "long": "workspace",
+          "positional": false
+        },
+        {
+          "name": "github",
+          "long": "github",
+          "positional": false
+        },
+        {
+          "name": "github_org",
+          "long": "github-org",
+          "positional": false
+        },
+        {
+          "name": "cache",
+          "long": "cache",
+          "positional": false
+        },
+        {
+          "name": "ttl",
+          "long": "ttl",
+          "positional": false
+        },
+        {
+          "name": "argocd",
+          "long": "argocd",
+          "positional": false
+        },
+        {
+          "name": "child",
+          "long": "child",
+          "positional": false
+        },
+        {
+          "name": "dev_user",
+          "long": "dev-user",
+          "positional": false
+        },
+        {
+          "name": "kind",
+          "long": "kind",
+          "positional": false
+        },
+        {
+          "name": "filter",
+          "long": "filter",
+          "positional": false
+        },
+        {
+          "name": "scorecard",
+          "long": "scorecard",
+          "positional": false
+        },
+        {
+          "name": "panel",
+          "long": "panel",
+          "positional": false
+        },
+        {
+          "name": "budget",
+          "long": "budget",
+          "positional": false
+        },
+        {
+          "name": "explain",
+          "long": "explain",
+          "positional": false
+        },
+        {
+          "name": "standard",
+          "long": "standard",
+          "positional": false
+        },
+        {
+          "name": "capture",
+          "long": "capture",
+          "positional": false
+        },
+        {
+          "name": "replay",
+          "long": "replay",
+          "positional": false
+        },
+        {
+          "name": "migrate",
+          "long": "migrate",
+          "positional": false
+        },
+        {
+          "name": "from",
+          "long": "from",
+          "positional": false
+        },
+        {
+          "name": "preview_action",
+          "long": "preview-action",
+          "positional": false
+        },
+        {
+          "name": "inputs",
+          "long": "inputs",
+          "positional": false
+        }
+      ],
+      "usage": "seikika sql [OPTIONS] [QUERY]"
+    },
+    {
       "name": "template import",
       "about": "Write the actions and the connector's settings that run Backstage templates in a portal. The manifest goes to stdout and the list of what to check goes to stderr. The templates are read, not run or changed. Exit 1 when one of them needs something that Seikika does not support",
       "mcpTool": null,

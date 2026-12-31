@@ -1,0 +1,33 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:sql-batch
+rubric: benchmark-claim-fit
+subjectHash: 88d0ee1ac3f5
+rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
+assessor: {kind: agent, name: Independent claim-fit reviewer, model: GPT-6}
+at: 2026-12-31T05:43:40Z
+verdicts:
+  - criterion: claim-task-alignment
+    revision: 1
+    verdict: pass
+    reason: >-
+      Both arms of crates/seikika-cli/examples/sql_batch_benchmark.rs ask the
+      same four questions with the same CLI and fixtures. The task measures
+      the combined cost of startup, portal loading and query execution. It
+      cannot isolate planner speed or predict live service latency.
+  - criterion: grader-validity
+    revision: 1
+    verdict: pass
+    reason: >-
+      The --controls replay matched benchmark/sql-batch-controls.json and the
+      source digest. It rejected partial data and a wrong verdict. The
+      reference portal confirms 21 entities, group:payments, one passing
+      GitHub App rule and four relations. Apply the 75 percent cutoff to the
+      reported medians separately.
+  - criterion: fairness-and-replay
+    revision: 1
+    verdict: pass
+    reason: >-
+      Both arms use the same executable and a zero HTTP budget. The harness
+      alternates order for eight measured pairs after one warmup pair. This
+      open comparison uses unchanged fixtures and a warm filesystem.
+summary: The independent review covers the design before measurement.

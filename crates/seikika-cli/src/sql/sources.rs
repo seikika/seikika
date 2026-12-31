@@ -5,7 +5,7 @@ use super::{
     live::{Reads, endpoint},
 };
 use serde_json::{Value, json};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub(super) fn collect(
     o: &Options,
@@ -62,6 +62,11 @@ fn local(o: &Options, tables: &mut Tables, client: &mut Reads) -> Result<()> {
     let path = o.portal.as_ref().ok_or("set --portal to a local portal")?;
     let (root, manifest, inputs) =
         crate::report::live_inputs(path, !o.live, &[]).map_err(|e| e.message)?;
+    if o.live && manifest.connectors.iter().any(|c| c.runtime != "in-image") {
+        return Err(
+            "live portal has remote inputs. Use --child against its served snapshot".into(),
+        );
+    }
     if let Some(rows) = tables.get_mut("catalog.records") {
         for record in &inputs.records {
             rows.push(vec![
@@ -129,16 +134,10 @@ fn children(o: &Options, client: &Reads, tables: &mut Tables) -> Result<()> {
     if o.child.is_empty() {
         return Err("supply --child NAME=URL".into());
     }
-    let mut names = BTreeSet::new();
+    validate_children(o)?;
     for pair in &o.child {
         let (name, base) = pair.split_once('=').ok_or("expected NAME=URL")?;
         let alias = name.to_ascii_uppercase();
-        if name.is_empty()
-            || !name.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_')
-            || !names.insert(alias.clone())
-        {
-            return Err("use distinct child names with letters, digits and underscores".into());
-        }
         let token = format!("SEIKIKA_SQL_{alias}_TOKEN");
         if let Some(rows) = tables.get_mut("federation.panels") {
             panels(o, client, name, base, &token, rows)?;
@@ -160,37 +159,94 @@ fn children(o: &Options, client: &Reads, tables: &mut Tables) -> Result<()> {
             if snapshot.is_some_and(|s| s != version) || data["scorecard"] != card {
                 return Err("inconsistent child scorecard".into());
             }
-            if let Some(rows) = tables.get_mut("federation.assessments") {
-                let items = data["entities"]
-                    .as_array()
-                    .ok_or("missing child assessments")?;
-                if data["count"].as_u64() != Some(items.len() as u64) {
-                    return Err("incomplete child assessments".into());
-                }
-                for item in items {
-                    rows.push(vec![
-                        json!(name),
-                        json!(version),
-                        json!(card),
-                        json!(item["id"].as_str().ok_or("missing subject")?),
-                        item["level"].clone(),
-                        item["failing"].clone(),
-                    ]);
-                }
+            scorecard(name, version, card, &data, tables)?;
+        }
+    }
+    Ok(())
+}
+
+// Validate the complete routing map before disclosing a single credential.
+pub(super) fn validate_children(o: &Options) -> Result<()> {
+    let mut names = BTreeSet::new();
+    for pair in &o.child {
+        let (name, base) = pair.split_once('=').ok_or("expected NAME=URL")?;
+        if name.is_empty()
+            || !name.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_')
+            || !names.insert(name.to_ascii_uppercase())
+        {
+            return Err("use distinct child names with letters, digits and underscores".into());
+        }
+        let url = endpoint(base, &["v1"])?;
+        if o.dev_user.is_some() && !matches!(url.host_str(), Some("127.0.0.1" | "[::1]")) {
+            return Err("dev user only works with numeric loopback addresses".into());
+        }
+    }
+    Ok(())
+}
+
+fn scorecard(
+    name: &str,
+    version: &str,
+    card: &str,
+    data: &Value,
+    tables: &mut Tables,
+) -> Result<()> {
+    let count = data["count"].as_u64().ok_or("missing child count")?;
+    let levels = data["by_level"]
+        .as_object()
+        .ok_or("missing child aggregate")?;
+    let mut totals = BTreeMap::new();
+    let mut total = 0u64;
+    for (level, value) in levels {
+        let n = value.as_u64().ok_or("invalid level count")?;
+        total = total.checked_add(n).ok_or("invalid child total")?;
+        totals.insert(level.as_str(), n);
+        if let Some(rows) = tables.get_mut("federation.levels") {
+            rows.push(vec![
+                json!(name),
+                json!(version),
+                json!(card),
+                json!(level),
+                json!(n),
+            ]);
+        }
+    }
+    if total != count || version.is_empty() {
+        return Err("inconsistent child totals or snapshot".into());
+    }
+    if tables.contains_key("federation.assessments") || data.get("entities").is_some() {
+        let items = data["entities"]
+            .as_array()
+            .ok_or("missing child assessments")?;
+        if count != items.len() as u64 {
+            return Err("incomplete child assessments".into());
+        }
+        let mut subjects = BTreeSet::new();
+        for item in items {
+            let id = item["id"]
+                .as_str()
+                .filter(|s| !s.is_empty())
+                .ok_or("missing subject")?;
+            if !subjects.insert(id) || !item["failing"].is_object() {
+                return Err("duplicate or malformed child assessment".into());
             }
-            if let Some(rows) = tables.get_mut("federation.levels") {
-                let levels = data["by_level"]
-                    .as_object()
-                    .ok_or("missing child aggregate")?;
-                for (level, total) in levels {
-                    rows.push(vec![
-                        json!(name),
-                        json!(version),
-                        json!(card),
-                        json!(level),
-                        json!(total.as_u64().ok_or("invalid level count")?),
-                    ]);
-                }
+            let level = match item.get("level") {
+                Some(Value::String(s)) => s.as_str(),
+                Some(Value::Null) => "hidden",
+                Some(v) if v["redacted"] == true => "hidden",
+                _ => return Err("missing child level".into()),
+            };
+            let remaining = totals.get_mut(level).ok_or("unlisted child level")?;
+            *remaining = remaining.checked_sub(1).ok_or("inconsistent level count")?;
+            if let Some(rows) = tables.get_mut("federation.assessments") {
+                rows.push(vec![
+                    json!(name),
+                    json!(version),
+                    json!(card),
+                    json!(id),
+                    item["level"].clone(),
+                    item["failing"].clone(),
+                ]);
             }
         }
     }
@@ -215,10 +271,14 @@ fn entities(
     }
     let mut page = url.clone();
     let mut cursors = BTreeSet::new();
+    let mut ids = BTreeSet::new();
     let mut version = None;
     loop {
         let data = client.get(page, token)?;
-        let snapshot = data["snapshot"].as_str().ok_or("missing child snapshot")?;
+        let snapshot = data["snapshot"]
+            .as_str()
+            .filter(|s| !s.is_empty())
+            .ok_or("missing child snapshot")?;
         if version
             .replace(snapshot.to_owned())
             .is_some_and(|s| s != snapshot)
@@ -228,7 +288,10 @@ fn entities(
         for item in data["items"].as_array().ok_or("missing child entities")? {
             let id = item["id"].as_str().ok_or("missing child id")?;
             let kind = item["kind"].as_str().ok_or("missing child kind")?;
-            if !item["fields"].is_object() {
+            if id.is_empty() || !ids.insert(id.to_owned()) {
+                return Err("duplicate or empty child entity id".into());
+            }
+            if !item["fields"].is_object() || kind.is_empty() {
                 return Err("missing child fields".into());
             }
             rows.push(vec![
@@ -275,11 +338,15 @@ fn panels(
             || data["name"] != panel
             || data.get("problem").is_some()
             || data["total"].as_u64() != Some(items.len() as u64)
+            || !data["live"].is_boolean()
             || sources.iter().any(|s| s["state"] != "read")
         {
             return Err("incomplete panel result".into());
         }
         for item in items {
+            if !item["title"].is_string() {
+                return Err("missing panel title".into());
+            }
             rows.push(vec![
                 json!(name),
                 json!(id),

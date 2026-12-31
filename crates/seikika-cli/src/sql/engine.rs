@@ -18,15 +18,14 @@ use datafusion::{
     execution::disk_manager::{DiskManager, DiskManagerMode},
     execution::runtime_env::RuntimeEnvBuilder,
     logical_expr::{Expr, LogicalPlan, TableType},
-    physical_plan::ExecutionPlan,
-    prelude::{DataFrame, SessionConfig, SessionContext},
+    physical_plan::{ExecutionPlan, execute_stream},
+    prelude::{SessionConfig, SessionContext},
 };
 use futures_util::StreamExt;
 use serde_json::{Value, json};
 use std::{
-    collections::{BTreeMap, BTreeSet},
-    sync::{Arc, Mutex},
-    time::Duration,
+    collections::{BTreeMap, BTreeSet, VecDeque},
+    sync::{Arc, Mutex, OnceLock},
 };
 
 const TABLES: &[(&str, &str)] = &[
@@ -109,6 +108,9 @@ struct Source {
     name: String,
     schema: SchemaRef,
     tables: Arc<Mutex<Tables>>,
+    // This provider lives only for one immutable snapshot. Full path scans
+    // recur in self joins and batches. Share the Arrow buffers in that case.
+    paths: OnceLock<Vec<RecordBatch>>,
 }
 
 fn field(name: &str, column: &str) -> Field {
@@ -196,7 +198,10 @@ impl TableProvider for Source {
             |v| v.to_vec(),
         );
         let schema = Arc::new(self.schema.project(&indices)?);
-        let batches = {
+        let shared = self.name == "workspace.files" && indices == [0] && limit.is_none();
+        let batches = if shared && let Some(existing) = self.paths.get() {
+            existing.clone()
+        } else {
             let tables = self
                 .tables
                 .lock()
@@ -217,6 +222,9 @@ impl TableProvider for Source {
                     &options,
                 )?);
             }
+            if shared {
+                let _ = self.paths.set(batches.clone());
+            }
             batches
         };
         MemTable::try_new(schema, vec![batches])?
@@ -230,7 +238,9 @@ pub(super) struct Database {
     ctx: SessionContext,
     tables: Arc<Mutex<Tables>>,
     live: planner::Lookups,
-    plan: Option<LogicalPlan>,
+    plans: VecDeque<LogicalPlan>,
+    output_bytes: usize,
+    output_rows: usize,
 }
 
 impl Database {
@@ -260,6 +270,7 @@ impl Database {
                 name: name.into(),
                 schema: Arc::new(Schema::new(fields)),
                 tables: Arc::clone(&tables),
+                paths: OnceLock::new(),
             };
             ctx.register_table(name, Arc::new(provider))?;
         }
@@ -269,7 +280,9 @@ impl Database {
             ctx,
             tables,
             live: Default::default(),
-            plan: None,
+            plans: VecDeque::new(),
+            output_bytes: 0,
+            output_rows: 0,
         })
     }
 
@@ -294,6 +307,7 @@ impl Database {
             name: name.to_owned(),
             schema: Arc::new(Schema::new(fields)),
             tables: self.tables.clone(),
+            paths: OnceLock::new(),
         };
         self.ctx.register_table(name, Arc::new(provider))?;
         Ok(())
@@ -331,14 +345,14 @@ impl Database {
             }
             Ok(TreeNodeRecursion::Continue)
         })?;
-        self.plan = Some(plan);
+        self.plans.push_back(plan);
         Ok(tables)
     }
 
     pub(super) fn explain(&self) -> Result<String> {
         Ok(self
-            .plan
-            .as_ref()
+            .plans
+            .back()
             .ok_or("missing plan")?
             .display_indent()
             .to_string())
@@ -351,7 +365,7 @@ impl Database {
         snapshot: &mut Snapshot,
         reads: &Reads,
     ) -> Result<Vec<Value>> {
-        if self.plan.is_none() && &self.plan(sql)? != plan {
+        if self.plans.is_empty() && &self.plan(sql)? != plan {
             return Err("inconsistent evidence plan".into());
         }
         for name in plan {
@@ -359,14 +373,26 @@ impl Database {
                 return Err(format!("{name} is absent from this snapshot").into());
             }
         }
-        let frame = DataFrame::new(self.ctx.state(), self.plan.take().ok_or("missing plan")?);
+        let logical = self.plans.pop_front().ok_or("missing plan")?;
+        let state = self.ctx.state();
+        let remaining = reads.remaining()?;
         *self.tables.lock().map_err(|_| "snapshot unavailable")? =
             std::mem::take(&mut snapshot.tables);
         *self.live.lock().map_err(|_| "observations unavailable")? =
             Some((reads.clone(), std::mem::take(&mut snapshot.observations)));
-        let result = self
-            .rt
-            .block_on(async { tokio::time::timeout(Duration::from_secs(60), output(frame)).await });
+        let result = self.rt.block_on(async {
+            tokio::time::timeout(remaining, async {
+                // SessionState::create_physical_plan would run the logical
+                // optimizer again after the source grant has been decided.
+                let physical = state
+                    .query_planner()
+                    .create_physical_plan(&logical, &state)
+                    .await?;
+                let stream = execute_stream(physical, state.task_ctx())?;
+                output(stream, &mut self.output_bytes, &mut self.output_rows).await
+            })
+            .await
+        });
         snapshot.tables =
             std::mem::take(&mut *self.tables.lock().map_err(|_| "snapshot unavailable")?);
         let (_, observations) = self
@@ -380,10 +406,12 @@ impl Database {
     }
 }
 
-async fn output(frame: DataFrame) -> Result<Vec<Value>> {
-    let mut stream = frame.execute_stream().await?;
+async fn output(
+    mut stream: datafusion::physical_plan::SendableRecordBatchStream,
+    bytes: &mut usize,
+    count: &mut usize,
+) -> Result<Vec<Value>> {
     let mut rows = vec![];
-    let mut bytes = 0;
     while let Some(batch) = stream.next().await {
         let batch = batch?;
         for i in 0..batch.num_rows() {
@@ -400,8 +428,9 @@ async fn output(frame: DataFrame) -> Result<Vec<Value>> {
                         .map_err(|_| "expected finite numbers or UTF-8 text")?,
                 };
             }
-            bytes += row.to_string().len();
-            if rows.len() >= 100000 || bytes > 32 * 1024 * 1024 {
+            *bytes += row.to_string().len();
+            *count += 1;
+            if *count > 100000 || *bytes > 32 * 1024 * 1024 {
                 return Err("result too large, narrow the query".into());
             }
             rows.push(row);

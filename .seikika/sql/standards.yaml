@@ -1,0 +1,145 @@
+kinds:
+  - name: QueryEngine
+    description: A checkout build and the outcomes of its local contract checks.
+    identityFrom: [connector:probes]
+    sources: {default: [connector:probes]}
+    fields:
+      hash:
+        type: string
+        description: >-
+          Digest of the SQL sources, tests, dependencies and observed check
+          results.
+      checkout:
+        type: boolean
+        description: The checkout probe found tracked SQL code and local Assessment entities.
+      controls:
+        type: boolean
+        description: The benchmark portal probe returned the expected pass and fail in order.
+      migration:
+        type: boolean
+        description: >-
+          The migration probe rejected a changed verdict and replayed the matching
+          one.
+      isolation:
+        type: boolean
+        description: Planning refused each write, file scan and multiple statement probe.
+      budget:
+        type: boolean
+        description: The zero budget probe forced an unknown verdict despite a SQL default.
+      telemetry:
+        type: boolean
+        description: >-
+          The metrics probe reported execution time and excluded the selected
+          marker.
+    map:
+    - from: probes/probe
+      id: "'sql:' + record.id"
+      set: >-
+        {'hash': record.hash, 'checkout': record.checkout, 'controls': record.controls,
+         'migration': record.migration, 'isolation': record.isolation,
+         'budget': record.budget, 'telemetry': record.telemetry}
+scorecards:
+  - name: sql-correctness
+    kind: QueryEngine
+    title: Query correctness
+    owner: group:maintainers
+    track: evidence
+    description: Exercise the local checkout, real scorecards and saved SQLite evidence.
+    rationale: A success code alone cannot detect empty inputs or a reversed decision.
+    levels: [connected, verified]
+    rules:
+    - name: checkout
+      level: connected
+      check: entity.checkout
+      rationale: A fixture alone does not exercise the maintainer checkout.
+      evidence: "['sql_readiness checkout against .seikika and the Git index']"
+      fix: >-
+        Check crates/seikika-cli/src/sql.rs and the Assessment fixtures in
+        .seikika/.
+    - name: controls
+      level: verified
+      check: entity.controls
+      rationale: >-
+        A query must distinguish the reference proposal from one missing its
+        task.
+      evidence: "['sql_readiness controls on .seikika/author-benchmark']"
+      fix: >-
+        Check batch order against both explicit-task outcomes in
+        .seikika/author-benchmark/.
+    - name: migration
+      level: verified
+      check: entity.migration
+      rationale: Rewriting a query must preserve the original assessment.
+      evidence: "['sql_readiness migrate on sqlite-v1.json']"
+      fix: >-
+        Replay crates/seikika-cli/tests/fixtures/sqlite-v1.json and inspect any
+        changed verdict.
+  - name: sql-safety
+    kind: QueryEngine
+    title: Query safety
+    owner: group:maintainers
+    track: evidence
+    description: Exercise read grants, unavailable evidence and operational metrics.
+    rationale: An unsafe read or a false pass can change an operator decision.
+    levels: [restricted, observed]
+    rules:
+    - name: isolation
+      level: restricted
+      check: entity.isolation
+      rationale: SQL must not grant file access or enable writes.
+      evidence: "['sql_readiness isolation checks rejection during planning']"
+      fix: >-
+        Reject writes, table functions and multiple statements in
+        crates/seikika-cli/src/sql/planner.rs before acquisition.
+    - name: budget
+      level: restricted
+      check: entity.budget
+      rationale: A denied read must stay unknown even when SQL supplies a default.
+      evidence: "['sql_readiness budget exercises a zero-request standard']"
+      fix: >-
+        Propagate incomplete reads to every verdict in
+        crates/seikika-cli/src/sql.rs.
+    - name: telemetry
+      level: observed
+      check: entity.telemetry
+      rationale: Operators need timing and volume without leaking selected fields.
+      evidence: "['sql_readiness telemetry compares a returned marker with the event']"
+      fix: >-
+        Keep rows and SQL out of the event in
+        crates/seikika-cli/src/sql/metrics.rs.
+rubrics:
+  - name: sql-rollout
+    kind: QueryEngine
+    subject: hash
+    requireRubricHash: true
+    description: Review the intended deployment against the limits of local evidence.
+    criteria:
+    - name: federation
+      revision: 1
+      question: Do child reads preserve tenant and snapshot boundaries?
+      guidance: >-
+        Fail if an alias crosses a child boundary or if denied or partial
+        results pass a check. Name the identity mode tested.
+      examples:
+      - verdict: pass
+        case: Two local children return separate rows for one shared entity ID.
+        reason: Aliases and snapshots match each row.
+      - verdict: fail
+        case: Two pages from one child repeat the same entity ID.
+        reason: The aggregate counts the same subject twice.
+    - name: capacity
+      revision: 1
+      question: Can this release meet the target workload and memory limits?
+      guidance: >-
+        Pass if the release meets the deployment latency and memory limits at
+        target concurrency. Use unsure when the measurements or limits are
+        missing.
+      examples:
+      - verdict: pass
+        case: >-
+          The release stays within the memory and latency limits at target
+          concurrency.
+        reason: The workload and resource limits match.
+      - verdict: fail
+        case: The release exhausts worker memory at the same target concurrency.
+        reason: It cannot complete the workload.

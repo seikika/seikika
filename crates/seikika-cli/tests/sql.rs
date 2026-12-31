@@ -422,4 +422,220 @@ fn external_scans_reject_partial_and_mistyped_results() {
     check(json!([{"ready":"yes"}]), 2);
     check(json!({"rows":[],"incomplete":true}), 2);
     check(json!({"rows":[],"error":"failed"}), 2);
+    check(json!({"rows":[],"count":1}), 2);
+    check(json!({"rows":[],"next_cursor":"more"}), 2);
+}
+
+#[test]
+fn sqlite_migration_preserves_verdict_and_never_overwrites() {
+    let source = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/sqlite-v1.json");
+    let dir = tempfile::tempdir().unwrap();
+    let dest = dir.path().join("upgraded.json");
+    let path = dest.to_str().unwrap();
+    let sql = "SELECT 'repository:payments-api' AS subject, coalesce(NULL,1) AS passed";
+    run(
+        &[
+            "--migrate",
+            source,
+            "--capture",
+            path,
+            "SELECT 'repository:payments-api' AS subject, 0 AS passed",
+        ],
+        2,
+    );
+    assert!(!dest.exists());
+    let out = run(&["--migrate", source, "--capture", path, sql], 0);
+    assert_eq!(out["offline"], true);
+    assert_eq!(out["rows"][0]["standard"], "legacy");
+    let saved: Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+    let old: Value = serde_json::from_slice(&std::fs::read(source).unwrap()).unwrap();
+    assert_eq!(saved["capture"]["migrated_from"], old["sha256"]);
+    assert_eq!(saved["capture"]["snapshot"], old["capture"]["snapshot"]);
+    run(&["--migrate", source, "--capture", path, sql], 2);
+    run(
+        &[
+            "--migrate",
+            source,
+            "--capture",
+            path,
+            "--workspace",
+            ".",
+            sql,
+        ],
+        2,
+    );
+    let replay = run(&["--replay", path], 0);
+    assert_eq!(replay["rows"], old["capture"]["results"]);
+    assert_eq!(replay["http_reads"], 0);
+}
+
+#[test]
+fn all_child_grants_are_validated_before_sending_requests() {
+    let local = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    local.set_nonblocking(true).unwrap();
+    let alias = format!("east=http://{}", local.local_addr().unwrap());
+    let sql = "SELECT count(*) FROM federation.entities";
+    for invalid in [
+        "EAST=https://example.invalid",
+        "west=http://example.invalid",
+        "west=https://bad:credentials@example.invalid",
+        "west=https://example.invalid/?x=1",
+    ] {
+        run(&["--child", &alias, "--child", invalid, sql], 2);
+    }
+    assert_eq!(
+        local.accept().unwrap_err().kind(),
+        std::io::ErrorKind::WouldBlock
+    );
+}
+
+#[test]
+fn metrics_are_opt_in_and_do_not_include_values_or_query_text() {
+    for (query, code, status) in [
+        ("SELECT 'sensitive_marker' AS x", 0, "ok"),
+        ("SELECT * FROM sensitive_marker", 2, "error"),
+    ] {
+        let output = Command::new(env!("CARGO_BIN_EXE_seikika"))
+            .args(["sql", "--metrics", query])
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(code));
+        let logs = String::from_utf8(output.stderr).unwrap();
+        let events = logs
+            .lines()
+            .filter_map(|l| serde_json::from_str::<Value>(l).ok())
+            .collect::<Vec<_>>();
+        assert_eq!(events.len(), 1, "{logs}");
+        assert_eq!(events[0]["event"], "seikika.sql.v1");
+        assert_eq!(events[0]["status"], status);
+        assert!(!events[0].to_string().contains("sensitive_marker"));
+        assert!(events[0]["elapsed_us"].is_number());
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn all_statements_must_plan_before_a_batch_can_read() {
+    let dir = tempfile::tempdir().unwrap();
+    let calls = dir.path().join("calls");
+    let manifest = dir.path().join("read.json");
+    let script = r#"echo read >> "$1"
+printf '[{"n":7}]'"#;
+    let data = json!({"command":["sh","-c",script,"probe",calls],"columns":{"n":"integer"}});
+    std::fs::write(&manifest, data.to_string()).unwrap();
+    let alias = format!("numbers={}", manifest.display());
+    let batch = dir.path().join("batch.json");
+    let path = batch.to_str().unwrap();
+    let run_list = |list: Value, code| {
+        std::fs::write(path, list.to_string()).unwrap();
+        run(&["--batch", path, "--source", &alias], code)
+    };
+    let sql = "SELECT n FROM byo.numbers";
+    run_list(json!([sql, "DROP TABLE byo.numbers"]), 2);
+    run_list(json!([]), 2);
+    run_list(json!(vec![sql; 33]), 2);
+    assert!(!calls.exists());
+    let doc = run_list(json!([sql, "SELECT n+1 AS x FROM byo.numbers", sql]), 0);
+    assert_eq!(doc["results"], json!([[{"n":7}],[{"x":8}],[{"n":7}]]));
+    assert_eq!(std::fs::read_to_string(&calls).unwrap(), "read\n");
+    run(&["--batch", path, "--source", &alias, "--explain"], 0);
+    assert_eq!(std::fs::read_to_string(&calls).unwrap(), "read\n");
+}
+
+#[cfg(unix)]
+#[test]
+fn ungranted_environment_and_partial_provider_results_are_refused() {
+    let dir = tempfile::tempdir().unwrap();
+    let manifest = dir.path().join("read.json");
+    let alias = format!("checks={}", manifest.display());
+    let invoke = |cmd: Value| {
+        let source = json!({"command":cmd,"columns":{"n":"integer"}});
+        std::fs::write(&manifest, source.to_string()).unwrap();
+        Command::new(env!("CARGO_BIN_EXE_seikika"))
+            .env("SEIKIKA_SQL_TEST_SECRET", "sensitive_marker")
+            .args([
+                "sql",
+                "--source",
+                &alias,
+                "--timeout",
+                "2",
+                "SELECT n FROM byo.checks",
+            ])
+            .output()
+            .unwrap()
+    };
+    let out = invoke(json!([
+        "sh",
+        "-c",
+        r#"test -z "$SEIKIKA_SQL_TEST_SECRET" && printf '[{"n":1}]'"#
+    ]));
+    assert!(out.status.success());
+    for cmd in [
+        json!(["printf", "%s", r#"{"rows":[{"n":1}],"ok":false}"#]),
+        json!([
+            "printf",
+            "%s",
+            r#"{"rows":[{"n":1}],"errors":["sensitive_marker"]}"#
+        ]),
+        json!(["sh", "-c", "echo sensitive_marker >&2 && exit 1"]),
+        json!(["sleep", "10"]),
+    ] {
+        let output = invoke(cmd);
+        assert_eq!(output.status.code(), Some(2));
+        assert!(output.stdout.is_empty());
+        assert!(!String::from_utf8_lossy(&output.stderr).contains("sensitive_marker"));
+    }
+}
+
+#[test]
+fn scorecard_fixtures_cover_matching_and_broken_candidates() {
+    let query = "SELECT subject, standard, outcome, count(*) AS n FROM standards.assessments GROUP BY subject, standard, outcome ORDER BY subject, standard, outcome";
+    let doc = run(&["--portal", ".seikika/sql", query], 0);
+    let mut expected = Vec::new();
+    for (subject, outcome) in [("sql:broken", "fail"), ("sql:healthy", "pass")] {
+        for card in ["sql-correctness", "sql-safety"] {
+            expected.push(json!({"subject":subject,"standard":card,"outcome":outcome,"n":3}));
+        }
+    }
+    for card in ["sql-correctness", "sql-safety"] {
+        for (outcome, n) in [("fail", 1), ("pass", 2)] {
+            expected.push(json!({"subject":"sql:partial","standard":card,"outcome":outcome,"n":n}));
+        }
+    }
+    assert_eq!(doc["rows"], json!(expected));
+}
+
+#[test]
+fn bounded_reads_reject_oversize_files_and_queries() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("input.json");
+    let file = std::fs::File::create(&path).unwrap();
+    file.set_len(64 * 1024 * 1024 + 1).unwrap();
+    for flag in ["--batch", "--replay"] {
+        run(&[flag, path.to_str().unwrap()], 2);
+    }
+    run(&["--timeout", "0", "SELECT 1"], 2);
+    run(&["--budget", "10001", "SELECT 1"], 2);
+    #[cfg(unix)]
+    run(&[&format!("SELECT '{}' AS n", "x".repeat(65536))], 2);
+}
+
+#[test]
+fn workspace_self_join_and_limits_share_a_snapshot() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("batch.json");
+    let count = "SELECT count(*) AS n FROM workspace.files";
+    let batch = json!([
+        count,
+        "SELECT path FROM workspace.files ORDER BY path LIMIT 1",
+        "SELECT count(*) AS n FROM workspace.files a JOIN workspace.files b ON a.path=b.path",
+        count
+    ]);
+    std::fs::write(&path, batch.to_string()).unwrap();
+    let out = run(&["--workspace", ".", "--batch", path.to_str().unwrap()], 0);
+    let results = &out["results"];
+    assert!(results[0][0]["n"].as_u64().unwrap() > 100);
+    assert_eq!(results[1].as_array().unwrap().len(), 1);
+    assert_eq!(results[0], results[2]);
+    assert_eq!(results[0], results[3]);
 }

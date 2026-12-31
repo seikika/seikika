@@ -165,9 +165,131 @@ has 60 seconds to return up to 16 MiB and 100,000 rows. Captures include
 the declared schemas and returned columns. They omit command details.
 `--replay` and `--from` work without definitions or credentials.
 
+### Run several queries on one snapshot
+
+Use a batch when a report needs several reads of the same inputs. A batch
+holds the catalog and each tool's response for this process. It plans every
+query before requesting data. It runs them in file order. One query cannot
+change the sources, credentials or budget of the next.
+
+```sh
+work=$(mktemp -d)
+cat > "$work/queries.json" <<'JSON'
+[
+  "SELECT count(*) AS entities FROM catalog.entities",
+  "SELECT owner FROM catalog.services WHERE id='repository:payments-api'"
+]
+JSON
+seikika sql --portal examples/reference-portal --metrics \
+  --batch "$work/queries.json" 2>"$work/events"
+```
+
+Expect `results` to contain two arrays, first 21 entities and then
+`group:payments`. Use `--explain` with the same file to see every plan and
+their combined table list. Use `--from` for an offline batch. A batch accepts
+1 to 32 queries in a JSON file up to 1 MiB. Standards, captures, replay and
+action previews each take one query. A command failure stops the batch.
+Check `incomplete` even when a result array is empty.
+
+### Migrate a SQLite capture
+
+Keep a private copy of your old binary, query and evidence. Run
+`seikika sql --replay FILE` with DataFusion first. An exact match means no
+migration is necessary. If your query uses a SQLite function, translate it
+and validate the replacement offline. The following example uses an actual
+SQLite capture from the test suite.
+
+```sh
+old=crates/seikika-cli/tests/fixtures/sqlite-v1.json
+new=$(mktemp -d)/check.json
+sql="SELECT 'repository:payments-api' AS subject, coalesce(NULL,1) AS passed"
+seikika sql --migrate "$old" --capture "$new" "$sql"
+seikika sql --replay "$new"
+```
+
+The original uses `ifnull`. Both commands above should print a passing
+`legacy` check with zero HTTP reads. A mismatch exits 2 without creating
+the file. Migration copies the snapshot and standard, records the original
+capture digest as `migrated_from` and compares the full ordered result.
+A failed or unknown standard still exits 1 on an exact match. Verify other
+representative snapshots before switching scheduled jobs.
+
+| SQLite usage | DataFusion guidance |
+| --- | --- |
+| `ifnull(a,b)` or `iif(p,a,b)` | Use `coalesce(a,b)` or `CASE WHEN p THEN a ELSE b END`. |
+| Numeric JSON | Use `CAST(fields->>'priority' AS BIGINT)`. |
+| Filter using an integer flag | Write `archived = 1`. |
+| `group_concat` | Use `string_agg` with a separator and explicit ordering. |
+| Implicit column names or row order | Alias expressions and order by a unique key. |
+| SQLite query plan rows | Read the optimized logical plan string under `plan`. |
+
+Keep the old files for rollback. Older binaries cannot read every new
+capture. Rebuild caches after changing versions. Treat the cache directory
+as private and trusted. A checksum cannot authenticate evidence.
+
+### Join two served portals
+
+Set `EAST_URL` and `WEST_URL` to trusted HTTPS origins. Give each alias its
+own read credential through `SEIKIKA_SQL_EAST_TOKEN` and
+`SEIKIKA_SQL_WEST_TOKEN`. Both portals must publish the named scorecard.
+This example assumes the `ownership` scorecard from the reference portal.
+
+```sh
+seikika sql --child east="$EAST_URL" --child west="$WEST_URL" \
+  --scorecard ownership --budget 10 --metrics "
+  SELECT e.portal, e.snapshot, e.id, a.level
+  FROM federation.entities e
+  JOIN federation.assessments a
+    ON e.portal = a.portal AND e.snapshot = a.snapshot AND e.id = a.subject
+  ORDER BY e.portal, e.id"
+```
+
+One child can have the same subject ID as another. Keep the alias in joins
+and standard subject keys. Compare snapshots within each child. Children
+publish independently. A panel can have a separate observation time.
+A duplicate key, mixed page versions, invalid cursor or count mismatch
+stops acquisition. Hidden assessment details make the result incomplete
+and standard outcomes unknown. Request the minimum visibility you need,
+or use `federation.levels` for totals when details are unavailable.
+
+### Monitor and limit a run
+
+`--metrics` emits a `seikika.sql.v1` JSON event on stderr after argument
+parsing. Collect only that event. Other diagnostics can contain user input.
+Alert on `status=error`, a rise in `observation_errors` or a sustained
+increase in `elapsed_us`. Use `last_stage` and `stages_us` to distinguish
+planning, acquisition, execution and offline verification. Direct lookups
+can happen during execution. Compare `http_reads`, `http_bytes` and
+`cache_hits` with their usual values. External tools have their own logs
+and request budgets. A replay retains the original observation metadata.
+
+The default `--timeout 60` shares a deadline across queries and external
+commands. Choose 1 to 600 seconds. Each HTTP request has at most 12 seconds,
+each external command at most 60. Synchronous planning, local connectors,
+Git, cleanup and output can outlast the deadline. Set an outer process
+deadline and OS memory limit for scheduled runs.
+
+| Resource | Limit |
+| --- | --- |
+| SQL text and distinct output columns | 64 KiB per query and 128 columns |
+| Result rows and encoded row bytes | 100,000 rows and 32 MiB across a batch |
+| Capture file | 64 MiB |
+| Built-in HTTP reads | 50 by default, at most 10,000 |
+| HTTP response bytes | 8 MiB per response, 64 MiB combined |
+| External program stdout | 16 MiB per program, 64 MiB combined |
+| DataFusion execution pool | 256 MiB, disk spill disabled |
+
+The execution pool excludes source snapshots, process overhead and some
+intermediate allocations. Run trusted queries only. Use an isolated worker
+with read-only access to approved inputs and restricted network access.
+Keep arbitrary SQL and executable source definitions away from shared
+request handlers.
+
 ### Compare the SQL engines
 
-SQLite won all four workloads under the [10% rule](../../benchmark/proposals.json)
+### Initial development build
+
+At revision `96419a66`, SQLite won all four workloads under the [10% rule](../../benchmark/proposals.json)
 for `sql-engines`. Both engines returned the expected rows and made exactly one
 request for the selected app and none for the other workloads. The results
 cover the whole CLI, including startup and input collection. They say little
@@ -211,3 +333,77 @@ target/debug/examples/sql_benchmark --controls | diff - benchmark/sql-controls.j
 target/debug/examples/sql_benchmark ../seikika-sqlite/target/debug/seikika \
   target/debug/seikika > /tmp/sql-results.json
 ```
+
+### Follow-up after profiling
+
+The [follow-up run](../../benchmark/sql-followup.json) kept the SQLite
+binary and protocol. The updated CLI delays HTTP setup until a request,
+skips a second logical optimization pass and shares Arrow path buffers
+across full scans of the same checkout.
+
+| Development build | SQLite ms | DataFusion ms | Change | SQLite MiB | DataFusion MiB |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Start and select 1 | 37.4 | 40.9 | +9% | 52.0 | 118.4 |
+| Join Payments to assessments | 557.8 | 431.2 | −23% | 79.5 | 155.6 |
+| Join 20,000 tracked paths to themselves | 105.3 | 102.0 | −3% | 63.4 | 153.2 |
+| Select one of 100 Argo CD keys | 36.0 | 62.5 | +73% | 58.1 | 135.4 |
+
+With the same 10% rule, startup and workspace tied, DataFusion won the
+catalog join and SQLite won the keyed lookup. DataFusion used more memory
+throughout. Even the unchanged SQLite binary varied across runs. Compare
+engines within a run. These samples cannot isolate each code change.
+
+The separate [batch experiment](../../benchmark/sql-batch-results.json)
+used the same DataFusion binary in both arms. Four reads of unchanged
+reference fixtures took a median 2,209 ms in separate processes and
+447 ms as a batch. This 80% reduction cleared the registered 25% threshold.
+The harness verified the entity count, Payments owner, GitHub App decision
+and relation count with zero HTTP reads. It alternated the order over eight
+pairs after one warmup pair. Only batch reads share a snapshot.
+
+```sh
+cargo build --locked -p seikika-cli --bin seikika --example sql_batch_benchmark
+target/debug/examples/sql_batch_benchmark --controls | diff - benchmark/sql-batch-controls.json
+target/debug/examples/sql_batch_benchmark target/debug/seikika
+```
+
+See the [rollout checks](../../docs/design/sql-readiness.md) for the
+maintainer portal, canary procedure and rollback instructions.
+
+### Release performance
+
+The [release comparison](../../benchmark/sql-release.json) repeated the four
+workloads on the same host with Cargo's release profile. The registered
+experiments specify development builds. Treat these additional measurements
+as diagnostics. They include startup, input reads and output.
+
+| Release build | SQLite ms | DataFusion ms | Change | SQLite MiB | DataFusion MiB |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Start and select 1 | 9.04 | 12.54 | +39% | 24.4 | 55.1 |
+| Join Payments to assessments | 30.91 | 39.58 | +28% | 46.8 | 83.3 |
+| Join 20,000 tracked paths to themselves | 29.09 | 24.50 | −16% | 34.2 | 81.3 |
+| Select one of 100 Argo CD keys | 9.02 | 15.73 | +75% | 26.1 | 63.8 |
+
+SQLite was faster for three single queries and used less resident memory
+for all four. The DataFusion executable was 177,279,448 bytes. SQLite was
+77,350,632 bytes. Allow for that cost when sizing workers. Use a batch when
+the report can share a snapshot. The [release batch](../../benchmark/sql-release-batch.json)
+took 37.77 ms for four reads compared with 159.05 ms separately, a 76% reduction.
+
+To repeat these measurements after preparing both checkouts and examples
+above, build the two binaries in their own target directories.
+
+```sh
+(cd ../seikika-sqlite && cargo build --release --locked -p seikika-cli --bin seikika)
+cargo build --release --locked -p seikika-cli --bin seikika
+target/debug/examples/sql_benchmark ../seikika-sqlite/target/release/seikika \
+  target/release/seikika > /tmp/sql-release.json
+target/debug/examples/sql_batch_benchmark target/release/seikika
+```
+
+A [four-worker check](../../benchmark/sql-release-load.json) started 100 fresh
+DataFusion processes in groups of up to four. All batches returned the exact
+four expected results and reported zero HTTP reads. Median SQL event time
+was 58.7 ms and the 95th percentile was 134.6 ms. Event time excludes process
+startup. The entire run took 2.72 seconds. A short local run cannot establish
+sustained throughput, remote API latency or safe tenant concurrency.

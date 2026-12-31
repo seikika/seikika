@@ -3,16 +3,21 @@ use super::{Options, Result, now};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{
-    Arc,
+    Arc, OnceLock,
     atomic::{AtomicU32, Ordering},
 };
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use url::Url;
 
+struct Transport {
+    client: reqwest::Client,
+    runtime: tokio::runtime::Runtime,
+}
 #[derive(Clone)]
 pub(super) struct Reads {
-    http: reqwest::Client,
-    runtime: Arc<tokio::runtime::Runtime>,
+    transport: Arc<OnceLock<Transport>>,
+    pub(super) deadline: Instant,
+    bytes: Arc<AtomicU32>,
     count: Arc<AtomicU32>,
     budget: u32,
     pub(super) github: BTreeSet<String>,
@@ -67,16 +72,9 @@ impl Reads {
             return Err("invalid Argo CD application name".into());
         }
         Ok(Self {
-            http: reqwest::Client::builder()
-                .user_agent("seikika-sql")
-                .timeout(Duration::from_secs(12))
-                .redirect(reqwest::redirect::Policy::none())
-                .build()?,
-            runtime: Arc::new(
-                tokio::runtime::Builder::new_current_thread()
-                    .enable_all()
-                    .build()?,
-            ),
+            transport: Arc::default(),
+            deadline: Instant::now() + Duration::from_secs(o.timeout),
+            bytes: Arc::default(),
             count: Arc::default(),
             budget: o.budget,
             github: o.github.iter().cloned().collect(),
@@ -87,6 +85,35 @@ impl Reads {
             #[cfg(test)]
             github_mock: None,
         })
+    }
+
+    // Most calls are local. Defer the TLS root store and the HTTP runtime
+    // until the first authorized request, including on offline replays.
+    fn transport(&self) -> Result<&Transport> {
+        if self.offline {
+            return Err("offline read refused".into());
+        }
+        if self.transport.get().is_none() {
+            let client = reqwest::Client::builder()
+                .user_agent("seikika-sql")
+                .redirect(reqwest::redirect::Policy::none())
+                .build()?;
+            let runtime = tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()?;
+            let _ = self.transport.set(Transport { client, runtime });
+        }
+        self.transport
+            .get()
+            .ok_or_else(|| "HTTP unavailable".into())
+    }
+    pub(super) fn remaining(&self) -> Result<Duration> {
+        self.deadline
+            .checked_duration_since(Instant::now())
+            .ok_or_else(|| "SQL deadline exceeded".into())
+    }
+    pub(super) fn received(&self) -> u32 {
+        self.bytes.load(Ordering::Relaxed)
     }
 
     pub(super) fn count(&self) -> u32 {
@@ -139,7 +166,7 @@ impl Reads {
     }
 
     pub(super) fn get(&self, url: Url, token: &str) -> Result<Value> {
-        self.request(self.http.get(url), token)
+        self.request(self.transport()?.client.get(url), token)
     }
 
     pub(super) fn preview(
@@ -156,7 +183,7 @@ impl Reads {
         let url = endpoint(base, &["v1", "actions", action, "previews"])?;
         let body = json!({"entity":subject,"inputs":inputs});
         let token = format!("SEIKIKA_SQL_{}_TOKEN", child.to_ascii_uppercase());
-        self.request(self.http.post(url).json(&body), &token)
+        self.request(self.transport()?.client.post(url).json(&body), &token)
     }
 
     fn request(&self, mut request: reqwest::RequestBuilder, token: &str) -> Result<Value> {
@@ -184,7 +211,8 @@ impl Reads {
         } else if let Ok(secret) = std::env::var(token) {
             request = request.bearer_auth(secret)
         }
-        self.runtime.block_on(async {
+        let request = request.timeout(self.remaining()?.min(Duration::from_secs(12)));
+        self.transport()?.runtime.block_on(async {
             let mut response = request
                 .send()
                 .await
@@ -201,6 +229,12 @@ impl Reads {
                 if bytes.len() + chunk.len() > 8 * 1024 * 1024 {
                     return Err("provider response too large".into());
                 }
+                self.bytes
+                    .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| {
+                        let next = n.checked_add(u32::try_from(chunk.len()).ok()?)?;
+                        (next <= 64 * 1024 * 1024).then_some(next)
+                    })
+                    .map_err(|_| "HTTP response budget exceeded")?;
                 bytes.extend_from_slice(&chunk);
             }
             Ok(serde_json::from_slice(&bytes).map_err(|_| "invalid provider JSON")?)
@@ -224,13 +258,25 @@ impl Reads {
             let path = self.materialized(source, key, cache)?;
             if let (Some(path), Some((_, ttl))) = (&path, &self.storage)
                 && let Ok(file) = std::fs::File::open(path)
-                && let Ok(mut value) = serde_json::from_reader::<_, Value>(file)
+                && file
+                    .metadata()
+                    .is_ok_and(|m| m.is_file() && m.len() < 1024 * 1024)
+                && let Ok(mut value) =
+                    serde_json::from_reader::<_, Value>(std::io::Read::take(file, 1024 * 1024))
                 && value["data"].is_object()
+                && value.get("error").is_none()
+                && value["resource"] == id
+                && value["digest"].as_str()
+                    == Some(&super::hash(&(&id, &value["at"], &value["data"]))?)
                 && value["at"]
                     .as_u64()
                     .and_then(|at| now().checked_sub(at))
                     .is_some_and(|age| age < *ttl)
             {
+                if let Some(obj) = value.as_object_mut() {
+                    obj.remove("digest");
+                    obj.remove("resource");
+                }
                 value["cached"] = json!(true);
                 return Ok(&cache.entry(id).or_insert(value)["data"]);
             }
@@ -244,7 +290,10 @@ impl Reads {
                 let mut file = tempfile::NamedTempFile::new_in(
                     path.parent().ok_or("invalid cache directory")?,
                 )?;
-                serde_json::to_writer(&mut file, &observation)?;
+                let mut record = observation.clone();
+                record["resource"] = json!(&id);
+                record["digest"] = json!(super::hash(&(&id, &record["at"], &record["data"]))?);
+                serde_json::to_writer(&mut file, &record)?;
                 file.persist(path)?;
             }
             cache.insert(id.clone(), observation);

@@ -5,7 +5,6 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{
     collections::{BTreeMap, BTreeSet},
-    io::Read,
     process::Stdio,
     time::Duration,
 };
@@ -53,15 +52,7 @@ pub(super) fn load(flags: &[String]) -> Result<Sources> {
     for flag in flags {
         let (alias, path) = flag.split_once('=').ok_or("expected --source NAME=FILE")?;
         let name = format!("byo.{alias}");
-        let mut bytes = vec![];
-        let file = std::fs::File::open(path)?;
-        if !file.metadata()?.is_file() {
-            return Err("source definition must be a regular file".into());
-        }
-        file.take(1048577).read_to_end(&mut bytes)?;
-        if bytes.len() > 1048576 {
-            return Err("source definition exceeds 1 MiB".into());
-        }
+        let bytes = super::bounded_file(std::path::Path::new(path), 1024 * 1024)?;
         let source: Source =
             serde_json::from_slice(&bytes).map_err(|_| "invalid source definition")?;
         validate(&name, &source.columns)?;
@@ -82,19 +73,27 @@ pub(super) async fn collect(
     sources: &Sources,
     plan: &BTreeSet<String>,
     snapshot: &mut Snapshot,
+    reads: &super::live::Reads,
 ) -> Result<()> {
+    let mut total = 0;
     for (name, source) in sources {
         if !plan.contains(name) {
             continue;
         }
-        let bytes = run(source).await.map_err(|e| format!("{name}: {e}"))?;
+        let bytes = run(source, reads.remaining()?)
+            .await
+            .map_err(|e| format!("{name}: {e}"))?;
+        total += bytes.len();
+        if total > 64 * 1024 * 1024 {
+            return Err("combined source results exceed 64 MiB".into());
+        }
         let rows = decode(&bytes, &source.columns).map_err(|e| format!("{name}: {e}"))?;
         snapshot.tables.insert(name.clone(), rows);
     }
     Ok(())
 }
 
-async fn run(source: &Source) -> Result<Vec<u8>> {
+async fn run(source: &Source, remaining: Duration) -> Result<Vec<u8>> {
     let mut cmd = Command::new(&source.command[0]);
     cmd.args(&source.command[1..])
         .env_clear()
@@ -112,7 +111,7 @@ async fn run(source: &Source) -> Result<Vec<u8>> {
     let mut child = cmd.spawn().map_err(|_| "cannot start source command")?;
     #[cfg(unix)]
     let id = child.id();
-    let result = timeout(Duration::from_secs(60), async {
+    let result = timeout(remaining.min(Duration::from_secs(60)), async {
         const LIMIT: u64 = 16 * 1024 * 1024;
         let mut bytes = vec![];
         child
@@ -144,9 +143,28 @@ async fn run(source: &Source) -> Result<Vec<u8>> {
 fn decode(bytes: &[u8], columns: &Columns) -> Result<Vec<Vec<Value>>> {
     let mut data: Value = serde_json::from_slice(bytes).map_err(|_| "invalid source JSON")?;
     if data.get("error").is_some_and(|v| !v.is_null())
-        || data.get("incomplete") == Some(&Value::Bool(true))
+        || data.get("incomplete").is_some_and(|v| v != false)
+        || data.get("ok").is_some_and(|v| v != true)
+        || data
+            .get("errors")
+            .is_some_and(|v| !v.is_null() && !v.as_array().is_some_and(Vec::is_empty))
     {
         return Err("source reported incomplete data".into());
+    }
+    if ["next_cursor", "nextCursor", "nextPageToken"]
+        .iter()
+        .any(|k| data.get(*k).is_some_and(|v| !v.is_null() && v != ""))
+    {
+        return Err("source result still has another page".into());
+    }
+    if let Some(count) = data.get("count")
+        && count.as_u64()
+            != data
+                .get("rows")
+                .and_then(Value::as_array)
+                .map(|a| a.len() as u64)
+    {
+        return Err("incomplete source row count".into());
     }
     let rows = if data.is_object() {
         &mut data["rows"]

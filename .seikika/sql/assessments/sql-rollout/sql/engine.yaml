@@ -1,0 +1,29 @@
+apiVersion: seikika.com/assessment/v1
+entity: sql:engine
+rubric: sql-rollout
+subjectHash: 22711200e7d3
+rubricHash: 8b599c4cf9d0b6a4a75242c21b6513a02a59bfaf8c30049e09531f6df8445589
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-12-31T07:22:06Z
+verdicts:
+  - criterion: federation
+    revision: 1
+    verdict: pass
+    reason: >-
+      In scripts/m3-acceptance.sh two loopback replicas retained the child
+      alias and redaction for a restricted dev user. A personal token read
+      both replicas. After revocation SQL returned no rows and HTTP 401.
+      crates/seikika-cli/src/sql/tests.rs also checks two independent
+      snapshots with a shared ID, duplicate pages and inconsistent totals.
+      This evidence covers the tested protocols and identities only.
+  - criterion: capacity
+    revision: 1
+    verdict: unsure
+    reason: >-
+      The paired samples cover four small workloads on one host. No operator
+      latency budget, worker memory ceiling or target concurrency was
+      supplied. Recheck the deployed build under sustained representative load
+      before enabling enforcement.
+summary: >-
+  Local federation checks passed. Hold production promotion pending
+  capacity review.

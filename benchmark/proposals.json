@@ -73,5 +73,29 @@
     "receipt": "benchmark/sql-controls.json",
     "replayCommand": "cargo run --locked -q -p seikika-cli --example sql_benchmark -- --controls",
     "replayFiles": ["examples/reference-portal/seikika.yaml", "crates/seikika-cli/examples/sql_benchmark.rs"]
+  },
+  {
+    "id": "sql-batch",
+    "claim": "On this host one batch cuts median elapsed time by at least 25% across four specified local reads.",
+    "task": "Read entity count, Payments owner, GitHub App outcome and relation count in four separate processes and one batch on the same candidate.",
+    "artifact": "benchmark/sql-batch-results.json records CLI digest, rows and samples in order per arm.",
+    "measurement": "Exclude one warmup pair. Alternate order over eight pairs. Time process creation through checked JSON output with a monotonic clock. Compare medians of the four-query task.",
+    "unit": "Microseconds per task",
+    "threshold": "Stop on nonzero exit, incomplete result, reported HTTP read or row mismatch. Withhold claim if batch median exceeds 75% of separate median.",
+    "limits": ["Warm filesystem and development binary. No release latency inference. Batch shares one snapshot. Separate processes reopen identical fixtures."],
+    "sharedConditions": ["Same revision, host, binary, zero HTTP budget, fixtures and expected rows. Run target/debug/examples/sql_batch_benchmark target/debug/seikika from the root while idle."],
+    "heldOut": "Open calibration. All inputs are public. The Rust harness checks expected rows.",
+    "controlRoles": {"targetMiss": "wrong", "invalidSuccess": "partial", "positive": "good"},
+    "expected": {"wrong": false, "partial": false, "good": true},
+    "observations": {
+      "wrong": {"pointer": "/wrong", "equals": true},
+      "partial": {"pointer": "/partial", "equals": true},
+      "good": {"pointer": "/good", "equals": true}
+    },
+    "graderFile": "crates/seikika-cli/examples/sql_batch_benchmark.rs",
+    "benchmarkSource": "crates/seikika-cli/examples/sql_batch_benchmark.rs",
+    "receipt": "benchmark/sql-batch-controls.json",
+    "replayCommand": "cargo run --locked -q -p seikika-cli --example sql_batch_benchmark -- --controls",
+    "replayFiles": ["examples/reference-portal/seikika.yaml", "crates/seikika-cli/examples/sql_batch_benchmark.rs"]
   }
 ]
