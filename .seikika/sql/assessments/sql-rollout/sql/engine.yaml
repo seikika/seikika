@@ -1,0 +1,37 @@
+apiVersion: seikika.com/assessment/v1
+entity: sql:engine
+rubric: sql-rollout
+subjectHash: 16cd263f7d40
+rubricHash: 1ca083359347c3394355ae6ca7fb9fc65e58d41b7330ea4c1fabba68de332c77
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2026-12-31T09:42:25Z
+verdicts:
+  - criterion: federation
+    revision: 2
+    verdict: pass
+    reason: >-
+      The merged debug client passed the two-child test in
+      examples/cloudflare-containers/sql-staging/test.mjs against the prior
+      Cloudflare staging Workers with separate bearer grants. The five full
+      and two restricted subjects kept their snapshots. Replay matched with
+      zero reads. The wrong grant returned 401 and no rows. The earlier
+      staging trial verified both retired grants. The SQL integration tests
+      now cover direct and nested redaction, unknown decisions and a refused
+      preview. The local M3 suite separately verified OpenFGA revocation on
+      two replicas in 2.66 seconds. This verdict covers the client and these
+      fixtures.
+  - criterion: capacity
+    revision: 2
+    verdict: unsure
+    reason: >-
+      The earlier 1000-request measurement covers the binary from 511900db. It
+      cannot qualify the merged client or a replacement Worker image. Before
+      promotion repeat the cold checks and ten windows of 100 warm checks with
+      two callers on the release image. Require a first response under 45
+      seconds, median under 2 seconds, p95 under 5 seconds and cgroup peak
+      below 768 MiB for this staging workload. Set separate production limits.
+summary: >-
+  See docs/research-log/2026-12-31-sql-launch.md. Local debug client
+  SHA-256
+  8e05445ffeda792dbe3cd07e1bbb549f42442a7db0a6c7b31fbb45b036f381ed. Live
+  checks remain in shadow mode pending release measurements.

@@ -857,6 +857,15 @@ usage = 'arg "<portal>" help="The portal directory, e.g. packages/shell/tests"'
 run = ["seikika validate {{usage.portal | quote}}", "seikika test {{usage.portal | quote}}"]
 tags = ["seikika:package-author:test"]
 
+[tasks."test:sql"]
+description = "Check SQL fixtures, the Git index and six checkout probes after build:rust"
+run = [
+  { task = "test:portal", args = [".seikika/sql"] },
+  "cargo build --locked -p seikika-cli --example sql_readiness",
+  "node scripts/check-sql-readiness.mjs",
+]
+tags = ["seikika:maintainer:test"]
+
 [tasks."test:infrastructure"]
 description = "Test the infrastructure package's receipts, release gate and destructive-change policy (needs opa)"
 depends = ["build:rust"]
