@@ -284,7 +284,9 @@ Write the spec as `oci://docker.io/ORG/NAME:TAG`. Seikika uses the credentials D
 | `identity token … was refused` | The stored refresh token expired or was revoked | Log in again, for example `az acr login` |
 | `doesn't match seikika.lock` | The tag now points at different content | Ask the author whether the release changed. To accept it, remove the entry from `seikika.lock`, delete the cache directory that install printed, and install again |
 | `needs exactly one` or `not a tar or tar.gz layer` | The image has several layers, or the layer isn't an archive | Publish one layer, as in [Publish a package](#publish-a-package) |
-| `a package holds only files` | The layer contains links or devices | Archive only regular files and directories |
+| `a package holds only files` | The package contains links or devices | Publish only regular files and directories |
+| `pins it in the old format` | An earlier CLI wrote the lock | Run `seikika install` without `--frozen`, with `SEIKIKA_PACKAGE_MIRROR` unset, and commit the lock |
+| `different packages, and both match the old pin` | Someone rearranged the package's files after you pinned it | Compare the cached copy with the source before you accept either |
 | `no tag or digest: pin a version` | The spec has neither `:TAG` nor `@sha256:…` | Add the version |
 | `not pinned in seikika.lock` | `SEIKIKA_PACKAGE_MIRROR` is set for a package that isn't locked | Unset the variable, install from Git once, and commit the lock |
 

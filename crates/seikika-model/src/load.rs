@@ -609,16 +609,11 @@ fn include_package(
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => Value::Null,
         text => text
             .map_err(|e| e.to_string())
-            .and_then(|text| serde_json::from_str(&text).map_err(|e| e.to_string()))
+            .and_then(|text| crate::package::pin::parse_lock(&text))
             .map_err(|e| err(format!("seikika.lock cannot be read: {e}")))?,
     };
     if let Some(pinned) = lock["packages"][spec].as_str() {
-        let got = crate::package::content_hash(&dir);
-        if got != pinned {
-            return Err(err(format!(
-                "content {got} doesn't match seikika.lock ({pinned})"
-            )));
-        }
+        crate::package::pin::check(&dir, pinned).map_err(err)?;
     }
     let with = entry
         .get("with")

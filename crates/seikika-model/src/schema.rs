@@ -15,6 +15,8 @@ pub const CONNECTOR_MESSAGES_SCHEMA: &str =
 pub const ASSESSMENT_SCHEMA: &str = include_str!("../schema/assessment.schema.json");
 /// `schema/entity-view.schema.json`: one entity as a page shows it (`seikika.com/view/v1`).
 pub const ENTITY_VIEW_SCHEMA: &str = include_str!("../schema/entity-view.schema.json");
+/// `schema/lock.schema.json`: `seikika.lock`, the pins of a portal's packages and connectors.
+pub const LOCK_SCHEMA: &str = include_str!("../schema/lock.schema.json");
 
 fn compile(source: &str) -> Validator {
     let schema: Value = serde_json::from_str(source).expect("embedded schema is valid JSON");
@@ -41,6 +43,12 @@ pub fn connector_messages() -> &'static Validator {
 pub fn assessment() -> &'static Validator {
     static V: OnceLock<Validator> = OnceLock::new();
     V.get_or_init(|| compile(ASSESSMENT_SCHEMA))
+}
+
+/// The compiled lock schema.
+pub fn lock() -> &'static Validator {
+    static V: OnceLock<Validator> = OnceLock::new();
+    V.get_or_init(|| compile(LOCK_SCHEMA))
 }
 
 /// The compiled entity view schema.
