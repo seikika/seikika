@@ -1,0 +1,109 @@
+apiVersion: seikika.com/assessment/v1
+entity: public-contract:sql-queries
+rubric: public-contract-quality
+subjectHash: e7dd58664a0d
+rubricHash: 9ec49b83ae79e7ea027c995acfa8b115017fa77a3821fb6b2c8601fa1c3ac61e
+assessor:
+  kind: agent
+  name: Independent reviewer, who wrote neither the catalog nor the rubric
+  model: claude-opus-5-6
+at: 2026-12-31
+verdicts:
+  - criterion: promise-is-clear
+    revision: 2
+    verdict: fail
+    reason: >-
+      The page calls the command a preview and names what can change in any
+      release: tables, columns, the dialect with its functions, and saved
+      files. That is honest and settles a rename and a changed meaning for
+      those parts. It leaves open what a job relies on: exit status, the 1 and
+      0 of a condition, the members of the JSON, and the 50 requests that a
+      query may make. A reader can't tell if these stay or were forgotten. The
+      promise in the catalog says the opposite, that a saved query gives the
+      same answer in later releases.
+    suggestion: >-
+      Say for exit status, JSON members and the default limits whether they
+      belong to the preview. Make the catalog say what the page says.
+    quotes:
+    - path: crates/seikika-cli/README.md
+      text: >-
+        **`seikika sql` is a preview.** These parts can change in any release:
+    - path: .seikika/contracts/surfaces.yaml
+      text: >-
+        Intended: a saved query, source file or capture gives the same answer in
+  - criterion: visible-behavior-is-listed
+    revision: 2
+    verdict: fail
+    reason: >-
+      Names, dialect, exit status and limits are listed. What
+      `catalog.services` holds is not, and most examples start with it. It
+      takes the kinds Repository, Service and Component and no other. In a
+      portal with the kinds Service and Api, the two entities of kind Api were
+      in `catalog.entities` and not among the services. Neither the page nor
+      `--tables` says so. If a release adds a kind or takes an owner from
+      another field, a check over all services gets other subjects, without an
+      error. A smaller one: `tier` and other fields are text there, so 10
+      sorts before 2.
+    suggestion: >-
+      List which kinds `catalog.services` holds and where its name, owner and
+      repository come from. Put the same on the page.
+    quotes:
+    - path: crates/seikika-cli/src/sql/engine.rs
+      text: >-
+        FROM catalog.entities WHERE kind IN ('Repository','Service','Component')
+    - path: .seikika/contracts/behaviors-sql-queries.yaml
+      text: >-
+        A saved query names tables such as `catalog.services` and their columns.
+  - criterion: break-would-be-caught
+    revision: 3
+    verdict: fail
+    reason: >-
+      No release check is listed.
+    suggestion: >-
+      Freeze the tables and columns, one capture and one source file with the
+      first release that has the command.
+    quotes:
+    - path: .seikika/contracts/surfaces.yaml
+      text: >-
+        No published release has the command, so nothing can be compared with
+        one.
+  - criterion: change-has-a-path
+    revision: 2
+    verdict: pass
+    reason: >-
+      I gave this build files from an invented later release. A capture with
+      version 2 and one with a new member were refused with exit status 2, and
+      so was a source file with a new member or type. A query with an unknown
+      table, column or function is refused by name. When the same query gave
+      other rows on a capture, the replay said so and exited with 2, so a
+      changed dialect shows there. The message for a capture says `unsupported
+      or damaged` and doesn't tell which. A saved query without a capture has
+      nothing that would notice a new meaning.
+    quotes:
+    - path: crates/seikika-cli/src/sql.rs
+      text: >-
+        unsupported or damaged SQL capture
+    - path: crates/seikika-cli/src/sql.rs
+      text: >-
+        replay differed from captured result
+  - criterion: change-is-announced
+    revision: 1
+    verdict: fail
+    reason: >-
+      I looked for where a notice would appear and for the shortest time in
+      which the old way still works. The page says that a change can come in
+      any release, which promises no time, and it names no place. For captures
+      it gives useful advice, to keep the program that wrote them.
+    suggestion: >-
+      Name the place, such as the release notes, and say what ends the
+      preview.
+    quotes:
+    - path: crates/seikika-cli/README.md
+      text: >-
+        Keep the program that wrote a capture for as long as you need to replay
+        it.
+summary: >-
+  Calling it a preview is the right step before a first release, and a
+  newer file is refused and not misread. What `catalog.services` holds is
+  written nowhere, and exit status and JSON are left out of the preview's
+  text.

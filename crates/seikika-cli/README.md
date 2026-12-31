@@ -15,11 +15,12 @@ and see the installed version.
 
 ## Query a checkout and live tools
 
-**`seikika sql` is a preview.** These parts can change in any release:
+**`seikika sql` is a preview.** Any part of it can change in any release:
 
-- the names of tables and columns
+- the names of tables and columns, and what a table holds
 - the SQL dialect and its functions
 - saved files, which are captures and `--source` definitions
+- the JSON output, exit statuses and limits
 
 Keep the program that wrote a capture for as long as you need to replay it.
 
@@ -42,6 +43,9 @@ The CLI accepts a single read query with a limited set of functions.
 Use distinct column names and an explicit `ORDER BY` for repeatable results.
 Fields, provenance and other nested values are JSON text. For example,
 `fields->>'tier'` reads the tier. The existing `seikika query` still accepts CEL.
+
+`catalog.services` holds the entities of the kinds Repository, Service and
+Component. Use `catalog.entities` for every other kind.
 
 DataFusion uses typed columns. For simple dotted object paths, `->` returns JSON
 text and `->>` or `json_extract` returns text or SQL NULL. Cast numbers before

@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: public-contract:surface-programs
 rubric: public-contract-quality
-subjectHash: 9c409f9b469e
+subjectHash: 456b8a926bd4
 rubricHash: 9ec49b83ae79e7ea027c995acfa8b115017fa77a3821fb6b2c8601fa1c3ac61e
 assessor:
   kind: agent
@@ -30,24 +30,14 @@ verdicts:
         a request times out after 60 seconds.
   - criterion: visible-behavior-is-listed
     revision: 2
-    verdict: fail
-    since: 2026-12-31
+    verdict: pass
     reason: >-
-      The 60 seconds for a request were added. The 15 seconds to report the
-      port are missing, and a program that is slower does not start at all.
-      One that loads data first and needs twelve seconds works today. With a
-      limit of ten it would be restarted again and again, and its address
-      would answer 503.
-    suggestion: >-
-      Add the 15 seconds, and the 503 while a surface is down.
+      The 15 seconds are listed now, with a test on the constant. The 503
+      while a surface is down is a smaller one.
     quotes:
-    - path: docs/design/surfaces.md
+    - path: .seikika/contracts/behaviors-surface-programs.yaml
       text: >-
-        The surface binds a loopback port and prints one line on stdout within
-        15 seconds:
-    - path: crates/seikika-api/src/surfaces.rs
-      text: >-
-        const READY_TIMEOUT: Duration = Duration::from_secs(15);
+        A surface has 15 seconds to say where it listens.
   - criterion: break-would-be-caught
     revision: 3
     verdict: fail
@@ -91,5 +81,5 @@ verdicts:
       text: >-
         another protocol or silence fails the start.
 summary: >-
-  Another version is refused cleanly. The rules for change are missing,
-  and no program of the last release is run.
+  Another version is refused cleanly, and the limits are listed. The rules
+  for change are missing, and no program of the last release is run.

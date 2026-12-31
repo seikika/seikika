@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: public-contract:ratchet-baseline
 rubric: public-contract-quality
-subjectHash: 22eb66b874bc
+subjectHash: 8bbab94ad646
 rubricHash: 9ec49b83ae79e7ea027c995acfa8b115017fa77a3821fb6b2c8601fa1c3ac61e
 assessor:
   kind: agent
@@ -44,12 +44,11 @@ verdicts:
     revision: 3
     verdict: pass
     reason: >-
-      The frozen baseline of 0.21.0 still covers measures, finding keys,
-      waivers and campaigns, and `unknown`, the part that was missing, is now
-      in a compared report. Runs against a good, a worse, an outdated, an
+      The frozen baseline of 0.21.0 covers measures, finding keys, waivers,
+      campaigns and `unknown`. Runs against a good, a worse, an outdated, an
       unreadable and a missing baseline keep their exit status and their
-      verdict. I read these assertions and didn't make the change to `unknown`
-      again.
+      verdict. Since the last review only a test on refused reads was added to
+      the shared file. I ran both checks again, and they pass.
     quotes:
     - path: crates/seikika-cli/tests/released.rs
       text: >-

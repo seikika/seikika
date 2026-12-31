@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: public-contract:github-steps
 rubric: public-contract-quality
-subjectHash: 3150214bda95
+subjectHash: e81fe909bb44
 rubricHash: 9ec49b83ae79e7ea027c995acfa8b115017fa77a3821fb6b2c8601fa1c3ac61e
 assessor:
   kind: agent
@@ -9,91 +9,92 @@ assessor:
   model: claude-opus-5-6
 at: 2026-12-31
 verdicts:
-  - criterion: promise-is-clear
-    revision: 2
-    verdict: fail
-    since: 2026-12-31
-    reason: >-
-      The document lists inputs, defaults and outputs and settles no change to
-      them. A user can't tell if the default of `mode` or a word of `result`
-      may change with the next version. The advice to pin a commit limits the
-      harm and doesn't answer the question.
-    suggestion: >-
-      Say what stays within a major version: inputs, their values and
-      defaults, outputs, the exit code and the verdict's members.
-    quotes:
-    - path: actions/report/README.md
-      text: >-
-        It pins the action to the v0.7.0 commit and downloads the v0.7.0
-        binaries from
-    - path: actions/report/README.md
-      text: >-
-        | `mode` | `ci` | `ci`: fail on regressions and on a stale or missing
-        baseline.
-  - criterion: visible-behavior-is-listed
-    revision: 2
-    verdict: pass
-    reason: >-
-      The words of `result` and the rule that a step fails when the program
-      does are listed now, and these are what workflows branch on.
-    quotes:
-    - path: .seikika/contracts/behaviors-github-steps.yaml
-      text: >-
-        The report and ratchet steps fail the job when the program does not exit
-  - criterion: break-would-be-caught
-    revision: 3
-    verdict: fail
-    since: 2026-12-31
-    reason: >-
-      The gate itself is tested now. I turned off the last part of the report
-      step again, and this time the test failed. What the step tells the
-      program is not tested. I removed `--ci` from the command in mode `ci`,
-      and then ignored the input `skip`, and all tests passed both times. The
-      first one lets an outdated baseline pass, in the default mode. The
-      pretended program writes down its arguments, and the test doesn't
-      compare them.
-    suggestion: >-
-      Compare the arguments that the pretended program receives, for each mode
-      and with `skip` set.
-    quotes:
-    - path: crates/seikika-model/tests/released_operations.rs
-      text: >-
-        echo "called with $*" >&2
-    - path: actions/report/run.sh
-      text: >-
-        ci) args+=(--baseline "$baseline" --ci) ;;
-  - criterion: change-has-a-path
-    revision: 2
-    verdict: pass
-    reason: >-
-      A workflow names the step by a commit or a tag, so a change of ours
-      reaches it only when its owner raises the pin. An unknown `mode` is
-      refused with a message. An input that a later version dropped is weaker:
-      as far as I know GitHub only warns about it and runs the step. I ran the
-      steps' scripts through the tests and not on GitHub.
-    quotes:
-    - path: actions/ratchet/action.yml
-      text: >-
-        mode must be ci or check.
-    - path: actions/report/README.md
-      text: >-
-        seikika/seikika/actions/report@3a88a670163b89cfa2a4a38e8fb06dec5a289704
-        # v0.7.0
-  - criterion: change-is-announced
-    revision: 1
-    verdict: fail
-    reason: >-
-      I looked for where a notice would appear and for the shortest time in
-      which the old way still works. The document says neither. An owner who
-      raises the pin learns of a change from the job.
-    suggestion: >-
-      Say that a changed input is listed in the release notes and works under
-      both names for a stated number of releases.
-    quotes:
-    - path: actions/report/README.md
-      text: >-
-        - Prefer `seikika-version: "0.7.0"` (or later) so the action downloads
-        attested binaries (D90).
+- criterion: promise-is-clear
+  revision: 2
+  verdict: fail
+  since: 2026-12-31
+  reason: >-
+    The document lists inputs, defaults and outputs and settles no change to
+    them. A user can't tell if the default of `mode` or a word of `result`
+    may change with the next version. The advice to pin a commit limits the
+    harm and doesn't answer the question.
+  suggestion: >-
+    Say what stays within a major version: inputs, their values and
+    defaults, outputs, the exit code and the verdict's members.
+  quotes:
+  - path: actions/report/README.md
+    text: >-
+      It pins the action to the v0.7.0 commit and downloads the v0.7.0
+      binaries from
+  - path: actions/report/README.md
+    text: >-
+      | `mode` | `ci` | `ci`: fail on regressions and on a stale or missing
+      baseline.
+- criterion: visible-behavior-is-listed
+  revision: 2
+  verdict: pass
+  reason: >-
+    What each input does to the program is listed now, beside the words of
+    `result` and the rule on failing.
+  quotes:
+  - path: .seikika/contracts/behaviors-github-steps.yaml
+    text: >-
+      Each input of the report and ratchet steps reaches the program.
+- criterion: break-would-be-caught
+  revision: 3
+  verdict: fail
+  since: 2026-12-31
+  reason: >-
+    `mode`, `skip`, `baseline` and `html` are compared with 0.21.0 now, and
+    a changed `exit-code` fails too. The entry says that each input is
+    passed on, and one isn't tested. I took `working-directory` out of the
+    report step, and the check passed, because it always runs in the default
+    one. Outputs are the other half. I left out `verdict`, and then
+    `baseline`, and it passed both times. Our own workflows read `verdict`
+    and `report` and set the directory, so a job in CI would probably
+    notice. I didn't run it, and it isn't listed.
+  suggestion: >-
+    Run the step once in a subdirectory, and compare all names in the output
+    file and not only `result` and `exit-code`.
+  quotes:
+  - path: actions/report/action.yml
+    text: >-
+      INPUT_WORKING_DIRECTORY: ${{ inputs.working-directory }}
+  - path: actions/report/run.sh
+    text: >-
+      echo "verdict=$verdict"
+- criterion: change-has-a-path
+  revision: 2
+  verdict: pass
+  reason: >-
+    A workflow names the step by a commit or a tag, so a change of ours
+    reaches it only when its owner raises the pin. An unknown `mode` is
+    refused with a message. An input that a later version dropped is weaker:
+    as far as I know GitHub only warns about it and runs the step. I ran the
+    steps' scripts through the tests and not on GitHub.
+  quotes:
+  - path: actions/ratchet/action.yml
+    text: >-
+      mode must be ci or check.
+  - path: actions/report/README.md
+    text: >-
+      seikika/seikika/actions/report@3a88a670163b89cfa2a4a38e8fb06dec5a289704
+      # v0.7.0
+- criterion: change-is-announced
+  revision: 1
+  verdict: fail
+  reason: >-
+    I looked for where a notice would appear and for the shortest time in
+    which the old way still works. The document says neither. An owner who
+    raises the pin learns of a change from the job.
+  suggestion: >-
+    Say that a changed input is listed in the release notes and works under
+    both names for a stated number of releases.
+  quotes:
+  - path: actions/report/README.md
+    text: >-
+      - Prefer `seikika-version: "0.7.0"` (or later) so the action downloads
+      attested binaries (D90).
 summary: >-
-  A regression closes the gate, and that is tested. Whether an input still
-  reaches the program is not.
+  The gate and four inputs are protected. The working directory and the
+  files that a step hands on are not.

@@ -301,6 +301,7 @@ echo "called with $*" >&2
 at=$(dirname "$0")
 while [ $# -gt 0 ]; do
   if [ "$1" = --verdict ] && [ -f "$at/verdict.json" ]; then cp "$at/verdict.json" "$2"; fi
+  case "$1" in --out|--html) echo written > "$2" ;; esac
   shift
 done
 exit "$(cat "$at/exit" 2>/dev/null || echo 0)"
@@ -318,6 +319,17 @@ exit "$(cat "$at/exit" 2>/dev/null || echo 0)"
         let text = std::fs::read_to_string(self.actions.join(action).join("action.yml")).unwrap();
         let action: Value = serde_norway::from_str(&text).unwrap();
         action["runs"]["steps"].as_sequence().unwrap().clone()
+    }
+
+    /// The outputs of the action, with the expression that gives each its value.
+    fn outputs(&self, action: &str) -> BTreeMap<String, String> {
+        let text = std::fs::read_to_string(self.actions.join(action).join("action.yml")).unwrap();
+        let action: Value = serde_norway::from_str(&text).unwrap();
+        let outputs = action["outputs"].as_mapping().unwrap().iter();
+        let text = |v: &Value| v.as_str().unwrap().to_owned();
+        outputs
+            .map(|(name, output)| (text(name), text(&output["value"])))
+            .collect()
     }
 
     /// The variables that a step gets from the action's inputs, which are the defaults or `given`.
@@ -427,7 +439,7 @@ fn github_steps_still_take_every_mode_of_0_21_0() {
 fn github_steps_pass_their_inputs_on_as_0_21_0_did() {
     let job = Job::new();
     let called = |action: &str, id: &str, given: &[(&str, &str)]| {
-        let given = [&[("portal", "portal")], given].concat();
+        let given = [given, &[("portal", "portal")]].concat();
         let out = job.run(action, id, &given);
         let text = String::from_utf8_lossy(&out.stderr).into_owned();
         let args = text.lines().find_map(|l| l.strip_prefix("called with "));
@@ -467,6 +479,14 @@ fn github_steps_pass_their_inputs_on_as_0_21_0_did() {
                 "{action} {given:?}"
             );
         }
+    }
+    // The portal is looked for in the working directory, and the step refuses a portal that isn't there.
+    std::fs::create_dir_all(job.dir.path().join("work/other")).unwrap();
+    std::fs::write(job.dir.path().join("work/other/seikika.yaml"), "").unwrap();
+    for (action, id) in [("ratchet", "score"), ("report", "run")] {
+        let given = [("working-directory", "work"), ("portal", "other")];
+        let args = called(action, id, &given);
+        assert!(args.starts_with("report other "), "{action}: {args}");
     }
     for (given, rest) in [
         (
@@ -509,7 +529,24 @@ fn github_steps_fail_the_job_and_name_the_result_as_0_21_0_did() {
             assert_eq!(ok, exit == 0, "{action}: {result} with exit status {exit}");
             assert_eq!(outputs["result"], result, "{action}");
             assert_eq!(outputs["exit-code"], exit.to_string(), "{action}");
+            for name in ["verdict", "report"] {
+                assert!(Path::new(&outputs[name]).is_file(), "{action}: {name}");
+            }
         }
+    }
+    // Each output that the action offers gets a value from the step.
+    let baseline = std::fs::canonicalize(job.dir.path().join("portal/results.json")).unwrap();
+    for (action, id) in [("ratchet", "score"), ("report", "run")] {
+        let (_, set) = job.passes(action, id);
+        for (name, value) in job.outputs(action) {
+            let from = value
+                .strip_prefix(&format!("${{{{ steps.{id}.outputs."))
+                .and_then(|v| v.strip_suffix(" }}"))
+                .unwrap_or_else(|| panic!("{action}: {name} comes from {value}"));
+            let set = set.get(from).map(String::as_str).unwrap_or_default();
+            assert!(!set.is_empty(), "{action}: nothing sets {name}");
+        }
+        assert_eq!(Path::new(&set["baseline"]), baseline, "{action}");
     }
     // A program that ends without a verdict is an error too.
     std::fs::remove_file(job.dir.path().join("verdict.json")).unwrap();

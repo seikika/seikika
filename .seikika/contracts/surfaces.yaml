@@ -104,8 +104,8 @@ records:
   category: language
   door: costly
   promise: >-
-    Intended: a saved query, source file or capture gives the same answer in
-    later releases.
+    None yet. The command is a preview, and any part of it can change in any
+    release.
   dependents: Whoever saves queries, and jobs that gate on their exit status.
   storedIn: [scripts and CI workflows, saved queries, source files, captures]
   specification: crates/seikika-cli/README.md
@@ -118,7 +118,7 @@ records:
   - crates/seikika-cli/tests/sql.rs
   - crates/seikika-cli/src/sql/tests.rs
   gaps:
-  - No decision on adding SQL as a language, or on how it may change.
+  - No decision on adding SQL as a language, or on what it promises once it is no longer a preview.
   - No published release has the command, so nothing can be compared with one.
   - No test lists the table and column names.
 
@@ -143,9 +143,11 @@ records:
   - crates/seikika-model/tests/reference.rs
   - examples/reference-portal/tools/validate.py
   - fuzz/fuzz_targets/manifest.rs
+  - crates/seikika-api/tests/metric_meaning.rs
   releaseChecks:
   - crates/seikika-model/tests/released_manifest.rs
   - crates/seikika-cli/tests/released_outputs.rs
+  - crates/seikika-api/tests/metric_meaning.rs
   independentChecks: [fuzz/fuzz_targets/manifest.rs]
   gaps: [No decision on what may change under one apiVersion.]
 
@@ -405,7 +407,8 @@ records:
     commands may change.
   - >-
     The comparison with the last release covers the JSON of `validate`,
-    `test`, `report`, `plan` and `assess check`, and of no other command.
+    `test`, `report`, `plan`, `assess check` and seven commands that read a
+    portal, and of no other command.
 
 - id: page-extensions
   title: Page extensions
@@ -468,11 +471,13 @@ records:
   - crates/seikika-model/tests/released_manifest.rs
   - crates/seikika-serve/tests/released_words.rs
   - crates/seikika-cli/tests/released_switches.rs
+  - crates/seikika-serve/src/server/sign_in_tests.rs
   releaseChecks:
   - crates/seikika-model/tests/released_operations.rs
   - crates/seikika-model/tests/released_manifest.rs
   - crates/seikika-serve/tests/released_words.rs
   - crates/seikika-cli/tests/released_switches.rs
+  - crates/seikika-serve/src/server/sign_in_tests.rs
   gaps:
   - No list separates supported variables from internal ones.
   - No decision on how a variable or chart value may change.

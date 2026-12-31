@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: public-contract:manifest
 rubric: public-contract-quality
-subjectHash: 443607707c94
+subjectHash: 7b0109d0a381
 rubricHash: 9ec49b83ae79e7ea027c995acfa8b115017fa77a3821fb6b2c8601fa1c3ac61e
 assessor:
   kind: agent
@@ -47,22 +47,27 @@ verdicts:
         When a mapping fails for a record, its entity is left out.
   - criterion: break-would-be-caught
     revision: 3
-    verdict: pass
+    verdict: fail
+    since: 2026-12-31
     reason: >-
-      The meaning has an assertion now. The entities, owners, scores and
-      permissions that 0.21.0 derived from its reference portal are kept and
-      compared. I turned round the order of `sources`, so that the last
-      connector wins, and the test failed. It covers the parts that this
-      portal uses, and the research log says so. A changed default in another
-      part would pass, which is worth a second portal later.
+      I passed this in the last review and noted that a setting outside the
+      kept output could change. Now I have tried an ordinary one. I let an
+      hour in `freshness` count as a minute, and both listed checks passed, as
+      did the unit tests of the API. The reference portal itself says `1h` and
+      `24h`, but the kept output holds entities, owners, scores and
+      permissions, and not how often a connector reads. Every live portal with
+      such a line would read its sources sixty times as often and could meet
+      their rate limits.
+    suggestion: >-
+      Keep the seconds of each `freshness` of the reference portal beside its
+      entities, with one value for each unit.
     quotes:
+    - path: examples/reference-portal/seikika.yaml
+      text: >-
+        freshness: {user: 1h, group: 1h}
     - path: crates/seikika-cli/tests/released_outputs.rs
       text: >-
         fn a_portal_of_the_last_release_means_the_same() {
-    - path: docs/research-log/2026-12-31-fourteen-more-breaks-that-the-tests-now-catch.md
-      text: >-
-        The reference portal covers the meaning of the parts it uses, and no
-        other part of the manifest.
   - criterion: change-has-a-path
     revision: 2
     verdict: pass
@@ -97,5 +102,6 @@ verdicts:
         The schema also accepts an action's `mcp.promote`, which has no effect
         yet
 summary: >-
-  No file is misread, and both acceptance and meaning are compared with
-  the last release. The page still doesn't say what may change.
+  No file is misread, and what a portal derives is compared with the last
+  release. How often its connectors read is not, and the page still
+  doesn't say what may change.
