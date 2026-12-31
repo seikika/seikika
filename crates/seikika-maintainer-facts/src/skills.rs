@@ -486,10 +486,7 @@ fn cases_in(v: &Value) -> i64 {
 }
 
 fn md_targets(text: &str) -> Vec<String> {
-    let re = compile(r"\]\(([^)\s]+)\)");
-    re.captures_iter(text)
-        .filter_map(|c| c.get(1).map(|m| m.as_str().to_string()))
-        .collect()
+    seikika_connect::facts::markdown::local_markdown_paths(text).collect()
 }
 
 fn resolve(from_file: &str, target: &str) -> Option<String> {
@@ -716,6 +713,17 @@ mod tests {
             json!(["skills/partial/references/missing.md"])
         );
         assert_eq!(rec["supportFiles"], 1);
+    }
+
+    #[test]
+    fn a_pattern_in_a_code_span_is_not_a_link() {
+        let text =
+            "Passes when `id.matches('^[a-z]([a-z0-9-]*[a-z])?$')`.\n\nSee [gone](gone.md).\n";
+        let tmp = scratch("pattern", &[("skills/pattern/SKILL.md", text)]);
+        assert_eq!(
+            missing_files(&tmp.0, "skills/pattern/SKILL.md", text),
+            ["skills/pattern/gone.md"]
+        );
     }
 
     #[test]
