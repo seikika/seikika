@@ -140,7 +140,7 @@ impl Scope {
                             "/v1/connectors/{name}/commands" | "/v1/connectors/{name}/records"
                         )
                 }
-                "POST" => route == "/v1/entities/{id}/refresh",
+                "POST" => matches!(route, "/v1/entities/{id}/refresh" | "/v1/graphql"),
                 _ => false,
             },
         }

@@ -6,6 +6,7 @@ import PortalPanels from "./PortalPanels.vue";
 import { holdFocus } from "../focus";
 import PortalWorkloads from "./PortalWorkloads.vue";
 import { usePortalApi, usePortalRequest } from "../requests";
+import { usePortalQuery } from "../graphql";
 import type { ApiResult } from "../api";
 import { documentHref } from "../document-nodes";
 import { ago, type MissingReference } from "../catalog";
@@ -16,8 +17,8 @@ const props = defineProps<{ id: string; snapshot?: string | number | null; missi
 const emit = defineEmits<{ refreshed: [] }>();
 const api = usePortalApi();
 const entityPath = computed(() => "/v1/entities/" + encodeURIComponent(props.id));
-const { result: detail, reload } = usePortalRequest(() => "/v1/views/entity/" + encodeURIComponent(props.id) + "?view=tools");
-const { result: explanation, reload: reloadExplanation } = usePortalRequest(() => props.claims ? entityPath.value + "/explain?field=ownership" : null);
+const { result: detail, reload } = usePortalQuery(() => ["EntityTools", { id: props.id, rated: Boolean(props.rated) }]);
+const { result: explanation, reload: reloadExplanation } = usePortalQuery(() => props.claims ? ["Ownership", { id: props.id }] : null);
 const { result: documents, reload: reloadDocuments } = usePortalRequest(() => entityPath.value + "/docs");
 const pages = computed<{ path: string; title: string; format: string }[]>(() => documents.value?.status === 200 ? documents.value.body.items : []);
 const SHOWN = 6;

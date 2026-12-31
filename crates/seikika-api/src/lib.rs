@@ -13,6 +13,7 @@ pub mod confine;
 pub mod connectors;
 pub mod control;
 pub mod decisions;
+mod graphql;
 mod history;
 mod http_server;
 pub mod http_trace;

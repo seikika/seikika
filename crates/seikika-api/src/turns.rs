@@ -44,11 +44,20 @@ struct Lane {
 pub(crate) async fn page(State(s): State<Arc<AppState>>, req: Request, next: Next) -> Response {
     let caller = s.person(req.headers()).await;
     let caller = caller.map_or_else(|_| String::new(), |person| person.user);
-    let read = async {
-        let turn = s.turns.start(&caller, FIRST).await?;
-        turn.whole(next.run(req)).await
-    };
-    read.await.unwrap_or_else(TooMany::answer)
+    s.turns
+        .page(&caller, next.run(req))
+        .await
+        .unwrap_or_else(TooMany::answer)
+}
+
+impl Turns {
+    pub(crate) async fn page<T>(
+        &self,
+        caller: &str,
+        read: impl Future<Output = T>,
+    ) -> Result<T, TooMany> {
+        self.start(caller, FIRST).await?.whole(read).await
+    }
 }
 
 /// The places of one instance.

@@ -5,6 +5,7 @@ import type { CatalogFilter, HostTab, ReportData } from "@seikika/astro-report/t
 import type { CatalogExtensionSource } from "@seikika/astro-report/extensions";
 import { followSession, portalFetch, type PortalApi } from "../api";
 import { portalApi, usePortalApi, usePortalRequest } from "../requests";
+import { portalQuery } from "../graphql";
 import { restorePortalRoute } from "../routes";
 import SignInLink from "./SignInLink.vue";
 import PortalStatus from "./PortalStatus.vue";
@@ -72,7 +73,7 @@ const inboxTick = ref(0);
 /** Ask for the unread count; an answer that is not one leaves the last count in place. */
 async function countUnread() {
   if (!report.value || guest.value || document.hidden) return;
-  const response = await api("/v1/notifications/unread").catch(() => null);
+  const response = await portalQuery(api, ["PortalUnread"]).catch(() => null);
   if (response?.status !== 200) return;
   unread.value = { count: response.body.unread, more: response.body.more };
   banner.value = response.body.announcement ?? null;
@@ -83,13 +84,9 @@ async function pollInbox() {
   await countUnread();
   if (before !== JSON.stringify(unread.value)) inboxTick.value++;
 }
-watch(() => Boolean(report.value) && !guest.value, (signedIn) => { if (signedIn) { void countUnread(); void askOperations(); } });
+watch(() => Boolean(report.value) && !guest.value, (signedIn) => { if (signedIn) void countUnread(); });
 /** Only administrators may open operations, so nobody else is offered it. */
 const operates = ref(false);
-async function askOperations() {
-  const response = await api("/v1/me").catch(() => null);
-  operates.value = response?.status === 200 && response.body?.admin === true;
-}
 const rated = computed(() => Object.keys(report.value?.scorecards ?? {}).length > 0);
 /** Nobody is signed out or a guest until the first answer says so: the frame does not wait for it. */
 const working = computed(() => report.value ? !guest.value : result.value === null);
@@ -133,7 +130,7 @@ function update() {
 /** Whether the server has a newer catalog, and how much of it is still to come. */
 async function askSnapshot() {
   const displayed = report.value;
-  const next = await api("/v1/snapshot").catch(() => null);
+  const next = await portalQuery(api, ["PortalStatus"]).catch(() => null);
   if (displayed !== report.value) return;
   // The session has ended. The report's own answer says so and offers to sign in.
   if (next?.status === 401 && displayed) return reload();
@@ -141,6 +138,7 @@ async function askSnapshot() {
     reading.value ??= 0;
     return;
   }
+  operates.value = next.body.admin === true;
   const filling = Boolean(reading.value);
   reading.value = next.body.reading ?? 0;
   unreadable.value = next.body.unreadable ?? 0;

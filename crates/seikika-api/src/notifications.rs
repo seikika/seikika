@@ -26,7 +26,7 @@ mod compose;
 mod email;
 mod message;
 mod outside;
-mod settings;
+pub(crate) mod settings;
 mod webhook;
 pub(crate) use campaign::reminder_loop;
 pub(crate) use compose::{from_messages, run_changes};
@@ -362,72 +362,98 @@ pub async fn list(
     headers: HeaderMap,
     Query(q): Query<ListQuery>,
 ) -> Response {
-    let read = async {
-        let (caller, p) = context(&s, &headers).await?;
-        let muted = muted(&s, &caller).await?;
-        let select = Select {
-            unread_only: q.unread,
-            muted: if q.unread { muted.clone() } else { vec![] },
-            before: q.before,
-            ..addressed_to(&s, &caller, &p).await?
-        };
-        let limit = q.limit.unwrap_or(PAGE_DEFAULT).clamp(1, PAGE_LIMIT);
-        let page = page(&s, &caller, &p, select, limit).await?;
-        Ok((page, muted))
+    let (caller, p) = match context(&s, &headers).await {
+        Ok(pair) => pair,
+        Err(r) => return r,
     };
-    match read.await {
-        Ok((page, muted)) => {
-            let items = page.entries.into_iter().map(|e| document(e, &muted));
-            let items: Vec<Value> = items.collect();
-            private(json!({"notifications": items, "next": page.next}))
-        }
-        Err(r) => r,
-    }
+    crate::graphql::published(
+        crate::graphql::Read::guarded(s, caller, p),
+        crate::graphql::documents::INBOX,
+        json!({"unread":q.unread,"before":q.before,"limit":q.limit}),
+    )
+    .await
+}
+
+pub(crate) async fn list_data(
+    read: &crate::graphql::Read,
+    unread: bool,
+    before: Option<i64>,
+    limit: Option<usize>,
+) -> Result<Value, Response> {
+    let crate::graphql::Read {
+        state: s,
+        snapshot: p,
+        caller,
+        ..
+    } = read;
+    let muted = muted(s, caller).await?;
+    let select = Select {
+        unread_only: unread,
+        muted: if unread { muted.clone() } else { vec![] },
+        before,
+        ..addressed_to(s, caller, p).await?
+    };
+    let limit = limit.unwrap_or(PAGE_DEFAULT).clamp(1, PAGE_LIMIT);
+    let page = page(s, caller, p, select, limit).await?;
+    let items: Vec<Value> = page
+        .entries
+        .into_iter()
+        .map(|e| document(e, &muted))
+        .collect();
+    Ok(json!({"notifications":items,"next":page.next}))
 }
 
 /// `GET /v1/notifications/unread` — how many the caller has not read, up to a limit; `more` says
 /// the count stopped there. `announcement` is the banner to show, if any, and `announces` whether
 /// the caller may write one.
 pub async fn unread(State(s): State<Arc<AppState>>, headers: HeaderMap) -> Response {
-    let read = async {
-        let (caller, p) = context(&s, &headers).await?;
-        let select = Select {
-            unread_only: true,
-            muted: muted(&s, &caller).await?,
-            ..addressed_to(&s, &caller, &p).await?
-        };
-        let announced = Select {
-            event: Some(announce::ANNOUNCEMENT.into()),
-            ..select.clone()
-        };
-        let page = page(&s, &caller, &p, select, COUNT_LIMIT).await?;
-        let now = seikika_connect::hub::now();
-        let mut banner = page
-            .entries
-            .iter()
-            .find(|e| announce::current(e, now))
-            .cloned();
-        // The count stops at a limit, and an announcement can be older than all it counted.
-        if banner.is_none() && page.next.is_some() {
-            let older = self::page(&s, &caller, &p, announced, COUNT_LIMIT).await?;
-            banner = older
-                .entries
-                .into_iter()
-                .find(|e| announce::current(e, now));
-        }
-        Ok((page, banner, caller.reader.admin))
+    let (caller, p) = match context(&s, &headers).await {
+        Ok(pair) => pair,
+        Err(r) => return r,
     };
-    match read.await {
-        Ok((page, banner, admin)) => {
-            let (unread, more) = (page.entries.len(), page.next.is_some());
-            let banner = banner.map(|e| document(e, &[]));
-            private(
-                json!({"unread": unread, "more": more, "announcement": banner,
-                           "announces": admin}),
-            )
-        }
-        Err(r) => r,
+    crate::graphql::published(
+        crate::graphql::Read::guarded(s, caller, p),
+        crate::graphql::documents::UNREAD,
+        Value::Null,
+    )
+    .await
+}
+
+pub(crate) async fn unread_data(read: &crate::graphql::Read) -> Result<Value, Response> {
+    let crate::graphql::Read {
+        state: s,
+        snapshot: p,
+        caller,
+        ..
+    } = read;
+    let select = Select {
+        unread_only: true,
+        muted: muted(s, caller).await?,
+        ..addressed_to(s, caller, p).await?
+    };
+    let announced = Select {
+        event: Some(announce::ANNOUNCEMENT.into()),
+        ..select.clone()
+    };
+    let page = page(s, caller, p, select, COUNT_LIMIT).await?;
+    let now = seikika_connect::hub::now();
+    let mut banner = page
+        .entries
+        .iter()
+        .find(|e| announce::current(e, now))
+        .cloned();
+    // The count stops at a limit, and an announcement can be older than all it counted.
+    if banner.is_none() && page.next.is_some() {
+        let older = self::page(s, caller, p, announced, COUNT_LIMIT).await?;
+        banner = older
+            .entries
+            .into_iter()
+            .find(|e| announce::current(e, now));
     }
+    let banner = banner.map(|e| document(e, &[]));
+    Ok(
+        json!({"unread":page.entries.len(),"more":page.next.is_some(),"announcement":banner,"announces":caller.reader.admin}),
+    )
 }
 
 /// A notification at the revision the reader saw.

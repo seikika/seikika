@@ -529,6 +529,22 @@ async fn a_change_needs_the_csrf_token_and_this_origin() {
         if status == 403 {
             assert_eq!(r.json()["code"], "csrf", "{name}");
         }
+        let status_query = r#"{"operationName":"PortalStatus"}"#;
+        let result = p
+            .send(Method::POST, "/v1/graphql", &headers, status_query)
+            .await;
+        assert_eq!(result.status, status, "{name}: {}", result.body);
+        if status == 403 {
+            assert_eq!(result.json()["code"], "csrf", "{name}");
+        } else {
+            assert!(result.json()["data"]["portalStatus"]["snapshot"].is_string());
+        }
+        let batch = r#"[{"operationName":"PortalStatus"},{"operationName":"PortalUnread"}]"#;
+        let result = p.send(Method::POST, "/v1/graphql", &headers, batch).await;
+        assert_eq!(result.status, status, "{name}: {}", result.body);
+        if status == 200 {
+            assert!(result.json()[0]["data"]["portalStatus"]["snapshot"].is_string());
+        }
     }
     // Neither can another site sign this browser out.
     let forged = p

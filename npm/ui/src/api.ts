@@ -2,6 +2,8 @@
 // (remembered per browser), behind an identity-aware proxy it comes from the proxy, and with
 // browser sign-in it comes from the session cookie.
 
+import { batchPortalReads } from "./graphql-batch.ts";
+
 export type Json = any; // responses are shaped by the server's OpenAPI; typed clients arrive with codegen
 
 const AS_KEY = "seikika.as";
@@ -97,7 +99,7 @@ export function portalFetch(): typeof globalThis.fetch {
 
 export function portalClient(): PortalApi {
   const user = devUser();
-  return async (path, init = {}) => {
+  return batchPortalReads(async (path, init = {}) => {
     // Nothing is sent from a page that is being left.
     if (!sameSession()) return new Promise(() => {});
     const headers = new Headers(init.headers);
@@ -110,7 +112,7 @@ export function portalClient(): PortalApi {
       response = await fetch(path, { ...init, headers });
       body = await response.json().catch(() => null);
       const handover = response.status === 503 && body?.code === "snapshot-not-ready";
-      if (!read || !handover || tries === HANDOVER_TRIES) break;
+      if ((!read && path !== "/v1/graphql") || !handover || tries === HANDOVER_TRIES) break;
       await pause(tries * 500, init.signal);
     }
     return {
@@ -118,5 +120,5 @@ export function portalClient(): PortalApi {
       snapshot: response.headers.get("x-seikika-snapshot") ?? body?.snapshot ?? null,
       etag: response.headers.get("etag"),
     };
-  };
+  });
 }

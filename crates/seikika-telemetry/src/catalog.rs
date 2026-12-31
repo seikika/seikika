@@ -27,6 +27,8 @@ pub mod names {
     pub const RUN_TRANSITIONS_TOTAL: &str = "seikika_run_transitions_total";
     /// Authorization checks, labelled by decision.
     pub const AUTHZ_CHECKS_TOTAL: &str = "seikika_authz_checks_total";
+    /// Completed registered portal operations, labelled by operation and outcome.
+    pub const GRAPHQL_OPERATIONS_TOTAL: &str = "seikika_graphql_operations_total";
     /// MCP calls, labelled by tool and outcome.
     pub const MCP_TOOL_CALLS_TOTAL: &str = "seikika_mcp_tool_calls_total";
     /// Connector freshness lag in seconds, labelled by connector and kind.
@@ -67,6 +69,7 @@ pub mod names {
         RUN_TRANSITIONS_TOTAL,
         AUTHZ_CHECKS_TOTAL,
         MCP_TOOL_CALLS_TOTAL,
+        GRAPHQL_OPERATIONS_TOTAL,
         CONNECTOR_LAG_SECONDS,
         CONNECTOR_FRESHNESS_SECONDS,
         CONNECTOR_FAILED_READS,
@@ -232,6 +235,16 @@ pub fn set_postgres_connections(busy: u32, idle: u32, limit: u32) {
             let connections = c.postgres_connections.with_label_values(&[state]);
             connections.set(i64::from(count));
         }
+    }
+}
+
+/// Count one completed portal operation, including each member of a batch.
+/// Use only registered operation names and fixed outcome categories as labels.
+pub fn record_graphql_operation(operation: &str, outcome: &'static str) {
+    if let Some(c) = global() {
+        c.graphql_operations_total
+            .with_label_values(&[operation, outcome])
+            .inc();
     }
 }
 
