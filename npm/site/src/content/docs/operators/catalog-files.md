@@ -16,7 +16,7 @@ You need:
 - a PostgreSQL server. `serve` creates its database if the user in `DATABASE_URL` may
 - to let people sign in, an application registered with your OpenID Connect provider
 
-**The check in step 4 and the lines in step 6 are in the Next edition.** With an earlier release, leave out `--sources` and use the token of an administrator in step 4. In step 6, turn on [documentation](/operators/documentation/) and [tools](/operators/tool-panels/) yourself.
+**The check in step 4 and the lines in step 6 need release 0.22, which is the Next edition until it is published.** With release 0.21, replace `--sources` with `--url http://127.0.0.1:8080` in step 4 and use the token of an administrator. In step 6, turn on [documentation](/operators/documentation/) and [tools](/operators/tool-panels/) yourself.
 
 ## 1. Create the portal
 
@@ -197,4 +197,4 @@ spec: {profile: {displayName: Grace, email: grace@acme.example}, memberOf: [plat
 
 ## Read GitHub instead of checkouts
 
-In `portal/seikika.yaml`, remove `root` and set `org` to your GitHub organization and `token: ${env:GITHUB_TOKEN}`. Then add `freshness` beside `records`, with a value such as `backstage-component: 5m` for every kind. It says how old each kind may get before the portal reads it again. The Next edition also reads [other code hosts](https://seikika.com/next/operators/code-hosts/).
+In `portal/seikika.yaml`, remove `root` and set `org` to your GitHub organization and `token: ${env:GITHUB_TOKEN}`. Then add `freshness` beside `records`, with a value such as `backstage-component: 5m` for every kind. It says how old each kind may get before the portal reads it again. From release 0.21, the portal also reads [other code hosts](/operators/code-hosts/).
