@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-authz
 rubric: crate-design
-subjectHash: e708a9582dc6
+subjectHash: 1bf9eedbe76a
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor:
   kind: agent
@@ -16,7 +16,7 @@ contributors:
   - Codex 0.18 release assessor
   - Claude Code production operations author (citations only)
   - Claude Code 0.20.0 release assessor
-at: 2026-12-29T15:33:11Z
+at: 2026-12-31T02:47:00Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
@@ -27,10 +27,11 @@ verdicts:
       browser sign-in. All of them decide who a caller is or what they may
       see. What came since the last review fits: a token that knows its
       holder, an ID that the identity provider never changes, and leaving out
-      tuples that OpenFGA refuses. HTTP routes and cookie attributes stay in
-      the API crate. docs/v1-spec.md §4 also assigns facet shaping and audit
-      to this crate. The API does that work, so the table row is broader than
-      the code.
+      tuples that OpenFGA refuses. A token that may only read may also use the
+      endpoint for the portal's pages, which only reads. HTTP routes and
+      cookie attributes stay in the API crate. docs/v1-spec.md §4 also assigns
+      facet shaping and audit to this crate. The API does that work, so the
+      table row is broader than the code.
     quotes:
     - path: crates/seikika-authz/src/lib.rs
       line: 1
@@ -110,8 +111,10 @@ verdicts:
       gets its holder. The last is held by the sign-in tests of the API crate.
       Earlier tests cover signature, issuer, audience and key outages, forged
       ID tokens, random models compared with OpenFGA, and the start of
-      OpenFGA. All of them passed again with OpenFGA 1.23.1. I found no direct
-      test for the refusal to rebind a tuple view to another store.
+      OpenFGA. All of them passed again with OpenFGA 1.23.1, and after the
+      endpoint for the portal's pages came. A test checks that a token for
+      reports only is refused there. I found no direct test for the refusal to
+      rebind a tuple view to another store.
     quotes:
     - path: crates/seikika-authz/tests/authn.rs
       line: 360
@@ -121,7 +124,7 @@ verdicts:
       text: >-
         async fn one_tuple_that_openfga_refuses_does_not_keep_the_others_out() {
     - path: crates/seikika-api/tests/signin.rs
-      line: 922
+      line: 938
       text: >-
         async fn
         a_permanent_id_finds_the_provisioned_person_whatever_they_are_called() {

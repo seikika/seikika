@@ -1,14 +1,14 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:operations
 rubric: page-experience
-subjectHash: acc4d34b8093
+subjectHash: 180d262607d6
 rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
 assessor:
   kind: agent
   name: Claude Code 0.21.0 release assessor
   model: claude-opus-5-6
 contributors: [operations-reviewer-7]
-at: 2026-12-27T20:45:44Z
+at: 2026-12-31T02:47:00Z
 verdicts:
   - criterion: answers-first
     revision: 1
@@ -18,9 +18,12 @@ verdicts:
       runner, rust-coverage, py-coverage and js-coverage as having delivered
       nothing, and says that some links lead to nothing. The table of 26
       connectors comes after the problems. Nothing needs sideways scrolling.
+      The page asks the server differently since. On 2026-12-31 it named 3
+      problems first, among them a connector that could not be read, and then
+      listed 27 connectors.
     quotes:
     - path: npm/ui/src/components/PortalLiveView.vue
-      line: 353
+      line: 356
       text: <SectionCard v-if="problemCount" title="Problems" heading="h3">
   - criterion: honest-gaps
     revision: 1
@@ -35,13 +38,13 @@ verdicts:
       its own, which this portal gave no cause for.
     quotes:
     - path: npm/ui/src/components/PortalLiveView.vue
-      line: 352
+      line: 355
       text: '"No problems found so far"'
     - path: npm/ui/src/components/PortalLiveView.vue
-      line: 135
+      line: 138
       text: const LISTED = 200;
     - path: npm/ui/src/components/PortalLiveView.vue
-      line: 149
+      line: 152
       text: >-
         /** Records that a source no longer reports and that were kept, because
         they are too many to trust it. */
@@ -54,16 +57,17 @@ verdicts:
       correct the names. In the table 23 of the 26 connectors are links, and
       the one I followed opened its own page. "Which ones, and where" gives 3
       examples of 15 broken links, the relation, and a term to search the
-      documentation for, but no link and not the files that name them.
+      documentation for, but no link and not the files that name them. I
+      followed one of these links again on 2026-12-31.
     suggestion: List all broken links, each with the entity that names it.
     quotes:
     - path: npm/ui/src/components/PortalLiveView.vue
-      line: 381
+      line: 384
       text: >-
         <a v-if="connectorIds.has(connector.name)"
         :href="entityLink(connectorIds.get(connector.name)!)">
     - path: npm/ui/src/components/PortalLiveView.vue
-      line: 364
+      line: 367
       text: >-
         something to read, under <code>connectors</code> in the portal’s
         <code>seikika.yaml</code>.
@@ -90,10 +94,10 @@ verdicts:
         Some items name others that are not in the catalog, so those links are
         not shown.
     - path: npm/ui/src/components/PortalLiveView.vue
-      line: 390
+      line: 393
       text: which entities of a kind exist
     - path: npm/ui/src/components/PortalLiveView.vue
-      line: 165
+      line: 168
       text: if (known.has(record) && !known.get(record)) return words(record)
   - criterion: keeps-place
     revision: 1
@@ -102,10 +106,11 @@ verdicts:
       With the keyboard I opened "Which ones, and where" and the lists of
       reads of two connectors, at both widths, and each stayed open while
       newer data arrived. At 390, Back from the page of a connector returned
-      to its link in view.
+      to its link in view. Back from a connector did the same again on
+      2026-12-31, at both widths.
     quotes:
     - path: npm/ui/src/components/PortalLiveView.vue
-      line: 368
+      line: 371
       text: <KeptDetails :name="code" summary="Which ones, and where">
     - path: npm/ui/src/components/PortalStatus.vue
       line: 16

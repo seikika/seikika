@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:module-coupling
 rubric: testing-contract-quality
-subjectHash: d646f69430a4
+subjectHash: e64ec1061326
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
 assessor:
   kind: agent
@@ -22,7 +22,7 @@ contributors:
   - Codex adoption review
   - Codex execution evidence review
   - Claude Code 0.20.0 release assessor
-at: 2026-12-29T15:33:11Z
+at: 2026-12-31T02:47:00Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -49,7 +49,7 @@ verdicts:
       line: 1140
       text: '"hosted-portal--guest-report-without-scorecards": async (page) => {'
     - path: npm/ui/src/components/PortalApp.vue
-      line: 59
+      line: 60
       text: const hasPublicScorecards = computed(
   - criterion: meaningful-oracles
     revision: 2
@@ -84,7 +84,8 @@ verdicts:
       probe now also fails when a story's own interaction failed. I built the
       Storybook from this branch and ran the whole probe: 269 stories in four
       views each, 1,076 passed and none failed. After later changes to the
-      tools on an entity's page I built it again, and all 1,076 passed.
+      tools on an entity's page, and again after the pages changed how they
+      ask the server, I built it anew, and all 1,076 passed.
     quotes:
     - path: scripts/check-coupling.test.mjs
       line: 30

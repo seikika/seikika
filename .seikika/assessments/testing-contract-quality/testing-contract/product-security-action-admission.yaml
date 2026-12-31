@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-action-admission
 rubric: testing-contract-quality
-subjectHash: 49f439ba330b
+subjectHash: 455ff6af6aaa
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
 assessor:
   kind: agent
@@ -22,7 +22,7 @@ contributors:
   - Codex 0.18.1 release assessor
   - Claude Code production readiness reviewer
   - Codex 0.20 startup review
-at: 2026-12-29T21:37:12Z
+at: 2026-12-31T02:47:00Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -31,14 +31,13 @@ verdicts:
       action-durability-acceptance.py races confirmations and approvals on two
       replicas, refuses the database write, and stops the owner after its
       effect. It ends the connection after the database stored a confirmation:
-      that run must neither start nor stay open. New since the last review, it
-      ends every connection while a run is at work, so its lease is lost. The
-      run must go on, and its outcome must be stored once. I removed the code
-      that keeps such an outcome, and the script failed. A run that became
-      blocked and one sent to a stopping instance have tests too.
-      connector-ha-acceptance.py kills and freezes the leading instance. A
-      command that outlasts a stopping server is ended, and its run is
-      recorded as unknown.
+      that run must neither start nor stay open. It also ends every connection
+      while a run is at work, so its lease is lost. The run must go on, and
+      its outcome must be stored once. I removed the code that keeps such an
+      outcome, and the script failed. A run that became blocked and one sent
+      to a stopping instance have tests too. connector-ha-acceptance.py kills
+      and freezes the leading instance. A command that outlasts a stopping
+      server is ended, and its run is recorded as unknown.
     quotes:
     - path: scripts/action-durability-acceptance.py
       line: 290
@@ -72,15 +71,13 @@ verdicts:
     revision: 2
     verdict: pass
     reason: >-
-      The tests that changed since the last review only moved to another
-      crate. The effect is a line that the executor or connector writes to a
-      file, so the count does not depend on what the server reports. For a
-      lost confirmation the test requires a 503 that names the run, an outcome
-      that says unknown, and a 409 when the same token comes again. After a
-      lost lease it compares the file with exactly one more line, and requires
-      one message in the inbox on both instances. In
-      connector-ha-acceptance.py no run may start twice, and a refused run
-      must have no effect.
+      The effect is a line that the executor or connector writes to a file, so
+      the count does not depend on what the server reports. For a lost
+      confirmation the test requires a 503 that names the run, an outcome that
+      says unknown, and a 409 when the same token comes again. After a lost
+      lease it compares the file with exactly one more line, and requires one
+      message in the inbox on both instances. In connector-ha-acceptance.py no
+      run may start twice, and a refused run must have no effect.
     quotes:
     - path: scripts/action-durability-acceptance.py
       line: 379

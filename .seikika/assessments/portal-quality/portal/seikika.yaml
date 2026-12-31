@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: portal:seikika
 rubric: portal-quality
-subjectHash: 8679da9471c3
+subjectHash: 75c7b7aa8460
 rubricHash: ab65cfb583845a5d3263859d0717d59f5f65428510839e138aeb0cbcca91f8a3
 assessor:
   kind: agent
@@ -21,18 +21,19 @@ contributors:
   - Codex 0.16 operator release assessor
   - Codex repository adoption review
   - Claude Code 0.20.0 release assessor
-at: 2026-12-28T03:27:34Z
+at: 2026-12-31T03:42:20Z
 verdicts:
   - criterion: serves-the-goals
     revision: 2
     verdict: pass
     reason: >-
       The 83 scorecards sit on the same eight tracks as at the last review,
-      with the same cards on each, and no track or goal changed since.
-      Maintainer, delivery, docs, product security, operator, standards,
-      evidence and comparison each have cards for the goal that their
-      description states. I found no card on a track whose goal does not ask
-      for it.
+      with the same cards on each, and no track or goal changed since. What
+      counts as the guard of a decision has changed: a named test case now
+      counts too. Its card stays on the maintainer track. Maintainer,
+      delivery, docs, product security, operator, standards, evidence and
+      comparison each have cards for the goal that their description states. I
+      found no card on a track whose goal does not ask for it.
     quotes:
     - path: .seikika/campaigns.yaml
       line: 9
@@ -43,7 +44,7 @@ verdicts:
       line: 71
       text: 'Whether Seikika delivers on its claims: every SDLC layer and stage'
     - path: .seikika/seikika.yaml
-      line: 1108
+      line: 1127
       text: '- package: ../packages/repo-adoption'
   - criterion: judges-what-needs-it
     revision: 1
@@ -90,8 +91,8 @@ verdicts:
     revision: 2
     verdict: pass
     reason: >-
-      Of 747 verdicts to refresh, scorecard-quality accounts for 330 and
-      sdlc-stage-quality for 135, together 62%. Two open campaigns include the
+      Of 743 verdicts to refresh, scorecard-quality accounts for 330 and
+      sdlc-stage-quality for 135, together 63%. Two open campaigns include the
       review of scorecards. The reviews of stages have led to work now: since
       the last one Seikika got a command that verifies a deployed portal, a
       plan against the running portal, a rehearsal of going back to an older

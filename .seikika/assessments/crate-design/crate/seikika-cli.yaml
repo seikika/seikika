@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-cli
 rubric: crate-design
-subjectHash: 0ab3ffe4788b
+subjectHash: b06b9df15124
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor:
   kind: agent
@@ -30,7 +30,7 @@ contributors:
   - Codex 0.18 release assessor
   - Codex 0.18.1 release assessor
   - Codex 0.20 startup review
-at: 2026-12-29T21:37:12Z
+at: 2026-12-31T03:42:20Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
@@ -107,7 +107,9 @@ verdicts:
       with other levels, other rules or another policy was not. This report is
       advice and decides no exit code. The stop of a background server failed
       once in 91 runs. A likely cause, a slow disk, is fixed in seikika-serve,
-      and the test now prints the reason. A test still says to replace it when
+      and the test now prints the reason. The test that runs the cases which
+      guard decisions reads them from their new file, and it fails when a case
+      there has no test of that name. A test still says to replace it when
       remote plans ship, which they now do.
     quotes:
     - path: crates/seikika-cli/tests/serve.rs

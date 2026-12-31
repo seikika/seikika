@@ -1,14 +1,14 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:notifications
 rubric: page-experience
-subjectHash: ab51334effb1
+subjectHash: adb4b1bb36df
 rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
 assessor:
   kind: agent
   name: Claude Code 0.21.0 release assessor
   model: claude-opus-5-6
 contributors: [notifications-reviewer-7]
-at: 2026-12-27T20:45:44Z
+at: 2026-12-31T02:47:00Z
 verdicts:
 - criterion: answers-first
   revision: 1
@@ -18,7 +18,8 @@ verdicts:
     says "Nothing unread" with a link to all of them. In a separate portal
     built from the starter, the owner of a repository that falls short of a
     campaign got one message, "Repository basics to silver: due by
-    2026-12-30".
+    2026-12-30". The page asks the server differently since, and on
+    2026-12-31 its first screen still said the same at both widths.
   quotes:
   - path: npm/ui/src/components/PortalNotifications.vue
     line: 287
@@ -81,7 +82,8 @@ verdicts:
     both widths: the focus was on the same link in view. The earlier review
     tried Show older and opening a run with 45 invented messages. The code
     that keeps the place, and shows an opened message as read when the
-    reader comes back, is unchanged since then.
+    reader comes back, is unchanged since then. I repeated the link and Back
+    on 2026-12-31, with the same result.
   quotes:
   - path: npm/ui/src/components/PortalNotifications.vue
     line: 70

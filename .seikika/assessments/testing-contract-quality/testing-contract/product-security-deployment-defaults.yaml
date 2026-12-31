@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: testing-contract:product-security-deployment-defaults
 rubric: testing-contract-quality
-subjectHash: 052af87f70b5
+subjectHash: d651c671b54e
 rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
 assessor:
   kind: agent
@@ -24,7 +24,7 @@ contributors:
   - Codex 0.18.1 release assessor
   - Claude Code production readiness reviewer
   - Codex 0.20 startup review
-at: 2026-12-29T21:37:12Z
+at: 2026-12-31T02:47:00Z
 verdicts:
   - criterion: risk-coverage
     revision: 1
@@ -56,7 +56,7 @@ verdicts:
       line: 253
       text: for field in ["issuer", "audience", "iss", "aud"] {
     - path: crates/seikika-api/tests/signin.rs
-      line: 675
+      line: 691
       text: |-
         "another flow's state",
     - path: crates/seikika-authz/tests/authn.rs
@@ -89,10 +89,10 @@ verdicts:
         assert status == 200 and json.loads(identity)["user"] == "user:smoke",
         "valid token must authenticate"
     - path: crates/seikika-api/tests/anonymous.rs
-      line: 151
+      line: 152
       text: 'wrong.push(format!("{route}: no method was refused"));'
     - path: crates/seikika-api/tests/anonymous.rs
-      line: 158
+      line: 159
       text: async fn a_portal_that_takes_only_tokens_names_no_place_to_sign_in() {
   - criterion: reliable-execution
     revision: 2
@@ -108,8 +108,9 @@ verdicts:
       read openfga. The build itself now stops if the server could read that
       program. Reachability from outside depends on the deployment's network.
       Since then server.rs changed where it names its capabilities and how a
-      server ends, and security-smoke.py and serve.rs passed again. The image
-      now has OpenFGA 1.23.1, and GitHub built it and ran a portal from it.
+      server ends, and security-smoke.py and serve.rs passed again. After the
+      change to tool panels both passed once more. The image now has OpenFGA
+      1.23.1, and GitHub built it and ran a portal from it.
     quotes:
     - path: scripts/security-smoke.py
       line: 104

@@ -158,18 +158,34 @@ async fn request_across_publication(
     state: &Arc<seikika_api::AppState>,
     request: axum::extract::Request,
 ) -> (axum::response::Response, String, String) {
-    use std::task::{Context, Waker};
+    request_across_publication_at(state, request, 0)
+        .await
+        .expect("request completed before we published its replacement snapshot")
+}
+
+/// The same, after the request has waited `waits` times before. `None` when it needs no more.
+async fn request_across_publication_at(
+    state: &Arc<seikika_api::AppState>,
+    request: axum::extract::Request,
+    mut waits: usize,
+) -> Option<(axum::response::Response, String, String)> {
+    use std::task::Poll;
 
     let before = state.snapshot().unwrap();
     let mut read = Box::pin(seikika_api::routes::router(state.clone()).oneshot(request));
     // On this single-thread runtime, the uncached OpenFGA check yields inside the
     // handler. Park the request until a new publication has completely replaced it.
-    assert!(
-        read.as_mut()
-            .poll(&mut Context::from_waker(Waker::noop()))
-            .is_pending(),
-        "request completed before we published its replacement snapshot"
-    );
+    let parked = std::future::poll_fn(|cx| match read.as_mut().poll(cx) {
+        Poll::Ready(_) => Poll::Ready(false),
+        Poll::Pending if waits == 0 => Poll::Ready(true),
+        Poll::Pending => {
+            waits -= 1;
+            Poll::Pending
+        }
+    });
+    if !parked.await {
+        return None;
+    }
     let version = state.store.ingest("publication-test", &[]).await.unwrap();
     state.changed.notify_one();
     let after = state
@@ -183,11 +199,11 @@ async fn request_across_publication(
         });
     assert_eq!(after.input_version, version);
     assert_ne!(before.snapshot_id, after.snapshot_id);
-    (
+    Some((
         read.await.unwrap(),
         before.snapshot_id.clone(),
         after.snapshot_id.clone(),
-    )
+    ))
 }
 
 /// Preview `action` as `user`. `serve` runs background loops (freshness, in-image connectors)
@@ -282,6 +298,46 @@ async fn entity_read_retries_on_the_replacement_snapshot() {
     assert_eq!(response.status(), 200);
     assert_eq!(response.headers()["x-seikika-snapshot"], after);
     assert_eq!(response_json(response).await["snapshot"], after);
+}
+
+#[tokio::test]
+async fn a_group_of_reads_straddling_publication_is_answered_from_the_new_snapshot() {
+    let group = json!([
+        {"operationName":"PortalStatus"},
+        {"operationName":"EntityTools", "variables":{"id":"repository:payments-api"}},
+    ]);
+    // Publish at every point where the group waits: before it takes its snapshot, and after.
+    let mut waits = 0;
+    loop {
+        // A new server each time: one that has answered before knows the permissions and waits less.
+        let Some(state) = start_publication_test().await else {
+            return;
+        };
+        let request = axum::http::Request::post("/v1/graphql")
+            .header("content-type", "application/json")
+            .header("x-seikika-user", "alice")
+            .body(axum::body::Body::from(group.to_string()))
+            .unwrap();
+        let answer = request_across_publication_at(&state, request, waits).await;
+        let Some((response, _, after)) = answer else {
+            break;
+        };
+        assert_eq!(response.status(), 200, "after {waits} waits");
+        assert_eq!(response.headers()["x-seikika-snapshot"], after);
+        assert_eq!(response.headers()["cache-control"], "private, no-store");
+        let answers = response_json(response).await;
+        let status = &answers[0]["data"]["portalStatus"];
+        assert_eq!(status["snapshot"], after, "after {waits} waits");
+        assert_eq!(answers[1]["data"]["entity"]["snapshot"], after);
+        // How many files could not be read is for administrators.
+        assert_eq!(status["admin"], false);
+        assert!(status["unreadable"].is_null(), "{status}");
+        waits += 1;
+    }
+    assert!(
+        waits > 1,
+        "the group never waited after it took its snapshot"
+    );
 }
 
 #[tokio::test]

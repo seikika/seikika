@@ -44,4 +44,17 @@ async fn a_search_takes_a_turn_of_its_caller() {
         };
         assert_eq!((get("ann").await, get("bob").await), (429, 200), "{path}");
     }
+    // The page's reads take one turn, alone or as a group.
+    let home = r#"{"operationName":"PortalHome"}"#;
+    for body in [home.to_owned(), format!("[{home}]")] {
+        let post = async |user: &str| {
+            let request = axum::http::Request::post("/v1/graphql")
+                .header("content-type", "application/json")
+                .header("x-seikika-user", user);
+            let request = request.body(axum::body::Body::from(body.clone())).unwrap();
+            let router = seikika_api::routes::router(state.clone());
+            router.oneshot(request).await.unwrap().status().as_u16()
+        };
+        assert_eq!((post("ann").await, post("bob").await), (429, 200), "{body}");
+    }
 }

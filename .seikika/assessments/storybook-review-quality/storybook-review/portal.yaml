@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: storybook-review:portal
 rubric: storybook-review-quality
-subjectHash: d763c928af91
+subjectHash: f132c017da12
 rubricHash: dea8c9eaab44d1d5d6cf057018e1d9709d048f6754a23d305f3ac63e98713928
 assessor:
   kind: agent
@@ -19,7 +19,7 @@ contributors:
   - Codex v0.14.0 release assessor
   - Independent Storybook review
   - Codex 0.20 independent Storybook reviewer
-at: 2026-12-29T15:33:11Z
+at: 2026-12-31T02:47:00Z
 verdicts:
   - criterion: reader-navigation
     revision: 1
@@ -66,10 +66,10 @@ verdicts:
       views, at both widths, light and dark, with its automated accessibility
       checks and scripted keyboard paths. In the live portal, links in
       documentation, search and the catalog put the focus on the new page's
-      heading, which answers the earlier report of lost focus there. The tools
-      on an entity's page read their data differently since, and on a new
-      build all 1,076 views passed again. I did not repeat the technology
-      radar and used no screen reader.
+      heading, which answers the earlier report of lost focus there. The pages
+      ask the server for their data differently since, and on a new build all
+      1,076 views passed again. I did not repeat the technology radar and used
+      no screen reader.
     quotes:
     - path: npm/report-ui/scripts/probe.mjs
       line: 262

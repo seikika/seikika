@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: portal:seikika
 rubric: repo-adoption-review
-subjectHash: 8679da9471c3
+subjectHash: 75c7b7aa8460
 rubricHash: 401698c34fe97f2e68fbe9fbf967e55008c17bf6bf5113f9a433785172198b1a
 assessor:
   kind: agent
@@ -11,14 +11,14 @@ contributors:
   - Claude Code 0.20.0 release assessor
   - Codex repository adoption review
   - Codex 0.20 evidence reconciliation
-at: 2026-12-27T20:36:17Z
+at: 2026-12-31T03:42:20Z
 verdicts:
   - criterion: scope
     revision: 1
     verdict: fail
     reason: >-
-      Resolved all 9,322 tracked files on this version. Of 2,089 programming
-      files, 2,032 have a check, in 12 languages. One is a generated bundle
+      Resolved all 9,330 tracked files on this version. Of 2,130 programming
+      files, 2,073 have a check, in 12 languages. One is a generated bundle
       that is ignored, and 56 are excluded, each with a written reason. One
       reason is still wrong. It calls all of the infrastructure example and
       package test inputs, but they include a shipped collector and the
@@ -49,11 +49,12 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      The same 23 connectors run as at the last review, and since then only
-      their lists of files to leave out changed, for the skeletons of the new
-      Backstage templates. Ruff and OSV deliver SARIF, the core supplies the
-      model, languages and assessments, and tokei counts lines. The documents
-      source reads the same files as the docs source, for a stated reason.
+      One of the 24 connectors is new since the last review: the SDK reference
+      has a connector of its own, split from the one for commands and pages,
+      which no longer collects it. Ruff and OSV deliver SARIF, the core
+      supplies the model, languages and assessments, and tokei counts lines.
+      The documents source reads the same files as the docs source, for a
+      stated reason.
     quotes:
     - path: .seikika/seikika.yaml
       line: 581
@@ -61,7 +62,7 @@ verdicts:
         # The pages Documentation shows and search reads
         (docs/design/documents.md), as files without
     - path: .seikika/seikika.yaml
-      line: 1078
+      line: 1097
       text: 'name: maintainer-advisories'
     - path: packages/repo-adoption/fragments/adoption.yaml
       line: 13
@@ -71,7 +72,7 @@ verdicts:
     verdict: fail
     reason: >-
       The brief still drops links from reviewed files to their language, now
-      15 of 6,518, including language:lean, language:pan and
+      15 of 6,597, including language:lean, language:pan and
       language:forge-config. The Lean models have a language here, under
       another name, and a check. The package counts reviewed files by incoming
       links, so a dropped file cannot count there even when its review ran. I
@@ -127,7 +128,7 @@ verdicts:
       the run without the Python producer.
     quotes:
     - path: .github/workflows/ci.yml
-      line: 1039
+      line: 1051
       text: >-
         - name: A pull request makes something worse (an individual in
         CODEOWNERS)
