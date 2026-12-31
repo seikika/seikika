@@ -1189,18 +1189,6 @@
         "quotes-hold": [
           "a7a0c5d4"
         ]
-      },
-      "assessment:sdlc-stage-quality/sdlc-stage:package-author/build-connector": {
-        "quotes-hold": [
-          "33fa93d7",
-          "dab1a4a3"
-        ]
-      },
-      "assessment:sdlc-stage-quality/sdlc-stage:package-author/package": {
-        "quotes-hold": [
-          "5ab3d892",
-          "dcb90e1c"
-        ]
       }
     },
     "meta-connector": {
@@ -9276,19 +9264,13 @@
         "level": "gold"
       },
       "assessment:sdlc-stage-quality/sdlc-stage:package-author/build-connector": {
-        "failing": {
-          "quotes-hold": 2
-        },
-        "level": "none"
+        "level": "gold"
       },
       "assessment:sdlc-stage-quality/sdlc-stage:package-author/distribute": {
         "level": "gold"
       },
       "assessment:sdlc-stage-quality/sdlc-stage:package-author/package": {
-        "failing": {
-          "quotes-hold": 2
-        },
-        "level": "none"
+        "level": "gold"
       },
       "assessment:sdlc-stage-quality/sdlc-stage:package-author/test": {
         "level": "gold"
