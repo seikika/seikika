@@ -7571,6 +7571,9 @@
       "site-page:npm/site/src/content/docs/reference/mcp.mdx": {
         "level": "gold"
       },
+      "site-page:npm/site/src/content/docs/reference/reserved-kinds.mdx": {
+        "level": "gold"
+      },
       "site-page:npm/site/src/content/docs/reference/sdks.md": {
         "level": "gold"
       },
@@ -14226,6 +14229,9 @@
         "level": "silver"
       },
       "command:describe-portal": {
+        "level": "silver"
+      },
+      "command:describe-reserved-kinds": {
         "level": "silver"
       },
       "command:display-eject": {

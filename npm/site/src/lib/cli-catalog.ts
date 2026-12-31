@@ -31,3 +31,16 @@ export type CliCatalog = {
   commands: CliCommand[];
   mcpTools: McpTool[];
 };
+
+/** A kind the core declares in every portal, as `seikika describe reserved-kinds` prints it. */
+export type ReservedKind = {
+  name: string;
+  description: string;
+  id: string;
+  question: string;
+  source: string;
+  /** `portal`: always filled by the core. `languages`: when the manifest has that section. `connectors`: by yours. */
+  fedBy: 'portal' | 'languages' | 'connectors';
+  fields: Record<string, { type: string; items?: string; to?: string; description: string; deprecated?: string }>;
+  relations: Record<string, { to: string; many?: boolean }>;
+};

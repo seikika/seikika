@@ -6,6 +6,8 @@
  * @task understand-schema
  * @alternative entity.map - A record graph shows observed instances.
  */
+import ReservedKindNote from "../components/ReservedKindNote.vue";
+import RichText from "../components/RichText.vue";
 import { computed, ref, watch } from "vue";
 import type { CatalogReport } from "../types";
 import { hrefTo, go } from "../lib/nav";
@@ -80,7 +82,8 @@ function selectSource(event: Event) {
     <p class="sub">{{ source ? sourceLabel(data, source) : data.portal }} · {{ plural(names.length, 'kind') }} · {{ plural(edges.length, 'visible declaration') }}</p>
     <p v-if="selected && !focus" role="status">This kind has no published definition in this schema. Choose a kind below.</p>
     <template v-if="focus">
-      <p>{{ kinds[focus].description || 'Declared connections to and from this kind.' }}</p>
+      <p><RichText :text="kinds[focus].description || 'Declared connections to and from this kind.'" /></p>
+      <ReservedKindNote :data="publication" :kind="focus" open />
       <div class="neighborhood">
         <div class="focus-node">
           <small>Selected kind</small><strong>{{ title(focus) }}</strong><code v-if="focus !== title(focus)">{{ focus }}</code>

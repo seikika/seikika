@@ -364,7 +364,7 @@ enum Command {
     Resolve(resolve::Options),
     /// Print Seikika's own interfaces (CLI commands and built-in MCP tools) as connector record
     /// messages (NDJSON), for contract snapshots and the Seikika-for-Seikika portal; or, with
-    /// `scorecards`, a portal's scorecards and rules.
+    /// `portal`, every part of a portal; or, with `reserved-kinds`, the kinds every portal has.
     Describe {
         #[command(subcommand)]
         what: Option<DescribeWhat>,
@@ -518,6 +518,9 @@ enum DescribeWhat {
         #[arg(long)]
         results: Vec<String>,
     },
+    /// The kinds Seikika declares in every portal, as `reserved-kind` records: what each holds, the
+    /// shape of its ids, where its entities come from, and its fields and relations.
+    ReservedKinds,
 }
 
 /// CLI read commands and the MCP tool each one calls (they share one authorization path, D61).
@@ -1039,6 +1042,17 @@ fn describe_command(what: Option<DescribeWhat>) -> ExitCode {
         Some(DescribeWhat::Portal { portals, results }) => meta::describe(&portals, &results)
             .map(|()| ExitCode::SUCCESS)
             .unwrap_or_else(fail),
+        Some(DescribeWhat::ReservedKinds) => {
+            for kind in seikika_model::reserved::reference() {
+                let id = format!(
+                    "reserved-kind:{}",
+                    kind["name"].as_str().unwrap_or_default()
+                );
+                let record = serde_json::json!({"type": "record", "kind": "reserved-kind", "externalId": id, "data": kind});
+                println!("{record}");
+            }
+            ExitCode::SUCCESS
+        }
     }
 }
 

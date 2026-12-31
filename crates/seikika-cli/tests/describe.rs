@@ -70,3 +70,33 @@ fn a_map_that_reads_nothing_and_guidance_that_says_nothing_are_reported() {
     );
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// `seikika describe reserved-kinds` is what the docs site builds its reference page from.
+#[test]
+fn reserved_kinds_are_records_the_docs_site_can_render() {
+    let out = Command::new(env!("CARGO_BIN_EXE_seikika"))
+        .args(["describe", "reserved-kinds"])
+        .output()
+        .expect("run seikika");
+    assert!(out.status.success());
+    let records: Vec<Value> = String::from_utf8_lossy(&out.stdout)
+        .lines()
+        .map(|l| serde_json::from_str(l).unwrap())
+        .collect();
+    let names: Vec<&str> = seikika_model::reserved::names().collect();
+    assert_eq!(records.len(), names.len());
+    for (record, name) in records.iter().zip(names) {
+        assert_eq!(record["kind"], "reserved-kind");
+        assert_eq!(record["data"]["name"], name);
+        for key in ["description", "id", "question", "source", "fedBy"] {
+            assert!(
+                !record["data"][key].as_str().unwrap().is_empty(),
+                "{name}.{key}"
+            );
+        }
+        assert!(
+            !record["data"]["fields"].as_object().unwrap().is_empty(),
+            "{name}"
+        );
+    }
+}

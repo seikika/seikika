@@ -26,6 +26,7 @@ const showChecks = channel === 'next' || releaseProvides(stableRelease(readInven
 const showProvisioning = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['scim-provisioning']);
 const showSignIn = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['browser-sign-in']);
 const showNamedReaders = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['named-readers']);
+const showReservedKinds = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['reserved-kinds']);
 const showKubernetes = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['connector:kubernetes']);
 const showPanels = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['connector:http']);
 const mountedNext = process.env.SEIKIKA_DOCS_CHANNEL === 'next';
@@ -138,7 +139,7 @@ export default defineConfig({
           items: [
             { slug: 'reference', label: 'Reference overview' },
             'users/api', 'reference/mcp', 'start/cli', 'reference/sdks', 'reference/connector-protocol',
-            'authors/npm', 'operators/manifest', 'reference/contracts',
+            'authors/npm', 'operators/manifest', ...(showReservedKinds ? ['reference/reserved-kinds'] : []), 'reference/contracts',
           ],
         },
         {

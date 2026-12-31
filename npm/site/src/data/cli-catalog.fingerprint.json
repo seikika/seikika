@@ -852,6 +852,13 @@
       "usage": "seikika describe portal [OPTIONS] <PORTALS>..."
     },
     {
+      "name": "describe reserved-kinds",
+      "about": "The kinds Seikika declares in every portal, as `reserved-kind` records: what each holds, the shape of its ids, where its entities come from, and its fields and relations",
+      "mcpTool": null,
+      "args": [],
+      "usage": "seikika describe reserved-kinds"
+    },
+    {
       "name": "display eject",
       "about": "Print a kind's page as a Vue component for a version 2 page extension: one slot per section of the resolved page, in order, so the component shows the same page until edited",
       "mcpTool": null,
