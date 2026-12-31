@@ -36,7 +36,7 @@ changes the coverage policy. Record the owner, alternatives, source, decision,
 consequences and reopen trigger. Cite the prior record and state which part survives.
 Use a disposition with one source and a reason for a supersession, historical context
 or adoption by a standard. Keep a separate guard for a distinct enduring breach.
-The ledger reuses the decision evidence connector. Only measured and judged entries
+The ledger reuses the decision evidence connector. Measured guards, direct suite cases and judged criteria
 claim protection. Review the outstanding historical roster on changes to that area.
 
 The skill file rating describes packaging. Skill review reaches gold only with a
@@ -53,14 +53,30 @@ because decision files are never edited, and the workspace connector reads them 
 | Basis | What catches a breach | Cost per change |
 |---|---|---|
 | `measured` | A check CI runs: a test file, a validate code | None beyond CI |
+| `suite` | A named case in an existing CI suite | None beyond CI |
 | `judged` | A criterion of a PR assessment route (`.seikika/assessment-pr.json`): a change to the route's paths must answer it | One assessment |
 | `unguarded` | Nothing; the guard says why | None, and nothing is caught |
 
 Measured comes first. A judged guard is for what no check can decide, such as whether core code
 depends on a kind's meaning. When its verdicts stop varying, it is a candidate for a measured one.
 
-When a standards fixture can catch the breach, keep the decision's own guard and name the
-assertion in `.seikika/guards/standards-fixtures.yaml`. Its `probe` lists the scorecard, the
+[Shared invariants and suite links](../decisions/D01MB4VTP9F851CJ3RQXX41Y1Y6.md)
+extend the original single-decision format. Run `python3 scripts/decision-id.py --index`
+from the repository root to look up either an ADR or a former guard identifier.
+
+- When several decisions require the same behavior, use one measured guard with
+  `decisions` and `evidence`. Each evidence item pairs a file (`check`) with a
+  selector (`name`) and an optional `runner`. Every pair must resolve. Keep old
+  identifiers as `aliases`. See [the OCI pin](../../.seikika/guards/packages.yaml).
+- When a named test already owns the behavior, add a case to its
+  [suite](../../.seikika/dispositions/suites.yaml). Give the case its own stable
+  id, decision, name, statement and scope. Moving the suite changes the path
+  once. Sibling cases do not confer coverage on each other's decisions.
+- A standard disposition requires a reason and the exact clause path from
+  an adopted guide. Preserve independent checks for portions outside that scope.
+
+For a standards fixture with a negative control, name the assertion in
+[the probed suite](../../.seikika/dispositions/standards-fixtures.yaml). Its `probe` lists the scorecard, the
 fixture subject and one or more failing rules. The CLI test
 `decision_fixtures_reject_false_passes` checks that the suite is registered and the named
 assertion passes exactly once. It then turns each listed failure into a pass in isolation.
@@ -82,7 +98,7 @@ and disposition files by decision ID, checked the named paths and inspected
 the surviving obligation. Conflicts, trust boundaries and missing evidence
 came first because a passing reference check can conceal a changed obligation.
 
-The [guard roster](../../.seikika/guards/historical.yaml) and
+The [guard roster](../../.seikika/guards/historical.yaml), direct suite links and
 [disposition roster](../../.seikika/dispositions/historical.yaml) account for
 the 229 previously unclassified decisions. The following counts describe that
 review. Count a decision once even when it has several checks.

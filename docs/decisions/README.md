@@ -45,7 +45,7 @@ decided: <UTC timestamp>
 ```
 
 For complex choices, add **Decision Drivers**, **Pros and Cons of the Options** or
-**More Information**. Link the applicable standard, successor or source in
+**More Information**. Link a named suite case, adopted standard, successor or source in
 [dispositions](../../.seikika/dispositions/), or a specific breach in
 [guards](../../.seikika/guards/). A change can replace only part of a decision.
 State which part and cite its predecessor.
@@ -54,7 +54,9 @@ State which part and cite its predecessor.
 
 From the checkout root, run `python3 scripts/decision-id.py --index` with PyYAML installed.
 It prints Markdown with links relative to the checkout root. Search by title, id or section.
-The index joins both guard and disposition records. A measured entry names a
+The index joins guards and dispositions, including each named suite case.
+Shared guards list all required checks under each applicable decision.
+See [evidence formats](../design/assessment-trust.md) for examples. A measured entry names a
 check, a judged entry names a review criterion and an unguarded entry records a gap.
 A decision can have both a check and an open gap. Read each statement separately.
 Follow the [historical review](../design/assessment-trust.md#historical-review) for the limits.

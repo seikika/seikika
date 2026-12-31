@@ -10207,6 +10207,9 @@
       "field:seikika/DecisionGuard.decisionDoc": {
         "level": "gold"
       },
+      "field:seikika/DecisionGuard.decisions": {
+        "level": "gold"
+      },
       "field:seikika/DecisionGuard.disposition": {
         "level": "gold"
       },

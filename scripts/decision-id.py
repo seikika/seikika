@@ -167,36 +167,111 @@ def records():
         yield path, title[1], date[1] if date else "unknown", [s.splitlines()[0] for s in sections[1:]]
 
 
+def links(item):
+    """Yield (decision IDs, evidence) without assigning sibling cases to an ADR."""
+    if "suite" in item or "cases" in item:
+        if set(item) != {"suite", "cases"} or not item["suite"] or not item["cases"]:
+            raise SystemExit("expected a suite path and named cases")
+        for case in item["cases"]:
+            required = {"id", "name", "decision", "scope", "statement"}
+            if not all(case.get(k) for k in required) or set(case) - required - {"runner", "probe"}:
+                raise SystemExit(f"invalid case in {item['suite']}")
+            yield [case["decision"]], dict(case, basis="suite", check=item["suite"])
+    elif "decisions" in item or "evidence" in item:
+        ids = item.get("decisions")
+        checks = item.get("evidence")
+        if (not isinstance(ids, list) or not ids or len(ids) != len(set(ids))
+                or not isinstance(checks, list) or not checks or item["basis"] != "measured"
+                or set(item) - {"id", "aliases", "decisions", "evidence", "scope", "statement", "basis"}):
+            raise SystemExit(f"invalid shared invariant {item['id']}")
+        for check in checks:
+            if set(check) - {"check", "name", "runner"} or not check.get("check") or not check.get("name"):
+                raise SystemExit(f"invalid selector in {item['id']}")
+        yield ids, item
+    else:
+        key = item["decision"]
+        if item["decisionDoc"] != f"docs/decisions/{key}.md":
+            raise SystemExit(f"mismatched decision path for {key}")
+        yield [key], item
+
+
+def reference(item, adopted):
+    basis = item["basis"]
+    if basis in ("measured", "suite"):
+        checks = item.get("evidence", [item])
+        return ", ".join(
+            f"[{basis}]({c['check']}) ``{c['name']}``" +
+            (f" via [runner]({c['runner']})" if "runner" in c else "")
+            for c in checks
+        )
+    if basis == "judged":
+        return f"[judged]({item['policy']}) `{item['route']}/{item['name']}`"
+    target = item["scope"][0]
+    if basis == "standard" and item["scope"] != [adopted.get(Path(target).stem)]:
+        raise SystemExit(f"{item['id']}: {target} is not the adopted clause")
+    return f"[{basis}]({target})"
+
+
 def evidence():
-    """Join guard and disposition records by their immutable decision ID."""
+    """Join guards, direct test cases and dispositions by immutable decision ID."""
     import yaml
 
+    def read(path):
+        return yaml.safe_load(path.read_text(encoding="utf-8"))
+
+    standards = ROOT / "standards"
+    adopted = {name: read(standards / f"{name}.guide.yaml")["clause"]
+               for name in read(standards / "adopted.yaml")}
     reviews = {}
     seen = set()
     for folder in ("guards", "dispositions"):
         for file in sorted((ROOT / ".seikika" / folder).glob("*.yaml")):
-            for item in yaml.safe_load(file.read_text(encoding="utf-8"))["records"]:
-                key = item["decision"]
-                if item["id"] in seen:
-                    raise SystemExit(f"{file}: duplicate evidence id {item['id']}")
-                seen.add(item["id"])
-                if item["decisionDoc"] != f"docs/decisions/{key}.md":
-                    raise SystemExit(f"{file}: mismatched decision path for {key}")
-                target = item.get("check") or item.get("policy") or item["scope"][0]
-                link = f"[{item['basis']}]({target})"
-                reviews.setdefault(key, []).append(f"{item['statement']} {link}")
+            for record in read(file)["records"]:
+                for keys, item in links(record):
+                    ids = [item["id"], *item.get("aliases", [])]
+                    for anchor in ids:
+                        if anchor in seen:
+                            raise SystemExit(f"{file}: duplicate evidence id {anchor}")
+                        seen.add(anchor)
+                    ref = reference(item, adopted)
+                    label = ", ".join(f"`{anchor}`" for anchor in ids)
+                    for key in keys:
+                        reviews.setdefault(key, []).append(f"{label} {item['statement']} {ref}")
     return reviews
 
 
 def check_inventory(ids: set[str], linked: set[str]) -> None:
     # Keep the audited population covered even if removing its last guard
     # would take an older record out of the portal's adoption filter.
-    last = "D01MAV4TT4P8YSHQ2VRVW8CTHET"
-    missing = {key for key in ids - linked if key <= last}
+    missing = ids - linked
     if missing or linked - ids:
         raise SystemExit(
             f"missing evidence: {sorted(missing)}, missing decisions: {sorted(linked - ids)}"
         )
+
+
+def check_links() -> None:
+    shared = {"id": "pin", "decisions": ["A", "B"], "basis": "measured",
+              "evidence": [{"check": "a.rs", "name": "a"}, {"check": "b.rs", "name": "b"}]}
+    case = {"id": "only-a", "decision": "A", "name": "a", "scope": ["src"], "statement": "pin"}
+    suite = {"suite": "a.rs", "cases": [case]}
+    if list(links(shared)) != [(["A", "B"], shared)] or list(links(suite)) != [
+        (["A"], dict(case, basis="suite", check="a.rs"))
+    ]:
+        raise SystemExit("incorrect reverse links")
+    for invalid in (dict(shared, decisions=[]), dict(shared, evidence=[]),
+                    dict(shared, decisions=["A", "A"]), dict(suite, cases=[])):
+        try:
+            list(links(invalid))
+        except SystemExit:
+            continue
+        raise SystemExit(f"accepted invalid evidence: {invalid}")
+    clause = {"id": "pin", "basis": "standard", "scope": ["standards/pin.yaml"]}
+    try:
+        reference(clause, {"pin": "verification/standards/pin.yaml"})
+    except SystemExit:
+        return
+    raise SystemExit("accepted a different clause with the same name")
 
 
 def decision_index():
@@ -224,6 +299,7 @@ def main(argv: list[str]) -> int:
     if args.self_test:
         self_test()
         check_examples()
+        check_links()
         ids = {path.stem for path, *_ in records()}
         if not ids:
             raise SystemExit("empty decision log")
@@ -235,7 +311,7 @@ def main(argv: list[str]) -> int:
     # stderr, so `id=$(python3 scripts/decision-id.py)` still captures only the id.
     print(
         f"next: write docs/decisions/{decision}.md using the MADR template in docs/decisions/README.md. "
-        "Cite a clause, successor or context in .seikika/dispositions/ or a specific breach in .seikika/guards/.",
+        "Cite a suite case, adopted clause, successor or context in .seikika/dispositions/ or a specific breach in .seikika/guards/.",
         file=sys.stderr,
     )
     return 0

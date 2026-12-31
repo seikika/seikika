@@ -12,60 +12,43 @@ records:
     check: .seikika/tests/standards.test.yaml
     scope: [.seikika/standards/guards.yaml, .seikika/guards]
   - id: quotes-checked-verbatim
-    name: a_quote_holds_while_its_text_is_in_the_file
-    decision: D01M92BWVDKYNJ0Z8V319RV4E96
-    decisionDoc: docs/decisions/D01M92BWVDKYNJ0Z8V319RV4E96.md
+    aliases: [current-assessments-quote-truly, quotes-hold-scored]
+    decisions: [D01M92BWVDKYNJ0Z8V319RV4E96]
     statement: >-
-      A quote holds only while its text occurs verbatim, whitespace aside, in
-      the checkout file it names.
+      Quotes must match the cited checkout text verbatim apart from
+      whitespace. The CLI rejects invalid or required but absent quotes and
+      the bronze assessment floor rejects misplaced quotes.
     basis: measured
-    check: crates/seikika-connect/src/assessment.rs
-    scope: [crates/seikika-connect/src/assessment.rs]
-  - id: current-assessments-quote-truly
-    name: a_current_assessment_must_quote_what_is_there
-    decision: D01M92BWVDKYNJ0Z8V319RV4E96
-    decisionDoc: docs/decisions/D01M92BWVDKYNJ0Z8V319RV4E96.md
-    statement: >-
-      `seikika assess check` refuses a current assessment whose quotes don't
-      hold, or that quotes nothing under a rubric with requireQuotes.
-    basis: measured
-    check: crates/seikika-cli/tests/assess.rs
-    scope: [crates/seikika-cli/src/assess.rs]
-  - id: quotes-hold-scored
-    name: a quote not found where it says it is fails bronze
-    decision: D01M92BWVDKYNJ0Z8V319RV4E96
-    decisionDoc: docs/decisions/D01M92BWVDKYNJ0Z8V319RV4E96.md
-    statement: >-
-      meta-assessment's bronze floor fails any assessment carrying a quote
-      that isn't where it says.
-    basis: measured
-    check: packages/meta-scoring/tests/tests/meta-standards.yaml
-    scope: [packages/meta-scoring/fragments/assessments.yaml]
-  - id: revisions-decide-what-is-due
-    name: a_revisioned_rubric_makes_only_changed_meaning_due
-    decision: D01M92BWVFY8EDK7BBMXPY80K1G
-    decisionDoc: docs/decisions/D01M92BWVFY8EDK7BBMXPY80K1G.md
-    statement: >-
-      In a rubric whose criteria carry revisions, rewording or renaming a
-      criterion keeps its verdicts and pins; only an added criterion or a
-      higher revision makes one due.
-    basis: measured
-    check: crates/seikika-connect/src/assessment.rs
-    scope: [crates/seikika-connect/src/assessment.rs]
-  - id: revisions-end-to-end
-    name: a_reworded_or_renamed_criterion_keeps_its_verdicts_and_a_revision_makes_them_due
-    decision: D01M92BWVFY8EDK7BBMXPY80K1G
-    decisionDoc: docs/decisions/D01M92BWVFY8EDK7BBMXPY80K1G.md
-    statement: >-
-      `assess check` keeps a reworded or renamed criterion's assessment fresh,
-      `assess impact` classes each edit and refuses a lower revision, and
-      `validate` refuses a rubric with revisions on some criteria only.
-    basis: measured
-    check: crates/seikika-cli/tests/assess.rs
     scope:
+    - crates/seikika-connect/src/assessment.rs
+    - crates/seikika-cli/src/assess.rs
+    - packages/meta-scoring/fragments/assessments.yaml
+    evidence:
+    - check: crates/seikika-connect/src/assessment.rs
+      name: a_quote_holds_while_its_text_is_in_the_file
+    - check: crates/seikika-cli/tests/assess.rs
+      name: a_current_assessment_must_quote_what_is_there
+    - check: packages/meta-scoring/tests/tests/meta-standards.yaml
+      name: a quote not found where it says it is fails bronze
+  - id: revisions-decide-what-is-due
+    aliases: [revisions-end-to-end]
+    decisions: [D01M92BWVFY8EDK7BBMXPY80K1G]
+    statement: >-
+      Uniform criterion revisions preserve verdicts and pins through renames
+      and rewording. Only new or raised revisions make a criterion due. Impact
+      reports edits and rejects decreases, and validation rejects partial
+      revisions.
+    basis: measured
+    scope:
+    - crates/seikika-connect/src/assessment.rs
     - crates/seikika-cli/src/assess.rs
     - crates/seikika-cli/src/assess/impact.rs
     - crates/seikika-model/src/validate.rs
+    evidence:
+    - check: crates/seikika-connect/src/assessment.rs
+      name: a_revisioned_rubric_makes_only_changed_meaning_due
+    - check: crates/seikika-cli/tests/assess.rs
+      name: a_reworded_or_renamed_criterion_keeps_its_verdicts_and_a_revision_makes_them_due
   - id: rewordings-keep-meaning
     name: reworded-keeps-meaning
     decision: D01M92BWVFY8EDK7BBMXPY80K1G
@@ -111,18 +94,6 @@ records:
     route: assessment-findings
     policy: .seikika/assessment-pr.json
     scope: [.seikika/assessments]
-  - id: findings-scored
-    name: >-
-      a finding on the current question that quotes its evidence reaches
-      silver
-    decision: D01M92BWVJ8GY2QDM4CWQ0H5RMR
-    decisionDoc: docs/decisions/D01M92BWVJ8GY2QDM4CWQ0H5RMR.md
-    statement: >-
-      meta-finding fails a finding whose criterion is due at bronze and one
-      that quotes nothing at silver.
-    basis: measured
-    check: packages/meta-scoring/tests/tests/meta-standards.yaml
-    scope: [packages/meta-scoring/fragments/findings.yaml]
   - id: calibration-scores-runs
     name: only_an_assessor_that_finds_the_fails_and_repeats_itself_qualifies
     decision: D01M92BWVM0DGQ2WAM3F7CZGK53
@@ -134,31 +105,6 @@ records:
     basis: measured
     check: crates/seikika-connect/src/calibration.rs
     scope: [crates/seikika-connect/src/calibration.rs]
-  - id: calibration-end-to-end
-    name: an_assessor_qualifies_on_the_calibration_cases
-    decision: D01M92BWVM0DGQ2WAM3F7CZGK53
-    decisionDoc: docs/decisions/D01M92BWVM0DGQ2WAM3F7CZGK53.md
-    statement: >-
-      The calibration brief withholds expected verdicts, `assess calibrate`
-      qualifies a careful assessor and not a generous one, and `assess check`
-      names each assessment's assessor id and whether it is qualified.
-    basis: measured
-    check: crates/seikika-cli/tests/assess.rs
-    scope:
-    - crates/seikika-cli/src/assess/calibrate.rs
-    - crates/seikika-cli/src/assess.rs
-    - crates/seikika-connector-assessments/src/main.rs
-  - id: qualified-assessor-scored
-    name: an assessor the rubric's calibration did not qualify stops at bronze
-    decision: D01M92BWVM0DGQ2WAM3F7CZGK53
-    decisionDoc: docs/decisions/D01M92BWVM0DGQ2WAM3F7CZGK53.md
-    statement: >-
-      meta-assessment fails an assessment by an assessor its rubric's
-      calibration did not qualify at silver, and passes one under a rubric
-      without calibration.
-    basis: measured
-    check: packages/meta-scoring/tests/tests/meta-standards.yaml
-    scope: [packages/meta-scoring/fragments/assessments.yaml]
   - id: skill-reviews-stale-with-any-file
     name: reads_a_focused_skill
     decision: D01M92J9CE7BXAQVSM820PZ8EY6
@@ -192,16 +138,6 @@ records:
     route: rubric-asks-for-judgement
     policy: .seikika/assessment-pr.json
     scope: [.seikika/standards, packages/meta-scoring/fragments]
-  - id: replay-without-execution
-    name: assessment_and_scorecard_share_one_verified_measurement
-    decision: D01MA2Q3P580S5HSE10AZF0K7Q7
-    decisionDoc: docs/decisions/D01MA2Q3P580S5HSE10AZF0K7Q7.md
-    statement: A changed plan must stop assessment replay without executing a producer.
-    basis: measured
-    check: crates/seikika-cli/tests/observations.rs
-    scope:
-    - crates/seikika-cli/src/report/portable.rs
-    - crates/seikika-cli/src/assess.rs
   - id: package-definition-reviews
     name: default_portal_inherits_only_package_definitions_and_tests_local_docs
     decision: D01MA2Q3P580S5HSE10AZF0K7Q7

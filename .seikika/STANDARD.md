@@ -471,8 +471,8 @@ Scorecard `maintainer-decision-guard` over `DecisionGuard` entities, owned by gr
 
 | Rule | Level | Basis | Passes when | Why | Fix |
 |---|---|---|---|---|---|
-| `names-the-breach` | guarding | measured | `entity.statement.matches('[^[:space:]]') && entity.decision.matches('^D[0-9A-Z]+$')` | A reader deciding whether a change breaks a decision needs the rule in one sentence, not the whole decision record. | Give the guard the decision id it protects and a statement of what must stay true. |
-| `catches-something` | guarding | measured | `(entity.caughtBy != '' \|\| entity.disposition) && entity.decisionDoc == 'docs/decisions/' + entity.decision + '.md'` | Deterministic first: a judged guard costs an assessment on every change in scope, so it is for what no check can decide, and an unguarded decision says why. | Set `basis: measured` with the `check` file CI tests, `basis: judged` with the `route` and `policy` whose criterion is the guard's `name`, or cite the standard, replacement or historical context with a reason and the single source path in .seikika/dispositions/. |
+| `names-the-breach` | guarding | measured | `entity.statement.matches('[^[:space:]]') && entity.decisions.all(d, d.matches('^D[0-9A-Z]+$'))` | A reader deciding whether a change breaks a decision needs the rule in one sentence, not the whole decision record. | Give the guard the decision id it protects and a statement of what must stay true. |
+| `catches-something` | guarding | measured | `(entity.caughtBy != '' \|\| entity.disposition) && entity.decisionDoc == 'docs/decisions/' + entity.decision + '.md'` | Deterministic first: a judged guard costs an assessment on every change in scope, so it is for what no check can decide, and an unguarded decision says why. | Link a named suite case or use measured checks, a judged guard with its route and policy, or cite the standard, replacement or historical context with a reason and the single source path in .seikika/dispositions/. |
 | `resolves` | guarding | measured | `entity.missingPaths.size() == 0 && entity.notInCi.size() == 0 && entity.notNaming.size() == 0` | Checks get renamed and routes get edited; a guard that names what is no longer there looks like protection and is none. | Use the exact test name in its CI file. For ignored database tests, set runner to the acceptance script. For review, name a criterion on the selected route with paths covering the decision scope. |
 
 ## Decision dispositions
@@ -489,7 +489,7 @@ Applies when `entity.path.startsWith('docs/decisions/') && entity.path.matches('
 
 | Rule | Level | Basis | Passes when | Why | Fix |
 |---|---|---|---|---|---|
-| `disposition` | accounted | measured | `entity.guard.guards.size() > 0` | A disposition makes responsibility discoverable. The separate integrity score checks references. Neither proves the obligation held. | Identify the enduring obligation in docs/decisions/. Link its adopted clause, later decision or historical source in .seikika/dispositions/ with a reason, or protect a distinct breach in .seikika/guards/. |
+| `disposition` | accounted | measured | `entity.guard.guards.size() > 0` | A disposition makes responsibility discoverable. The separate integrity score checks references. Neither proves the obligation held. | Identify the enduring obligation in docs/decisions/. Link its adopted clause, suite case, later decision or historical source in .seikika/dispositions/ with a reason, or protect a distinct breach in .seikika/guards/. |
 
 ## Maintained language checks
 
