@@ -1,8 +1,8 @@
 apiVersion: seikika.com/assessment/v1
 entity: public-contract:command-line
 rubric: public-contract-quality
-subjectHash: 400421c30d9f
-rubricHash: cf2c59c80594ab6671add81b54b657906c141f1740271f22d2f29218bc44572e
+subjectHash: ac48ba36428b
+rubricHash: 2a1ded58cba7efa5ee45a023cc62a944af29a6f3d3fef7ca3fd2b684ccfd1ab7
 assessor:
   kind: agent
   name: Independent reviewer, who wrote neither the catalog nor the rubric
@@ -10,13 +10,14 @@ assessor:
 at: 2026-12-31
 verdicts:
   - criterion: promise-is-clear
-    revision: 1
+    revision: 2
     verdict: fail
+    since: 2026-12-31
     reason: >-
-      The reference page is generated from the help text. It lists commands
-      and flags and has no sentence about change. A script's author can't tell
-      whether a flag may be renamed next month, or whether a member of the
-      JSON output may go.
+      The page is generated from the help and lists what exists. None of the
+      changes is settled: a flag may be renamed, a default may change, and a
+      member of the JSON output may go, as far as a script's author can tell.
+      The rules are in a proposal.
     suggestion: >-
       Add a section: names, exit status and JSON only gain, text may change,
       and how a removal is announced.
@@ -29,52 +30,69 @@ verdicts:
         status 0, 1 and 2 keep their meaning. JSON output only gains fields.
         Text for people may change.
   - criterion: visible-behavior-is-listed
-    revision: 1
-    verdict: fail
+    revision: 2
+    verdict: pass
     reason: >-
-      The list has names, exit status, shortened flags and the text of
-      `validate`. The JSON that commands print is missing, though the promise
-      names it, and it is what scripts read. So are the values that a flag
-      takes, such as those of `-o`, and the default of each flag.
+      JSON output, flag values and defaults were added, and with names and
+      exit status that is what scripts use. One entry is wrong and should be
+      corrected: `seikika validate` does offer JSON, with `--format json`. The
+      missing part is that it prints other JSON than `report`, and that
+      commands use `--format` in one place and `-o` in another.
+    quotes:
+    - path: .seikika/contracts/behaviors-command-line.yaml
+      text: >-
+        `seikika validate` prints one line for each problem and offers no JSON.
+    - path: crates/seikika-cli/src/main.rs
+      text: >-
+        v["ok"] = report.ok().into();
+  - criterion: break-would-be-caught
+    revision: 2
+    verdict: fail
+    since: 2026-12-31
+    reason: >-
+      Names, defaults and values of 0.21.0 are compared now, and renaming
+      `verify` fails. The promise also names exit codes and JSON output. I
+      made `seikika validate` exit with 3 for a portal with errors, and
+      renamed `ok` in its JSON. All listed tests passed. Exit status is
+      compared for `report` with a baseline and hardly anywhere else, and the
+      JSON of most commands is not compared.
     suggestion: >-
-      Add the JSON of `report`, `get` and `query`, the verdict file, flag
-      values and flag defaults.
+      Keep the exit status and the JSON members that 0.21.0 gave for one
+      passing and one failing run of `validate`, `test` and `report`.
     quotes:
     - path: .seikika/contracts/surfaces.yaml
       text: >-
-        'Intended: commands, flags, exit codes and JSON output that scripts use
-        only gain optional parts.'
-  - criterion: break-would-be-caught
-    revision: 1
-    verdict: fail
-    reason: >-
-      The list of names is from 0.20.0, and the last release is 0.21.0. I
-      renamed `seikika verify`, which 0.21.0 introduced and which our
-      deployment page tells people to run in scripts. All four tests passed.
-      Four more commands and seven flags of 0.21.0 are open in the same way.
-      The list also holds no flag values, defaults or JSON.
-    suggestion: >-
-      Write the list at each release, as `scripts/version-packages.sh` does
-      for the manifest. Add values, defaults and the shape of the JSON output.
-    quotes:
-    - path: crates/seikika-cli/tests/describe.rs
+        Nothing compares the JSON that commands print with the last release's.
+    - path: crates/seikika-cli/src/main.rs
       text: >-
-        serde_json::from_str(include_str!("released/commands-v0.20.0.json")).unwrap();
-    - path: scripts/version-packages.sh
-      text: >-
-        cargo test -q -p seikika-model write_released -- --ignored
-    - path: npm/site/src/content/docs/operators/deploy.md
-      text: >-
-        It exits with 1 when a check fails, so a deployment script can go back
-        to the previous image.
+        v["ok"] = report.ok().into();
   - criterion: change-has-a-path
+    revision: 2
+    verdict: fail
+    since: 2026-12-31
+    reason: >-
+      An unknown flag is refused with exit status 2, so a script with an old
+      flag stops and isn't misread. Output is the other half. The JSON of
+      `validate` names no format. A script that reads a member which a release
+      renamed gets nothing, and goes on with that. The verdict file of
+      `report` does better, because it names its format.
+    suggestion: >-
+      Name a format in the JSON of each command, as the verdict file does.
+    quotes:
+    - path: crates/seikika-cli/src/main.rs
+      text: >-
+        v["ok"] = report.ok().into();
+    - path: actions/report/README.md
+      text: >-
+        `verdict.json` (`seikika-verdict/v1`) holds:
+  - criterion: change-is-announced
     revision: 1
     verdict: fail
     reason: >-
-      An unknown flag exits 2, so an old script fails and isn't misread. That
-      is the good half. I found no notice before a removal and no old name
-      that still works. Release 0.7.0 removed the executor protocol and split
-      a connector in one step, and the upgrade page explains it afterwards.
+      I looked for where a notice would appear and for the shortest time in
+      which the old way still works. The page says neither. The upgrade page
+      tells about the breaking changes of 0.7.0, and its first notice was the
+      release that made them.
     suggestion: >-
       Keep a renamed command or flag working for a release, with a warning on
       standard error.
@@ -83,5 +101,5 @@ verdicts:
       text: >-
         The 0.7.0 release notes list two breaking changes.
 summary: >-
-  Commands of 0.20.0 are protected. Those of 0.21.0, and all JSON output,
-  are not.
+  Names, flags and defaults are now well protected. Exit status and JSON,
+  which scripts read, are not.

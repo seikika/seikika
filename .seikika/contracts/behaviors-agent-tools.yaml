@@ -1,0 +1,54 @@
+# What people can see here and may come to rely on, documented or not. How to read and extend this
+# list: docs/design/public-contracts.md. For the API: docs/design/api-contract.md §4.
+records:
+  - id: tool-names-and-inputs
+    contract: agent-tools
+    observed: >-
+      A tool, its inputs and the members of its structured result are there in
+      every later release.
+    stance: promised
+    reason: >-
+      Decided in D01MB50B40DMY7QKQSZZ0WWBJGE.
+    name: nothing_a_release_promised_is_taken_back
+    check: crates/seikika-serve/tests/contract.rs
+  - id: tool-list-cut
+    contract: agent-tools
+    observed: >-
+      `search` gives 20 entities and `query` 200. A list that was cut says so
+      and names the cursor to go on.
+    stance: promised
+    reason: >-
+      Decided in D01MB50B40DMY7QKQSZZ0WWBJGE.
+    name: a_cut_list_says_so_and_continues
+    check: crates/seikika-serve/tests/mcp.rs
+  - id: tool-protocol-version
+    contract: agent-tools
+    observed: >-
+      `initialize` answers with the client's protocol revision when the portal
+      speaks it, and else with 2025-06-18.
+    stance: promised
+    reason: >-
+      The MCP specification asks for it.
+    name: a_client_is_told_a_protocol_revision_we_speak
+    check: crates/seikika-serve/tests/mcp.rs
+  - id: tool-unset-members
+    contract: agent-tools
+    observed: >-
+      A title or instructions that the portal doesn't set are left out, and
+      never null.
+    stance: promised
+    reason: >-
+      The official TypeScript client refuses a null.
+    name: members_the_portal_does_not_set_are_left_out
+    check: crates/seikika-serve/tests/mcp.rs
+  - id: tool-unknown-argument
+    contract: agent-tools
+    observed: >-
+      A misspelled argument is ignored, and one of the wrong type counts as
+      left out.
+    stance: undecided
+    proposal: >-
+      Refuse it as a tool error that names it, before 1.0. The agent reads the
+      error and corrects itself.
+    name: a_misspelled_argument_is_ignored
+    check: crates/seikika-serve/tests/mcp.rs

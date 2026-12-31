@@ -1,8 +1,8 @@
 apiVersion: seikika.com/assessment/v1
 entity: public-contract:github-steps
 rubric: public-contract-quality
-subjectHash: c9aaba8ac93b
-rubricHash: cf2c59c80594ab6671add81b54b657906c141f1740271f22d2f29218bc44572e
+subjectHash: a055b168c30f
+rubricHash: 2a1ded58cba7efa5ee45a023cc62a944af29a6f3d3fef7ca3fd2b684ccfd1ab7
 assessor:
   kind: agent
   name: Independent reviewer, who wrote neither the catalog nor the rubric
@@ -10,14 +10,14 @@ assessor:
 at: 2026-12-31
 verdicts:
   - criterion: promise-is-clear
-    revision: 1
+    revision: 2
     verdict: fail
+    since: 2026-12-31
     reason: >-
-      The document lists inputs, defaults, outputs and the verdict's members,
-      and doesn't say which may change. Two examples: whether the default
-      `mode` could become `check`, which would open gates, and whether a
-      member of the verdict may go. It tells people to pin a commit, which
-      limits the harm and doesn't answer the question.
+      The document lists inputs, defaults and outputs and settles no change to
+      them. A user can't tell if the default of `mode` or a word of `result`
+      may change with the next version. The advice to pin a commit limits the
+      harm and doesn't answer the question.
     suggestion: >-
       Say what stays within a major version: inputs, their values and
       defaults, outputs, the exit code and the verdict's members.
@@ -31,60 +31,75 @@ verdicts:
         | `mode` | `ci` | `ci`: fail on regressions and on a stale or missing
         baseline.
   - criterion: visible-behavior-is-listed
-    revision: 1
+    revision: 2
     verdict: fail
+    since: 2026-12-31
     reason: >-
-      The three entries cover inputs, the default mode and the build from
-      source. A whole step is missing: 0.21.0 published
-      `actions/catalog-check`, and neither the surface nor the list names it.
-      Of the other steps, the members of the verdict file and the values of
-      `result` are missing, and workflows branch on both.
+      The words of `mode` and the step for catalog files were added. The words
+      of the output `result` are missing. The document lists seven, and a
+      workflow that comments on a pull request or opens an issue branches on
+      them. If `stale` became `outdated`, such a workflow would take the wrong
+      branch without an error.
     suggestion: >-
-      Add catalog-check to the surface. List the verdict's members and the
-      values of `result` and `mode`.
+      Add the words of `result` and the members of the verdict file.
     quotes:
-    - path: npm/site/src/content/docs/operators/catalog-files-upkeep.md
-      text: >-
-        uses: seikika/seikika/actions/catalog-check@vVERSION
     - path: actions/report/README.md
       text: >-
         - `result`: `pass`, `regressed`, `stale`, `missing-baseline`, `unknown`,
         `incomplete` or `error`;
   - criterion: break-would-be-caught
-    revision: 1
+    revision: 2
     verdict: fail
+    since: 2026-12-31
     reason: >-
-      A lost input, a changed default or a lost output is caught, for the four
-      steps of 0.20.0. What a value does is not. I renamed the mode `check` of
-      the ratchet step to `strict`, so a workflow with `mode: check` would
-      stop with an error, and the test passed. The step that 0.21.0 added is
-      not compared with anything.
+      Inputs, defaults, outputs and the words of `mode` are compared for all
+      five steps, and a renamed `check` fails now. The promise also names exit
+      behavior, and that has no assertion. I changed the last part of the
+      report step so that it no longer fails the job on a regression, and all
+      tests passed. Every gate built on this step would be open. Writing the
+      output `result` in capitals passed too.
     suggestion: >-
-      Run the ratchet step's script with each `mode` that a release
-      documented. Renew the list at each release.
+      Let the pretended program return 1 with a verdict, and check that the
+      job fails and what `result` says.
     quotes:
-    - path: crates/seikika-cli/tests/released_operations.rs
+    - path: actions/report/action.yml
       text: >-
-        fn github_steps_keep_the_inputs_defaults_and_outputs_of_0_20_0() {
-    - path: actions/ratchet/action.yml
+        if: steps.run.outputs.exit-code != '0'
+    - path: crates/seikika-model/tests/released_operations.rs
       text: >-
-        ci|check) ;;
+        // Whether the step got as far as calling the program.
   - criterion: change-has-a-path
-    revision: 1
+    revision: 2
     verdict: pass
     reason: >-
       A workflow names the step by a commit or a tag, so a change of ours
-      reaches it only when its owner raises the pin, and the old one keeps
-      working until then. That is a real way across, and the document shows
-      it. The weak spot is after the raise: GitHub only warns about an input
-      that no longer exists, and the step runs without it. I know this from
-      GitHub's behavior in general and didn't run it.
+      reaches it only when its owner raises the pin. An unknown `mode` is
+      refused with a message. An input that a later version dropped is weaker:
+      as far as I know GitHub only warns about it and runs the step. I ran the
+      steps' scripts through the tests and not on GitHub.
     quotes:
+    - path: actions/ratchet/action.yml
+      text: >-
+        mode must be ci or check.
     - path: actions/report/README.md
       text: >-
         seikika/seikika/actions/report@3a88a670163b89cfa2a4a38e8fb06dec5a289704
         # v0.7.0
+  - criterion: change-is-announced
+    revision: 1
+    verdict: fail
+    reason: >-
+      I looked for where a notice would appear and for the shortest time in
+      which the old way still works. The document says neither. An owner who
+      raises the pin learns of a change from the job.
+    suggestion: >-
+      Say that a changed input is listed in the release notes and works under
+      both names for a stated number of releases.
+    quotes:
+    - path: actions/report/README.md
+      text: >-
+        - Prefer `seikika-version: "0.7.0"` (or later) so the action downloads
+        attested binaries (D90).
 summary: >-
-  Pinning protects workflows until their owner upgrades. What may change
-  at that moment is not written, and one published step is missing from
-  the catalog.
+  Inputs and outputs are well protected. Whether a gate still closes, the
+  reason to use these steps, is not tested.

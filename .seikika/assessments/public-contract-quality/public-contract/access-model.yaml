@@ -1,8 +1,8 @@
 apiVersion: seikika.com/assessment/v1
 entity: public-contract:access-model
 rubric: public-contract-quality
-subjectHash: 16d6b4a9e04a
-rubricHash: cf2c59c80594ab6671add81b54b657906c141f1740271f22d2f29218bc44572e
+subjectHash: 1f8c9ef5dda4
+rubricHash: 2a1ded58cba7efa5ee45a023cc62a944af29a6f3d3fef7ca3fd2b684ccfd1ab7
 assessor:
   kind: agent
   name: Independent reviewer, who wrote neither the catalog nor the rubric
@@ -10,14 +10,14 @@ assessor:
 at: 2026-12-31
 verdicts:
   - criterion: promise-is-clear
-    revision: 1
+    revision: 2
     verdict: fail
+    since: 2026-12-31
     reason: >-
-      The page tells an operator to supply an OpenFGA model and never says
-      which parts of the language are accepted. So neither of my two changes
-      is settled: whether a construct that works today can be refused later,
-      and whether conditions will come. The table that answers it is in a
-      proposal.
+      None of the changes is settled for an operator. The page asks for an
+      OpenFGA model and doesn't say which parts of the language are accepted,
+      so neither a construct that stops working nor a name that gets a meaning
+      is excluded. The table that answers it is in a proposal.
     suggestion: >-
       Put the table of accepted and refused parts on this page, with the
       promise that the accepted part only grows.
@@ -30,35 +30,27 @@ verdicts:
       text: >-
         *Status:* Proposal.
   - criterion: visible-behavior-is-listed
-    revision: 1
-    verdict: fail
+    revision: 2
+    verdict: pass
     reason: >-
-      The five entries are about the text of the model. The names with a
-      meaning of their own are missing. Seikika looks for `admin` on the
-      portal, `can_view`, `can_view_details` and `can_refresh`. A type without
-      `can_view_details` leaves its owner-only fields to administrators, and a
-      kind without `can_refresh` can be refreshed by anyone who may view it. A
-      new name with a meaning would change access in models that already use
-      the word.
-    suggestion: >-
-      List each relation that Seikika gives a meaning and what its absence
-      does.
+      The two that I missed were added: the accepted schema version, and the
+      relations that Seikika gives a meaning. The second decides who sees
+      owner-only fields. The entry names `can_view_details` alone.
+      `can_refresh` works the same way and is worth adding, because a kind
+      without it can be refreshed by anyone who may view it.
     quotes:
-    - path: npm/site/src/content/docs/operators/access.md
+    - path: .seikika/contracts/behaviors-access-model.yaml
       text: >-
-        A type without that relation leaves them to administrators.
+        Seikika gives some relations a meaning of its own, such as
     - path: crates/seikika-api/src/connectors.rs
       text: >-
         For a kind without a `can_refresh` relation
   - criterion: break-would-be-caught
-    revision: 1
+    revision: 2
     verdict: fail
+    since: 2026-12-31
     reason: >-
-      No release check is listed. A realistic break is the stricter reader
-      that our own proposal describes: it refuses models that a portal runs on
-      today. The random comparison with OpenFGA is strong on meaning, but it
-      writes its own models. It would not notice that a model from 0.21 is
-      refused.
+      No release check is listed.
     suggestion: >-
       Keep the 77 short models and those of the examples from the last
       release, with the answer each got, and list the test as a release check.
@@ -67,27 +59,36 @@ verdicts:
       text: >-
         Refuse what `fga` refuses, and keep the 77 models as a test.
   - criterion: change-has-a-path
-    revision: 1
-    verdict: fail
+    revision: 2
+    verdict: pass
     reason: >-
-      The model names its schema, and I got a clear refusal for 1.2: `schema
-      1.2 is not supported (use 1.1)`. It came when the portal started.
-      `seikika validate` had just reported 0 errors for the same portal, so an
-      operator learns of a language change during a deployment. A relation
-      that is defined twice is read as its last definition, where OpenFGA's
-      own tool refuses the file.
-    suggestion: >-
-      Read the model in `seikika validate`. Let one release warn before a
-      construct is refused.
+      The model names its schema. A portal with `schema 1.2` refused to start
+      and named the version that it supports, so a newer model is not misread.
+      An older one is read as before. The refusal comes late, because `seikika
+      validate` reports no error for the same portal. A relation that is
+      defined twice is read by its last definition. That differs from
+      OpenFGA's tools and not from one release to the next.
     quotes:
     - path: .seikika/contracts/behaviors-access-model.yaml
       text: >-
-        `seikika validate` does not read the access model.
-    - path: docs/design/access-model-language.md
+        Only `schema 1.1` is accepted.
+    - path: .seikika/contracts/behaviors-access-model.yaml
       text: >-
-        Seikika accepts some that `fga` refuses. The one that matters is a
-        relation defined twice
+        `seikika validate` does not read the access model.
+  - criterion: change-is-announced
+    revision: 1
+    verdict: fail
+    reason: >-
+      I looked for where a notice would appear and for the shortest time in
+      which the old way still works. The page for operators says neither.
+    suggestion: >-
+      Promise a warning in `seikika validate` for at least one minor release
+      before a construct is refused.
+    quotes:
+    - path: npm/site/src/content/docs/operators/access.md
+      text: >-
+        Add `authz` to the manifest and supply an OpenFGA model and its
+        relationships.
 summary: >-
-  What accepted models mean is checked against OpenFGA itself, which is
-  the hard part. What is accepted, and how that may change, is not written
-  for operators.
+  The list is good now. Operators still can't read what is accepted, and
+  no model of the last release is tested.

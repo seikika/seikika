@@ -1,0 +1,1061 @@
+{
+  "$defs": {
+    "ack": {
+      "additionalProperties": false,
+      "patternProperties": {
+        "^x_": {}
+      },
+      "properties": {
+        "command_id": {
+          "$ref": "#/$defs/commandId"
+        },
+        "external": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "url": {
+              "format": "uri",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "type": "object"
+        },
+        "type": {
+          "const": "ack"
+        }
+      },
+      "required": [
+        "type",
+        "command_id"
+      ],
+      "type": "object"
+    },
+    "actionName": {
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "type": "string"
+    },
+    "command": {
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "command": {
+                "const": "refresh"
+              }
+            }
+          },
+          "then": {
+            "oneOf": [
+              {
+                "required": [
+                  "external_ids"
+                ]
+              },
+              {
+                "required": [
+                  "selector"
+                ]
+              },
+              {
+                "required": [
+                  "since"
+                ]
+              }
+            ],
+            "required": [
+              "kind",
+              "priority",
+              "deadline"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "command": {
+                "const": "resync"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "kinds"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "command": {
+                "const": "read"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "external_ids": {
+                "maxItems": 1,
+                "minItems": 1
+              }
+            },
+            "required": [
+              "kind",
+              "external_ids",
+              "read",
+              "inputs",
+              "deadline"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "command": {
+                "const": "cancel"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "target"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "command": {
+                "const": "preview"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "action",
+              "action_version",
+              "entity",
+              "inputs",
+              "identity",
+              "deadline"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "command": {
+                "const": "run"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "action",
+              "action_version",
+              "entity",
+              "inputs",
+              "identity",
+              "deadline",
+              "run_id",
+              "confirmed_effects"
+            ]
+          }
+        }
+      ],
+      "patternProperties": {
+        "^x_": {}
+      },
+      "properties": {
+        "action": {
+          "$ref": "#/$defs/actionName"
+        },
+        "action_version": {
+          "type": "string"
+        },
+        "attempt": {
+          "minimum": 2,
+          "type": "integer"
+        },
+        "command": {
+          "enum": [
+            "refresh",
+            "resync",
+            "cancel",
+            "preview",
+            "run",
+            "read"
+          ]
+        },
+        "command_id": {
+          "$ref": "#/$defs/commandId"
+        },
+        "confirmed_effects": {
+          "items": {
+            "$ref": "#/$defs/effect"
+          },
+          "type": "array"
+        },
+        "deadline": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "entity": {
+          "required": [
+            "id"
+          ],
+          "type": "object"
+        },
+        "external_ids": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "identity": {
+          "$ref": "#/$defs/identity"
+        },
+        "inputs": {
+          "type": "object"
+        },
+        "kind": {
+          "$ref": "#/$defs/kind"
+        },
+        "kinds": {
+          "items": {
+            "$ref": "#/$defs/kind"
+          },
+          "type": "array"
+        },
+        "plan": {},
+        "priority": {
+          "enum": [
+            "interactive",
+            "verification",
+            "freshness",
+            "background"
+          ]
+        },
+        "read": {
+          "$ref": "#/$defs/readName"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "related": {
+          "type": "object"
+        },
+        "run_id": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "selector": {
+          "type": "object"
+        },
+        "since": {
+          "type": "string"
+        },
+        "target": {
+          "$ref": "#/$defs/commandId"
+        },
+        "type": {
+          "const": "command"
+        }
+      },
+      "required": [
+        "type",
+        "command_id",
+        "command"
+      ],
+      "type": "object"
+    },
+    "commandId": {
+      "pattern": "^cmd_[A-Za-z0-9]+$",
+      "type": "string"
+    },
+    "complete": {
+      "additionalProperties": false,
+      "patternProperties": {
+        "^x_": {}
+      },
+      "properties": {
+        "blockers": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "command_id": {
+          "$ref": "#/$defs/commandId"
+        },
+        "counts": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "type": "object"
+        },
+        "effects": {
+          "items": {
+            "$ref": "#/$defs/effect"
+          },
+          "type": "array"
+        },
+        "errors": {
+          "items": {
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "externalId": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "retry_after": {
+                "maximum": 86400,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "retryable": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "outputs": {
+          "type": "object"
+        },
+        "plan": {},
+        "rate_limit": {
+          "$ref": "#/$defs/rateLimit"
+        },
+        "snapshot_id": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "succeeded",
+            "partial",
+            "failed",
+            "cancelled"
+          ]
+        },
+        "tracks": {
+          "additionalProperties": false,
+          "properties": {
+            "externalId": {
+              "$ref": "#/$defs/externalId"
+            },
+            "kind": {
+              "$ref": "#/$defs/kind"
+            }
+          },
+          "required": [
+            "kind",
+            "externalId"
+          ],
+          "type": "object"
+        },
+        "type": {
+          "const": "complete"
+        },
+        "warnings": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "type",
+        "command_id",
+        "status"
+      ],
+      "type": "object"
+    },
+    "delete": {
+      "additionalProperties": false,
+      "patternProperties": {
+        "^x_": {}
+      },
+      "properties": {
+        "command_id": {
+          "$ref": "#/$defs/commandId"
+        },
+        "externalId": {
+          "type": "string"
+        },
+        "if_version": {
+          "$ref": "#/$defs/ifVersion"
+        },
+        "kind": {
+          "$ref": "#/$defs/kind"
+        },
+        "observed_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "type": {
+          "const": "delete"
+        }
+      },
+      "required": [
+        "type",
+        "kind",
+        "externalId"
+      ],
+      "type": "object"
+    },
+    "effect": {
+      "additionalProperties": false,
+      "properties": {
+        "after": {},
+        "before": {},
+        "detail": {
+          "type": "string"
+        },
+        "operation": {
+          "enum": [
+            "create",
+            "update",
+            "delete",
+            "grant",
+            "revoke",
+            "noop"
+          ]
+        },
+        "permissions": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "resource": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "resource",
+        "operation"
+      ],
+      "type": "object"
+    },
+    "externalId": {
+      "pattern": "^[a-z0-9-]+:.+$",
+      "type": "string"
+    },
+    "identity": {
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "enum": [
+            "user",
+            "service"
+          ]
+        },
+        "principal": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "mode",
+        "principal"
+      ],
+      "type": "object"
+    },
+    "ifVersion": {
+      "minimum": 0,
+      "type": "integer"
+    },
+    "kind": {
+      "pattern": "^[a-z0-9-]+$",
+      "type": "string"
+    },
+    "log": {
+      "additionalProperties": false,
+      "patternProperties": {
+        "^x_": {}
+      },
+      "properties": {
+        "command_id": {
+          "$ref": "#/$defs/commandId"
+        },
+        "level": {
+          "enum": [
+            "debug",
+            "info",
+            "warn",
+            "error"
+          ]
+        },
+        "message": {
+          "type": "string"
+        },
+        "type": {
+          "const": "log"
+        }
+      },
+      "required": [
+        "type",
+        "level",
+        "message"
+      ],
+      "type": "object"
+    },
+    "notFound": {
+      "additionalProperties": false,
+      "patternProperties": {
+        "^x_": {}
+      },
+      "properties": {
+        "command_id": {
+          "$ref": "#/$defs/commandId"
+        },
+        "externalId": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/kind"
+        },
+        "type": {
+          "const": "not_found"
+        }
+      },
+      "required": [
+        "type",
+        "kind",
+        "externalId",
+        "command_id"
+      ],
+      "type": "object"
+    },
+    "notification": {
+      "additionalProperties": false,
+      "if": {
+        "not": {
+          "required": [
+            "withdrawn"
+          ]
+        }
+      },
+      "patternProperties": {
+        "^x_": {}
+      },
+      "properties": {
+        "body": {
+          "maxLength": 2000,
+          "type": "string"
+        },
+        "entity": {
+          "maxLength": 500,
+          "pattern": "^[a-z][a-z0-9]*:.+$",
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        "link": {
+          "maxLength": 2000,
+          "pattern": "^https?://",
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "critical",
+            "high",
+            "normal",
+            "low"
+          ]
+        },
+        "title": {
+          "maxLength": 200,
+          "minLength": 1,
+          "type": "string"
+        },
+        "to": {
+          "items": {
+            "maxLength": 300,
+            "pattern": "^(owner|everyone|(user|group):\\S+)$",
+            "type": "string"
+          },
+          "maxItems": 50,
+          "minItems": 1,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "topic": {
+          "maxLength": 60,
+          "pattern": "^[a-z0-9][a-z0-9-]*$",
+          "type": "string"
+        },
+        "type": {
+          "const": "notification"
+        },
+        "withdrawn": {
+          "const": true
+        }
+      },
+      "required": [
+        "type",
+        "id"
+      ],
+      "then": {
+        "required": [
+          "title",
+          "entity"
+        ]
+      },
+      "type": "object"
+    },
+    "open": {
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "command": {
+                "const": "refresh"
+              }
+            }
+          },
+          "then": {
+            "oneOf": [
+              {
+                "required": [
+                  "external_ids"
+                ]
+              },
+              {
+                "required": [
+                  "selector"
+                ]
+              },
+              {
+                "required": [
+                  "since"
+                ]
+              }
+            ],
+            "required": [
+              "kind"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "command": {
+                "const": "resync"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "kinds"
+            ]
+          }
+        }
+      ],
+      "patternProperties": {
+        "^x_": {}
+      },
+      "properties": {
+        "command": {
+          "enum": [
+            "refresh",
+            "resync"
+          ]
+        },
+        "command_id": {
+          "pattern": "^cmd_[A-Za-z0-9]*[A-Za-z][A-Za-z0-9]*$",
+          "type": "string"
+        },
+        "deadline": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "external_ids": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "kind": {
+          "$ref": "#/$defs/kind"
+        },
+        "kinds": {
+          "items": {
+            "$ref": "#/$defs/kind"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "selector": {
+          "type": "object"
+        },
+        "since": {
+          "type": "string"
+        },
+        "type": {
+          "const": "open"
+        }
+      },
+      "required": [
+        "type",
+        "command_id",
+        "command"
+      ],
+      "type": "object"
+    },
+    "progress": {
+      "additionalProperties": false,
+      "patternProperties": {
+        "^x_": {}
+      },
+      "properties": {
+        "command_id": {
+          "$ref": "#/$defs/commandId"
+        },
+        "done": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "message": {
+          "type": "string"
+        },
+        "total": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "type": {
+          "const": "progress"
+        },
+        "unit": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "command_id"
+      ],
+      "type": "object"
+    },
+    "rateLimit": {
+      "additionalProperties": false,
+      "properties": {
+        "remaining": {
+          "type": "integer"
+        },
+        "resets_at": {
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "readName": {
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "type": "string"
+    },
+    "record": {
+      "additionalProperties": false,
+      "patternProperties": {
+        "^x_": {}
+      },
+      "properties": {
+        "command_id": {
+          "$ref": "#/$defs/commandId"
+        },
+        "data": {
+          "type": "object"
+        },
+        "externalId": {
+          "$ref": "#/$defs/externalId"
+        },
+        "if_version": {
+          "$ref": "#/$defs/ifVersion"
+        },
+        "kind": {
+          "$ref": "#/$defs/kind"
+        },
+        "observed_at": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "type": {
+          "const": "record"
+        }
+      },
+      "required": [
+        "type",
+        "kind",
+        "externalId",
+        "data"
+      ],
+      "type": "object"
+    },
+    "register": {
+      "additionalProperties": false,
+      "patternProperties": {
+        "^x_": {}
+      },
+      "properties": {
+        "capabilities": {
+          "properties": {
+            "actions": {
+              "additionalProperties": {
+                "additionalProperties": false,
+                "properties": {
+                  "cancel": {
+                    "type": "boolean"
+                  },
+                  "preview": {
+                    "type": "boolean"
+                  }
+                },
+                "type": "object"
+              },
+              "propertyNames": {
+                "$ref": "#/$defs/actionName"
+              },
+              "type": "object"
+            },
+            "durations": {
+              "additionalProperties": false,
+              "properties": {
+                "refresh": {
+                  "maximum": 86400,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "resync": {
+                  "maximum": 86400,
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              },
+              "type": "object"
+            },
+            "max_concurrency": {
+              "minimum": 1,
+              "type": "integer"
+            },
+            "rate_limit": {
+              "$ref": "#/$defs/rateLimit"
+            },
+            "reads": {
+              "additionalProperties": {
+                "items": {
+                  "$ref": "#/$defs/readName"
+                },
+                "type": "array",
+                "uniqueItems": true
+              },
+              "propertyNames": {
+                "$ref": "#/$defs/kind"
+              },
+              "type": "object"
+            },
+            "refresh": {
+              "additionalProperties": {
+                "items": {
+                  "enum": [
+                    "external_ids",
+                    "selector",
+                    "since"
+                  ]
+                },
+                "type": "array"
+              },
+              "type": "object"
+            },
+            "resync": {
+              "items": {
+                "$ref": "#/$defs/kind"
+              },
+              "type": "array"
+            }
+          },
+          "type": "object"
+        },
+        "connector": {
+          "type": "string"
+        },
+        "instance": {
+          "type": "string"
+        },
+        "protocol": {
+          "enum": [
+            "v1"
+          ]
+        },
+        "type": {
+          "const": "register"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "connector",
+        "version",
+        "instance",
+        "capabilities"
+      ],
+      "type": "object"
+    },
+    "snapshotComplete": {
+      "additionalProperties": false,
+      "patternProperties": {
+        "^x_": {}
+      },
+      "properties": {
+        "command_id": {
+          "$ref": "#/$defs/commandId"
+        },
+        "kind": {
+          "$ref": "#/$defs/kind"
+        },
+        "type": {
+          "const": "snapshot_complete"
+        }
+      },
+      "required": [
+        "type",
+        "kind",
+        "command_id"
+      ],
+      "type": "object"
+    },
+    "state": {
+      "additionalProperties": false,
+      "patternProperties": {
+        "^x_": {}
+      },
+      "properties": {
+        "command_id": {
+          "$ref": "#/$defs/commandId"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/kind"
+        },
+        "type": {
+          "const": "state"
+        }
+      },
+      "required": [
+        "type",
+        "cursor"
+      ],
+      "type": "object"
+    },
+    "welcome": {
+      "additionalProperties": false,
+      "patternProperties": {
+        "^x_": {}
+      },
+      "properties": {
+        "features": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "new": {
+          "type": "boolean"
+        },
+        "previous_state": {
+          "type": "string"
+        },
+        "protocol": {
+          "enum": [
+            "v1"
+          ]
+        },
+        "seikika": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "type": {
+          "const": "welcome"
+        }
+      },
+      "required": [
+        "type",
+        "protocol",
+        "features"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://seikika.com/schemas/connector-messages/v1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/register"
+    },
+    {
+      "$ref": "#/$defs/command"
+    },
+    {
+      "$ref": "#/$defs/welcome"
+    },
+    {
+      "$ref": "#/$defs/open"
+    },
+    {
+      "$ref": "#/$defs/ack"
+    },
+    {
+      "$ref": "#/$defs/record"
+    },
+    {
+      "$ref": "#/$defs/delete"
+    },
+    {
+      "$ref": "#/$defs/notFound"
+    },
+    {
+      "$ref": "#/$defs/state"
+    },
+    {
+      "$ref": "#/$defs/snapshotComplete"
+    },
+    {
+      "$ref": "#/$defs/complete"
+    },
+    {
+      "$ref": "#/$defs/progress"
+    },
+    {
+      "$ref": "#/$defs/notification"
+    },
+    {
+      "$ref": "#/$defs/log"
+    }
+  ]
+}

@@ -4,7 +4,7 @@
 
 kinds:
   - name: PublicContract
-    title: Public contracts
+    title: Public contract
     description: >-
       A surface that people outside this repository write, store or build
       against, how hard it is to change, and the evidence that it stays
@@ -75,18 +75,25 @@ kinds:
         type: list
         items: string
         description: What is known to be missing.
+      behaviorList: {type: string, description: The file that lists what users can see on it.}
       missingPaths: {type: list, items: string, description: Declared files that don't exist.}
       notInCi:
         type: list
         items: string
         description: Declared tests no CI workflow runs.
       namedIn: {type: list, items: string, description: The specification when it exists and uses the contract's name.}
-      hash: {type: string, description: Version of the declaration with its specification and schemas.}
+      hash: {type: string, description: "Version of the declaration with its specification, schemas, behavior list and release checks."}
       behaviors:
         type: list
         items: string
         description: Observable behavior listed for this contract.
         computed: inbound.behaviorOf.map(b, b.id)
+      unfiled:
+        type: list
+        items: string
+        description: Its behavior that another file than its behavior list declares.
+        computed: >-
+          inbound.behaviorOf.filter(b, b.file != entity.behaviorList).map(b, b.id)
       undecided:
         type: list
         items: string
@@ -135,6 +142,7 @@ kinds:
          'releaseChecks': has(record.releaseChecks) ? record.releaseChecks : [],
          'independentChecks': has(record.independentChecks) ? record.independentChecks : [],
          'gaps': has(record.gaps) ? record.gaps : [],
+         'behaviorList': has(record.behaviorList) ? record.behaviorList : '',
          'missingPaths': record.missingPaths, 'notInCi': record.notInCi,
          'namedIn': record.namedIn, 'hash': record.hash}
 
@@ -164,6 +172,7 @@ kinds:
       proposal: {type: string, description: The stance suggested while it is undecided.}
       name: {type: string, description: The test that fails when this behavior changes.}
       check: {type: string, description: The file that holds that test.}
+      file: {type: string, description: The file that declares it.}
       missingPaths: {type: list, items: string, description: Declared files that don't exist.}
       notInCi:
         type: list
@@ -193,6 +202,7 @@ kinds:
          'proposal': has(record.proposal) ? record.proposal : '',
          'name': has(record.name) ? record.name : '',
          'check': has(record.check) ? record.check : '',
+         'file': record.file,
          'missingPaths': record.missingPaths, 'notInCi': record.notInCi,
          'notNaming': record.notNaming, 'hash': record.hash}
       relations: {behaviorOf: "['public-contract:' + record.contract]"}
@@ -264,13 +274,17 @@ scorecards:
         settled after, it costs every user a migration.
     - name: behavior-decided
       level: silver
-      check: entity.behaviors.size() > 0 && entity.undecided.size() == 0
+      check: >-
+        entity.behaviors.size() > 0 && entity.undecided.size() == 0 &&
+        entity.unfiled.size() == 0
       evidence: >-
         entity.behaviors.size() == 0 ? ['no observable behavior listed'] :
-        entity.undecided
+        entity.undecided + entity.unfiled.map(b, b + ' is not in the file that
+        behaviorList names')
       fix: >-
-        List what users can see in .seikika/contracts/behaviors.yaml and set
-        each `stance` to promised, hidden or unstable.
+        List what users can see in .seikika/contracts/behaviors-ID.yaml, name
+        that file in `behaviorList`, and set each `stance` to promised, hidden
+        or unstable.
       rationale: >-
         With enough users, every observable behavior is depended on by someone,
         whatever the documentation promises (Hyrum's Law). The only free moment
@@ -309,7 +323,7 @@ scorecards:
         entity.unguarded
       fix: >-
         For each listed behavior, name the test that fails when it changes
-        (`name` and `check` in .seikika/contracts/behaviors.yaml).
+        (`name` and `check` in its behavior list).
       rationale: >-
         A decision that nothing enforces lasts until the next refactoring.
     - name: independently-checked
@@ -407,8 +421,8 @@ scorecards:
         [entity.stance + (entity.proposal == '' ? '' : ', proposed: ' +
         entity.proposal)]
       fix: >-
-        Set `stance` in .seikika/contracts/behaviors.yaml to promised, hidden or
-        unstable and give the `reason`.
+        Set `stance` in the behavior list to promised, hidden or unstable and
+        give the `reason`.
       rationale: >-
         An undecided behavior becomes a promise the day someone relies on it.
     - name: change-is-caught
@@ -428,85 +442,121 @@ rubrics:
     kind: PublicContract
     description: >-
       Would someone who builds on this surface be safe from our next release?
-      Read the specification, the listed behavior in
-      .seikika/contracts/behaviors.yaml and the test bodies. Try the surface
-      where you can. The public-contract card already decides whether files
-      exist and tests run.
+      Read the specification, the file that `behaviorList` names and the test
+      bodies. Try the surface where you can. The public-contract card already
+      decides whether files exist and tests run. The examples are about an
+      invented recipe service.
     criteria:
     - name: promise-is-clear
-      revision: 1
+      revision: 2
       question: >-
         Can a user tell from the specification which changes would break their
         work and which could still happen?
       guidance: >-
-        Pick two plausible changes and look for the sentence that settles each.
-        Fail when the user would have to read our source or ask.
+        Look for the sentence that settles each of these changes: a name is
+        renamed, a part becomes required, a default changes, a value keeps its
+        name and changes its meaning, a limit gets lower. Leave out a change
+        that can't happen on this surface. Fail when one that can is not
+        settled, and name it. A document that is only a proposal settles
+        nothing.
       examples:
       - verdict: pass
         case: >-
-          The connector guide says peers ignore unknown fields and that a new
-          message type is sent only after `welcome` offers it.
-        reason: >-
-          An author can tell that added fields are safe and new messages are
-          negotiated.
+          The recipe format's page says that names, defaults and meanings stay
+          within a major version, that new fields are optional, and that the size
+          limit only grows.
+        reason: Each of the five changes has a sentence that settles it.
       - verdict: fail
-        case: A page lists endpoints and says there is no deprecation policy.
-        reason: Nothing says whether a field may be renamed next month.
+        case: >-
+          The page promises that no field is renamed. It says nothing about
+          defaults, and an oven temperature left out means 180 degrees.
+        reason: A new default would change every saved recipe that relies on it.
     - name: visible-behavior-is-listed
-      revision: 1
+      revision: 2
       question: >-
         Does the behavior list include what a user would most likely come to
         rely on by accident?
       guidance: >-
         Use the surface as a user would and note orders, defaults, limits, error
-        texts, ids, letter case and what an absent value does. Fail and name the
-        most consequential one that is missing from the list.
+        texts, ids, letter case and what an absent value does. Fail when a
+        missing one would alter a stored value, a result, an exit status or who
+        has access if it changed, and name it. Count only what you saw or what
+        the specification states. Mention smaller ones and pass.
       examples:
       - verdict: pass
         case: >-
-          The list covers page order, default page size, the cap, cursor format
-          and what an unset field returns.
-        reason: The behavior a script would hard-code is all there.
+          The list covers order, default amounts, limits and what an unset field
+          means. The wording of one log line is missing.
+        reason: >-
+          Nothing a user stores or branches on changes with a log line, so it is
+          only worth a mention.
       - verdict: fail
         case: >-
-          The list covers documented fields only. Results also come back in a
-          stable order that no page mentions.
+          The list covers documented fields only. I asked for all recipes twice,
+          and both answers came in the order in which they were added.
         reason: Scripts take the first result, so the order is already relied on.
     - name: break-would-be-caught
-      revision: 1
+      revision: 2
       question: >-
-        Would the listed release checks fail if a change broke a file,
-        expression or client from the last release?
+        Would the listed release checks fail if a change broke something the
+        promise names, for a file, expression or client from the last release?
       guidance: >-
-        Name a realistic breaking change and the assertion that would fail. Fail
-        when the fixture is regenerated from current code or covers only the
-        common case.
+        Judge against the words of `promise`. For each thing it names, find the
+        assertion that would fail, or make the change and run the listed tests.
+        Fail when one has none, and name it. Fail too when the expected value is
+        rewritten in the same step that compares it. When `releaseChecks` is
+        empty, the verdict is fail and the reason is "No release check is
+        listed."
       examples:
       - verdict: pass
         case: >-
-          Messages recorded from v0.5.0 are committed and checked against both
-          that release's schema and today's.
-        reason: Removing a field that v0.5.0 connectors send fails the test.
+          The promise says that saved recipes stay readable. Recipes written by
+          the last release are committed, and a test reads each one and compares
+          every amount.
+        reason: A renamed field or a changed amount fails the test.
       - verdict: fail
-        case: The expected output is rewritten by the build before it is compared.
-        reason: A break updates its own expectation.
+        case: >-
+          The promise says that recipes stay readable with the same meaning. The
+          test only checks that they load.
+        reason: A changed default loads without an error and changes the meal.
     - name: change-has-a-path
-      revision: 1
+      revision: 2
       question: >-
-        If this surface has to change, is there a way across that a user can
-        follow without losing their work?
+        When this surface changes, is an old copy read, converted or refused,
+        and never misread?
       guidance: >-
-        Look for a version marker in what users store, a reader for the older
-        form, and notice before removal. Fail when an older copy would be
-        misread instead of refused or converted.
+        Look at what users keep: a file, a script, a client. Give an old copy to
+        a newer version, or a newer copy to an old one, where you can. Fail when
+        it is accepted with another meaning. Notice before the change is the
+        next criterion.
       examples:
       - verdict: pass
         case: >-
-          Each saved file names its format, and a newer one is refused with the
+          Each saved recipe names its format, and a newer one is refused with the
           command that converts it.
         reason: The user learns what to do and nothing is misread.
       - verdict: fail
         case: >-
-          A saved file has no format name, and a newer one is read as if it were
+          A saved recipe has no format name, and a newer one is read as if it were
           old.
         reason: The parts that the old reader doesn't know are lost without a word.
+    - name: change-is-announced
+      revision: 1
+      question: >-
+        Does the specification say how users learn of a breaking change and how
+        long the old way keeps working?
+      guidance: >-
+        Look for where the notice appears and for the least time or number of
+        releases in which both ways work. Fail when either is missing. A warning
+        that a program prints counts as the notice when the specification says
+        that it comes first.
+      examples:
+      - verdict: pass
+        case: >-
+          The page says that a field is marked as deprecated for one minor
+          release, and that loading a recipe that uses it prints a warning until
+          then.
+        reason: A user meets the notice while the old way still works.
+      - verdict: fail
+        case: Release notes list what was removed in the same release.
+        reason: The first notice arrives with the break.

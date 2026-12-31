@@ -1,8 +1,8 @@
 apiVersion: seikika.com/assessment/v1
 entity: public-contract:surface-programs
 rubric: public-contract-quality
-subjectHash: 8e5d897cbee1
-rubricHash: cf2c59c80594ab6671add81b54b657906c141f1740271f22d2f29218bc44572e
+subjectHash: 8cd452fd503e
+rubricHash: 2a1ded58cba7efa5ee45a023cc62a944af29a6f3d3fef7ca3fd2b684ccfd1ab7
 assessor:
   kind: agent
   name: Independent reviewer, who wrote neither the catalog nor the rubric
@@ -10,14 +10,14 @@ assessor:
 at: 2026-12-31
 verdicts:
   - criterion: promise-is-clear
-    revision: 1
+    revision: 2
     verdict: fail
+    since: 2026-12-31
     reason: >-
-      The protocol is described exactly, but as it is and not as it may
-      change. Two plausible changes are open: whether core may send a new
-      header or variable under v1, and whether the 60 second and 15 second
-      limits may shrink. The protocol has a version and no rule for what
-      raises it.
+      The protocol is described as it is. Of the five changes none is settled:
+      whether a variable or header may be renamed under v1, whether the
+      default of 1 MiB for a body may change, or whether the 15 and 60 seconds
+      may get lower. It has a version, and nothing says what raises it.
     suggestion: >-
       Add a paragraph on change: what is added under v1, what needs v2, and
       whether limits only grow.
@@ -29,45 +29,41 @@ verdicts:
       text: >-
         a request times out after 60 seconds.
   - criterion: visible-behavior-is-listed
-    revision: 1
+    revision: 2
     verdict: fail
+    since: 2026-12-31
     reason: >-
-      The three entries cover the credential, the headers of an answer and the
-      size of a body. The 60 second limit on a request is the most
-      consequential one missing, because a slow answer is cut off there. Also
-      missing: the 15 seconds to report the port, the cleared environment, the
-      headers that a surface receives, and the 503 while it restarts.
+      The 60 seconds for a request were added. The 15 seconds to report the
+      port are missing, and a program that is slower does not start at all.
+      One that loads data first and needs twelve seconds works today. With a
+      limit of ten it would be restarted again and again, and its address
+      would answer 503.
     suggestion: >-
-      Add the two time limits, the received headers and variables and the
-      answers while a surface is down.
+      Add the 15 seconds, and the 503 while a surface is down.
     quotes:
-    - path: crates/seikika-api/src/surfaces.rs
+    - path: docs/design/surfaces.md
       text: >-
-        const REQUEST_TIMEOUT: Duration = Duration::from_secs(60);
+        The surface binds a loopback port and prints one line on stdout within
+        15 seconds:
     - path: crates/seikika-api/src/surfaces.rs
       text: >-
         const READY_TIMEOUT: Duration = Duration::from_secs(15);
   - criterion: break-would-be-caught
-    revision: 1
+    revision: 2
     verdict: fail
+    since: 2026-12-31
     reason: >-
-      No release check is listed. The surfaces in the tests come from this
-      checkout and use its library, so a header renamed in core and library
-      together would pass, and a surface that somebody built for 0.21 would
-      lose its caller. The catalog also lists only surface_check.rs, while the
-      behaviors point at proxy.rs, which holds most of the tests.
+      No release check is listed.
     suggestion: >-
       Keep a small surface with the names of 0.21 written out, without our
-      library, and run it. List proxy.rs under `tests`.
+      library, and run it.
     quotes:
-    - path: .seikika/contracts/surfaces.yaml
+    - path: crates/seikika-cli/tests/surface_check.rs
       text: >-
-        tests: [crates/seikika-cli/tests/surface_check.rs]
-    - path: .seikika/contracts/behaviors-remaining.yaml
-      text: >-
-        check: crates/seikika-surface/tests/proxy.rs
+        /// Listens nowhere, but follows the protocol: it knows one key,
+        `origin`, and says who started it.
   - criterion: change-has-a-path
-    revision: 1
+    revision: 2
     verdict: pass
     reason: >-
       I started a program that reports protocol v2. The server refused it and
@@ -80,6 +76,20 @@ verdicts:
     - path: docs/design/surfaces.md
       text: >-
         another protocol or silence fails the start.
+  - criterion: change-is-announced
+    revision: 1
+    verdict: fail
+    reason: >-
+      I looked for where a notice would appear and for the shortest time in
+      which the old way still works. The document says neither. A program for
+      v1 is refused on the day that a portal speaks only v2.
+    suggestion: >-
+      Say where v2 would be announced and for how many minor releases a portal
+      starts programs of both versions.
+    quotes:
+    - path: docs/design/surfaces.md
+      text: >-
+        another protocol or silence fails the start.
 summary: >-
-  Another version is refused cleanly. The rules for change under v1 are
-  missing, and no surface from an earlier release is run.
+  Another version is refused cleanly. The rules for change are missing,
+  and no program of the last release is run.

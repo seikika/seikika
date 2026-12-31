@@ -12,8 +12,9 @@ records:
   door: one-way
   promise: >-
     A connector written in any language keeps working. New messages and
-    fields are sent only to a peer that negotiated them, and peers ignore
-    unknown ones.
+    fields are sent only to a peer that negotiated them. A connector ignores
+    names it does not know. A portal refuses them, except those that start
+    with `x_`.
   dependents: >-
     Connector authors, in Rust, Python, TypeScript, Go or any language that
     reads lines.
@@ -21,6 +22,7 @@ records:
   - connector source code in other repositories
   - published connector binaries
   specification: extensions/connectors/v1.md
+  behaviorList: .seikika/contracts/behaviors-connector-protocol.yaml
   schemas: [crates/seikika-model/schema/connector-messages.schema.json]
   decisions:
   - docs/decisions/D01M944WKK8VSJEPRFPPDH137R7.md
@@ -32,7 +34,10 @@ records:
   - crates/seikika-connect-core/tests/probes/compat.rs
   - crates/seikika-connect-core/src/sim.rs
   - extensions/connectors/tests/installed.py
-  releaseChecks: [crates/seikika-connect-core/tests/probes/compat.rs]
+  - crates/seikika-model/tests/released_manifest.rs
+  releaseChecks:
+  - crates/seikika-connect-core/tests/probes/compat.rs
+  - crates/seikika-model/tests/released_manifest.rs
   independentChecks: [extensions/connectors/tests/installed.py]
   gaps: [The HTTP binding has no specification of its own.]
 
@@ -73,6 +78,7 @@ records:
     computed field.
   storedIn: [customers' manifests, shared packages]
   specification: npm/site/src/content/docs/reference/expressions.md
+  behaviorList: .seikika/contracts/behaviors-rule-expressions.yaml
   decisions: [docs/decisions/D01MB4Z3PDXJHTX1J49B7BX412C.md]
   research:
   - docs/design/cel-contract.md
@@ -101,6 +107,7 @@ records:
   dependents: Operators, package authors and the agents that write for them.
   storedIn: [customers' repositories, shared packages, published examples]
   specification: npm/site/src/content/docs/operators/manifest.md
+  behaviorList: .seikika/contracts/behaviors-manifest.yaml
   schemas: [crates/seikika-model/schema/manifest.schema.json]
   research: [docs/design/manifest-contract.md]
   tests:
@@ -124,11 +131,16 @@ records:
   dependents: Operators and packages that read or extend the core's kinds.
   storedIn: [customers' rules and page layouts, shared packages]
   specification: docs/design/reserved-kinds.md
+  behaviorList: .seikika/contracts/behaviors-reserved-kinds.yaml
   schemas: [crates/seikika-model/reserved/kinds.yaml]
   decisions: [docs/decisions/D01M91JBYV2Z4TGTJ6YQ1XVXJ61.md]
   research: [docs/research-log/2026-12-04-reserved-kinds.md]
-  tests: [crates/seikika-model/src/reserved/contract.rs]
+  tests:
+  - crates/seikika-model/src/reserved/contract.rs
+  - crates/seikika-model/tests/reserved.rs
   releaseChecks: [crates/seikika-model/src/reserved/contract.rs]
+  gaps:
+  - A field that a release deprecated can be removed in a minor release without a failing check.
 
 - id: http-api
   title: HTTP API
@@ -142,8 +154,9 @@ records:
   storedIn: [customers' scripts and apps]
   specification: npm/site/src/content/docs/users/api.md
   schemas:
-  - crates/seikika-model/schema/api.openapi.json
+  - crates/seikika-model/api/openapi.json
   - crates/seikika-model/schema/entity-view.schema.json
+  behaviorList: .seikika/contracts/behaviors-http-api.yaml
   decisions: [docs/decisions/D01MB50B40DMY7QKQSZZ0WWBJGE.md]
   research:
   - docs/research-log/2026-12-31-what-the-v1-api-and-the-agent-tools-let-callers-see.md
@@ -173,7 +186,8 @@ records:
   dependents: Agents, their saved instructions and the skills written for them.
   storedIn: [agent instructions and skills, client allow lists]
   specification: npm/site/src/content/docs/reference/mcp.mdx
-  schemas: [crates/seikika-model/schema/api.openapi.json]
+  schemas: [crates/seikika-model/api/openapi.json]
+  behaviorList: .seikika/contracts/behaviors-agent-tools.yaml
   decisions:
   - docs/decisions/D01MB50B40DMY7QKQSZZ0WWBJGE.md
   - docs/decisions/D01MB58295BPXZM7VFXMFGMVHPY.md
@@ -199,6 +213,7 @@ records:
   dependents: Package authors, and every portal that includes a package.
   storedIn: [seikika.lock in customers' repositories, git tags, container registries]
   specification: docs/design/packages.md
+  behaviorList: .seikika/contracts/behaviors-package-identity.yaml
   decisions:
   - docs/decisions/D01M7WVNEYS0000000000000000.md
   - docs/decisions/D01M95S4SCV0HFGRSW0WHZT89F4.md
@@ -224,9 +239,12 @@ records:
   dependents: Repositories that gate changes on their scores.
   storedIn: [results.json in customers' repositories]
   specification: npm/site/src/content/docs/operators/ratchets.mdx
+  behaviorList: .seikika/contracts/behaviors-ratchet-baseline.yaml
   research: [docs/design/saved-files-contract.md]
-  tests: [crates/seikika-cli/tests/ratchet.rs]
-  releaseChecks: [crates/seikika-cli/tests/ratchet.rs]
+  tests:
+  - crates/seikika-cli/tests/ratchet.rs
+  - crates/seikika-cli/tests/released.rs
+  releaseChecks: [crates/seikika-cli/tests/released.rs]
   gaps: ['No schema, and no decision on how the format may change.']
 
 - id: assessment-files
@@ -240,10 +258,16 @@ records:
   dependents: Reviewers and agents that record judgments.
   storedIn: [assessments in customers' repositories]
   specification: npm/site/src/content/docs/operators/assessments.md
+  behaviorList: .seikika/contracts/behaviors-assessment-files.yaml
   schemas: [crates/seikika-model/schema/assessment.schema.json]
   research: [docs/design/saved-files-contract.md]
-  tests: [crates/seikika-cli/tests/assess.rs]
-  releaseChecks: [crates/seikika-cli/tests/assess.rs]
+  tests:
+  - crates/seikika-cli/tests/assess.rs
+  - crates/seikika-cli/tests/released.rs
+  - crates/seikika-model/tests/released_manifest.rs
+  releaseChecks:
+  - crates/seikika-cli/tests/released.rs
+  - crates/seikika-model/tests/released_manifest.rs
   gaps:
   - No decision on how the format may change.
 
@@ -258,6 +282,7 @@ records:
   dependents: Independent producers and the portals that read them.
   storedIn: [published snapshots, producers' code]
   specification: docs/design/portable-datasets.md
+  behaviorList: .seikika/contracts/behaviors-portable-datasets.yaml
   decisions:
   - docs/decisions/D01MA3Z6KGVYKDSGGEX0YFN07RV.md
   - docs/decisions/D01MA5AXGH33H3HV6SXA4EH1J9T.md
@@ -278,6 +303,7 @@ records:
   dependents: Operators who write who may see and do what.
   storedIn: [model.fga and its tests in customers' repositories]
   specification: npm/site/src/content/docs/operators/access.md
+  behaviorList: .seikika/contracts/behaviors-access-model.yaml
   research:
   - docs/design/access-model-language.md
   - docs/research-log/2026-11-24-openfga-v1-23-0-vs-spicedb-v1-57-1.md
@@ -301,6 +327,7 @@ records:
   dependents: Teams moving from Backstage, and clients written for its catalog API.
   storedIn: [catalog-info.yaml files, templates, Backstage clients]
   specification: docs/design/backstage-compatibility.md
+  behaviorList: .seikika/contracts/behaviors-backstage-compatibility.yaml
   decisions: [docs/decisions/D01M96M10XSZJYC4C76G674BR14.md]
   research:
   - docs/research-log/2026-12-06-radical-compatibility-with-backstage-federation-as-connectors-a.md
@@ -319,9 +346,12 @@ records:
   dependents: CI jobs, scripts and agents.
   storedIn: [customers' CI workflows and scripts]
   specification: npm/site/src/content/docs/start/cli.mdx
+  behaviorList: .seikika/contracts/behaviors-command-line.yaml
   research: [docs/design/saved-files-contract.md]
-  tests: [crates/seikika-cli/tests/describe.rs]
-  releaseChecks: [crates/seikika-cli/tests/describe.rs]
+  tests:
+  - crates/seikika-cli/tests/describe.rs
+  - crates/seikika-cli/tests/released.rs
+  releaseChecks: [crates/seikika-cli/tests/released.rs]
   gaps:
   - >-
     No page lists the exit codes in one place, and no decision covers how
@@ -339,6 +369,7 @@ records:
   dependents: Operators who add their own pages and blocks.
   storedIn: [extension bundles in customers' images]
   specification: examples/catalog-ui-extensions/README.md
+  behaviorList: .seikika/contracts/behaviors-page-extensions.yaml
   schemas: [npm/report-ui/src/extensions/contract.ts]
   decisions: [docs/decisions/D01M8YZ0QK5J44R9626NKAWVWNG.md]
   research:
@@ -361,10 +392,13 @@ records:
   dependents: Authors of programs behind /x/NAME/.
   storedIn: [surface programs in other repositories]
   specification: docs/design/surfaces.md
+  behaviorList: .seikika/contracts/behaviors-surface-programs.yaml
   decisions: [docs/decisions/D01M96X8TGAM7WXTFXRARRX1PCQ.md]
   research:
     - docs/research-log/2026-12-07-surfaces-and-the-backstage-catalog-api.md
-  tests: [crates/seikika-cli/tests/surface_check.rs]
+  tests:
+  - crates/seikika-cli/tests/surface_check.rs
+  - crates/seikika-surface/tests/proxy.rs
 
 - id: deployment-settings
   title: Deployment settings
@@ -377,11 +411,12 @@ records:
   dependents: Whoever deploys a portal.
   storedIn: [customers' deployment files]
   specification: npm/site/src/content/docs/operators/deploy.md
+  behaviorList: .seikika/contracts/behaviors-deployment-settings.yaml
   research: [docs/design/operations-contract.md]
   tests:
-  - crates/seikika-cli/tests/released_operations.rs
+  - crates/seikika-model/tests/released_operations.rs
   - crates/seikika-serve/src/server.rs
-  releaseChecks: [crates/seikika-cli/tests/released_operations.rs]
+  releaseChecks: [crates/seikika-model/tests/released_operations.rs]
   gaps:
   - No list separates supported variables from internal ones.
   - No decision on how a variable or chart value may change.
@@ -395,11 +430,14 @@ records:
   dependents: Operators' dashboards and alerts.
   storedIn: [customers' dashboards and alert rules]
   specification: npm/site/src/content/docs/operators/observability.md
+  behaviorList: .seikika/contracts/behaviors-metrics.yaml
   research: [docs/design/operations-contract.md]
   tests:
   - crates/seikika-telemetry/tests/prom_catalog.rs
   - crates/seikika-telemetry/tests/metric_values.rs
-  releaseChecks: [crates/seikika-telemetry/tests/prom_catalog.rs]
+  releaseChecks:
+  - crates/seikika-telemetry/tests/prom_catalog.rs
+  - crates/seikika-telemetry/tests/metric_values.rs
   gaps: [The rule on renames is in the metric catalog and in no decision.]
 
 - id: github-steps
@@ -411,14 +449,16 @@ records:
   dependents: Repositories that run Seikika in CI.
   storedIn: [customers' workflows]
   specification: actions/report/README.md
+  behaviorList: .seikika/contracts/behaviors-github-steps.yaml
   schemas:
   - actions/setup/action.yml
   - actions/ratchet/action.yml
   - actions/report/action.yml
   - actions/build-portal/action.yml
+  - actions/catalog-check/action.yml
   research: [docs/design/operations-contract.md]
-  tests: [crates/seikika-cli/tests/released_operations.rs]
-  releaseChecks: [crates/seikika-cli/tests/released_operations.rs]
+  tests: [crates/seikika-model/tests/released_operations.rs]
+  releaseChecks: [crates/seikika-model/tests/released_operations.rs]
   gaps: [No decision on how inputs may change.]
 
 - id: portal-database
@@ -432,8 +472,12 @@ records:
   dependents: Operators who upgrade, back up and restore.
   storedIn: [customers' Postgres databases]
   specification: docs/design/schema-contracts.md
+  behaviorList: .seikika/contracts/behaviors-portal-database.yaml
   schemas: [crates/seikika-store/schema-contract.yaml]
   decisions: [docs/decisions/D01M98P6QTXK4Z61E1A9GH8GBEB.md]
   research:
   - docs/research-log/2026-12-07-schema-contracts-audit-against-flyway-liquibase-atlas-sqitch.md
-  tests: [crates/seikika-store/src/schema_contract/tests.rs]
+  tests:
+  - crates/seikika-store/src/schema_contract/tests.rs
+  - scripts/image-rollback-acceptance.sh
+  releaseChecks: [scripts/image-rollback-acceptance.sh]

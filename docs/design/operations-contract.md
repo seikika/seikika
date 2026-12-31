@@ -1,6 +1,6 @@
 # How settings, metrics and GitHub steps may change
 
-*Status:* Proposal. The tests against 0.20.0 are built. The rules below are open.
+*Status:* Proposal. The tests against the last release are built. The rules below are open.
 
 Deployment files, dashboards, alert rules and workflows name our variables, metrics and step inputs. A
 release can't update any of them, and most fail silently: an alert on a renamed metric just never fires.
@@ -11,12 +11,14 @@ reports.
 
 | Question | Finding | Test |
 |---|---|---|
-| Are the variables that 0.20.0 documents still used? | Yes, all 51 | `every_variable_that_0_20_0_documents_is_still_used` |
-| Did a metric change its type, unit or labels? | No, none of 20 | `every_metric_of_0_20_0_keeps_its_type_unit_and_labels` |
-| Did a GitHub step lose an input or output, or change a default? | No, in all four steps | `github_steps_keep_the_inputs_defaults_and_outputs_of_0_20_0` |
+| Are the variables that 0.21.0 documents still read, with their documented words? | Yes, all 65 | `every_variable_and_word_of_the_last_release_is_still_read` |
+| Did a metric change its type, unit or labels? | No, none of 23 | `every_metric_of_the_last_release_keeps_its_type_unit_and_labels` |
+| Did a GitHub step lose an input or output, or change a default? | No, in all five steps | `github_steps_keep_the_inputs_defaults_and_outputs_of_the_last_release` |
+| Do the ratchet and report steps take every `mode`? | Yes | `github_steps_still_take_every_mode_of_0_21_0` |
 
-The first test searches the code for the name. It can't tell whether a value still means the same. We
-also started the 0.20.0 program with wrong settings, which gave the faults below.
+The comparison with 0.20.0 found nothing gone either. The first test searches the code for the name and, in the
+same file, for the word. It can't tell whether a value still means the same, and it leaves out words that the
+code spells another way. We also started the 0.20.0 program with wrong settings, which gave the faults below.
 
 The Helm chart has no earlier release to compare with. Its `values.schema.json` refuses unknown keys, so
 its first release sets the names that later ones have to keep.

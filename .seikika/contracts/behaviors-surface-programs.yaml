@@ -1,0 +1,31 @@
+# What people can see here and may come to rely on, documented or not. How to read and extend this
+# list: docs/design/public-contracts.md.
+records:
+  - id: surface-credential-scope
+    contract: surface-programs
+    observed: A surface reads the portal as its caller, only until its answer ends.
+    stance: promised
+    reason: Decided in D01M96X8TGAM7WXTFXRARRX1PCQ.
+    name: the_credential_ends_with_the_answer
+    check: crates/seikika-surface/tests/proxy.rs
+  - id: surface-stripped-headers
+    contract: surface-programs
+    observed: >-
+      Only headers about the content pass from a surface to the reader. It
+      can't set cookies, redirect or allow scripts.
+    stance: promised
+    reason: Decided in D01M96X8TGAM7WXTFXRARRX1PCQ.
+    name: an_answer_cannot_run_script_or_set_cookies_on_the_portal
+    check: crates/seikika-surface/tests/proxy.rs
+  - id: surface-body-limit
+    contract: surface-programs
+    observed: A request body over 1 MiB is refused unless the manifest allows more.
+    stance: undecided
+    proposal: Promise that the default is never lowered.
+    name: a_body_is_forwarded_up_to_its_limit
+    check: crates/seikika-surface/tests/proxy.rs
+  - id: surface-time-limit
+    contract: surface-programs
+    observed: A surface has 60 seconds to answer a request.
+    stance: undecided
+    proposal: Promise that the limit never gets lower within a major release.

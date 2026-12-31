@@ -61,18 +61,18 @@ fn metrics_text_lists_required_catalog_names() {
     );
 }
 
-/// Dashboards and alerts name a metric, its unit and its labels. `released/metrics-v0.20.0.txt` holds
-/// those columns of the catalog that 0.20.0 shipped. `metric_values.rs` ties today's catalog to what a scrape
-/// returns.
+/// Dashboards and alerts name a metric, its unit and its labels. `released/metrics.txt` holds those
+/// columns of the last release's catalog, and `scripts/version-packages.sh` renews it.
+/// `metric_values.rs` compares the same list with what a scrape returns.
 #[test]
-fn every_metric_of_0_20_0_keeps_its_type_unit_and_labels() {
+fn every_metric_of_the_last_release_keeps_its_type_unit_and_labels() {
     let catalog = include_str!("../METRIC_CATALOG.md");
-    let released = include_str!("released/metrics-v0.20.0.txt");
-    assert_eq!(released.lines().count(), 20);
+    let released = include_str!("released/metrics.txt");
+    assert!(released.lines().count() >= 20);
     for row in released.lines() {
         assert!(
             catalog.lines().any(|line| line.starts_with(row)),
-            "changed since 0.20.0: {row}"
+            "changed since the last release: {row}"
         );
     }
 }

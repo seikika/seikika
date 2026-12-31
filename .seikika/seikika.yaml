@@ -669,12 +669,14 @@ connectors:
                 paths:
                 - specification
                 - schemas
+                - behaviorList
                 - decisions
                 - research
                 - tests
                 - releaseChecks
                 - independentChecks
-                hashPaths: [specification, schemas]
+                # A verdict rests on these files. Other tests change for other reasons.
+                hashPaths: [specification, schemas, behaviorList, releaseChecks]
                 ci: [tests]
                 naming: [specification]
               - kind: observable-behavior

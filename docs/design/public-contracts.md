@@ -48,7 +48,8 @@ reviewer that, and a surface without a current review gets no level on `review-p
 1. Add or edit its entry in [`surfaces.yaml`](../../.seikika/contracts/surfaces.yaml). List only files
    that exist. An empty list is a gap that the scorecard shows.
 2. Use the surface as a user would. Add each order, default, limit, error, identifier and missing-value
-   behavior to [`behaviors.yaml`](../../.seikika/contracts/behaviors.yaml).
+   behavior to `.seikika/contracts/behaviors-ID.yaml`, and name that file in `behaviorList`. The
+   [connector protocol's](../../.seikika/contracts/behaviors-connector-protocol.yaml) is an example.
 3. Give each behavior a `stance`:
 
    | Stance | Use it when |
@@ -60,15 +61,42 @@ reviewer that, and a surface without a current review gets no level on `review-p
 
 4. Name the test that fails when the behavior changes in `name`, and its file in `check`.
 5. Run `seikika assess brief public-contract:ID --portal .seikika`, have someone who did not write the
-   surface judge it, and save the assessment.
+   surface judge it, and save the assessment. It covers the entry, the specification, the schemas, the
+   behavior list and the release checks, so a change to one of them makes it outdated. A renewed
+   snapshot of a release does not.
 
 A decision on how a surface may change goes in `docs/decisions/`. A stance that would break existing
 files or clients needs a maintainer's decision first, so leave it `undecided` until then.
+
+## Compare with the last release
+
+A test that is written with the code changes with the code. So each release leaves behind what it accepted and
+named, and the next one is compared with it.
+
+| What stays | Renewed at each release | Test |
+|---|---|---|
+| Schemas and example portals | Yes | `crates/seikika-model/tests/released_manifest.rs` |
+| Reserved kinds, with their fields and IDs | Yes | `crates/seikika-model/src/reserved/contract.rs` |
+| Settings with their documented words, and GitHub steps | Yes | `crates/seikika-model/tests/released_operations.rs` |
+| Metrics with their labels | Yes | `prom_catalog.rs` and `metric_values.rs` in `crates/seikika-telemetry/tests/` |
+| Commands, flags, defaults and values | Yes | `crates/seikika-cli/tests/released.rs` |
+| A connector's session with a portal | Yes | `crates/seikika-connect-core/tests/probes/compat.rs` |
+| Baselines and assessments of 0.20.0 and 0.21.0 | No. Add one when the format gains a part | `crates/seikika-cli/tests/released.rs` |
+
+`scripts/version-packages.sh` renews them when it changes the version, and a test fails when the reserved kinds
+are from another version than the program. To change the command line, also run
+`cargo test -p seikika-cli --test released write_commands -- --ignored`, which updates the list that the next
+release keeps.
+
+When one of these tests fails, keep the old form working. Edit a snapshot by hand only for a break that a
+decision record accepts.
 
 ## What the checks can't see
 
 - A surface that nobody listed. Look for new ones in each release review.
 - A listed test that names a behavior and doesn't test it. The review covers this.
+- A setting, a metric or a field that keeps its name and changes its meaning, unless a test compares a result.
+- The JSON that commands print, and the parts of a surface that no release has written down.
 - `notInCi` finds a Cargo test through the workspace's test command. It doesn't show that the test ran
   on a given machine: tests that need OpenFGA skip themselves without it.
 

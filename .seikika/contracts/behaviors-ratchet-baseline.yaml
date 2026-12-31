@@ -1,0 +1,66 @@
+# What people can see here and may come to rely on, documented or not. How to read and extend this
+# list: docs/design/public-contracts.md.
+records:
+  - id: baseline-invalid-is-kept
+    contract: ratchet-baseline
+    observed: >-
+      A baseline that cannot be read stops the report with exit status 2, and
+      `--update` leaves the file alone.
+    stance: undecided
+    proposal: Promise it. Overwriting would erase the record a team is held to.
+    name: update_preserves_an_invalid_baseline
+    check: crates/seikika-cli/tests/ratchet.rs
+  - id: baseline-evidence-keys
+    contract: ratchet-baseline
+    observed: >-
+      Known findings are stored as short hashes of their text, so a reworded
+      finding counts as a new one.
+    stance: undecided
+    proposal: >-
+      Say in the documentation that rules with `findingIdentity` survive
+      rewording and others do not.
+    name: a_baseline_that_0_20_0_wrote_still_holds
+    check: crates/seikika-cli/tests/released.rs
+  - id: baseline-newer-format-refused
+    contract: ratchet-baseline
+    observed: >-
+      A baseline whose `format` is not seikika-report/v1 is refused with exit
+      status 2.
+    stance: undecided
+    proposal: Promise it. A file from a newer release must not be read by half.
+  - id: baseline-unknown-parts-ignored
+    contract: ratchet-baseline
+    observed: >-
+      Unknown keys at the top of a baseline are ignored. Without its
+      `evidence` part the baseline still matches.
+    stance: undecided
+    proposal: >-
+      Promise it, so that a later release can add a part and an older one
+      still gates.
+  - id: baseline-renamed-level
+    contract: ratchet-baseline
+    observed: >-
+      A stored level that the scorecard no longer has counts as the lowest.
+      After a level is renamed, a drop from it is reported as a change and not
+      as a regression.
+    stance: undecided
+    proposal: >-
+      Refuse a baseline with an unknown level and name the scorecard, so a
+      rename can't loosen a gate unseen.
+  - id: baseline-other-portal
+    contract: ratchet-baseline
+    observed: >-
+      The baseline stores the portal's name, and a baseline with another name
+      is compared as usual.
+    stance: undecided
+    proposal: Say that the name is a note. Portals get renamed.
+  - id: baseline-new-entity
+    contract: ratchet-baseline
+    observed: >-
+      An entity that the baseline does not have passes a plain comparison
+      unless `newEntitiesAtLeast` sets a floor. With `--ci` the baseline
+      counts as out of date.
+    stance: undecided
+    proposal: Promise it.
+    name: ratchet_records_improvements_and_new_entities
+    check: crates/seikika-cli/src/report/compare.rs

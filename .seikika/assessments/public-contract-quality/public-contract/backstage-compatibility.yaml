@@ -1,8 +1,8 @@
 apiVersion: seikika.com/assessment/v1
 entity: public-contract:backstage-compatibility
 rubric: public-contract-quality
-subjectHash: cd5c30c216e7
-rubricHash: cf2c59c80594ab6671add81b54b657906c141f1740271f22d2f29218bc44572e
+subjectHash: acd4e9699ace
+rubricHash: 2a1ded58cba7efa5ee45a023cc62a944af29a6f3d3fef7ca3fd2b684ccfd1ab7
 assessor:
   kind: agent
   name: Independent reviewer, who wrote neither the catalog nor the rubric
@@ -10,15 +10,15 @@ assessor:
 at: 2026-12-31
 verdicts:
   - criterion: promise-is-clear
-    revision: 1
+    revision: 2
     verdict: fail
+    since: 2026-12-31
     reason: >-
-      The document is clear about scope: data and catalog reads, never
-      plugins. It doesn't tell a client what may change on our side. Two
-      examples: which kinds are served by default, and the reference that an
-      entity gets when its name holds characters that Backstage doesn't allow.
-      The version it follows is also open, because the text names Backstage's
-      OpenAPI specification and no version of it.
+      The document says what is read and served and nothing on how that may
+      change. A default that a client relies on, such as 200 entities for a
+      page, is not mentioned as fixed. The version is open as well: the text
+      names Backstage's OpenAPI specification without saying which version is
+      served.
     suggestion: >-
       State the version of Backstage's catalog API that is served, and that an
       entity's reference doesn't change between releases.
@@ -26,38 +26,32 @@ verdicts:
     - path: docs/design/backstage-compatibility.md
       text: >-
         Version it by Backstage's OpenAPI spec, not by Backstage
-    - path: docs/design/backstage-compatibility.md
-      text: >-
-        gives a second id that sanitizes to a taken ref a hash suffix.
   - criterion: visible-behavior-is-listed
-    revision: 1
+    revision: 2
     verdict: fail
+    since: 2026-12-31
     reason: >-
-      The two entries cover refused writes and order. The most consequential
-      one missing is how an ID becomes an entity reference, because clients
-      store references. Also missing are the default page of 200, the served
-      kinds, the `seikika.com/` annotations and that a lost permission shows
-      for up to 30 seconds.
+      References are listed now. The size of a page is not. I put 252 entities
+      into a portal and called `by-query` without a limit. It returned 200,
+      and `entities` returned all 252. A script that reads one page gets the
+      whole catalog of a small company today. It would lose part of it if the
+      default became 100, without an error.
     suggestion: >-
-      Add the reference rules first, then the defaults. Give the connector's
-      record ids an entry too.
+      Add the default page of `by-query` and that `entities` has none. Say in
+      the entry on references which rules are meant.
     quotes:
-    - path: docs/design/backstage-compatibility.md
-      text: >-
-        With `deployment`, an entity keeps the reference it has in that
-        Backstage
     - path: crates/seikika-surface-backstage/src/main.rs
       text: >-
         const DEFAULT_LIMIT: usize = 200;
+    - path: .seikika/contracts/behaviors-backstage-compatibility.yaml
+      text: >-
+        An entity's ID decides its Backstage reference, and clients store
   - criterion: break-would-be-caught
-    revision: 1
+    revision: 2
     verdict: fail
+    since: 2026-12-31
     reason: >-
-      No release check is listed. The acceptance script compares the catalog
-      with an expected list in the same checkout, and reads it with
-      Backstage's own client only when a Backstage install is supplied. If we
-      changed the suffix of a reference and its unit test, references that
-      clients saved from 0.21 would stop resolving and nothing would say so.
+      No release check is listed.
     suggestion: >-
       Freeze the references and one full entity that 0.21.0 served for
       examples/backstage-federation and compare them.
@@ -67,21 +61,37 @@ verdicts:
         # BACKSTAGE_NODE_PATH (the node_modules of an install with
         @backstage/catalog-client and
   - criterion: change-has-a-path
-    revision: 1
+    revision: 2
     verdict: fail
+    since: 2026-12-31
     reason: >-
-      Refused writes answer 501, so a client never believes that something was
-      saved. For what clients do store, references and filters, I found no
-      version marker in the answers, no reader for an older form and no notice
-      before a change. The rule that keeps a deployment's references covers
-      the move from Backstage and not a move between our releases.
+      A write is refused with 501, which I tried, so a client never believes
+      that something was saved. References are what clients keep, and nothing
+      protects them across a change. An answer doesn't say by which rules its
+      references were built, and no reader for an older form is described. A
+      client with a reference from before a change can't tell that it is
+      outdated.
     suggestion: >-
-      Promise stable references. If one has to change, answer the old one for
-      a release.
+      Promise that the rules for references stay. If one has to change, answer
+      the old reference as well.
     quotes:
     - path: docs/design/backstage-compatibility.md
       text: >-
         A client's stored references and filters go on working after the move
+  - criterion: change-is-announced
+    revision: 1
+    verdict: fail
+    reason: >-
+      I looked for where a notice would appear and for the shortest time in
+      which the old way still works. The document says neither.
+    suggestion: >-
+      Say where a change to the served API is announced and how many minor
+      releases the old form is answered.
+    quotes:
+    - path: docs/design/backstage-compatibility.md
+      text: >-
+        Version it by Backstage's OpenAPI spec, not by Backstage
 summary: >-
-  The scope is honest and the comparison with real Backstage catalogs is
-  strong. Nothing yet protects a client that worked with our last release.
+  The repository's own acceptance script passed, and reads work. What a
+  client may keep, above all references, has no promise and no release
+  check.

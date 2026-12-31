@@ -3,7 +3,10 @@
 //! example portal it published, loaded with its includes. The schema comparison covers fields no
 //! example uses. The examples cover the checks that come after the schema.
 //!
-//! `scripts/version-packages.sh` rewrites both files at each release, so a change stays free until
+//! Two other files that people keep have a schema as well, assessments and the messages of a
+//! connector, and get the same comparison.
+//!
+//! `scripts/version-packages.sh` rewrites these files at each release, so a change stays free until
 //! a release ships it. When a test here fails, keep the old form readable. Edit the files only
 //! for a break that a decision record accepts.
 
@@ -12,6 +15,8 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 const SCHEMA: &str = include_str!("released/manifest.schema.json");
+const CONNECTOR_MESSAGES: &str = include_str!("released/connector-messages.schema.json");
+const ASSESSMENT: &str = include_str!("released/assessment.schema.json");
 const PORTALS: &str = include_str!("released/portals.ndjson");
 
 /// Reported changes that a person found harmless since the last release, such as a condition that
@@ -142,10 +147,10 @@ impl<'a> Comparison<'a> {
         for (name, field) in was.as_object().into_iter().flatten() {
             match is.get(name) {
                 Some(now) => self.compare(field, now, &format!("{at}/{name}")),
-                None if new["additionalProperties"] == false => {
+                // Refused, or read as an unknown name and ignored.
+                None => {
                     self.breaks.insert(format!("{at}/{name}: removed"));
                 }
-                None => {}
             }
         }
         self.nested(old, new, "additionalProperties", at, "*");
@@ -234,6 +239,38 @@ fn every_field_of_the_released_schema_is_still_accepted() {
         breaks.is_empty(),
         "a manifest the last release accepted may be refused: {breaks:#?}"
     );
+}
+
+/// Connectors and assessments that the last release accepted.
+#[test]
+fn every_field_of_the_other_released_schemas_is_still_accepted() {
+    for (name, released, current) in [
+        (
+            "connector messages",
+            CONNECTOR_MESSAGES,
+            include_str!("../schema/connector-messages.schema.json"),
+        ),
+        (
+            "assessments",
+            ASSESSMENT,
+            include_str!("../schema/assessment.schema.json"),
+        ),
+    ] {
+        let parse = |text: &str| serde_json::from_str::<Value>(text).unwrap();
+        let breaks = Comparison::of(&parse(released), &bare(&parse(current), false));
+        assert!(breaks.is_empty(), "{name}: {breaks:#?}");
+    }
+}
+
+/// An object that takes any name ignores a renamed field instead of refusing it.
+#[test]
+fn a_field_removed_from_an_open_object_is_caught() {
+    let released: Value = serde_json::from_str(CONNECTOR_MESSAGES).unwrap();
+    let mut now = released.clone();
+    let errors = "/$defs/complete/properties/errors/items/properties";
+    let errors = now.pointer_mut(errors).unwrap().as_object_mut().unwrap();
+    errors.remove("retry_after").unwrap();
+    assert!(!Comparison::of(&released, &now).is_empty());
 }
 
 /// The errors `seikika validate` finds in a portal of the release, from its files as published.
@@ -353,11 +390,15 @@ fn write_released_manifest() {
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
     let root =
         std::env::var_os("SEIKIKA_RELEASED_FROM").map_or_else(|| here.join("../.."), PathBuf::from);
-    let schema = root.join("crates/seikika-model/schema/manifest.schema.json");
-    let schema: Value = serde_json::from_str(&std::fs::read_to_string(schema).unwrap()).unwrap();
     let out = here.join("tests/released");
-    let text = serde_json::to_string_pretty(&bare(&schema, false)).unwrap() + "\n";
-    std::fs::write(out.join("manifest.schema.json"), text).unwrap();
+    for name in ["manifest", "connector-messages", "assessment"] {
+        let name = format!("{name}.schema.json");
+        let schema = root.join("crates/seikika-model/schema").join(&name);
+        let schema: Value =
+            serde_json::from_str(&std::fs::read_to_string(schema).unwrap()).unwrap();
+        let text = serde_json::to_string_pretty(&bare(&schema, false)).unwrap() + "\n";
+        std::fs::write(out.join(name), text).unwrap();
+    }
 
     let mut portals: Vec<_> = std::fs::read_dir(root.join("examples"))
         .unwrap()

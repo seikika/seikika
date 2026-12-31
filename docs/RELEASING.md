@@ -279,12 +279,13 @@ publishing runs first to avoid duplicating an in-flight release.
 2. `dist plan` (cargo-dist 0.34.0) lists the archives and installers. `.github/workflows/release.yml`
    is dist's output plus hand patches kept by `allow-dirty = ["ci"]` (D98 — do not format it, and
    reapply the patches if you run `dist generate`).
-3. Record the reserved kinds' released shape, so the next release can't remove or retype what this
-   one ships (`reserved.removed`, `reserved.retyped`, D01M91JBYV2Z4TGTJ6YQ1XVXJ61), and commit it.
-   Version Packages does this whenever it changes the Cargo version:
+3. Record what this release accepts and names, so that the tests compare the next one with it:
+   reserved kinds, schemas, example portals, commands, settings, GitHub steps, metrics and a
+   connector's session ([public contracts](design/public-contracts.md#compare-with-the-last-release)).
+   Commit the result. Version Packages does this whenever it changes the Cargo version:
 
    ```bash
-   SEIKIKA_RELEASE=vX.Y.Z cargo test -p seikika-model write_released -- --ignored
+   SEIKIKA_RELEASE=vX.Y.Z cargo test -p seikika-model -p seikika-connect-core write_released -- --ignored
    ```
 
    Do the same for the [HTTP API and the agent tools](design/api-contract.md):

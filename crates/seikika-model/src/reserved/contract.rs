@@ -10,6 +10,10 @@
 //! | D01M91JBZYCJTWTDF6KFTVT5YPK: the core measures, packages judge | the file declares kinds and nothing else | `reserved.judgement` |
 //! | D01M91JBXQ58ZQ5ECCKPE4DJB9W: the core owns their meaning | every kind and field is described and typed, and each kind has its `docs` | `reserved.undescribed` |
 //!
+//! One guard has no decision yet: `reserved.reidentified`, a released kind that builds its IDs another way.
+//! Links, waivers and assessments name those entities (`reserved-ids` in
+//! `.seikika/contracts/behaviors-reserved-kinds.yaml`).
+//!
 //! The released shape is `reserved/released.json`, written at each release
 //! (`docs/RELEASING.md`). Comparing with it, not with the last commit, lets a change add and rename
 //! freely until a release ships it.
@@ -58,6 +62,13 @@ pub fn shape(kinds: &[Value]) -> Value {
             }
             fields.insert(f.clone(), field);
         }
+        // Links, waivers and assessments name these entities, so how an ID is built is released too.
+        let ids: Vec<&Value> = k["map"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|m| &m["id"])
+            .collect();
         let mut relations = Map::new();
         for (r, d) in k["relations"].as_object().into_iter().flatten() {
             relations.insert(
@@ -67,7 +78,7 @@ pub fn shape(kinds: &[Value]) -> Value {
         }
         out.insert(
             name.to_owned(),
-            json!({"fields": fields, "relations": relations}),
+            json!({"fields": fields, "relations": relations, "ids": ids}),
         );
     }
     Value::Object(out)
@@ -164,13 +175,24 @@ fn undescribed(kinds: &[Value]) -> Problems {
         .collect()
 }
 
-/// `reserved.removed` and `reserved.retyped`: the shipped shape against the released one.
+/// `reserved.removed`, `reserved.retyped` and `reserved.reidentified`: the shipped shape against the released one.
 fn breaking(now: &Value, released: &Value) -> Problems {
     let mut out = Vec::new();
     for (name, was) in released["kinds"].as_object().into_iter().flatten() {
         let Some(is) = now.get(name) else {
             continue; // reported as reserved.count
         };
+        for id in was["ids"].as_array().into_iter().flatten() {
+            if !is["ids"].as_array().is_some_and(|now| now.contains(id)) {
+                out.push((
+                    "reserved.reidentified",
+                    format!(
+                        "{name} no longer builds an ID as `{id}`; links, waivers and \
+                         assessments written for the last release name it that way"
+                    ),
+                ));
+            }
+        }
         for (f, old) in was["fields"].as_object().into_iter().flatten() {
             out.extend(field_change(name, f, old, is["fields"].get(f)));
         }
@@ -317,6 +339,13 @@ mod tests {
         let mut doc = shipped();
         kind(&mut doc, "Rule")["relations"]["ruleOf"]["to"] = json!("Kind");
         assert_eq!(codes(&doc), ["reserved.retyped"]);
+    }
+
+    #[test]
+    fn a_new_way_to_build_an_id_is_caught() {
+        let mut doc = shipped();
+        kind(&mut doc, "Rubric")["map"][0]["id"] = json!("'question-set:' + record.name");
+        assert_eq!(codes(&doc), ["reserved.reidentified"]);
     }
 
     #[test]

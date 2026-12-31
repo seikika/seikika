@@ -1,8 +1,8 @@
 apiVersion: seikika.com/assessment/v1
 entity: public-contract:manifest
 rubric: public-contract-quality
-subjectHash: e8382e62ae6a
-rubricHash: cf2c59c80594ab6671add81b54b657906c141f1740271f22d2f29218bc44572e
+subjectHash: 011ac38dba6f
+rubricHash: 2a1ded58cba7efa5ee45a023cc62a944af29a6f3d3fef7ca3fd2b684ccfd1ab7
 assessor:
   kind: agent
   name: Independent reviewer, who wrote neither the catalog nor the rubric
@@ -14,14 +14,14 @@ contributors:
 at: 2026-12-31
 verdicts:
   - criterion: promise-is-clear
-    revision: 1
+    revision: 2
     verdict: fail
+    since: 2026-12-31
     reason: >-
-      I looked for whether a field can be renamed and whether a default can
-      change. The reference page says neither. It says that the schema accepts
-      a setting that has no effect yet, and nothing on what happens to files
-      when that ends. The rules exist only as a proposal in
-      docs/design/manifest-contract.md, which operators are not sent to.
+      The reference page settles none of the five changes. A rename, a new
+      required field, a changed default, a changed meaning and a lower limit
+      are all open. The rules that would settle them stand in
+      docs/design/manifest-contract.md, which is a proposal.
     suggestion: >-
       Once the open choices in the proposal are made, put the rules on the
       reference page: what a release may add, what it may never change under
@@ -35,37 +35,36 @@ verdicts:
       text: >-
         *Status:* Proposal.
   - criterion: visible-behavior-is-listed
-    revision: 1
+    revision: 2
     verdict: fail
+    since: 2026-12-31
     reason: >-
-      The seven entries cover how the file is read, and none covers what it
-      means. The page itself names three that rules come to depend on: a value
-      from an unlisted connector is dropped without a message, an entity whose
-      mapping fails is left out, and a connector without `freshness` is read
-      once. The first is the most consequential, because a later warning or a
-      changed order of sources would change scores.
+      The dropped value of an unlisted connector was added, with a test. The
+      most consequential one missing is on the same page: when a mapping fails
+      for a record, the entity is left out, and `validate` says nothing about
+      it. If that became an error, or the entity stayed with half its fields,
+      scores would change without an edit to the file. A connector without
+      `freshness` is read once, which is a smaller one.
     suggestion: >-
-      Add the dropped value, the failed mapping, the read without `freshness`
-      and the defaults of `many`, `unresolved` and `audience` to the list.
+      Add the failed mapping with its warning in `seikika report`.
     quotes:
-    - path: npm/site/src/content/docs/operators/manifest.md
-      text: >-
-        A value from a connector that is not listed is dropped without a
-        message.
     - path: npm/site/src/content/docs/operators/manifest.md
       text: >-
         If a mapping expression fails for a record, the portal leaves that
         entity out.
+    - path: .seikika/contracts/behaviors-manifest.yaml
+      text: >-
+        A value from a connector that `sources` leaves out is dropped, and a
   - criterion: break-would-be-caught
-    revision: 1
+    revision: 2
     verdict: fail
+    since: 2026-12-31
     reason: >-
-      Half of the promise is well guarded. A removed, retyped or newly
-      required field fails the comparison with 0.21.0, and so does a stricter
-      cross-reference that one of its example portals breaks. The other half
-      is `with the same meaning`. The test reads only validation errors, so a
-      changed default or a changed order of sources would pass it, although
-      the same file then gives other entities or scores.
+      Acceptance is well guarded, by the schema and by the example portals of
+      the last release. The promise also says `with the same meaning`, and no
+      assertion covers that. The test calls `validate_portal` and looks at
+      errors only. A changed default would give the same portals other
+      entities and scores, and would pass.
     suggestion: >-
       Keep the catalog and scores that 0.21.0 derived for these portals from
       their fixtures, and compare them too.
@@ -77,26 +76,38 @@ verdicts:
       text: >-
         Intended: a manifest that a release accepts is accepted, with the same
   - criterion: change-has-a-path
+    revision: 2
+    verdict: pass
+    reason: >-
+      I changed `apiVersion` to v1, added a key that this release doesn't
+      know, and got an error each time, so a newer file is refused by an older
+      release and not misread. The files of 0.21.0 validate today. The refusal
+      says only which version was expected. `portal.seikika` protects nobody:
+      a file that says 9.99 validates, though I found no way in which that
+      alone changed its meaning.
+    quotes:
+    - path: .seikika/contracts/behaviors-manifest.yaml
+      text: >-
+        Only `seikika.com/v1alpha1` is accepted as the apiVersion.
+    - path: .seikika/contracts/behaviors-manifest.yaml
+      text: >-
+        An unknown key is an error, also one that starts with `x-`.
+  - criterion: change-is-announced
     revision: 1
     verdict: fail
     reason: >-
-      There is one version marker and no way to a second one. I changed
-      `apiVersion` to seikika.com/v1 and got only that v1alpha1 was expected.
-      I changed `portal.seikika` to 9.99 and the file validated with no
-      message, so the field that records the release protects nobody. A
-      removed field is refused by name, which is good, but no page promises
-      notice before that.
+      I looked for where a notice would appear and for the shortest time in
+      which the old way still works. The reference page names neither. It says
+      that an accepted setting has no effect yet, and not what a file that
+      uses it can expect.
     suggestion: >-
-      Decide how v1 will read v1alpha1 files. Give `portal.seikika` an effect
-      or call it a note.
+      Say that `seikika validate` warns first, and for how many minor
+      releases.
     quotes:
     - path: npm/site/src/content/docs/operators/manifest.md
       text: >-
-        `portal.seikika` records the intended major and minor version.
-    - path: .seikika/contracts/behaviors.yaml
-      text: >-
-        Only `seikika.com/v1alpha1` is accepted as the apiVersion.
+        The schema also accepts an action's `mcp.promote`, which has no effect
+        yet
 summary: >-
-  The best guarded of the formats: a file that stops validating is noticed
-  before a release. That a file keeps its meaning is promised and not
-  checked, and users are told nothing about changes.
+  No file is misread, and a refused one is noticed before a release. That
+  a file keeps its meaning is promised and still not tested.

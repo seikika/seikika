@@ -1,0 +1,45 @@
+# What people can see here and may come to rely on, documented or not. How to read and extend this
+# list: docs/design/public-contracts.md.
+records:
+  - id: page-extension-bad-declaration
+    contract: page-extensions
+    observed: >-
+      A declaration with an unknown version, a conflict or a fault is left out
+      with a console warning. The other components still draw.
+    stance: undecided
+    proposal: Promise it. A page must not depend on one component.
+    name: >-
+      ID and selector conflicts disable both claimants in either order and
+      leave other targets intact
+    check: npm/report-ui/scripts/catalog-registry.test.mjs
+  - id: page-extension-page-or-layout
+    contract: page-extensions
+    observed: A kind with both a page and a version 1 layout gets neither.
+    stance: promised
+    reason: Decided in D01M8YZ0QK5J44R9626NKAWVWNG.
+    name: >-
+      a page and a v1 layout for the same kind conflict, and each lookup
+      returns only its own target
+    check: npm/report-ui/scripts/catalog-registry.test.mjs
+  - id: page-extension-inherited-style
+    contract: page-extensions
+    observed: >-
+      Components on an entity page mount in a shadow root, so the portal's
+      classes don't reach them, but its CSS variables do.
+    stance: undecided
+    proposal: >-
+      List the few variables that authors may use, and call the rest internal.
+  - id: page-extension-number-format
+    contract: page-extensions
+    observed: >-
+      `num` writes numbers in the en-US form whatever `locale` says, and a
+      missing value as a dash.
+    stance: undecided
+    proposal: Promise that it matches the portal, not one fixed form.
+  - id: extension-fields
+    contract: page-extensions
+    observed: >-
+      `fields` holds the entity's fields merged over all its sources, where
+      the first source that sets one wins.
+    stance: undecided
+    proposal: Promise it.

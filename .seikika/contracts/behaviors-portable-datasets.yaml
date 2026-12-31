@@ -1,0 +1,19 @@
+# What people can see here and may come to rely on, documented or not. How to read and extend this
+# list: docs/design/public-contracts.md.
+records:
+  - id: dataset-unknown-metadata
+    contract: portable-datasets
+    observed: >-
+      Optional metadata from a future release is ignored, and a new required
+      meaning is refused.
+    stance: promised
+    reason: Decided in D01MA3Z6KGVYKDSGGEX0YFN07RV.
+    name: understands_original_and_future_optional_metadata_but_not_new_meanings
+    check: crates/seikika-cli/tests/datasets.rs
+  - id: dataset-limits
+    contract: portable-datasets
+    observed: >-
+      A manifest over 4 MiB, more than 128 MiB of data or more than 4,096
+      reads is refused.
+    stance: undecided
+    proposal: Promise that no limit gets lower within version 1.

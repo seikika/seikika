@@ -1,0 +1,54 @@
+# What people can see here and may come to rely on, documented or not. How to read and extend this
+# list: docs/design/public-contracts.md.
+records:
+  - id: assessment-subject-hash
+    contract: assessment-files
+    observed: >-
+      An assessment stores the first 12 hexadecimal digits of the version it
+      judged. A change in how that version is computed makes every assessment
+      outdated at once.
+    stance: undecided
+    proposal: >-
+      Promise the calculation for each kind the core ships, and pin it with a
+      fixture from a release.
+    name: an_assessment_that_0_20_0_wrote_is_still_fresh
+    check: crates/seikika-cli/tests/released.rs
+  - id: assessment-unknown-field
+    contract: assessment-files
+    observed: >-
+      An assessment with an unknown field, another `apiVersion` or an extra
+      criterion is an error, and its subject counts as not reviewed.
+    stance: undecided
+    proposal: >-
+      Promise the error for v1. New optional fields then need the newer
+      release everywhere the file is checked.
+  - id: assessment-orphan
+    contract: assessment-files
+    observed: >-
+      An assessment of an entity or rubric that no longer exists is an error,
+      not a leftover that is ignored.
+    stance: undecided
+    proposal: >-
+      Promise it, and document that removing a rubric means removing its
+      assessments.
+  - id: assessment-stale-counts-as-missing-level
+    contract: assessment-files
+    observed: >-
+      A changed subject or rubric makes an assessment stale. The file stays
+      valid.
+    stance: undecided
+    proposal: Promise it.
+    name: describe_brief_check_and_submit
+    check: crates/seikika-cli/tests/assess.rs
+  - id: assessment-any-path
+    contract: assessment-files
+    observed: >-
+      An assessment counts wherever it lies under `assessments/`. The path
+      that `seikika assess brief` names is a suggestion.
+    stance: undecided
+    proposal: Promise it.
+  - id: assessment-future-date
+    contract: assessment-files
+    observed: The date in `at` is not checked, so one in the future counts as current.
+    stance: undecided
+    proposal: Refuse a date in the future.

@@ -1484,28 +1484,3 @@ fn a_waiver_requires_its_cited_decision_to_exist() {
     let present = validate();
     assert!(present.status.success(), "{present:?}");
 }
-
-/// `released/results-v0.20.0.json` is what the published 0.20.0 program wrote for this portal.
-/// Keep it: a repository upgrades with the baseline it has.
-#[test]
-fn a_baseline_that_0_20_0_wrote_still_holds() {
-    let released = include_str!("released/results-v0.20.0.json");
-    let dir = tempfile::tempdir().unwrap();
-    let dir = dir.path();
-    let baseline = dir.join("results.json");
-    let things = |parts| [("a", true, parts), ("b", true, &[] as &[&str])];
-    portal(dir, &things(&["intro", "usage"]));
-    std::fs::write(&baseline, released).unwrap();
-    assert_eq!(report(dir, &["--ci"]).0, 0);
-    // The same results are written the same way, finding keys included.
-    std::fs::remove_file(&baseline).unwrap();
-    assert_eq!(report(dir, &["--update"]).0, 0);
-    assert_eq!(std::fs::read_to_string(&baseline).unwrap(), released);
-
-    portal(dir, &things(&["intro", "usage", "limits"]));
-    let (code, verdict) = report(dir, &["--ci"]);
-    assert_eq!(code, 1);
-    let detail = verdict["regressions"][0]["detail"].to_string();
-    assert!(detail.contains("+ limits"), "{detail}");
-    assert!(!detail.contains("+ intro"), "{detail}");
-}

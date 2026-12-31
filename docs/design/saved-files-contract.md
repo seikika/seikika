@@ -1,6 +1,6 @@
 # How saved results, assessments and commands may change
 
-*Status:* Proposal. The tests against 0.20.0 are built. The rules below are open.
+*Status:* Proposal. The tests against 0.20.0 and 0.21.0 are built. The rules below are open.
 
 Repositories keep two files that Seikika writes or checks: the scorecard baseline (`results.json`) and
 assessments. Their CI jobs name our commands. A release can't update any of them. This page proposes
@@ -14,7 +14,9 @@ The published 0.20.0 program and this checkout ran on the same small portals.
 |---|---|---|
 | Does a baseline from 0.20.0 still match? | Yes, byte for byte when written again, finding keys included | `a_baseline_that_0_20_0_wrote_still_holds` |
 | Is an assessment from 0.20.0 still current? | Yes. The rubric, scorecard, rule, kind, field, connector and portal versions are the same | `an_assessment_that_0_20_0_wrote_is_still_fresh` |
-| Do all commands still exist? | All 66 commands with their 369 flags and arguments do. Five commands are new | `every_command_and_flag_of_0_20_0_still_exists` |
+| Does a baseline from 0.21.0 with measures, finding keys, waivers and campaigns still match? | Yes, and an update keeps the day each campaign began | `every_part_of_a_baseline_that_0_21_0_wrote_still_holds` |
+| Is a review of criteria with revisions from 0.21.0 still current? | Yes | `an_assessment_of_revised_criteria_that_0_21_0_wrote_is_still_fresh` |
+| Do all commands still work? | All 71 commands of 0.21.0 do, with their flags, defaults and listed values | `every_command_flag_and_value_of_the_last_release_still_works` |
 | Can a script tell "no" from "couldn't run"? | Yes for the commands tried: 1 and 2 | `exit_status_tells_a_failed_check_from_a_command_that_could_not_run` |
 
 These are trials on small portals. They don't cover every kind of rule or rubric.

@@ -1,0 +1,66 @@
+# What people can see here and may come to rely on, documented or not. How to read and extend this
+# list: docs/design/public-contracts.md.
+records:
+  - id: setting-names-of-the-last-release
+    contract: deployment-settings
+    observed: >-
+      Each environment variable that the documentation of 0.20.0 lists is
+      still used. The check finds a name that is gone, not a value that means
+      something else.
+    stance: undecided
+    proposal: Promise it. A name goes only after a minor release that warns.
+    name: every_variable_and_word_of_the_last_release_is_still_read
+    check: crates/seikika-model/tests/released_operations.rs
+  - id: setting-misspelled
+    contract: deployment-settings
+    observed: >-
+      A misspelled `SEIKIKA_` variable is ignored without a word, so a setting
+      can look active and not be.
+    stance: undecided
+    proposal: >-
+      Log a warning at the start that names it. An error would stop
+      deployments that set a variable for a later release.
+  - id: setting-switch-values
+    contract: deployment-settings
+    observed: >-
+      Switches differ in what turns them on. `SEIKIKA_ALLOW_UNRESTRICTED`
+      takes only `1`, `SEIKIKA_ALLOW_DEV_AUTH_OFF_LOOPBACK` also `true` and
+      `yes`, and `SEIKIKA_CONNECTORS` and `SEIKIKA_SURFACES` know only `off`.
+    stance: undecided
+    proposal: >-
+      Accept the same words everywhere and refuse the rest. A refusal can stop
+      a deployment that sets a wrong word today, so it needs a decision.
+  - id: setting-auth-default
+    contract: deployment-settings
+    observed: >-
+      Without `SEIKIKA_AUTH_MODE` a portal trusts the `x-seikika-user` header
+      on loopback and asks for a token on any other address.
+    stance: promised
+    reason: Decided in D01M885TA0R4HCZTVDSG9F0PHDQ.
+    name: header_auth_is_the_default_only_on_loopback
+    check: crates/seikika-serve/src/server.rs
+  - id: setting-dev-auth-off-loopback
+    contract: deployment-settings
+    observed: >-
+      A portal refuses to start with development sign-in on an address that
+      others can reach, unless a second variable accepts it.
+    stance: promised
+    reason: Decided in D01M885TA0R4HCZTVDSG9F0PHDQ.
+    name: explicit_dev_auth_off_loopback_needs_the_acknowledgement
+    check: crates/seikika-serve/src/server.rs
+  - id: setting-order
+    contract: deployment-settings
+    observed: "`--listen` wins over `SEIKIKA_LISTEN`, and that one over `PORT`."
+    stance: undecided
+    proposal: Promise it.
+    name: port_binds_every_interface_unless_listen_is_set
+    check: crates/seikika-serve/src/server.rs
+  - id: setting-words
+    contract: deployment-settings
+    observed: >-
+      A switch takes the words that the documentation gives it, such as
+      `SEIKIKA_SURFACES=off`.
+    stance: undecided
+    proposal: Promise the documented words.
+    name: every_variable_and_word_of_the_last_release_is_still_read
+    check: crates/seikika-model/tests/released_operations.rs

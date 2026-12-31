@@ -1,0 +1,233 @@
+{
+  "actions": {
+    "build-portal": {
+      "inputs": {
+        "format": {
+          "default": "html"
+        },
+        "portal": {
+          "default": ".seikika"
+        },
+        "skip": {
+          "default": null
+        },
+        "working-directory": {
+          "default": "."
+        }
+      },
+      "outputs": [
+        "directory",
+        "index",
+        "report-json"
+      ]
+    },
+    "catalog-check": {
+      "inputs": {
+        "deployment": {
+          "default": "default"
+        },
+        "name": {
+          "default": ""
+        },
+        "org": {
+          "default": "false"
+        },
+        "paths": {
+          "default": "catalog-info.yaml"
+        },
+        "portal-token": {
+          "default": ""
+        },
+        "portal-url": {
+          "default": ""
+        },
+        "seikika-dir": {
+          "default": null
+        },
+        "seikika-version": {
+          "default": null
+        },
+        "working-directory": {
+          "default": "."
+        }
+      },
+      "outputs": []
+    },
+    "ratchet": {
+      "inputs": {
+        "baseline": {
+          "default": null
+        },
+        "mode": {
+          "default": "ci"
+        },
+        "portal": {
+          "default": ".seikika"
+        },
+        "skip": {
+          "default": null
+        },
+        "working-directory": {
+          "default": "."
+        }
+      },
+      "outputs": [
+        "result",
+        "exit-code",
+        "verdict",
+        "report"
+      ]
+    },
+    "report": {
+      "inputs": {
+        "artifact-name": {
+          "default": "seikika-report"
+        },
+        "baseline": {
+          "default": ""
+        },
+        "html": {
+          "default": "true"
+        },
+        "mode": {
+          "default": "ci"
+        },
+        "portal": {
+          "default": ".seikika"
+        },
+        "seikika-dir": {
+          "default": ""
+        },
+        "seikika-version": {
+          "default": ""
+        },
+        "skip": {
+          "default": ""
+        },
+        "working-directory": {
+          "default": "."
+        }
+      },
+      "outputs": [
+        "result",
+        "exit-code",
+        "report",
+        "html",
+        "baseline",
+        "verdict"
+      ]
+    },
+    "setup": {
+      "inputs": {
+        "extras": {
+          "default": ""
+        },
+        "seikika-dir": {
+          "default": null
+        },
+        "seikika-version": {
+          "default": null
+        }
+      },
+      "outputs": [
+        "bin-dir"
+      ]
+    }
+  },
+  "variables": {
+    "SEIKIKA_ACTION": [],
+    "SEIKIKA_ACTOR": [],
+    "SEIKIKA_ALLOW_DEV_AUTH_OFF_LOOPBACK": [],
+    "SEIKIKA_ALLOW_UNRESTRICTED": [
+      "1"
+    ],
+    "SEIKIKA_API_URL": [],
+    "SEIKIKA_AS": [],
+    "SEIKIKA_AUDIENCE": [],
+    "SEIKIKA_AUTHZ_CHECKS": [
+      "verify"
+    ],
+    "SEIKIKA_AUTH_MODE": [
+      "dev",
+      "token"
+    ],
+    "SEIKIKA_AWS_SECRETS_ENABLE": [],
+    "SEIKIKA_AZURE_KEY_VAULT_URL": [],
+    "SEIKIKA_CACHE_DIR": [],
+    "SEIKIKA_CF_TEAM_DOMAIN": [],
+    "SEIKIKA_CONNECTORS": [
+      "off"
+    ],
+    "SEIKIKA_CONNECTORS_DIR": [],
+    "SEIKIKA_CONNECTOR_CONFIG": [],
+    "SEIKIKA_CONNECTOR_CONFIG_OVERRIDES": [],
+    "SEIKIKA_CONNECTOR_CONFINEMENT": [
+      "required"
+    ],
+    "SEIKIKA_CONNECTOR_FILES": [
+      "open"
+    ],
+    "SEIKIKA_CONNECTOR_PROTOCOL": [],
+    "SEIKIKA_CONNECTOR_TOKEN": [],
+    "SEIKIKA_CONNECTOR_TOKENS": [],
+    "SEIKIKA_DERIVATION": [
+      "full",
+      "incremental",
+      "verify"
+    ],
+    "SEIKIKA_ENTITY": [],
+    "SEIKIKA_GCP_SECRETS_PROJECT": [],
+    "SEIKIKA_GITHUB_CLIENT_ID": [],
+    "SEIKIKA_GITHUB_CLIENT_SECRET": [],
+    "SEIKIKA_INPUT": [],
+    "SEIKIKA_INPUTS": [],
+    "SEIKIKA_ISSUER": [],
+    "SEIKIKA_JWKS_URL": [],
+    "SEIKIKA_LISTEN": [],
+    "SEIKIKA_LOG_FORMAT": [
+      "json"
+    ],
+    "SEIKIKA_METRICS_PROMETHEUS": [
+      "false"
+    ],
+    "SEIKIKA_NOTIFY_INTERNAL": [],
+    "SEIKIKA_OIDC_CLIENT_ID": [],
+    "SEIKIKA_OIDC_CLIENT_SECRET": [],
+    "SEIKIKA_OIDC_SCOPES": [],
+    "SEIKIKA_OPENFGA_BIN": [],
+    "SEIKIKA_OPENFGA_DATASTORE_URI": [],
+    "SEIKIKA_PACKAGE_MIRROR": [],
+    "SEIKIKA_PATS": [],
+    "SEIKIKA_PHASE": [],
+    "SEIKIKA_POLICY_CHANGES": [
+      "approved"
+    ],
+    "SEIKIKA_POSTGRES_MAX_CONNECTIONS": [],
+    "SEIKIKA_PUBLIC_URL": [],
+    "SEIKIKA_REPLACES_POLICY": [],
+    "SEIKIKA_RUN_ID": [],
+    "SEIKIKA_SCIM_TOKEN": [],
+    "SEIKIKA_SECRETS_CONFIG": [],
+    "SEIKIKA_SECRETS_DIR": [],
+    "SEIKIKA_SESSION_TTL": [],
+    "SEIKIKA_SHUTDOWN_GRACE_SECONDS": [],
+    "SEIKIKA_STATE_DIR": [],
+    "SEIKIKA_STEP": [],
+    "SEIKIKA_SUBJECT_CLAIM": [
+      "sub"
+    ],
+    "SEIKIKA_SUBJECT_EXTERNAL_ID": [],
+    "SEIKIKA_SURFACES": [
+      "off"
+    ],
+    "SEIKIKA_SURFACE_CONFIG": [],
+    "SEIKIKA_SURFACE_KEY": [],
+    "SEIKIKA_SURFACE_PROTOCOL": [],
+    "SEIKIKA_TELEMETRY": [
+      "prod"
+    ],
+    "SEIKIKA_TOKEN": [],
+    "SEIKIKA_URL": [],
+    "SEIKIKA_VAULT_ADDR": []
+  }
+}

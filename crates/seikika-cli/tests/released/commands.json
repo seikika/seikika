@@ -1,0 +1,1972 @@
+{
+  "actions": {
+    "required": [
+      "<ID>"
+    ],
+    "args": {
+      "--as": {
+        "takes_value": true
+      },
+      "--help": {
+        "short": "-h"
+      },
+      "--output": {
+        "short": "-o",
+        "takes_value": true,
+        "default": "md"
+      },
+      "--token": {
+        "takes_value": true
+      },
+      "--url": {
+        "takes_value": true,
+        "default": "http://127.0.0.1:8080"
+      },
+      "ID": {}
+    }
+  },
+  "assess brief": {
+    "required": [
+      "<ENTITY>..."
+    ],
+    "args": {
+      "--dataset": {
+        "takes_value": true
+      },
+      "--dataset-grants": {
+        "takes_value": true
+      },
+      "--dataset-origin": {
+        "takes_value": true
+      },
+      "--fixtures": {},
+      "--help": {
+        "short": "-h"
+      },
+      "--input-state": {
+        "takes_value": true
+      },
+      "--inputs-sha256": {
+        "takes_value": true
+      },
+      "--max-input-age": {
+        "takes_value": true
+      },
+      "--observation-state": {
+        "takes_value": true
+      },
+      "--observations": {
+        "takes_value": true
+      },
+      "--observations-sha256": {
+        "takes_value": true
+      },
+      "--output": {
+        "short": "-o",
+        "takes_value": true,
+        "default": "md"
+      },
+      "--portal": {
+        "takes_value": true,
+        "default": "."
+      },
+      "--replay-inputs": {
+        "takes_value": true
+      },
+      "--rubric": {
+        "takes_value": true
+      },
+      "--skip": {
+        "takes_value": true
+      },
+      "ENTITY": {}
+    }
+  },
+  "assess calibrate": {
+    "required": [],
+    "args": {
+      "--brief": {},
+      "--checks": {},
+      "--help": {
+        "short": "-h"
+      },
+      "--output": {
+        "short": "-o",
+        "takes_value": true,
+        "default": "md",
+        "values": [
+          "json",
+          "md"
+        ]
+      },
+      "--rubric": {
+        "takes_value": true
+      },
+      "PORTAL": {
+        "default": "."
+      }
+    }
+  },
+  "assess check": {
+    "required": [],
+    "args": {
+      "--action": {
+        "takes_value": true,
+        "values": [
+          "assess",
+          "collect-evidence",
+          "hand-off-review",
+          "independent-review",
+          "repair"
+        ]
+      },
+      "--campaign": {
+        "takes_value": true
+      },
+      "--dataset": {
+        "takes_value": true
+      },
+      "--dataset-grants": {
+        "takes_value": true
+      },
+      "--dataset-origin": {
+        "takes_value": true
+      },
+      "--entity": {
+        "takes_value": true
+      },
+      "--entity-file": {
+        "takes_value": true
+      },
+      "--fixtures": {},
+      "--help": {
+        "short": "-h"
+      },
+      "--input-state": {
+        "takes_value": true
+      },
+      "--inputs-sha256": {
+        "takes_value": true
+      },
+      "--limit": {
+        "takes_value": true
+      },
+      "--max-input-age": {
+        "takes_value": true
+      },
+      "--observation-state": {
+        "takes_value": true
+      },
+      "--observations": {
+        "takes_value": true
+      },
+      "--observations-sha256": {
+        "takes_value": true
+      },
+      "--output": {
+        "short": "-o",
+        "takes_value": true,
+        "default": "md",
+        "values": [
+          "json",
+          "md"
+        ]
+      },
+      "--queue": {},
+      "--replay-inputs": {
+        "takes_value": true
+      },
+      "--require-fresh": {},
+      "--require-meets": {},
+      "--reviewer": {
+        "takes_value": true
+      },
+      "--rubric": {
+        "takes_value": true
+      },
+      "--run-manifest": {
+        "takes_value": true
+      },
+      "--share-rubrics": {},
+      "--skip": {
+        "takes_value": true
+      },
+      "--with-briefs": {},
+      "--with-primary-briefs": {},
+      "PORTAL": {
+        "default": "."
+      }
+    }
+  },
+  "assess findings": {
+    "required": [],
+    "args": {
+      "--changed-since": {
+        "takes_value": true
+      },
+      "--fixtures": {},
+      "--help": {
+        "short": "-h"
+      },
+      "--output": {
+        "short": "-o",
+        "takes_value": true,
+        "default": "md",
+        "values": [
+          "json",
+          "md"
+        ]
+      },
+      "--skip": {
+        "takes_value": true
+      },
+      "PORTAL": {
+        "default": "."
+      }
+    }
+  },
+  "assess impact": {
+    "required": [],
+    "args": {
+      "--base": {
+        "takes_value": true
+      },
+      "--changed-since": {
+        "takes_value": true
+      },
+      "--help": {
+        "short": "-h"
+      },
+      "--output": {
+        "short": "-o",
+        "takes_value": true,
+        "default": "md",
+        "values": [
+          "json",
+          "md"
+        ]
+      },
+      "PORTAL": {
+        "default": "."
+      }
+    }
+  },
+  "assess refresh": {
+    "required": [
+      "--by",
+      "<ENTITY>"
+    ],
+    "args": {
+      "--by": {
+        "takes_value": true
+      },
+      "--fixtures": {},
+      "--help": {
+        "short": "-h"
+      },
+      "--portal": {
+        "takes_value": true,
+        "default": "."
+      },
+      "--rubric": {
+        "takes_value": true
+      },
+      "--skip": {
+        "takes_value": true
+      },
+      "ENTITY": {}
+    }
+  },
+  "assess submit": {
+    "required": [
+      "<FILES>..."
+    ],
+    "args": {
+      "--connector": {
+        "takes_value": true,
+        "default": "seikika-assessments"
+      },
+      "--help": {
+        "short": "-h"
+      },
+      "--portal": {
+        "takes_value": true,
+        "default": "."
+      },
+      "--token": {
+        "takes_value": true
+      },
+      "--url": {
+        "takes_value": true,
+        "default": "http://127.0.0.1:8080"
+      },
+      "FILES": {}
+    }
+  },
+  "campaign": {
+    "required": [],
+    "args": {
+      "--as": {
+        "takes_value": true
+      },
+      "--baseline": {
+        "takes_value": true
+      },
+      "--help": {
+        "short": "-h"
+      },
+      "--output": {
+        "short": "-o",
+        "takes_value": true,
+        "default": "md"
+      },
+      "--portal": {
+        "takes_value": true
+      },
+      "--skip": {
+        "takes_value": true
+      },
+      "--token": {
+        "takes_value": true
+      },
+      "--url": {
+        "takes_value": true,
+        "default": "http://127.0.0.1:8080"
+      },
+      "NAME": {}
+    }
+  },
+  "catalog check": {
+    "required": [],
+    "args": {
+      "--base": {
+        "takes_value": true
+      },
+      "--deployment": {
+        "takes_value": true,
+        "default": "default"
+      },
+      "--help": {
+        "short": "-h"
+      },
+      "--name": {
+        "takes_value": true
+      },
+      "--org": {},
+      "--path": {
+        "takes_value": true,
+        "default": "catalog-info.yaml"
+      },
+      "--token": {
+        "takes_value": true
+      },
+      "--url": {
+        "takes_value": true
+      },
+      "DIR": {
+        "default": "."
+      }
+    }
+  },
+  "catalog draft": {
+    "required": [
+      "<DIR>"
+    ],
+    "args": {
+      "--dry-run": {},
+      "--help": {
+        "short": "-h"
+      },
+      "--members": {
+        "takes_value": true
+      },
+      "--org": {
+        "takes_value": true,
+        "default": "org"
+      },
+      "DIR": {}
+    }
+  },
+  "collection": {
+    "required": [],
+    "args": {
+      "--after": {
+        "takes_value": true
+      },
+      "--as": {
+        "takes_value": true
+      },
+      "--help": {
+        "short": "-h"
+      },
+      "--limit": {
+        "takes_value": true
+      },
+      "--output": {
+        "short": "-o",
+        "takes_value": true,
+        "default": "md"
+      },
+      "--snapshot": {
+        "takes_value": true
+      },
+      "--token": {
+        "takes_value": true
+      },
+      "--url": {
+        "takes_value": true,
+        "default": "http://127.0.0.1:8080"
+      },
+      "NAME": {}
+    }
+  },
+  "connector drive": {
+    "required": [
+      "--"
+    ],
+    "args": {
+      "--config": {
+        "takes_value": true
+      },
+      "--format": {
+        "takes_value": true,
+        "default": "records",
+        "values": [
+          "catalog",
+          "records"
+        ]
+      },
+      "--help": {
+        "short": "-h"
+      },
+      "--kinds": {
+        "takes_value": true
+      },
+      "--out": {
+        "takes_value": true
+      },
+      "PROGRAM": {}
+    }
+  },
+  "connector records": {
+    "required": [
+      "--name"
+    ],
+    "args": {
+      "--help": {
+        "short": "-h"
+      },
+      "--name": {
+        "takes_value": true
+      },
+      "--portal": {
+        "takes_value": true,
+        "default": "."
+      },
+      "--strict": {}
+    }
+  },
+  "connector resync": {
+    "required": [
+      "--kind",
+      "<NAME>"
+    ],
+    "args": {
+      "--accept-removals": {
+        "takes_value": true
+      },
+      "--as": {
+        "takes_value": true
+      },
+      "--help": {
+        "short": "-h"
+      },
+      "--kind": {
+        "takes_value": true
+      },
+      "--output": {
+        "short": "-o",
+        "takes_value": true,
+        "default": "md"
+      },
+      "--token": {
+        "takes_value": true
+      },
+      "--url": {
+        "takes_value": true,
+        "default": "http://127.0.0.1:8080"
+      },
+      "NAME": {}
+    }
+  },
+  "connector test": {
+    "required": [
+      "<PROGRAM>...]"
+    ],
+    "args": {
+      "--all": {},
+      "--config": {
+        "takes_value": true
+      },
+      "--help": {
+        "short": "-h"
+      },
+      "--name": {
+        "takes_value": true
+      },
+      "--portal": {
+        "takes_value": true,
+        "default": "."
+      },
+      "PROGRAM": {}
+    }
+  },
+  "contract check": {
+    "required": [
+      "<FILE>"
+    ],
+    "args": {
+      "--against": {
+        "takes_value": true
+      },
+      "--help": {
+        "short": "-h"
+      },
+      "FILE": {}
+    }
+  },
+  "contract guard": {
+    "required": [
+      "<FILE>"
+    ],
+    "args": {
+      "--as": {
+        "takes_value": true,
+        "default": "writer",
+        "values": [
+          "reader",
+          "writer"
+        ]
+      },
+      "--help": {
+        "short": "-h"
+      },
+      "FILE": {}
+    }
+  },
+  "contract migrate": {
+    "required": [
+      "<FILE>"
+    ],
+    "args": {
+      "--database-url-env": {
+        "takes_value": true,
+        "default": "DATABASE_URL"
+      },
+      "--help": {
+        "short": "-h"
+      },
+      "FILE": {}
+    }
+  },
+  "contract verify": {
+    "required": [
+      "<FILE>"
+    ],
+    "args": {
+      "--as": {
+        "takes_value": true,
+        "default": "writer",
+        "values": [
+          "reader",
+          "writer"
+        ]
+      },
+      "--database-url-env": {
+        "takes_value": true,
+        "default": "DATABASE_URL"
+      },
+      "--help": {
+        "short": "-h"
+      },
+      "FILE": {}
+    }
+  },
+  "derive": {
+    "required": [],
+    "args": {
+      "--help": {
+        "short": "-h"
+      },
+      "--out": {
+        "takes_value": true
+      },
+      "PATH": {
+        "default": "."
+      }
+    }
+  },
+  "describe portal": {
+    "required": [
+      "<PORTALS>..."
+    ],
+    "args": {
+      "--help": {
+        "short": "-h"
+      },
+      "--results": {
+        "takes_value": true
+      },
+      "PORTALS": {}
+    }
+  },
+  "display eject": {
+    "required": [
+      "<KIND>"
+    ],
+    "args": {
+      "--help": {
+        "short": "-h"
+      },
+      "--portal": {
+        "takes_value": true,
+        "default": "."
+      },
+      "KIND": {}
+    }
+  },
+  "display preview": {
+    "required": [
+      "<KIND>"
+    ],
+    "args": {
+      "--entity": {
+        "takes_value": true
+      },
+      "--fixtures": {},
+      "--help": {
+        "short": "-h"
+      },
+      "--output": {
+        "short": "-o",
+        "takes_value": true,
+        "default": "md",
+        "values": [
+          "html",
+          "json",
+          "md"
+        ]
+      },
+      "--portal": {
+        "takes_value": true,
+        "default": "."
+      },
+      "--skip": {
+        "takes_value": true
+      },
+      "KIND": {}
+    }
+  },
+  "display show": {
+    "required": [
+      "<KIND>"
+    ],
+    "args": {
+      "--help": {
+        "short": "-h"
+      },
+      "--output": {
+        "short": "-o",
+        "takes_value": true,
+        "default": "text",
+        "values": [
+          "json",
+          "text"
+        ]
+      },
+      "--portal": {
+        "takes_value": true,
+        "default": "."
+      },
+      "--resolved": {},
+      "KIND": {}
+    }
+  },
+  "doctor": {
+    "required": [],
+    "args": {
+      "--help": {
+        "short": "-h"
+      },
+      "--mise": {},
+      "PATH": {
+        "default": "."
+      }
+    }
+  },
+  "explain": {
+    "required": [
+      "<ID>"
+    ],
+    "args": {
+      "--as": {
+        "takes_value": true
+      },
+      "--field": {
+        "takes_value": true
+      },
+      "--help": {
+        "short": "-h"
+      },
+      "--output": {
+        "short": "-o",
+        "takes_value": true,
+        "default": "md"
+      },
+      "--rule": {
+        "takes_value": true
+      },
+      "--token": {
+        "takes_value": true
+      },
+      "--url": {
+        "takes_value": true,
+        "default": "http://127.0.0.1:8080"
+      },
+      "ID": {}
+    }
+  },
+  "get": {
+    "required": [
+      "<ID>"
+    ],
+    "args": {
+      "--as": {
+        "takes_value": true
+      },
+      "--fields": {
+        "takes_value": true
+      },
+      "--help": {
+        "short": "-h"
+      },
+      "--output": {
+        "short": "-o",
+        "takes_value": true,
+        "default": "md"
+      },
+      "--token": {
+        "takes_value": true
+      },
+      "--url": {
+        "takes_value": true,
+        "default": "http://127.0.0.1:8080"
+      },
+      "ID": {}
+    }
+  },
+  "graph": {
+    "required": [
+      "<ID>"
+    ],
+    "args": {
+      "--as": {
+        "takes_value": true
+      },
+      "--depth": {
+        "takes_value": true,
+        "default": "1"
+      },
+      "--direction": {
+        "takes_value": true,
+        "default": "both",
+        "values": [
+          "both",
+          "in",
+          "out"
+        ]
+      },
+      "--help": {
+        "short": "-h"
+      },
+      "--output": {
+        "short": "-o",
+        "takes_value": true,
+        "default": "md"
+      },
+      "--relation": {
+        "takes_value": true
+      },
+      "--token": {
+        "takes_value": true
+      },
+      "--url": {
+        "takes_value": true,
+        "default": "http://127.0.0.1:8080"
+      },
+      "ID": {}
+    }
+  },
+  "identity": {
+    "required": [],
+    "args": {
+      "--help": {
+        "short": "-h"
+      },
+      "PATH": {
+        "default": "."
+      }
+    }
+  },
+  "init": {
+    "required": [],
+    "args": {
+      "--admin": {
+        "takes_value": true
+      },
+      "--also-path": {
+        "takes_value": true
+      },
+      "--from-catalog": {
+        "takes_value": true
+      },
+      "--help": {
+        "short": "-h"
+      },
+      "--name": {
+        "takes_value": true,
+        "default": "portal"
+      },
+      "--org-from": {
+        "takes_value": true
+      },
+      "--owner": {
+        "takes_value": true
+      },
+      "--ratchet-sarif": {
+        "takes_value": true
+      },
+      "--yes": {
+        "short": "-y"
+      },
+      "PATH": {
+        "default": ".seikika"
+      }
+    }
+  },
+  "install": {
+    "required": [],
+    "args": {
+      "--frozen": {},
+      "--help": {
+        "short": "-h"
+      },
+      "PATH": {
+        "default": "."
+      }
+    }
+  },
+  "lifecycle plan": {
+    "required": [
+      "--at"
+    ],
+    "args": {
+      "--at": {
+        "takes_value": true,
+        "values": [
+          "audit",
+          "ci",
+          "draft",
+          "pre-commit",
+          "pre-edit",
+          "pre-pr"
+        ]
+      },
+      "--entity": {
+        "takes_value": true
+      },
+      "--fixtures": {},
+      "--help": {
+        "short": "-h"
+      },
+      "--output": {
+        "short": "-o",
+        "takes_value": true,
+        "default": "md",
+        "values": [
+          "json",
+          "md"
+        ]
+      },
+      "--portal": {
+        "takes_value": true,
+        "default": "."
+      },
+      "--rubric": {
+        "takes_value": true
+      },
+      "--skip": {
+        "takes_value": true
+      },
+      "--web": {
+        "takes_value": true
+      }
+    }
+  },
+  "mcp": {
+    "required": [],
+    "args": {
+      "--as": {
+        "takes_value": true
+      },
+      "--help": {
+        "short": "-h"
+      },
+      "--output": {
+        "short": "-o",
+        "takes_value": true,
+        "default": "md"
+      },
+      "--token": {
+        "takes_value": true
+      },
+      "--url": {
+        "takes_value": true,
+        "default": "http://127.0.0.1:8080"
+      }
+    }
+  },
+  "notifications": {
+    "required": [],
+    "args": {
+      "--all": {},
+      "--as": {
+        "takes_value": true
+      },
+      "--help": {
+        "short": "-h"
+      },
+      "--limit": {
+        "takes_value": true
+      },
+      "--output": {
+        "short": "-o",
+        "takes_value": true,
+        "default": "md"
+      },
+      "--token": {
+        "takes_value": true
+      },
+      "--url": {
+        "takes_value": true,
+        "default": "http://127.0.0.1:8080"
+      }
+    }
+  },
+  "owner": {
+    "required": [
+      "<ID>"
+    ],
+    "args": {
+      "--as": {
+        "takes_value": true
+      },
+      "--help": {
+        "short": "-h"
+      },
+      "--output": {
+        "short": "-o",
+        "takes_value": true,
+        "default": "md"
+      },
+      "--token": {
+        "takes_value": true
+      },
+      "--url": {
+        "takes_value": true,
+        "default": "http://127.0.0.1:8080"
+      },
+      "ID": {}
+    }
+  },
+  "plan": {
+    "required": [],
+    "args": {
+      "--as": {
+        "takes_value": true
+      },
+      "--base": {
+        "takes_value": true
+      },
+      "--format": {
+        "takes_value": true,
+        "default": "md",
+        "values": [
+          "json",
+          "md"
+        ]
+      },
+      "--help": {
+        "short": "-h"
+      },
+      "--local": {},
+      "--remote": {
+        "takes_value": true
+      },
+      "--token": {
+        "takes_value": true
+      },
+      "PATH": {
+        "default": "."
+      }
+    }
+  },
+  "push": {
+    "required": [],
+    "args": {
+      "--help": {
+        "short": "-h"
+      },
+      "--url": {
+        "takes_value": true,
+        "default": "http://127.0.0.1:8080"
+      },
+      "PATH": {
+        "default": "."
+      }
+    }
+  },
+  "query": {
+    "required": [
+      "--kind"
+    ],
+    "args": {
+      "--as": {
+        "takes_value": true
+      },
+      "--fields": {
+        "takes_value": true
+      },
+      "--filter": {
+        "takes_value": true
+      },
+      "--help": {
+        "short": "-h"
+      },
+      "--kind": {
+        "takes_value": true
+      },
+      "--output": {
+        "short": "-o",
+        "takes_value": true,
+        "default": "md"
+      },
+      "--token": {
+        "takes_value": true
+      },
+      "--url": {
+        "takes_value": true,
+        "default": "http://127.0.0.1:8080"
+      }
+    }
+  },
+  "rebellion assignments": {
+    "required": [],
+    "args": {
+      "--help": {
+        "short": "-h"
+      },
+      "--portal": {
+        "takes_value": true,
+        "default": ".seikika"
+      }
+    }
+  },
+  "rebellion digest": {
+    "required": [
+      "<RULE>",
+      "<SCORECARD>"
+    ],
+    "args": {
+      "--help": {
+        "short": "-h"
+      },
+      "--portal": {
+        "takes_value": true,
+        "default": ".seikika"
+      },
+      "RULE": {},
+      "SCORECARD": {}
+    }
+  },
+  "rebellion file": {
+    "required": [
+      "--reason",
+      "<ASSIGNMENT>"
+    ],
+    "args": {
+      "--case-id": {
+        "takes_value": true
+      },
+      "--category": {
+        "takes_value": true
+      },
+      "--event-id": {
+        "takes_value": true
+      },
+      "--evidence": {
+        "takes_value": true
+      },
+      "--help": {
+        "short": "-h"
+      },
+      "--portal": {
+        "takes_value": true,
+        "default": ".seikika"
+      },
+      "--reason": {
+        "takes_value": true
+      },
+      "--revision": {
+        "takes_value": true
+      },
+      "--scope": {
+        "takes_value": true
+      },
+      "--subject-revision": {
+        "takes_value": true
+      },
+      "ASSIGNMENT": {}
+    }
+  },
+  "rebellion identity": {
+    "required": [],
+    "args": {
+      "--help": {
+        "short": "-h"
+      },
+      "--portal": {
+        "takes_value": true,
+        "default": ".seikika"
+      }
+    }
+  },
+  "rebellion list": {
+    "required": [],
+    "args": {
+      "--help": {
+        "short": "-h"
+      },
+      "--portal": {
+        "takes_value": true,
+        "default": ".seikika"
+      }
+    }
+  },
+  "rebellion reject": {
+    "required": [
+      "--reason",
+      "<ASSIGNMENT>"
+    ],
+    "args": {
+      "--case-id": {
+        "takes_value": true
+      },
+      "--category": {
+        "takes_value": true
+      },
+      "--event-id": {
+        "takes_value": true
+      },
+      "--evidence": {
+        "takes_value": true
+      },
+      "--help": {
+        "short": "-h"
+      },
+      "--portal": {
+        "takes_value": true,
+        "default": ".seikika"
+      },
+      "--reason": {
+        "takes_value": true
+      },
+      "--revision": {
+        "takes_value": true
+      },
+      "--scope": {
+        "takes_value": true
+      },
+      "--subject-revision": {
+        "takes_value": true
+      },
+      "ASSIGNMENT": {}
+    }
+  },
+  "rebellion respond": {
+    "required": [
+      "--previous",
+      "--reason",
+      "<ACTION>",
+      "<CASE>"
+    ],
+    "args": {
+      "--category": {
+        "takes_value": true
+      },
+      "--event-id": {
+        "takes_value": true
+      },
+      "--evidence": {
+        "takes_value": true
+      },
+      "--help": {
+        "short": "-h"
+      },
+      "--portal": {
+        "takes_value": true,
+        "default": ".seikika"
+      },
+      "--previous": {
+        "takes_value": true
+      },
+      "--reason": {
+        "takes_value": true
+      },
+      "--until": {
+        "takes_value": true
+      },
+      "ACTION": {
+        "values": [
+          "acknowledge",
+          "affirm",
+          "appeal",
+          "correct",
+          "hold",
+          "narrow",
+          "reject",
+          "remand",
+          "replace",
+          "restore",
+          "retire",
+          "uphold",
+          "verify",
+          "withdraw"
+        ]
+      },
+      "CASE": {}
+    }
+  },
+  "rebellion show": {
+    "required": [
+      "<CASE>"
+    ],
+    "args": {
+      "--handoff": {},
+      "--help": {
+        "short": "-h"
+      },
+      "--portal": {
+        "takes_value": true,
+        "default": ".seikika"
+      },
+      "--public-summary": {
+        "takes_value": true
+      },
+      "CASE": {}
+    }
+  },
+  "refresh": {
+    "required": [
+      "<ID>"
+    ],
+    "args": {
+      "--as": {
+        "takes_value": true
+      },
+      "--help": {
+        "short": "-h"
+      },
+      "--output": {
+        "short": "-o",
+        "takes_value": true,
+        "default": "md"
+      },
+      "--token": {
+        "takes_value": true
+      },
+      "--url": {
+        "takes_value": true,
+        "default": "http://127.0.0.1:8080"
+      },
+      "ID": {}
+    }
+  },
+  "report": {
+    "required": [],
+    "args": {
+      "--accept": {
+        "takes_value": true
+      },
+      "--against": {
+        "takes_value": true
+      },
+      "--all": {},
+      "--baseline": {
+        "takes_value": true
+      },
+      "--cache": {},
+      "--capture-inputs": {
+        "takes_value": true
+      },
+      "--capture-observations": {
+        "takes_value": true
+      },
+      "--ci": {},
+      "--collection": {
+        "takes_value": true,
+        "values": [
+          "live",
+          "observe-only",
+          "prefer-existing",
+          "require-existing"
+        ]
+      },
+      "--dataset": {
+        "takes_value": true
+      },
+      "--dataset-grants": {
+        "takes_value": true
+      },
+      "--dataset-id": {
+        "takes_value": true
+      },
+      "--dataset-issuer": {
+        "takes_value": true
+      },
+      "--dataset-origin": {
+        "takes_value": true
+      },
+      "--dataset-plan": {
+        "takes_value": true
+      },
+      "--dataset-scope": {
+        "takes_value": true
+      },
+      "--export-dataset": {
+        "takes_value": true
+      },
+      "--fail-on-unknown": {},
+      "--fixtures": {},
+      "--help": {
+        "short": "-h"
+      },
+      "--html": {
+        "takes_value": true
+      },
+      "--input-cache": {
+        "takes_value": true
+      },
+      "--input-plan": {
+        "takes_value": true
+      },
+      "--input-state": {
+        "takes_value": true
+      },
+      "--input-stores": {
+        "takes_value": true
+      },
+      "--input-workers": {
+        "takes_value": true
+      },
+      "--inputs-sha256": {
+        "takes_value": true
+      },
+      "--keep-campaigns": {},
+      "--max-input-age": {
+        "takes_value": true
+      },
+      "--observation-state": {
+        "takes_value": true
+      },
+      "--observations": {
+        "takes_value": true
+      },
+      "--observations-sha256": {
+        "takes_value": true
+      },
+      "--out": {
+        "takes_value": true
+      },
+      "--output": {
+        "short": "-o",
+        "takes_value": true
+      },
+      "--plan-inputs": {},
+      "--preview-update": {},
+      "--replay-inputs": {
+        "takes_value": true
+      },
+      "--skip": {
+        "takes_value": true
+      },
+      "--timings": {},
+      "--tree": {},
+      "--update": {},
+      "--verdict": {
+        "takes_value": true
+      },
+      "PATH": {
+        "default": "."
+      }
+    }
+  },
+  "resolve": {
+    "required": [],
+    "args": {
+      "--help": {
+        "short": "-h"
+      },
+      "--portal": {
+        "takes_value": true,
+        "default": ".seikika"
+      },
+      "--records": {},
+      "PATH": {}
+    }
+  },
+  "run": {
+    "required": [],
+    "args": {
+      "--approve": {
+        "takes_value": true
+      },
+      "--as": {
+        "takes_value": true
+      },
+      "--confirm": {
+        "takes_value": true
+      },
+      "--entity": {
+        "takes_value": true
+      },
+      "--fixtures": {},
+      "--help": {
+        "short": "-h"
+      },
+      "--identity-token-file": {
+        "takes_value": true
+      },
+      "--input": {
+        "short": "-i",
+        "takes_value": true
+      },
+      "--inputs": {
+        "takes_value": true
+      },
+      "--note": {
+        "takes_value": true
+      },
+      "--output": {
+        "short": "-o",
+        "takes_value": true,
+        "default": "md"
+      },
+      "--portal": {
+        "short": "-p",
+        "takes_value": true
+      },
+      "--preview": {},
+      "--record": {
+        "takes_value": true
+      },
+      "--reject": {
+        "takes_value": true
+      },
+      "--runs": {},
+      "--skip": {
+        "takes_value": true
+      },
+      "--token": {
+        "takes_value": true
+      },
+      "--url": {
+        "takes_value": true
+      },
+      "--verify": {
+        "takes_value": true
+      },
+      "--wait": {},
+      "--yes": {},
+      "ACTION": {}
+    }
+  },
+  "score": {
+    "required": [
+      "<ID>"
+    ],
+    "args": {
+      "--as": {
+        "takes_value": true
+      },
+      "--help": {
+        "short": "-h"
+      },
+      "--output": {
+        "short": "-o",
+        "takes_value": true,
+        "default": "md"
+      },
+      "--token": {
+        "takes_value": true
+      },
+      "--url": {
+        "takes_value": true,
+        "default": "http://127.0.0.1:8080"
+      },
+      "ID": {}
+    }
+  },
+  "scorecard": {
+    "required": [],
+    "args": {
+      "--as": {
+        "takes_value": true
+      },
+      "--entity": {
+        "takes_value": true
+      },
+      "--help": {
+        "short": "-h"
+      },
+      "--level": {
+        "takes_value": true
+      },
+      "--outcome": {
+        "takes_value": true
+      },
+      "--output": {
+        "short": "-o",
+        "takes_value": true,
+        "default": "md"
+      },
+      "--rule": {
+        "takes_value": true
+      },
+      "--token": {
+        "takes_value": true
+      },
+      "--url": {
+        "takes_value": true,
+        "default": "http://127.0.0.1:8080"
+      },
+      "NAME": {}
+    }
+  },
+  "search": {
+    "required": [
+      "<QUERY>"
+    ],
+    "args": {
+      "--as": {
+        "takes_value": true
+      },
+      "--help": {
+        "short": "-h"
+      },
+      "--output": {
+        "short": "-o",
+        "takes_value": true,
+        "default": "md"
+      },
+      "--token": {
+        "takes_value": true
+      },
+      "--url": {
+        "takes_value": true,
+        "default": "http://127.0.0.1:8080"
+      },
+      "QUERY": {}
+    }
+  },
+  "serve": {
+    "required": [],
+    "args": {
+      "--database-url": {
+        "takes_value": true
+      },
+      "--detach": {},
+      "--fixtures": {},
+      "--help": {
+        "short": "-h"
+      },
+      "--listen": {
+        "takes_value": true
+      },
+      "--stop": {},
+      "--store-command": {
+        "takes_value": true
+      },
+      "PATH": {
+        "default": "."
+      }
+    }
+  },
+  "skills check": {
+    "required": [
+      "<ENTITY>",
+      "<RECIPE>"
+    ],
+    "args": {
+      "--help": {
+        "short": "-h"
+      },
+      "ENTITY": {},
+      "RECIPE": {}
+    }
+  },
+  "skills compile": {
+    "required": [
+      "<RECIPE>"
+    ],
+    "args": {
+      "--check": {
+        "takes_value": true
+      },
+      "--format": {
+        "takes_value": true,
+        "default": "skill",
+        "values": [
+          "review-rule",
+          "skill"
+        ]
+      },
+      "--help": {
+        "short": "-h"
+      },
+      "--out-dir": {
+        "takes_value": true
+      },
+      "RECIPE": {}
+    }
+  },
+  "skills preflight": {
+    "required": [
+      "<ENTITY>>",
+      "<ONE_FILE|--entity"
+    ],
+    "args": {
+      "--entity": {
+        "takes_value": true
+      },
+      "--help": {
+        "short": "-h"
+      },
+      "--portal": {
+        "takes_value": true,
+        "default": ".seikika"
+      },
+      "--skip": {
+        "takes_value": true
+      },
+      "ONE_FILE": {}
+    }
+  },
+  "skills publish": {
+    "required": [
+      "<SCORECARD>"
+    ],
+    "args": {
+      "--check": {
+        "takes_value": true
+      },
+      "--format": {
+        "takes_value": true,
+        "default": "reference",
+        "values": [
+          "json",
+          "reference",
+          "skill"
+        ]
+      },
+      "--help": {
+        "short": "-h"
+      },
+      "--portal": {
+        "takes_value": true,
+        "default": ".seikika"
+      },
+      "SCORECARD": {}
+    }
+  },
+  "template import": {
+    "required": [
+      "<PATHS>..."
+    ],
+    "args": {
+      "--format": {
+        "takes_value": true,
+        "default": "text",
+        "values": [
+          "json",
+          "text"
+        ]
+      },
+      "--help": {
+        "short": "-h"
+      },
+      "--host": {
+        "takes_value": true
+      },
+      "--host-kind": {
+        "takes_value": true,
+        "values": [
+          "github",
+          "gitlab"
+        ]
+      },
+      "--org": {
+        "takes_value": true
+      },
+      "--portal": {
+        "takes_value": true
+      },
+      "--ref": {
+        "takes_value": true,
+        "default": "main"
+      },
+      "--repository": {
+        "takes_value": true
+      },
+      "PATHS": {}
+    }
+  },
+  "test": {
+    "required": [],
+    "args": {
+      "--format": {
+        "takes_value": true,
+        "default": "text",
+        "values": [
+          "json",
+          "text"
+        ]
+      },
+      "--help": {
+        "short": "-h"
+      },
+      "--mutations": {},
+      "PATH": {
+        "default": "."
+      }
+    }
+  },
+  "token create": {
+    "required": [
+      "--database-url",
+      "--user"
+    ],
+    "args": {
+      "--database-url": {
+        "takes_value": true
+      },
+      "--expires-in": {
+        "takes_value": true
+      },
+      "--help": {
+        "short": "-h"
+      },
+      "--label": {
+        "takes_value": true
+      },
+      "--scope": {
+        "takes_value": true
+      },
+      "--user": {
+        "takes_value": true
+      }
+    }
+  },
+  "token list": {
+    "required": [
+      "--database-url"
+    ],
+    "args": {
+      "--database-url": {
+        "takes_value": true
+      },
+      "--help": {
+        "short": "-h"
+      },
+      "--user": {
+        "takes_value": true
+      }
+    }
+  },
+  "token revoke": {
+    "required": [
+      "--database-url"
+    ],
+    "args": {
+      "--database-url": {
+        "takes_value": true
+      },
+      "--help": {
+        "short": "-h"
+      },
+      "--user": {
+        "takes_value": true
+      },
+      "IDS": {}
+    }
+  },
+  "tools config": {
+    "required": [
+      "--for"
+    ],
+    "args": {
+      "--for": {
+        "takes_value": true
+      },
+      "--help": {
+        "short": "-h"
+      },
+      "PATH": {
+        "default": "."
+      }
+    }
+  },
+  "tools coverage runs": {
+    "required": [],
+    "args": {
+      "--evidence": {
+        "takes_value": true
+      },
+      "--fail-on-gap": {},
+      "--format": {
+        "takes_value": true,
+        "default": "text",
+        "values": [
+          "json",
+          "ndjson",
+          "text"
+        ]
+      },
+      "--help": {
+        "short": "-h"
+      },
+      "--policy": {
+        "takes_value": true,
+        "default": ".seikika/capabilities.json"
+      },
+      "ROOT": {
+        "default": "."
+      }
+    }
+  },
+  "tools install": {
+    "required": [],
+    "args": {
+      "--dry-run": {},
+      "--help": {
+        "short": "-h"
+      },
+      "--via": {
+        "takes_value": true,
+        "default": "auto"
+      },
+      "PATH": {
+        "default": "."
+      }
+    }
+  },
+  "tools overview": {
+    "required": [],
+    "args": {
+      "--evidence": {
+        "takes_value": true
+      },
+      "--format": {
+        "takes_value": true,
+        "default": "md",
+        "values": [
+          "json",
+          "md"
+        ]
+      },
+      "--help": {
+        "short": "-h"
+      },
+      "CHECKOUT": {}
+    }
+  },
+  "validate": {
+    "required": [],
+    "args": {
+      "--format": {
+        "takes_value": true,
+        "default": "text",
+        "values": [
+          "json",
+          "text"
+        ]
+      },
+      "--help": {
+        "short": "-h"
+      },
+      "--tree": {},
+      "PATH": {
+        "default": "."
+      }
+    }
+  },
+  "vendor": {
+    "required": [
+      "<SPEC>"
+    ],
+    "args": {
+      "--help": {
+        "short": "-h"
+      },
+      "--portal": {
+        "takes_value": true,
+        "default": "."
+      },
+      "SPEC": {}
+    }
+  },
+  "verify": {
+    "required": [
+      "--url"
+    ],
+    "args": {
+      "--as": {
+        "takes_value": true
+      },
+      "--format": {
+        "takes_value": true,
+        "default": "text",
+        "values": [
+          "json",
+          "text"
+        ]
+      },
+      "--help": {
+        "short": "-h"
+      },
+      "--timeout": {
+        "takes_value": true,
+        "default": "60"
+      },
+      "--token": {
+        "takes_value": true
+      },
+      "--url": {
+        "takes_value": true
+      },
+      "PATH": {
+        "default": "."
+      }
+    }
+  }
+}
