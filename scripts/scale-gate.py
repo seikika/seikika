@@ -16,8 +16,8 @@ counts when nothing regressed; `--ci` also fails when a count fell by more than 
 the baseline doesn't record it, as the report ratchet does (D66). The absolute budget
 (docs/v1-spec.md §10.4) is timed on a schedule instead (.github/workflows/scale-slo.yml).
 
-Usage: python3 scripts/scale-gate.py [--update | --ci] [--binary target/release/examples/scale]
-Needs valgrind (Callgrind and callgrind_annotate) and a release build of the scale example.
+Usage: python3 scripts/scale-gate.py [--update | --ci] [--binary PATH]
+Needs valgrind (Callgrind and callgrind_annotate). Without --binary it links the scale example itself.
 """
 
 import argparse
@@ -33,6 +33,18 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASELINE = os.path.join(REPO, "crates/seikika-derive/examples/scale-gate.json")
 FORMAT = "seikika-scale-gate/v1"
 RECOMPUTE = "<seikika_derive::FullRecompute as seikika_derive::DerivedState>::recompute"
+
+
+def link():
+    """Link the scale example without RELRO, and return its path.
+
+    When the RELRO part ends exactly on a page border, the program's two writable segments become
+    one mapping. Valgrind 3.22 then reads no symbols from it, and the recompute can't be found. Any
+    change can move that border, so leave the part out.
+    """
+    subprocess.run(["cargo", "rustc", "--release", "--locked", "-p", "seikika-derive", "--example", "scale",
+                    "--", "-C", "link-arg=-Wl,-z,norelro"], cwd=REPO, check=True)
+    return os.path.join(REPO, "target/release/examples/scale")
 
 
 def measure(binary, services, threads):
@@ -67,14 +79,14 @@ def main():
     mode = ap.add_mutually_exclusive_group()
     mode.add_argument("--update", action="store_true", help="record the counts when nothing regressed")
     mode.add_argument("--ci", action="store_true", help="also fail when an improvement isn't recorded")
-    ap.add_argument("--binary", default=os.path.join(REPO, "target/release/examples/scale"))
+    ap.add_argument("--binary", help="measure this program instead of linking one")
     a = ap.parse_args()
 
     base = json.load(open(BASELINE)) if os.path.exists(BASELINE) else None
     services = base["services"] if base else 10_000
     threads = base["threads"] if base else 2
     tol = (base["tolerancePercent"] if base else 2) / 100
-    serial, parallel = measure(a.binary, services, threads)
+    serial, parallel = measure(a.binary or link(), services, threads)
     now = {"serial": serial, "parallel": parallel}
     print(f"instructions: serial {serial:,}, parallel {parallel:,} ({services} services, {threads} threads)")
 
