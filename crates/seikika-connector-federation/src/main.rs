@@ -107,8 +107,13 @@ impl Federation {
         }
     }
 
+    /// Whether the settings name children to read. A `git` list needs no `portals` globs.
+    fn reads_portals(&self) -> bool {
+        !self.portals.is_empty() || !self.git.is_empty()
+    }
+
     fn emit_portals(&self, paths: &[String], kinds: &[&str], out: &mut Out) {
-        if self.portals.is_empty() || !kinds.contains(&"portal") {
+        if !self.reads_portals() || !kinds.contains(&"portal") {
             return;
         }
         if !self.git.is_empty() {
@@ -195,7 +200,7 @@ impl Source for Federation {
             if config.workflows {
                 kinds.push(github_org::WORKFLOW_KIND);
             }
-        } else if !self.portals.is_empty() || !self.git.is_empty() {
+        } else if self.reads_portals() {
             kinds.push(PORTAL);
         }
         let refresh: Map<String, Value> = kinds
@@ -342,6 +347,9 @@ mod tests {
         let local =
             Federation::from_config(&json!({"portals": ["*/.seikika/seikika.yaml"]})).unwrap();
         assert_eq!(local.capabilities()["resync"], json!(["portal"]));
+        let git = json!({"git": [{"key": "alpha", "url": "https://git.example/alpha"}]});
+        let git = Federation::from_config(&git).unwrap();
+        assert_eq!(git.capabilities()["resync"], json!(["portal"]));
         let none = Federation::from_config(&json!({})).unwrap();
         assert_eq!(none.capabilities()["resync"], json!([]));
         let org = Federation::from_config(
