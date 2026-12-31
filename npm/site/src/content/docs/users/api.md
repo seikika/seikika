@@ -36,6 +36,12 @@ All paths below use `GET`. Replace each path parameter with a URL-encoded value 
 | `/v1/entities/{id}` | An entity and its field sources. Use `fields` to select a comma-separated field list. |
 | `/v1/entities/{id}/view` | The entity as its page shows it. `location` says which file describes it, and each scorecard has its next step. |
 | `/v1/entities/{id}/graph` | Related entities and edges. Use `relation`, `direction` (`in`, `out` or `both`) and `depth` (1 to 3) to narrow or widen it. |
+| `/v1/search?q=payments` | Entities, documentation pages and API operations that match. Use `type` (`entity`, `page` or `operation`), `kind` or `entity` to narrow it. It returns 20 unless you set `limit`, up to 100. |
+| `/v1/docs` | The entities that have documentation |
+| `/v1/entities/{id}/docs` | The documents of one entity, each with its `path` |
+| `/v1/entities/{id}/docs/{path}` | One document. Keep the slashes in this path as they are. For an API definition, `operation` selects one operation, such as `GET /payments/{id}`. |
+| `/v1/entities/{id}/panels` | The [tool panels](/operators/tool-panels/) that an entity has, each with its `name` |
+| `/v1/entities/{id}/panels/{panel}` | What the other tool says about the entity, such as builds or alerts. Read `sources` before you conclude anything from an empty `items`. Set `fresh=true` to ask the tool again. |
 | `/v1/entities/{id}/scorecards` | Scorecard levels and visible rule results for one entity |
 | `/v1/entities/{id}/explain?rule=ownership%2Fbranch-protected` | Evidence for one rule. Use `field` to explain a field instead. |
 | `/v1/scorecards/{name}` | Results for one scorecard across visible entities |
