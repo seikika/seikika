@@ -12,25 +12,21 @@ records:
     check: crates/seikika-connector-git-files/src/backstage/tests.rs
     scope: [crates/seikika-connector-git-files/src/backstage.rs]
   - id: broken-catalog-files-keep-their-entities
-    name: a_broken_file_keeps_what_it_declared_and_stops_nobody_else
-    decision: D01MATFDTW95SBHM7JP4XRVDN74
-    decisionDoc: docs/decisions/D01MATFDTW95SBHM7JP4XRVDN74.md
+    aliases: [catalog-files-survive-a-restart]
+    decisions: [D01MATFDTW95SBHM7JP4XRVDN74, D01MAV06R7TGJ01ZZ9BJKTCR2Y2]
     statement: >-
-      A Backstage catalog file that cannot be read keeps the entities it
-      declared, fails the read with its name, and stops no other file.
+      An unreadable Backstage file fails by name and keeps its repository's
+      entities even across restarts. Other files continue to reconcile
+      deletions.
     basis: measured
-    check: crates/seikika-connector-git-files/src/backstage/tests.rs
-    scope: [crates/seikika-connector-git-files/src/backstage.rs]
-  - id: catalog-files-survive-a-restart
-    name: a_restart_while_a_file_is_broken_gives_its_entities_to_nobody
-    decision: D01MAV06R7TGJ01ZZ9BJKTCR2Y2
-    decisionDoc: docs/decisions/D01MAV06R7TGJ01ZZ9BJKTCR2Y2.md
-    statement: >-
-      After a restart while a Backstage catalog file is broken, its entities
-      stay with their repository, and what other files remove goes away.
-    basis: measured
-    check: crates/seikika-connector-git-files/src/backstage/tests.rs
-    scope: [crates/seikika-connector-git-files/src/backstage/kept.rs]
+    scope:
+    - crates/seikika-connector-git-files/src/backstage.rs
+    - crates/seikika-connector-git-files/src/backstage/kept.rs
+    evidence:
+    - check: crates/seikika-connector-git-files/src/backstage/tests.rs
+      name: a_broken_file_keeps_what_it_declared_and_stops_nobody_else
+    - check: crates/seikika-connector-git-files/src/backstage/tests.rs
+      name: a_restart_while_a_file_is_broken_gives_its_entities_to_nobody
   - id: catalog-files-say-what-is-missing
     name: a_file_that_breaks_later_keeps_its_say_on_new_names_only
     decision: D01MAV1A5M723MZV7TT1DCC5ERW
@@ -42,52 +38,3 @@ records:
     basis: measured
     check: crates/seikika-connector-git-files/src/backstage/tests.rs
     scope: [crates/seikika-connector-git-files/src/backstage.rs]
-  - id: catalog-changes-are-checked-as-the-portal-reads-them
-    name: a_mistake_fails_with_its_file_and_reason
-    decision: D01MAVNCQGSTY446T2K4MYXCE2X
-    decisionDoc: docs/decisions/D01MAVNCQGSTY446T2K4MYXCE2X.md
-    statement: >-
-      `seikika catalog check` fails a change that makes a catalog file
-      unreadable, declares an entity twice, or drops one that no commit
-      message names, and says so in the connector's words.
-    basis: measured
-    check: crates/seikika-cli/tests/catalog_check.rs
-    scope: [crates/seikika-cli/src/catalog_check.rs]
-  - id: catalog-files-init-never-picks-access
-    name: init_from_catalog_files_names_no_administrator_by_itself
-    decision: D01MAPQAEXD8QH27C5F1V53771M
-    decisionDoc: docs/decisions/D01MAPQAEXD8QH27C5F1V53771M.md
-    statement: >-
-      `seikika init --from-catalog` writes nothing until the operator names
-      the repositories that may define groups and users. The portal has no
-      administrator unless the operator names one that those files define.
-    basis: measured
-    check: crates/seikika-cli/tests/init.rs
-    scope: [crates/seikika-cli/src/init/catalog_files.rs]
-  - id: install-verifies-what-the-machine-lacks
-    name: install_pins_verifies_and_doctor_reports
-    decision: D01MAQGVGVNZBAKN6TP66T6MYNZ
-    decisionDoc: docs/decisions/D01MAQGVGVNZBAKN6TP66T6MYNZ.md
-    statement: >-
-      `seikika install` keeps a fetched connector or OpenFGA server only when
-      its archive has the SHA-256 in `seikika.lock`, the release or the CLI.
-    basis: measured
-    check: crates/seikika-cli/tests/install.rs
-    scope: [crates/seikika-cli/src/install.rs]
-  - id: code-hosts-missing-is-not-unreadable
-    name: half_an_answer_and_no_repositories_are_failures
-    decision: D01MATY2EVE9F6R7DX0R394V2VZ
-    decisionDoc: docs/decisions/D01MATY2EVE9F6R7DX0R394V2VZ.md
-    statement: >-
-      On GitLab, Azure DevOps and Bitbucket, a file counts as missing only
-      when the host says that it does not exist. A refused token, half an
-      answer or an empty list of repositories fails the read.
-    basis: measured
-    check: crates/seikika-connector-git-files/src/hosts/tests.rs
-    scope:
-    - crates/seikika-connector-git-files/src/hosts.rs
-    - crates/seikika-connector-git-files/src/hosts/azure.rs
-    - crates/seikika-connector-git-files/src/hosts/bitbucket_cloud.rs
-    - crates/seikika-connector-git-files/src/hosts/bitbucket_data_center.rs
-    - crates/seikika-connector-git-files/src/hosts/gitlab.rs
-    - crates/seikika-connector-git-files/src/hosts/http.rs

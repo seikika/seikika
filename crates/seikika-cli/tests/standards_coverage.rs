@@ -597,10 +597,14 @@ fn decision_fixtures_reject_false_passes() {
     let run = |state| testing::run(&root, std::slice::from_ref(&file), state).unwrap();
     let clean = run(baseline.clone());
     let roster: Value = serde_norway::from_str(
-        &fs::read_to_string(root.join("guards/standards-fixtures.yaml")).unwrap(),
+        &fs::read_to_string(root.join("dispositions/standards-fixtures.yaml")).unwrap(),
     )
     .unwrap();
-    let guards = roster["records"].as_array().unwrap();
+    let [suite] = roster["records"].as_array().unwrap().as_slice() else {
+        panic!("expected the standards fixture suite");
+    };
+    assert_eq!(suite["suite"], format!(".seikika/{file}"));
+    let guards = suite["cases"].as_array().unwrap();
     assert!(!guards.is_empty());
     let boolean = seikika_expr::Expr::compile("false")
         .unwrap()
@@ -609,7 +613,6 @@ fn decision_fixtures_reject_false_passes() {
     let rejected = format!("evaluated to {boolean:?}");
     for guard in guards {
         let name = guard["name"].as_str().unwrap();
-        assert_eq!(guard["check"], format!(".seikika/{file}"));
         let mut cases = clean.iter().filter(|case| case.name == name);
         assert!(
             cases.next().is_some_and(|case| case.passed) && cases.next().is_none(),

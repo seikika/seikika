@@ -1,4 +1,6 @@
 //! Read declared YAML and JSON records, preserving the identifiers in the input.
+mod decision;
+
 use crate::contracts::Contracts;
 use crate::data::{Source, sources};
 use crate::measure;
@@ -41,16 +43,29 @@ fn records<'a>(
     let doc: Value = serde_norway::from_str(&text).map_err(|e| e.to_string())?;
     let entries = doc.as_array().or_else(|| doc["records"].as_array());
     let mut out = Vec::new();
-    for (i, e) in entries.into_iter().flatten().enumerate() {
-        let Some(id) = e["id"].as_str() else {
-            return Err(format!("entry {i} has no string `id`"));
-        };
+    let read = |e: &Value| {
         let mut data = src.measure(root, rel, e);
         if !src.ci.is_empty() {
             ci.get_or_init(|| Contracts::read(root))
                 .measure(e, &src.ci, &mut data);
         }
-        out.push((format!("{}:{id}", src.kind), data));
+        data
+    };
+    for (i, e) in entries.into_iter().flatten().enumerate() {
+        if !e.is_object() {
+            return Err(format!("entry {i} must be a mapping"));
+        }
+        let rows = if src.kind == "decision-guard" {
+            decision::measure(e, read).map_err(|err| format!("entry {i}: {err}"))?
+        } else {
+            vec![read(e)]
+        };
+        for data in rows {
+            let id = data["id"]
+                .as_str()
+                .ok_or_else(|| format!("entry {i} has no string `id`"))?;
+            out.push((format!("{}:{id}", src.kind), data));
+        }
     }
     Ok(out)
 }
@@ -166,5 +181,72 @@ mod tests {
         assert_eq!(r[0].1["notNaming"], json!(["docs/a.md"]));
         assert_eq!(r[0].1["namedIn"], json!(["docs/pack.md"]));
         assert!(read("bad.yaml", &src).is_err());
+        std::fs::write(dir.join("bad.yaml"), "- stray scalar").unwrap();
+        assert!(read("bad.yaml", &src).is_err());
+    }
+}
+
+#[cfg(test)]
+mod decision_tests {
+    use super::*;
+    use crate::scratch;
+
+    #[test]
+    fn decision_links_preserve_each_selector_and_its_own_decisions() {
+        let tmp = scratch(&[
+            ("docs/decisions/D1.md", "first"),
+            ("a.py", "def test_a(): pass"),
+            ("b.py", "def test_b(): pass"),
+            (
+                ".github/workflows/ci.yml",
+                "jobs: {test: {steps: [{run: python a.py}]}}",
+            ),
+            (
+                "links.yaml",
+                "
+- id: shared
+  decisions: [D1, D2]
+  basis: measured
+  evidence:
+    - {check: a.py, name: test_a}
+    - {check: b.py, name: test_a}
+- suite: a.py
+  cases:
+    - {id: first, decision: D1, name: test_a}
+    - {id: second, decision: D2, name: test_b}",
+            ),
+        ]);
+        let src = sources(&json!({"data":[{
+            "kind":"decision-guard","paths":["decisionDoc","check"],
+            "naming":["check"],"ci":["check"]
+        }]}))
+        .unwrap();
+        let rows = records(tmp.path(), "links.yaml", &src[0], &OnceCell::new()).unwrap();
+        assert_eq!(rows.len(), 3);
+        let guard = &rows[0].1;
+        assert_eq!(
+            guard["decisionDocs"],
+            json!(["docs/decisions/D1.md", "docs/decisions/D2.md"])
+        );
+        assert_eq!(guard["missingPaths"], json!(["docs/decisions/D2.md"]));
+        assert_eq!(guard["notNaming"], json!(["b.py"]));
+        assert_eq!(guard["notInCi"], json!(["b.py"]));
+        assert_eq!(rows[1].1["basis"], "suite");
+        assert_eq!(rows[1].1["notNaming"], json!([]));
+        assert_eq!(rows[1].1["missingPaths"], json!([]));
+        assert_eq!(rows[2].1["notNaming"], json!(["a.py"]));
+        assert_eq!(rows[2].1["missingPaths"], json!(["docs/decisions/D2.md"]));
+    }
+
+    #[test]
+    fn missing_decisions_or_checks_cannot_disappear_into_an_empty_group() {
+        for entry in [
+            json!({"suite":"tests.rs","cases":[]}),
+            json!({"basis":"measured","decisions":[],"evidence":[{"check":"a","name":"b"}]}),
+            json!({"basis":"measured","decisions":["D1"],"evidence":[]}),
+            json!({"basis":"measured","decisions":["D1"],"evidence":[{"check":"a"}]}),
+        ] {
+            assert!(decision::measure(&entry, Clone::clone).is_err());
+        }
     }
 }

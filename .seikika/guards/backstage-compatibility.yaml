@@ -1,30 +1,6 @@
 # Guards for compatibility with Backstage and federation as connectors. See reserved-kinds.yaml
 # for the format.
 records:
-  - id: backstage-catalog-read-only
-    name: facets_count_and_writes_are_refused
-    decision: D01M96M10XSZJYC4C76G674BR14
-    decisionDoc: docs/decisions/D01M96M10XSZJYC4C76G674BR14.md
-    statement: The catalog surface must reject writes and return read-only facets.
-    basis: measured
-    check: crates/seikika-surface-backstage/tests/catalog.rs
-    scope: [crates/seikika-surface-backstage/src]
-  - id: backstage-connector-conformance
-    name: passes_the_conformance_kit
-    decision: D01M96M10XSZJYC4C76G674BR14
-    decisionDoc: docs/decisions/D01M96M10XSZJYC4C76G674BR14.md
-    statement: The Backstage connector must pass the connector conformance kit.
-    basis: measured
-    check: crates/seikika-connector-backstage/tests/connector.rs
-    scope: [crates/seikika-connector-backstage/src]
-  - id: backstage-entity-keys
-    name: external_ids_round_trip_and_reject_a_bad_deployment
-    decision: D01M96M10XSZJYC4C76G674BR14
-    decisionDoc: docs/decisions/D01M96M10XSZJYC4C76G674BR14.md
-    statement: Entity IDs must round trip and reject invalid deployment names.
-    basis: measured
-    check: crates/seikika-connector-backstage/src/model.rs
-    scope: [crates/seikika-connector-backstage/src/model.rs]
   - id: backstage-distribution-boundary
     name: Verify the Backstage distribution boundary
     decision: D01M96M10XSZJYC4C76G674BR14
@@ -40,17 +16,3 @@ records:
     - experiments/backstage-compat/adapters
     - crates/seikika-connector-backstage
     - crates/seikika-surface-backstage
-  - id: map-rules-over-every-entry
-    name: every_entry_feeds_one_kind_and_declaration_order_is_precedence
-    decision: D01M96RQE7Z3Y49AQTJZNDGBAZ7
-    decisionDoc: docs/decisions/D01M96RQE7Z3Y49AQTJZNDGBAZ7.md
-    statement: >-
-      A '*/<record kind>' map rule expands to one rule per connector entry
-      that declares the record kind, keeping each entry's own source label,
-      and 'connector:*' expands in declaration order, so declaration order is
-      precedence; a wildcard matching no entry fails validation.
-    basis: measured
-    check: crates/seikika-derive/tests/entries.rs
-    scope:
-    - crates/seikika-model/src/entries.rs
-    - crates/seikika-model/src/manifest.rs
