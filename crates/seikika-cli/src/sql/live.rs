@@ -2,6 +2,7 @@
 use super::{Options, Result, now};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
 use std::sync::{
     Arc, OnceLock,
     atomic::{AtomicU32, Ordering},
@@ -56,6 +57,32 @@ pub(super) fn endpoint(base: &str, parts: &[&str]) -> Result<Url> {
         .pop_if_empty()
         .extend(parts);
     Ok(url)
+}
+
+fn cached_observation(path: &Path, id: &str, ttl: u64) -> Result<Option<Value>> {
+    if let Ok(file) = std::fs::File::open(path)
+        && file
+            .metadata()
+            .is_ok_and(|m| m.is_file() && m.len() < 1024 * 1024)
+        && let Ok(mut value) =
+            serde_json::from_reader::<_, Value>(std::io::Read::take(file, 1024 * 1024))
+        && value["data"].is_object()
+        && value.get("error").is_none()
+        && value["resource"] == id
+        && value["digest"].as_str() == Some(&super::hash(&(id, &value["at"], &value["data"]))?)
+        && value["at"]
+            .as_u64()
+            .and_then(|at| now().checked_sub(at))
+            .is_some_and(|age| age < ttl)
+    {
+        if let Some(obj) = value.as_object_mut() {
+            obj.remove("digest");
+            obj.remove("resource");
+        }
+        value["cached"] = json!(true);
+        return Ok(Some(value));
+    }
+    Ok(None)
 }
 
 impl Reads {
@@ -264,27 +291,8 @@ impl Reads {
             }
             let path = self.materialized(source, key, cache)?;
             if let (Some(path), Some((_, ttl))) = (&path, &self.storage)
-                && let Ok(file) = std::fs::File::open(path)
-                && file
-                    .metadata()
-                    .is_ok_and(|m| m.is_file() && m.len() < 1024 * 1024)
-                && let Ok(mut value) =
-                    serde_json::from_reader::<_, Value>(std::io::Read::take(file, 1024 * 1024))
-                && value["data"].is_object()
-                && value.get("error").is_none()
-                && value["resource"] == id
-                && value["digest"].as_str()
-                    == Some(&super::hash(&(&id, &value["at"], &value["data"]))?)
-                && value["at"]
-                    .as_u64()
-                    .and_then(|at| now().checked_sub(at))
-                    .is_some_and(|age| age < *ttl)
+                && let Some(value) = cached_observation(path, &id, *ttl)?
             {
-                if let Some(obj) = value.as_object_mut() {
-                    obj.remove("digest");
-                    obj.remove("resource");
-                }
-                value["cached"] = json!(true);
                 return Ok(&cache.entry(id).or_insert(value)["data"]);
             }
             let observation = match self.fetch(source, key, cache) {

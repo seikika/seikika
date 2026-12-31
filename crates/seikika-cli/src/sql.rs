@@ -125,6 +125,19 @@ struct Snapshot {
 }
 
 impl Snapshot {
+    fn observation_metadata(&self) -> BTreeMap<&str, Value> {
+        self.observations
+            .iter()
+            .map(|(resource, observation)| {
+                let mut metadata = observation.clone();
+                if let Some(entry) = metadata.as_object_mut() {
+                    entry.remove("data");
+                }
+                (resource.as_str(), metadata)
+            })
+            .collect()
+    }
+
     // Child policies can mask a field or a field inside an extension namespace.
     // Check the input before trusting a decision, even if SQL filtered out the
     // marker or supplied a default. Ordinary lists keep the visible projection.
@@ -383,6 +396,24 @@ fn inputs(o: &mut Options) -> Result<(Snapshot, Option<String>, Option<String>)>
     ))
 }
 
+fn check_result(
+    rows: &mut [Value],
+    standard: Option<&str>,
+    incomplete: bool,
+    expected: Option<String>,
+) -> Result<bool> {
+    let ok = match standard {
+        Some(name) => assess(rows, name, incomplete)?,
+        None => !incomplete,
+    };
+    if let Some(expected) = expected
+        && expected != hash(&rows)?
+    {
+        return Err("replay differed from captured result".into());
+    }
+    Ok(ok)
+}
+
 fn execute(mut o: Options, event: &mut metrics::Event) -> Result<ExitCode> {
     let sources = external::load(&o.source)?;
     if o.tables {
@@ -405,38 +436,20 @@ fn execute(mut o: Options, event: &mut metrics::Event) -> Result<ExitCode> {
     event.stage("result");
     let decision = o.standard.is_some() || o.preview_action.is_some();
     let incomplete = snapshot.incomplete() || (decision && snapshot.restricted_entities());
-    let mut ok = !incomplete;
     let batch = o.batch.is_some();
     let mut rows = if batch {
         vec![]
     } else {
         results.pop().ok_or("missing query result")?
     };
-    if let Some(name) = &o.standard {
-        ok = assess(&mut rows, name, incomplete)?;
-    }
-    if let Some(expected) = expected
-        && expected != hash(&rows)?
-    {
-        return Err("replay differed from captured result".into());
-    }
+    let ok = check_result(&mut rows, o.standard.as_deref(), incomplete, expected)?;
     if let Some(action) = &o.preview_action {
         if incomplete {
             return Err("incomplete evidence cannot select an action target".into());
         }
         return preview(&o, action, &rows, &reads);
     }
-    let observations = snapshot
-        .observations
-        .iter()
-        .map(|(k, v)| {
-            let mut metadata = v.clone();
-            if let Some(entry) = metadata.as_object_mut() {
-                entry.remove("data");
-            }
-            (k, metadata)
-        })
-        .collect::<BTreeMap<_, _>>();
+    let observations = snapshot.observation_metadata();
     let mut output = json!({"started":snapshot.started,"finished":snapshot.finished,
         "observations":observations,"incomplete":incomplete,"http_reads":reads.count(),
         "offline":offline,"ok":ok});

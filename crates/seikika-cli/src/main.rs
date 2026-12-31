@@ -1000,12 +1000,16 @@ fn main() -> ExitCode {
     if let Some((remote, tool, args)) = read_call(&command) {
         return client::tool(&remote.target(), tool, args, &remote.output);
     }
-    dispatch(command)
+    match command {
+        Command::Sql(SqlCommand::Sql(o)) => sql::run(*o),
+        Command::Mcp { remote } => client::bridge(&remote.target()),
+        Command::Serve(o) => serve_command(*o),
+        command => dispatch(command),
+    }
 }
 
 fn dispatch(command: Command) -> ExitCode {
     match command {
-        Command::Sql(SqlCommand::Sql(o)) => sql::run(*o),
         Command::Init {
             path,
             yes,
@@ -1034,7 +1038,6 @@ fn dispatch(command: Command) -> ExitCode {
         Command::Template { command } => template::command(command).unwrap_or_else(fail),
         Command::Identity { path } => identity(&path),
         Command::Vendor { spec, portal } => install::vendor(&spec, &portal),
-        Command::Serve(o) => serve_command(*o),
         Command::Push { path, url } => server::push(&path, &url),
         Command::Campaign {
             name,
@@ -1049,10 +1052,9 @@ fn dispatch(command: Command) -> ExitCode {
         Command::Lifecycle { what } => lifecycle::run(what),
         Command::Report(o) => report::run(&o),
         Command::Run(o) => run::run(&o),
-        Command::Mcp { remote } => client::bridge(&remote.target()),
         Command::Connector { command } => connector_command(command),
         Command::Token { command } => token_command(command),
-        _ => unreachable!("read commands are handled by read_call"),
+        _ => unreachable!("command already handled by main"),
     }
 }
 

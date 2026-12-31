@@ -117,28 +117,32 @@ fn local(o: &Options, tables: &mut Tables, client: &mut Reads) -> Result<()> {
         }
     }
     if let Some(rows) = tables.get_mut("standards.assessments") {
-        for (card, scores) in &derived.scores {
-            for (id, score) in scores {
-                let mut add = |rule: Value, outcome: Value| {
-                    rows.push(vec![
-                        json!(card),
-                        json!(id),
-                        json!(score.level),
-                        rule,
-                        outcome,
-                    ])
-                };
-                if let Some(rules) = score.rules.as_ref().filter(|m| !m.is_empty()) {
-                    for (rule, outcome) in rules {
-                        add(json!(rule), json!(outcome))
-                    }
-                } else {
-                    add(Value::Null, Value::Null)
+        local_assessments(&derived, rows);
+    }
+    Ok(())
+}
+
+fn local_assessments(derived: &seikika_derive::Derived, rows: &mut Vec<Vec<Value>>) {
+    for (card, scores) in &derived.scores {
+        for (id, score) in scores {
+            let mut add = |rule: Value, outcome: Value| {
+                rows.push(vec![
+                    json!(card),
+                    json!(id),
+                    json!(score.level),
+                    rule,
+                    outcome,
+                ])
+            };
+            if let Some(rules) = score.rules.as_ref().filter(|m| !m.is_empty()) {
+                for (rule, outcome) in rules {
+                    add(json!(rule), json!(outcome))
                 }
+            } else {
+                add(Value::Null, Value::Null)
             }
         }
     }
-    Ok(())
 }
 
 fn children(o: &Options, client: &Reads, tables: &mut Tables) -> Result<()> {
