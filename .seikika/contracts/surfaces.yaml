@@ -78,6 +78,7 @@ records:
     computed field.
   storedIn: [customers' manifests, shared packages]
   specification: npm/site/src/content/docs/reference/expressions.md
+  behaviorList: .seikika/contracts/behaviors-rule-expressions.yaml
   decisions: [docs/decisions/D01MB4Z3PDXJHTX1J49B7BX412C.md]
   research:
   - docs/design/cel-contract.md
