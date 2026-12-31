@@ -46,8 +46,10 @@ const AT_ONCE: usize = 3;
 /// Records that one answer reads. Those it leaves out are counted.
 const MAX_RECORDS: usize = 5000;
 
-/// Why a tool that was reached shows nothing. A wrong address often answers just as a missing name.
-const NOT_THERE: &str = "the tool answered that it has nothing by this name; check the name, the tool's address in the portal's settings, and what the portal's account there may see";
+/// Why a tool that was reached shows nothing.
+const NOT_THERE: &str = "the tool has nothing by this name, or does not show it to the portal's account; check the name in the catalog, and what the account may see";
+/// The same of a connector that cannot tell: a wrong address often answers as for a missing name.
+const NOT_THERE_OR_ELSEWHERE: &str = "the tool answered that it has nothing by this name; check the name in the catalog, the tool's address in the connector's settings, and what the portal's account may see";
 
 const PANELS: &str = "/v1/entities/{id}/panels";
 /// It waits on a tool, and checks permission against one snapshot itself.
@@ -635,11 +637,20 @@ async fn panel(
     }
     body["total"] = json!(items.len());
     items.truncate(MAX_SHOWN);
-    let whole = body["problem"].is_null();
-    body["empty"] = json!(nothing_there(to.rule, &items, whole, &sources));
+    say_why_empty(&mut body, to.rule, &items, &sources);
     body["items"] = json!(items);
     body["sources"] = json!(sources);
     unkept(Json(body).into_response())
+}
+
+/// A panel without lines says that there is nothing, or what stands in the way.
+fn say_why_empty(body: &mut Value, rule: &PanelRule, items: &[Value], sources: &[Value]) {
+    let whole = body["problem"].is_null();
+    body["empty"] = json!(nothing_there(rule, items, whole, sources));
+    let why = nothing_read(sources).filter(|_| items.is_empty() && whole);
+    if let Some(why) = why {
+        body["problem"] = why.clone();
+    }
 }
 
 /// What to say of a panel without lines, when all of it was read (`whole`). Without an answer it
@@ -654,6 +665,14 @@ fn nothing_there<'a>(
     let answered = state("read") && !state("failed") && !state("unread");
     (items.is_empty() && whole && answered)
         .then(|| rule.empty.as_deref().unwrap_or("Nothing to show"))
+}
+
+/// Why a panel without lines has none, unless a tool said that there is nothing: what failed, else
+/// that no tool knows the name.
+fn nothing_read(sources: &[Value]) -> Option<&Value> {
+    let state = |of: &str| sources.iter().find(|source| source["state"] == of);
+    let unknown = || state("unknown").filter(|_| state("read").is_none());
+    state("failed").or_else(unknown).map(|s| &s["problem"])
 }
 
 /// What the tool knows: where it was read, and records with their keys.
@@ -739,7 +758,14 @@ async fn live(
             }
             Ok(None) => {
                 source["state"] = json!("unknown");
-                source["problem"] = json!(NOT_THERE);
+                // With `probe`, the connector fails when its address leads elsewhere.
+                let probed = c.package == "builtin:http"
+                    && c.config.as_ref().is_some_and(|c| !c["probe"].is_null());
+                source["problem"] = json!(if probed {
+                    NOT_THERE
+                } else {
+                    NOT_THERE_OR_ELSEWHERE
+                });
             }
             Err(why) => {
                 source["state"] = json!("failed");

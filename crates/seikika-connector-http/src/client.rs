@@ -36,6 +36,7 @@ pub struct Api {
     base: Url,
     pub tool: String,
     credential: Credential,
+    probe: Option<Get>,
 }
 
 /// What one item gives: a record with an id, or, when read by key, any number without.
@@ -56,6 +57,8 @@ pub struct Failure {
     pub message: String,
     /// Seconds the tool asked to be left alone.
     pub retry_after: Option<u64>,
+    /// The tool said that the portal may not read this.
+    refused: bool,
 }
 
 impl From<String> for Failure {
@@ -63,6 +66,7 @@ impl From<String> for Failure {
         Failure {
             message,
             retry_after: None,
+            refused: false,
         }
     }
 }
@@ -132,6 +136,7 @@ impl Api {
     pub fn new(mut config: Config) -> Result<Self, String> {
         let base = base_url(&config.url)?;
         let credential = credential(&mut config)?;
+        let probe = config.probe()?;
         let mut http = Client::builder()
             .timeout(TIMEOUT)
             .user_agent(concat!(
@@ -153,6 +158,7 @@ impl Api {
             base,
             tool: config.tool.trim().to_owned(),
             credential,
+            probe,
         })
     }
 
@@ -192,7 +198,7 @@ impl Api {
         token: Option<&str>,
     ) -> Result<Option<Answer>, Failure> {
         let tool = &self.tool;
-        let path = url.path().to_owned();
+        let path = self.shown(&url);
         if url.origin() != self.base.origin() {
             return Err(format!("{tool} sent a next page on another host").into());
         }
@@ -209,7 +215,10 @@ impl Api {
         let mut response = request
             .send()
             .await
-            .map_err(|e| format!("{tool} could not be reached: {}", request_failure(&e)))?;
+            .map_err(|e| {
+                let why = request_failure(&e);
+                format!("{tool} could not be reached: {why}; check the connector's `url`, and that the portal's network reaches it")
+            })?;
         let status = response.status();
         if unknown.contains(&status.as_u16()) {
             return Ok(None);
@@ -217,8 +226,12 @@ impl Api {
         let header = |name| response.headers().get(name).and_then(|v| v.to_str().ok());
         if !status.is_success() {
             let says = match status {
-                StatusCode::UNAUTHORIZED => ": it does not accept the portal's credentials",
-                StatusCode::FORBIDDEN => ": the portal's credentials may not read this",
+                StatusCode::UNAUTHORIZED => {
+                    ": it does not accept the portal's credentials; check the secret in the connector's `auth`"
+                }
+                StatusCode::FORBIDDEN => {
+                    ": the portal's credentials may not read this; check what its account may see"
+                }
                 StatusCode::TOO_MANY_REQUESTS => ": it has had too many requests; try again later",
                 s if s.is_redirection() => ": it redirects; check the connector's `url`",
                 _ => "",
@@ -226,6 +239,7 @@ impl Api {
             return Err(Failure {
                 message: format!("{tool} answered HTTP {} to {path}{says}", status.as_u16()),
                 retry_after: header(RETRY_AFTER).and_then(|v| v.parse().ok()),
+                refused: matches!(status, StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN),
             });
         }
         // A tool may send one `Link` header for each relation, as Okta does.
@@ -258,11 +272,16 @@ impl Api {
         };
         let Some(items) = self.pages(&kind.list, &scope, token).await? else {
             if key.is_some() {
+                self.is_there(token).await?;
                 return Ok(Found::Unknown);
             }
             // A list that does not exist is a wrong address.
-            let at = self.url(&kind.list.get, &scope)?;
-            return Err(format!("{} has nothing at {}", self.tool, at.path()).into());
+            let at = self.shown(&self.url(&kind.list.get, &scope)?);
+            return Err(format!(
+                "{} has nothing at {at}; check the connector's `url`",
+                self.tool
+            )
+            .into());
         };
         let items = items
             .iter()
@@ -273,6 +292,32 @@ impl Api {
             out.push(item?);
         }
         Ok(Found::Items(out))
+    }
+
+    /// The path below `url`: a reader need not know where the tool stands.
+    fn shown(&self, url: &Url) -> String {
+        let base = self.base.path().trim_end_matches('/');
+        let path = url.path();
+        path.strip_prefix(base).unwrap_or(path).to_owned()
+    }
+
+    /// Fails when `url` leads somewhere else than to the tool's API, which answers any key with
+    /// 404 too. A refusal is an answer: the API is there.
+    async fn is_there(&self, token: Option<&str>) -> Result<(), Failure> {
+        let Some(probe) = &self.probe else {
+            return Ok(());
+        };
+        let url = self.url(probe, &Scope::default())?;
+        let at = self.shown(&url);
+        match self.send(url, &probe.unknown, token).await {
+            Ok(None) => Err(format!(
+                "the connector's `url` does not seem to lead to {}: there is nothing at {at}, which should always answer",
+                self.tool
+            )
+            .into()),
+            Err(failure) if failure.refused => Ok(()),
+            answered => answered.map(|_| ()),
+        }
     }
 
     /// The items of every page, or `None` when the tool has no such thing.
@@ -302,7 +347,7 @@ impl Api {
                 if list.part || past_the_end {
                     return Ok(Some(items));
                 }
-                return Err(format!("{} has nothing at {}", self.tool, first.path()).into());
+                return Err(format!("{} has nothing at {}", self.tool, self.shown(&first)).into());
             };
             let found = self.items(list, scope, &answer.body)?;
             let empty = found.is_empty() && past_the_end(&answer.body, &mut left_out);
@@ -323,7 +368,7 @@ impl Api {
                 None => return Ok(Some(items)),
             }
         }
-        Err(self.too_much(list, first.path(), items.len()))
+        Err(self.too_much(list, &self.shown(&first), items.len()))
     }
 
     /// Why a list of which `read` items were read is not a full one.
@@ -347,7 +392,7 @@ impl Api {
     ) -> Result<Option<Url>, Failure> {
         Ok(match &list.next {
             Next::None if !list.part && answer.next.is_some() => {
-                let (tool, at) = (&self.tool, first.path());
+                let (tool, at) = (&self.tool, self.shown(first));
                 return Err(
                     format!("{tool} has more pages at {at}; set `next` to read them").into(),
                 );

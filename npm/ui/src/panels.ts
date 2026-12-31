@@ -37,10 +37,14 @@ export interface Panel extends Listed {
   /** A `redacted` marker instead, for a caller who may see the entity and not this panel. */
   items: Item[] | { redacted: true };
   total: number;
+  /** What stands in the way. For a panel without lines, why it has none. */
   problem?: string | null;
 }
 
 export const withheld = (items: Panel["items"]): items is { redacted: true } => !Array.isArray(items);
+
+/** Words from the server that stand alone here. */
+export const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 /** The reader's own date and time, or the tool's words when they are not a time. */
 export function time(at: string) {

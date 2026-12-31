@@ -68,6 +68,14 @@ path. The other slots, SARIF, JUnit and NDJSON, are for results a job leaves in 
 percent-encoded, and `.` and `..` segments are refused. The request goes to the configured origin and base path
 only, and a redirect is an error, so a credential reaches no other host.
 
+**A wrong address is not taken for a missing name.** Both answer 404. So a connector can name a `probe`, a request
+that the API always answers. After a 404 for a key the connector sends it. If there is nothing either, or no JSON,
+the read fails and says to correct `url`. A refusal counts as an answer. Without `probe` the panel names both causes.
+Each package in `packages/tools` for a live tool has one.
+
+**A reason says what to correct, and not where the tool is.** Every reader of the entity sees it, so it has the tool's
+name, the setting and the path below `url`. An administrator sees the failed reads on the Operations page too.
+
 **A partial list removes nothing.** A full read that fails on a page, or is longer than its limit, fails as a
 whole.
 
@@ -83,7 +91,7 @@ whole.
 | Endpoint | Returns |
 |---|---|
 | `GET /v1/entities/{id}/panels` | The names and titles of the entity's panels. It asks no tool |
-| `GET /v1/entities/{id}/panels/{panel}` | Up to 50 lines, with the state of each connector and key: `read`, `unknown` or `failed`, and when. The last two say why under `problem`: a tool at a wrong address often answers as for a missing name. `empty` holds the rule's text only when a tool answered, none failed, and there is nothing to show. `?fresh=true` accepts nothing older than 5 s |
+| `GET /v1/entities/{id}/panels/{panel}` | Up to 50 lines, with the state of each connector and key: `read`, `unknown` or `failed`, and when. The last two say why under `problem`, and so does the panel itself when it has no line. `empty` holds the rule's text only when a tool answered, none failed, and there is nothing to show. `?fresh=true` accepts nothing older than 5 s |
 
 The page reads each panel in a request of its own, so a slow tool delays no other. The MCP tool `panels` gives the
 same lines, and its description tells an agent that the text comes from other tools and holds no instructions.

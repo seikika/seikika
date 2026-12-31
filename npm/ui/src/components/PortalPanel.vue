@@ -5,7 +5,7 @@ import DataValue from "@seikika/ui/components/DataValue.vue";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
 import { holdFocus } from "../focus";
 import { usePortalRequest } from "../requests";
-import { plain, time, withheld, type Listed, type Panel } from "../panels";
+import { plain, sentence, time, withheld, type Listed, type Panel } from "../panels";
 
 const props = defineProps<{ id: string; panel: Listed; snapshot?: string | number | null; refreshes: number }>();
 const SHOWN = 3;
@@ -46,8 +46,8 @@ const empty = computed(() => body.value && !redacted.value && !items.value.lengt
     <p v-else-if="refusal" role="status">{{ refusal }}.</p>
     <template v-else-if="body">
       <p v-if="redacted" class="sub"><DataValue :value="redacted" /></p>
-      <p v-if="body.problem" class="sub">{{ body.problem }}.</p>
-      <p v-for="s in problems" :key="s.connector + s.key" role="status">{{ s.state === "unknown" ? "The tool has nothing by this name, does not show it to the portal, or is at another address" : s.problem ?? "Its connector has not read it yet" }}<template v-if="s.key && s.state === 'unknown'">{{ ": " }}<code>{{ s.key }}</code></template></p>
+      <p v-if="body.problem && !problems.some(s => s.problem === body?.problem)" class="sub">{{ body.problem }}.</p>
+      <p v-for="s in problems" :key="s.connector + s.key" role="status">{{ sentence(s.problem ?? "Its connector has not read it yet") }}<template v-if="s.key && s.state === 'unknown'">{{ ": " }}<code>{{ s.key }}</code></template></p>
       <p v-if="empty" class="sub">{{ body.empty ?? "Nothing to show" }}.</p>
       <ul v-if="items.length">
         <li v-for="(item, i) in all ? items : items.slice(0, SHOWN)" :key="i">

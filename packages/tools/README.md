@@ -23,4 +23,4 @@ Each package here shows what one tool knows about a component on the component's
 
 These packages hold settings, and two hold a page. They hold no standards, so they have no scorecards. Each has a `tests/` portal that loads it on its own, and is scored against [the package contract](../../docs/design/package-contract-charter.md). [`examples/tool-panels`](../../examples/tool-panels/README.md) includes all but `cloud-costs` and `links`, which are in [`examples/portal-pages`](../../examples/portal-pages/README.md), and `scripts/tool-panels-acceptance.sh` checks what each one asks its tool and shows.
 
-To add a tool, copy the package that is closest to it, with its README and `tests/`. Then add the tool's answers to [the stand-in](../../crates/seikika-connector-http/tests/fixtures/README.md) and a line to the script. State where the answers come from.
+To add a tool, copy the package that is closest to it, with its README and `tests/`. Set `probe` to a request that the tool always answers. Then add the tool's answers to [the stand-in](../../crates/seikika-connector-http/tests/fixtures/README.md) and a line to the script. State where the answers come from.

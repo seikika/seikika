@@ -2667,6 +2667,38 @@ async fn a_live_panel_says_what_the_tool_does_not_know_or_refuses() {
         "not beside lines or a failure: {seen}"
     );
     assert_eq!(seen["total"], 1, "one key's failure hides no other: {seen}");
+    assert!(
+        seen["problem"].is_null(),
+        "it has something to show: {seen}"
+    );
+
+    // Nothing in the way is no member at all, as in 0.20.0.
+    let edit = |doc: &mut Value| {
+        with_panels(doc, None, "'payments'");
+        doc["panels"][1]["show"] = json!("null");
+    };
+    let (url, _state) = start_with_state(None, edit).await.unwrap();
+    let of = format!("{url}/v1/entities/repository:payments-api/panels/builds");
+    let (_, seen) = get(&of, "alice").await;
+    assert!(seen["empty"].is_string(), "{seen}");
+    assert!(seen.get("problem").is_none(), "{seen}");
+
+    // Without a line, the panel itself says why, and Operations says it to an administrator.
+    for (key, why) in [("gone", "nothing by this name"), ("refused", "may not")] {
+        let edit = |doc: &mut Value| with_panels(doc, None, &format!("'{key}'"));
+        let (url, _state) = start_with_state(None, edit).await.unwrap();
+        let of = format!("{url}/v1/entities/repository:payments-api/panels/builds");
+        let (_, seen) = get(&of, "alice").await;
+        assert!(seen["problem"].as_str().unwrap().contains(why), "{seen}");
+        let (_, ops) = get(&format!("{url}/v1/views/ops"), "dave").await;
+        let connectors = ops["connectors"].as_array().unwrap();
+        let tool = connectors.iter().find(|c| c["name"] == "tool").unwrap();
+        let failed = &tool["failed_reads"]["tool-build"];
+        // That the tool does not know a name is no fault of the connector.
+        assert_eq!(failed.is_null(), key == "gone", "{tool}");
+        assert!(tool["last_read"].get("tool-build").is_none(), "{tool}");
+        assert_eq!(get(&format!("{url}/v1/views/ops"), "alice").await.0, 403);
+    }
 }
 
 /// An administrator's announcement reaches everyone who can sign in, also those who may view

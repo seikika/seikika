@@ -2,7 +2,8 @@
 //!
 //! `SEIKIKA_CONNECTOR_CONFIG` carries `tool` (the product's name in messages), `url` (the API's
 //! base address), optional `auth` (one of `bearer`, `basic`, `headers` and `githubApp`), `headers`
-//! and `ca` (a certificate authority to trust as well, PEM), and `kinds`: for each record kind,
+//! and `ca` (a certificate authority to trust as well, PEM), `probe` (a request the API always
+//! answers, so that a wrong `url` is not taken for an unknown key), and `kinds`: for each record kind,
 //! the request (`get`), where its items are (`items`), how to page (`next`), further requests per
 //! item (`with`), and the record's `id` and data (`record`).
 //!

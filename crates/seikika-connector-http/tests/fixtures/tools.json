@@ -64,6 +64,9 @@
       "date": "2026-12-26T01:56:08+0000"
      }
     ]
+   },
+   "/api/authentication/validate": {
+    "valid": true
    }
   }
  },
@@ -146,7 +149,11 @@
       "severity": "high"
      }
     }
-   ]
+   ],
+   "/api/health": {
+    "database": "ok",
+    "version": "13.4.1"
+   }
   }
  },
  "jenkins": {
@@ -225,6 +232,10 @@
       }
      }
     ]
+   },
+   "/api/json?tree=mode": {
+    "_class": "hudson.model.Hudson",
+    "mode": "NORMAL"
    }
   }
  },
@@ -368,6 +379,9 @@
       }
      }
     ]
+   },
+   "/meta": {
+    "verifiable_password_authentication": false
    }
   }
  },
@@ -424,7 +438,11 @@
      },
      "target_branch": "main"
     }
-   ]
+   ],
+   "/api/v4/version": {
+    "version": "18.7.0-pre",
+    "revision": "0123456789a"
+   }
   }
  },
  "azure-devops": {
@@ -564,6 +582,10 @@
       }
      }
     ]
+   },
+   "/_apis/projects?%24top=1&api-version=7.1": {
+    "count": 0,
+    "value": []
    }
   }
  },
@@ -681,6 +703,11 @@
     "limit": 1,
     "offset": 0,
     "more": false
+   },
+   "/abilities": {
+    "abilities": [
+     "teams"
+    ]
    }
   }
  },
@@ -815,6 +842,10 @@
      }
     ],
     "isLast": true
+   },
+   "/rest/api/2/serverInfo": {
+    "baseUrl": "https://acme.example",
+    "deploymentType": "Cloud"
    }
   }
  },
@@ -843,6 +874,11 @@
       "slug": "pump-station",
       "platform": "python"
      }
+    }
+   ],
+   "/api/0/organizations/": [
+    {
+     "slug": "acme"
     }
    ]
   }
@@ -1216,7 +1252,10 @@
       }
      }
     }
-   ]
+   ],
+   "/meta": {
+    "verifiable_password_authentication": false
+   }
   }
  },
  "datadog": {
@@ -1256,7 +1295,10 @@
      ],
      "type": "service check"
     }
-   ]
+   ],
+   "/api/v1/validate": {
+    "valid": true
+   }
   }
  },
  "tech-insights": {

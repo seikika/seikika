@@ -6,6 +6,7 @@ connectors:
       tool: Azure DevOps
       url: ${param:url}
       auth: ${param:auth}
+      probe: {path: /_apis/projects, query: {$top: '1', api-version: '7.1'}}
       kinds:
         azure-build:
           key: &repository '[^/?#]+/[^/?#]+'

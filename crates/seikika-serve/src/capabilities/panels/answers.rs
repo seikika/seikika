@@ -136,10 +136,13 @@ async fn read(
     key: &str,
 ) -> Result<Vec<Value>, Unanswered> {
     if !reads(s, connector, kind).iter().any(|r| r == READ) {
-        return Err(Unanswered::Refused(format!(
-            "connector {} does not answer live reads in this portal now",
-            connector.name
-        )));
+        let name = &connector.name;
+        return Err(Unanswered::Refused(match s.hub.registration(name) {
+            None => format!(
+                "the connector {name} is not running, often because a secret is not set; the Operations page tells an administrator why"
+            ),
+            Some(_) => format!("the connector {name} does not answer live reads in this portal"),
+        }));
     }
     let question = Question {
         connector,
@@ -148,7 +151,9 @@ async fn read(
         read: READ,
         inputs: json!({}),
     };
-    match ask(s, turn, &question).await?[READ].take() {
+    let answer = ask(s, turn, &question).await;
+    s.live.note(&connector.name, kind, &answer);
+    match answer?[READ].take() {
         Value::Array(items) => Ok(items),
         _ => Err(Unanswered::Refused(
             "the connector's answer has no items".into(),

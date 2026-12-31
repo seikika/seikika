@@ -12,7 +12,7 @@ use seikika_connect::stdio::FrameReader;
 use seikika_exec::line::{Call, Reply, message, welcome};
 use seikika_model::manifest::Connector;
 use serde_json::{Value, json};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::io;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -36,6 +36,18 @@ pub struct Turns {
     all: Semaphore,
     /// By reader, for those who read now.
     each: Mutex<HashMap<String, Arc<Semaphore>>>,
+    /// Why the latest read of a connector's kind had no answer, for whoever runs the portal.
+    failed: Mutex<BTreeMap<(String, String), Failed>>,
+}
+
+/// A live read without an answer.
+#[derive(Clone)]
+struct Failed {
+    /// Unix seconds.
+    at: u64,
+    /// In a row.
+    times: u32,
+    why: String,
 }
 
 impl Default for Turns {
@@ -43,11 +55,43 @@ impl Default for Turns {
         Turns {
             all: Semaphore::new(AT_ONCE),
             each: Mutex::default(),
+            failed: Mutex::default(),
         }
     }
 }
 
 impl Turns {
+    /// Keeps why `connector`'s latest read of `kind` failed, or forgets it once one succeeds.
+    pub fn note(&self, connector: &str, kind: &str, answer: &Result<Value, Unanswered>) {
+        let why = match answer {
+            Ok(_) | Err(Unanswered::Gone) => None,
+            Err(Unanswered::Refused(said)) => Some(said.clone()),
+            Err(Unanswered::Failed) => Some("it did not answer; the server's log says why".into()),
+            Err(Unanswered::Busy) => return,
+        };
+        let mut failed = self.failed.lock().unwrap();
+        let of = (connector.to_owned(), kind.to_owned());
+        let before = failed.remove(&of).map_or(0, |f| f.times);
+        if let Some(why) = why {
+            let (at, times) = (seikika_connect::hub::now(), before + 1);
+            failed.insert(of, Failed { at, times, why });
+        }
+    }
+
+    /// The live kinds of `connector` whose latest read failed, as [`crate::connectors::failed_reads`]
+    /// has those of the stored ones.
+    pub(crate) fn failed_reads(&self, connector: &str) -> serde_json::Map<String, Value> {
+        let failed = self.failed.lock().unwrap();
+        let mine = failed.iter().filter(|((c, _), _)| c == connector);
+        mine.map(|((_, kind), f)| {
+            let at = seikika_connect::hub::rfc3339(f.at);
+            let said = json!({"failures": f.times, "status": "failed", "at": at,
+                              "retry_after": null, "error": {"message": f.why}});
+            (kind.clone(), said)
+        })
+        .collect()
+    }
+
     fn of(&self, reader: &str) -> Arc<Semaphore> {
         let mut each = self.each.lock().unwrap();
         // One that nobody waits for or holds is only in this map.

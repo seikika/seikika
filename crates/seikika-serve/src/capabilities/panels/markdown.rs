@@ -45,7 +45,9 @@ fn panel(s: &mut String, p: &Value) {
     if p["total"].as_u64() > Some(items.len() as u64) {
         let _ = writeln!(s, "- … {} in total", p["total"]);
     }
-    if let Some(why) = p["problem"].as_str() {
+    // What a source says is below, with its name.
+    let said = |why: &str| sources.iter().any(|c| c["problem"] == why);
+    if let Some(why) = p["problem"].as_str().filter(|why| !said(why)) {
         let _ = writeln!(s, "\nProblem: {why}.");
     }
     for c in sources {

@@ -6,6 +6,7 @@ connectors:
       tool: Datadog
       url: ${param:url}
       auth: ${param:auth}
+      probe: {path: /api/v1/validate}
       kinds:
         datadog-monitor:
           key: '[A-Za-z][A-Za-z0-9_./-]*:[A-Za-z0-9_:./-]+'

@@ -6,6 +6,7 @@ connectors:
       tool: Grafana
       url: ${param:url}
       auth: ${param:auth}
+      probe: {path: /api/health}
       kinds:
         grafana-dashboard:
           key: '[^@|&()]+'

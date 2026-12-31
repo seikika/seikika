@@ -3,6 +3,9 @@
 Shows a repository’s latest Actions runs, those of its default branch, open pull requests and releases. It holds settings and no code or standards. Portal operators can use it without writing a connector.
 [Set up tool panels](https://seikika.com/next/operators/tool-panels/)
 
+It needs Seikika 0.22 or later. An older one stops the connector with ``unknown field `probe` ``: use the package at
+the release of your Seikika.
+
 1. Store `github-token`, a token that can read Actions, contents and pull requests, in your [secret store](https://seikika.com/operators/secrets/).
 2. Include the package. Replace `REVISION` with the full ID of the commit you reviewed.
 
