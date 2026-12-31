@@ -209,6 +209,25 @@ A rule has no clock. To check an age, compare two times in the facts, such as `t
 
 A component that a retriever has not seen gets no answer for its check. Seikika can still grant the level when the other rules of that level pass. The package asks once per component on each read, by default once an hour. Set `filter` to ask about fewer.
 
+## Show what components cost
+
+In the Next edition, the `cloud-costs` package adds the page **Cloud costs** to the menu, with the cost of each team and component by month. Like Backstage’s Cost Insights plugin, it has no source of its own: a job of yours writes one JSON file from your cloud bill. The costs are fields of each component, so a scorecard can check them. [The file and the settings](https://github.com/seikika/seikika/blob/main/packages/tools/cloud-costs/README.md)
+
+## List your other tools
+
+In the Next edition, the `links` package adds a page of links to the menu, like the tools page of Backstage’s Explore plugin. You write the links in the manifest:
+
+```yaml
+include:
+  - package: github:seikika/seikika/packages/tools/links@REVISION
+    with:
+      title: Tools
+      links:
+        - {title: Status page, url: "https://status.example.com", about: What customers see, group: Operate}
+```
+
+Both packages bring JavaScript that runs in your readers’ browsers. [Review it](/authors/portal-components/#what-a-component-can-and-cannot-do) before you install them. For a page that no package has, [write your own](/authors/portal-components/#add-a-page).
+
 ## Tell everyone something
 
 In place of Backstage’s Announcements plugin, a portal administrator [writes an announcement](/operators/notifications/#announce-something-to-everyone) in the portal. Everyone sees it as a banner until they dismiss it.
@@ -218,12 +237,16 @@ In place of Backstage’s Announcements plugin, a portal administrator [writes a
 | The panel says | What to do |
 |---|---|
 | Nothing: it is not there | The component lacks the annotation, or its kind is not in `kinds`. |
-| The tool does not know the name | Compare the annotation with the tool. Some tools give the same answer for a project that the account may not see. |
+| The tool has nothing by this name | Compare the annotation with the tool. Some tools give the same answer for a project that the account may not see. |
+| The `url` does not seem to lead to the tool | Correct `url` under `with` or in the connector’s settings. |
+| The tool could not be reached | Check `url`, and that the portal’s network allows it. |
 | HTTP 401 or 403 | The secret is wrong, has expired, or lacks a permission in the table above. |
-| The connector does not answer live reads now | It has not started. **Operations** shows it as **Not registered**, and the server's log says why. A secret that is not set stops it. |
+| The connector is not running | Usually a secret is not set. **Operations** says why. If it says `unknown field`, the package is newer than your Seikika: update Seikika, or include the package at your Seikika’s release. |
 | Too many reads are running now | Eight reads run at once on each instance, and at most four for one person. Try again. |
 
-Agents get the same lines from the `panels` tool of the portal’s [MCP server](/users/api/).
+A panel says “nothing to show” only after the tool has answered. An administrator also finds failed reads under **Operations**.
+
+Agents get the same lines and reasons from the `panels` tool of the portal’s [MCP server](/users/api/).
 
 ## Know the limits
 

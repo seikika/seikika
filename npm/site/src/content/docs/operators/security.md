@@ -11,7 +11,7 @@ Use this page to answer the questions of a security review. It links to the proc
 | --- | --- |
 | People who can merge to the portal's configuration, or change its environment | Full. A manifest can start programs and run commands as the server's user, so protect that repository as you protect production |
 | Connectors | High. Each is a separate process with only its own credentials. It can read files that the server's user can read, and it can use the network |
-| [Components you build into the pages](/authors/portal-components/) | High. They run with the reader's access |
+| [Your own pages and components](/authors/portal-components/), also those that a package brings | Full. They run in the browser of signed-in readers, administrators included, and can do what that reader can |
 | Child portals | For their own data only. [Federation threat model](https://github.com/seikika/seikika/blob/main/docs/design/federation-threat-model.md) |
 | Signed-in people and agents | What the [authorization model](/operators/access/) allows |
 
@@ -58,7 +58,7 @@ OpenFGA runs beside the server and listens on loopback only. `seikika install` d
 | HTTPS | The server speaks HTTP | End TLS at your proxy |
 | Postgres | A remote connection checks the server's certificate and name unless you set `sslmode` | Provide the certificate authority |
 | Data at rest | It stores access tokens and sessions as hashes. It encrypts nothing else | Encrypt the database volume and its backups |
-| Browser | Portal pages load scripts, styles and data from the portal only, and cannot be framed | |
+| Browser | Portal pages load scripts, styles and data from the portal only, and cannot be framed. This does not contain a page of your own that you do not trust | |
 | Metrics | `/metrics` answers without sign-in, with the names of your connectors | Block that path at your proxy |
 | Request limits | It limits expensive filters for each caller. It has no general request limit | Set request limits at your proxy |
 
