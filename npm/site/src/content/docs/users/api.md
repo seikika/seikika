@@ -34,7 +34,14 @@ All paths below use `GET`. Replace each path parameter with a URL-encoded value 
 | `/v1/me` | The identity the portal uses for this caller |
 | `/v1/entities?kind=Repository` | Visible entities. It returns 100 at a time unless you set `limit`, up to 1000. Use `q` for text search, or `filter` for a Common Expression Language (CEL) filter. Pass the returned `next_cursor` as `cursor` when there are more results, even if a page has few items. After HTTP 429 with the code `too-many-filters`, wait for `Retry-After` and send fewer filters at once. From 0.20, `/v1/search`, `/v1/docs`, documentation pages, tool panels, graphs, scorecards, campaigns, collections and the reads under `/v1/views/` can give the same answer. |
 | `/v1/entities/{id}` | An entity and its field sources. Use `fields` to select a comma-separated field list. |
+| `/v1/entities/{id}/view` | The entity as its page shows it. `location` says which file describes it, and each scorecard has its next step. |
 | `/v1/entities/{id}/graph` | Related entities and edges. Use `relation`, `direction` (`in`, `out` or `both`) and `depth` (1 to 3) to narrow or widen it. |
+| `/v1/search?q=payments` | Entities, documentation pages and API operations that match. Use `type` (`entity`, `page` or `operation`), `kind` or `entity` to narrow it. It returns 20 unless you set `limit`, up to 100. |
+| `/v1/docs` | The entities that have documentation |
+| `/v1/entities/{id}/docs` | The documents of one entity, each with its `path` |
+| `/v1/entities/{id}/docs/{path}` | One document. Keep the slashes in this path as they are. For an API definition, `operation` selects one operation, such as `GET /payments/{id}`. |
+| `/v1/entities/{id}/panels` | The [tool panels](/operators/tool-panels/) that an entity has, each with its `name` |
+| `/v1/entities/{id}/panels/{panel}` | What the other tool says about the entity, such as builds or alerts. Read `sources` before you conclude anything from an empty `items`. Set `fresh=true` to ask the tool again. |
 | `/v1/entities/{id}/scorecards` | Scorecard levels and visible rule results for one entity |
 | `/v1/entities/{id}/explain?rule=ownership%2Fbranch-protected` | Evidence for one rule. Use `field` to explain a field instead. |
 | `/v1/scorecards/{name}` | Results for one scorecard across visible entities |
@@ -44,7 +51,30 @@ All paths below use `GET`. Replace each path parameter with a URL-encoded value 
 | `/v1/entities/{id}/history` | From release 0.21, the days on which the entity’s results changed, newest first |
 | `/v1/audit` | In the Next edition, the [audit log](https://seikika.com/next/operators/audit-log/), for administrators and the groups that the portal names |
 
-For connector and operator endpoints, see the [HTTP router](https://github.com/seikika/seikika/blob/main/crates/seikika-api/src/routes.rs) and [API design](https://github.com/seikika/seikika/blob/main/docs/v1-spec.md#72-rest-api-v1-openapi-31-generated-per-portal). There is no OpenAPI file or generated client yet, and no published deprecation policy. Check [releases and upgrades](/start/versions/) before changing a client or the portal version.
+## What you can rely on
+
+In the Next edition, every `/v1` answer names its audience in the `x-seikika-audience` header, and the portal describes its public operations in an OpenAPI 3.1 file. The file needs no sign-in:
+
+```bash
+curl -fsS "$SEIKIKA_URL/v1/openapi.json" -o seikika-api.json
+```
+
+| Audience | What it means for your program |
+|---|---|
+| `public` | Build on it. It gains optional parts and loses none within `/v1`. |
+| `preview` | It can change in any release. |
+| `portal`, `connector`, `federation` | It serves the portal's own pages, a connector or a parent portal. Use a public operation instead. |
+
+To keep working across upgrades:
+
+- Ignore members that you don't know. A member marked `x-seikika-promise: none` in the file can go.
+- Accept new values, for example a new run `state`.
+- Pass on entity IDs, snapshot IDs and cursors as you got them. Don't take them apart.
+- Decide by `status` and `code`. The wording of `detail` changes.
+- Check for `redacted: true` before you use a value. It stands where you may not read one.
+- Check the spelling of your parameters. The portal ignores a name that it doesn't know, so `kindd=Repository` returns every kind.
+
+Check [releases and upgrades](/start/versions/) before you move a portal to a new version.
 
 ## Action runs
 
@@ -100,4 +130,4 @@ Many catalog reads include an `x-seikika-snapshot` response header. For entity a
 | 503 with `starting` or `snapshot-not-ready` | Check [readiness](/operators/deploy/#verify-the-rollout) and retry. |
 | 503 with `connector-unavailable` | The action's connector is not connected yet, for example after a restart. Nothing was recorded. Retry the request. |
 
-Most errors use `application/problem+json` and include a `code` and human-readable `detail`. Use the status and code for client logic. A malformed body, query value or content type returns plain text, so check the response's `Content-Type` before you parse an error.
+Most errors use `application/problem+json` and include a `code` and human-readable `detail`. Use the status and code for client logic. From 0.20, so do a malformed body, query value and content type. An older portal answers those with plain text, so check the response's `Content-Type` before you parse an error.

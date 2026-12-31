@@ -15,6 +15,8 @@ pub const CONNECTOR_MESSAGES_SCHEMA: &str =
 pub const ASSESSMENT_SCHEMA: &str = include_str!("../schema/assessment.schema.json");
 /// `schema/entity-view.schema.json`: one entity as a page shows it (`seikika.com/view/v1`).
 pub const ENTITY_VIEW_SCHEMA: &str = include_str!("../schema/entity-view.schema.json");
+/// `api/openapi.json`: what a caller can rely on in `/v1` ([`crate::api`]).
+pub const API_DOCUMENT: &str = include_str!("../api/openapi.json");
 
 fn compile(source: &str) -> Validator {
     let schema: Value = serde_json::from_str(source).expect("embedded schema is valid JSON");

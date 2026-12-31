@@ -135,17 +135,32 @@ records:
   name: HTTP API
   category: api
   door: costly
-  promise: 'Intended: within /v1, only additions.'
+  promise: >-
+    A public operation under /v1 gains optional parts and loses none. Each
+    answer says whom its route is for, and one OpenAPI file has the shapes.
   dependents: Scripts, apps, bots and agents that read a portal or run actions.
   storedIn: [customers' scripts and apps]
   specification: npm/site/src/content/docs/users/api.md
-  schemas: [crates/seikika-model/schema/entity-view.schema.json]
+  schemas:
+  - crates/seikika-model/schema/api.openapi.json
+  - crates/seikika-model/schema/entity-view.schema.json
+  decisions: [docs/decisions/D01MB50B40DMY7QKQSZZ0WWBJGE.md]
+  research:
+  - docs/research-log/2026-12-31-what-the-v1-api-and-the-agent-tools-let-callers-see.md
   tests:
+  - crates/seikika-serve/tests/contract.rs
+  - crates/seikika-serve/tests/api_behaviors.rs
   - crates/seikika-api/tests/api.rs
   - crates/seikika-api/tests/restricted_catalog.rs
+  - crates/seikika-serve/tests/authz.rs
+  releaseChecks: [crates/seikika-serve/tests/contract.rs]
+  independentChecks: [crates/seikika-serve/tests/api_behaviors.rs]
   gaps:
-  - The design promises an OpenAPI file for each portal, and there is none.
-  - The stability policy is a proposal, and no check enforces it.
+  - Unknown parameters and meaningless values pass without a word.
+  - No client generator has read the OpenAPI file.
+  - >-
+    The independent check is made-up requests judged by our own file. No
+    second implementation reads the answers.
 
 - id: agent-tools
   title: Agent tools (MCP)
@@ -153,13 +168,25 @@ records:
   category: api
   door: costly
   promise: >-
-    Intended: tool names, inputs and result shapes only gain optional parts
-    within a major version.
+    Tool names, inputs and structured results only gain optional parts. The
+    Markdown text can change in any release.
   dependents: Agents, their saved instructions and the skills written for them.
   storedIn: [agent instructions and skills, client allow lists]
   specification: npm/site/src/content/docs/reference/mcp.mdx
-  tests: [crates/seikika-serve/tests/mcp.rs]
-  gaps: ["No check covers the shape of a tool's result."]
+  schemas: [crates/seikika-model/schema/api.openapi.json]
+  decisions:
+  - docs/decisions/D01MB50B40DMY7QKQSZZ0WWBJGE.md
+  - docs/decisions/D01MB58295BPXZM7VFXMFGMVHPY.md
+  research:
+  - docs/research-log/2026-12-31-what-the-v1-api-and-the-agent-tools-let-callers-see.md
+  tests:
+  - crates/seikika-serve/tests/mcp.rs
+  - crates/seikika-serve/tests/contract.rs
+  releaseChecks: [crates/seikika-serve/tests/contract.rs]
+  gaps:
+  - A misspelled argument is ignored.
+  - CI runs no official MCP client. Four were tried by hand on 2026-12-31.
+  - The MCP revision of 2026-07-28 is not spoken.
 
 - id: package-identity
   title: Package identity and lock file

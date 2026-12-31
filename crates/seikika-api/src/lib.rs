@@ -13,6 +13,7 @@ pub mod bundles;
 pub mod capability;
 pub mod confine;
 pub mod connectors;
+pub mod contract;
 pub mod control;
 pub mod decisions;
 mod graphql;

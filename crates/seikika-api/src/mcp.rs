@@ -19,6 +19,8 @@ use std::time::Duration;
 use tower::ServiceExt;
 
 const PROTOCOL: &str = "2025-06-18";
+/// The revisions that a client can ask for. What we send means the same in each.
+const SPOKEN: [&str; 4] = ["2025-11-25", PROTOCOL, "2025-03-26", "2024-11-05"];
 
 /// The built-in MCP tools (v1-spec §7.3), as `tools/list` reports them before promoted actions.
 pub fn builtin_tools(capabilities: &[Arc<dyn Capability>]) -> Value {
@@ -42,12 +44,14 @@ fn entity_input() -> Value {
 
 fn read_tools() -> Vec<Value> {
     let id = entity_input();
+    let cursor = json!({"type": "string", "description": "Continue from `next_cursor` of the previous page"});
     vec![
         json!({"name": "search", "description": "Find entities by name or title.", "annotations": {"readOnlyHint": true},
          "inputSchema": input_schema(json!({
              "query": {"type": "string", "description": "Text to find in entity ids and titles (case-insensitive substring)"},
              "kind": {"type": "string", "description": "Only entities of this kind, e.g. Repository"},
-             "limit": {"type": "integer", "description": "Maximum number of results (default 20)"}}), &["query"])}),
+             "limit": {"type": "integer", "description": "Maximum number of results (default 20)"},
+             "cursor": cursor}), &["query"])}),
         json!({"name": "get", "description": "One entity with its fields and where each came from.", "annotations": {"readOnlyHint": true},
          "inputSchema": input_schema(json!({"id": id, "fields": {"type": "string", "description": "Comma-separated fields to return (default: every visible field)"}}), &["id"])}),
         json!({"name": "query", "description": "Entities of a kind matching a CEL filter over `entity`, e.g. entity.ownership.status != 'verified'.",
@@ -55,7 +59,9 @@ fn read_tools() -> Vec<Value> {
          "inputSchema": input_schema(json!({
              "kind": {"type": "string", "description": "Entity kind to list, e.g. Repository"},
              "filter": {"type": "string", "description": "CEL expression over `entity` (its visible fields and `id`); keeps entities where it is true"},
-             "fields": {"type": "string", "description": "Comma-separated fields to return (default: every visible field)"}}), &["kind"])}),
+             "fields": {"type": "string", "description": "Comma-separated fields to return (default: every visible field)"},
+             "limit": {"type": "integer", "description": "Maximum number of results (default 200)"},
+             "cursor": cursor}), &["kind"])}),
         json!({"name": "catalog_collection", "description": "List named catalog collections, or read a collection's visible members with their concrete entity IDs. Use the last member and snapshot to continue.",
          "annotations": {"readOnlyHint": true}, "inputSchema": input_schema(json!({
              "name": {"type":"string","description":"Collection name; omit to list the definitions and visible counts"},
@@ -350,6 +356,22 @@ fn trace_line(v: &Value) {
     }
 }
 
+/// A problem document for arguments that no REST request stands for.
+fn invalid(detail: &str) -> Value {
+    json!({"type": "https://seikika.com/problems/invalid-arguments", "title": "invalid-arguments",
+        "status": 400, "code": "invalid-arguments", "detail": detail})
+}
+
+/// A page of entities: `limit` as the caller asked, or else `size`, and where to go on.
+fn paged(a: &Value, size: u64) -> String {
+    let limit = a.get("limit").and_then(Value::as_u64).unwrap_or(size);
+    let mut query = format!("limit={limit}");
+    if !arg(a, "cursor").is_empty() {
+        query += &format!("&cursor={}", enc(arg(a, "cursor")));
+    }
+    query
+}
+
 async fn scorecard_report_call(
     state: &Arc<AppState>,
     h: &HeaderMap,
@@ -361,7 +383,7 @@ async fn scorecard_report_call(
     {
         return (
             StatusCode::BAD_REQUEST,
-            json!({"code": "invalid-arguments", "detail": "entity must be a nonempty ID and requires a scorecard name"}),
+            invalid("entity must be a nonempty ID and requires a scorecard name"),
         );
     }
     if card.is_empty() {
@@ -623,11 +645,7 @@ async fn run_tool(
     let mut added = None;
     let (status, v) = match name {
         "search" => {
-            let mut uri = format!(
-                "/v1/entities?q={}&limit={}",
-                enc(arg(a, "query")),
-                a.get("limit").and_then(Value::as_u64).unwrap_or(20)
-            );
+            let mut uri = format!("/v1/entities?q={}&{}", enc(arg(a, "query")), paged(a, 20));
             if !arg(a, "kind").is_empty() {
                 uri += &format!("&kind={}", enc(arg(a, "kind")));
             }
@@ -642,16 +660,17 @@ async fn run_tool(
         }
         "catalog_collection" => match collection_uri(a) {
             Ok(uri) => call_rest(state, h, Method::GET, uri, None).await,
-            Err(detail) => (
-                StatusCode::BAD_REQUEST,
-                json!({"code": "invalid-arguments", "detail": detail}),
-            ),
+            Err(detail) => (StatusCode::BAD_REQUEST, invalid(&detail)),
         },
         "scorecard_report" => scorecard_report_call(state, h, a).await,
         "campaign_report" => campaign_report_call(state, h, a).await,
         "result_history" => result_history_call(state, h, a).await,
         "query" => {
-            let mut uri = format!("/v1/entities?kind={}&limit=200", enc(arg(a, "kind")));
+            let mut uri = format!(
+                "/v1/entities?kind={}&{}",
+                enc(arg(a, "kind")),
+                paged(a, 200)
+            );
             for k in ["filter", "fields"] {
                 if !arg(a, k).is_empty() {
                     uri += &format!("&{k}={}", enc(arg(a, k)));
@@ -874,6 +893,9 @@ async fn run_tool(
         );
         return (msg, v, true);
     }
+    if let Some(why) = crate::contract::tool_fault(name, &v) {
+        return (format!("contract-broken: {why}"), Value::Null, true);
+    }
     let text = match added {
         Some(markdown) => markdown(&v) + &as_of(&v),
         None => markdown(name, a, &v),
@@ -1069,6 +1091,9 @@ fn markdown(name: &str, a: &Value, v: &Value) -> String {
                     "- `{}` {title}{extra}",
                     e["id"].as_str().unwrap_or_default()
                 );
+            }
+            if let Some(next) = v["next_cursor"].as_str() {
+                let _ = writeln!(s, "\nThere may be more: pass `cursor: {next}`.");
             }
         }
         "get" => {
@@ -1525,6 +1550,31 @@ fn rpc_error(status: StatusCode, code: i64, message: String) -> Response {
     (status, axum::Json(error)).into_response()
 }
 
+/// The answer to `initialize`. What the portal does not set is left out: the protocol has no null
+/// there, and official clients refuse to connect to a server that sends one.
+fn greeting(manifest: &seikika_model::Manifest, params: &Value) -> Value {
+    let asked = params["protocolVersion"].as_str().unwrap_or(PROTOCOL);
+    // A client that asks for a version we don't speak decides whether ours will do.
+    let protocol = if SPOKEN.contains(&asked) {
+        asked
+    } else {
+        PROTOCOL
+    };
+    let mut hello = json!({
+        "protocolVersion": protocol,
+        "capabilities": {"tools": {"listChanged": false}},
+        "serverInfo": {"name": "seikika", "version": env!("CARGO_PKG_VERSION")},
+    });
+    if let Some(title) = &manifest.portal.title {
+        hello["serverInfo"]["title"] = json!(title);
+    }
+    let instructions = manifest.mcp.as_ref().and_then(|m| m.get("instructions"));
+    if let Some(text) = instructions.filter(|text| text.is_string()) {
+        hello["instructions"] = text.clone();
+    }
+    hello
+}
+
 /// `POST /mcp`
 pub async fn handle(
     State(state): State<Arc<AppState>>,
@@ -1555,12 +1605,7 @@ pub async fn handle(
         return r;
     }
     let result = match msg.method.as_str().unwrap_or_default() {
-        "initialize" => Ok(json!({
-            "protocolVersion": msg.params["protocolVersion"].as_str().unwrap_or(PROTOCOL),
-            "capabilities": {"tools": {"listChanged": false}},
-            "serverInfo": {"name": "seikika", "title": state.manifest.portal.title, "version": env!("CARGO_PKG_VERSION")},
-            "instructions": state.manifest.mcp.as_ref().and_then(|m| m.get("instructions")).cloned().unwrap_or(Value::Null),
-        })),
+        "initialize" => Ok(greeting(&state.manifest, &msg.params)),
         "ping" => Ok(json!({})),
         "tools/list" => Ok(json!({"tools": builtin_tools(&state.config.capabilities)})),
         "tools/call" => {
@@ -1572,9 +1617,12 @@ pub async fn handle(
                 &name,
                 if is_error { "error" } else { "ok" },
             );
-            Ok(
-                json!({"content": [{"type": "text", "text": text}], "structuredContent": structured, "isError": is_error}),
-            )
+            let mut result =
+                json!({"content": [{"type": "text", "text": text}], "isError": is_error});
+            if structured.is_object() {
+                result["structuredContent"] = structured;
+            }
+            Ok(result)
         }
         m => Err(json!({"code": -32601, "message": format!("method not found: {m}")})),
     };

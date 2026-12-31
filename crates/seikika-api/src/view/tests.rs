@@ -156,6 +156,11 @@ fn entity_view_uses_the_shaped_scores() {
     let hidden = fields(json!({"health": {"level": {"redacted": true}}}));
     let v = entity_view(&m, &entity, &hidden, json!({}));
     assert!(v["standings"][0].get("next").is_none());
+    // Hidden rules stay one marker. They don't turn into rules named after its members.
+    let marker = json!({"redacted": true, "requires": "owner", "visible_to": "owners"});
+    let hidden = fields(json!({"health": {"level": "bronze", "rules": marker}}));
+    let v = entity_view(&m, &entity, &hidden, json!({}));
+    assert_eq!(v["standings"][0]["rules"], marker);
 }
 
 #[test]
