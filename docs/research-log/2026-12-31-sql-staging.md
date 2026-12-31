@@ -208,3 +208,12 @@ the checks with the target workload, child identities, quotas and page
 counts. Verify the authorized subject list independently. Run the full
 repository checks and obtain the operator's decision. Production remained
 unchanged.
+
+## Post-commit review
+
+I checked the SQL assessment history from 189d6927 to 511900db. The latter
+commit adds the release limits, implementation and measurements that
+respond to the original capacity finding. With that history available,
+I updated the temporary portal review and ran the report again. The two
+remaining findings were `charter-adopted` and `rules-heard`. They require
+actual adopter decisions and feedback.
