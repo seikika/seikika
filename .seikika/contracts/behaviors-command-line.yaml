@@ -1,0 +1,49 @@
+# What people can see here and may come to rely on, documented or not. How to read and extend this
+# list: docs/design/public-contracts.md.
+records:
+  - id: cli-exit-status
+    contract: command-line
+    observed: >-
+      Exit status 0 means yes, 1 means a check says no, and 2 means the
+      command could not run.
+    stance: undecided
+    proposal: Promise it for every command and document it in one place.
+    name: exit_status_tells_a_failed_check_from_a_command_that_could_not_run
+    check: crates/seikika-cli/tests/describe.rs
+  - id: cli-commands-and-flags
+    contract: command-line
+    observed: Every command, flag and positional argument of 0.20.0 exists today.
+    stance: undecided
+    proposal: >-
+      Promise that a name goes only in a major release, after a release that
+      warns about it.
+    name: every_command_flag_and_value_of_the_last_release_still_works
+    check: crates/seikika-cli/tests/released.rs
+  - id: cli-flag-prefixes
+    contract: command-line
+    observed: >-
+      A shortened flag is refused, so a new flag can't change what a script
+      means.
+    stance: undecided
+    proposal: Promise it.
+  - id: cli-text-output
+    contract: command-line
+    observed: >-
+      `seikika validate` prints one line for each problem and offers no JSON.
+      People who want to process the result have to parse the text.
+    stance: undecided
+    proposal: Add JSON output first. Then declare the text unstable.
+  - id: cli-json-output
+    contract: command-line
+    observed: >-
+      Scripts read the JSON that commands print and the verdict file of
+      `seikika report`.
+    stance: undecided
+    proposal: Promise that members are only added within a major release.
+  - id: cli-flag-values
+    contract: command-line
+    observed: The words that a flag takes and its default stay.
+    stance: undecided
+    proposal: Promise it.
+    name: every_command_flag_and_value_of_the_last_release_still_works
+    check: crates/seikika-cli/tests/released.rs

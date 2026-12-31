@@ -1,0 +1,28 @@
+# What people can see here and may come to rely on, documented or not. How to read and extend this
+# list: docs/design/public-contracts.md.
+records:
+  - id: backstage-writes-refused
+    contract: backstage-compatibility
+    observed: The Backstage catalog address refuses writes with status 501.
+    stance: undecided
+    proposal: >-
+      Promise it until writes work. A client must not think that it saved
+      something.
+    name: facets_count_and_writes_are_refused
+    check: crates/seikika-surface-backstage/tests/catalog.rs
+  - id: backstage-order
+    contract: backstage-compatibility
+    observed: >-
+      Queries page in the order that the client asked for, and entities by
+      reference come back in the order of the request.
+    stance: undecided
+    proposal: Promise it. Backstage does the same.
+    name: queries_page_in_order_and_refs_answer_in_order
+    check: crates/seikika-surface-backstage/tests/catalog.rs
+  - id: backstage-references
+    contract: backstage-compatibility
+    observed: >-
+      An entity's ID decides its Backstage reference, and clients store
+      references.
+    stance: undecided
+    proposal: Promise the rules.

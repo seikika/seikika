@@ -1,5 +1,22 @@
-# What an author of an access model can see. The behaviors every model shares are in behaviors.yaml.
+# What people can see here and may come to rely on, documented or not. How to read and extend this
+# list: docs/design/public-contracts.md.
 records:
+  - id: access-model-refuses-conditions
+    contract: access-model
+    observed: >-
+      A model with a condition on a type, or that mixes `or` and `and` without
+      parentheses, is refused.
+    stance: undecided
+    proposal: Promise the refusal and list it. Accepting either later only adds.
+    name: dsl_rejects_unsupported_features
+    check: crates/seikika-authz/tests/fga.rs
+  - id: access-model-answers-as-openfga
+    contract: access-model
+    observed: A check gets the answer OpenFGA gives, or is passed to OpenFGA.
+    stance: undecided
+    proposal: Promise it. The design already relies on it.
+    name: random_portals_are_answered_as_openfga_answers_them
+    check: crates/seikika-authz/tests/graph.rs
   - id: access-model-validated-on-serve
     contract: access-model
     observed: >-
@@ -23,3 +40,11 @@ records:
     proposal: >-
       Promise the refusal, and list it for operators. Accepting one later only
       adds.
+  - id: access-named-relations
+    contract: access-model
+    observed: >-
+      Seikika gives some relations a meaning of its own, such as
+      `can_view_details`. A type without that one shows its owner-only fields
+      to administrators alone.
+    stance: undecided
+    proposal: Give a new name a meaning only in a major release.

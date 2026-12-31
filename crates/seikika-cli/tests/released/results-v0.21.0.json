@@ -1,0 +1,115 @@
+{
+  "campaigns": {
+    "shorter": {
+      "inScope": 3,
+      "measure": 3,
+      "recorded": "2026-12-01",
+      "short": 2,
+      "start": "2026-01-01"
+    },
+    "tested": {
+      "inScope": 3,
+      "recorded": "2026-12-01",
+      "short": 1,
+      "start": null
+    }
+  },
+  "evidence": {
+    "findings": {
+      "thing:a": {
+        "none-left": [
+          "69970410",
+          "c6dcacde"
+        ]
+      },
+      "thing:c": {
+        "none-left": [
+          "69970410",
+          "afe5048e",
+          "c6dcacde"
+        ]
+      }
+    },
+    "quality": {
+      "thing:a": {
+        "documented": [
+          "2e3d90b1",
+          "ce53aea8"
+        ]
+      },
+      "thing:c": {
+        "documented": [
+          "2e3d90b1",
+          "55840ac5",
+          "ce53aea8"
+        ]
+      }
+    }
+  },
+  "format": "seikika-report/v1",
+  "portal": "demo",
+  "results": {
+    "findings": {
+      "thing:a": {
+        "failing": {
+          "none-left": 2
+        },
+        "findingKeys": {
+          "none-left": [
+            "0a4e4c29432ecb01b95f87d87ffaff9cb4f36ce4b89ff1a1a136ad1c7392ae07",
+            "c432b372e0e30267e65e26a12a42c7957ab52e25dfe3c6d4b929213d88965e45"
+          ]
+        },
+        "level": "none"
+      },
+      "thing:b": {
+        "level": "clean"
+      },
+      "thing:c": {
+        "failing": {
+          "none-left": 3
+        },
+        "findingKeys": {
+          "none-left": [
+            "0a4e4c29432ecb01b95f87d87ffaff9cb4f36ce4b89ff1a1a136ad1c7392ae07",
+            "8a46fd6fc3d79d419361a7043d0365b6dfeb6b92da9e376450898ff88d9cea00",
+            "c432b372e0e30267e65e26a12a42c7957ab52e25dfe3c6d4b929213d88965e45"
+          ]
+        },
+        "level": "none"
+      }
+    },
+    "quality": {
+      "thing:a": {
+        "failing": {
+          "documented": 2
+        },
+        "level": "bronze"
+      },
+      "thing:b": {
+        "level": "silver"
+      },
+      "thing:c": {
+        "failing": {
+          "documented": 3,
+          "tested": null
+        },
+        "level": "none"
+      }
+    },
+    "size": {
+      "thing:a": {
+        "level": "small",
+        "waived": [
+          "short"
+        ]
+      },
+      "thing:c": {
+        "failing": {
+          "short": 3
+        },
+        "level": "none"
+      }
+    }
+  }
+}

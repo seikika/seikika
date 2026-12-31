@@ -19,11 +19,13 @@ if [[ -z $(git status --porcelain) ]]; then
 fi
 if ! git diff --quiet -- Cargo.toml; then
   cargo update --workspace
-  # The reserved kinds this release ships can't be removed or retyped by the next one
-  # (reserved.removed, reserved.retyped, D01M91JBYV2Z4TGTJ6YQ1XVXJ61).
+  # What this release accepts and names, for the next one to be compared with: reserved kinds,
+  # schemas, example portals, commands, settings, GitHub steps, metrics and a connector's session
+  # (docs/design/public-contracts.md). The released tests fail a removal.
   if [[ -d crates/seikika-model ]]; then
     version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Cargo.toml)
-    SEIKIKA_RELEASE="v$version" cargo test -q -p seikika-model write_released -- --ignored
+    SEIKIKA_RELEASE="v$version" cargo test -q -p seikika-model -p seikika-connect-core \
+      write_released -- --ignored
   fi
 fi
 

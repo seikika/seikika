@@ -1,0 +1,49 @@
+# What people can see here and may come to rely on, documented or not. How to read and extend this
+# list: docs/design/public-contracts.md.
+records:
+  - id: metric-names-units-labels
+    contract: metrics
+    observed: >-
+      Each metric of 0.20.0 keeps its name, type, unit and labels.
+    stance: promised
+    reason: >-
+      METRIC_CATALOG.md says that a rename or removal waits for a major
+      release.
+    name: every_metric_of_the_last_release_keeps_its_type_unit_and_labels
+    check: crates/seikika-telemetry/tests/prom_catalog.rs
+  - id: metric-label-values
+    contract: metrics
+    observed: >-
+      Alerts compare label values, such as `state="busy"`, `decision="deny"`
+      and the route pattern in `route`.
+    stance: undecided
+    proposal: >-
+      Promise the listed values and leave `route` out: it follows the
+      addresses of the API.
+    name: each_recorder_writes_its_own_metric_with_its_own_value
+    check: crates/seikika-telemetry/tests/metric_values.rs
+  - id: metric-not-recorded
+    contract: metrics
+    observed: >-
+      Two metrics of the catalog are never recorded:
+      `seikika_command_duration_seconds` has no values and
+      `seikika_scoring_backlog` is always 0.
+    stance: undecided
+    proposal: >-
+      Remove both before 1.0. An alert on the backlog can never fire.
+    name: each_recorder_writes_its_own_metric_with_its_own_value
+    check: crates/seikika-telemetry/tests/metric_values.rs
+  - id: metric-histogram-buckets
+    contract: metrics
+    observed: >-
+      Request durations are counted in fixed buckets, which dashboards name in
+      `le`.
+    stance: undecided
+    proposal: Promise that a bucket is only added.
+  - id: metric-placeholder-series
+    contract: metrics
+    observed: >-
+      A scrape shows a series with the labels `connector="_"` and `kind="_"`,
+      which stands for no connector.
+    stance: undecided
+    proposal: Hide it, or document it.

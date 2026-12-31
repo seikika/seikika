@@ -1,0 +1,37 @@
+# What people can see here and may come to rely on, documented or not. How to read and extend this
+# list: docs/design/public-contracts.md.
+records:
+  - id: reserved-field-removal
+    contract: reserved-kinds
+    observed: >-
+      A field of a reserved kind disappears only after a release that
+      deprecates it.
+    stance: promised
+    reason: Decided in D01M91JBYV2Z4TGTJ6YQ1XVXJ61.
+    name: a_removed_field_is_caught_unless_deprecated_first
+    check: crates/seikika-model/src/reserved/contract.rs
+  - id: reserved-field-type
+    contract: reserved-kinds
+    observed: A field or relation of a reserved kind keeps its type.
+    stance: promised
+    reason: Decided in D01M91JBYV2Z4TGTJ6YQ1XVXJ61.
+    name: a_retyped_field_or_relation_is_caught
+    check: crates/seikika-model/src/reserved/contract.rs
+  - id: reserved-ids
+    contract: reserved-kinds
+    observed: >-
+      An entity of a reserved kind is named the same way in each release, such
+      as `rubric:PORTAL/NAME`.
+    stance: promised
+    reason: Links, waivers and assessments name it (D01M91JBYV2Z4TGTJ6YQ1XVXJ61).
+    name: a_new_way_to_build_an_id_is_caught
+    check: crates/seikika-model/src/reserved/contract.rs
+  - id: reserved-name-taken
+    contract: reserved-kinds
+    observed: >-
+      A portal that declares a kind with a reserved name is refused. Reserving
+      another name therefore breaks the portals that use it.
+    stance: undecided
+    proposal: Reserve a new name only in a major release, after one that warns.
+    name: declaring_a_reserved_kind_is_refused
+    check: crates/seikika-model/tests/reserved.rs

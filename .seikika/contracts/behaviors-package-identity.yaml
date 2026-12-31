@@ -1,0 +1,8 @@
+# What people can see here and may come to rely on, documented or not. How to read and extend this
+# list: docs/design/public-contracts.md.
+records:
+  - id: package-pin-method
+    contract: package-identity
+    observed: The lock file names its format, and each pin is a bare content digest.
+    stance: undecided
+    proposal: Name the digest's method beside it in the next lock format.

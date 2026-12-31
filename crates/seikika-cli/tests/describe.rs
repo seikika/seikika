@@ -101,50 +101,6 @@ fn reserved_kinds_are_records_the_docs_site_can_render() {
     }
 }
 
-/// `released/commands-v0.20.0.json` lists each command of the published 0.20.0 program with its
-/// flags and positional arguments. Scripts and CI jobs name them, so each must still exist.
-#[test]
-fn every_command_and_flag_of_0_20_0_still_exists() {
-    type Commands = std::collections::BTreeMap<String, Vec<String>>;
-    let released: Commands =
-        serde_json::from_str(include_str!("released/commands-v0.20.0.json")).unwrap();
-    let output = std::process::Command::new(env!("CARGO_BIN_EXE_seikika"))
-        .arg("describe")
-        .output()
-        .unwrap();
-    assert!(output.status.success());
-    let current: Commands = String::from_utf8(output.stdout)
-        .unwrap()
-        .lines()
-        .map(|line| serde_json::from_str::<Value>(line).unwrap())
-        .filter_map(|record| {
-            let name = record["externalId"]
-                .as_str()?
-                .strip_prefix("cli:")?
-                .to_owned();
-            let args = record["data"]["args"].as_array()?;
-            let args = args.iter().map(|arg| match arg["long"].as_str() {
-                Some(long) => format!("--{long}"),
-                None => format!("<{}>", arg["name"].as_str().unwrap()),
-            });
-            Some((name, args.collect()))
-        })
-        .collect();
-    let mut gone = Vec::new();
-    for (command, args) in &released {
-        match current.get(command) {
-            None => gone.push(command.clone()),
-            Some(now) => gone.extend(
-                args.iter()
-                    .filter(|arg| !now.contains(arg))
-                    .map(|arg| format!("{command} {arg}")),
-            ),
-        }
-    }
-    assert!(released.len() > 60, "{}", released.len());
-    assert!(gone.is_empty(), "{gone:#?}");
-}
-
 /// Scripts branch on these: 0 when the answer is yes, 1 when a check says no, 2 when there is no
 /// answer because the command could not run.
 #[test]

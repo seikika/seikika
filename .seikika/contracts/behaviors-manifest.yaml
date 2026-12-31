@@ -1,0 +1,76 @@
+# What people can see here and may come to rely on, documented or not. How to read and extend this
+# list: docs/design/public-contracts.md.
+records:
+  - id: manifest-unknown-key
+    contract: manifest
+    observed: >-
+      An unknown key is an error, also one that starts with `x-`. A manifest
+      that uses a new feature therefore fails on an older release.
+    stance: undecided
+    proposal: Promise the error. A typo that passes silently would turn a check off.
+    name: every_misconfiguration_fails_exactly_as_pinned
+    check: crates/seikika-model/tests/failing_manifests.rs
+  - id: manifest-repeated-key
+    contract: manifest
+    observed: >-
+      When a key appears twice in one mapping, the last one wins without a
+      warning. A second `scorecards` at the end of the file replaces every
+      scorecard above it.
+    stance: undecided
+    proposal: >-
+      Refuse a repeated key before 1.0, because it can remove a gate
+      unnoticed.
+  - id: manifest-release-field
+    contract: manifest
+    observed: >-
+      `portal.seikika` is required and described as the pinned Seikika
+      version, and any text is accepted. A portal that says 9.99 validates on
+      0.20.
+    stance: undecided
+    proposal: >-
+      Before 1.0, either compare it with the running release or make it
+      optional and say it is a note.
+  - id: manifest-api-version
+    contract: manifest
+    observed: Only `seikika.com/v1alpha1` is accepted as the apiVersion.
+    stance: undecided
+    proposal: >-
+      Promise that 1.0 reads v1alpha1 and v1 with the same meaning, so nobody
+      has to edit every file on the day they upgrade.
+  - id: manifest-diagnostic-codes
+    contract: manifest
+    observed: >-
+      Each problem that `seikika validate` prints ends in a code such as
+      `[schema]`.
+    stance: undecided
+    proposal: >-
+      Promise the codes and the exit status. Declare the wording of messages
+      unstable.
+    name: every_misconfiguration_fails_exactly_as_pinned
+    check: crates/seikika-model/tests/failing_manifests.rs
+  - id: manifest-yaml-dialect
+    contract: manifest
+    observed: >-
+      `yes` and `on` are text and not booleans, aliases work, the merge key
+      `<<` is an unknown key, and a file that starts with a byte order mark is
+      refused.
+    stance: undecided
+    proposal: >-
+      Promise the text and alias rules, and accept the byte order mark that
+      some Windows editors add.
+  - id: manifest-include-order
+    contract: manifest
+    observed: >-
+      Files that a glob includes are read in sorted path order, which decides
+      the order of kinds and scorecards.
+    stance: undecided
+    proposal: Promise it. Renaming a file already reorders pages today.
+  - id: manifest-unlisted-source
+    contract: manifest
+    observed: >-
+      A value from a connector that `sources` leaves out is dropped, and a
+      warning says so.
+    stance: undecided
+    proposal: Promise that it is dropped.
+    name: a_value_from_a_connector_that_sources_leaves_out_is_reported_once
+    check: crates/seikika-derive/tests/mapping_problems.rs

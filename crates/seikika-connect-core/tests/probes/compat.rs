@@ -119,3 +119,133 @@ fn the_protocol_carries_no_credentials() {
         "the protocol would carry credentials: {carried:?}"
     );
 }
+
+/// What a connector and the last release's portal said to each other, step by step. A step holds one of
+/// `ask` (someone wants a command run), `send` (from the connector), `wait` (milliseconds), and what
+/// came of it: `welcome`, `deliver` and `status`.
+fn session() -> Vec<Value> {
+    fixture("released-session.ndjson")
+        .lines()
+        .map(|l| serde_json::from_str(l).expect("JSON"))
+        .collect()
+}
+
+/// Plays the connector's part of `steps` and returns them with this portal's answers. Command ids
+/// are `$1`, `$2` and so on in the steps, in the order that they were asked for.
+fn play(steps: &[Value]) -> Vec<Value> {
+    let mut p = Portal::new("deployer", &["deployment"]);
+    let mut ids: Vec<String> = vec![];
+    let swap = |v: &Value, ids: &[String], real: bool| -> Value {
+        let mut text = v.to_string();
+        for (i, id) in ids.iter().enumerate() {
+            let (real_id, name) = (format!("\"{id}\""), format!("\"${}\"", i + 1));
+            text = match real {
+                true => text.replace(&name, &real_id),
+                false => text.replace(&real_id, &name),
+            };
+        }
+        serde_json::from_str(&text).unwrap()
+    };
+    let mut out = vec![];
+    for step in steps {
+        let mut now = step.clone();
+        if let Some(ask) = step.get("ask") {
+            let action = |ask: &Value, command: &'static str| {
+                hub::Request::action("deployer", command, ask["body"].clone(), 60_000)
+            };
+            let request = match ask["command"].as_str().unwrap() {
+                "resync" => p.resync(&["deployment"]),
+                "refresh" => p.refresh("deployment", &["deployment:a", "deployment:b"]),
+                "preview" => action(ask, "preview"),
+                "run" => action(ask, "run"),
+                other => panic!("no request for {other}"),
+            };
+            ids.push(p.enqueue(request));
+        }
+        if let Some(wait) = step["wait"].as_u64() {
+            p.advance(wait);
+        }
+        if let Some(send) = step.get("send") {
+            let batch = swap(send, &ids, true);
+            for m in batch.as_array().unwrap() {
+                let problems = check::problems(m, None);
+                assert!(problems.is_empty(), "{m}: {problems:?}");
+            }
+            let welcome = p.ok(batch.as_array().unwrap().clone());
+            now["welcome"] = json!(welcome);
+        }
+        now["deliver"] = swap(&json!(p.deliver()), &ids, false);
+        let status: Vec<_> = ids.iter().map(|id| json!(p.status(id))).collect();
+        now["status"] = json!(status);
+        now["stored"] = json!(p.ids("deployment"));
+        now["cursor"] = json!(p.hub.connector_state("deployer"));
+        out.push(now);
+    }
+    out
+}
+
+/// Whether `now` still says everything that `was` said. It may say more.
+fn keeps(was: &Value, now: &Value, at: &str, lost: &mut Vec<String>) {
+    match (was, now) {
+        (Value::Object(was), Value::Object(now)) => {
+            for (key, value) in was {
+                let now = now.get(key).unwrap_or(&Value::Null);
+                keeps(value, now, &format!("{at}/{key}"), lost);
+            }
+        }
+        (Value::Array(was), Value::Array(now)) if at.ends_with("/features") => {
+            let gone = was.iter().filter(|f| !now.contains(f));
+            lost.extend(gone.map(|f| format!("{at}: {f} is gone")));
+        }
+        (Value::Array(was), Value::Array(now)) if was.len() == now.len() => {
+            for (i, (was, now)) in was.iter().zip(now).enumerate() {
+                keeps(was, now, &format!("{at}/{i}"), lost);
+            }
+        }
+        _ if was == now => {}
+        _ => lost.push(format!("{at}: {was} is now {now}")),
+    }
+}
+
+/// A connector built for the last release gets the same features, commands and results.
+#[test]
+fn a_session_with_the_last_release_goes_the_same_way() {
+    let steps = session();
+    assert!(steps.len() > 8);
+    let mut lost = vec![];
+    for (i, (was, now)) in steps.iter().zip(play(&steps)).enumerate() {
+        keeps(was, &now, &format!("step {i}"), &mut lost);
+    }
+    assert!(lost.is_empty(), "{lost:#?}");
+}
+
+/// A message that a connector may send has to be in the session, or a change to it goes unnoticed.
+#[test]
+fn the_session_has_every_message_a_connector_sends() {
+    let path = format!(
+        "{}/../seikika-model/schema/connector-messages.schema.json",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let schema: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    let sent: Vec<Value> = session()
+        .iter()
+        .flat_map(|s| s["send"].as_array().cloned().unwrap_or_default())
+        .collect();
+    let types = schema["$defs"].as_object().unwrap().values();
+    let types = types.filter_map(|d| d["properties"]["type"]["const"].as_str());
+    let missing: Vec<_> = types
+        .filter(|t| !["command", "welcome"].contains(t)) // the portal sends these
+        .filter(|t| !sent.iter().any(|m| m["type"] == *t))
+        .collect();
+    assert!(missing.is_empty(), "add to the session: {missing:?}");
+}
+
+/// Plays the steps again and writes down what this portal answers.
+#[test]
+#[ignore = "scripts/version-packages.sh runs this at release: rewrites the released session"]
+fn write_released_session() {
+    let lines: Vec<String> = play(&session()).iter().map(Value::to_string).collect();
+    let path = "/tests/fixtures/released-session.ndjson";
+    let path = format!("{}{path}", env!("CARGO_MANIFEST_DIR"));
+    std::fs::write(path, lines.join("\n") + "\n").unwrap();
+}

@@ -1,0 +1,197 @@
+{
+  "$id": "https://seikika.com/schema/assessment.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "apiVersion": {
+      "const": "seikika.com/assessment/v1"
+    },
+    "assessor": {
+      "additionalProperties": false,
+      "properties": {
+        "config": {
+          "type": "string"
+        },
+        "effort": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "agent",
+            "person"
+          ]
+        },
+        "model": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "onBehalfOf": {
+          "type": "string"
+        },
+        "usage": {
+          "additionalProperties": false,
+          "properties": {
+            "cachedInputTokens": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "inputTokens": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "outputTokens": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "totalTokens": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "turns": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "usageSource": {
+              "enum": [
+                "adapter-reported",
+                "harness-reported",
+                "estimated",
+                "unknown"
+              ]
+            }
+          },
+          "type": "object"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "type": "object"
+    },
+    "at": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}",
+      "type": "string"
+    },
+    "contributors": {
+      "items": {
+        "pattern": "\\S",
+        "type": "string"
+      },
+      "minItems": 1,
+      "type": "array",
+      "uniqueItems": true
+    },
+    "entity": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "rubric": {
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "type": "string"
+    },
+    "rubricHash": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "subjectHash": {
+      "pattern": "^[0-9a-f]{12}$",
+      "type": "string"
+    },
+    "summary": {
+      "type": "string"
+    },
+    "verdicts": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "criterion": {
+            "pattern": "^[a-z][a-z0-9-]*$",
+            "type": "string"
+          },
+          "inputHash": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "parts": {
+            "items": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "quotes": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "line": {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "path": {
+                  "pattern": "^[^/]",
+                  "type": "string"
+                },
+                "text": {
+                  "pattern": "\\S",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "path",
+                "text"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "reason": {
+            "minLength": 10,
+            "type": "string"
+          },
+          "revision": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "since": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}",
+            "type": "string"
+          },
+          "suggestion": {
+            "type": "string"
+          },
+          "verdict": {
+            "enum": [
+              "pass",
+              "fail",
+              "unsure"
+            ]
+          }
+        },
+        "required": [
+          "criterion",
+          "verdict",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    }
+  },
+  "required": [
+    "apiVersion",
+    "entity",
+    "rubric",
+    "subjectHash",
+    "assessor",
+    "at",
+    "verdicts"
+  ],
+  "type": "object"
+}

@@ -1,0 +1,21 @@
+# What people can see here and may come to rely on, documented or not. How to read and extend this
+# list: docs/design/public-contracts.md.
+records:
+  - id: database-tables-readable
+    contract: portal-database
+    observed: >-
+      Whoever has the database's credentials can read its tables and may build
+      reports on them.
+    stance: undecided
+    proposal: >-
+      Say on the deployment page that the tables change without notice, and
+      name the API as the way to read.
+  - id: database-upgrade-and-back
+    contract: portal-database
+    observed: >-
+      A portal migrates the database when it starts. The release before still
+      runs on the result.
+    stance: undecided
+    proposal: >-
+      Promise one release back, or say in the release notes that it is not
+      possible.

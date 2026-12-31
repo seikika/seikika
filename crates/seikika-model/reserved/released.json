@@ -51,6 +51,9 @@
           "type": "boolean"
         }
       },
+      "ids": [
+        "'action:' + record.portal + '/' + record.name"
+      ],
       "relations": {
         "actsOn": {
           "many": false,
@@ -150,6 +153,9 @@
           "type": "string"
         }
       },
+      "ids": [
+        "'assessment:' + record.rubric + '/' + record.entity"
+      ],
       "relations": {
         "assessesPortal": {
           "many": false,
@@ -225,6 +231,9 @@
           "type": "string"
         }
       },
+      "ids": [
+        "'campaign:' + record.portal + '/' + record.name"
+      ],
       "relations": {}
     },
     "Field": {
@@ -274,6 +283,9 @@
           "type": "list"
         }
       },
+      "ids": [
+        "'field:' + record.portal + '/' + record.kind + '.' + record.name"
+      ],
       "relations": {
         "fieldOf": {
           "many": false,
@@ -335,6 +347,7 @@
           "type": "string"
         }
       },
+      "ids": [],
       "relations": {}
     },
     "Kind": {
@@ -383,6 +396,9 @@
           "type": "list"
         }
       },
+      "ids": [
+        "'kind:' + record.portal + '/' + record.name"
+      ],
       "relations": {}
     },
     "Language": {
@@ -469,6 +485,9 @@
           "type": "integer"
         }
       },
+      "ids": [
+        "'language:' + record.slug"
+      ],
       "relations": {}
     },
     "Portal": {
@@ -587,6 +606,9 @@
           "type": "string"
         }
       },
+      "ids": [
+        "'portal:' + record.name"
+      ],
       "relations": {}
     },
     "PortalConnector": {
@@ -630,6 +652,9 @@
           "type": "list"
         }
       },
+      "ids": [
+        "'connector:' + record.portal + '/' + record.name"
+      ],
       "relations": {}
     },
     "Rubric": {
@@ -674,6 +699,9 @@
           "type": "list"
         }
       },
+      "ids": [
+        "'rubric:' + record.portal + '/' + record.name"
+      ],
       "relations": {}
     },
     "Rule": {
@@ -737,6 +765,9 @@
           "type": "list"
         }
       },
+      "ids": [
+        "'rule:' + record.card + '/' + record.name"
+      ],
       "relations": {
         "ruleOf": {
           "many": false,
@@ -813,6 +844,9 @@
           "type": "list"
         }
       },
+      "ids": [
+        "'scorecard:' + record.portal + '/' + record.name"
+      ],
       "relations": {}
     },
     "Track": {
@@ -851,6 +885,9 @@
           "type": "string"
         }
       },
+      "ids": [
+        "'track:' + record.portal + '/' + record.name"
+      ],
       "relations": {}
     },
     "Unit": {
@@ -890,6 +927,9 @@
           "type": "boolean"
         }
       },
+      "ids": [
+        "'unit:' + record.ecosystem + '/' + record.path"
+      ],
       "relations": {}
     },
     "User": {
@@ -905,6 +945,7 @@
           "type": "string"
         }
       },
+      "ids": [],
       "relations": {}
     }
   },

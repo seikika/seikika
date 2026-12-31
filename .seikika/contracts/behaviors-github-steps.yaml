@@ -1,0 +1,38 @@
+# What people can see here and may come to rely on, documented or not. How to read and extend this
+# list: docs/design/public-contracts.md.
+records:
+  - id: github-step-inputs-outputs
+    contract: github-steps
+    observed: >-
+      The four steps of 0.20.0 keep their inputs, their defaults and their
+      outputs, and no input became required.
+    stance: undecided
+    proposal: Promise it within a major version.
+    name: github_steps_keep_the_inputs_defaults_and_outputs_of_the_last_release
+    check: crates/seikika-model/tests/released_operations.rs
+  - id: github-step-default-mode
+    contract: github-steps
+    observed: >-
+      Without `mode`, the report and ratchet steps also fail when scores
+      improved and the baseline was not updated.
+    stance: undecided
+    proposal: Promise it. Changing the default would open or close gates.
+    name: github_steps_keep_the_inputs_defaults_and_outputs_of_the_last_release
+    check: crates/seikika-model/tests/released_operations.rs
+  - id: github-step-source-build
+    contract: github-steps
+    observed: >-
+      The report step without `seikika-version` builds Seikika from source,
+      which works only while the source needs no more than the runner has.
+    stance: undecided
+    proposal: >-
+      Use the release that belongs to the step's revision when there is one.
+  - id: step-mode-words
+    contract: github-steps
+    observed: >-
+      `mode` takes `ci` and `check`, and the report step also takes `update`
+      and `report`.
+    stance: undecided
+    proposal: Promise the words.
+    name: github_steps_still_take_every_mode_of_0_21_0
+    check: crates/seikika-model/tests/released_operations.rs

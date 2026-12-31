@@ -1,0 +1,70 @@
+# What people can see here and may come to rely on, documented or not. How to read and extend this
+# list: docs/design/public-contracts.md.
+records:
+  - id: connector-v050-messages-accepted
+    contract: connector-protocol
+    observed: Every message that v0.5.0 accepted is accepted today.
+    stance: promised
+    reason: The wire major is frozen (D01M944WKK8VSJEPRFPPDH137R7).
+    name: this_portal_accepts_everything_v0_5_0_accepted
+    check: crates/seikika-connect-core/tests/probes/compat.rs
+  - id: connector-later-release-registers
+    contract: connector-protocol
+    observed: >-
+      A connector from a later release registers with an older portal and
+      learns which features it may use.
+    stance: promised
+    reason: Features are negotiated in `welcome` (D01M939Q54YMW25S35NCQ97VXP5).
+    name: a_connector_from_a_later_release_registers_and_learns_what_it_may_use
+    check: crates/seikika-connect-core/tests/probes/compat.rs
+  - id: connector-other-major-refused
+    contract: connector-protocol
+    observed: A connector that names another wire major is refused.
+    stance: promised
+    reason: A refusal is safer than misreading a message.
+    name: a_connector_that_names_another_major_is_refused
+    check: crates/seikika-connect-core/tests/probes/compat.rs
+  - id: connector-unknown-name
+    contract: connector-protocol
+    observed: >-
+      A portal refuses a message, a field or a key of `register` that it does
+      not know, unless the name starts with `x_`. Over stdio that ends the
+      read. A connector ignores what it does not know.
+    stance: undecided
+    proposal: >-
+      Promise it. A connector then sends a new name only after `welcome` lists
+      its feature.
+  - id: connector-unanswered-refresh
+    contract: connector-protocol
+    observed: >-
+      A refresh that the connector calls `succeeded` becomes `partial` when a
+      requested ID got no answer, and `failed` when none did.
+    stance: undecided
+    proposal: >-
+      Promise it. Say in the specification how a result like this may change
+      under v1.
+    name: a_session_with_the_last_release_goes_the_same_way
+    check: crates/seikika-connect-core/tests/probes/compat.rs
+  - id: connector-redelivery
+    contract: connector-protocol
+    observed: >-
+      A remote connector gets a command again when it does not acknowledge it
+      within 30 seconds, up to three deliveries.
+    stance: undecided
+    proposal: Promise that a delivery can repeat. Keep the numbers free to grow.
+    name: a_session_with_the_last_release_goes_the_same_way
+    check: crates/seikika-connect-core/tests/probes/compat.rs
+  - id: connector-frame-limit
+    contract: connector-protocol
+    observed: One message holds at most 8 MiB, and so does one batch over HTTP.
+    stance: undecided
+    proposal: Promise that the limit never gets lower within v1.
+    name: exact_limit_crlf_and_multiple_frames
+    check: crates/seikika-connect/src/stdio.rs
+  - id: connector-held-removals
+    contract: connector-protocol
+    observed: A complete read that leaves out 90% or more of a kind removes nothing.
+    stance: undecided
+    proposal: >-
+      Promise that such a read waits for a person. Keep the share free to
+      change.

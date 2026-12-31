@@ -17,6 +17,10 @@ assert:
       'public-contract:solid').rules['behavior-decided'] == 'pass' &&
       score('public-contract',
       'public-contract:hollow').rules['behavior-decided'] == 'fail'
+  - name: public-contract behavior-decided fails on behavior in another file
+    expect: >-
+      score('public-contract',
+      'public-contract:unlisted').rules['behavior-decided'] == 'fail'
   - name: public-contract tested-in-ci passes on solid and fails on hollow
     expect: >-
       score('public-contract', 'public-contract:solid').rules['tested-in-ci']

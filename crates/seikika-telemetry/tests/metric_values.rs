@@ -83,6 +83,31 @@ seikika_postgres_connections{state="limit"} 18
         );
     }
 
+    // The labels that the last release documented are the ones a scrape returns.
+    for row in include_str!("released/metrics.txt").lines() {
+        let cells: Vec<&str> = row.split(['`', '|']).map(str::trim).collect();
+        let mut cells = cells.into_iter().filter(|c| !c.is_empty());
+        let (name, kind) = (cells.next().unwrap(), cells.next().unwrap());
+        let mut labels: Vec<&str> = cells.skip(1).filter(|c| !["—", ","].contains(c)).collect();
+        labels.sort_unstable();
+        if NOT_RECORDED.contains(&name) {
+            continue;
+        }
+        let series = if kind == "histogram" { "_sum" } else { "" };
+        let line = text
+            .lines()
+            .find_map(|l| l.strip_prefix(name)?.strip_prefix(series))
+            .filter(|l| l.starts_with(['{', ' ']))
+            .unwrap_or_else(|| panic!("no series of {name}:\n{text}"));
+        let mut found: Vec<&str> = line
+            .split("=\"")
+            .filter_map(|part| part.rsplit(['{', ',']).next())
+            .filter(|l| l.chars().all(|c| c.is_ascii_lowercase() || c == '_') && !l.is_empty())
+            .collect();
+        found.sort_unstable();
+        assert_eq!(found, labels, "labels of {name}: {line}");
+    }
+
     catalog::set_connector_incomplete_read("git", "doc", false);
     catalog::set_connector_never_read("git", "doc", false);
     let text = metrics_text();
