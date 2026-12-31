@@ -2783,6 +2783,41 @@
           "270c11d8"
         ]
       },
+      "observable-behavior:api-approval-default": {
+        "has-a-stance": [
+          "41f6398f"
+        ]
+      },
+      "observable-behavior:api-entity-cursor": {
+        "has-a-stance": [
+          "9aa49c03"
+        ]
+      },
+      "observable-behavior:api-graph-direction": {
+        "has-a-stance": [
+          "ba2ffc85"
+        ]
+      },
+      "observable-behavior:api-meaningless-value": {
+        "has-a-stance": [
+          "0d7b2b86"
+        ]
+      },
+      "observable-behavior:api-run-order": {
+        "has-a-stance": [
+          "861c91e5"
+        ]
+      },
+      "observable-behavior:api-unknown-field-name": {
+        "has-a-stance": [
+          "b2bce117"
+        ]
+      },
+      "observable-behavior:api-unknown-parameter": {
+        "has-a-stance": [
+          "531a88f1"
+        ]
+      },
       "observable-behavior:assessment-orphan": {
         "change-is-caught": [
           "12cb1a33"
@@ -2859,6 +2894,31 @@
         ],
         "has-a-stance": [
           "27e6a138"
+        ]
+      },
+      "observable-behavior:cel-broken-rule-level": {
+        "has-a-stance": [
+          "64a509ad"
+        ]
+      },
+      "observable-behavior:cel-error-text": {
+        "change-is-caught": [
+          "12cb1a33"
+        ]
+      },
+      "observable-behavior:cel-filter-optional": {
+        "has-a-stance": [
+          "80f38ea7"
+        ]
+      },
+      "observable-behavior:cel-number-type": {
+        "has-a-stance": [
+          "dd6c4f77"
+        ]
+      },
+      "observable-behavior:cel-type-warning": {
+        "has-a-stance": [
+          "6e617a68"
         ]
       },
       "observable-behavior:cli-commands-and-flags": {
@@ -3035,6 +3095,11 @@
         "has-a-stance": [
           "2b9bb4c2"
         ]
+      },
+      "observable-behavior:tool-unknown-argument": {
+        "has-a-stance": [
+          "975a3a66"
+        ]
       }
     },
     "operator-cli": {
@@ -3119,22 +3184,13 @@
       },
       "public-contract:agent-tools": {
         "behavior-decided": [
-          "38389140"
-        ],
-        "behavior-guarded": [
-          "38389140"
+          "90f37124"
         ],
         "change-decided": [
-          "92746f73"
-        ],
-        "checked-against-release": [
-          "eb7682d3"
+          "f3ce2998"
         ],
         "independently-checked": [
           "aaa76dd4"
-        ],
-        "researched": [
-          "0a5b0f63"
         ]
       },
       "public-contract:assessment-files": {
@@ -3237,22 +3293,16 @@
       },
       "public-contract:http-api": {
         "behavior-decided": [
-          "38389140"
-        ],
-        "behavior-guarded": [
-          "38389140"
+          "16ddb442",
+          "32b67d28",
+          "4335fdda",
+          "cb04932e",
+          "d2e28bee",
+          "de8b7c71",
+          "f490b0cf"
         ],
         "change-decided": [
-          "92746f73"
-        ],
-        "checked-against-release": [
-          "eb7682d3"
-        ],
-        "independently-checked": [
-          "aaa76dd4"
-        ],
-        "researched": [
-          "0a5b0f63"
+          "f3ce2998"
         ]
       },
       "public-contract:manifest": {
@@ -3371,25 +3421,13 @@
       },
       "public-contract:rule-expressions": {
         "behavior-decided": [
-          "38389140"
+          "1b478dff",
+          "77e2b5b7",
+          "8e14c702",
+          "9a02059b"
         ],
         "behavior-guarded": [
-          "38389140"
-        ],
-        "change-decided": [
-          "92746f73"
-        ],
-        "checked-against-release": [
-          "eb7682d3"
-        ],
-        "independently-checked": [
-          "aaa76dd4"
-        ],
-        "researched": [
-          "0a5b0f63"
-        ],
-        "specified": [
-          "742f4697"
+          "a76555e8"
         ]
       },
       "public-contract:surface-programs": {
@@ -3585,7 +3623,7 @@
         ],
         "built": [
           "1887a636",
-          "bd354a4b"
+          "f0a5d8c1"
         ]
       },
       "sdlc-stage:user/deploy": {
@@ -5437,6 +5475,9 @@
       "doc:docs/design/agents-md-standards.md": {
         "level": "silver"
       },
+      "doc:docs/design/api-contract.md": {
+        "level": "silver"
+      },
       "doc:docs/design/assessment-trust.md": {
         "level": "silver"
       },
@@ -5480,6 +5521,9 @@
         "level": "silver"
       },
       "doc:docs/design/catalog-maps/schema.md": {
+        "level": "silver"
+      },
+      "doc:docs/design/cel-contract.md": {
         "level": "silver"
       },
       "doc:docs/design/cli-skills.md": {
@@ -6103,6 +6147,9 @@
       "doc:experiments/cartography/README.md": {
         "level": "silver"
       },
+      "doc:experiments/cel-conformance/README.md": {
+        "level": "silver"
+      },
       "doc:experiments/checklist-triage/README.md": {
         "level": "silver"
       },
@@ -6652,6 +6699,9 @@
         "level": "gold"
       },
       "example:experiments/cartography/README.md": {
+        "level": "gold"
+      },
+      "example:experiments/cel-conformance/README.md": {
         "level": "gold"
       },
       "example:experiments/checklist-triage/README.md": {
@@ -7457,19 +7507,19 @@
       },
       "crate:seikika-derive": {
         "failing": {
-          "lines-covered": 226
+          "lines-covered": 225
         },
         "level": "bronze"
       },
       "crate:seikika-expr": {
         "failing": {
-          "lines-covered": 60
+          "lines-covered": 81
         },
         "level": "bronze"
       },
       "crate:seikika-model": {
         "failing": {
-          "lines-covered": 814
+          "lines-covered": 815
         },
         "level": "bronze"
       },
@@ -8254,6 +8304,9 @@
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/reference/contracts.mdx": {
+        "level": "gold"
+      },
+      "site-page:npm/site/src/content/docs/reference/expressions.md": {
         "level": "gold"
       },
       "site-page:npm/site/src/content/docs/reference/index.mdx": {
@@ -15126,6 +15179,81 @@
         },
         "level": "none"
       },
+      "observable-behavior:api-approval-default": {
+        "failing": {
+          "has-a-stance": 1
+        },
+        "level": "none"
+      },
+      "observable-behavior:api-entity-cursor": {
+        "failing": {
+          "has-a-stance": 1
+        },
+        "level": "none"
+      },
+      "observable-behavior:api-entity-order": {
+        "level": "guarded"
+      },
+      "observable-behavior:api-entity-page-size": {
+        "level": "guarded"
+      },
+      "observable-behavior:api-filter-that-fails": {
+        "level": "guarded"
+      },
+      "observable-behavior:api-graph-direction": {
+        "failing": {
+          "has-a-stance": 1
+        },
+        "level": "none"
+      },
+      "observable-behavior:api-hidden-is-missing": {
+        "level": "guarded"
+      },
+      "observable-behavior:api-meaningless-value": {
+        "failing": {
+          "has-a-stance": 1
+        },
+        "level": "none"
+      },
+      "observable-behavior:api-no-such-version": {
+        "level": "guarded"
+      },
+      "observable-behavior:api-problem-codes": {
+        "level": "guarded"
+      },
+      "observable-behavior:api-public-operations": {
+        "level": "guarded"
+      },
+      "observable-behavior:api-route-audience": {
+        "level": "guarded"
+      },
+      "observable-behavior:api-run-order": {
+        "failing": {
+          "has-a-stance": 1
+        },
+        "level": "none"
+      },
+      "observable-behavior:api-scorecard-results-whole": {
+        "level": "guarded"
+      },
+      "observable-behavior:api-search-size": {
+        "level": "guarded"
+      },
+      "observable-behavior:api-undocumented-members": {
+        "level": "guarded"
+      },
+      "observable-behavior:api-unknown-field-name": {
+        "failing": {
+          "has-a-stance": 1
+        },
+        "level": "none"
+      },
+      "observable-behavior:api-unknown-parameter": {
+        "failing": {
+          "has-a-stance": 1
+        },
+        "level": "none"
+      },
       "observable-behavior:assessment-orphan": {
         "failing": {
           "change-is-caught": 1,
@@ -15203,6 +15331,60 @@
           "has-a-stance": 1
         },
         "level": "none"
+      },
+      "observable-behavior:cel-applies-to-unknown": {
+        "level": "guarded"
+      },
+      "observable-behavior:cel-broken-rule-level": {
+        "failing": {
+          "has-a-stance": 1
+        },
+        "level": "none"
+      },
+      "observable-behavior:cel-error-text": {
+        "failing": {
+          "change-is-caught": 1
+        },
+        "level": "decided"
+      },
+      "observable-behavior:cel-filter-limits": {
+        "level": "guarded"
+      },
+      "observable-behavior:cel-filter-optional": {
+        "failing": {
+          "has-a-stance": 1
+        },
+        "level": "none"
+      },
+      "observable-behavior:cel-functions": {
+        "level": "guarded"
+      },
+      "observable-behavior:cel-json-answers": {
+        "level": "guarded"
+      },
+      "observable-behavior:cel-map-order": {
+        "level": "guarded"
+      },
+      "observable-behavior:cel-missing-is-unknown": {
+        "level": "guarded"
+      },
+      "observable-behavior:cel-number-type": {
+        "failing": {
+          "has-a-stance": 1
+        },
+        "level": "none"
+      },
+      "observable-behavior:cel-spec-answers": {
+        "level": "guarded"
+      },
+      "observable-behavior:cel-type-warning": {
+        "failing": {
+          "has-a-stance": 1
+        },
+        "level": "none"
+      },
+      "observable-behavior:cel-unknown-and-levels": {
+        "level": "guarded"
       },
       "observable-behavior:cli-commands-and-flags": {
         "failing": {
@@ -15409,6 +15591,24 @@
         "level": "guarded"
       },
       "observable-behavior:surface-stripped-headers": {
+        "level": "guarded"
+      },
+      "observable-behavior:tool-list-cut": {
+        "level": "guarded"
+      },
+      "observable-behavior:tool-names-and-inputs": {
+        "level": "guarded"
+      },
+      "observable-behavior:tool-protocol-version": {
+        "level": "guarded"
+      },
+      "observable-behavior:tool-unknown-argument": {
+        "failing": {
+          "has-a-stance": 1
+        },
+        "level": "none"
+      },
+      "observable-behavior:tool-unset-members": {
         "level": "guarded"
       }
     },
@@ -15634,11 +15834,8 @@
       "public-contract:agent-tools": {
         "failing": {
           "behavior-decided": 1,
-          "behavior-guarded": 1,
           "change-decided": 1,
-          "checked-against-release": 1,
-          "independently-checked": 1,
-          "researched": 1
+          "independently-checked": 1
         },
         "level": "none"
       },
@@ -15701,12 +15898,8 @@
       },
       "public-contract:http-api": {
         "failing": {
-          "behavior-decided": 1,
-          "behavior-guarded": 1,
-          "change-decided": 1,
-          "checked-against-release": 1,
-          "independently-checked": 1,
-          "researched": 1
+          "behavior-decided": 7,
+          "change-decided": 1
         },
         "level": "none"
       },
@@ -15777,15 +15970,10 @@
       },
       "public-contract:rule-expressions": {
         "failing": {
-          "behavior-decided": 1,
-          "behavior-guarded": 1,
-          "change-decided": 1,
-          "checked-against-release": 1,
-          "independently-checked": 1,
-          "researched": 1,
-          "specified": 1
+          "behavior-decided": 4,
+          "behavior-guarded": 1
         },
-        "level": "none"
+        "level": "bronze"
       },
       "public-contract:surface-programs": {
         "failing": {
