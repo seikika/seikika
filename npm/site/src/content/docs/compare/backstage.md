@@ -72,6 +72,6 @@ These results are for release 0.20.0 or older. We have not measured later releas
 
 **Known vulnerabilities: neither product is free of them.** A scan found 17 in what release 0.20.0 ships, one of them of high severity, in the bundled OpenFGA 1.22.1. It found 87 in Backstage 1.58.0, 60 of them high. Release 0.21 bundles OpenFGA 1.23.1, and we have not repeated the scan for it. Scan the version you plan to run.
 
-**Going back a version: one manual step** for Seikika 0.20.0, and 1.2 on average for Backstage.
+**Going back a version: one manual step** in release 0.20.0 of Seikika, and 1.2 on average for Backstage.
 
 **Real services: many connections were never tried on the real thing.** Most integrations were tested against stand-ins or other people's software, not the vendor's own service. [What each one was tested against](https://github.com/seikika/seikika/blob/main/docs/design/integration-evidence.md)

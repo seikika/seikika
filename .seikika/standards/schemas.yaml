@@ -22,7 +22,9 @@ kinds:
       schemaId: {type: string}
       titleChars: {type: integer}
       descriptionChars: {type: integer}
-      descriptionAlnum: {type: boolean}
+      descriptionAlnum:
+        type: boolean
+        description: The description has at least one letter or number.
       externalRefs: {type: list, items: string}
       wired: {type: boolean}
       draft202012: {type: boolean}
