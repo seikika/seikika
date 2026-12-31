@@ -2,6 +2,209 @@
 
 ## Unreleased
 
+## 0.21.0
+
+[Install the CLI and matching connectors](https://seikika.com/start/install/).
+
+### Minor Changes
+
+- An administrator can accept a removal that the portal holds back. When a read leaves out 90% or more of a kind, the portal keeps the records, as before. `seikika connector resync CONNECTOR --kind KIND` reads the kind again and says how many are kept, and `--accept-removals COUNT` removes up to that many. `GET /v1/connectors` lists held removals under `held_removals`, and `POST /v1/connectors/{name}/resync` is the same for scripts. `/metrics` counts them in `seikika_connector_held_removals`, **Operations** has a button to accept them, and `ops/alerts` has a rule for it, `SeikikaRemovalsHeld`.
+- The GitHub connector runs Backstage software templates from their own repository, unchanged: conditional forms, Nunjucks skeletons, the built-in file steps and the GitHub steps. A preview lists every change first. Templates can also live in GitLab, and their steps can change GitLab, Gitea, Argo CD and Kubernetes once you give the connector access. `seikika template import` writes the portal's settings for them and lists what each one needs.
+  
+  When the server refuses a connector's messages, its log now says why.
+  
+  In an action's form, a typed name that only one entity has becomes that entity.
+- A campaign with `reminders` tells the owners of what falls short, at its start and on days before its end. Each owner gets one message, which says what is still to do when it is read.
+- Check catalog files before a merge
+  
+  - `seikika catalog check` fails a change to Backstage catalog files that would remove an entity, keep one from changing, or give one to somebody by mistake. It names the file and the reason. In a pull request on GitHub or a merge request on GitLab it needs no options, and `actions/catalog-check` runs it in one step.
+  - To remove an entity on purpose, a commit message names it: `Catalog-Removes: component:default/pay`.
+  - With `--url` and `--token` it asks a running portal whether another repository has the entity already and whether the owner exists.
+  - An entry in a catalog file without a `kind` makes the read incomplete, as a misspelled one does.
+- The git-files connector reads catalog files and documents from GitLab, Azure DevOps and Bitbucket.
+  
+  - `host` chooses `gitlab`, `azure-devops`, `bitbucket-cloud` or `bitbucket-data-center`. Entities and IDs equal those of local checkouts. `url` names your own server.
+  - A read asks for the newest commit of each repository, then only for the files of repositories that have a new one. It waits when the host limits requests.
+  - A refused token, or an empty list of repositories, fails the read, and the portal keeps what it has.
+  - `repos`, `skipRepos`, `groups`, `projects` and `skipForks` choose repositories. Archived ones are left out.
+- Run `seikika test --mutations` to see which scorecard edits your portal assertions catch. Add `--format json` for rule IDs, replacements and witnesses.
+  
+  Rust callers can use `seikika_expr::mutation::generate` to test Boolean CEL predicates with deterministic inversions, condition deletions and integer boundary edits.
+- An action's form can show fields only under a condition (`allOf` with `if`, `then` and `else`), group them with `x-seikika-sections`, label choices with `enumNames` and suggest entities with `x-seikika-entities`. Lists of choices are checkboxes, lists of text take one entry on each line, and a nested object is a group of fields. `seikika run` and MCP say when an input applies.
+  
+  A run shows the `links` and `text` of its outputs as results.
+- A shared server on Linux 6.2 or later now keeps its own files from the connectors in its image. A connector cannot read the state directory, or change the portal, the package cache or the user's Git and SSH settings. Each gets a temporary directory of its own. A directory that your manifest names for a connector stays open to it, with one exception: it cannot add files directly to a directory that also holds the state directory. If a Port connector's `journalDir` is such a directory, use one beside the state directory and move the journal's files there before you upgrade. `SEIKIKA_CONNECTOR_FILES=open` turns this off, and `dev` mode does not have it.
+- `/metrics` has `seikika_connector_never_read`, which is 1 until a first read of a kind has ended, and `ops/alerts` has a rule for it. A connector that does not start, for example because a secret is missing, showed in no metric.
+  
+  The server's log says when `records` lists a kind that the connector does not offer to read, such as a misspelled one.
+- A Helm chart installs a portal on Kubernetes: `oci://ghcr.io/seikika/charts/seikika`, with the same version as the image. It runs several instances under the `restricted` Pod Security Standard, reads its credentials from a Secret that you own, and has options for an Ingress, an HTTPRoute, a NetworkPolicy, autoscaling and a ServiceMonitor. A new guide takes you from installation to removal, and `examples/linux-host` does the same for one Linux host with systemd and HTTPS.
+- More faults are met before they reach people.
+  
+  - When a remote connector's process ends, its successor reads the kinds without a `freshness` policy again, as a built-in connector's does.
+  - An approval waits for the action's connector (HTTP 503) also when the connector was away at the request, so nobody approves effects that no one has seen.
+  - A repository template refuses the names `.github`, `.github-private` and `ORGANIZATION.github.io`, which GitHub uses for the whole organization.
+  - The log says once when the identity provider does not state whether it verified an email.
+  - The git-files connector skips a `catalog-info.yaml` that links to a file outside its checkout.
+- An operator can let a group read a restricted field, or the level or details of a scorecard, without making its members administrators. Name the group and the parts under `authz.readers` in the manifest. The members read those parts of the entities they may already view, and nothing else changes for them or for anyone else.
+- See which rule changes your package tests catch
+  
+  - `seikika test --mutations` now replays matching rules in the included package's own test portal. Its fixtures stay separate from yours.
+  - With `--format json`, compare the `portal` and `package` results for each edit. An `example` shows a fixture whose rule outcome changed without a failing assertion. Use it to decide which expectation to add.
+- `display.pages` in the portal's manifest places sections on the page of any kind, also one that a package defines. A component receives `fetch`, which asks the portal as the signed-in reader, and a block receives `hide`. `GET /v1/entities/{id}` says whether the caller may see what is kept for the entity's owners, and a surface learns the scope of a limited token. A surface may accept requests of up to 64 MiB with `maxRequestMiB`. A page of documentation shows its front matter, and a decision's status and date stand beside it in the list. An announcement stays the banner when more than 100 unread notifications came after it.
+- `seikika plan PATH --remote URL` shows what a changed manifest does to the records of a running portal. The portal computes the difference and returns only that. It needs an administrator, because the difference can name anything in the catalog. `POST /v1/plans` is the same for scripts. The Markdown output of `seikika plan` now lists the entities that are added and removed, and stops each list after 100 lines.
+- An edited `seikika.yaml` or access model goes live when you restart a portal with a database. Before, the portal served nothing until `SEIKIKA_REPLACES_POLICY` named the policy it replaced.
+  
+  - A policy that this database served before still needs that setting. An old instance that restarts during a rollout cannot take the portal back, and going back stays a deliberate step.
+  - `SEIKIKA_POLICY_CHANGES=approved` keeps the approval for every change.
+- A portal with Postgres remembers what each entity scored, by day. Scorecard and campaign pages draw it over time, an entity's page lists what changed, and `GET /v1/scorecards/{name}/history`, `/v1/campaigns/{name}/history`, `/v1/entities/{id}/history` and the MCP tool `result_history` answer it. `history: {days: 400}` in the manifest sets how long results are kept; 0 records nothing.
+- Seikika says so when something you configured has no effect:
+  
+  - A mapping that sets a field whose `sources` do not list the connector reports `map.unlisted-source`. Records of one connector that give one entity different values report `map.same-id`. Both appear in `seikika test`, on the operator page and in the server's log.
+  - `seikika validate` warns about settings that nothing reads yet: `ui.bundles`, `writeBack`, `mcp.promote` and `x-seikika-widget` (`setting.no-effect`).
+  - `seikika test` says when a portal lists no tests, and fails when the files it lists hold none. It runs a `command` action only in a case that says `runCommand: true`. Tests of `change` actions now work in a shallow clone, as CI makes.
+  - `seikika refresh` and the `refresh_entity` tool fail when a connector could not read the entity, and print its reason.
+  
+  The portal shows **Refresh** only for an entity that a connector can read again, and an entity's page says when the last read of its source failed or left something out. Every refusal under `/v1` is a problem document. A request that Seikika cannot check permissions for is answered with 503, also for administrators.
+  
+  A surface's relative `package` starts at the file that declares it. A mail or webhook channel starts with the portal and no longer misses what is sent in its first seconds. A failed connection to the mail server names its cause.
+- The SCIM connector works with Microsoft Entra ID and Okta: it accepts PATCH, looks people and groups up, supports nested groups, and keeps its state in the portal, so a restart loses nothing. After an upgrade, provision everyone again and start the connector once with `--remove-unprovisioned`. `SEIKIKA_SUBJECT_EXTERNAL_ID` matches a sign-in by an ID that never changes. A remote connector can keep a memory at the portal and store a batch only if what it read has not changed. No real tenant has been tried yet.
+- `seikika connector records --strict` exits with 1 when the connector logs an error, so a CI job can check catalog files in one line. The Git files connector logs one when a mistake in a file leaves something out.
+- A personal access token now belongs to a person. It stops when they leave the catalog, works again when the same person returns, and does not pass to somebody new with the same login. Tokens named after programs keep working. Before you upgrade, revoke the tokens of people who have already left.
+- The tool packages read more of the annotations that Backstage's plugins read: several Jenkins jobs, an Argo CD label, Jira components, labels and queries, single Azure pipelines, a Sentry organization and several Grafana labels. A package can be included once for each server of its tool. GitHub shows the runs of the default branch beside the latest ones. The new `tech-insights` package reads the facts of Backstage's Tech Insights, so a scorecard can check them. The Backstage package shows workloads on resources too. A technology's page lists how its advice changed. Expressions in a manifest have `split`, `join`, `trim`, `replace` and `substring`. A further request of the `http` connector can read every page.
+- `seikika verify PATH --url URL` checks a deployed portal. It must be ready, refuse callers without a credential, run the manifest and access model of `PATH`, hold a catalog, read its sources and answer agents. The command tries again for up to 60 seconds and exits with 1 when a check still fails, so a deployment script can go back.
+- Portal pages say what went wrong where readers of the guides had to look in the server's log.
+  
+  - A portal that accepts access tokens only says so in a browser. It no longer shows a sign-in link that leads back to the same page. Its `401` answers carry `sign_in: null`.
+  - Operations names each connector that could not be started and the last line it printed. `GET /v1/views/ops` has it as `not_started`.
+  - An approval that either of two people can give reads "Ann or Platform" instead of `user:ann|group:platform`.
+  - A withheld part of a page without an owner reads "Visible to its owners and portal admins".
+  - A finding's page is titled in words and opens with the reviewer's reason and suggestion. The next steps on an entity's page link to its findings.
+  - Search says what a kind is, and shows the id, when results share a name. Home shows no repository level while sources are being read.
+  - Back in Documentation returns to the link that was followed, also after a link under "On this page".
+  - A page opened while the portal starts says so and fills in by itself. Home counts connectors that did not start, and they no longer keep the portal "still reading".
+
+### Patch Changes
+
+- A portal with PostgreSQL loses fewer results of actions:
+  
+  - When the database connection breaks while an action runs, such as during a restart of the database, the portal stores the result once the database answers, for up to ten minutes. Before, the run was marked as interrupted although the action had finished.
+  - An action whose output contains a NUL character no longer stays in the state `running`.
+  - Many approvals or runs at the same time wait for each other for up to 5 seconds. Before, some of them got HTTP 503 at once.
+  - An instance starts while a backup reads the database. Before, the start failed until the backup was done.
+- Portals that read Backstage catalog files:
+  
+  - Each entity names its file in `backstage.io/managed-by-location`.
+  - A `Location` that names a missing file, or nothing at all, makes the read incomplete, so the alert fires. What its repository declared before stays, as in Backstage. It was removed with only a line in the log, and another repository could take it.
+  - When one file declares an entity twice, the last one counts, as in Backstage. It was the first.
+  - A broken `Location` no longer holds up edits of the files it names, or the removal of people whose files are there.
+  - Which repository holds an entity is kept over an upgrade and over a change of the connector's settings. A connector gets its earlier cursor as `previous_state` in `welcome`.
+- The git-files connector no longer deletes entities because of a slip in a file:
+  
+  - With `backstage`, a misspelled or missing `kind`, a name that is not valid, and a `Location` pattern that cannot be followed keep what the file declared before. The read counts as incomplete until the file is repaired.
+  - Without `backstage`, a file that is not valid YAML keeps every record of its kinds. Before, its records were deleted and nothing was reported.
+  - A broken catalog file keeps the documents of its entities.
+  - With `backstage`, an entity that is declared twice and a kind that is misspelled from the start also make the read incomplete. They were only in the log. Both alert until the file is corrected.
+  - With `backstage` and `root`, the entities and documents of a checkout whose directory disappears stay, and the read counts as incomplete. An empty directory with its name removes them.
+  - With `splitKinds`, an entry without a `kind` or a name, or with a kind that looks like a misspelled one, or a file cut down to a single word, keeps every record of its kinds and makes the read incomplete.
+  - A page that cannot be read, and a documentation folder that the host lists only in part, keep all documents. In a GitHub repository with too many files, a documentation folder and the folder of a `Location` pattern are now listed by themselves, so their files are read.
+- The preview of a `change` action names the repository that gets the commit, so an approver sees where it goes. A remote's HTTP address is shown and stored without a user name, which can be a token.
+- An error that a connector reports is cleared of the values it hides before it is shortened.
+- A template's pull request in the GitHub connector deletes the files it says it deletes, also in a repository whose files GitHub lists only in part.
+- Entity pages now request only live controls, restricted scorecard notices and assignment visibility. The default entity view still returns the full page.
+- Withhold ownership when repositories claim different owners for the same entity. Once the conflict clears, CODEOWNERS verification resumes.
+- When GitHub refuses one repository, such as one that it has blocked, the GitHub connector reads the others, names the refused one in the result of the read, and removes nothing. Before, the whole read failed.
+- When the GitLab connector refreshes a single project or group, it reports only what a full read would. An archived project, or a project or group outside the configured group, is reported as not found. Capital letters in the configured `group` no longer matter.
+- A portal goes on in more situations:
+  
+  - When an instance stops in the middle of a database transaction, PostgreSQL ends the transaction after 10 seconds, and another instance takes over. Before, the other instance waited for as long as the first one stood still. A shorter `idle_in_transaction_session_timeout` that you set stays.
+  - Without PostgreSQL, one name that OpenFGA cannot hold, such as `owner: Team Payments`, no longer stops every read. The portal leaves that permission out and logs it. If the access model excludes people with `but not`, the portal still stops, because a missing permission could then give access.
+  - A read that takes longer than the time between two catalog changes now ends with HTTP 503 after three tries. `GET /v1/commands/{id}?wait=` is not repeated when the catalog changes.
+  - A client that takes nothing of its answer for 60 seconds is disconnected.
+  - Long documentation pages take less memory while the portal prepares the search.
+  - An action form keeps what you filled in, and the answer to a request that is on its way, when new portal data arrives.
+  - The Rust connector library's `push` sends a large batch in several requests, so it no longer goes over the portal's size limit.
+  - Removing old history no longer holds up new data, and it finishes when the database limits how long a statement may take.
+- The signed-in portal now batches compatible reads through `POST /v1/graphql`. If your proxy restricts HTTP methods, allow this path before rolling out the new portal. Existing REST clients can keep using the same URLs.
+- The policy that `seikika init` writes lets the members of a group see its owner-only fields. `seikika doctor` checks that the program of each surface is there, and a warning about a missing secret no longer calls a surface a connector.
+- The HTTP connector no longer takes a part of a list for the whole, which would remove the other records:
+  
+  - A page whose items `items` all leaves out is not the last page.
+  - A full read fails when the answer has a `Link` to a next page and the kind sets no `next`.
+- `seikika init --from-catalog` creates a portal when no repository defines groups or users, and says that people can sign in once you add them. Before, it stopped. When it asks for `--org-from`, it lists the repositories with the most people first.
+- `seikika install` and the files it uses:
+  
+  - A `seikika.lock` that cannot be read, such as one with merge conflict markers, is an error. Before, it counted as empty: `install` replaced every pin, and other commands checked none.
+  - `install --frozen` fails when a connector that the lock pins cannot be fetched. Before, this was a warning.
+  - An interrupted `install` no longer leaves an empty directory that later runs take for the package.
+  - The commands that `init` and `serve --detach` print work for a path with a space.
+  - `init --from-catalog --name true` writes a valid portal.
+  - `connector test` and `report` no longer print the value of a field that has the wrong type.
+  - `serve --help` no longer prints the value of `SEIKIKA_STORE_COMMAND`.
+- Run independent rule probes concurrently. The stable local launcher reuses Open Code Review file selection between reports and assessments, rescanning edited files.
+- `SEIKIKA_METRICS_PROMETHEUS=false` turns `GET /metrics` off, and the path answers 404. Until now the variable was read and had no effect.
+- When several connectors fail, `seikika report`, `assess brief` and other commands that run them name all of them at once, with the `--skip` list that leaves them out.
+- Names where codes stood
+  
+  - Home calls its results "Results", and the link to the rule that fails most says which scorecard it belongs to.
+  - Operations names what a failed read affects as the catalog does, and links each connector. It no longer says that there are no problems before every source was counted.
+  - A request that waits for an approval says who asked and what it is about, in Notifications too.
+  - Catalog cards write the level of each member beside it. It was only a color.
+  - `useGridView` returns `changed`, and "Reset columns" shows only then.
+  - "Skip to search" is the second stop of the Tab key.
+  - A form for several templates starts with the one that has its name, and calls them by name.
+  - The skip links can be seen. The header covered them.
+  - In a portal without standards, the first link that is followed from Home moves the focus to the new page's heading. It was lost, so a keyboard or screen reader started over at the top.
+  - "Create and request" lists the actions with what each one does. An action has a page of its own with three steps: fill in, review, follow. The review shows every answer, and "Change answers" goes back to the form.
+  - Search suggestions start with components, say what each one does, and hold at most three of one kind while other kinds match. The number of suggestions is spoken. Results can be narrowed to one kind.
+  - Search no longer names an owner for a team or a person that has none.
+  - Enter on a section of the menu that is already open goes into the page.
+  - Back in Search keeps the kind that the results were narrowed to, and in Notifications the item that was opened. A page that links twice to the same address gets the focus on the link that was used.
+  - A review that nobody has done yet says "Not assessed" in the list of checks. It said "Failed" there and "awaiting review" below.
+  - The results name the scorecards that have no results yet and say what is left out of the count. An entity's page keeps them apart from scorecards that do not cover it, which are now "Not in scope" everywhere.
+  - Refreshing an entity says what happened in place of a snapshot number, and "Review assigned standards" shows only where there is something to decide.
+  - `@seikika/ui/entity` exports `kindWords`, which says a kind's name the way every page does.
+  - Home, the check map and the standards pages no longer count a review that nobody has done as a failure. It is "Not assessed" on every page.
+  - Everything in the catalog is an "entity" on Home and in the check map, which also said "item".
+- A portal that reads its Backstage catalog files for the first time shows every entry it can read, also while a file is broken or a `Location` names a missing one. It showed only the entries of that file's own repository. If the repaired file declares an entity that another repository has declared meanwhile, neither gets it. `welcome` tells a connector with `new` that the portal has never held a record of it.
+- Notifications outside the portal:
+  
+  - A receiver that does not answer no longer delays the messages of other channels.
+  - A message that its sender withdraws after it was sent still counts for the hourly limit and in the operator's counts.
+- `seikika install` and the server image use OpenFGA 1.23.1 instead of 1.22.1. It fixes [CVE-2026-137181](https://github.com/openfga/openfga/security/advisories/GHSA-637h-v79h-mvqf): when a permission check ran out of time, OpenFGA could give a wrong answer for a model that uses `and`, `or` or `but not`. If you set `SEIKIKA_OPENFGA_BIN` or have your own `openfga` on `PATH`, update that program yourself. The database needs no migration.
+- Two questions get an answer in one call, from `seikika` and over MCP:
+  
+  - `owner` and `owner_of` name the owner of an entity whose kind has no evidence from `CODEOWNERS` files. Before, they answered 404.
+  - `graph` on a person lists the teams that have them as a member.
+- `licenseHasContent` is false for a license file that is only a placeholder: a stray letter, a note such as "TODO: add a license", or the MIT template with `[year] [fullname]` still in it. Up to 0.20, any text that was not blank counted. A repository with such a file loses `has-license` in the starter portal until its terms are in the file.
+- Some mistakes are now said where and when you make them:
+  
+  - `seikika serve --detach` says at once that a policy needs an approval, not after 60 seconds.
+  - `seikika serve --stop` stops a portal whose manifest is not valid. It only reads the portal's name.
+  - A mistake in what `kindExtensions` adds to a kind names the file and place of the extension. Before, it could name the package that owns the kind.
+  - `seikika init --from-catalog` lists the catalog files in folders that the portal does not read. `--also-path` adds a path or a pattern.
+  - The git-files connector logs which repositories have none of the files in `paths`.
+- The portal's own git — fetching publication sources, preparing change worktrees, committing, and syncing federated clones — now pins `core.hooksPath` and `core.fsmonitor` to fixed values, passed as command-line options that hold even over a repository's own `.git/config`. The rest of the operator's git configuration, such as credentials, proxies and URL rewrites, is unchanged.
+- A health probe that succeeds is now logged and traced at debug level, because Kubernetes asks every second. `/healthz` and `/readyz` are still measured in `/metrics`, and a failed probe is still logged. Set `RUST_LOG=info,seikika_api::http_trace=debug` to see every probe. A portal without a database that cannot write its state directory now says which directory, and that `SEIKIKA_STATE_DIR` changes it.
+- While a changed configuration takes over, the portal's pages and the `seikika` command ask again instead of showing an error. An instance that still has the old configuration stops answering for a moment.
+- Refresh on an entity page keeps the keyboard focus. The button no longer disappears while the newer details load.
+- `seikika refresh` and the `refresh_entity` tool no longer say `no field changed` when the connector has not finished, its status cannot be read, or the portal does not show the new data yet. They wait up to 45 seconds for all connectors together. Then they say `still refreshing`, `outcome unknown` or `read again, but not visible yet`, and fail. A read that a connector completes only in part fails too.
+- A refresh that a connector calls `succeeded` without answering for every record that it was asked for now ends as `partial`, or as `failed` if it answered for none, and `seikika refresh` fails. Before, it said `no field changed` and passed. A connector answers with the record, a deletion or `not_found`.
+- Reading one tool panel now evaluates only that panel's selection rule. A team panel looks through owned entities only when the team has no panel of its own for that rule.
+- The portal stores what an action's executor returned as soon as it finishes, so the number of a filed request shows while its effect is checked and is kept if the server stops. A server that stops leaves the check to the next one instead of waiting for it. The log has what a failed command wrote to standard error, and says when a permission rule fails.
+- When you sign out, or sign in as someone else, the portal's other tabs load again at once. Before, they went on showing what the first person could see until they were loaded again.
+- - Programs that share one token can send more short searches and lists at once. Before, the portal answered some of 40 with HTTP 429.
+  - The Backstage connector reads the catalog again when a proxy in front of Backstage refuses `POST` requests. It then does not name the APIs that Backstage does not have, and logs why.
+  - A link such as `#catalog/constructor` shows that the page does not exist. Before, the page stayed blank.
+- A slow disk or a secret store that does not answer holds up a stopping server far less.
+  
+  - After its last answers a stopping server waits at most 2 seconds for work that is held up, says so in its log and exits. It used to wait until that work ended, so `seikika serve --stop` could give up with "is still running 20s after SIGTERM".
+  - It ends the command of an action that runs longer than `SEIKIKA_SHUTDOWN_GRACE_SECONDS`, as the operator guide says. It used to wait for the command, for up to 10 minutes. It starts no further push or child portal's run, but one that is under way can still finish.
+  - Secrets for connectors, surfaces and notifications are looked up in the background. A slow secret store could keep a server from answering requests and from noticing that it was told to stop.
+- `seikika connector test --all` also starts each surface of the portal with its `config` and reports what the program says when it refuses it. Until now a misspelled key showed only in the log of a running portal, and the Port surface did not name the key. `seikika doctor` looks for a surface's program where `seikika serve` does, relative to the file that declares it.
+- The Rust crate `seikika-telemetry` no longer exposes types of the `prometheus` crate. The functions of `catalog` that returned an instrument are gone: record values with the `record_*` and `set_*` functions and read them with `metrics_text`. `TelemetryError::Prometheus` now holds the message.
+- `brokenLinks` also finds a missing file behind a Markdown link with a title (`[a](b.md "Title")`), with angle brackets around the target, or with spaces inside the parentheses. Up to now such links were skipped, so a repository can get new findings. Links to names with parentheses or percent escapes (`my%20page.md`) are no longer reported when the file exists.
+- The Git files connector no longer takes a file or directory that it is not allowed to read for one that is gone. It reports the problem and removes nothing until it can read it.
+
 ## 0.20.0
 
 [Install the CLI and matching connectors](https://seikika.com/start/install/).
