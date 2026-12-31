@@ -115,6 +115,11 @@ try {
     const invalid = { ...packed, entities: { a: { ...row, provenanceIndex } } };
     assert(aggregateReport(wrapper(invalid)).sources['child:["app"]'].error);
   }
+  const owned = { ...small("a"), ownerSets: [{ owner: "group:a", source: "kind" }], views: { a: { ownerIndex: 0 } } };
+  assert.deepEqual(aggregateReport(wrapper(owned)).views["@app/a"].owner, owned.ownerSets[0]);
+  for (const ownerIndex of [-1, 0.5, 1, "0"]) {
+    assert(aggregateReport(wrapper({ ...owned, views: { a: { ownerIndex } } })).sources['child:["app"]'].error);
+  }
   const inventory = new Set(["app"]);
   for (const envelope of [{ children: [{ key: "app" }] }, { sourceTree: [{ key: "app", parent: 0 }, { key: "team", parent: 1 }] }]) {
     checkOrganizationChildren(envelope, inventory);

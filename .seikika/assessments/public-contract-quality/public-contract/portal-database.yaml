@@ -1,0 +1,87 @@
+apiVersion: seikika.com/assessment/v1
+entity: public-contract:portal-database
+rubric: public-contract-quality
+subjectHash: dabb77355066
+rubricHash: cf2c59c80594ab6671add81b54b657906c141f1740271f22d2f29218bc44572e
+assessor:
+  kind: agent
+  name: Independent reviewer, who wrote neither the catalog nor the rubric
+  model: claude-opus-5-6
+at: 2026-12-31
+verdicts:
+  - criterion: promise-is-clear
+    revision: 1
+    verdict: pass
+    reason: >-
+      I tried two changes. Renaming a column in a table is settled: whoever
+      queries a table directly has no contract. Editing a migration that was
+      applied is settled too: never, a new one is added. The limit is where
+      this stands. It is a design document for maintainers, and the pages for
+      operators don't say that the tables are private.
+    quotes:
+    - path: docs/design/schema-contracts.md
+      text: >-
+        A reader that queries a table directly has no contract.
+    - path: docs/design/schema-contracts.md
+      text: >-
+        | Edit an applied migration | Every store that applied it | Never; add a
+        migration |
+  - criterion: visible-behavior-is-listed
+    revision: 1
+    verdict: fail
+    reason: >-
+      The one entry is about reading tables. An operator relies more on what
+      an upgrade does: any instance migrates the database when it starts,
+      without asking, and the release before keeps working on the result. I
+      started 0.20.0, then this build, then 0.20.0 again on one database, and
+      the entity was still served. That going back works is the behavior that
+      a rollback plan is built on, and it isn't listed.
+    suggestion: >-
+      Add the migration at the start, the way back to the previous release and
+      the fixed schema name `seikika`.
+    quotes:
+    - path: docs/design/schema-contracts.md
+      text: >-
+        `PgStore` re-runs those files at start-up, each idempotent, and does not
+        keep the
+    - path: .seikika/contracts/behaviors-remaining.yaml
+      text: >-
+        Whoever has the database's credentials can read its tables and may build
+  - criterion: break-would-be-caught
+    revision: 1
+    verdict: fail
+    reason: >-
+      No release check is listed, and the listed tests compare contract files
+      that they contain. A migration that drops a column which 0.21 writes
+      would pass them. Two real checks exist and are not listed. CI compares
+      the migrations with the base branch, and
+      scripts/image-rollback-acceptance.sh runs the previous release on the
+      new database. The second runs for a release, and for a pull request only
+      when certain files change. The migrations are not among them.
+    suggestion: >-
+      List the rollback script as a release check, and run it when
+      crates/seikika-store/migrations changes.
+    quotes:
+    - path: .github/workflows/image-rehearsal.yml
+      text: >-
+        - crates/seikika-surface-backstage/**
+    - path: scripts/image-rollback-acceptance.sh
+      text: >-
+        Each release must read what the other one stored, with
+  - criterion: change-has-a-path
+    revision: 1
+    verdict: pass
+    reason: >-
+      The upgrade carried the data over by itself, and going back to 0.20.0
+      worked on the upgraded database without a step of mine. I checked one
+      small catalog and not runs, tokens or notifications. The page on
+      upgrades asks for a backup first. The database doesn't record which
+      releases may still use it, so a later migration that ends this would not
+      be refused by an older program.
+    quotes:
+    - path: npm/site/src/content/docs/start/versions.mdx
+      text: >-
+        Back up the portal database and keep the current manifest revision.
+summary: >-
+  The one surface that we can change alone, and upgrading and going back
+  work. The check that proves it exists and is missing from the catalog.

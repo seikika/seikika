@@ -29,8 +29,9 @@ composition check without rebuilding Rust or regenerating the source artifact.
 
 The standalone report keeps its full navigation index. When staging that report for the
 organization, [publication.mjs](publication.mjs) leaves out the root-only composition index
-and stores identical field origin maps once per source. The report viewer resolves each
-`provenanceIndex` against that source's `provenanceSets`. Existing inline maps still work.
+and stores identical field origin maps and owners once per source. The report viewer resolves
+each `provenanceIndex` against that source's `provenanceSets` and each `ownerIndex` against its
+`ownerSets`. Existing inline maps and owners still work.
 The catalog, fields, relations, local views, scores, evidence and nested reports remain.
 
 Use Node 24. Stage only a reviewed public report. Compaction does not redact private data.
