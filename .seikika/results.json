@@ -9635,7 +9635,49 @@
       "assessment:portal-quality/portal:seikika": {
         "level": "gold"
       },
+      "assessment:public-contract-quality/public-contract:access-model": {
+        "level": "gold"
+      },
+      "assessment:public-contract-quality/public-contract:assessment-files": {
+        "level": "gold"
+      },
+      "assessment:public-contract-quality/public-contract:backstage-compatibility": {
+        "level": "gold"
+      },
+      "assessment:public-contract-quality/public-contract:command-line": {
+        "level": "gold"
+      },
       "assessment:public-contract-quality/public-contract:connector-protocol": {
+        "level": "gold"
+      },
+      "assessment:public-contract-quality/public-contract:deployment-settings": {
+        "level": "gold"
+      },
+      "assessment:public-contract-quality/public-contract:github-steps": {
+        "level": "gold"
+      },
+      "assessment:public-contract-quality/public-contract:manifest": {
+        "level": "gold"
+      },
+      "assessment:public-contract-quality/public-contract:metrics": {
+        "level": "gold"
+      },
+      "assessment:public-contract-quality/public-contract:page-extensions": {
+        "level": "gold"
+      },
+      "assessment:public-contract-quality/public-contract:portable-datasets": {
+        "level": "gold"
+      },
+      "assessment:public-contract-quality/public-contract:portal-database": {
+        "level": "gold"
+      },
+      "assessment:public-contract-quality/public-contract:ratchet-baseline": {
+        "level": "gold"
+      },
+      "assessment:public-contract-quality/public-contract:reserved-kinds": {
+        "level": "gold"
+      },
+      "assessment:public-contract-quality/public-contract:surface-programs": {
         "level": "gold"
       },
       "assessment:repo-adoption-review/portal:seikika": {
