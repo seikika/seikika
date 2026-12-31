@@ -1,4 +1,4 @@
-# Review CI and recovery across a GitHub fleet
+# Review governance, CI and recovery across a GitHub fleet
 
 Payments passed CI and restored every byte in the drill. Its test still missed
 the duplicate charge that prompted the review. Run this example to see how a
@@ -14,7 +14,8 @@ portal. It needs no GitHub runner, API key, model call or database.
 ## Check interoperability locally
 
 Start at the Seikika checkout root on Linux with Bash, jq, GNU coreutils,
-Seikika CLI 0.21.0 on PATH and the repository Rust toolchain. Cargo needs
+Seikika CLI 0.22.0 on PATH and the repository Rust toolchain. Use a checkout
+that includes [governance.sql](governance.sql). Cargo needs
 cached dependencies. If necessary, run `cargo fetch --locked` once during
 setup. The example uses Cargo offline.
 
@@ -31,6 +32,7 @@ compiler warnings and `orders/fleet/check.json` for the accepted assessment.
 
 | Handoff | What the test checks |
 | --- | --- |
+| SQL → Seikika | The controller replays the capture with zero HTTP reads. It checks every subject and revision and compares all governance scores with the SQL outcomes. |
 | Seikika → Actions | The compiled workflow filename, required inputs, choices and run name match the self-service action. Renaming the request ID breaks the test. |
 | Actions → reviewer | The test takes the service from the Seikika preview and runs the compiled preparation commands with a private staging directory. The reviewer receives the selected briefs byte for byte. |
 | Reviewer → Seikika | Both compiled artifact configurations allow one `responses.json` up to 65,536 bytes. A saved answer stands in for the model and upload. Seikika checks the original observation plan and assessment freshness. An earlier response or a fleet response to a single request is rejected. |
@@ -63,8 +65,51 @@ cat "$work/demo/portal/assessments/response/service/payments.yaml"
 ```
 
 The campaign has three services. Only Payments meets the mechanical target.
-The release engineering team owns the two rules and the review procedure
+The release engineering team owns the three rules and the review procedure
 through `group:platform` in the [portal](seikika.yaml).
+
+### Check repository governance
+
+The [SQL standard](governance.sql) checks for a named owner, at least
+one required approval and mandatory CI. The reviewer asks whether the
+policy requires a second person from the owning team. Compare the two
+results before deciding what to fix.
+
+| Service | Measured controls | Independent owner approval |
+| --- | --- | --- |
+| Payments | Pass. The ledger team owns the code, CI is mandatory and one approval is required. | Fail. Any contributor can approve. Require the ledger team on ledger changes. |
+| Orders | Fail. CI is optional. Add the required check. | Pass. An inventory team member other than the author must approve reservation changes. |
+| Archive | Unknown. The roster includes Archive but the collector supplied no controls. | Unsure. Collect the approval policy and verify who owns the code. |
+
+Run this in the same shell to replay the standard independently. A standard
+returns 1 for this mixed result. Inspect the rows and the completeness flag
+before treating that status as a finding. Exit 2 means the query or input
+failed. Recollect from a trusted source if a capture fails verification.
+
+```bash
+capture="$work/demo/capture.json"
+status=0
+seikika sql --budget 0 --metrics --replay "$capture" > "$work/replay.json" || status=$?
+test "$status" = 1
+jq -e '.offline and .http_reads == 0 and .incomplete == false' "$work/replay.json"
+jq '.rows[] | {subject, outcome, owner_team, approvals, requires_ci}' "$work/replay.json"
+```
+
+The [roster source](roster-source.json) and [control source](controls-source.json)
+run fixed local commands to read [expected repositories](roster.json) and
+[observations](controls.json). The join keeps missing observations visible.
+An extra or stale observation has no matching subject. A duplicate creates
+two rows for one subject. The standard rejects both cases. A known violation
+fails the check even if another setting is missing.
+
+For a pilot, replace these commands with trusted read-only exports.
+The HTTP budget covers Seikika's own requests. An external command needs
+its own access limits. Verify effective rulesets, required checks and team
+identity separately. A CODEOWNERS file alone cannot establish enforcement.
+See the [SQL source contract](../../crates/seikika-cli/README.md) and
+[rollout checks](../../docs/design/sql-readiness.md).
+
+### Compare CI and recovery with the review
 
 | Service | CI for the selected commit | Restored bytes | Does the test reproduce the incident? | Is cutover safe to follow? |
 | --- | --- | --- | --- | --- |
@@ -94,8 +139,11 @@ The review checks whether an operator knows when to stop.
    explicit missing measurement keeps its service visible as unknown.
 2. The controller writes one observation packet and a plan under `export/`.
    The roster digest identifies the intended snapshot. The packet records
-   the input artifact digest, collector source digest, attempt and simulated
-   observation time. Only this rehearsal assigns the current clock to fixtures.
+   the digest of `export/inputs.json`, collector source digest, attempt and
+   simulated observation time. The input list pins the snapshot file, SQL
+   capture and replay. Only this rehearsal assigns the current clock to fixtures.
+   SQL captures include complete input tables. Keep them in the private
+   directory. Replay checks consistency. Authenticate the producer separately.
 3. `seikika report --collection require-existing` and
    `seikika assess check --queue --with-briefs` replay the same pinned plan.
    Compare `before.json` and `after.json` with the observation traces in
@@ -158,7 +206,7 @@ wc -l "$work/scale/batches.ndjson"
 cargo test --offline --locked -p seikika-model --example github_fleet
 ```
 
-The generator repeats the three cases under 1,000 aliases. Both rules should
+The generator repeats the three cases under 1,000 aliases. Each rule should
 show 334 passes, 333 failures and 333 unknowns. The script reconciles 50
 batches of 20 briefs against the roster. It makes no judgments in this mode.
 This exercises local admission, scoring and batching. GitHub collection
@@ -188,7 +236,11 @@ jq '{inputs, approval, effects}' "$work/demo/preview.json"
 jq .errors "$work/demo/refused.json"
 ```
 
-The [action](action/seikika.yaml) allows one service. The preview requires
+The demo uses `seikika sql --from` to select the only failed governance
+result from the captured rows. It stops if there is no single failure.
+It passes that service to `seikika sql --preview-action request-review`
+on the fixture portal. The [action](action/seikika.yaml) allows one service.
+The preview requires
 approval from Ann or Bob and targets `fleet-review.lock.yml` on `main` in
 a placeholder repository. It rejects `all`. The workflow also supports
 operator batches. Restrict direct dispatch separately before deployment.

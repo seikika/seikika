@@ -39,3 +39,38 @@ setup() {
   [[ $output == *"already reviewed"* ]]
   cmp "$file" "$BATS_TEST_TMPDIR/accepted"
 }
+
+@test "SQL refuses duplicate and stale controls and preserves a missing observation" {
+  cd "$BATS_TEST_TMPDIR"
+  cp "$sample/roster.json" .
+  query=$(cat "$sample/governance.sql")
+  check=(seikika sql --budget 0 --standard governance
+    --source roster="$sample/roster-source.json" --source controls="$sample/controls-source.json")
+  jq '. + [.[0]]' "$sample/controls.json" >controls.json
+  run "${check[@]}" -- "$query"
+  [ "$status" -eq 2 ]
+  [[ $output == *"duplicate subject"* ]]
+  jq '.[0].revision="stale"' "$sample/controls.json" >controls.json
+  run "${check[@]}" -- "$query"
+  [ "$status" -eq 2 ]
+  [[ $output == *"nonempty text subject"* ]]
+  jq '.[0].owner_team=" " | .[1].approvals=0 | .[1].requires_ci=true' "$sample/controls.json" >controls.json
+  run "${check[@]}" -- "$query"
+  [ "$status" -eq 1 ]
+  jq -e '[.rows[] | [.subject,.outcome]] == [
+    ["service:archive","unknown"],["service:orders","fail"],["service:payments","fail"]
+  ]' <<<"$output"
+}
+
+@test "an edited capture cannot supply evidence for a trial" {
+  bash "$sample/run.sh" prepare "$work" orders
+  jq '.capture.results[0].outcome="pass"' "$work/capture.json" >"$work/changed.json"
+  mv "$work/changed.json" "$work/capture.json"
+  run seikika sql --budget 0 --replay "$work/capture.json"
+  [ "$status" -eq 2 ]
+  [[ $output == *"damaged SQL capture"* ]]
+  run bash "$sample/run.sh" trial "$work" "$sample/responses.json"
+  [ "$status" -ne 0 ]
+  [[ $output == *"capture.json: FAILED"* ]]
+  [ ! -e "$work/portal/assessments" ]
+}
