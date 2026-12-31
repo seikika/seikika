@@ -1379,6 +1379,33 @@ async fn query_filters_on_scores_and_get_projects_fields() {
     );
 }
 
+/// Official clients check each answer against the protocol's schema, which has no null for an
+/// optional member. A null in `initialize` means that they cannot connect at all.
+#[tokio::test]
+async fn members_the_portal_does_not_set_are_left_out() {
+    let url = start_with(|d| {
+        d["portal"].as_object_mut().unwrap().remove("title");
+        d.as_object_mut().unwrap().remove("mcp");
+    })
+    .await;
+    let hello = rpc(&url, "initialize", json!({})).await;
+    assert!(hello.get("instructions").is_none(), "{hello}");
+    assert!(hello["serverInfo"].get("title").is_none(), "{hello}");
+    let refused = [
+        json!({"name": "nope", "arguments": {}}),
+        json!({"name": "assessment_brief", "arguments": {"id": "repository:payments-api", "rubric": "nope"}}),
+    ];
+    for params in refused {
+        let answer = rpc(&url, "tools/call", params).await;
+        assert_eq!(answer["isError"], true, "{answer}");
+        assert!(answer.get("structuredContent").is_none(), "{answer}");
+    }
+
+    let hello = rpc(&start().await, "initialize", json!({})).await;
+    assert_eq!(hello["serverInfo"]["title"], "Acme developer portal");
+    assert!(hello["instructions"].is_string(), "{hello}");
+}
+
 #[tokio::test]
 async fn unknown_tool_is_a_tool_error() {
     let url = start().await;

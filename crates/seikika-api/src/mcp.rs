@@ -1525,6 +1525,24 @@ fn rpc_error(status: StatusCode, code: i64, message: String) -> Response {
     (status, axum::Json(error)).into_response()
 }
 
+/// The answer to `initialize`. What the portal does not set is left out: the protocol has no null
+/// there, and official clients refuse to connect to a server that sends one.
+fn greeting(manifest: &seikika_model::Manifest, params: &Value) -> Value {
+    let mut hello = json!({
+        "protocolVersion": params["protocolVersion"].as_str().unwrap_or(PROTOCOL),
+        "capabilities": {"tools": {"listChanged": false}},
+        "serverInfo": {"name": "seikika", "version": env!("CARGO_PKG_VERSION")},
+    });
+    if let Some(title) = &manifest.portal.title {
+        hello["serverInfo"]["title"] = json!(title);
+    }
+    let instructions = manifest.mcp.as_ref().and_then(|m| m.get("instructions"));
+    if let Some(text) = instructions.filter(|text| text.is_string()) {
+        hello["instructions"] = text.clone();
+    }
+    hello
+}
+
 /// `POST /mcp`
 pub async fn handle(
     State(state): State<Arc<AppState>>,
@@ -1555,12 +1573,7 @@ pub async fn handle(
         return r;
     }
     let result = match msg.method.as_str().unwrap_or_default() {
-        "initialize" => Ok(json!({
-            "protocolVersion": msg.params["protocolVersion"].as_str().unwrap_or(PROTOCOL),
-            "capabilities": {"tools": {"listChanged": false}},
-            "serverInfo": {"name": "seikika", "title": state.manifest.portal.title, "version": env!("CARGO_PKG_VERSION")},
-            "instructions": state.manifest.mcp.as_ref().and_then(|m| m.get("instructions")).cloned().unwrap_or(Value::Null),
-        })),
+        "initialize" => Ok(greeting(&state.manifest, &msg.params)),
         "ping" => Ok(json!({})),
         "tools/list" => Ok(json!({"tools": builtin_tools(&state.config.capabilities)})),
         "tools/call" => {
@@ -1572,9 +1585,12 @@ pub async fn handle(
                 &name,
                 if is_error { "error" } else { "ok" },
             );
-            Ok(
-                json!({"content": [{"type": "text", "text": text}], "structuredContent": structured, "isError": is_error}),
-            )
+            let mut result =
+                json!({"content": [{"type": "text", "text": text}], "isError": is_error});
+            if structured.is_object() {
+                result["structuredContent"] = structured;
+            }
+            Ok(result)
         }
         m => Err(json!({"code": -32601, "message": format!("method not found: {m}")})),
     };
