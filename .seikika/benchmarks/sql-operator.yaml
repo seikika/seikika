@@ -1,0 +1,26 @@
+records:
+  - id: sql-operator
+    title: Author a release check against a Git index and a policy
+    question: Can fresh operators join two inputs and reject incomplete results?
+    layers: [operator]
+    stages: [operator/author]
+    hypotheses: [sql-operator-correctness]
+    rival: Git and Node builtins
+    repos:
+    - loganvolkers/valtio@c97e2aa95bea3803219fc0e347126ebe93fbc502
+    - loganvolkers/dependabot-proxy@5f186c538117cf00c0efad3d07dc14ed32dfa42c
+    - loganvolkers/graphify@48888a7c26a8f3eea7a7580cae60b15e49ed0eb9
+    status: designed
+    ran: ''
+    outcome: ''
+    changed: []
+    servedValue: ''
+    blockedOn: ''
+    readme: experiments/sql-operator/README.md
+    results: ''
+    protocol: 2
+    prompts: experiments/sql-operator/prompts
+    runsPerArm: 3
+    measure: Count submissions with all six output and status checks correct.
+    designer: Codex launch coordinator
+    adjudicator: Independent reviewer of saved submissions and native observations

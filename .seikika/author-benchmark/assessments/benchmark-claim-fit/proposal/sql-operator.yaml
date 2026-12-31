@@ -1,0 +1,31 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:sql-operator
+rubric: benchmark-claim-fit
+subjectHash: 1dd7f0561024
+rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
+assessor: {kind: agent, name: Independent claim-fit reviewer, model: GPT-6}
+at: 2026-12-31T09:07:50Z
+verdicts:
+  - criterion: claim-task-alignment
+    revision: 1
+    verdict: pass
+    reason: >-
+      Six invocations exercise the requested release check on paired indexes.
+      A tie can meet this narrow threshold. It cannot show superiority.
+  - criterion: grader-validity
+    revision: 1
+    verdict: pass
+    reason: >-
+      The first design missed read errors. The revised grade.mjs replay
+      matched controls.json. Dropped paths and partial success failed. The
+      positive control passed all six cases, including exit 2 with empty
+      stdout on a missing policy and successful recovery. An empty submission
+      scores zero.
+  - criterion: fairness-and-replay
+    revision: 1
+    verdict: pass
+    reason: >-
+      The three path sets matched the pinned Git trees. The protocol gives
+      each pair matched inputs, budgets and guidance. Isolation depends on
+      following instructions. Contamination voids the comparison.
+summary: Independent review of the revised design before participant sessions.
