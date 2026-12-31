@@ -1629,7 +1629,7 @@ async fn a_client_is_told_a_protocol_revision_we_speak() {
     }
 }
 
-/// As it is today, and not as it should stay: `.seikika/contracts/behaviors-api.yaml`.
+/// As it is today, and not as it should stay: `.seikika/contracts/behaviors-agent-tools.yaml`.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_misspelled_argument_is_ignored() {
     let url = start().await;

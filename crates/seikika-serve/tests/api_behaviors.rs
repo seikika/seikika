@@ -1,5 +1,5 @@
 //! What a caller of `/v1` can see beyond the shape of an answer: order, page sizes, limits,
-//! defaults and what is ignored. `.seikika/contracts/behaviors-api.yaml` lists each with its
+//! defaults and what is ignored. `.seikika/contracts/behaviors-http-api.yaml` lists each with its
 //! stance. A test here fails when one of them changes, promised or not, so that the change is
 //! made on purpose.
 
