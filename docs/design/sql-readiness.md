@@ -26,6 +26,10 @@ seikika report .seikika/sql
 seikika assess check .seikika/sql
 ```
 
+After building the checkout, use `mise run test:sql` to repeat the CI
+checks locally. It tests the portal fixtures, checks the Git index for
+Cargo.toml and requires all six probe results.
+
 The [probe](../../crates/seikika-cli/examples/sql_readiness.rs) queries this
 repository's Git index and Assessment entities. It checks the passing and
 failing benchmark proposals in one batch, migrates real SQLite evidence,
