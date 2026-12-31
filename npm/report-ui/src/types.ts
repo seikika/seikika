@@ -271,6 +271,8 @@ export interface KindDisplayHints {
   about?: { text?: string | null; link?: string | null } | null;
   /** Words for each relation (`^name` inbound); `false` leaves it off the page. */
   relations?: Record<string, string | false>;
+  /** Entities reached over several relations (`^name` follows one backwards) that the page lists as related. */
+  through?: { path: string[]; label: string; direction?: "in" | "out" }[];
   /** The question each section answers, by section id. */
   questions?: Record<string, string>;
   /** Sections left off the page, by id. */

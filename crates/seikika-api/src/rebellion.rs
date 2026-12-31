@@ -170,6 +170,20 @@ pub(crate) async fn has_assignment(
     })
 }
 
+/// Whether any requirement that the caller may see is assigned to somebody who decides about it, so
+/// that the portal offers the page for it. As with one entity, no readable policy means no.
+pub(crate) async fn any_assignment(state: &AppState, caller: &Caller) -> bool {
+    let Some(root) = &state.config.report_root else {
+        return false;
+    };
+    let Ok(policy) = policy(root.clone()).await else {
+        return false;
+    };
+    visible_assignments(state, caller, &policy.assignments)
+        .await
+        .is_ok_and(|visible| !visible.is_empty())
+}
+
 async fn visible_assignments<'a>(
     state: &AppState,
     caller: &Caller,

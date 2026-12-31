@@ -275,6 +275,27 @@ async fn what_the_policy_hides_is_named_nowhere() {
     }
 }
 
+/// Who uses a component's API is listed on the component, without the users that a reader may not see.
+#[tokio::test]
+async fn the_users_of_a_components_api_are_those_its_reader_may_see() {
+    let Some(s) = start().await else { return };
+    let uri = format!("/v1/entities/{}/view", COMPONENT.replace('/', "%2F"));
+    for (user, users) in [
+        (JUN, json!([RESTRICTED, "component:acme/sandbox"])),
+        (SAM, json!(["component:acme/sandbox"])),
+    ] {
+        let (status, body) = get(&s, user, &uri).await;
+        assert_eq!(status, 200, "{body}");
+        let body: Value = serde_json::from_str(&body).unwrap();
+        assert_eq!(
+            body["relations"]["through"],
+            json!([{"path": ["providesApi", "^consumesApi"], "label": "Used through its APIs",
+                "direction": "in", "entities": users}]),
+            "{user}"
+        );
+    }
+}
+
 /// The home page counts what its reader may see, not what there is.
 #[tokio::test]
 async fn home_counts_only_visible_entities() {

@@ -194,8 +194,17 @@ file that set each key.
 | `template` | The template the page starts from (`guide`) | A template that does not ship |
 | `about` | The `about` block's `text` and `link` (else the kind's `description`) | A relative or non-http(s) `link` (`schema`) |
 | `relations` | The `relations` block's `labels`: words per relation, `^name` for the inbound side, `false` to leave one out | A relation the kind does not have; a `^name` no kind declares towards this one |
+| `through` | Entities reached over several relations, in the `relations` block and on the map: `path`, `label` and `direction` | A step that no kind on the path has (`xref.traverse`) |
 | `questions` | A section's question, by section id | A section the template does not have |
 | `hide` | Sections left off the page, by id | A section the template does not have |
+
+`through` lists what a reader sees as related although no single relation says so. A Component of the
+`backstage` package lists whoever uses its APIs with `{path: [providesApi, ^consumesApi], label: Used
+through its APIs, direction: in}`. Each step follows only relations and entities that the reader may
+see, so a hidden entity or a hidden API on the way gives nothing away. That is why this is no computed
+field: one list of ids would be the same for every reader. The entity view (REST and MCP) carries the
+result as `relations.through`. On the map an arrow reads from its start, in the words of the kind that
+it starts at: `Order placement: Depends on Payments service`.
 
 `about` and `relations` become the parameters of the block that shows them, so a tier 2 page that
 places the block itself can still set them. `summary`, `facts` and `groupBy` stay kind keys, read by

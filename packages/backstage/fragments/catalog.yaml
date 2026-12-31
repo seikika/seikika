@@ -164,6 +164,11 @@ kinds:
         providesApi: Provides APIs
         consumesApi: Uses APIs
         ^subcomponentOf: Subcomponents
+      through:
+        - path: [providesApi, ^consumesApi]
+          label: Used through its APIs
+          direction: in
+        - {path: [consumesApi, ^providesApi], label: Uses the APIs of}
     identityFrom: [connector:*]
     fields:
       title: {type: string, description: 'metadata.title, or the name.'}

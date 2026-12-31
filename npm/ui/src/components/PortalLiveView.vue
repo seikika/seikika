@@ -427,6 +427,6 @@ const searchColumns = computed<DataGridColumn<SearchRow>[]>(() => {
         <p v-else class="sub">Nothing is under way.</p>
       </SectionCard>
     </template>
-    <PortalDocSearch v-if="search && projected && !guest" :query="query" :within="visible" :reading="reading" />
+    <PortalDocSearch v-if="search && projected && !guest" :data="projected" :query="query" :within="visible" :reading="reading" />
   </div>
 </template>

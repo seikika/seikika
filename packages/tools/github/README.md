@@ -1,6 +1,6 @@
 # GitHub on a component’s page
 
-Shows a repository’s latest Actions runs, those of its default branch, open pull requests and releases. It holds settings and no code or standards. Portal operators can use it without writing a connector.
+Shows a repository’s latest Actions runs, the latest run of each workflow on its default branch, open pull requests and releases. It holds settings and no code or standards. Portal operators can use it without writing a connector.
 [Set up tool panels](https://seikika.com/next/operators/tool-panels/)
 
 It needs Seikika 0.22 or later. An older one stops the connector with ``unknown field `probe` ``: use the package at

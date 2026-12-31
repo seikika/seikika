@@ -87,7 +87,13 @@ impl Entity {
         )
         .await
         .map_err(failure)?;
-        let relations = json!({"in":inbound,"out":outbound});
+        let mut relations = json!({"in":inbound,"out":outbound});
+        let through = reads::through_arrays(&self.state, &self.snapshot, &self.caller, &self.id)
+            .await
+            .map_err(failure)?;
+        if !through.is_empty() {
+            relations["through"] = through.into();
+        }
         let mut body =
             crate::view::entity_view(&self.state.manifest, &entity, &self.scores(), relations);
         body["snapshot"] = json!(self.snapshot.snapshot_id);

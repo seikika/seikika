@@ -986,6 +986,10 @@ pub struct KindDisplay {
     /// The words readers see for each relation (`^name` for the inbound side), or `false` to hide it.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub relations: BTreeMap<String, RelationLabel>,
+    /// Entities reached over several relations that readers see as related, such as whoever uses an
+    /// API that this one provides.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub through: Vec<DisplayThrough>,
     /// The question each page section answers, by section id, in the kind's own words.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub questions: BTreeMap<String, String>,
@@ -1008,6 +1012,28 @@ impl KindDisplay {
             || !self.hide.is_empty()
             || self.page.is_some()
     }
+}
+
+/// Entities a page lists though no single relation links them to it.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct DisplayThrough {
+    /// The relations to follow in order; `^name` follows one backwards.
+    pub path: Vec<String>,
+    /// The words readers see for them.
+    pub label: String,
+    /// Whether they relate to this entity (`in`) or it relates to them (`out`).
+    #[serde(default)]
+    pub direction: ThroughDirection,
+}
+
+/// Which way a `through` relation points.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ThroughDirection {
+    In,
+    #[default]
+    Out,
 }
 
 /// A kind's own description for its entity pages, and where to read more.

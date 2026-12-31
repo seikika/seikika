@@ -128,7 +128,7 @@ async function submit() {
   <section class="portal-decisions" aria-labelledby="standard-decisions-heading">
     <h1 id="standard-decisions-heading">Standard decisions</h1>
     <PortalStatus v-if="result?.status !== 200" :result="result" loading="Loading assignments…" @retry="reload" />
-    <p v-else-if="!assignments.length">No visible standard assignments match this scope. Ask your portal operator how to raise a concern about this requirement. You can ask about the process before sharing the details.</p>
+    <p v-else-if="!assignments.length">{{ scope || rule ? "No visible standard assignments match this scope." : "Nobody is assigned to decide about a requirement that you can see." }} Ask your portal operator how to raise a concern about {{ scope || rule ? "this requirement" : "one" }}. You can ask about the process before sharing the details.</p>
     <template v-else-if="assignment">
       <label>Assigned requirement
         <select v-model="selectedId" :disabled="busy">

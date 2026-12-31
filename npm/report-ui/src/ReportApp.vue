@@ -342,7 +342,7 @@ const tabGroups = computed<{ label: string; tabs: Tab[] }[]>(() => {
       ...shown({ id: id("campaigns"), label: "Campaigns", count: campaigns, path: "campaigns" + q }, campaigns > 0),
       { id: id("scorecards"), label: "Scorecards", count: both ? roles[want] : levelCards.value, path: "scorecards" + q },
       ...shown({ id: id("rubrics"), label: "Rubrics", count: rubrics, path: "rubrics" + q }, rubrics > 0),
-      ...shown({ id: id("assessments"), label: "Assessments", count: runs || undefined, path: "assessments" + q }, !meta || runs > 0),
+      ...shown({ id: id("assessments"), label: "Assessments", count: runs || undefined, path: "assessments" + q }, runs > 0 || !meta && (rubrics > 0 || !workspace.value)),
     ].map(tab => meta ? { ...tab, role: "meta" as const } : tab);
   };
   const more: Tab[] = [

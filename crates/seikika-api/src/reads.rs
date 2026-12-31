@@ -242,6 +242,45 @@ pub(crate) async fn relation_arrays(
     Ok((out, into))
 }
 
+/// The entities a kind's `display.through` reaches from `id`, over edges the caller may read at
+/// every step. Lists without an entity are left out.
+pub(crate) async fn through_arrays(
+    s: &AppState,
+    p: &Published,
+    caller: &Caller,
+    id: &str,
+) -> Result<Vec<Value>, Response> {
+    let kind = p.derived.entities.get(id).map(|e| &e.kind);
+    let kind = s.manifest.kinds.iter().find(|k| Some(&k.name) == kind);
+    let mut out = Vec::new();
+    for through in kind
+        .and_then(|k| k.display.as_ref())
+        .into_iter()
+        .flat_map(|d| &d.through)
+    {
+        let mut reached = BTreeSet::from([id.to_owned()]);
+        for step in &through.path {
+            let ids = reached.iter().map(String::as_str).collect();
+            let edges = readable_relations(s, p, caller, &ids, Incoming::Declared).await?;
+            let (sides, name) = match step.strip_prefix('^') {
+                Some(name) => (edges.inbound, name),
+                None => (edges.outbound, step.as_str()),
+            };
+            reached = sides
+                .into_values()
+                .flatten()
+                .filter(|(relation, _)| relation.name() == name)
+                .map(|(_, to)| to)
+                .collect();
+        }
+        reached.remove(id);
+        if !reached.is_empty() {
+            out.push(crate::view::through(through, reached));
+        }
+    }
+    Ok(out)
+}
+
 /// Resolve an implicit scalar field edge. An explicit named relation owns its graph edges,
 /// even when a compatibility field preserves an unresolved or wrong-kind source value.
 pub(crate) fn field_ref<'a>(

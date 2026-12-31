@@ -1,0 +1,7 @@
+why: >-
+  The display lists entities through a relation that no kind on the path
+  has. Name relations in the order they are followed, with `^name` for one
+  that is followed backwards.
+patch:
+  /kinds/0/display: {through: [{path: [dependsOn, ^dependsOn], label: Peers}]}
+expect: [xref.traverse /kinds/0/display/through/0/path/0]

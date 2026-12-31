@@ -6,15 +6,16 @@
  */
 import { computed } from "vue";
 import { useCatalogSide } from "../lib/catalog-sides";
-import { hasBothRoles } from "../lib/roles";
 import type { Route } from "../lib/routes";
 import type { Summary } from "../lib/summary";
+import { splitCatalog, useWorkspace } from "../lib/workspace";
 import type { CatalogReport } from "../types";
 import CatalogKinds from "./CatalogKinds.vue";
 import OverviewLanguages from "./OverviewLanguages.vue";
 
 const props = defineProps<{ data: CatalogReport; summary: Summary; route: Route; compact?: boolean }>();
-const side = computed(() => !props.data.publicCatalog && hasBothRoles(props.data) ? "standard" as const : undefined);
+const workspace = useWorkspace();
+const side = computed(() => splitCatalog(props.data, workspace()) ? "standard" as const : undefined);
 const { groups, kindTotal, sideKinds, scored, compared } = useCatalogSide(() => props.data, () => side.value);
 </script>
 

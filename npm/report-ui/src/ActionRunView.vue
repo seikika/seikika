@@ -348,7 +348,7 @@ onUnmounted(() => { clearInterval(heartbeat); revision++; });
     </template>
     <template v-else-if="!runId && !problem && !loading">
       <p v-if="historyTarget">Run target · {{ historyTarget }}</p>
-      <p v-if="!runs.length">No visible runs{{ historyTarget ? ' for this target' : '' }}.</p>
+      <p v-if="!runs.length">Nobody has run {{ historyTarget ? 'an action on this' : 'an action' }} that you can see.</p>
       <template v-else>
         <div class="action-history-filters">
           <label class="report-field">Find runs <input v-model="search" type="search" placeholder="Action, target or run ID" /></label>

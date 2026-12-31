@@ -99,6 +99,8 @@ watch(() => Boolean(report.value) && !guest.value, (signedIn) => { if (signedIn)
 /** Only administrators may open operations, so nobody else is offered it. The audit log can have readers of its own. */
 const operates = ref(false);
 const audits = ref(false);
+/** Whether a requirement that this reader may see is assigned, so that there is something to decide. */
+const decides = ref(false);
 const rated = computed(() => Object.keys(report.value?.scorecards ?? {}).length > 0);
 /** Nobody is signed out or a guest until the first answer says so: the frame does not wait for it. */
 const working = computed(() => report.value ? !guest.value : result.value === null);
@@ -114,7 +116,7 @@ const tabs = computed<HostTab[] | undefined>(() => {
   out.push(...ownPages.value.map(page => ({ id: "page/" + page.name, label: page.title, group: "portal" as const })));
   if (hasRadar(data)) out.push({ id: "tech-radar", label: "Tech radar", group: "portal" });
   if (hasGitHubActions(data)) out.push({ id: "github-actions", label: "GitHub Actions", group: "standards" });
-  if (rated.value) out.push({ id: "standard-decisions", label: "Standard decisions", group: "standards" });
+  if (decides.value) out.push({ id: "standard-decisions", label: "Standard decisions", group: "standards" });
   if (operates.value) out.push({ id: "operations", label: "Operations", group: "admin" });
   if (audits.value) out.push({ id: "audit-log", label: "Audit log", group: "admin" });
   return out;
@@ -154,6 +156,7 @@ async function askSnapshot() {
   }
   operates.value = next.body.admin === true;
   audits.value = next.body.audit === true;
+  decides.value = next.body.hasAssignedStandards === true;
   const filling = Boolean(reading.value);
   reading.value = next.body.reading ?? 0;
   unreadable.value = next.body.unreadable ?? 0;

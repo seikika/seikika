@@ -821,6 +821,9 @@ impl Checker {
             }
         }
         self.relation_labels(m, ki, k);
+        for (i, through) in d.through.iter().enumerate() {
+            self.steps(m, ki, &at(&format!("through/{i}/path")), &through.path);
+        }
     }
 
     /// Each relation label names a relation the kind has, or (`^name`) one another kind points at it
@@ -1359,14 +1362,15 @@ impl Checker {
         }
     }
 
-    fn traversal(&mut self, m: &Manifest, start: usize, field: &str, steps: &[String]) {
+    /// Each step of a path names a relation of a kind that the steps before it reach.
+    fn steps(&mut self, m: &Manifest, start: usize, at: &str, steps: &[String]) {
         let mut reachable = BTreeSet::from([m.kinds[start].name.as_str()]);
         for (i, step) in steps.iter().enumerate() {
             let next = m.relation_step(&reachable, step);
             if next.is_empty() {
                 self.push(
                     "xref.traverse",
-                    format!("/kinds/{start}/fields/{field}/traverse/{i}"),
+                    format!("{at}/{i}"),
                     format!("no relation {step} from {reachable:?}"),
                 );
                 break;
@@ -1570,7 +1574,12 @@ impl Checker {
             }
             for (fname, f) in &k.fields {
                 if !f.traverse.is_empty() {
-                    self.traversal(m, ki, fname, &f.traverse);
+                    self.steps(
+                        m,
+                        ki,
+                        &format!("/kinds/{ki}/fields/{fname}/traverse"),
+                        &f.traverse,
+                    );
                 }
                 if let Some(to) = &f.to
                     && !kinds.contains_key(to.as_str())

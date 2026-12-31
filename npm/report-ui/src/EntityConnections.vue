@@ -32,7 +32,7 @@ const ambiguousNames = computed(() => {
 });
 const filtered = computed(() => {
   const needle = query.value.trim().toLocaleLowerCase();
-  return observed.value.edges.filter(edge => !needle || [edge.label, edge.relation, edge.kind, edge.name, edge.peer, edge.source]
+  return observed.value.edges.filter(edge => !needle || [edge.label, edge.arrow, edge.relation, edge.kind, edge.name, edge.peer, edge.source]
     .some(value => value.toLocaleLowerCase().includes(needle)));
 });
 const directions = ["incoming", "outgoing"] as const;
@@ -87,8 +87,11 @@ function listConnections() {
   ledger.value.open = true;
   ledger.value.querySelector("summary")?.focus();
 }
+/** Reads along the arrow, so an incoming one starts at the other entity. */
 function sentence(edge: Connection) {
-  return props.name + ": " + edge.label + " " + edge.name;
+  return edge.direction === "incoming"
+    ? edge.name + ": " + edge.arrow + " " + props.name
+    : props.name + ": " + edge.arrow + " " + edge.name;
 }
 </script>
 
@@ -128,12 +131,12 @@ function sentence(edge: Connection) {
           <p v-if="!lane.count" class="empty">{{ query ? "No matches" : "None visible" }}</p>
           <ul v-else>
             <li v-for="edge in lane.rows" :key="edge.key">
-              <div class="edge" aria-hidden="true"><span>{{ edge.label }}</span></div>
+              <div class="edge" aria-hidden="true"><span>{{ edge.arrow }}</span></div>
               <a class="peer" :href="entityMapHref(edge.peer, scope)">
                 <strong>{{ edge.name }} <span aria-hidden="true">›</span></strong>
                 <small v-if="edge.peer === origin">Selected connection</small>
                 <small v-if="edge.peer === origin || ambiguousNames.has(edge.name)">{{ edge.peer }}</small>
-                <small>{{ edge.kind }} · {{ edge.label }}</small>
+                <small>{{ edge.kind }} · {{ edge.arrow }}</small>
                 <small>{{ edge.source }}</small>
                 <small class="mobile-edge">{{ sentence(edge) }}</small>
               </a>
@@ -148,7 +151,8 @@ function sentence(edge: Connection) {
           <li v-for="edge in filtered.slice(0, limit)" :key="edge.key">
             <span class="sub">{{ edge.kind }} · {{ edge.source }}</span>
             <small v-if="ambiguousNames.has(edge.name)">{{ edge.peer }}</small>
-            <div>{{ name }}: {{ edge.label }} <a :href="entityMapHref(edge.peer, scope)">{{ edge.name }}</a></div>
+            <div v-if="edge.direction === 'incoming'"><a :href="entityMapHref(edge.peer, scope)">{{ edge.name }}</a>: {{ edge.arrow }} {{ name }}</div>
+            <div v-else>{{ name }}: {{ edge.arrow }} <a :href="entityMapHref(edge.peer, scope)">{{ edge.name }}</a></div>
           </li>
         </ul>
         <button v-if="filtered.length > limit" class="sk-button" type="button" @click="limit += 30">Show {{ Math.min(30, filtered.length - limit) }} more connections</button>

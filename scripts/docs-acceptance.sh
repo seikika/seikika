@@ -6,7 +6,8 @@
 # checks in a browser that:
 #   - pages, images, API operations and search results show, and links between them work;
 #   - someone outside the ledger's team finds no trace of its documents; a member reads them;
-#   - nothing in the hostile page or its Mermaid diagrams runs, loads or leaves the page.
+#   - nothing in the hostile page or its Mermaid diagrams runs, loads or leaves the page;
+#   - an entity page that is open while its catalog file changes offers the change and shows it.
 # Needs bash, jq, curl, SEIKIKA_OPENFGA_BIN and Node with Playwright.
 # Usage: scripts/docs-acceptance.sh          (SEIKIKA_BIN_DIR picks a build; SCREENSHOTS a folder)
 #        scripts/docs-acceptance.sh --write  (only rewrite the example's fixtures)
@@ -65,5 +66,5 @@ done
 jq -e '.body | length > 5' "$WORK/hostile.json" >/dev/null
 
 echo "3. a reader's browser"
-node scripts/ui-docs.cjs "$url"
+node scripts/ui-docs.cjs "$url" "$WORK/repos"
 echo "Documentation acceptance: all checks passed"
