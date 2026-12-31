@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: package:packages/task-runner
 rubric: maintainer-package-contract-review
-subjectHash: 9d6b52a204f4
+subjectHash: c36a8b3c09f8
 rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
 assessor:
   kind: agent
@@ -26,7 +26,7 @@ contributors:
   - Codex 0.18.1 release assessor
   - Codex 0.19 release assessor
   - Claude Code 0.20.0 release assessor
-at: 2026-12-28T03:25:08Z
+at: 2026-12-30T01:40:45Z
 verdicts:
   - criterion: names-intent
     revision: 1
@@ -81,10 +81,12 @@ verdicts:
       The README lists the public surface, keeps a renamed parameter until the
       next major version and names the package directory feature it needs from
       Seikika. Both guides ask for Python 3.11 or later, which the adapter
-      imports tomllib for. Nothing in the package has changed since the last
-      review. All 50 Python tests and all 19 package assertions passed here
-      with this version. The README names 0.18.0 as the tested version, so it
-      is behind.
+      imports tomllib for. clippy.py left the package since the last review,
+      and seikika-facts does its work. The README never listed it as public,
+      and no parameter, rule or field changed. A script that called the file
+      by its path has to change. All 50 Python tests and all 19 package
+      assertions passed here with this version. The README names 0.18.0 as the
+      tested version, so it is behind.
     quotes:
     - path: packages/task-runner/README.md
       line: 58
@@ -126,7 +128,7 @@ verdicts:
         A pull request job with a path filter can earn routing credit even if it
         skips an affected file.
 summary: >-
-  Nothing in the package has changed since the last review; the guide
-  names a newer version of Seikika. The hash is that of this source with
-  version 0.21.0, so it is current only once the version is raised, and
-  only if nothing else in the package or its guides changes.
+  One script left the package, and nothing that the README calls public
+  changed. The hash is that of this source with version 0.21.0, so it is
+  current only once the version is raised, and only if nothing else in the
+  package or its guides changes.
