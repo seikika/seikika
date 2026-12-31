@@ -29,10 +29,12 @@ Exit status: 0 with the records on stdout; 1 when git or ocr is missing or fails
 """
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -166,11 +168,25 @@ def rule_key(glob):
     return re.sub(r"[^A-Za-z0-9._-]+", "-", short).strip("-.") or "all"
 
 
-def rule_records(root, paths, effective, base, env):
-    config = Path(root, CONFIG)
-    if not config.is_file():
-        return []
-    entries = json.loads(config.read_text()).get("rules") or []
+def lookups(root, paths, base, env, entries, cache):
+    # The built-in patterns and each isolated probe depend only on paths,
+    # OCR and the globs. Always ask the real checkout which rules win.
+    def count(glob):
+        alone = scratch_repo(base, [{"path": glob, "rule": "probe"}])
+        return sum(r[0] == "project" for r in rules_for(paths, alone, env).values())
+
+    globs = list(dict.fromkeys(entry.get("path", "") for entry in entries))
+    if cache.get("paths") == paths and list(cache["matches"]) == globs:
+        return rules_for(paths, root, env), cache["system"], cache["matches"]
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        effective = pool.submit(rules_for, paths, root, env)
+        system = pool.submit(rules_for, paths, scratch_repo(base), env)
+        matches = dict(zip(globs, pool.map(count, globs)))
+    cache.update(paths=paths, matches=matches, system=system.result())
+    return effective.result(), system.result(), matches
+
+
+def rule_records(root, entries, effective, matches):
     codeowners = owners(root)
     records = []
     winners = {}
@@ -186,11 +202,6 @@ def rule_records(root, paths, effective, base, env):
             if rule_path and rule_path.is_file()
             else text
         )
-        # Matches: this rule alone in a scratch repository, so earlier rules cannot shadow it.
-        alone = scratch_repo(base, [{"path": glob, "rule": "probe"}])
-        matched = [
-            p for p, r in rules_for(paths, alone, env).items() if r[0] == "project"
-        ]
         won = [
             p
             for p, (source, pattern, _) in effective.items()
@@ -214,7 +225,7 @@ def rule_records(root, paths, effective, base, env):
                     "ruleFile": text.strip() if is_file else "",
                     "exists": rule_path.is_file() if rule_path else True,
                     "bytes": len(body.encode()),
-                    "matched": len(matched),
+                    "matched": matches[glob],
                     "wins": len(won),
                     "compiled": COMPILED in body,
                     "defersToTools": bool(DEFERS.search(body)),
@@ -247,16 +258,104 @@ def reviewed_paths(listed):
     return {f["path"] for f in listed if f.get("will_review")}
 
 
-def collect(root):
-    base = tempfile.mkdtemp(prefix="ocr-coverage-")
+def fingerprint(path):
+    with open(path, "rb") as file:
+        return hashlib.file_digest(file, "sha256").hexdigest()
+
+
+def inventory(root):
+    names = run(
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+        root,
+    )
+    hashes = {}
+    for name in names.split("\0"):
+        if not name:
+            continue
+        path = Path(root, name)
+        if path.is_symlink() or not path.is_file():
+            return None
+        hashes[name] = fingerprint(path)
+    return hashes
+
+
+def preview(root, env, *args):
+    command = ["ocr", "scan", "--preview", "--format", "json", *args]
+    return json.loads(run(command, root, env))["files"]
+
+
+def incremental(root, env, cached, hashes):
+    previous = cached["hashes"]
+    if previous.keys() != hashes.keys():
+        return None
+    changed = [p for p in hashes if hashes[p] != previous[p]]
+    if not changed:
+        return cached["files"]
+    # --path takes a comma-separated list. Rescan everything for ambiguous
+    # names, broad edits, ignore rules or changes to OCR settings.
+    if len(changed) > 32 or any(
+        not re.fullmatch(r"[a-zA-Z0-9_./-]+", p)
+        or p.startswith(("-", ".opencodereview/"))
+        or Path(p).name in {".gitignore", ".gitattributes"}
+        for p in changed
+    ):
+        return None
+    if not set(changed) <= set(cached["paths"]):
+        return None
+    delta = preview(root, env, "--path", ",".join(changed))
+    by_path = {r["path"]: r for r in delta}
+    if set(by_path) != set(changed):
+        return None
+    return [by_path.get(r["path"], r) for r in cached["files"]]
+
+
+def scan(root, env):
+    """Only the local launcher opts into reusing OCR file selection."""
+    directory = env.get("SEIKIKA_LOCAL_OCR_DIR")
+    tool = shutil.which("ocr")
+    if not directory or not tool:
+        return preview(root, env), {}, None
+    try:
+        hashes = inventory(root)
+        config = Path(root, CONFIG)
+        key = [
+            root,
+            fingerprint(__file__),
+            fingerprint(tool),
+            fingerprint(config) if config.is_file() else None,
+        ]
+    except (OSError, UnicodeError):
+        hashes = None
+    if hashes is None:
+        return preview(root, env), {}, None
+
+    file = Path(directory, "ocr.cache")
+    try:
+        digest, payload = file.read_bytes().split(b"\n", 1)
+        if digest == hashlib.sha256(payload).hexdigest().encode():
+            cached = json.loads(payload)
+            if cached["key"] == key:
+                listed = incremental(root, env, cached, hashes)
+                if listed is not None:
+                    cached.update(files=listed, hashes=hashes)
+                    return listed, cached, file
+    except (OSError, ValueError, Failure):
+        pass
+    listed = preview(root, env)
+    return listed, {"key": key, "hashes": hashes, "files": listed}, file
+
+
+def collect(root, base):
     home = Path(base, "home")
     home.mkdir()
     env = dict(os.environ, HOME=str(home))
-    scan = json.loads(run(["ocr", "scan", "--preview", "--format", "json"], root, env))
-    listed = scan["files"]
+    listed, cache, file = scan(root, env)
     paths = [f["path"] for f in listed]
-    effective = rules_for(paths, root, env)
-    system = rules_for(paths, scratch_repo(base), env)
+    config = Path(root, CONFIG)
+    entries = (
+        (json.loads(config.read_text()).get("rules") or []) if config.is_file() else []
+    )
+    effective, system, matches = lookups(root, paths, base, env, entries, cache)
     marked = generated(paths, root)
     # A rule only takes effect on files OCR reviews; the lookup also answers for excluded ones.
     selected = reviewed_paths(listed)
@@ -285,7 +384,7 @@ def collect(root):
             }
         )
     mark_leads(records)
-    for record in rule_records(root, paths, applied, base, env):
+    for record in rule_records(root, entries, applied, matches):
         rule = record["data"]
         rule["replaces"] = sorted(
             {
@@ -299,6 +398,17 @@ def collect(root):
             }
         )
         records.append(record)
+    if file:
+        try:
+            with tempfile.TemporaryDirectory(dir=file.parent) as tmp:
+                staged = Path(tmp, "ocr.json")
+                payload = json.dumps(cache).encode()
+                staged.write_bytes(
+                    hashlib.sha256(payload).hexdigest().encode() + b"\n" + payload
+                )
+                staged.replace(file)
+        except OSError:
+            pass
     return records
 
 
@@ -308,7 +418,9 @@ def main():
     args = parser.parse_args()
     try:
         root = run(["git", "rev-parse", "--show-toplevel"], args.root).strip()
-        for record in collect(root):
+        with tempfile.TemporaryDirectory(prefix="ocr-coverage-") as base:
+            records = collect(root, base)
+        for record in records:
             print(json.dumps(record, sort_keys=True, separators=(",", ":")))
     except Failure as e:
         print(f"review-coverage: {e}", file=sys.stderr)
