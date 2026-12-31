@@ -125,6 +125,26 @@ struct Snapshot {
 }
 
 impl Snapshot {
+    // Child policies can mask a field or a field inside an extension namespace.
+    // Check the input before trusting a decision, even if SQL filtered out the
+    // marker or supplied a default. Ordinary lists keep the visible projection.
+    fn restricted_entities(&self) -> bool {
+        let Some(rows) = self.tables.get("federation.entities") else {
+            return false;
+        };
+        rows.iter().any(|row| {
+            let Some(fields) = row.get(4).and_then(Value::as_object) else {
+                return true;
+            };
+            fields.values().any(|field| {
+                field["redacted"] == true
+                    || field.as_object().is_some_and(|namespace| {
+                        namespace.values().any(|child| child["redacted"] == true)
+                    })
+            })
+        })
+    }
+
     // A level or failing-rule object can be hidden by the child policy.
     // Never treat the absence of readable failures as a positive decision.
     fn incomplete(&self) -> bool {
@@ -383,7 +403,8 @@ fn execute(mut o: Options, event: &mut metrics::Event) -> Result<ExitCode> {
         return Ok(ExitCode::SUCCESS);
     };
     event.stage("result");
-    let incomplete = snapshot.incomplete();
+    let decision = o.standard.is_some() || o.preview_action.is_some();
+    let incomplete = snapshot.incomplete() || (decision && snapshot.restricted_entities());
     let mut ok = !incomplete;
     let batch = o.batch.is_some();
     let mut rows = if batch {

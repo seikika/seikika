@@ -10,7 +10,7 @@ use datafusion::{
         Column, DataFusionError, Result as DfResult,
         tree_node::{Transformed, TreeNode},
     },
-    logical_expr::{ColumnarValue, Expr, LogicalPlan, ScalarUDF, Volatility, create_udf},
+    logical_expr::{ColumnarValue, Expr, LogicalPlan, ScalarUDF, Union, Volatility, create_udf},
     prelude::SessionContext,
     sql::{
         parser::Statement,
@@ -178,7 +178,17 @@ fn extract(s: &str, path: &str, raw: bool) -> DfResult<Option<String>> {
         serde_json::from_str(s).map_err(|_| DataFusionError::Execution("invalid JSON".into()))?;
     let mut value = &data;
     if path != "$" {
-        for key in path.strip_prefix("$.").unwrap_or(path).split('.') {
+        let keys = path.strip_prefix("$.").unwrap_or(path);
+        // A syntax error must not look like a missing field to COALESCE.
+        if keys.starts_with('$')
+            || keys.contains(['[', ']', '"', '\\'])
+            || keys.split('.').any(str::is_empty)
+        {
+            return Err(DataFusionError::Execution(
+                "expected a simple dotted JSON object path".into(),
+            ));
+        }
+        for key in keys.split('.') {
             let Some(next) = value.get(key) else {
                 return Ok(None);
             };
@@ -295,7 +305,10 @@ pub(super) fn hydrate(plan: LogicalPlan, live: &Lookups) -> DfResult<LogicalPlan
     let result = plan.transform_up_with_subqueries(|node| {
         let original = node.clone();
         let inputs = original.inputs();
-        let project = matches!(node, LogicalPlan::Projection(_) | LogicalPlan::Aggregate(_));
+        let project = matches!(
+            node,
+            LogicalPlan::Projection(_) | LogicalPlan::Aggregate(_) | LogicalPlan::Window(_)
+        );
         node.map_expressions(|expr| {
             let (relation, name) = expr.qualified_name();
             let mut updated = expr.transform_up(|e| expand(e, &inputs, live))?;
@@ -303,7 +316,28 @@ pub(super) fn hydrate(plan: LogicalPlan, live: &Lookups) -> DfResult<LogicalPlan
                 updated.data = updated.data.alias_qualified(relation, name);
             }
             Ok(updated)
-        })
+        })?
+        .map_data(refresh_live_schema)
     })?;
     Ok(result.data)
+}
+
+// A lookup produces an ordinary value. Cached parent schemas can still mark
+// it as a live field, causing a second lookup under the user's column alias.
+fn refresh_live_schema(node: LogicalPlan) -> DfResult<LogicalPlan> {
+    if !node
+        .schema()
+        .fields()
+        .iter()
+        .any(|field| field.metadata().contains_key("seikika.source"))
+    {
+        return Ok(node);
+    }
+    match node {
+        // recompute_schema keeps a union's old schema when its width is unchanged.
+        LogicalPlan::Union(union) => {
+            Union::try_new_with_loose_types(union.inputs).map(LogicalPlan::Union)
+        }
+        _ => node.recompute_schema(),
+    }
 }

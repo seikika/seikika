@@ -63,7 +63,11 @@ Each standard returns one row per subject. Use 1 for pass, 0 for fail and
 NULL for unknown. Return every applicable subject, including those with
 missing evidence. A failed lookup makes every verdict in that query unknown.
 Exit code 1 means a failed or unknown check, an empty standard population or
-an incomplete live read. Exit code 2 indicates an invalid request or a source
+an incomplete live read. If any returned child entity contains a redacted
+field, standards become unknown and previews stop, even when the query
+omits that field. Ordinary lists still show the permitted projection.
+Use simple dotted JSON object paths. Array and quoted key syntax raise
+an execution error. Exit code 2 indicates an invalid request or a source
 or execution error. Check the JSON `rows`, `incomplete` and `observations`.
 A missing capture input stops offline evaluation.
 
@@ -264,8 +268,9 @@ can happen during execution. Compare `http_reads`, `http_bytes` and
 and request budgets. A replay retains the original observation metadata.
 
 The default `--timeout 60` shares a deadline across queries and external
-commands. Choose 1 to 600 seconds. Each HTTP request has at most 12 seconds,
-each external command at most 60. Synchronous planning, local connectors,
+commands. Choose 1 to 600 seconds. A child request has at most 45 seconds
+to allow for cold starts. Other HTTP requests have at most 12 seconds and
+external commands have at most 60. Synchronous planning, local connectors,
 Git, cleanup and output can outlast the deadline. Set an outer process
 deadline and OS memory limit for scheduled runs.
 

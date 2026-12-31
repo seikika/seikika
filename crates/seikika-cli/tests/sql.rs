@@ -202,27 +202,15 @@ fn preview_requires_one_subject() {
     );
 }
 
-#[test]
-fn argo_and_child_action_use_only_selected_endpoints() {
+fn serve<const N: usize>(
+    replies: [(&'static str, Value); N],
+) -> (String, std::thread::JoinHandle<()>) {
     use std::io::{Read, Write};
     let socket = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     socket.set_nonblocking(true).unwrap();
     let url = format!("http://{}", socket.local_addr().unwrap());
     let server = std::thread::spawn(move || {
-        for (path, data) in [
-            (
-                "GET /api/v1/applications/pay ",
-                json!({"metadata":{"name":"pay"},"status":{"health":{"status":"Healthy"},"sync":{"status":"Synced"}}}),
-            ),
-            (
-                "GET /v1/entities?limit=200 ",
-                json!({"snapshot":"one","items":[{"id":"service:pay","kind":"Service","fields":{}}],"next_cursor":null}),
-            ),
-            (
-                "POST /v1/actions/sync/previews ",
-                json!({"entity":"service:pay","effects":["sync"],"confirm_token":"sample"}),
-            ),
-        ] {
+        for (path, data) in replies {
             let start = std::time::Instant::now();
             let mut stream = loop {
                 if let Ok((stream, _)) = socket.accept() {
@@ -248,6 +236,25 @@ fn argo_and_child_action_use_only_selected_endpoints() {
             .unwrap();
         }
     });
+    (url, server)
+}
+
+#[test]
+fn argo_and_child_action_use_only_selected_endpoints() {
+    let (url, server) = serve([
+        (
+            "GET /api/v1/applications/pay ",
+            json!({"metadata":{"name":"pay"},"status":{"health":{"status":"Healthy"},"sync":{"status":"Synced"}}}),
+        ),
+        (
+            "GET /v1/entities?limit=200 ",
+            json!({"snapshot":"one","items":[{"id":"service:pay","kind":"Service","fields":{}}],"next_cursor":null}),
+        ),
+        (
+            "POST /v1/actions/sync/previews ",
+            json!({"entity":"service:pay","effects":["sync"],"confirm_token":"sample"}),
+        ),
+    ]);
     let output = Command::new(env!("CARGO_BIN_EXE_seikika"))
         .args([
             "sql",
@@ -279,6 +286,60 @@ fn argo_and_child_action_use_only_selected_endpoints() {
     );
     assert_eq!(preview["entity"], "service:pay");
     server.join().unwrap();
+}
+
+#[test]
+fn restricted_child_fields_can_be_listed_but_cannot_decide_a_standard_or_preview() {
+    let page = |access: Value| {
+        (
+            "GET /v1/entities?limit=200 ",
+            json!({"snapshot":"one","next_cursor":null,"items":[
+                {"id":"service:pay","kind":"Service","fields":{"access":access}}
+            ]}),
+        )
+    };
+    let hidden = json!({"redacted":true,"requires":"can_view_details","visible_to":"owners"});
+    let (url, server) = serve([
+        page(json!({"public":false})),
+        page(json!({"public":true})),
+        page(hidden.clone()),
+        page(hidden.clone()),
+        page(json!({"public":hidden})),
+    ]);
+    let child = format!("fixture={url}");
+    let query = "SELECT id AS subject, coalesce(json_extract(fields,'$.access.public'),'0')='0' AS passed FROM federation.entities";
+    for (code, outcome) in [(0, "pass"), (1, "fail"), (1, "unknown")] {
+        let result = run(&["--child", &child, "--standard", "private", query], code);
+        assert_eq!(result["rows"][0]["outcome"], outcome);
+        assert_eq!(result["incomplete"], outcome == "unknown");
+    }
+    let list = "SELECT portal, id AS subject FROM federation.entities";
+    run(&["--child", &child, "--preview-action", "sync", list], 2);
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("entities.json");
+    let path = path.to_str().unwrap();
+    let result = run(&["--child", &child, "--capture", path, list], 0);
+    assert_eq!(result["rows"][0]["subject"], "service:pay");
+    server.join().unwrap();
+    let evidence = dir.path().join("decision.json");
+    let evidence = evidence.to_str().unwrap();
+    let result = run(
+        &[
+            "--from",
+            path,
+            "--standard",
+            "private",
+            "--capture",
+            evidence,
+            query,
+        ],
+        1,
+    );
+    assert_eq!(result["rows"][0]["outcome"], "unknown");
+    assert_eq!(result["incomplete"], true);
+    assert_eq!(result["http_reads"], 0);
+    let replay = run(&["--replay", evidence], 1);
+    assert_eq!(replay["rows"], result["rows"]);
 }
 
 #[test]
@@ -664,4 +725,21 @@ fn selective_registration_keeps_the_read_grammar_and_view_dependencies() {
         run(&["--portal", PORTAL, nested], 0)["rows"],
         json!([{"id":"repository:payments-api","rn":1,"r":1}])
     );
+}
+
+#[test]
+fn invalid_json_paths_are_not_missing_evidence() {
+    for (path, status) in [
+        ("$.access.active", 1),
+        ("$.absent", 0),
+        ("$.items[0]", 2),
+        ("$[0]", 2),
+        ("$.absent..field", 2),
+        ("$.\"access\".active", 2),
+    ] {
+        let sql = format!(
+            r#"SELECT 'api' AS subject, coalesce(json_extract('{{"access":{{"active":false}},"items":[false]}}','{path}'),'1') AS passed"#
+        );
+        run(&["--standard", "active", &sql], status);
+    }
 }

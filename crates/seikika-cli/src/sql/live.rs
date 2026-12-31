@@ -211,7 +211,14 @@ impl Reads {
         } else if let Ok(secret) = std::env::var(token) {
             request = request.bearer_auth(secret)
         }
-        let request = request.timeout(self.remaining()?.min(Duration::from_secs(12)));
+        // A sleeping portal may have to start a container. Keep the shared
+        // deadline, including when the caller grants less than the per-read cap.
+        let cap = if token.starts_with("SEIKIKA_SQL_") {
+            45
+        } else {
+            12
+        };
+        let request = request.timeout(self.remaining()?.min(Duration::from_secs(cap)));
         self.transport()?.runtime.block_on(async {
             let mut response = request
                 .send()

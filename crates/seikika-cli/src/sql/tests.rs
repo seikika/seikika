@@ -119,6 +119,77 @@ fn only_the_selected_repository_is_hydrated_and_evidence_replays() {
 }
 
 #[test]
+fn live_values_keep_their_meaning_after_aliases_and_aggregation() {
+    let mut snapshot = Snapshot::default();
+    for (name, health) in [("api", "Degraded"), ("web", "Healthy")] {
+        snapshot
+            .tables
+            .entry("argocd.app_keys".into())
+            .or_default()
+            .push(vec![json!(name)]);
+        snapshot.observations.insert(
+            format!("application:{name}"),
+            json!({"data":{"health_status":health,"sync_status":"Synced"}}),
+        );
+    }
+    let mut query = |sql: &str| {
+        let o = options(&[sql]);
+        let mut reads = live::Reads::new(&o, true).unwrap();
+        evaluate(&o, &mut reads, &mut snapshot, true).unwrap()
+    };
+    let mut rows = query(
+        "WITH q AS (SELECT name, health_status AS state FROM argocd.applications)
+         SELECT name AS subject, coalesce(state, 'Healthy')='Healthy' AS passed
+         FROM q ORDER BY name",
+    );
+    assert!(!assess(&mut rows, "healthy", false).unwrap());
+    assert_eq!(rows[0]["outcome"], "fail");
+    assert_eq!(rows[1]["outcome"], "pass");
+    assert_eq!(
+        query(
+            "WITH q AS (SELECT name, health_status AS state FROM argocd.applications
+                        UNION ALL SELECT 'worker', 'Paused')
+             SELECT state FROM q ORDER BY name"
+        ),
+        vec![
+            json!({"state":"Degraded"}),
+            json!({"state":"Healthy"}),
+            json!({"state":"Paused"})
+        ]
+    );
+    assert_eq!(
+        query(
+            "WITH q AS (SELECT health_status AS sync_status FROM argocd.applications)
+             SELECT sync_status FROM q ORDER BY sync_status"
+        ),
+        vec![
+            json!({"sync_status":"Degraded"}),
+            json!({"sync_status":"Healthy"})
+        ]
+    );
+    assert_eq!(
+        query(
+            "SELECT health_status, count(*) AS n FROM argocd.applications
+             GROUP BY health_status ORDER BY health_status"
+        ),
+        vec![
+            json!({"health_status":"Degraded","n":1}),
+            json!({"health_status":"Healthy","n":1})
+        ]
+    );
+    assert_eq!(
+        query(
+            "SELECT name, rank() OVER (ORDER BY health_status) AS position
+             FROM argocd.applications ORDER BY name"
+        ),
+        vec![
+            json!({"name":"api","position":1}),
+            json!({"name":"web","position":2})
+        ]
+    );
+}
+
+#[test]
 fn child_filter_pagination_and_scorecard_aggregation() {
     let (url, handle) = server(vec![
         (
