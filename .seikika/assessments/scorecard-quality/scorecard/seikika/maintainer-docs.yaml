@@ -1,13 +1,13 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-docs
 rubric: scorecard-quality
-subjectHash: "53647b2c1c4e"
+subjectHash: 53647b2c1c4e
 rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
 assessor:
   kind: agent
   name: Claude Opus 4.8 independent maintainer reviewer
   model: Claude Opus 4.8
-at: "2026-12-31T16:12:14Z"
+at: 2026-12-31T16:12:14Z
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -26,8 +26,8 @@ verdicts:
       can look up — a link, a web address, backticked code, or an entry with a
       digit — and ignores a heading alone, a TODO, a "None yet", and a Sources
       heading inside a fenced code block. The committed test shows an empty or
-      placeholder section failing and a sourced one passing, so passing the rule
-      now means what its name says.
+      placeholder section failing and a sourced one passing, so passing the
+      rule now means what its name says.
     quotes:
     - path: crates/seikika-maintainer-facts/src/conventions.rs
       line: 51
@@ -66,29 +66,27 @@ verdicts:
       crates/seikika-connect/src/facts/markdown.rs,
       .seikika/tests/standards.test.yaml.
   - criterion: levels-justified
-    since: "2026-12-05"
+    since: 2026-12-05
     revision: 1
     verdict: fail
     reason: >-
-      status-banner and cites-sources both guard only design documents
-      (`area != 'design' || …`), so every reference document earns their silver
-      the moment it reaches bronze, with no stronger requirement of its own. The
+      status-banner and cites-sources both guard only design documents (`area
+      != 'design' || …`), so every reference document earns their silver the
+      moment it reaches bronze, with no stronger requirement of its own. The
       rationale argues for stronger design documentation but states no
       corresponding bar for other documents at that shared level. PR 1010
       tightened what a design's Sources must contain but did not change this
       level scoping.
     quotes:
-    - path: .seikika/standards/docs.yaml
-      line: 171
-      text: "level: silver"
+    - {path: .seikika/standards/docs.yaml, line: 171, text: "level: silver"}
     - path: .seikika/standards/docs.yaml
       line: 172
       text: "check: entity.area != 'design' || entity.hasStatus"
     suggestion: >-
-      Limit silver to designs, or define the corresponding stronger requirement
-      for other documents at silver.
+      Limit silver to designs, or define the corresponding stronger
+      requirement for other documents at silver.
   - criterion: covers-the-concern
-    since: "2026-12-05"
+    since: 2026-12-05
     revision: 1
     verdict: fail
     reason: >-
@@ -104,12 +102,12 @@ verdicts:
       Require a layer declaration for the documents the description says must
       identify one, rather than only forbidding an unlayered mention.
 summary: >-
-  Re-reviewed on 2026-12-31 after PR 1010 (899fa3aff) tightened cites-sources.
-  The Sources section must now name a source, so rules-measure-intent and
-  hard-to-game pass. The silver level still falls to every non-design document
-  for free (levels-justified), and names-sdlc-layer still passes a document
-  that never mentions a layer (covers-the-concern); both continue from
-  2026-12-05.
+  Re-reviewed on 2026-12-31 after PR 1010 (899fa3aff) tightened
+  cites-sources. The Sources section must now name a source, so
+  rules-measure-intent and hard-to-game pass. The silver level still falls
+  to every non-design document for free (levels-justified), and
+  names-sdlc-layer still passes a document that never mentions a layer
+  (covers-the-concern); both continue from 2026-12-05.
 contributors:
   - codex-release-scorecard-assessor
   - cursor-assessor-11

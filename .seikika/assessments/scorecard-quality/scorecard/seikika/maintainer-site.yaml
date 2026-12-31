@@ -1,13 +1,13 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-site
 rubric: scorecard-quality
-subjectHash: "34107c96d0f2"
+subjectHash: 34107c96d0f2
 rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
 assessor:
   kind: agent
   name: Claude Opus 4.8 independent maintainer reviewer
   model: Claude Opus 4.8
-at: "2026-12-31T16:12:14Z"
+at: 2026-12-31T16:12:14Z
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -27,15 +27,15 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      The links-resolve drift the 2026-12-05 review found is gone. The producer
-      now resolves a link against the address a page is served at, not its
-      file: page_slug reads a frontmatter slug and content_page tests the
-      served route, excluding drafts. The committed test gives moved.md the
-      slug guides/new and proves /guides/new/ resolves while the file's own
-      /moved/ does not. current-release also no longer flags a historical
+      The links-resolve drift the 2026-12-05 review found is gone. The
+      producer now resolves a link against the address a page is served at,
+      not its file: page_slug reads a frontmatter slug and content_page tests
+      the served route, excluding drafts. The committed test gives moved.md
+      the slug guides/new and proves /guides/new/ resolves while the file's
+      own /moved/ does not. current-release also no longer flags a historical
       reference to another product: the release patterns are anchored to the
-      word seikika, and of_another_product drops a version a possessive gives to
-      a non-Seikika owner, so "Backstage's 1.57" is not counted.
+      word seikika, and of_another_product drops a version a possessive gives
+      to a non-Seikika owner, so "Backstage's 1.57" is not counted.
     quotes:
     - path: crates/seikika-maintainer-facts/src/site.rs
       line: 255
@@ -45,27 +45,27 @@ verdicts:
       text: fn a_link_follows_the_address_a_page_is_served_at() {
     - path: crates/seikika-maintainer-facts/src/site_text.rs
       line: 121
-      text: ".is_some_and(|owner| !owner.to_ascii_lowercase().contains(\"seikika\"))"
+      text: .is_some_and(|owner| !owner.to_ascii_lowercase().contains("seikika"))
   - criterion: hard-to-game
-    since: "2026-12-05"
+    since: 2026-12-05
     revision: 2
     verdict: fail
     reason: >-
-      The described rule rose from descriptionChars > 0 to >= 20, so the single
-      period and the one-letter summary the earlier reviews saw pass no longer
-      do, and descriptionChars counts the trimmed string, so whitespace alone
-      is zero. But a description of twenty punctuation characters, such as
-      twenty periods, still trims to twenty and earns the bronze credit while
-      telling a reader nothing. The same commit gave the sibling titled rule a
-      [\p{L}\p{N}] guard; described did not get it, so the plausible shortcut it
-      names for titles is still open for descriptions.
+      The described rule rose from descriptionChars > 0 to >= 20, so the
+      single period and the one-letter summary the earlier reviews saw pass no
+      longer do, and descriptionChars counts the trimmed string, so whitespace
+      alone is zero. But a description of twenty punctuation characters, such
+      as twenty periods, still trims to twenty and earns the bronze credit
+      while telling a reader nothing. The same commit gave the sibling titled
+      rule a [\p{L}\p{N}] guard; described did not get it, so the plausible
+      shortcut it names for titles is still open for descriptions.
     quotes:
     - path: .seikika/standards/site.yaml
       line: 188
       text: "check: entity.descriptionChars >= 20"
     - path: .seikika/standards/site.yaml
       line: 172
-      text: "entity.title.matches(r'[\\p{L}\\p{N}]')"
+      text: entity.title.matches(r'[\p{L}\p{N}]')
     - path: crates/seikika-maintainer-facts/src/site.rs
       line: 35
       text: '"descriptionChars": description.chars().count(),'
@@ -76,8 +76,8 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      The links-resolve fix now tells the reader a draft is not published and a
-      page with its own slug is served at that address only. Following it —
+      The links-resolve fix now tells the reader a draft is not published and
+      a page with its own slug is served at that address only. Following it —
       naming the page's published slug — makes the rule pass, because
       content_page resolves exactly that address; the committed test shows a
       link to the declared slug resolving and the obsolete file path not. The
@@ -91,16 +91,16 @@ verdicts:
       line: 265
       text: "fn content_page(root: &Path, site: &str, target: &str) -> bool {"
   - criterion: levels-justified
-    since: "2026-12-27"
+    since: 2026-12-27
     revision: 1
     verdict: fail
     reason: >-
-      The thresholds guide now states why three characters is the title floor —
-      the shortest real titles are words such as "Run", two characters is a
+      The thresholds guide now states why three characters is the title floor
+      — the shortest real titles are words such as "Run", two characters is a
       placeholder. But the titled rule still links only the Starlight
-      frontmatter reference, and its rationale explains why a title matters, not
-      why three. A reader of the scorecard cannot reach the number's reason from
-      what the scorecard links or states.
+      frontmatter reference, and its rationale explains why a title matters,
+      not why three. A reader of the scorecard cannot reach the number's
+      reason from what the scorecard links or states.
     quotes:
     - path: .seikika/standards/site.yaml
       line: 171
@@ -111,8 +111,8 @@ verdicts:
     - path: docs/design/thresholds.md
       line: 48
       text: >-
-        The shortest real page titles are words such as "Run". Two characters
-        is a placeholder, and a blank or nested title isn't a title
+        The shortest real page titles are words such as "Run". Two characters is
+        a placeholder, and a blank or nested title isn't a title
     suggestion: >-
       Link the titled entry in docs/design/thresholds.md from the titled rule,
       or state the three-character reason in its rationale.
@@ -130,13 +130,14 @@ verdicts:
       line: 20
       text: Reviewers still judge whether readers can follow the steps.
 summary: >-
-  Re-reviewed on 2026-12-31 after PR 1010 (899fa3aff) tightened the site rules.
-  links-resolve now follows a page's published slug and excludes drafts, and
-  its fix names that, so rules-measure-intent and fixes-lead-to-pass pass.
-  described rose to 20 characters but still has no letter-or-number guard, so a
-  run of punctuation passes it (hard-to-game, continuing). The three-character
-  title floor is now explained in the thresholds guide but the scorecard does
-  not link it (levels-justified, continuing).
+  Re-reviewed on 2026-12-31 after PR 1010 (899fa3aff) tightened the site
+  rules. links-resolve now follows a page's published slug and excludes
+  drafts, and its fix names that, so rules-measure-intent and
+  fixes-lead-to-pass pass. described rose to 20 characters but still has
+  no letter-or-number guard, so a run of punctuation passes it
+  (hard-to-game, continuing). The three-character title floor is now
+  explained in the thresholds guide but the scorecard does not link it
+  (levels-justified, continuing).
 contributors:
   - Claude Code 0.20.0 release assessor
   - codex-release-scorecard-assessor

@@ -1,48 +1,50 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-schema
 rubric: scorecard-quality
-subjectHash: "32f85f01512a"
+subjectHash: 32f85f01512a
 rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
 assessor:
   kind: agent
   name: Claude Opus 4.8 independent maintainer reviewer
   model: Claude Opus 4.8
-at: "2026-12-31T16:12:14Z"
+at: 2026-12-31T16:12:14Z
 verdicts:
   - criterion: one-concern
     revision: 1
     verdict: pass
     reason: >-
-      docs/design/schema-standards.md scopes the card to the schemas the binary
-      or the reference validator consumes; identity, dialect and local
-      references all serve contract maintainers. PR 1010 did not widen the scope.
+      docs/design/schema-standards.md scopes the card to the schemas the
+      binary or the reference validator consumes; identity, dialect and local
+      references all serve contract maintainers. PR 1010 did not widen the
+      scope.
   - criterion: rules-measure-intent
-    since: "2026-12-05"
+    since: 2026-12-05
     revision: 1
     verdict: fail
     reason: >-
       PR 1010 raised the description floor but left has-id unchanged. The rule
-      promises an absolute schema identity, yet its host pattern still accepts a
-      malformed authority such as https://example..org/x — a double-dotted label
-      clears the check. The predicate is a string regex, not a parsed and
-      validated identity.
+      promises an absolute schema identity, yet its host pattern still accepts
+      a malformed authority such as https://example..org/x — a double-dotted
+      label clears the check. The predicate is a string regex, not a parsed
+      and validated identity.
     quotes:
     - path: .seikika/standards/schemas.yaml
       line: 82
-      text: "entity.schemaId.matches('^https://[a-zA-Z0-9][a-zA-Z0-9.-]*(:[0-9]+)?([/?#][^[:space:]]*)?$')"
+      text: entity.schemaId.matches('^https://[a-zA-Z0-9][a-zA-Z0-9.-]*(:[0-9]+)?([/?#][^[:space:]]*)?$')
     suggestion: >-
       Parse the ID in the schema producer and expose the validated canonical
       identity. Include malformed labels and ports in its tests.
   - criterion: hard-to-game
-    since: "2026-12-05"
+    since: 2026-12-05
     revision: 2
     verdict: fail
     reason: >-
-      described now needs at least 20 characters, so the one-character shortcut
-      the earlier review named is closed. A punctuation-only or single-repeated
-      run of 20 characters still passes, because the scorer receives only the
-      count — no letter-or-number or non-placeholder guard. The concrete filler
-      bypass the prior finding named persists, narrowed to 20 characters.
+      described now needs at least 20 characters, so the one-character
+      shortcut the earlier review named is closed. A punctuation-only or
+      single-repeated run of 20 characters still passes, because the scorer
+      receives only the count — no letter-or-number or non-placeholder guard.
+      The concrete filler bypass the prior finding named persists, narrowed to
+      20 characters.
     quotes:
     - path: .seikika/standards/schemas.yaml
       line: 93
@@ -55,46 +57,47 @@ verdicts:
     verdict: pass
     reason: >-
       The unsafe and partial cases in docs/design/schema-standards.md name the
-      remote reference, missing identity and disconnected source; the documented
-      URI, local fragment and compile-site changes satisfy the corresponding
-      predicates. PR 1010's longer description keeps the repair path honest — a
-      one-character fix no longer passes. See docs/design/schema-standards.md,
-      .seikika/standards/schemas.yaml.
+      remote reference, missing identity and disconnected source; the
+      documented URI, local fragment and compile-site changes satisfy the
+      corresponding predicates. PR 1010's longer description keeps the repair
+      path honest — a one-character fix no longer passes. See
+      docs/design/schema-standards.md, .seikika/standards/schemas.yaml.
   - criterion: levels-justified
     revision: 1
     verdict: pass
     reason: >-
       The rationale separates an identifiable contract, one loaded by the
       server, and one that works with local references; no-hardcoded-secrets
-      explains why published credentials block bronze. The stages stay distinct
-      after PR 1010. See .seikika/standards/schemas.yaml.
+      explains why published credentials block bronze. The stages stay
+      distinct after PR 1010. See .seikika/standards/schemas.yaml.
   - criterion: covers-the-concern
-    since: "2026-12-05"
+    since: 2026-12-05
     revision: 1
     verdict: fail
     reason: >-
-      The bronze rationale calls the schema valid, but draft-2020-12 checks the
-      dialect declaration and has-id checks a string prefix. Neither checks that
-      the schema document itself can compile. PR 1010 lengthened the description
-      but added no compilation, so a declared-but-uncompilable schema still
-      reaches bronze.
+      The bronze rationale calls the schema valid, but draft-2020-12 checks
+      the dialect declaration and has-id checks a string prefix. Neither
+      checks that the schema document itself can compile. PR 1010 lengthened
+      the description but added no compilation, so a declared-but-uncompilable
+      schema still reaches bronze.
     quotes:
     - path: .seikika/standards/schemas.yaml
       line: 68
       text: "check: entity.draft202012"
     - path: .seikika/standards/schemas.yaml
       line: 82
-      text: "entity.schemaId.matches('^https://[a-zA-Z0-9][a-zA-Z0-9.-]*(:[0-9]+)?([/?#][^[:space:]]*)?$')"
+      text: entity.schemaId.matches('^https://[a-zA-Z0-9][a-zA-Z0-9.-]*(:[0-9]+)?([/?#][^[:space:]]*)?$')
     suggestion: >-
       Add compilation against the selected dialect as evidence, or narrow the
       bronze claim to its header metadata.
 summary: >-
-  Re-reviewed on 2026-12-31 after PR 1010 (899fa3aff), which raised described
-  from >0 to >=20 and touched nothing else in this card. Hostless IDs still
-  fail (unchanged). The one-character description shortcut is closed, but a
-  malformed host label still clears has-id (rules-measure-intent), a 20-char
-  filler description still passes (hard-to-game), and no rule compiles the
-  schema (covers-the-concern); all three continue.
+  Re-reviewed on 2026-12-31 after PR 1010 (899fa3aff), which raised
+  described from >0 to >=20 and touched nothing else in this card.
+  Hostless IDs still fail (unchanged). The one-character description
+  shortcut is closed, but a malformed host label still clears has-id
+  (rules-measure-intent), a 20-char filler description still passes
+  (hard-to-game), and no rule compiles the schema (covers-the-concern);
+  all three continue.
 contributors:
   - codex-release-scorecard-assessor
   - cursor-assessor-10

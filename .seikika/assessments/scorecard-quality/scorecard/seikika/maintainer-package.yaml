@@ -1,13 +1,13 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/maintainer-package
 rubric: scorecard-quality
-subjectHash: "ea1c27dec7a0"
+subjectHash: ea1c27dec7a0
 rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
 assessor:
   kind: agent
   name: Claude Opus 4.8 independent maintainer reviewer
   model: Claude Opus 4.8
-at: "2026-12-31T16:12:14Z"
+at: 2026-12-31T16:12:14Z
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -15,7 +15,8 @@ verdicts:
     reason: >-
       Manifest identity, dependency ranges, lockfiles and CI installs govern
       what maintainers install and build. docs/design/package-standards.md
-      scopes the card to application manifests. PR 1010 did not widen the scope.
+      scopes the card to application manifests. PR 1010 did not widen the
+      scope.
   - criterion: rules-measure-intent
     revision: 1
     verdict: pass
@@ -35,10 +36,10 @@ verdicts:
       evidence, which PR 1010 did not touch: the check_scripts probe in
       crates/seikika-facts/src/npm.rs counts only tsc among true, exit 0, a
       shell no-op and tsc, and the rule limits the claim to a declaration and
-      sends the reviewer to try a regression separately. PR 1010 only raised the
-      gold described rule from >0 to >=20, which closes the one-character
-      shortcut; a package still cannot reach gold on a description alone, since
-      the frozen-CI-install gold rules are independent.
+      sends the reviewer to try a regression separately. PR 1010 only raised
+      the gold described rule from >0 to >=20, which closes the one-character
+      shortcut; a package still cannot reach gold on a description alone,
+      since the frozen-CI-install gold rules are independent.
     quotes:
     - path: .seikika/standards/packages.yaml
       line: 217
@@ -65,17 +66,18 @@ verdicts:
     verdict: pass
     reason: >-
       .seikika/standards/packages.yaml restricts public manifests to the three
-      paths in scripts/release/publish-npm.ts. The application at version 2.0.0
-      with private removed fails publish-intent in
-      .seikika/tests/standards.test.yaml. The private fixture and the versioned
-      public release fixture pass. PR 1010 did not change the publish-intent
-      rule.
+      paths in scripts/release/publish-npm.ts. The application at version
+      2.0.0 with private removed fails publish-intent in
+      .seikika/tests/standards.test.yaml. The private fixture and the
+      versioned public release fixture pass. PR 1010 did not change the
+      publish-intent rule.
 summary: >-
-  Re-reviewed on 2026-12-31 after PR 1010 (899fa3aff), which raised the gold
-  described rule from >0 to >=20 and left the npm.rs producer and every other
-  rule unchanged. The card still requires an attributed frozen CI install and
-  protects applications outside the release inventory, and the tighter
-  description only strengthens it; all six criteria continue to pass.
+  Re-reviewed on 2026-12-31 after PR 1010 (899fa3aff), which raised the
+  gold described rule from >0 to >=20 and left the npm.rs producer and
+  every other rule unchanged. The card still requires an attributed frozen
+  CI install and protects applications outside the release inventory, and
+  the tighter description only strengthens it; all six criteria continue
+  to pass.
 contributors:
   - codex-release-scorecard-assessor
   - cursor-assessor-06

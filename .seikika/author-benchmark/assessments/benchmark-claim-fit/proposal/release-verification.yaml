@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: proposal:release-verification
 rubric: benchmark-claim-fit
-subjectHash: 5ebe2e03d33d
+subjectHash: bcc5685ae634
 rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
 assessor: {kind: agent, name: Codex SQL integration review, model: GPT-6}
 contributors:
@@ -56,5 +56,5 @@ summary: >-
   ad7c6b8a. The 0.21 timings reproduce. The 0.22 release still needs its
   own first-attempt evidence. After this review ci.yml got the
   acceptance:ui-bundles step in acceptance-examples and a step in the rust
-  job, which is not measured. The first adds work that 0.21 did not have, so
-  it can only make the 0.22 budget harder to meet.
+  job, which is not measured. The first adds work that 0.21 did not have,
+  so it can only make the 0.22 budget harder to meet.
