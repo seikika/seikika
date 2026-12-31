@@ -17,6 +17,7 @@ Use these settings in the connector’s `config` object in `seikika.yaml`. For t
 | `auth` | Omitted | [How to sign in](#sign-in). |
 | `headers` | Omitted | Headers for every request, such as `Accept`. |
 | `ca` | Omitted | A certificate authority to trust as well as the system’s, as PEM. |
+| `probe` | Omitted | In the Next edition: a request that the API always answers, such as `{path: /api/health}`. With it, a wrong `url` is reported as one. Without it, a live read cannot tell a wrong `url` from a key that the tool does not know. |
 | `kinds` | Required | Record kinds, each with [the request that reads it](#record-kinds). You choose the names. |
 
 ## Sign in
@@ -125,6 +126,7 @@ A stored kind’s error is on the portal’s Operations page. A live kind’s er
 | Message | What to do |
 | --- | --- |
 | `answered HTTP 401` or `403` | The credential is wrong, has expired or lacks a permission. |
+| `does not seem to lead to` | `url` is wrong: the tool has nothing at the `probe` address. |
 | `it redirects` | Set `url` to the address it leads to. A login page often answers this way. |
 | `could not be reached` | Check that the portal can reach `url`. If the tool signs its own certificate, set `ca`. |
 | `does not look like a key` | The entity’s annotation does not match the pattern in `key`. |

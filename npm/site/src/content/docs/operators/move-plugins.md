@@ -12,8 +12,8 @@ Seikika does not load Backstage plugins. There is no compatibility layer for `cr
 | A card that shows what a tool with a JSON API knows | A [panel over the HTTP connector](/connectors/http/reference/) | None |
 | A card with its own look, from data in the catalog | A [component for entity pages](/authors/portal-components/) | React, Vue, Svelte or plain TypeScript |
 | A different arrangement of a kind's page | The kind's `display` in the manifest, or a component | None, or as above |
-| A page about one team, such as its cloud cost | A component on the `Group` page. The home page links people to their teams | React, Vue, Svelte or plain TypeScript |
-| A full page with its own address | Not supported. Run it as a separate web app that reads the [HTTP API](/users/api/), and link to it | Your app |
+| A page about one team | A component on the `Group` page. The home page links people to their teams | React, Vue, Svelte or plain TypeScript |
+| A full page with its own address | In the Next edition, a [page of your own](/authors/portal-components/#add-a-page). In release 0.21 and earlier, a separate web app that reads the [HTTP API](/users/api/), with a link to it | JavaScript, with a framework or without |
 | A backend with its own API and database | A [surface](/operators/surfaces/#run-your-own-backend-as-a-surface), or a separate service | Any language |
 | A card that needs that backend | A [component](/authors/portal-components/#read-from-your-own-backend) that asks the surface | React, Vue, Svelte or plain TypeScript |
 | A custom scaffolder action or template form | An [action](/operators/actions/#replace-a-backstage-scaffolder-action-or-form) | A script or a CI workflow |
