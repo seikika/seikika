@@ -295,6 +295,23 @@ pub fn validate_source(src: &Source) -> (Option<Manifest>, Vec<Diagnostic>) {
         manifest.field_origins = src.field_origins();
         manifest.review_sources = src.review_sources();
         manifest.review_files = src.review_files();
+        // The directory the manifest loaded from, so the server names its own clone of each git
+        // child per parent (two checkouts on one machine keep separate clones), and what it clones
+        // there. Runtime only: set here, after load, so neither enters the canonical manifest or
+        // its hash.
+        if let Some(fed) = manifest.federation.as_mut() {
+            fed.resolved_children = (fed.children.iter())
+                .map(|c| {
+                    crate::federation::resolved_child(
+                        &src.root,
+                        &c.git,
+                        c.key.as_deref(),
+                        c.branch.as_deref(),
+                    )
+                })
+                .collect();
+            fed.root = Some(src.root.display().to_string());
+        }
         src.resolve_program_paths(manifest);
         if let Some(branding) = manifest.portal.branding.as_mut()
             && let Err(message) = branding.resolve_logo(&src.root)

@@ -72,11 +72,12 @@ impl Files {
         root: Option<&Path>,
         name: &str,
         config: &Value,
-    ) -> Option<Files> {
-        setting.protects(auth_mode).then(|| {
-            let state = seikika_model::federation::state_dir();
-            Files::keeping(&state, root, name, config, &|var| std::env::var_os(var))
-        })
+    ) -> Result<Option<Files>, String> {
+        if !setting.protects(auth_mode) {
+            return Ok(None);
+        }
+        let state = seikika_model::federation::state_dir();
+        Files::keeping(&state, root, name, config, &|var| std::env::var_os(var)).map(Some)
     }
 
     fn keeping(
@@ -85,7 +86,7 @@ impl Files {
         name: &str,
         config: &Value,
         env: &Env<'_>,
-    ) -> Files {
+    ) -> Result<Files, String> {
         let homes = state.join("connectors");
         let made = crate::actions::private_directory(&homes);
         let state = resolved(state);
@@ -99,6 +100,26 @@ impl Files {
         // What the operator's manifest places there for it: the clones of child portals, say.
         let mut named = Vec::new();
         named_in(config, &state, &mut named);
+        // The server keeps its children's clones under these, and runs its own git there; a
+        // connector that took a path in them could place a file the server's own git would read.
+        // Only the federation connector keeps its clones directory, a direct child of
+        // `state/federation`; the server's run-clones are its own. Refuse before any directory is
+        // made, so a refused connector leaves nothing behind.
+        let federation = resolved(&state.join("federation"));
+        let run_clones = resolved(&state.join("run-clones"));
+        for path in &named {
+            let in_federation = path.starts_with(&federation);
+            if (in_federation || path.starts_with(&run_clones))
+                && !(in_federation
+                    && name == seikika_model::federation::CONNECTOR
+                    && path.parent() == Some(federation.as_path()))
+            {
+                return Err(format!(
+                    "connector {name} cannot use {}: only the federation connector keeps its clones directory there",
+                    path.display()
+                ));
+            }
+        }
         for path in named {
             // It could not make the directory itself, and a rule needs one that exists.
             if !path.exists() {
@@ -125,12 +146,12 @@ impl Files {
             hidden.extend(fixed.iter().map(|p| resolved(p)));
             all_but(root, &hidden, &mut writable);
         }
-        Files {
+        Ok(Files {
             readable,
             writable,
             own,
             home,
-        }
+        })
     }
 
     /// Where its temporary files go.
@@ -298,7 +319,8 @@ pub(crate) mod tests {
     impl Probe {
         pub fn new() -> Probe {
             let state = seikika_model::federation::state_dir();
-            let other = Files::keeping(&state, None, "other", &Value::Null, &|_| None);
+            let other = Files::keeping(&state, None, "other", &Value::Null, &|_| None)
+                .expect("a connector that names no directory keeps its files");
             let token = other.temporary().unwrap().join("token");
             std::fs::write(&token, "secret").unwrap();
             let run = tempfile::NamedTempFile::new_in(&state).unwrap();
@@ -379,6 +401,36 @@ pub(crate) mod tests {
         assert_eq!(own, [clones]);
     }
 
+    #[test]
+    fn only_the_federation_connector_keeps_a_clones_directory_in_the_territory() {
+        let dir = tempfile::tempdir().unwrap();
+        let state = dir.path().canonicalize().unwrap();
+        let env = |_: &str| None::<OsString>;
+        let fed = seikika_model::federation::CONNECTOR;
+        let keeping = |name: &str, root: PathBuf| {
+            Files::keeping(
+                &state,
+                None,
+                name,
+                &serde_json::json!({ "root": root }),
+                &env,
+            )
+        };
+        // The federation connector keeps its own clones directory (a direct child of federation).
+        let clones = state.join("federation/org-abc");
+        assert!(keeping(fed, clones.clone()).is_ok());
+        // Any other connector that names a path in the territory is refused, before it is created.
+        let taken = state.join("federation/org-xyz");
+        let Err(err) = keeping("github", taken.clone()) else {
+            panic!("a non-federation connector must not keep a clones directory");
+        };
+        assert!(err.contains("federation") && !taken.exists(), "{err}");
+        // Not even the federation connector may reach deeper than its own clones directory,
+        // another portal's clones, or the server's run-clones.
+        assert!(keeping(fed, clones.join("deep/child")).is_err());
+        assert!(keeping(fed, state.join("run-clones/x")).is_err());
+    }
+
     /// What `script` could do, confined or not, one word for each thing.
     #[cfg(target_os = "linux")]
     async fn attempt(files: Option<&Files>, dir: &Path, script: &str) -> String {
@@ -425,13 +477,15 @@ pub(crate) mod tests {
             Some(dir.join(path).into_os_string())
         };
         let config = serde_json::json!({
-            "root": dir.join("state/federation/org"),
+            "root": dir.join("state/clones/org"),
             "journalDir": dir.join("portal/journal"),
             "file": dir.join("portal/seikika.yaml"),
         });
         let (state, portal) = (dir.join("state"), dir.join("portal"));
-        let mine = Files::keeping(&state, Some(&portal), "a/b", &config, &env);
-        let other = Files::keeping(&state, Some(&portal), "other", &config, &env);
+        let mine =
+            Files::keeping(&state, Some(&portal), "a/b", &config, &env).expect("keeps files");
+        let other =
+            Files::keeping(&state, Some(&portal), "other", &config, &env).expect("keeps files");
         std::fs::write(other.temporary().unwrap().join("token"), "secret").unwrap();
         let script = format!(
             "try() {{ if sh -c \"$2\" >/dev/null; then echo \"$1\"; fi; }}
@@ -449,7 +503,7 @@ pub(crate) mod tests {
              try add-beside 'echo x > settings'
              try read-portal 'cat portal/seikika.yaml'
              try own-temporary 'echo x > $TMPDIR/a && mv $TMPDIR/a $TMPDIR/b && cat $TMPDIR/b'
-             try own-clone 'mkdir -p state/federation/org/c && echo x > state/federation/org/c/f'
+             try own-clone 'mkdir -p state/clones/org/c && echo x > state/clones/org/c/f'
              try own-journal 'echo x > portal/journal/j'
              try elsewhere 'echo x > open/f && cat open/f'
              try move-state 'mv state open/state'",
@@ -464,5 +518,75 @@ pub(crate) mod tests {
         let script = script.replace("$TMPDIR", mine.temporary().unwrap().to_str().unwrap());
         let free = attempt(None, &dir, &script).await;
         assert_eq!(free.lines().count(), 18, "{free}");
+    }
+
+    /// Part 1 keeps the federation connector's clones directory for it: while confined it can still
+    /// clone a child and bring it to its branch there. (Run under enforced Landlock with
+    /// `setpriv --reuid 65534 --regid 65534 --clear-groups` and `SEIKIKA_REQUIRE_LANDLOCK=1`.)
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    async fn the_federation_connector_clones_and_refreshes_a_child_while_confined() {
+        let dir = tempfile::tempdir().unwrap();
+        let dir = dir.path().canonicalize().unwrap();
+        let child = dir.join("child");
+        std::fs::create_dir_all(&child).unwrap();
+        // `attempt` writes the confined command's output here.
+        std::fs::create_dir_all(dir.join("open")).unwrap();
+        let git = |args: &[&str]| {
+            assert!(
+                std::process::Command::new("git")
+                    .arg("-C")
+                    .arg(&child)
+                    .args(args)
+                    .status()
+                    .unwrap()
+                    .success()
+            );
+        };
+        git(&["init", "-q", "-b", "main"]);
+        git(&[
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@example.test",
+            "commit",
+            "-q",
+            "--allow-empty",
+            "-m",
+            "one",
+        ]);
+        std::fs::create_dir_all(dir.join("home")).unwrap();
+        std::fs::write(
+            dir.join("home/.gitconfig"),
+            "[user]\n\tname = s\n\temail = s@e\n",
+        )
+        .unwrap();
+        let env = |name: &str| match name {
+            "HOME" => Some(dir.join("home").into_os_string()),
+            "PATH" => std::env::var_os("PATH"),
+            _ => None,
+        };
+        // The federation connector's clones directory, which Part 1 keeps for it.
+        let clones = dir.join("state/federation/org-1");
+        let config = serde_json::json!({ "root": clones });
+        let state = dir.join("state");
+        let files = Files::keeping(
+            &state,
+            None,
+            seikika_model::federation::CONNECTOR,
+            &config,
+            &env,
+        )
+        .expect("the federation connector keeps its clones directory");
+        let script = format!(
+            "try() {{ if sh -c \"$2\" >/dev/null 2>&1; then echo \"$1\"; fi; }}
+             try clone 'git clone -q --no-checkout {child} {clones}/c'
+             try fetch 'git -C {clones}/c fetch -q origin main'",
+            child = child.display(),
+            clones = clones.display(),
+        );
+        if available_here() {
+            assert_eq!(attempt(Some(&files), &dir, &script).await, "clone\nfetch\n");
+        }
     }
 }

@@ -784,6 +784,37 @@ mod tests {
     use serde_json::json;
 
     #[test]
+    fn children_are_resolved_as_their_connector_reads_them_and_stay_out_of_the_document() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("seikika.json"),
+            json!({
+                "apiVersion": "seikika.com/v1alpha1",
+                "portal": {"name": "org", "owner": "group:maintainers", "seikika": "0.1"},
+                "federation": {"children": [
+                    {"git": "../alpha.git"},
+                    {"git": "https://example.com/b.git", "key": "beta", "branch": "trunk"},
+                ]},
+            })
+            .to_string(),
+        )
+        .unwrap();
+        let source = load(dir.path()).unwrap();
+        let (manifest, errors) = crate::validate_source(&source);
+        assert!(errors.is_empty(), "{errors:?}");
+        let fed = manifest.unwrap().federation.unwrap();
+        assert_eq!(fed.root.as_deref().map(Path::new), Some(&*source.root));
+        assert_eq!(fed.resolved_children[1].branch, "trunk");
+        let connectors = source.document["connectors"].as_array().unwrap();
+        let connector = connectors.iter().find(|c| c["name"] == "federation");
+        let config = &connector.unwrap()["config"]["git"];
+        assert_eq!(&json!(fed.resolved_children), config);
+        assert_eq!(fed.resolved_children.len(), 2);
+        let saved = serde_json::to_value(&fed).unwrap();
+        assert!(saved.get("resolvedChildren").is_none() && saved.get("root").is_none());
+    }
+
+    #[test]
     fn connector_paths_are_runtime_metadata_from_the_declaration() {
         let root =
             std::env::temp_dir().join(format!("seikika-connector-paths-{}", std::process::id()));
