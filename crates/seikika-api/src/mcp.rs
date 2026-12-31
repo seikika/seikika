@@ -269,6 +269,8 @@ async fn changes_since(
         .filter(|(k, e)| b.get(*k).is_none_or(|old| old.fields != e.fields))
         .map(|(k, _)| k.as_str())
         .chain(b.keys().filter(|k| !a.contains_key(*k)).map(String::as_str))
+        // Nor were these named while they were in the catalog.
+        .filter(|k| !before.misfiled.contains(*k))
         .collect();
     changed.sort_unstable();
     let Ok(caller) = state.caller(h).await else {
@@ -1660,6 +1662,19 @@ mod refresh_diff_tests {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::access::tests::{allowing, snapshot};
+
+    #[tokio::test]
+    async fn a_refresh_does_not_name_a_hidden_entity_that_it_removed() {
+        let state = allowing();
+        let before = snapshot("1.a", &["component:a", "component:b", "cmp:c"], &["cmp:c"]);
+        let after = snapshot("2.a", &["component:a"], &[]);
+        state.current.send_replace(Some(after));
+        let mut headers = HeaderMap::new();
+        headers.insert("x-seikika-user", "ann".parse().unwrap());
+        let changes = changes_since(&state, &headers, Some(&before), "component:a").await;
+        assert_eq!(changes["entities"], json!(["component:b"]), "{changes}");
+    }
 
     #[test]
     fn a_refresh_says_what_it_did_and_what_it_did_not() {
