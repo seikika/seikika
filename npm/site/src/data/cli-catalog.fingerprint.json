@@ -3046,6 +3046,10 @@
       ],
       "inputSchema": {
         "properties": {
+          "cursor": {
+            "description": "Continue from `next_cursor` of the previous page",
+            "type": "string"
+          },
           "fields": {
             "description": "Comma-separated fields to return (default: every visible field)",
             "type": "string"
@@ -3057,6 +3061,10 @@
           "kind": {
             "description": "Entity kind to list, e.g. Repository",
             "type": "string"
+          },
+          "limit": {
+            "description": "Maximum number of results (default 200)",
+            "type": "integer"
           }
         },
         "required": [
@@ -3281,6 +3289,10 @@
       ],
       "inputSchema": {
         "properties": {
+          "cursor": {
+            "description": "Continue from `next_cursor` of the previous page",
+            "type": "string"
+          },
           "kind": {
             "description": "Only entities of this kind, e.g. Repository",
             "type": "string"

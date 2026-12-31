@@ -1,0 +1,6693 @@
+{
+  "api": {
+    "components": {
+      "responses": {
+        "Problem": {
+          "content": {
+            "application/problem+json": {
+              "schema": {
+                "$ref": "#/components/schemas/Problem"
+              }
+            }
+          }
+        }
+      },
+      "schemas": {
+        "Accepted": {
+          "properties": {
+            "commands": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "entity": {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          },
+          "required": [
+            "commands"
+          ],
+          "type": "object"
+        },
+        "ActionList": {
+          "properties": {
+            "actions": {
+              "items": {
+                "properties": {
+                  "allowed": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
+                  },
+                  "annotations": {
+                    "properties": {
+                      "destructive": {
+                        "type": "boolean"
+                      },
+                      "idempotent": {
+                        "type": "boolean"
+                      },
+                      "openWorld": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [],
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "approval": {
+                    "x-seikika-promise": "none"
+                  },
+                  "child": {},
+                  "description": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "entities": {
+                    "items": {
+                      "$ref": "#/components/schemas/EntityId"
+                    },
+                    "type": "array"
+                  },
+                  "executor": {
+                    "type": "string",
+                    "x-seikika-promise": "none"
+                  },
+                  "inputs": {},
+                  "kind": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "permission": {
+                    "type": "string"
+                  },
+                  "portal": {},
+                  "scope": {
+                    "type": "string"
+                  },
+                  "title": {},
+                  "verified": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "name",
+                  "description",
+                  "kind",
+                  "inputs",
+                  "allowed",
+                  "permission",
+                  "entities",
+                  "annotations",
+                  "scope"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "approval_key": {
+              "x-seikika-promise": "none"
+            },
+            "snapshot": {
+              "$ref": "#/components/schemas/SnapshotId"
+            },
+            "unreadable": {
+              "items": {},
+              "type": "array"
+            }
+          },
+          "required": [
+            "snapshot",
+            "actions",
+            "approval_key",
+            "unreadable"
+          ],
+          "type": "object"
+        },
+        "ActionOptions": {
+          "properties": {
+            "action": {
+              "type": "string"
+            },
+            "allowed": {
+              "type": "boolean"
+            },
+            "disabled_reason": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "entity": {
+              "$ref": "#/components/schemas/EntityId"
+            },
+            "input": {
+              "type": "string"
+            },
+            "options": {
+              "items": {
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "permissions": {},
+                  "steward": {},
+                  "value": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "value",
+                  "label"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "snapshot": {
+              "$ref": "#/components/schemas/SnapshotId"
+            }
+          },
+          "required": [
+            "snapshot",
+            "action",
+            "input",
+            "entity",
+            "allowed",
+            "disabled_reason",
+            "options"
+          ],
+          "type": "object"
+        },
+        "AssessmentBrief": {
+          "type": "object",
+          "x-seikika-promise": "none"
+        },
+        "Campaign": {
+          "properties": {
+            "description": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "end": {
+              "format": "date",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "entities": {
+              "items": {
+                "properties": {
+                  "gaps": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "id": {
+                    "$ref": "#/components/schemas/EntityId"
+                  },
+                  "meeting": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "id",
+                  "meeting",
+                  "gaps"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "inScope": {
+              "type": "integer"
+            },
+            "includes": {
+              "items": {
+                "properties": {
+                  "atLeast": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "rules": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "scorecard": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "scorecard",
+                  "atLeast",
+                  "rules"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "meeting": {
+              "type": "integer"
+            },
+            "milestones": {
+              "items": {},
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "name": {
+              "type": "string"
+            },
+            "onTarget": {
+              "type": "boolean"
+            },
+            "owner": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "percent": {
+              "type": "integer"
+            },
+            "start": {
+              "format": "date",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "status": {
+              "type": "string"
+            },
+            "targetPercent": {
+              "type": "integer"
+            },
+            "title": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "track": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "name",
+            "title",
+            "track",
+            "owner",
+            "description",
+            "start",
+            "end",
+            "targetPercent",
+            "includes",
+            "status",
+            "inScope",
+            "meeting",
+            "percent",
+            "onTarget",
+            "milestones",
+            "entities"
+          ],
+          "type": "object"
+        },
+        "CampaignHistory": {
+          "properties": {
+            "campaign": {
+              "type": "string"
+            },
+            "days": {
+              "items": {
+                "properties": {
+                  "day": {
+                    "format": "date",
+                    "type": "string"
+                  },
+                  "inScope": {
+                    "type": "integer"
+                  },
+                  "meeting": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "day",
+                  "inScope"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "end": {
+              "format": "date",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "owner": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "start": {
+              "format": "date",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "targetPercent": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "campaign",
+            "owner",
+            "start",
+            "end",
+            "targetPercent",
+            "days"
+          ],
+          "type": "object"
+        },
+        "CampaignList": {
+          "properties": {
+            "campaigns": {
+              "items": {
+                "$ref": "#/components/schemas/Campaign"
+              },
+              "type": "array"
+            },
+            "snapshot": {
+              "$ref": "#/components/schemas/SnapshotId"
+            }
+          },
+          "required": [
+            "snapshot",
+            "campaigns"
+          ],
+          "type": "object"
+        },
+        "CampaignRead": {
+          "properties": {
+            "campaign": {
+              "$ref": "#/components/schemas/Campaign"
+            },
+            "snapshot": {
+              "$ref": "#/components/schemas/SnapshotId"
+            }
+          },
+          "required": [
+            "snapshot",
+            "campaign"
+          ],
+          "type": "object"
+        },
+        "CollectionList": {
+          "properties": {
+            "collections": {
+              "items": {
+                "properties": {
+                  "columns": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "count": {
+                    "type": "integer"
+                  },
+                  "description": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "kinds": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "title",
+                  "description",
+                  "kinds",
+                  "columns",
+                  "count"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "snapshot": {
+              "$ref": "#/components/schemas/SnapshotId"
+            }
+          },
+          "required": [
+            "snapshot",
+            "collections"
+          ],
+          "type": "object"
+        },
+        "CollectionPage": {
+          "properties": {
+            "collection": {
+              "properties": {
+                "cardFacts": {
+                  "x-seikika-promise": "none"
+                },
+                "columns": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "count": {
+                  "type": "integer"
+                },
+                "description": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "kinds": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "members": {
+                  "items": {
+                    "$ref": "#/components/schemas/EntityId"
+                  },
+                  "type": "array"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "title",
+                "description",
+                "kinds",
+                "columns",
+                "count",
+                "members"
+              ],
+              "type": "object"
+            },
+            "next": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "snapshot": {
+              "$ref": "#/components/schemas/SnapshotId"
+            }
+          },
+          "required": [
+            "snapshot",
+            "collection",
+            "next"
+          ],
+          "type": "object"
+        },
+        "Command": {
+          "additionalProperties": {
+            "x-seikika-promise": "none"
+          },
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "snapshot": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "status": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "status",
+            "snapshot"
+          ],
+          "type": "object"
+        },
+        "Connectors": {
+          "type": "object",
+          "x-seikika-promise": "none"
+        },
+        "Created": {
+          "properties": {
+            "id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "type": "object"
+        },
+        "Decisions": {
+          "type": "object",
+          "x-seikika-promise": "none"
+        },
+        "Document": {
+          "properties": {
+            "api": {
+              "x-seikika-promise": "none"
+            },
+            "body": {
+              "x-seikika-promise": "none"
+            },
+            "contents": {
+              "items": {
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "level": {
+                    "type": "integer"
+                  },
+                  "title": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "level",
+                  "id",
+                  "title"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "date": {
+              "type": "string"
+            },
+            "entity": {
+              "$ref": "#/components/schemas/EntityId"
+            },
+            "error": {
+              "type": "string"
+            },
+            "format": {
+              "type": "string"
+            },
+            "operation": {
+              "x-seikika-promise": "none"
+            },
+            "path": {
+              "type": "string"
+            },
+            "properties": {
+              "x-seikika-promise": "none"
+            },
+            "section": {},
+            "snapshot": {
+              "$ref": "#/components/schemas/SnapshotId"
+            },
+            "source": {
+              "type": "string"
+            },
+            "source_text": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string"
+            },
+            "text": {
+              "type": "string"
+            },
+            "title": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "snapshot",
+            "entity",
+            "path",
+            "title",
+            "section",
+            "format"
+          ],
+          "type": "object"
+        },
+        "DocumentList": {
+          "properties": {
+            "entity": {
+              "$ref": "#/components/schemas/EntityId"
+            },
+            "items": {
+              "items": {
+                "properties": {
+                  "date": {
+                    "type": "string"
+                  },
+                  "format": {
+                    "type": "string"
+                  },
+                  "path": {
+                    "type": "string"
+                  },
+                  "section": {},
+                  "status": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "path",
+                  "title",
+                  "section",
+                  "format"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "snapshot": {
+              "$ref": "#/components/schemas/SnapshotId"
+            }
+          },
+          "required": [
+            "snapshot",
+            "entity",
+            "items"
+          ],
+          "type": "object"
+        },
+        "DocumentedEntities": {
+          "properties": {
+            "items": {
+              "items": {
+                "properties": {
+                  "documents": {
+                    "type": "integer"
+                  },
+                  "entity": {
+                    "$ref": "#/components/schemas/EntityId"
+                  },
+                  "first": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "entity",
+                  "title",
+                  "kind",
+                  "documents",
+                  "first"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "snapshot": {
+              "$ref": "#/components/schemas/SnapshotId"
+            }
+          },
+          "required": [
+            "snapshot",
+            "items"
+          ],
+          "type": "object"
+        },
+        "Entity": {
+          "properties": {
+            "fields": {
+              "additionalProperties": {},
+              "type": "object"
+            },
+            "id": {
+              "$ref": "#/components/schemas/EntityId"
+            },
+            "inbound": {
+              "$ref": "#/components/schemas/Relations"
+            },
+            "kind": {
+              "type": "string"
+            },
+            "outbound": {
+              "$ref": "#/components/schemas/Relations"
+            },
+            "provenance": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "fields",
+            "provenance"
+          ],
+          "type": "object"
+        },
+        "EntityHistory": {
+          "properties": {
+            "changes": {
+              "items": {
+                "properties": {
+                  "day": {
+                    "format": "date",
+                    "type": "string"
+                  },
+                  "from": {
+                    "type": "string"
+                  },
+                  "rules": {
+                    "items": {
+                      "properties": {
+                        "from": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/Outcome"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "rule": {
+                          "type": "string"
+                        },
+                        "to": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/components/schemas/Outcome"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "rule",
+                        "from",
+                        "to"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "scorecard": {
+                    "type": "string"
+                  },
+                  "to": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "day",
+                  "scorecard",
+                  "from",
+                  "to",
+                  "rules"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "entity": {
+              "$ref": "#/components/schemas/EntityId"
+            },
+            "since": {
+              "format": "date",
+              "type": "string"
+            }
+          },
+          "required": [
+            "entity",
+            "since",
+            "changes"
+          ],
+          "type": "object"
+        },
+        "EntityId": {
+          "type": "string"
+        },
+        "EntityPage": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/FullEntityPage"
+            },
+            {
+              "$ref": "#/components/schemas/GuestEntityPage"
+            }
+          ]
+        },
+        "EntityRead": {
+          "properties": {
+            "caller": {
+              "properties": {
+                "seesOwnerFacet": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "seesOwnerFacet"
+              ],
+              "type": "object"
+            },
+            "fields": {
+              "additionalProperties": {},
+              "type": "object"
+            },
+            "id": {
+              "$ref": "#/components/schemas/EntityId"
+            },
+            "inbound": {
+              "$ref": "#/components/schemas/Relations"
+            },
+            "kind": {
+              "type": "string"
+            },
+            "outbound": {
+              "$ref": "#/components/schemas/Relations"
+            },
+            "provenance": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "snapshot": {
+              "$ref": "#/components/schemas/SnapshotId"
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "fields",
+            "provenance",
+            "inbound",
+            "outbound",
+            "snapshot"
+          ],
+          "type": "object"
+        },
+        "EntityRefresh": {
+          "properties": {
+            "changes": {
+              "properties": {
+                "count": {
+                  "type": "integer"
+                },
+                "entities": {
+                  "items": {
+                    "$ref": "#/components/schemas/EntityId"
+                  },
+                  "type": "array"
+                },
+                "fields": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "from": {
+                  "$ref": "#/components/schemas/SnapshotId"
+                },
+                "to": {
+                  "$ref": "#/components/schemas/SnapshotId"
+                }
+              },
+              "required": [
+                "from",
+                "to",
+                "fields",
+                "count",
+                "entities"
+              ],
+              "type": [
+                "object",
+                "null"
+              ]
+            },
+            "commands": {
+              "items": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/Command"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Problem"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "entity": {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          },
+          "required": [
+            "entity",
+            "commands",
+            "changes"
+          ],
+          "type": "object"
+        },
+        "EntityScorecards": {
+          "properties": {
+            "entity": {
+              "$ref": "#/components/schemas/EntityId"
+            },
+            "scorecards": {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/Standing"
+                  },
+                  {
+                    "$ref": "#/components/schemas/Redacted"
+                  }
+                ]
+              },
+              "type": "object"
+            },
+            "snapshot": {
+              "$ref": "#/components/schemas/SnapshotId"
+            }
+          },
+          "required": [
+            "entity",
+            "snapshot",
+            "scorecards"
+          ],
+          "type": "object"
+        },
+        "EntityView": {
+          "properties": {
+            "apiVersion": {
+              "const": "seikika.com/view/v1"
+            },
+            "blocks": {
+              "$ref": "#/components/schemas/EntityView_blocks"
+            },
+            "facts": {
+              "items": {
+                "properties": {
+                  "field": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "unit": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "value": true
+                },
+                "required": [
+                  "field"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "fields": {
+              "type": "object"
+            },
+            "id": {
+              "minLength": 1,
+              "type": "string"
+            },
+            "kind": {
+              "properties": {
+                "description": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "name": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "name",
+                "title"
+              ],
+              "type": "object"
+            },
+            "location": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/EntityView_location"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "name": {},
+            "owner": {
+              "$ref": "#/components/schemas/EntityView_owner"
+            },
+            "page": {
+              "$ref": "#/components/schemas/EntityView_page"
+            },
+            "relations": {},
+            "snapshot": {
+              "type": "string"
+            },
+            "standings": {
+              "items": {
+                "$ref": "#/components/schemas/EntityView_standing"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "apiVersion",
+            "id",
+            "name",
+            "kind",
+            "owner",
+            "facts",
+            "fields",
+            "standings"
+          ],
+          "type": "object"
+        },
+        "EntityView_block": {
+          "additionalProperties": {
+            "type": "object"
+          },
+          "maxProperties": 1,
+          "minProperties": 1,
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9-]*(/[a-z][a-z0-9-]*)?$"
+          },
+          "type": "object"
+        },
+        "EntityView_blocks": {
+          "additionalProperties": {
+            "additionalProperties": false,
+            "oneOf": [
+              {
+                "required": [
+                  "params"
+                ]
+              },
+              {
+                "required": [
+                  "hidden"
+                ]
+              },
+              {
+                "required": [
+                  "error"
+                ]
+              }
+            ],
+            "properties": {
+              "error": {
+                "type": "string"
+              },
+              "hidden": {
+                "const": true
+              },
+              "params": {
+                "type": "object"
+              }
+            },
+            "type": "object"
+          },
+          "type": "object"
+        },
+        "EntityView_facts": {
+          "additionalProperties": false,
+          "properties": {
+            "blocks": {
+              "$ref": "#/components/schemas/EntityView_blocks"
+            },
+            "findings": {
+              "items": {
+                "$ref": "#/components/schemas/EntityView_findingV2"
+              },
+              "type": "array"
+            },
+            "foreign": {
+              "items": {
+                "$ref": "#/components/schemas/EntityView_foreign"
+              },
+              "type": "array"
+            },
+            "location": {
+              "$ref": "#/components/schemas/EntityView_location"
+            },
+            "namespaces": {
+              "items": {
+                "$ref": "#/components/schemas/EntityView_namespace"
+              },
+              "type": "array"
+            },
+            "next": {
+              "additionalProperties": {
+                "$ref": "#/components/schemas/EntityView_next"
+              },
+              "type": "object"
+            },
+            "owner": {
+              "$ref": "#/components/schemas/EntityView_owner"
+            },
+            "reported": {
+              "additionalProperties": {
+                "$ref": "#/components/schemas/EntityView_reported"
+              },
+              "type": "object"
+            },
+            "results": {
+              "additionalProperties": {
+                "$ref": "#/components/schemas/EntityView_results"
+              },
+              "type": "object"
+            },
+            "sources": {
+              "items": {
+                "$ref": "#/components/schemas/EntityView_source"
+              },
+              "type": "array"
+            },
+            "term": {
+              "$ref": "#/components/schemas/EntityView_term"
+            }
+          },
+          "required": [
+            "owner"
+          ],
+          "type": "object"
+        },
+        "EntityView_findingV2": {
+          "additionalProperties": false,
+          "properties": {
+            "code": {
+              "type": "string"
+            },
+            "message": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "severity": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "sources": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "code",
+            "sources"
+          ],
+          "type": "object"
+        },
+        "EntityView_foreign": {
+          "additionalProperties": false,
+          "properties": {
+            "fields": {
+              "type": "object"
+            },
+            "kind": {
+              "type": "string"
+            },
+            "portal": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "portal",
+            "kind",
+            "fields"
+          ],
+          "type": "object"
+        },
+        "EntityView_location": {
+          "properties": {
+            "from": {
+              "enum": [
+                "sourceUrl",
+                "repositoryUrl",
+                "policy"
+              ]
+            },
+            "path": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "repository": {
+              "type": "string"
+            },
+            "url": {
+              "pattern": "^https?://",
+              "type": "string"
+            }
+          },
+          "required": [
+            "url",
+            "from"
+          ],
+          "type": "object"
+        },
+        "EntityView_namespace": {
+          "additionalProperties": false,
+          "properties": {
+            "definedBy": {
+              "type": "string"
+            },
+            "facts": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "field": {
+                    "type": "string"
+                  },
+                  "from": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  },
+                  "unit": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "value": {}
+                },
+                "required": [
+                  "field",
+                  "label",
+                  "value",
+                  "from"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "label": {
+              "type": "string"
+            },
+            "namespace": {
+              "type": "string"
+            },
+            "owner": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "package": {
+              "type": "string"
+            },
+            "versions": {
+              "additionalProperties": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "type": "object"
+            }
+          },
+          "required": [
+            "namespace",
+            "label",
+            "facts"
+          ],
+          "type": "object"
+        },
+        "EntityView_next": {
+          "properties": {
+            "level": {
+              "type": "string"
+            },
+            "rules": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "state": {
+              "enum": [
+                "unrun",
+                "top",
+                "blocked",
+                "none"
+              ]
+            }
+          },
+          "required": [
+            "state"
+          ],
+          "type": "object"
+        },
+        "EntityView_owner": {
+          "properties": {
+            "hidden": {
+              "type": "object"
+            },
+            "owner": {
+              "type": "string"
+            },
+            "source": {
+              "enum": [
+                "ownership",
+                "owner",
+                "kind",
+                "portal",
+                "steward"
+              ]
+            },
+            "status": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "team": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "source"
+          ],
+          "type": "object"
+        },
+        "EntityView_page": {
+          "properties": {
+            "description": {
+              "type": "string"
+            },
+            "extends": {
+              "type": "string"
+            },
+            "sections": {
+              "items": {
+                "$ref": "#/components/schemas/EntityView_section"
+              },
+              "type": "array"
+            },
+            "template": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "sections"
+          ],
+          "type": "object"
+        },
+        "EntityView_reported": {
+          "additionalProperties": false,
+          "properties": {
+            "conflict": {
+              "type": "boolean"
+            },
+            "values": {
+              "type": "object"
+            }
+          },
+          "required": [
+            "values",
+            "conflict"
+          ],
+          "type": "object"
+        },
+        "EntityView_results": {
+          "additionalProperties": false,
+          "properties": {
+            "agreement": {
+              "type": "boolean"
+            },
+            "sources": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "level": {
+                    "type": "string"
+                  },
+                  "portal": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "portal",
+                  "level"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "agreement",
+            "sources"
+          ],
+          "type": "object"
+        },
+        "EntityView_section": {
+          "properties": {
+            "after": {
+              "type": "string"
+            },
+            "blocks": {
+              "items": {
+                "$ref": "#/components/schemas/EntityView_block"
+              },
+              "type": "array"
+            },
+            "collapsed": {
+              "type": "boolean"
+            },
+            "id": {
+              "pattern": "^[a-z][a-z0-9-]*$",
+              "type": "string"
+            },
+            "layout": {
+              "enum": [
+                "stack",
+                "main-side",
+                "halves",
+                "thirds"
+              ]
+            },
+            "question": {
+              "type": "string"
+            },
+            "remove": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "type": "object"
+        },
+        "EntityView_source": {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "type": "string"
+            },
+            "owner": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "packages": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "name"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "portal": {
+              "type": "string"
+            },
+            "primary": {
+              "type": "boolean"
+            },
+            "team": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "title": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "portal",
+            "primary"
+          ],
+          "type": "object"
+        },
+        "EntityView_standing": {
+          "properties": {
+            "level": {},
+            "levels": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "next": {
+              "$ref": "#/components/schemas/EntityView_next"
+            },
+            "owner": {
+              "type": "string"
+            },
+            "provisional": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "rules": {
+              "anyOf": [
+                {
+                  "items": {
+                    "properties": {
+                      "basis": {
+                        "enum": [
+                          "measured",
+                          "judged"
+                        ]
+                      },
+                      "evidence": true,
+                      "fix": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "level": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "outcome": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "outcome",
+                      "basis"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "object"
+                }
+              ]
+            },
+            "scorecard": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "track": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "scorecard",
+            "title",
+            "owner",
+            "levels",
+            "level"
+          ],
+          "type": "object"
+        },
+        "EntityView_term": {
+          "additionalProperties": false,
+          "properties": {
+            "meaning": {
+              "enum": [
+                "shared",
+                "inherited",
+                "distinct",
+                "unique",
+                "collision"
+              ]
+            },
+            "name": {
+              "type": "string"
+            },
+            "qualifier": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "steward": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "uses": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "kind": {
+                    "type": "string"
+                  },
+                  "portal": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "portal",
+                  "kind"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "name",
+            "meaning"
+          ],
+          "type": "object"
+        },
+        "Explanation": {
+          "anyOf": [
+            {
+              "properties": {
+                "authority": {
+                  "properties": {
+                    "claim": {},
+                    "codeowners_for_path": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "explanation": {
+                      "type": "string"
+                    },
+                    "fix": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "path": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "status",
+                    "claim",
+                    "codeowners_for_path",
+                    "path",
+                    "explanation",
+                    "fix"
+                  ],
+                  "type": "object"
+                },
+                "computed": {
+                  "type": "string"
+                },
+                "entity": {
+                  "$ref": "#/components/schemas/EntityId"
+                },
+                "field": {
+                  "type": "string"
+                },
+                "precedence": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "snapshot": {
+                  "$ref": "#/components/schemas/SnapshotId"
+                },
+                "source": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "sourceConfinement": {
+                  "type": "string",
+                  "x-seikika-promise": "none"
+                },
+                "value": {}
+              },
+              "required": [
+                "entity",
+                "field",
+                "snapshot",
+                "value",
+                "source",
+                "precedence"
+              ],
+              "type": "object"
+            },
+            {
+              "properties": {
+                "check": {
+                  "type": "string"
+                },
+                "entity": {
+                  "$ref": "#/components/schemas/EntityId"
+                },
+                "evidence": {},
+                "fix": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "level": {
+                  "$ref": "#/components/schemas/Level"
+                },
+                "observed": {
+                  "additionalProperties": {},
+                  "type": "object"
+                },
+                "outcome": {
+                  "anyOf": [
+                    {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/Outcome"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    {
+                      "$ref": "#/components/schemas/Redacted"
+                    }
+                  ]
+                },
+                "rule": {
+                  "type": "string"
+                },
+                "scorecard": {
+                  "type": "string"
+                },
+                "snapshot": {
+                  "$ref": "#/components/schemas/SnapshotId"
+                }
+              },
+              "required": [
+                "entity",
+                "scorecard",
+                "rule",
+                "snapshot",
+                "level",
+                "check",
+                "fix",
+                "outcome",
+                "evidence",
+                "observed"
+              ],
+              "type": "object"
+            }
+          ]
+        },
+        "FullEntityPage": {
+          "properties": {
+            "items": {
+              "items": {
+                "$ref": "#/components/schemas/Entity"
+              },
+              "type": "array"
+            },
+            "next_cursor": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "snapshot": {
+              "$ref": "#/components/schemas/SnapshotId"
+            }
+          },
+          "required": [
+            "snapshot",
+            "items",
+            "next_cursor"
+          ],
+          "type": "object"
+        },
+        "Graph": {
+          "properties": {
+            "edges": {
+              "items": {
+                "properties": {
+                  "from": {
+                    "$ref": "#/components/schemas/EntityId"
+                  },
+                  "relation": {
+                    "type": "string"
+                  },
+                  "to": {
+                    "$ref": "#/components/schemas/EntityId"
+                  }
+                },
+                "required": [
+                  "from",
+                  "relation",
+                  "to"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "nodes": {
+              "items": {
+                "properties": {
+                  "id": {
+                    "$ref": "#/components/schemas/EntityId"
+                  },
+                  "kind": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind",
+                  "title"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "root": {
+              "$ref": "#/components/schemas/EntityId"
+            },
+            "snapshot": {
+              "$ref": "#/components/schemas/SnapshotId"
+            }
+          },
+          "required": [
+            "snapshot",
+            "root",
+            "nodes",
+            "edges"
+          ],
+          "type": "object"
+        },
+        "GuestEntityPage": {
+          "properties": {
+            "items": {
+              "items": {
+                "properties": {
+                  "fields": {
+                    "additionalProperties": {},
+                    "type": "object"
+                  },
+                  "id": {
+                    "$ref": "#/components/schemas/EntityId"
+                  },
+                  "kind": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "kind",
+                  "fields"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "next_cursor": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "viewer": {
+              "properties": {
+                "admin": {
+                  "type": "boolean"
+                },
+                "method": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "method",
+                "admin"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "viewer",
+            "items",
+            "next_cursor"
+          ],
+          "type": "object"
+        },
+        "InputVersion": {
+          "properties": {
+            "input_version": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "input_version"
+          ],
+          "type": "object"
+        },
+        "Level": {
+          "type": "string"
+        },
+        "Me": {
+          "properties": {
+            "admin": {
+              "type": "boolean"
+            },
+            "method": {
+              "type": "string"
+            },
+            "subject": {
+              "type": "string"
+            },
+            "user": {
+              "$ref": "#/components/schemas/EntityId"
+            }
+          },
+          "required": [
+            "user",
+            "subject",
+            "method",
+            "admin"
+          ],
+          "type": "object"
+        },
+        "Notification": {
+          "properties": {
+            "action": {},
+            "actor": {},
+            "announcement": {
+              "type": "string"
+            },
+            "at": {
+              "$ref": "#/components/schemas/Time"
+            },
+            "body": {
+              "type": "string"
+            },
+            "by": {
+              "type": "string"
+            },
+            "campaign": {},
+            "day": {},
+            "entity": {},
+            "event": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            },
+            "link": {},
+            "muted": {
+              "type": "boolean"
+            },
+            "read": {
+              "type": "boolean"
+            },
+            "revision": {
+              "type": "integer"
+            },
+            "run": {},
+            "severity": {
+              "type": "string"
+            },
+            "source": {
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "type"
+              ],
+              "type": "object"
+            },
+            "state": {},
+            "title": {
+              "type": "string"
+            },
+            "until": {}
+          },
+          "required": [
+            "id",
+            "revision",
+            "entity",
+            "at",
+            "read",
+            "muted",
+            "source",
+            "title"
+          ],
+          "type": "object"
+        },
+        "NotificationPage": {
+          "properties": {
+            "next": {
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "notifications": {
+              "items": {
+                "$ref": "#/components/schemas/Notification"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "notifications",
+            "next"
+          ],
+          "type": "object"
+        },
+        "NotificationSettings": {
+          "properties": {
+            "email": {},
+            "muted": {},
+            "senders": {}
+          },
+          "type": "object"
+        },
+        "Outcome": {
+          "type": "string"
+        },
+        "Panel": {
+          "properties": {
+            "empty": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "entity": {
+              "$ref": "#/components/schemas/EntityId"
+            },
+            "items": {
+              "anyOf": [
+                {
+                  "items": {
+                    "properties": {
+                      "at": {},
+                      "detail": {},
+                      "entity": {},
+                      "facts": {
+                        "items": {
+                          "properties": {
+                            "label": {
+                              "type": "string"
+                            },
+                            "value": {}
+                          },
+                          "required": [
+                            "label",
+                            "value"
+                          ],
+                          "type": "object"
+                        },
+                        "type": "array"
+                      },
+                      "key": {
+                        "type": "string"
+                      },
+                      "status": {},
+                      "title": {},
+                      "tone": {
+                        "type": "string"
+                      },
+                      "url": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "title",
+                      "key"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                {
+                  "$ref": "#/components/schemas/Redacted"
+                }
+              ]
+            },
+            "links": {
+              "items": {
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "key",
+                  "url"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "live": {
+              "type": "boolean"
+            },
+            "name": {
+              "type": "string"
+            },
+            "problem": {
+              "type": "string"
+            },
+            "sources": {
+              "items": {
+                "properties": {
+                  "connector": {
+                    "type": "string"
+                  },
+                  "detail": {},
+                  "error": {},
+                  "key": {
+                    "type": "string"
+                  },
+                  "problem": {},
+                  "read_at": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/Time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "stale": {
+                    "type": "boolean"
+                  },
+                  "state": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "connector",
+                  "state"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "team": {
+              "type": "boolean"
+            },
+            "title": {
+              "type": "string"
+            },
+            "total": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "entity",
+            "name",
+            "title",
+            "live",
+            "empty",
+            "team",
+            "links",
+            "sources",
+            "items",
+            "total"
+          ],
+          "type": "object"
+        },
+        "PanelList": {
+          "properties": {
+            "entity": {
+              "$ref": "#/components/schemas/EntityId"
+            },
+            "items": {
+              "items": {
+                "properties": {
+                  "live": {
+                    "type": "boolean"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "team": {
+                    "type": "boolean"
+                  },
+                  "title": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "title",
+                  "live",
+                  "team"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "snapshot": {
+              "$ref": "#/components/schemas/SnapshotId"
+            }
+          },
+          "required": [
+            "snapshot",
+            "entity",
+            "items"
+          ],
+          "type": "object"
+        },
+        "PanelReads": {
+          "properties": {
+            "entity": {
+              "$ref": "#/components/schemas/EntityId"
+            },
+            "panels": {
+              "items": {
+                "$ref": "#/components/schemas/Panel"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "panels"
+          ],
+          "type": "object"
+        },
+        "Plan": {
+          "properties": {
+            "input_version": {
+              "type": "integer"
+            },
+            "plan": {
+              "x-seikika-promise": "none"
+            }
+          },
+          "required": [
+            "input_version",
+            "plan"
+          ],
+          "type": "object"
+        },
+        "Preview": {
+          "properties": {
+            "action": {
+              "type": "string"
+            },
+            "action_version": {
+              "type": "string"
+            },
+            "approval": {
+              "properties": {
+                "approved_by": {
+                  "items": {},
+                  "type": "array"
+                },
+                "approvers": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "by_review": {
+                  "type": "boolean"
+                },
+                "rejected_by": {
+                  "type": "string"
+                },
+                "required": {
+                  "type": "boolean"
+                },
+                "satisfied": {
+                  "items": {},
+                  "type": "array"
+                }
+              },
+              "required": [
+                "required",
+                "approvers"
+              ],
+              "type": "object"
+            },
+            "blockers": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "child": {},
+            "confirm_token": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "description": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "diff": {},
+            "effects": {
+              "items": {},
+              "type": "array"
+            },
+            "entity": {
+              "$ref": "#/components/schemas/EntityId"
+            },
+            "executor": {
+              "type": "string",
+              "x-seikika-promise": "none"
+            },
+            "executor_preview": {
+              "type": "boolean"
+            },
+            "expires_in_secs": {
+              "type": "integer"
+            },
+            "inputs": {
+              "additionalProperties": {},
+              "type": "object"
+            },
+            "plan": {},
+            "portal": {
+              "type": "string"
+            },
+            "postcondition": {},
+            "related": {},
+            "requested_by": {
+              "type": "string"
+            },
+            "snapshot": {
+              "$ref": "#/components/schemas/SnapshotId"
+            },
+            "warnings": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "snapshot",
+            "action",
+            "entity",
+            "inputs",
+            "effects",
+            "warnings",
+            "blockers",
+            "approval",
+            "confirm_token",
+            "expires_in_secs"
+          ],
+          "type": "object"
+        },
+        "Problem": {
+          "properties": {
+            "code": {
+              "type": "string"
+            },
+            "detail": {
+              "type": "string"
+            },
+            "sign_in": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "status": {
+              "type": "integer"
+            },
+            "title": {
+              "type": "string"
+            },
+            "type": {
+              "format": "uri",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "title",
+            "status",
+            "code",
+            "detail"
+          ],
+          "type": "object"
+        },
+        "Queued": {
+          "properties": {
+            "command": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "command"
+          ],
+          "type": "object"
+        },
+        "Redacted": {
+          "properties": {
+            "redacted": {
+              "const": true
+            },
+            "requires": {
+              "type": "string"
+            },
+            "visible_to": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "redacted",
+            "requires",
+            "visible_to"
+          ],
+          "type": "object"
+        },
+        "Relations": {
+          "additionalProperties": {
+            "items": {
+              "$ref": "#/components/schemas/EntityId"
+            },
+            "type": "array"
+          },
+          "type": "object"
+        },
+        "RuleResult": {
+          "properties": {
+            "basis": {
+              "x-seikika-promise": "none"
+            },
+            "evidence": {},
+            "fix": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "message": {
+              "x-seikika-promise": "none"
+            },
+            "outcome": {
+              "$ref": "#/components/schemas/Outcome"
+            },
+            "waiver": {
+              "x-seikika-promise": "none"
+            }
+          },
+          "required": [
+            "outcome"
+          ],
+          "type": "object"
+        },
+        "Run": {
+          "anyOf": [
+            {
+              "properties": {
+                "action": {
+                  "type": "string"
+                },
+                "action_version": {
+                  "x-seikika-promise": "none"
+                },
+                "approval": {
+                  "properties": {
+                    "approved_by": {
+                      "items": {},
+                      "type": "array"
+                    },
+                    "approvers": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "by_review": {
+                      "type": "boolean"
+                    },
+                    "rejected_by": {
+                      "type": "string"
+                    },
+                    "required": {
+                      "type": "boolean"
+                    },
+                    "satisfied": {
+                      "items": {},
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "required",
+                    "approvers"
+                  ],
+                  "type": "object"
+                },
+                "branch": {
+                  "x-seikika-promise": "none"
+                },
+                "can_cancel": {
+                  "x-seikika-promise": "none"
+                },
+                "can_review": {
+                  "x-seikika-promise": "none"
+                },
+                "child": {
+                  "x-seikika-promise": "none"
+                },
+                "commit": {
+                  "x-seikika-promise": "none"
+                },
+                "deadline": {
+                  "x-seikika-promise": "none"
+                },
+                "description": {
+                  "x-seikika-promise": "none"
+                },
+                "effects": {
+                  "items": {},
+                  "type": "array"
+                },
+                "entity": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "error": {
+                  "x-seikika-promise": "none"
+                },
+                "events": {
+                  "items": {
+                    "properties": {
+                      "at": {
+                        "$ref": "#/components/schemas/Time"
+                      },
+                      "by": {
+                        "type": "string"
+                      },
+                      "note": {
+                        "type": "string"
+                      },
+                      "state": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "at",
+                      "state"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "executor": {
+                  "x-seikika-promise": "none"
+                },
+                "external": {
+                  "x-seikika-promise": "none"
+                },
+                "held_before": {
+                  "x-seikika-promise": "none"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "inputs": {
+                  "additionalProperties": {},
+                  "type": "object"
+                },
+                "outputs": {},
+                "pending_approvers": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "plan": {
+                  "x-seikika-promise": "none"
+                },
+                "portal": {
+                  "x-seikika-promise": "none"
+                },
+                "postcondition": {
+                  "x-seikika-promise": "none"
+                },
+                "progress": {
+                  "x-seikika-promise": "none"
+                },
+                "related": {
+                  "x-seikika-promise": "none"
+                },
+                "requested_by": {
+                  "type": "string"
+                },
+                "signed": {
+                  "x-seikika-promise": "none"
+                },
+                "snapshot": {
+                  "x-seikika-promise": "none"
+                },
+                "state": {
+                  "type": "string"
+                },
+                "tracks": {
+                  "x-seikika-promise": "none"
+                },
+                "url": {
+                  "x-seikika-promise": "none"
+                },
+                "verification": {
+                  "x-seikika-promise": "none"
+                },
+                "via": {
+                  "x-seikika-promise": "none"
+                },
+                "warnings": {
+                  "x-seikika-promise": "none"
+                }
+              },
+              "required": [
+                "id",
+                "action",
+                "entity",
+                "state",
+                "requested_by",
+                "inputs",
+                "effects",
+                "approval",
+                "pending_approvers",
+                "events",
+                "outputs"
+              ],
+              "type": "object"
+            },
+            {
+              "$ref": "#/components/schemas/RunSummary"
+            }
+          ]
+        },
+        "RunList": {
+          "properties": {
+            "runs": {
+              "items": {
+                "$ref": "#/components/schemas/RunSummary"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "runs"
+          ],
+          "type": "object"
+        },
+        "RunSummary": {
+          "properties": {
+            "action": {
+              "type": "string"
+            },
+            "entity": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "id": {
+              "type": "string"
+            },
+            "pending_approvers": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "requested_by": {
+              "type": "string"
+            },
+            "started": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "state": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "action",
+            "entity",
+            "state",
+            "started"
+          ],
+          "type": "object"
+        },
+        "ScorecardHistory": {
+          "properties": {
+            "days": {
+              "items": {
+                "properties": {
+                  "day": {
+                    "format": "date",
+                    "type": "string"
+                  },
+                  "inScope": {
+                    "type": "integer"
+                  },
+                  "levels": {
+                    "additionalProperties": {
+                      "type": "integer"
+                    },
+                    "type": "object"
+                  },
+                  "outcomes": {
+                    "additionalProperties": {
+                      "type": "integer"
+                    },
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "day",
+                  "inScope"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "levels": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "owner": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "rule": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "scorecard": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "scorecard",
+            "rule",
+            "owner",
+            "levels",
+            "days"
+          ],
+          "type": "object"
+        },
+        "ScorecardList": {
+          "properties": {
+            "scorecards": {
+              "items": {
+                "properties": {
+                  "by_level": {
+                    "additionalProperties": {
+                      "type": "integer"
+                    },
+                    "type": "object"
+                  },
+                  "kind": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "levels": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "owner": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "rules": {
+                    "items": {
+                      "properties": {
+                        "level": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "level"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "subjectKind": {
+                    "type": "string"
+                  },
+                  "targetKinds": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
+                  "trait": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "levels",
+                  "owner",
+                  "rules",
+                  "by_level"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "snapshot": {
+              "$ref": "#/components/schemas/SnapshotId"
+            }
+          },
+          "required": [
+            "snapshot",
+            "scorecards"
+          ],
+          "type": "object"
+        },
+        "ScorecardResults": {
+          "anyOf": [
+            {
+              "properties": {
+                "by_level": {
+                  "additionalProperties": {
+                    "type": "integer"
+                  },
+                  "type": "object"
+                },
+                "count": {
+                  "type": "integer"
+                },
+                "entities": {
+                  "items": {
+                    "properties": {
+                      "failing": {
+                        "anyOf": [
+                          {
+                            "additionalProperties": {
+                              "$ref": "#/components/schemas/RuleResult"
+                            },
+                            "type": "object"
+                          },
+                          {
+                            "$ref": "#/components/schemas/Redacted"
+                          }
+                        ]
+                      },
+                      "id": {
+                        "$ref": "#/components/schemas/EntityId"
+                      },
+                      "level": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/components/schemas/Level"
+                          },
+                          {
+                            "$ref": "#/components/schemas/Redacted"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "level",
+                      "failing"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "filter": {
+                  "properties": {
+                    "level": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "outcome": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "rule": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "rule",
+                    "outcome",
+                    "level"
+                  ],
+                  "type": "object"
+                },
+                "kind": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "levels": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "scorecard": {
+                  "type": "string"
+                },
+                "snapshot": {
+                  "$ref": "#/components/schemas/SnapshotId"
+                },
+                "subjectKind": {
+                  "type": "string"
+                },
+                "targetKinds": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "trait": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "snapshot",
+                "scorecard",
+                "levels",
+                "filter",
+                "count",
+                "by_level",
+                "entities"
+              ],
+              "type": "object"
+            },
+            {
+              "properties": {
+                "appliesTo": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "eligibility": {
+                  "type": "string"
+                },
+                "entity": {
+                  "$ref": "#/components/schemas/EntityId"
+                },
+                "kind": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "score": {
+                  "$ref": "#/components/schemas/Standing"
+                },
+                "scorecard": {
+                  "type": "string"
+                },
+                "snapshot": {
+                  "$ref": "#/components/schemas/SnapshotId"
+                },
+                "subjectKind": {
+                  "type": "string"
+                },
+                "targetKinds": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "trait": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "snapshot",
+                "scorecard",
+                "entity",
+                "eligibility",
+                "reason"
+              ],
+              "type": "object"
+            }
+          ]
+        },
+        "SearchResults": {
+          "properties": {
+            "items": {
+              "items": {
+                "properties": {
+                  "anchor": {
+                    "type": "string"
+                  },
+                  "date": {
+                    "type": "string"
+                  },
+                  "entity": {
+                    "$ref": "#/components/schemas/EntityId"
+                  },
+                  "entityTitle": {
+                    "type": "string"
+                  },
+                  "excerpt": {
+                    "x-seikika-promise": "none"
+                  },
+                  "focus": {
+                    "x-seikika-promise": "none"
+                  },
+                  "format": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string"
+                  },
+                  "method": {
+                    "type": "string"
+                  },
+                  "operation": {
+                    "type": "string"
+                  },
+                  "pageTitle": {
+                    "type": "string"
+                  },
+                  "path": {
+                    "type": "string"
+                  },
+                  "section": {},
+                  "status": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "type": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type",
+                  "entity",
+                  "entityTitle",
+                  "kind",
+                  "title"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "snapshot": {
+              "$ref": "#/components/schemas/SnapshotId"
+            },
+            "total": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "snapshot",
+            "total",
+            "items"
+          ],
+          "type": "object"
+        },
+        "Snapshot": {
+          "properties": {
+            "diagnostics": {
+              "x-seikika-promise": "none"
+            },
+            "entities": {
+              "x-seikika-promise": "none"
+            },
+            "input_version": {
+              "type": "integer"
+            },
+            "manifest_hash": {
+              "type": "string",
+              "x-seikika-promise": "none"
+            },
+            "orphans": {
+              "x-seikika-promise": "none"
+            },
+            "reading": {
+              "type": "integer"
+            },
+            "recompute_ms": {
+              "x-seikika-promise": "none"
+            },
+            "snapshot": {
+              "$ref": "#/components/schemas/SnapshotId"
+            },
+            "tuples": {
+              "x-seikika-promise": "none"
+            },
+            "unreadable": {
+              "x-seikika-promise": "none"
+            }
+          },
+          "required": [
+            "snapshot",
+            "input_version",
+            "manifest_hash",
+            "reading"
+          ],
+          "type": "object"
+        },
+        "SnapshotId": {
+          "type": "string"
+        },
+        "Standing": {
+          "properties": {
+            "level": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Level"
+                },
+                {
+                  "$ref": "#/components/schemas/Redacted"
+                }
+              ]
+            },
+            "rules": {
+              "anyOf": [
+                {
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/RuleResult"
+                  },
+                  "type": "object"
+                },
+                {
+                  "$ref": "#/components/schemas/Redacted"
+                }
+              ]
+            }
+          },
+          "required": [
+            "level"
+          ],
+          "type": "object"
+        },
+        "Time": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "Unread": {
+          "properties": {
+            "announcement": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Notification"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "announces": {
+              "type": "boolean"
+            },
+            "more": {
+              "type": "boolean"
+            },
+            "unread": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "unread",
+            "more",
+            "announcement",
+            "announces"
+          ],
+          "type": "object"
+        },
+        "WorkloadLive": {
+          "additionalProperties": true,
+          "properties": {
+            "entity": {
+              "$ref": "#/components/schemas/EntityId"
+            },
+            "read_at": {
+              "$ref": "#/components/schemas/Time"
+            },
+            "workload": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "entity",
+            "workload",
+            "read_at"
+          ],
+          "type": "object"
+        },
+        "Workloads": {
+          "properties": {
+            "clusters": {
+              "items": {
+                "properties": {
+                  "cluster": {
+                    "type": "string"
+                  },
+                  "connector": {
+                    "type": "string"
+                  },
+                  "last_read": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/Time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "stale": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "cluster",
+                  "connector",
+                  "last_read",
+                  "stale"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "entity": {
+              "$ref": "#/components/schemas/EntityId"
+            },
+            "items": {
+              "anyOf": [
+                {
+                  "items": {
+                    "additionalProperties": {},
+                    "properties": {
+                      "cluster": {
+                        "type": "string"
+                      },
+                      "id": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "namespace": {
+                        "type": "string"
+                      },
+                      "reads": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "status": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "kind",
+                      "name",
+                      "namespace",
+                      "cluster",
+                      "status",
+                      "reads"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                {
+                  "$ref": "#/components/schemas/Redacted"
+                }
+              ]
+            },
+            "logs": {},
+            "problem": {
+              "type": "string"
+            },
+            "selection": {},
+            "snapshot": {
+              "$ref": "#/components/schemas/SnapshotId"
+            },
+            "total": {
+              "type": "integer"
+            }
+          },
+          "required": [
+            "snapshot",
+            "entity",
+            "selection",
+            "clusters",
+            "items",
+            "total",
+            "logs"
+          ],
+          "type": "object"
+        }
+      },
+      "securitySchemes": {
+        "token": {
+          "scheme": "bearer",
+          "type": "http"
+        }
+      }
+    },
+    "info": {
+      "license": {
+        "identifier": "MIT",
+        "name": "MIT"
+      },
+      "version": "1"
+    },
+    "openapi": "3.1.0",
+    "paths": {
+      "/v1/actions": {
+        "get": {
+          "operationId": "listActions",
+          "parameters": [
+            {
+              "in": "query",
+              "name": "entity",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/ActionList"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "public"
+        }
+      },
+      "/v1/actions/{name}/options/{input}": {
+        "get": {
+          "operationId": "listActionOptions",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "name",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "path",
+              "name": "input",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "entity",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "q",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/ActionOptions"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "public"
+        }
+      },
+      "/v1/actions/{name}/previews": {
+        "post": {
+          "operationId": "previewAction",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "name",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "entity": {
+                      "$ref": "#/components/schemas/EntityId"
+                    },
+                    "inputs": {
+                      "additionalProperties": {},
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "entity",
+                    "inputs"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "required": true
+          },
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Preview"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "public"
+        }
+      },
+      "/v1/actions/{name}/runs": {
+        "post": {
+          "operationId": "runAction",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "name",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "confirm_token": {
+                      "type": "string"
+                    },
+                    "entity": {
+                      "$ref": "#/components/schemas/EntityId"
+                    },
+                    "inputs": {
+                      "additionalProperties": {},
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "entity",
+                    "inputs",
+                    "confirm_token"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "required": true
+          },
+          "responses": {
+            "202": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Run"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "public"
+        }
+      },
+      "/v1/announcements": {
+        "post": {
+          "operationId": "announce",
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "body": {
+                      "type": "string"
+                    },
+                    "link": {
+                      "type": "string"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "until": {
+                      "$ref": "#/components/schemas/Time"
+                    }
+                  },
+                  "required": [
+                    "title"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "required": true
+          },
+          "responses": {
+            "201": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Created"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "public"
+        }
+      },
+      "/v1/announcements/{id}": {
+        "delete": {
+          "operationId": "withdrawAnnouncement",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "id",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {},
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "public"
+        }
+      },
+      "/v1/campaigns": {
+        "get": {
+          "operationId": "listCampaigns",
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/CampaignList"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "public"
+        }
+      },
+      "/v1/campaigns/{name}": {
+        "get": {
+          "operationId": "getCampaign",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "name",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/CampaignRead"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "public"
+        }
+      },
+      "/v1/campaigns/{name}/history": {
+        "get": {
+          "operationId": "getCampaignHistory",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "name",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "days",
+              "schema": {
+                "type": "integer"
+              }
+            },
+            {
+              "in": "query",
+              "name": "owner",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/CampaignHistory"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "public"
+        }
+      },
+      "/v1/collections": {
+        "get": {
+          "operationId": "listCollections",
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/CollectionList"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "public"
+        }
+      },
+      "/v1/collections/{name}": {
+        "get": {
+          "operationId": "getCollection",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "name",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "limit",
+              "schema": {
+                "default": 100,
+                "maximum": 1000,
+                "minimum": 1,
+                "type": "integer"
+              }
+            },
+            {
+              "in": "query",
+              "name": "after",
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "snapshot",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/CollectionPage"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "public"
+        }
+      },
+      "/v1/commands/{id}": {
+        "get": {
+          "operationId": "getCommand",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "id",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "wait",
+              "schema": {
+                "default": 0,
+                "type": "integer"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Command"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "public"
+        }
+      },
+      "/v1/connectors": {
+        "get": {
+          "operationId": "listConnectors",
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Connectors"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "preview"
+        }
+      },
+      "/v1/connectors/{name}/resync": {
+        "post": {
+          "operationId": "resyncConnector",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "name",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "accept_removals": {
+                      "type": "integer"
+                    },
+                    "kind": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "required": true
+          },
+          "responses": {
+            "202": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Queued"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "public"
+        }
+      },
+      "/v1/docs": {
+        "get": {
+          "operationId": "listDocumentedEntities",
+          "parameters": [
+            {
+              "in": "query",
+              "name": "min_snapshot",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/DocumentedEntities"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "public"
+        }
+      },
+      "/v1/entities": {
+        "get": {
+          "operationId": "listEntities",
+          "parameters": [
+            {
+              "in": "query",
+              "name": "kind",
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "q",
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "filter",
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "fields",
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "include",
+              "schema": {
+                "enum": [
+                  "relations"
+                ],
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "cursor",
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "limit",
+              "schema": {
+                "default": 100,
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            {
+              "in": "query",
+              "name": "min_snapshot",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/EntityPage"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "public"
+        }
+      },
+      "/v1/entities/{id}": {
+        "get": {
+          "operationId": "getEntity",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "id",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "fields",
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "min_snapshot",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/EntityRead"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "public"
+        }
+      },
+      "/v1/entities/{id}/docs": {
+        "get": {
+          "operationId": "listEntityDocuments",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "id",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "min_snapshot",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/DocumentList"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "public"
+        }
+      },
+      "/v1/entities/{id}/docs/{path}": {
+        "get": {
+          "operationId": "getEntityDocument",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "id",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "path",
+              "name": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "operation",
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "source_text",
+              "schema": {
+                "type": "boolean"
+              }
+            },
+            {
+              "in": "query",
+              "name": "min_snapshot",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Document"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "public"
+        }
+      },
+      "/v1/entities/{id}/explain": {
+        "get": {
+          "operationId": "explainEntity",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "id",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "field",
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "rule",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Explanation"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "public"
+        }
+      },
+      "/v1/entities/{id}/graph": {
+        "get": {
+          "operationId": "getEntityGraph",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "id",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "relation",
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "direction",
+              "schema": {
+                "default": "both",
+                "enum": [
+                  "in",
+                  "out",
+                  "both"
+                ],
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "depth",
+              "schema": {
+                "default": 1,
+                "type": "integer"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Graph"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "public"
+        }
+      },
+      "/v1/entities/{id}/history": {
+        "get": {
+          "operationId": "getEntityHistory",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "id",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "days",
+              "schema": {
+                "type": "integer"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/EntityHistory"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "public"
+        }
+      },
+      "/v1/entities/{id}/native/{field}": {
+        "put": {
+          "operationId": "putNativeField",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "id",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "path",
+              "name": "field",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "reason": {
+                      "type": "string"
+                    },
+                    "value": {}
+                  },
+                  "required": [
+                    "value"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "required": true
+          },
+          "responses": {
+            "202": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/InputVersion"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "preview"
+        }
+      },
+      "/v1/entities/{id}/panels": {
+        "get": {
+          "operationId": "listEntityPanels",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "id",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "min_snapshot",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/PanelList"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "public"
+        }
+      },
+      "/v1/entities/{id}/panels/{panel}": {
+        "get": {
+          "operationId": "getEntityPanel",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "id",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "path",
+              "name": "panel",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "fresh",
+              "schema": {
+                "type": "boolean"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Panel"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "public"
+        }
+      },
+      "/v1/entities/{id}/refresh": {
+        "post": {
+          "operationId": "refreshEntity",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "id",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "202": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Accepted"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "public"
+        }
+      },
+      "/v1/entities/{id}/scorecards": {
+        "get": {
+          "operationId": "getEntityScorecards",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "id",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "min_snapshot",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/EntityScorecards"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "public"
+        }
+      },
+      "/v1/entities/{id}/view": {
+        "get": {
+          "operationId": "getEntityView",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "id",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "min_snapshot",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/EntityView"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "public"
+        }
+      },
+      "/v1/entities/{id}/workloads": {
+        "get": {
+          "operationId": "listEntityWorkloads",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "id",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "min_snapshot",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Workloads"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "public"
+        }
+      },
+      "/v1/entities/{id}/workloads/activity": {
+        "get": {
+          "operationId": "getWorkloadActivity",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "id",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "workload",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WorkloadLive"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "public"
+        }
+      },
+      "/v1/entities/{id}/workloads/logs": {
+        "get": {
+          "operationId": "getWorkloadLogs",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "id",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "workload",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "pod",
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "container",
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "previous",
+              "schema": {
+                "type": "boolean"
+              }
+            },
+            {
+              "in": "query",
+              "name": "lines",
+              "schema": {
+                "type": "integer"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/WorkloadLive"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "public"
+        }
+      },
+      "/v1/me": {
+        "get": {
+          "operationId": "getMe",
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Me"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "public"
+        }
+      },
+      "/v1/notifications": {
+        "get": {
+          "operationId": "listNotifications",
+          "parameters": [
+            {
+              "in": "query",
+              "name": "unread",
+              "schema": {
+                "type": "boolean"
+              }
+            },
+            {
+              "in": "query",
+              "name": "before",
+              "schema": {
+                "type": "integer"
+              }
+            },
+            {
+              "in": "query",
+              "name": "limit",
+              "schema": {
+                "default": 50,
+                "minimum": 0,
+                "type": "integer"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/NotificationPage"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "public"
+        }
+      },
+      "/v1/notifications/read": {
+        "post": {
+          "operationId": "markNotifications",
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "notifications": {
+                      "items": {
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "revision": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "revision"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "read": {
+                      "type": "boolean"
+                    },
+                    "through": {
+                      "type": "integer"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "required": true
+          },
+          "responses": {
+            "200": {},
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "public"
+        }
+      },
+      "/v1/notifications/settings": {
+        "get": {
+          "operationId": "getNotificationSettings",
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/NotificationSettings"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "public"
+        },
+        "post": {
+          "operationId": "changeNotificationSettings",
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "email": {
+                      "type": "boolean"
+                    },
+                    "mute": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "unmute": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "required": true
+          },
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/NotificationSettings"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "public"
+        }
+      },
+      "/v1/notifications/unread": {
+        "get": {
+          "operationId": "countUnread",
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Unread"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "public"
+        }
+      },
+      "/v1/plans": {
+        "post": {
+          "operationId": "planManifest",
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "lapsed_waivers": {
+                      "items": {
+                        "type": "integer"
+                      },
+                      "type": "array"
+                    },
+                    "manifest": {
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "manifest"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "required": true
+          },
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Plan"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "public"
+        }
+      },
+      "/v1/rebellion": {
+        "get": {
+          "operationId": "listDecisions",
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Decisions"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "preview"
+        },
+        "post": {
+          "operationId": "recordDecision",
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "required": true
+          },
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Decisions"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "preview"
+        }
+      },
+      "/v1/rebellion/{case}/history": {
+        "get": {
+          "operationId": "getDecisionHistory",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "case",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Decisions"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "preview"
+        }
+      },
+      "/v1/runs": {
+        "get": {
+          "operationId": "listRuns",
+          "parameters": [
+            {
+              "in": "query",
+              "name": "entity",
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "state",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/RunList"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "public"
+        }
+      },
+      "/v1/runs/{id}": {
+        "get": {
+          "operationId": "getRun",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "id",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Run"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "public"
+        }
+      },
+      "/v1/runs/{id}/approvals": {
+        "post": {
+          "operationId": "decideRun",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "id",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "requestBody": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "decision": {
+                      "enum": [
+                        "approve",
+                        "reject"
+                      ],
+                      "type": "string"
+                    },
+                    "note": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              }
+            },
+            "required": true
+          },
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Run"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "public"
+        }
+      },
+      "/v1/runs/{id}/cancel": {
+        "post": {
+          "operationId": "cancelRun",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "id",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Run"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "public"
+        }
+      },
+      "/v1/runs/{id}/verify": {
+        "post": {
+          "operationId": "verifyRun",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "id",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Run"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "public"
+        }
+      },
+      "/v1/scorecards": {
+        "get": {
+          "operationId": "listScorecards",
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/ScorecardList"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "public"
+        }
+      },
+      "/v1/scorecards/{name}": {
+        "get": {
+          "operationId": "getScorecardResults",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "name",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "entity",
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "rule",
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "outcome",
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "level",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/ScorecardResults"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "public"
+        }
+      },
+      "/v1/scorecards/{name}/history": {
+        "get": {
+          "operationId": "getScorecardHistory",
+          "parameters": [
+            {
+              "in": "path",
+              "name": "name",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "days",
+              "schema": {
+                "type": "integer"
+              }
+            },
+            {
+              "in": "query",
+              "name": "owner",
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "rule",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/ScorecardHistory"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "public"
+        }
+      },
+      "/v1/search": {
+        "get": {
+          "operationId": "search",
+          "parameters": [
+            {
+              "in": "query",
+              "name": "q",
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "type",
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "kind",
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "entity",
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "in": "query",
+              "name": "limit",
+              "schema": {
+                "default": 20,
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            {
+              "in": "query",
+              "name": "min_snapshot",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/SearchResults"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "public"
+        }
+      },
+      "/v1/snapshot": {
+        "get": {
+          "operationId": "getSnapshot",
+          "parameters": [
+            {
+              "in": "query",
+              "name": "min_snapshot",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Snapshot"
+                  }
+                }
+              }
+            },
+            "default": {
+              "$ref": "#/components/responses/Problem"
+            }
+          },
+          "x-seikika-audience": "public"
+        }
+      }
+    },
+    "security": [
+      {
+        "token": []
+      }
+    ],
+    "servers": [
+      {
+        "url": "/"
+      }
+    ],
+    "x-seikika-mcp-tools": {
+      "action_options": [
+        "#/components/schemas/ActionOptions"
+      ],
+      "assessment_brief": [
+        "#/components/schemas/AssessmentBrief"
+      ],
+      "campaign_report": [
+        "#/components/schemas/CampaignList",
+        "#/components/schemas/CampaignRead"
+      ],
+      "catalog_collection": [
+        "#/components/schemas/CollectionList",
+        "#/components/schemas/CollectionPage"
+      ],
+      "entity_view": [
+        "#/components/schemas/EntityView"
+      ],
+      "explain": [
+        "#/components/schemas/Explanation"
+      ],
+      "get": [
+        "#/components/schemas/EntityRead"
+      ],
+      "get_run": [
+        "#/components/schemas/Run"
+      ],
+      "graph": [
+        "#/components/schemas/Graph"
+      ],
+      "list_actions": [
+        "#/components/schemas/ActionList"
+      ],
+      "list_notifications": [
+        "#/components/schemas/NotificationPage"
+      ],
+      "list_runs": [
+        "#/components/schemas/RunList"
+      ],
+      "owner_of": [
+        "#/components/schemas/Explanation"
+      ],
+      "panels": [
+        "#/components/schemas/PanelReads"
+      ],
+      "preview_action": [
+        "#/components/schemas/Preview"
+      ],
+      "query": [
+        "#/components/schemas/EntityPage"
+      ],
+      "record_standard_decision": [
+        "#/components/schemas/Decisions"
+      ],
+      "refresh_entity": [
+        "#/components/schemas/EntityRefresh"
+      ],
+      "result_history": [
+        "#/components/schemas/ScorecardHistory",
+        "#/components/schemas/CampaignHistory",
+        "#/components/schemas/EntityHistory"
+      ],
+      "run_action": [
+        "#/components/schemas/Run"
+      ],
+      "scorecard_report": [
+        "#/components/schemas/ScorecardList",
+        "#/components/schemas/ScorecardResults"
+      ],
+      "scorecard_status": [
+        "#/components/schemas/EntityScorecards"
+      ],
+      "search": [
+        "#/components/schemas/EntityPage"
+      ],
+      "standard_decision_history": [
+        "#/components/schemas/Decisions"
+      ],
+      "standard_decisions": [
+        "#/components/schemas/Decisions"
+      ],
+      "workload_activity": [
+        "#/components/schemas/WorkloadLive"
+      ],
+      "workload_logs": [
+        "#/components/schemas/WorkloadLive"
+      ],
+      "workloads": [
+        "#/components/schemas/Workloads"
+      ]
+    },
+    "x-seikika-other-routes": {
+      "/v1/connectors/{name}/commands": {
+        "audience": "connector"
+      },
+      "/v1/connectors/{name}/records": {
+        "audience": "connector"
+      },
+      "/v1/graphql": {
+        "audience": "portal"
+      },
+      "/v1/ingest": {
+        "audience": "connector"
+      },
+      "/v1/ops/derived": {
+        "audience": "portal"
+      },
+      "/v1/views/campaign/{name}": {
+        "audience": "portal"
+      },
+      "/v1/views/entity/{id}": {
+        "audience": "portal"
+      },
+      "/v1/views/home": {
+        "audience": "portal"
+      },
+      "/v1/views/ops": {
+        "audience": "portal"
+      },
+      "/v1/views/report": {
+        "audience": "federation"
+      },
+      "/v1/views/report/children/{key}": {
+        "audience": "federation"
+      },
+      "/v1/views/scorecard/{name}": {
+        "audience": "portal"
+      }
+    },
+    "x-seikika-problem-codes": {
+      "approval-needs-a-person": [
+        403
+      ],
+      "authz-unavailable": [
+        503
+      ],
+      "bad-batch-number": [
+        400
+      ],
+      "bad-filter": [
+        400
+      ],
+      "bad-include": [
+        400
+      ],
+      "bad-json": [
+        400
+      ],
+      "bad-limit": [
+        400
+      ],
+      "bad-min-snapshot": [
+        400
+      ],
+      "bad-request": [
+        400
+      ],
+      "bad-type": [
+        400
+      ],
+      "batch-in-progress": [
+        503
+      ],
+      "batch-out-of-order": [
+        409
+      ],
+      "batch-too-large": [
+        413
+      ],
+      "blocked": [
+        409
+      ],
+      "body-too-large": [
+        413
+      ],
+      "busy": [
+        503
+      ],
+      "cluster-unreadable": [
+        502
+      ],
+      "confirm-token-required": [
+        422
+      ],
+      "connector-control": [
+        503
+      ],
+      "connector-unavailable": [
+        503
+      ],
+      "contract-broken": [
+        500
+      ],
+      "credentials-unavailable": [
+        503
+      ],
+      "csrf": [
+        403
+      ],
+      "decision-conflict": [
+        409
+      ],
+      "decision-store-unavailable": [
+        500
+      ],
+      "document": [
+        500
+      ],
+      "executor": [
+        502
+      ],
+      "filter-too-expensive": [
+        422
+      ],
+      "forbidden": [
+        403
+      ],
+      "gone": [
+        404
+      ],
+      "history-unavailable": [
+        503
+      ],
+      "identity-from-forge": [
+        403
+      ],
+      "identity-unmapped": [
+        403
+      ],
+      "ingest": [
+        500
+      ],
+      "ingest-unconfirmed": [
+        503
+      ],
+      "insufficient-scope": [
+        403
+      ],
+      "internal": [
+        500
+      ],
+      "invalid-announcement": [
+        422
+      ],
+      "invalid-arguments": [
+        400
+      ],
+      "invalid-batch": [
+        400
+      ],
+      "invalid-credentials": [
+        401
+      ],
+      "invalid-decision": [
+        422
+      ],
+      "invalid-document": [
+        500
+      ],
+      "invalid-filter": [
+        400
+      ],
+      "invalid-inputs": [
+        422
+      ],
+      "invalid-manifest": [
+        422
+      ],
+      "invalid-marks": [
+        422
+      ],
+      "invalid-messages": [
+        422
+      ],
+      "invalid-notification": [
+        422
+      ],
+      "invalid-open": [
+        422
+      ],
+      "invalid-request": [
+        400,
+        422
+      ],
+      "logs-off": [
+        403
+      ],
+      "method-not-allowed": [
+        405
+      ],
+      "missing-authorization-model": [
+        503
+      ],
+      "no-memory": [
+        422
+      ],
+      "no-runner": [
+        409
+      ],
+      "not-an-approver": [
+        403
+      ],
+      "not-cancellable": [
+        409
+      ],
+      "not-found": [
+        404
+      ],
+      "not-live": [
+        409
+      ],
+      "not-native": [
+        409
+      ],
+      "not-offered": [
+        404,
+        422
+      ],
+      "not-refreshable": [
+        409
+      ],
+      "not-resyncable": [
+        409
+      ],
+      "notifications-unavailable": [
+        503
+      ],
+      "organization-read-failed": [
+        502
+      ],
+      "out-of-scope-result": [
+        422
+      ],
+      "payload-too-large": [
+        413
+      ],
+      "plan-failed": [
+        500
+      ],
+      "plan-running": [
+        429
+      ],
+      "policy-not-approved": [
+        503
+      ],
+      "preview-stale": [
+        409
+      ],
+      "public-catalog-query": [
+        400
+      ],
+      "public-source-read-failed": [
+        502
+      ],
+      "reading-children": [
+        503
+      ],
+      "reading-public-sources": [
+        503
+      ],
+      "rebellion-unavailable": [
+        503
+      ],
+      "record-changed": [
+        409
+      ],
+      "revision-conflict": [
+        412
+      ],
+      "run-busy": [
+        409
+      ],
+      "run-store-unavailable": [
+        503
+      ],
+      "runner-not-allowed": [
+        409
+      ],
+      "search": [
+        500
+      ],
+      "sign-in-not-configured": [
+        404
+      ],
+      "snapshot-changed": [
+        409
+      ],
+      "snapshot-not-ready": [
+        503
+      ],
+      "starting": [
+        503
+      ],
+      "stopping": [
+        503
+      ],
+      "store": [
+        500
+      ],
+      "store-unavailable": [
+        503
+      ],
+      "surface-error": [
+        502
+      ],
+      "surface-unavailable": [
+        503
+      ],
+      "token-expired": [
+        401,
+        409
+      ],
+      "token-malformed": [
+        409
+      ],
+      "token-used": [
+        409
+      ],
+      "too-many-filters": [
+        429
+      ],
+      "unauthenticated": [
+        401
+      ],
+      "unknown-connector": [
+        403
+      ],
+      "unknown-operation": [
+        400
+      ],
+      "unknown-sender": [
+        422
+      ],
+      "unknown-surface": [
+        404
+      ],
+      "unsupported-media-type": [
+        415
+      ],
+      "untrusted-document": [
+        400
+      ]
+    }
+  },
+  "release": "v0.21.0",
+  "tools": [
+    {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "query": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "name": "search"
+    },
+    {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "properties": {
+          "fields": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "get"
+    },
+    {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "properties": {
+          "fields": {
+            "type": "string"
+          },
+          "filter": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      "name": "query"
+    },
+    {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "properties": {
+          "after": {
+            "type": "string"
+          },
+          "limit": {
+            "maximum": 1000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "snapshot": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "catalog_collection"
+    },
+    {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "properties": {
+          "depth": {
+            "type": "integer"
+          },
+          "direction": {
+            "enum": [
+              "in",
+              "out",
+              "both"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "relation": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "graph"
+    },
+    {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "owner_of"
+    },
+    {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "entity_view"
+    },
+    {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "panel": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "panels"
+    },
+    {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "workloads"
+    },
+    {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "workload": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "workload"
+        ],
+        "type": "object"
+      },
+      "name": "workload_activity"
+    },
+    {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "properties": {
+          "container": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "lines": {
+            "maximum": 2000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "pod": {
+            "type": "string"
+          },
+          "previous": {
+            "type": "boolean"
+          },
+          "workload": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "workload",
+          "pod"
+        ],
+        "type": "object"
+      },
+      "name": "workload_logs"
+    },
+    {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "scorecard": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "scorecard_status"
+    },
+    {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "properties": {
+          "entity": {
+            "type": "string"
+          },
+          "level": {
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "fail",
+              "pass",
+              "unknown"
+            ]
+          },
+          "rule": {
+            "type": "string"
+          },
+          "scorecard": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "scorecard_report"
+    },
+    {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "properties": {
+          "campaign": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "campaign_report"
+    },
+    {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "properties": {
+          "campaign": {
+            "type": "string"
+          },
+          "days": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "rule": {
+            "type": "string"
+          },
+          "scorecard": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "result_history"
+    },
+    {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "rubric": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "assessment_brief"
+    },
+    {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "rule": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "explain"
+    },
+    {
+      "annotations": {
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "inputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "refresh_entity"
+    },
+    {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "list_actions"
+    },
+    {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "input": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "input",
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "action_options"
+    },
+    {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "inputs": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "action",
+          "id"
+        ],
+        "type": "object"
+      },
+      "name": "preview_action"
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "inputSchema": {
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "confirm_token": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "inputs": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "action",
+          "id",
+          "confirm_token"
+        ],
+        "type": "object"
+      },
+      "name": "run_action"
+    },
+    {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "properties": {
+          "run": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "run"
+        ],
+        "type": "object"
+      },
+      "name": "get_run"
+    },
+    {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "list_runs"
+    },
+    {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "properties": {
+          "all": {
+            "type": "boolean"
+          },
+          "before": {
+            "type": "integer"
+          },
+          "limit": {
+            "maximum": 200,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "list_notifications"
+    },
+    {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "standard_decisions"
+    },
+    {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "inputSchema": {
+        "properties": {
+          "caseId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "caseId"
+        ],
+        "type": "object"
+      },
+      "name": "standard_decision_history"
+    },
+    {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "readOnlyHint": false
+      },
+      "inputSchema": {
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "assignment": {
+            "type": "string"
+          },
+          "caseId": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "eventId": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string"
+          },
+          "previous": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "string"
+          },
+          "subjectRevision": {
+            "type": "string"
+          },
+          "until": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "assignment",
+          "revision",
+          "caseId",
+          "eventId",
+          "action",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "name": "record_standard_decision"
+    }
+  ]
+}

@@ -6,6 +6,7 @@
 //! cross-reference, form-subset and CEL checks, and validate fixture messages.
 
 pub mod action_inputs;
+pub mod api;
 pub mod artifacts;
 pub mod branding;
 pub mod ci;

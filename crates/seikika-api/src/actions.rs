@@ -1214,13 +1214,18 @@ pub(crate) async fn runs_data(
     state: Option<String>,
 ) -> Result<Value, Response> {
     let q = RunsQuery { entity, state };
-    let runs: Vec<Run> = storage::records(s, false)
+    let mut runs: Vec<Run> = storage::records(s, false)
         .await
         .map_err(unavailable)?
         .into_iter()
         .filter(|r| q.entity.as_ref().is_none_or(|e| &r.entity == e))
         .filter(|r| q.state.as_ref().is_none_or(|st| &r.state == st))
         .collect();
+    // Newest last. The records come in order of their ids, which say nothing about time.
+    runs.sort_by(|a, b| {
+        let started = |r: &Run| r.events.first().map(|e| e.at.clone());
+        (started(a), &a.id).cmp(&(started(b), &b.id))
+    });
     let ids: Vec<&str> = runs.iter().map(|r| r.entity.as_str()).collect();
     let vis = s.visibility(caller, &ids).await?;
     let shown: Vec<Value> = runs

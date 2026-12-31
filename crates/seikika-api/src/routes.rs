@@ -35,6 +35,7 @@ pub fn router(state: Arc<AppState>) -> Router {
             "/v1/graphql",
             post(graphql::execute).layer(axum::extract::DefaultBodyLimit::max(8192)),
         )
+        .route("/v1/openapi.json", get(crate::contract::document))
         .route("/v1/snapshot", get(snapshot_info))
         .route("/v1/entities", get(list_entities))
         .route("/v1/entities/{id}", get(get_entity))
@@ -78,6 +79,7 @@ pub fn router(state: Arc<AppState>) -> Router {
             coherent_read,
         ))
         .layer(axum::middleware::from_fn(problems_only))
+        .layer(axum::middleware::from_fn(crate::contract::layer))
         .layer(axum::middleware::from_fn(crate::scope::layer))
         .layer(axum::middleware::from_fn_with_state(
             state.clone(),
@@ -188,7 +190,10 @@ async fn coherent_read(
     ) || !(path.starts_with("/v1/") || path == "/e/{id}")
         || matches!(
             path,
-            "/v1/connectors/{name}/commands" | "/v1/actions" | "/v1/commands/{id}"
+            "/v1/connectors/{name}/commands"
+                | "/v1/actions"
+                | "/v1/commands/{id}"
+                | "/v1/openapi.json"
         )
         // A connector reads its own records, which are not part of a snapshot.
         || path == "/v1/connectors/{name}/records"

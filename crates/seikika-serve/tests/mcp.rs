@@ -1583,3 +1583,64 @@ async fn owners_and_teams_without_codeowners() {
         assert_eq!(ok(&url, call).await.0["edges"], edge, "{id}");
     }
 }
+
+/// A list that was cut says so and can be continued, and the pages together are the whole list.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_cut_list_says_so_and_continues() {
+    let url = start().await;
+    let ask = |arguments: Value| json!({"name": "query", "arguments": arguments});
+    let (whole, text) = ok(&url, ask(json!({"kind": "Repository"}))).await;
+    assert!(whole["next_cursor"].is_null(), "{whole}");
+    assert!(!text.contains("There may be more"), "{text}");
+    let (mut read, mut cursor) = (Vec::new(), Value::Null);
+    loop {
+        let mut arguments = json!({"kind": "Repository", "limit": 1});
+        if cursor.is_string() {
+            arguments["cursor"] = cursor.clone();
+        }
+        let (page, text) = ok(&url, ask(arguments)).await;
+        read.extend(page["items"].as_array().unwrap().iter().cloned());
+        cursor = page["next_cursor"].clone();
+        assert_eq!(
+            text.contains("There may be more"),
+            cursor.is_string(),
+            "{text}"
+        );
+        if cursor.is_null() {
+            break;
+        }
+    }
+    assert!(read.len() > 1);
+    assert_eq!(json!(read), whole["items"]);
+}
+
+/// The answer to `initialize` names a revision that we speak, not whatever the client sent.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_client_is_told_a_protocol_revision_we_speak() {
+    let url = start().await;
+    for (asked, told) in [
+        ("2025-11-25", "2025-11-25"),
+        ("2024-11-05", "2024-11-05"),
+        ("1999-01-01", "2025-06-18"),
+        ("2099-01-01", "2025-06-18"),
+    ] {
+        let hello = rpc(&url, "initialize", json!({"protocolVersion": asked})).await;
+        assert_eq!(hello["protocolVersion"], told, "asked for {asked}");
+    }
+}
+
+/// As it is today, and not as it should stay: `.seikika/contracts/behaviors-api.yaml`.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_misspelled_argument_is_ignored() {
+    let url = start().await;
+    let ask = |arguments: Value| json!({"name": "query", "arguments": arguments});
+    let (plain, _) = ok(&url, ask(json!({"kind": "Repository"}))).await;
+    for wrong in [
+        json!({"kind": "Repository", "filtre": "false"}),
+        json!({"kind": "Repository", "limit": "1"}),
+        json!({"kind": "Repository", "fields": ["title"]}),
+    ] {
+        let (answer, _) = ok(&url, ask(wrong.clone())).await;
+        assert_eq!(answer["items"], plain["items"], "{wrong}");
+    }
+}

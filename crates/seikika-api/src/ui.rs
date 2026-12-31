@@ -141,7 +141,7 @@ pub async fn asset(uri: Uri, headers: HeaderMap) -> Response {
     if path == "/robots.txt" {
         return StatusCode::NOT_FOUND.into_response();
     }
-    if is_document(path) {
+    if is_document(path) || api_version(path) {
         return crate::routes::problem(StatusCode::NOT_FOUND, "not-found", unrouted(path));
     }
     if ["/v1/", "/mcp", "/assets/", "/auth/"]
@@ -161,6 +161,14 @@ fn is_document(path: &str) -> bool {
         .trim_start_matches('/');
     let ending = name.rsplit_once('.').map(|(_, ending)| ending);
     !name.contains('/') && matches!(ending, Some("json" | "yaml" | "yml" | "xml" | "txt"))
+}
+
+/// `/v1`, or a version of the API that doesn't exist. A program must not get a page for it.
+fn api_version(path: &str) -> bool {
+    let first = path.split('/').nth(1).unwrap_or_default();
+    first
+        .strip_prefix('v')
+        .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
 }
 
 /// Why no route answers `path`. An entity ID with a plain slash, as the API itself prints it, looks

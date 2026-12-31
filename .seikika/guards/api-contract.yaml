@@ -1,0 +1,38 @@
+# Decision guards (docs/design/assessment-trust.md §2) for what the HTTP API and the agent tools promise.
+records:
+  - id: api-contract-keeps-released-promises
+    name: nothing_a_release_promised_is_taken_back
+    decision: D01MB50B40DMY7QKQSZZ0WWBJGE
+    decisionDoc: docs/decisions/D01MB50B40DMY7QKQSZZ0WWBJGE.md
+    statement: >-
+      Public operations, problem codes, MCP tools and their answers change
+      only by addition. The contract is compared with the last release's.
+    basis: measured
+    check: crates/seikika-serve/tests/contract.rs
+    scope:
+    - crates/seikika-model/api/openapi.json
+    - crates/seikika-api/src/mcp.rs
+  - id: api-contract-every-route-has-an-audience
+    name: every_route_has_an_audience
+    decision: D01MB50B40DMY7QKQSZZ0WWBJGE
+    decisionDoc: docs/decisions/D01MB50B40DMY7QKQSZZ0WWBJGE.md
+    statement: >-
+      Every /v1 route says whom it is for, so nobody adds one that callers
+      take for public by accident.
+    basis: measured
+    check: crates/seikika-serve/tests/contract.rs
+    scope:
+    - crates/seikika-api/src/routes.rs
+    - crates/seikika-api/src/contract.rs
+  - id: api-contract-answers-fit
+    name: made_up_reads_are_answered_within_the_contract
+    decision: D01MB50B40DMY7QKQSZZ0WWBJGE
+    decisionDoc: docs/decisions/D01MB50B40DMY7QKQSZZ0WWBJGE.md
+    statement: >-
+      An answer has no member that the contract doesn't name. A debug build
+      refuses to send one, so every server test checks it.
+    basis: measured
+    check: crates/seikika-serve/tests/api_behaviors.rs
+    scope:
+    - crates/seikika-api/src/routes.rs
+    - crates/seikika-api/src/contract.rs

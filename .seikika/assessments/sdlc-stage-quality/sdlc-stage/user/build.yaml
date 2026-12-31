@@ -1,18 +1,19 @@
 apiVersion: seikika.com/assessment/v1
 entity: sdlc-stage:user/build
 rubric: sdlc-stage-quality
-subjectHash: f235a11a36a6
+subjectHash: 097eee1b41f0
 rubricHash: b1c40c7a36a1a39118b954ed3fb431375cce6339c61e3b4d4e5011195db2f3b2
 assessor:
   kind: agent
-  name: Claude Code 0.21.0 release assessor
+  name: Claude Code API contract author
   model: claude-opus-5-6
 contributors:
+  - Claude Code 0.21.0 release assessor
   - cursor-assessor-22
   - Codex
   - Codex v0.6 release evidence reviewer
   - Codex release crate and stage assessor
-at: 2026-12-28T03:25:08Z
+at: 2026-12-31T03:20:00Z
 verdicts:
   - criterion: executable-exit
     revision: 1
@@ -38,19 +39,16 @@ verdicts:
     revision: 1
     verdict: fail
     reason: >-
-      The server has no OpenAPI document, so there is nothing to generate a
-      client from. An agent can build on MCP and seikika query, which is
-      useful and not the exit.
+      The server has an OpenAPI document now, and a TypeScript client was
+      generated from it once by hand. No page or example says how, so an agent
+      has to know a generator. The document leaves out a portal's own kinds.
     suggestion: >-
-      Serve the document first, then give one example that generates and uses
-      a client.
+      Commit one example that generates and uses a client.
     since: 2026-12-05
     quotes:
     - path: docs/design/user-sdlc.md
       line: 49
-      text: >-
-        | | Get a typed contract | Per-portal OpenAPI 3.1 and generated
-        TS/Python clients | Planned (v1-spec §7.2) |
+      text: Generated TS/Python clients and each portal's own kinds are planned
   - criterion: reuses-artifacts
     revision: 1
     verdict: unsure
@@ -70,9 +68,10 @@ verdicts:
     revision: 1
     verdict: fail
     reason: >-
-      The document has to be added to the server. Nobody outside can write it,
-      because it depends on the kinds of the portal and the rules of the API.
-    suggestion: Serve the document at a versioned address.
+      The document is served at /v1/openapi.json, and anyone can generate a
+      client from it. A portal's own kinds are not in it, and only a change to
+      the server can add them.
+    suggestion: Add the portal's kinds to the document it serves.
     since: 2026-12-05
     quotes:
     - path: docs/design/user-sdlc.md
@@ -94,5 +93,7 @@ verdicts:
       line: 57
       text: a kit for users' own CI planned
 summary: >-
-  Apps can be built on MCP and REST. The typed client, which is the exit
-  of this stage, does not exist yet.
+  Apps can be built on MCP and REST, and REST has an OpenAPI document. No
+  committed check generates a typed client, which is the exit of this
+  stage. The author of the document wrote this update and closed no
+  finding.

@@ -26,7 +26,9 @@ records:
     docs: [docs/design/user-sdlc.md]
     status: partial
     gaps:
-    - no per-portal OpenAPI or typed clients
+    - >-
+      no committed example of a typed client, and the OpenAPI file leaves out
+      a portal's own kinds
     - no generated user agent plugin
   - id: user/test
     layer: user

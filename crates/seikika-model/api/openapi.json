@@ -1,0 +1,5862 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Seikika portal API",
+    "version": "1",
+    "description": "What a program can rely on in `/v1`. An operation marked `public` changes only by addition. `preview` can change in any release. A member with `x-seikika-promise: none` is present today and can go. A program ignores members it does not know, and accepts new values of an open list. Every `/v1` answer names its audience in the `x-seikika-audience` header.",
+    "license": {
+      "name": "MIT",
+      "identifier": "MIT"
+    }
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "security": [
+    {
+      "token": []
+    }
+  ],
+  "paths": {
+    "/v1/openapi.json": {
+      "get": {
+        "operationId": "getApiDescription",
+        "summary": "This document. It needs no sign-in.",
+        "x-seikika-audience": "public",
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        },
+        "security": []
+      }
+    },
+    "/v1/me": {
+      "get": {
+        "operationId": "getMe",
+        "summary": "Who the portal takes the caller for.",
+        "x-seikika-audience": "public",
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/snapshot": {
+      "get": {
+        "operationId": "getSnapshot",
+        "summary": "The catalog version served now.",
+        "x-seikika-audience": "public",
+        "parameters": [
+          {
+            "name": "min_snapshot",
+            "in": "query",
+            "description": "Wait up to 10 seconds for a catalog at least as new as this input version or snapshot id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Snapshot"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/entities": {
+      "get": {
+        "operationId": "listEntities",
+        "summary": "The entities that the caller may see.",
+        "x-seikika-audience": "public",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "description": "One kind, in upper or lower case. A kind that the portal does not have gives no items.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Text to find in ids and titles, in upper or lower case.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "description": "A CEL expression over `entity`, `policy` and `scores`. An entity on which it fails, for example because a field is missing, is left out without a warning.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fields",
+            "in": "query",
+            "description": "Field names, separated by commas. `provenance` is not cut to them.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "include",
+            "in": "query",
+            "description": "`relations` adds `inbound` and `outbound`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "relations"
+              ]
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "The `next_cursor` of the page before. Keep the other parameters.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "100 when left out. A larger number than 1000 counts as 1000, and 0 as 1.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 100
+            }
+          },
+          {
+            "name": "min_snapshot",
+            "in": "query",
+            "description": "Wait up to 10 seconds for a catalog at least as new as this input version or snapshot id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntityPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/entities/{id}": {
+      "get": {
+        "operationId": "getEntity",
+        "summary": "One entity, with its relations.",
+        "x-seikika-audience": "public",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fields",
+            "in": "query",
+            "description": "Field names, separated by commas.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "min_snapshot",
+            "in": "query",
+            "description": "Wait up to 10 seconds for a catalog at least as new as this input version or snapshot id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntityRead"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/entities/{id}/view": {
+      "get": {
+        "operationId": "getEntityView",
+        "summary": "One entity as a page shows it.",
+        "x-seikika-audience": "public",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "min_snapshot",
+            "in": "query",
+            "description": "Wait up to 10 seconds for a catalog at least as new as this input version or snapshot id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntityView"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/entities/{id}/scorecards": {
+      "get": {
+        "operationId": "getEntityScorecards",
+        "summary": "The levels and rule results of one entity.",
+        "x-seikika-audience": "public",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "min_snapshot",
+            "in": "query",
+            "description": "Wait up to 10 seconds for a catalog at least as new as this input version or snapshot id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntityScorecards"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/entities/{id}/graph": {
+      "get": {
+        "operationId": "getEntityGraph",
+        "summary": "What an entity is related to.",
+        "x-seikika-audience": "public",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "relation",
+            "in": "query",
+            "description": "Only edges with this name.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "description": "`both` when left out. Any other text counts as `both` too.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "in",
+                "out",
+                "both"
+              ],
+              "default": "both"
+            }
+          },
+          {
+            "name": "depth",
+            "in": "query",
+            "description": "How many steps, from 1 to 3. Other numbers count as the nearest of these.",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Graph"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/entities/{id}/explain": {
+      "get": {
+        "operationId": "explainEntity",
+        "summary": "Why a field has its value, or a rule its outcome. Send one of the two.",
+        "x-seikika-audience": "public",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "field",
+            "in": "query",
+            "description": "A field name.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "rule",
+            "in": "query",
+            "description": "`SCORECARD/RULE`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Explanation"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/entities/{id}/history": {
+      "get": {
+        "operationId": "getEntityHistory",
+        "summary": "The days on which the results of an entity changed.",
+        "x-seikika-audience": "public",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "description": "How far back, 90 when left out.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntityHistory"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/entities/{id}/refresh": {
+      "post": {
+        "operationId": "refreshEntity",
+        "summary": "Ask the connectors behind an entity to read it again.",
+        "x-seikika-audience": "public",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Accepted"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/entities/{id}/docs": {
+      "get": {
+        "operationId": "listEntityDocuments",
+        "summary": "The documents of one entity.",
+        "x-seikika-audience": "public",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "min_snapshot",
+            "in": "query",
+            "description": "Wait up to 10 seconds for a catalog at least as new as this input version or snapshot id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentList"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/entities/{id}/docs/{path}": {
+      "get": {
+        "operationId": "getEntityDocument",
+        "summary": "One document.",
+        "x-seikika-audience": "public",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "path",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "operation",
+            "in": "query",
+            "description": "One operation of an API definition, such as `GET /payments/{id}`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "source_text",
+            "in": "query",
+            "description": "Adds the definition as its author wrote it.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "min_snapshot",
+            "in": "query",
+            "description": "Wait up to 10 seconds for a catalog at least as new as this input version or snapshot id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Document"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/entities/{id}/panels": {
+      "get": {
+        "operationId": "listEntityPanels",
+        "summary": "The panels that an entity has.",
+        "x-seikika-audience": "public",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "min_snapshot",
+            "in": "query",
+            "description": "Wait up to 10 seconds for a catalog at least as new as this input version or snapshot id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PanelList"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/entities/{id}/panels/{panel}": {
+      "get": {
+        "operationId": "getEntityPanel",
+        "summary": "What another tool says about an entity.",
+        "x-seikika-audience": "public",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "panel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "fresh",
+            "in": "query",
+            "description": "Ask the tool again instead of repeating an answer up to a minute old.",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Panel"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/entities/{id}/workloads": {
+      "get": {
+        "operationId": "listEntityWorkloads",
+        "summary": "What an entity runs in Kubernetes.",
+        "x-seikika-audience": "public",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "min_snapshot",
+            "in": "query",
+            "description": "Wait up to 10 seconds for a catalog at least as new as this input version or snapshot id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Workloads"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/entities/{id}/workloads/activity": {
+      "get": {
+        "operationId": "getWorkloadActivity",
+        "summary": "The containers and events of a workload now.",
+        "x-seikika-audience": "public",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workload",
+            "in": "query",
+            "description": "The `id` of a workload.",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkloadLive"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/entities/{id}/workloads/logs": {
+      "get": {
+        "operationId": "getWorkloadLogs",
+        "summary": "The newest lines of a log.",
+        "x-seikika-audience": "public",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workload",
+            "in": "query",
+            "description": "The `id` of a workload.",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "name": "pod",
+            "in": "query",
+            "description": "A pod name.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "container",
+            "in": "query",
+            "description": "A container name.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "previous",
+            "in": "query",
+            "description": "The container that ran before.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "lines",
+            "in": "query",
+            "description": "How many lines.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkloadLive"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/docs": {
+      "get": {
+        "operationId": "listDocumentedEntities",
+        "summary": "The entities that have documents.",
+        "x-seikika-audience": "public",
+        "parameters": [
+          {
+            "name": "min_snapshot",
+            "in": "query",
+            "description": "Wait up to 10 seconds for a catalog at least as new as this input version or snapshot id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentedEntities"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/search": {
+      "get": {
+        "operationId": "search",
+        "summary": "Entities, pages and API operations.",
+        "x-seikika-audience": "public",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "What to find.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "description": "`entity`, `page` and `operation`, separated by commas. All when left out.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "description": "One kind.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entity",
+            "in": "query",
+            "description": "One entity.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "20 when left out. A larger number than 100 counts as 100, and 0 as 1.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 20
+            }
+          },
+          {
+            "name": "min_snapshot",
+            "in": "query",
+            "description": "Wait up to 10 seconds for a catalog at least as new as this input version or snapshot id.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResults"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/scorecards": {
+      "get": {
+        "operationId": "listScorecards",
+        "summary": "Every scorecard with its level counts.",
+        "x-seikika-audience": "public",
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScorecardList"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/scorecards/{name}": {
+      "get": {
+        "operationId": "getScorecardResults",
+        "summary": "The results of one scorecard.",
+        "x-seikika-audience": "public",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entity",
+            "in": "query",
+            "description": "Explain one entity instead. Send no other parameter with it.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "rule",
+            "in": "query",
+            "description": "Only entities where this rule has `outcome`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "outcome",
+            "in": "query",
+            "description": "`fail` when left out. Used only with `rule`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "level",
+            "in": "query",
+            "description": "Only entities on this level.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScorecardResults"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/scorecards/{name}/history": {
+      "get": {
+        "operationId": "getScorecardHistory",
+        "summary": "How many entities were on each level, by day.",
+        "x-seikika-audience": "public",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "description": "How far back, 90 when left out.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "owner",
+            "in": "query",
+            "description": "Count only what this group or user owned then.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "rule",
+            "in": "query",
+            "description": "Count the outcomes of one rule instead.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScorecardHistory"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/campaigns": {
+      "get": {
+        "operationId": "listCampaigns",
+        "summary": "Every campaign with its progress.",
+        "x-seikika-audience": "public",
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignList"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/campaigns/{name}": {
+      "get": {
+        "operationId": "getCampaign",
+        "summary": "One campaign.",
+        "x-seikika-audience": "public",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignRead"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/campaigns/{name}/history": {
+      "get": {
+        "operationId": "getCampaignHistory",
+        "summary": "How many entities met a campaign, by day.",
+        "x-seikika-audience": "public",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "days",
+            "in": "query",
+            "description": "How far back, 90 when left out.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "owner",
+            "in": "query",
+            "description": "Count only what this group or user owned then.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignHistory"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/collections": {
+      "get": {
+        "operationId": "listCollections",
+        "summary": "The named collections.",
+        "x-seikika-audience": "public",
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionList"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/collections/{name}": {
+      "get": {
+        "operationId": "getCollection",
+        "summary": "The visible members of a collection.",
+        "x-seikika-audience": "public",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "100 when left out. Below 1 or above 1000 is refused.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000,
+              "default": 100
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "description": "The `next` of the page before.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "snapshot",
+            "in": "query",
+            "description": "The `snapshot` of the first page. The read is refused with 409 once the catalog has changed.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/commands/{id}": {
+      "get": {
+        "operationId": "getCommand",
+        "summary": "How far a refresh is.",
+        "x-seikika-audience": "public",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "wait",
+            "in": "query",
+            "description": "Seconds to wait for its end, 60 at most.",
+            "schema": {
+              "type": "integer",
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Command"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/actions": {
+      "get": {
+        "operationId": "listActions",
+        "summary": "The actions that the portal offers.",
+        "x-seikika-audience": "public",
+        "parameters": [
+          {
+            "name": "entity",
+            "in": "query",
+            "description": "Only those on this entity, with whether the caller may run them.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionList"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/actions/{name}/options/{input}": {
+      "get": {
+        "operationId": "listActionOptions",
+        "summary": "The values that an input can take on an entity.",
+        "x-seikika-audience": "public",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "input",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entity",
+            "in": "query",
+            "description": "The entity.",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Text to find in the values.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionOptions"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/actions/{name}/previews": {
+      "post": {
+        "operationId": "previewAction",
+        "summary": "What an action would do. It changes nothing.",
+        "x-seikika-audience": "public",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "entity",
+                  "inputs"
+                ],
+                "properties": {
+                  "entity": {
+                    "$ref": "#/components/schemas/EntityId"
+                  },
+                  "inputs": {
+                    "type": "object",
+                    "additionalProperties": {}
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Preview"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/actions/{name}/runs": {
+      "post": {
+        "operationId": "runAction",
+        "summary": "Run an action that was previewed.",
+        "x-seikika-audience": "public",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "entity",
+                  "inputs",
+                  "confirm_token"
+                ],
+                "properties": {
+                  "entity": {
+                    "$ref": "#/components/schemas/EntityId"
+                  },
+                  "inputs": {
+                    "type": "object",
+                    "additionalProperties": {}
+                  },
+                  "confirm_token": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/runs": {
+      "get": {
+        "operationId": "listRuns",
+        "summary": "The runs that the caller may see.",
+        "x-seikika-audience": "public",
+        "parameters": [
+          {
+            "name": "entity",
+            "in": "query",
+            "description": "Only runs on this entity.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "description": "Only runs in this state.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunList"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/runs/{id}": {
+      "get": {
+        "operationId": "getRun",
+        "summary": "One run.",
+        "x-seikika-audience": "public",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/runs/{id}/approvals": {
+      "post": {
+        "operationId": "decideRun",
+        "summary": "Approve or reject a run. Only for a person signed in to the portal.",
+        "x-seikika-audience": "public",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "decision": {
+                    "type": "string",
+                    "enum": [
+                      "approve",
+                      "reject"
+                    ],
+                    "description": "Always send it. Without it the run is approved."
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/runs/{id}/cancel": {
+      "post": {
+        "operationId": "cancelRun",
+        "summary": "Cancel a run.",
+        "x-seikika-audience": "public",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/runs/{id}/verify": {
+      "post": {
+        "operationId": "verifyRun",
+        "summary": "Check a run's result again.",
+        "x-seikika-audience": "public",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/notifications": {
+      "get": {
+        "operationId": "listNotifications",
+        "summary": "The caller's inbox.",
+        "x-seikika-audience": "public",
+        "parameters": [
+          {
+            "name": "unread",
+            "in": "query",
+            "description": "Only unread ones.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "description": "The `next` of the page before.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "50 when left out. A larger number than 200 counts as 200, and 0 as 1.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/notifications/unread": {
+      "get": {
+        "operationId": "countUnread",
+        "summary": "How many the caller has not read.",
+        "x-seikika-audience": "public",
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Unread"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/notifications/read": {
+      "post": {
+        "operationId": "markNotifications",
+        "summary": "Mark notifications as read or unread.",
+        "x-seikika-audience": "public",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "notifications": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "revision"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "revision": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  },
+                  "through": {
+                    "type": "integer",
+                    "description": "Everything up to this revision."
+                  },
+                  "read": {
+                    "type": "boolean",
+                    "description": "True when left out."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/notifications/settings": {
+      "get": {
+        "operationId": "getNotificationSettings",
+        "summary": "The caller's own settings.",
+        "x-seikika-audience": "public",
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationSettings"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "post": {
+        "operationId": "changeNotificationSettings",
+        "summary": "Change some of the caller's settings.",
+        "x-seikika-audience": "public",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "mute": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "unmute": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "email": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationSettings"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/announcements": {
+      "post": {
+        "operationId": "announce",
+        "summary": "Tell everyone something. For administrators.",
+        "x-seikika-audience": "public",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "title"
+                ],
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "body": {
+                    "type": "string"
+                  },
+                  "link": {
+                    "type": "string"
+                  },
+                  "until": {
+                    "$ref": "#/components/schemas/Time"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Created"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/announcements/{id}": {
+      "delete": {
+        "operationId": "withdrawAnnouncement",
+        "summary": "Withdraw an announcement. For administrators.",
+        "x-seikika-audience": "public",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success."
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/audit": {
+      "get": {
+        "operationId": "listAuditEvents",
+        "summary": "The audit log, for administrators and the groups that `audit.readers` names.",
+        "x-seikika-audience": "preview",
+        "parameters": [
+          {
+            "name": "event",
+            "in": "query",
+            "description": "Only events of this name, such as `action.run`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "outcome",
+            "in": "query",
+            "description": "Only events that ended so.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "success",
+                "refused",
+                "failed",
+                "unknown"
+              ]
+            }
+          },
+          {
+            "name": "actor",
+            "in": "query",
+            "description": "Only what this user or subject did.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "target",
+            "in": "query",
+            "description": "Only what was done to this id.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "description": "Not older than this time.",
+            "schema": {
+              "$ref": "#/components/schemas/Time"
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "description": "Older than this time.",
+            "schema": {
+              "$ref": "#/components/schemas/Time"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "description": "The `next` of the page before.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "description": "Oldest first from this place on, to follow the log. Pass the last `next`, or 0 at first.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "100 when left out. A larger number than 1000 counts as 1000, and 0 as 1.",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/connectors/{name}/resync": {
+      "post": {
+        "operationId": "resyncConnector",
+        "summary": "Read one kind in full now. For administrators.",
+        "x-seikika-audience": "public",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "kind"
+                ],
+                "properties": {
+                  "kind": {
+                    "type": "string"
+                  },
+                  "accept_removals": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Queued"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/plans": {
+      "post": {
+        "operationId": "planManifest",
+        "summary": "What a changed manifest would do. For administrators.",
+        "x-seikika-audience": "public",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "manifest"
+                ],
+                "properties": {
+                  "manifest": {
+                    "type": "object"
+                  },
+                  "lapsed_waivers": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/entities/{id}/native/{field}": {
+      "put": {
+        "operationId": "putNativeField",
+        "summary": "Write a field that the portal itself keeps.",
+        "x-seikika-audience": "preview",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "field",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "value"
+                ],
+                "properties": {
+                  "value": {},
+                  "reason": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InputVersion"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/connectors": {
+      "get": {
+        "operationId": "listConnectors",
+        "summary": "The state of each connector. For administrators.",
+        "x-seikika-audience": "preview",
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Connectors"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/rebellion": {
+      "get": {
+        "operationId": "listDecisions",
+        "summary": "Standard assignments and cases.",
+        "x-seikika-audience": "preview",
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Decisions"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      },
+      "post": {
+        "operationId": "recordDecision",
+        "summary": "Append a decision to a case.",
+        "x-seikika-audience": "preview",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Decisions"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/rebellion/{case}/history": {
+      "get": {
+        "operationId": "getDecisionHistory",
+        "summary": "The events of a case.",
+        "x-seikika-audience": "preview",
+        "parameters": [
+          {
+            "name": "case",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Decisions"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "token": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    },
+    "responses": {
+      "Problem": {
+        "description": "Refused or failed.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "SnapshotId": {
+        "type": "string",
+        "description": "Names the catalog version an answer came from. Compare it for equality, or pass it back as `min_snapshot`. Read nothing else from its text."
+      },
+      "EntityId": {
+        "type": "string",
+        "description": "An entity id, such as `repository:checkout-web`. In a path, write each `/` in it as `%2F`."
+      },
+      "Time": {
+        "type": "string",
+        "format": "date-time",
+        "description": "RFC 3339, in UTC."
+      },
+      "Redacted": {
+        "type": "object",
+        "description": "Stands where the caller may not read a value that exists. It can take the place of any field value, of the `rules` of a scorecard and of the `items` of a panel or a workload read. Test for `redacted` before using such a value.",
+        "required": [
+          "redacted",
+          "requires",
+          "visible_to"
+        ],
+        "properties": {
+          "redacted": {
+            "const": true
+          },
+          "requires": {
+            "type": "string",
+            "description": "The relation or role that would show it."
+          },
+          "visible_to": {
+            "type": "string",
+            "description": "Who may read it, in words for a person."
+          }
+        }
+      },
+      "Problem": {
+        "type": "object",
+        "description": "RFC 9457 problem details, sent as `application/problem+json`.",
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code",
+          "detail"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "code": {
+            "type": "string",
+            "description": "What went wrong, for a program. `x-seikika-problem-codes` lists the codes. A code keeps its meaning."
+          },
+          "detail": {
+            "type": "string",
+            "description": "What went wrong, for a person. Its wording changes without notice."
+          },
+          "sign_in": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where a person signs in, on a 401 from a portal that has browser sign-in."
+          }
+        }
+      },
+      "Relations": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/EntityId"
+          }
+        },
+        "description": "Entity ids by relation name. Only entities that the caller may see, through fields that the caller may read."
+      },
+      "Entity": {
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "fields",
+          "provenance"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/EntityId"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "Field values as the portal's manifest declares them. Any value can be a `Redacted` marker."
+          },
+          "provenance": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Which source gave each field, by field name."
+          },
+          "inbound": {
+            "$ref": "#/components/schemas/Relations"
+          },
+          "outbound": {
+            "$ref": "#/components/schemas/Relations"
+          }
+        }
+      },
+      "EntityRead": {
+        "type": "object",
+        "description": "One entity. Its relations are not cut. A group's `inbound.ownedBy` lists what the group owns.",
+        "required": [
+          "id",
+          "kind",
+          "fields",
+          "provenance",
+          "inbound",
+          "outbound",
+          "snapshot"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/EntityId"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "Field values as the portal's manifest declares them. Any value can be a `Redacted` marker."
+          },
+          "provenance": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Which source gave each field, by field name."
+          },
+          "inbound": {
+            "$ref": "#/components/schemas/Relations"
+          },
+          "outbound": {
+            "$ref": "#/components/schemas/Relations"
+          },
+          "snapshot": {
+            "$ref": "#/components/schemas/SnapshotId"
+          },
+          "caller": {
+            "type": "object",
+            "required": [
+              "seesOwnerFacet"
+            ],
+            "properties": {
+              "seesOwnerFacet": {
+                "type": "boolean",
+                "description": "Whether the caller may read what only owners may."
+              }
+            }
+          }
+        }
+      },
+      "GuestEntityPage": {
+        "type": "object",
+        "description": "What a portal with a public catalog answers without a sign-in.",
+        "required": [
+          "viewer",
+          "items",
+          "next_cursor"
+        ],
+        "properties": {
+          "viewer": {
+            "type": "object",
+            "required": [
+              "method",
+              "admin"
+            ],
+            "properties": {
+              "method": {
+                "type": "string"
+              },
+              "admin": {
+                "type": "boolean"
+              }
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "kind",
+                "fields"
+              ],
+              "properties": {
+                "id": {
+                  "$ref": "#/components/schemas/EntityId"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "fields": {
+                  "type": "object",
+                  "additionalProperties": {}
+                }
+              }
+            }
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "FullEntityPage": {
+        "type": "object",
+        "required": [
+          "snapshot",
+          "items",
+          "next_cursor"
+        ],
+        "properties": {
+          "snapshot": {
+            "$ref": "#/components/schemas/SnapshotId"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Entity"
+            },
+            "description": "In order of entity id, by code point."
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Pass it as `cursor` to go on. Null on the last page. A page can hold fewer items than `limit`, or none, and still have one. Its text has no meaning for a caller."
+          }
+        }
+      },
+      "EntityPage": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/FullEntityPage"
+          },
+          {
+            "$ref": "#/components/schemas/GuestEntityPage"
+          }
+        ]
+      },
+      "Snapshot": {
+        "type": "object",
+        "required": [
+          "snapshot",
+          "input_version",
+          "manifest_hash",
+          "reading"
+        ],
+        "properties": {
+          "snapshot": {
+            "$ref": "#/components/schemas/SnapshotId"
+          },
+          "input_version": {
+            "type": "integer",
+            "description": "Grows with each change to the stored records."
+          },
+          "manifest_hash": {
+            "type": "string",
+            "x-seikika-promise": "none"
+          },
+          "reading": {
+            "type": "integer",
+            "description": "How many connectors have not finished their first read."
+          },
+          "unreadable": {
+            "description": "For administrators.",
+            "x-seikika-promise": "none"
+          },
+          "recompute_ms": {
+            "description": "For administrators.",
+            "x-seikika-promise": "none"
+          },
+          "entities": {
+            "description": "For administrators.",
+            "x-seikika-promise": "none"
+          },
+          "tuples": {
+            "description": "For administrators.",
+            "x-seikika-promise": "none"
+          },
+          "orphans": {
+            "description": "For administrators.",
+            "x-seikika-promise": "none"
+          },
+          "diagnostics": {
+            "description": "For administrators.",
+            "x-seikika-promise": "none"
+          }
+        }
+      },
+      "Me": {
+        "type": "object",
+        "required": [
+          "user",
+          "subject",
+          "method",
+          "admin"
+        ],
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/EntityId",
+            "description": "The entity id of the person."
+          },
+          "subject": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string",
+            "description": "How the caller signed in."
+          },
+          "admin": {
+            "type": "boolean"
+          },
+          "audit": {
+            "type": "boolean",
+            "description": "True when the caller may read the audit log, and left out otherwise.",
+            "x-seikika-promise": "none"
+          }
+        }
+      },
+      "Outcome": {
+        "type": "string",
+        "description": "`pass`, `fail` or `unknown`: the rule could not be decided. More values can come."
+      },
+      "Level": {
+        "type": "string",
+        "description": "A level of the scorecard, `none` below the first one, or `skipped` when the scorecard does not apply."
+      },
+      "RuleResult": {
+        "type": "object",
+        "required": [
+          "outcome"
+        ],
+        "properties": {
+          "outcome": {
+            "$ref": "#/components/schemas/Outcome"
+          },
+          "fix": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "evidence": {
+            "description": "What the rule recorded. Its shape depends on the check."
+          },
+          "waiver": {
+            "x-seikika-promise": "none"
+          },
+          "message": {
+            "x-seikika-promise": "none"
+          },
+          "basis": {
+            "x-seikika-promise": "none"
+          }
+        }
+      },
+      "Standing": {
+        "type": "object",
+        "required": [
+          "level"
+        ],
+        "properties": {
+          "level": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Level"
+              },
+              {
+                "$ref": "#/components/schemas/Redacted"
+              }
+            ]
+          },
+          "rules": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/RuleResult"
+                }
+              },
+              {
+                "$ref": "#/components/schemas/Redacted"
+              }
+            ],
+            "description": "Absent when the caller may not see the level."
+          }
+        }
+      },
+      "EntityScorecards": {
+        "type": "object",
+        "required": [
+          "entity",
+          "snapshot",
+          "scorecards"
+        ],
+        "properties": {
+          "entity": {
+            "$ref": "#/components/schemas/EntityId"
+          },
+          "snapshot": {
+            "$ref": "#/components/schemas/SnapshotId"
+          },
+          "scorecards": {
+            "type": "object",
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Standing"
+                },
+                {
+                  "$ref": "#/components/schemas/Redacted"
+                }
+              ]
+            },
+            "description": "By scorecard name. A scorecard that does not apply to the entity is absent."
+          }
+        }
+      },
+      "Graph": {
+        "type": "object",
+        "required": [
+          "snapshot",
+          "root",
+          "nodes",
+          "edges"
+        ],
+        "properties": {
+          "snapshot": {
+            "$ref": "#/components/schemas/SnapshotId"
+          },
+          "root": {
+            "$ref": "#/components/schemas/EntityId"
+          },
+          "nodes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "kind",
+                "title"
+              ],
+              "properties": {
+                "id": {
+                  "$ref": "#/components/schemas/EntityId"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "description": "In order of entity id."
+          },
+          "edges": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "from",
+                "relation",
+                "to"
+              ],
+              "properties": {
+                "from": {
+                  "$ref": "#/components/schemas/EntityId"
+                },
+                "relation": {
+                  "type": "string"
+                },
+                "to": {
+                  "$ref": "#/components/schemas/EntityId"
+                }
+              }
+            },
+            "description": "In order of `from`, `relation` and `to`."
+          }
+        }
+      },
+      "Explanation": {
+        "anyOf": [
+          {
+            "type": "object",
+            "description": "Why a field has its value.",
+            "required": [
+              "entity",
+              "field",
+              "snapshot",
+              "value",
+              "source",
+              "precedence"
+            ],
+            "properties": {
+              "entity": {
+                "$ref": "#/components/schemas/EntityId"
+              },
+              "field": {
+                "type": "string"
+              },
+              "snapshot": {
+                "$ref": "#/components/schemas/SnapshotId"
+              },
+              "value": {},
+              "source": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "precedence": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "The sources of the field, the one that wins first."
+              },
+              "computed": {
+                "type": "string",
+                "description": "The expression that computes the field."
+              },
+              "sourceConfinement": {
+                "type": "string",
+                "x-seikika-promise": "none"
+              },
+              "authority": {
+                "type": "object",
+                "required": [
+                  "type",
+                  "status",
+                  "claim",
+                  "codeowners_for_path",
+                  "path",
+                  "explanation",
+                  "fix"
+                ],
+                "properties": {
+                  "type": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string",
+                    "description": "`verified`, `unverified`, `inferred` or `none`."
+                  },
+                  "claim": {},
+                  "codeowners_for_path": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "path": {
+                    "type": "string"
+                  },
+                  "explanation": {
+                    "type": "string",
+                    "description": "For a person."
+                  },
+                  "fix": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "For a person."
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "Why a rule passes or fails.",
+            "required": [
+              "entity",
+              "scorecard",
+              "rule",
+              "snapshot",
+              "level",
+              "check",
+              "fix",
+              "outcome",
+              "evidence",
+              "observed"
+            ],
+            "properties": {
+              "entity": {
+                "$ref": "#/components/schemas/EntityId"
+              },
+              "scorecard": {
+                "type": "string"
+              },
+              "rule": {
+                "type": "string"
+              },
+              "snapshot": {
+                "$ref": "#/components/schemas/SnapshotId"
+              },
+              "level": {
+                "$ref": "#/components/schemas/Level"
+              },
+              "check": {
+                "type": "string",
+                "description": "The expression that decides the rule."
+              },
+              "fix": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "outcome": {
+                "anyOf": [
+                  {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/Outcome"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  {
+                    "$ref": "#/components/schemas/Redacted"
+                  }
+                ]
+              },
+              "evidence": {},
+              "observed": {
+                "type": "object",
+                "additionalProperties": {},
+                "description": "The fields that the check reads."
+              }
+            }
+          }
+        ]
+      },
+      "ScorecardList": {
+        "type": "object",
+        "required": [
+          "snapshot",
+          "scorecards"
+        ],
+        "properties": {
+          "snapshot": {
+            "$ref": "#/components/schemas/SnapshotId"
+          },
+          "scorecards": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "levels",
+                "owner",
+                "rules",
+                "by_level"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "levels": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "owner": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "rules": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "name",
+                      "level"
+                    ],
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "level": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "by_level": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "integer"
+                  },
+                  "description": "How many visible entities are on each level. `hidden` counts those whose level the caller may not see."
+                },
+                "kind": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "trait": {
+                  "type": "string"
+                },
+                "targetKinds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "subjectKind": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "In the order of the manifest."
+          }
+        }
+      },
+      "ScorecardResults": {
+        "anyOf": [
+          {
+            "type": "object",
+            "required": [
+              "snapshot",
+              "scorecard",
+              "levels",
+              "filter",
+              "count",
+              "by_level",
+              "entities"
+            ],
+            "properties": {
+              "snapshot": {
+                "$ref": "#/components/schemas/SnapshotId"
+              },
+              "scorecard": {
+                "type": "string"
+              },
+              "levels": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Lowest first, without `none`."
+              },
+              "filter": {
+                "type": "object",
+                "required": [
+                  "rule",
+                  "outcome",
+                  "level"
+                ],
+                "properties": {
+                  "rule": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "outcome": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "level": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              },
+              "count": {
+                "type": "integer"
+              },
+              "by_level": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "integer"
+                }
+              },
+              "entities": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "level",
+                    "failing"
+                  ],
+                  "properties": {
+                    "id": {
+                      "$ref": "#/components/schemas/EntityId"
+                    },
+                    "level": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/Level"
+                        },
+                        {
+                          "$ref": "#/components/schemas/Redacted"
+                        }
+                      ]
+                    },
+                    "failing": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "additionalProperties": {
+                            "$ref": "#/components/schemas/RuleResult"
+                          },
+                          "description": "Every rule that does not pass, also those that are `unknown`."
+                        },
+                        {
+                          "$ref": "#/components/schemas/Redacted"
+                        }
+                      ]
+                    }
+                  }
+                },
+                "description": "All that match, in order of entity id. This read has no pages."
+              },
+              "kind": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "trait": {
+                "type": "string"
+              },
+              "targetKinds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "subjectKind": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "With `entity`: whether the scorecard applies to it, and why.",
+            "required": [
+              "snapshot",
+              "scorecard",
+              "entity",
+              "eligibility",
+              "reason"
+            ],
+            "properties": {
+              "snapshot": {
+                "$ref": "#/components/schemas/SnapshotId"
+              },
+              "scorecard": {
+                "type": "string"
+              },
+              "entity": {
+                "$ref": "#/components/schemas/EntityId"
+              },
+              "eligibility": {
+                "type": "string",
+                "description": "`eligible` or `excluded`."
+              },
+              "reason": {
+                "type": "string",
+                "description": "For a person."
+              },
+              "kind": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "trait": {
+                "type": "string"
+              },
+              "targetKinds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "subjectKind": {
+                "type": "string"
+              },
+              "appliesTo": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "score": {
+                "$ref": "#/components/schemas/Standing"
+              }
+            }
+          }
+        ]
+      },
+      "Campaign": {
+        "type": "object",
+        "required": [
+          "name",
+          "title",
+          "track",
+          "owner",
+          "description",
+          "start",
+          "end",
+          "targetPercent",
+          "includes",
+          "status",
+          "inScope",
+          "meeting",
+          "percent",
+          "onTarget",
+          "milestones",
+          "entities"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "track": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "owner": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "start": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "end": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "targetPercent": {
+            "type": "integer"
+          },
+          "includes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "scorecard",
+                "atLeast",
+                "rules"
+              ],
+              "properties": {
+                "scorecard": {
+                  "type": "string"
+                },
+                "atLeast": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "rules": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "status": {
+            "type": "string"
+          },
+          "inScope": {
+            "type": "integer"
+          },
+          "meeting": {
+            "type": "integer"
+          },
+          "percent": {
+            "type": "integer",
+            "description": "Rounded down."
+          },
+          "onTarget": {
+            "type": "boolean"
+          },
+          "milestones": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {}
+          },
+          "entities": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "meeting",
+                "gaps"
+              ],
+              "properties": {
+                "id": {
+                  "$ref": "#/components/schemas/EntityId"
+                },
+                "meeting": {
+                  "type": "boolean"
+                },
+                "gaps": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "description": "For a person."
+                  }
+                }
+              }
+            },
+            "description": "In order of entity id."
+          }
+        }
+      },
+      "CampaignList": {
+        "type": "object",
+        "required": [
+          "snapshot",
+          "campaigns"
+        ],
+        "properties": {
+          "snapshot": {
+            "$ref": "#/components/schemas/SnapshotId"
+          },
+          "campaigns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Campaign"
+            },
+            "description": "In the order of the manifest."
+          }
+        }
+      },
+      "CampaignRead": {
+        "type": "object",
+        "required": [
+          "snapshot",
+          "campaign"
+        ],
+        "properties": {
+          "snapshot": {
+            "$ref": "#/components/schemas/SnapshotId"
+          },
+          "campaign": {
+            "$ref": "#/components/schemas/Campaign"
+          }
+        }
+      },
+      "CollectionList": {
+        "type": "object",
+        "required": [
+          "snapshot",
+          "collections"
+        ],
+        "properties": {
+          "snapshot": {
+            "$ref": "#/components/schemas/SnapshotId"
+          },
+          "collections": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "title",
+                "description",
+                "kinds",
+                "columns",
+                "count"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "kinds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "columns": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "count": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      },
+      "CollectionPage": {
+        "type": "object",
+        "required": [
+          "snapshot",
+          "collection",
+          "next"
+        ],
+        "properties": {
+          "snapshot": {
+            "$ref": "#/components/schemas/SnapshotId"
+          },
+          "collection": {
+            "type": "object",
+            "required": [
+              "name",
+              "title",
+              "description",
+              "kinds",
+              "columns",
+              "count",
+              "members"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "description": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "kinds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "columns": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "count": {
+                "type": "integer"
+              },
+              "members": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/EntityId"
+                },
+                "description": "In order of entity id."
+              },
+              "cardFacts": {
+                "x-seikika-promise": "none"
+              }
+            }
+          },
+          "next": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Pass it as `after`, with the same `snapshot`."
+          }
+        }
+      },
+      "ScorecardHistory": {
+        "type": "object",
+        "required": [
+          "scorecard",
+          "rule",
+          "owner",
+          "levels",
+          "days"
+        ],
+        "properties": {
+          "scorecard": {
+            "type": "string"
+          },
+          "rule": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "owner": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "levels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Lowest first, with `none`."
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "day",
+                "inScope"
+              ],
+              "properties": {
+                "day": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "inScope": {
+                  "type": "integer"
+                },
+                "levels": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "integer"
+                  }
+                },
+                "outcomes": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "integer"
+                  }
+                }
+              }
+            },
+            "description": "Oldest first, one for each day from the first with a result."
+          }
+        }
+      },
+      "CampaignHistory": {
+        "type": "object",
+        "required": [
+          "campaign",
+          "owner",
+          "start",
+          "end",
+          "targetPercent",
+          "days"
+        ],
+        "properties": {
+          "campaign": {
+            "type": "string"
+          },
+          "owner": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "start": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "end": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "targetPercent": {
+            "type": "integer"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "day",
+                "inScope"
+              ],
+              "properties": {
+                "day": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "inScope": {
+                  "type": "integer"
+                },
+                "meeting": {
+                  "type": "integer"
+                }
+              }
+            },
+            "description": "Oldest first, one for each day from the first with a result."
+          }
+        }
+      },
+      "EntityHistory": {
+        "type": "object",
+        "required": [
+          "entity",
+          "since",
+          "changes"
+        ],
+        "properties": {
+          "entity": {
+            "$ref": "#/components/schemas/EntityId"
+          },
+          "since": {
+            "type": "string",
+            "format": "date"
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "day",
+                "scorecard",
+                "from",
+                "to",
+                "rules"
+              ],
+              "properties": {
+                "day": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "scorecard": {
+                  "type": "string"
+                },
+                "from": {
+                  "type": "string"
+                },
+                "to": {
+                  "type": "string"
+                },
+                "rules": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "rule",
+                      "from",
+                      "to"
+                    ],
+                    "properties": {
+                      "rule": {
+                        "type": "string"
+                      },
+                      "from": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/components/schemas/Outcome"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "to": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/components/schemas/Outcome"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "description": "Empty when the caller may not read the rules."
+                }
+              }
+            },
+            "description": "Newest first."
+          }
+        }
+      },
+      "DocumentedEntities": {
+        "type": "object",
+        "required": [
+          "snapshot",
+          "items"
+        ],
+        "properties": {
+          "snapshot": {
+            "$ref": "#/components/schemas/SnapshotId"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "entity",
+                "title",
+                "kind",
+                "documents",
+                "first"
+              ],
+              "properties": {
+                "entity": {
+                  "$ref": "#/components/schemas/EntityId"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "documents": {
+                  "type": "integer"
+                },
+                "first": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "In order of entity id."
+          }
+        }
+      },
+      "DocumentList": {
+        "type": "object",
+        "required": [
+          "snapshot",
+          "entity",
+          "items"
+        ],
+        "properties": {
+          "snapshot": {
+            "$ref": "#/components/schemas/SnapshotId"
+          },
+          "entity": {
+            "$ref": "#/components/schemas/EntityId"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "path",
+                "title",
+                "section",
+                "format"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "section": {},
+                "format": {
+                  "type": "string",
+                  "description": "`markdown`, `openapi` or `text`. More can come."
+                },
+                "status": {
+                  "type": "string"
+                },
+                "date": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "Document": {
+        "type": "object",
+        "required": [
+          "snapshot",
+          "entity",
+          "path",
+          "title",
+          "section",
+          "format"
+        ],
+        "properties": {
+          "snapshot": {
+            "$ref": "#/components/schemas/SnapshotId"
+          },
+          "entity": {
+            "$ref": "#/components/schemas/EntityId"
+          },
+          "path": {
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "section": {},
+          "format": {
+            "type": "string",
+            "description": "`markdown`, `openapi` or `text`. More can come."
+          },
+          "status": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "contents": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "level",
+                "id",
+                "title"
+              ],
+              "properties": {
+                "level": {
+                  "type": "integer"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "properties": {
+            "x-seikika-promise": "none"
+          },
+          "body": {
+            "description": "The page as blocks for the portal to draw. Not promised: ask for the source instead.",
+            "x-seikika-promise": "none"
+          },
+          "text": {
+            "type": "string"
+          },
+          "source_text": {
+            "type": "string",
+            "description": "The definition as its author wrote it, with `source_text=true`."
+          },
+          "api": {
+            "x-seikika-promise": "none"
+          },
+          "operation": {
+            "x-seikika-promise": "none"
+          },
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "SearchResults": {
+        "type": "object",
+        "required": [
+          "snapshot",
+          "total",
+          "items"
+        ],
+        "properties": {
+          "snapshot": {
+            "$ref": "#/components/schemas/SnapshotId"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "type",
+                "entity",
+                "entityTitle",
+                "kind",
+                "title"
+              ],
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "description": "`entity`, `page` or `operation`. More can come."
+                },
+                "entity": {
+                  "$ref": "#/components/schemas/EntityId"
+                },
+                "entityTitle": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "pageTitle": {
+                  "type": "string"
+                },
+                "focus": {
+                  "x-seikika-promise": "none"
+                },
+                "excerpt": {
+                  "x-seikika-promise": "none"
+                },
+                "path": {
+                  "type": "string"
+                },
+                "anchor": {
+                  "type": "string"
+                },
+                "section": {},
+                "operation": {
+                  "type": "string"
+                },
+                "method": {
+                  "type": "string"
+                },
+                "format": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "date": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Best first. The ranking changes between releases."
+          }
+        }
+      },
+      "PanelList": {
+        "type": "object",
+        "required": [
+          "snapshot",
+          "entity",
+          "items"
+        ],
+        "properties": {
+          "snapshot": {
+            "$ref": "#/components/schemas/SnapshotId"
+          },
+          "entity": {
+            "$ref": "#/components/schemas/EntityId"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "title",
+                "live",
+                "team"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "live": {
+                  "type": "boolean",
+                  "description": "Whether reading it asks the other tool now."
+                },
+                "team": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      },
+      "Panel": {
+        "type": "object",
+        "required": [
+          "entity",
+          "name",
+          "title",
+          "live",
+          "empty",
+          "team",
+          "links",
+          "sources",
+          "items",
+          "total"
+        ],
+        "properties": {
+          "entity": {
+            "$ref": "#/components/schemas/EntityId"
+          },
+          "name": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "live": {
+            "type": "boolean",
+            "description": "Whether reading it asks the other tool now. False means that the records were read earlier. It says nothing about the state of what they describe."
+          },
+          "empty": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What to tell a person when there are no items. It is set only when a tool answered and there is nothing to show, and null otherwise."
+          },
+          "team": {
+            "type": "boolean"
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "key",
+                "url"
+              ],
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "connector",
+                "state"
+              ],
+              "properties": {
+                "connector": {
+                  "type": "string"
+                },
+                "state": {
+                  "type": "string",
+                  "description": "For programs. `read`: the tool answered. `unknown`: it doesn't know the name. `failed`: it could not be read. `unread`: it was not asked yet. New values can come."
+                },
+                "read_at": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Time"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "stale": {
+                  "type": "boolean"
+                },
+                "key": {
+                  "type": "string"
+                },
+                "detail": {},
+                "error": {},
+                "problem": {
+                  "description": "Text for people that says why the state is not `read`. Its wording can change."
+                }
+              }
+            }
+          },
+          "items": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "title",
+                    "key"
+                  ],
+                  "properties": {
+                    "title": {},
+                    "key": {
+                      "type": "string"
+                    },
+                    "status": {},
+                    "tone": {
+                      "type": "string"
+                    },
+                    "detail": {},
+                    "url": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "at": {},
+                    "facts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "label",
+                          "value"
+                        ],
+                        "properties": {
+                          "label": {
+                            "type": "string"
+                          },
+                          "value": {}
+                        }
+                      }
+                    },
+                    "entity": {}
+                  }
+                }
+              },
+              {
+                "$ref": "#/components/schemas/Redacted"
+              }
+            ]
+          },
+          "total": {
+            "type": "integer",
+            "description": "How many there are, which can be more than `items` holds."
+          },
+          "problem": {
+            "type": "string",
+            "description": "Text for people, whose wording can change. It is left out when there is nothing to say. It isn't by itself a failure: it can say that only a part is shown. Decide by the `state` of each source."
+          }
+        }
+      },
+      "PanelReads": {
+        "type": "object",
+        "required": [
+          "panels"
+        ],
+        "properties": {
+          "panels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Panel"
+            }
+          },
+          "entity": {
+            "$ref": "#/components/schemas/EntityId"
+          }
+        }
+      },
+      "Workloads": {
+        "type": "object",
+        "required": [
+          "snapshot",
+          "entity",
+          "selection",
+          "clusters",
+          "items",
+          "total",
+          "logs"
+        ],
+        "properties": {
+          "snapshot": {
+            "$ref": "#/components/schemas/SnapshotId"
+          },
+          "entity": {
+            "$ref": "#/components/schemas/EntityId"
+          },
+          "selection": {},
+          "clusters": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "cluster",
+                "connector",
+                "last_read",
+                "stale"
+              ],
+              "properties": {
+                "cluster": {
+                  "type": "string"
+                },
+                "connector": {
+                  "type": "string"
+                },
+                "last_read": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Time"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "stale": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "items": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "kind",
+                    "name",
+                    "namespace",
+                    "cluster",
+                    "status",
+                    "reads"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "description": "Pass it as `workload`."
+                    },
+                    "kind": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "namespace": {
+                      "type": "string"
+                    },
+                    "cluster": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "reads": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "additionalProperties": {
+                    "description": "What the cluster's connector reported, such as `replicas`, `pods`, `images` and `problems`."
+                  }
+                },
+                "description": "At most 100."
+              },
+              {
+                "$ref": "#/components/schemas/Redacted"
+              }
+            ]
+          },
+          "total": {
+            "type": "integer"
+          },
+          "logs": {
+            "description": "True when the caller may read logs, null when the portal shows none, or a `Redacted` marker."
+          },
+          "problem": {
+            "type": "string"
+          }
+        }
+      },
+      "WorkloadLive": {
+        "type": "object",
+        "description": "What the cluster answered now. The connector decides the other members.",
+        "required": [
+          "entity",
+          "workload",
+          "read_at"
+        ],
+        "properties": {
+          "entity": {
+            "$ref": "#/components/schemas/EntityId"
+          },
+          "workload": {
+            "type": "string"
+          },
+          "read_at": {
+            "$ref": "#/components/schemas/Time"
+          }
+        },
+        "additionalProperties": true
+      },
+      "Accepted": {
+        "type": "object",
+        "required": [
+          "commands"
+        ],
+        "properties": {
+          "commands": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Command ids, for `GET /v1/commands/{id}`."
+          },
+          "entity": {
+            "$ref": "#/components/schemas/EntityId"
+          }
+        }
+      },
+      "Command": {
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "snapshot"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "description": "`pending` and `acked` are under way; `succeeded`, `partial`, `failed` and others end it. More can come."
+          },
+          "snapshot": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The first snapshot that holds the results. Pass it as `min_snapshot`."
+          }
+        },
+        "additionalProperties": {
+          "description": "How the connector works on it. Not promised.",
+          "x-seikika-promise": "none"
+        }
+      },
+      "EntityRefresh": {
+        "type": "object",
+        "required": [
+          "entity",
+          "commands",
+          "changes"
+        ],
+        "properties": {
+          "entity": {
+            "$ref": "#/components/schemas/EntityId"
+          },
+          "commands": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Command"
+                },
+                {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              ]
+            }
+          },
+          "changes": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "required": [
+              "from",
+              "to",
+              "fields",
+              "count",
+              "entities"
+            ],
+            "properties": {
+              "from": {
+                "$ref": "#/components/schemas/SnapshotId"
+              },
+              "to": {
+                "$ref": "#/components/schemas/SnapshotId"
+              },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "count": {
+                "type": "integer"
+              },
+              "entities": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/EntityId"
+                },
+                "description": "The first 50."
+              }
+            }
+          }
+        }
+      },
+      "ActionList": {
+        "type": "object",
+        "required": [
+          "snapshot",
+          "actions",
+          "approval_key",
+          "unreadable"
+        ],
+        "properties": {
+          "snapshot": {
+            "$ref": "#/components/schemas/SnapshotId"
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "description",
+                "kind",
+                "inputs",
+                "allowed",
+                "permission",
+                "entities",
+                "annotations",
+                "scope"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "kind": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "inputs": {
+                  "description": "JSON Schema of the inputs."
+                },
+                "allowed": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ],
+                  "description": "Whether the caller may run it. Null when no entity was named."
+                },
+                "permission": {
+                  "type": "string"
+                },
+                "entities": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EntityId"
+                  }
+                },
+                "annotations": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "required": [],
+                  "properties": {
+                    "destructive": {
+                      "type": "boolean"
+                    },
+                    "idempotent": {
+                      "type": "boolean"
+                    },
+                    "openWorld": {
+                      "type": "boolean"
+                    }
+                  }
+                },
+                "scope": {
+                  "type": "string"
+                },
+                "title": {},
+                "approval": {
+                  "x-seikika-promise": "none"
+                },
+                "executor": {
+                  "type": "string",
+                  "x-seikika-promise": "none"
+                },
+                "verified": {
+                  "type": "boolean"
+                },
+                "portal": {},
+                "child": {}
+              }
+            }
+          },
+          "approval_key": {
+            "x-seikika-promise": "none"
+          },
+          "unreadable": {
+            "type": "array",
+            "items": {}
+          }
+        }
+      },
+      "ActionOptions": {
+        "type": "object",
+        "required": [
+          "snapshot",
+          "action",
+          "input",
+          "entity",
+          "allowed",
+          "disabled_reason",
+          "options"
+        ],
+        "properties": {
+          "snapshot": {
+            "$ref": "#/components/schemas/SnapshotId"
+          },
+          "action": {
+            "type": "string"
+          },
+          "input": {
+            "type": "string"
+          },
+          "entity": {
+            "$ref": "#/components/schemas/EntityId"
+          },
+          "allowed": {
+            "type": "boolean"
+          },
+          "disabled_reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "value",
+                "label"
+              ],
+              "properties": {
+                "value": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "steward": {},
+                "permissions": {}
+              }
+            }
+          }
+        }
+      },
+      "Preview": {
+        "type": "object",
+        "required": [
+          "snapshot",
+          "action",
+          "entity",
+          "inputs",
+          "effects",
+          "warnings",
+          "blockers",
+          "approval",
+          "confirm_token",
+          "expires_in_secs"
+        ],
+        "properties": {
+          "snapshot": {
+            "$ref": "#/components/schemas/SnapshotId"
+          },
+          "action": {
+            "type": "string"
+          },
+          "entity": {
+            "$ref": "#/components/schemas/EntityId"
+          },
+          "inputs": {
+            "type": "object",
+            "additionalProperties": {}
+          },
+          "effects": {
+            "type": "array",
+            "items": {}
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "blockers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Not empty: the action cannot run now."
+          },
+          "approval": {
+            "type": "object",
+            "required": [
+              "required",
+              "approvers"
+            ],
+            "properties": {
+              "required": {
+                "type": "boolean"
+              },
+              "approvers": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "by_review": {
+                "type": "boolean"
+              },
+              "approved_by": {
+                "type": "array",
+                "items": {}
+              },
+              "satisfied": {
+                "type": "array",
+                "items": {}
+              },
+              "rejected_by": {
+                "type": "string"
+              }
+            }
+          },
+          "confirm_token": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Works once. Null when there are blockers."
+          },
+          "expires_in_secs": {
+            "type": "integer"
+          },
+          "action_version": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "child": {},
+          "executor": {
+            "type": "string",
+            "x-seikika-promise": "none"
+          },
+          "executor_preview": {
+            "type": "boolean"
+          },
+          "portal": {
+            "type": "string"
+          },
+          "postcondition": {},
+          "related": {},
+          "requested_by": {
+            "type": "string"
+          },
+          "plan": {},
+          "diff": {}
+        }
+      },
+      "RunSummary": {
+        "type": "object",
+        "required": [
+          "id",
+          "action",
+          "entity",
+          "state",
+          "started"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "entity": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "description": "`awaiting_approval`, `proposed`, `dispatched`, `succeeded`, `unverified`, `failed`, `timed_out`, `rejected`, `cancelled`, or a state on the way to one. More can come."
+          },
+          "started": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "requested_by": {
+            "type": "string"
+          },
+          "pending_approvers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "RunList": {
+        "type": "object",
+        "required": [
+          "runs"
+        ],
+        "properties": {
+          "runs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RunSummary"
+            },
+            "description": "Oldest first. This read has no pages yet."
+          }
+        }
+      },
+      "Run": {
+        "anyOf": [
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "action",
+              "entity",
+              "state",
+              "requested_by",
+              "inputs",
+              "effects",
+              "approval",
+              "pending_approvers",
+              "events",
+              "outputs"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "action": {
+                "type": "string"
+              },
+              "entity": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "state": {
+                "type": "string",
+                "description": "`awaiting_approval`, `proposed`, `dispatched`, `succeeded`, `unverified`, `failed`, `timed_out`, `rejected`, `cancelled`, or a state on the way to one. More can come."
+              },
+              "requested_by": {
+                "type": "string"
+              },
+              "inputs": {
+                "type": "object",
+                "additionalProperties": {}
+              },
+              "effects": {
+                "type": "array",
+                "items": {}
+              },
+              "approval": {
+                "type": "object",
+                "required": [
+                  "required",
+                  "approvers"
+                ],
+                "properties": {
+                  "required": {
+                    "type": "boolean"
+                  },
+                  "approvers": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "by_review": {
+                    "type": "boolean"
+                  },
+                  "approved_by": {
+                    "type": "array",
+                    "items": {}
+                  },
+                  "satisfied": {
+                    "type": "array",
+                    "items": {}
+                  },
+                  "rejected_by": {
+                    "type": "string"
+                  }
+                }
+              },
+              "pending_approvers": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "events": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "at",
+                    "state"
+                  ],
+                  "properties": {
+                    "at": {
+                      "$ref": "#/components/schemas/Time"
+                    },
+                    "state": {
+                      "type": "string"
+                    },
+                    "by": {
+                      "type": "string"
+                    },
+                    "note": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "description": "Oldest first."
+              },
+              "outputs": {},
+              "can_cancel": {
+                "x-seikika-promise": "none"
+              },
+              "can_review": {
+                "x-seikika-promise": "none"
+              },
+              "action_version": {
+                "x-seikika-promise": "none"
+              },
+              "executor": {
+                "x-seikika-promise": "none"
+              },
+              "held_before": {
+                "x-seikika-promise": "none"
+              },
+              "portal": {
+                "x-seikika-promise": "none"
+              },
+              "snapshot": {
+                "x-seikika-promise": "none"
+              },
+              "via": {
+                "x-seikika-promise": "none"
+              },
+              "external": {
+                "x-seikika-promise": "none"
+              },
+              "tracks": {
+                "x-seikika-promise": "none"
+              },
+              "plan": {
+                "x-seikika-promise": "none"
+              },
+              "child": {
+                "x-seikika-promise": "none"
+              },
+              "verification": {
+                "x-seikika-promise": "none"
+              },
+              "error": {
+                "x-seikika-promise": "none"
+              },
+              "url": {
+                "x-seikika-promise": "none"
+              },
+              "branch": {
+                "x-seikika-promise": "none"
+              },
+              "commit": {
+                "x-seikika-promise": "none"
+              },
+              "warnings": {
+                "x-seikika-promise": "none"
+              },
+              "related": {
+                "x-seikika-promise": "none"
+              },
+              "postcondition": {
+                "x-seikika-promise": "none"
+              },
+              "signed": {
+                "x-seikika-promise": "none"
+              },
+              "progress": {
+                "x-seikika-promise": "none"
+              },
+              "deadline": {
+                "x-seikika-promise": "none"
+              },
+              "description": {
+                "x-seikika-promise": "none"
+              }
+            }
+          },
+          {
+            "$ref": "#/components/schemas/RunSummary"
+          }
+        ],
+        "description": "The whole record for the requester, for administrators and for who may read the entity's details. A summary for others."
+      },
+      "Notification": {
+        "type": "object",
+        "required": [
+          "id",
+          "revision",
+          "entity",
+          "at",
+          "read",
+          "muted",
+          "source",
+          "title"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "entity": {},
+          "at": {
+            "$ref": "#/components/schemas/Time"
+          },
+          "read": {
+            "type": "boolean"
+          },
+          "muted": {
+            "type": "boolean"
+          },
+          "source": {
+            "type": "object",
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            }
+          },
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "link": {},
+          "severity": {
+            "type": "string"
+          },
+          "event": {
+            "type": "string"
+          },
+          "run": {},
+          "action": {},
+          "campaign": {},
+          "until": {},
+          "announcement": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "actor": {},
+          "state": {},
+          "day": {}
+        }
+      },
+      "NotificationPage": {
+        "type": "object",
+        "required": [
+          "notifications",
+          "next"
+        ],
+        "properties": {
+          "notifications": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Notification"
+            },
+            "description": "Newest first."
+          },
+          "next": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Pass it as `before`."
+          }
+        }
+      },
+      "Unread": {
+        "type": "object",
+        "required": [
+          "unread",
+          "more",
+          "announcement",
+          "announces"
+        ],
+        "properties": {
+          "unread": {
+            "type": "integer",
+            "description": "At most 100."
+          },
+          "more": {
+            "type": "boolean"
+          },
+          "announcement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Notification"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "announces": {
+            "type": "boolean"
+          }
+        }
+      },
+      "NotificationSettings": {
+        "type": "object",
+        "properties": {
+          "muted": {},
+          "email": {},
+          "senders": {}
+        }
+      },
+      "EntityView": {
+        "type": "object",
+        "description": "Seikika puts `entity-view.schema.json` here when it serves this document."
+      },
+      "AssessmentBrief": {
+        "type": "object",
+        "description": "The rubric, facts, subject hash and template for a coding agent.",
+        "x-seikika-promise": "none"
+      },
+      "Decisions": {
+        "type": "object",
+        "description": "Preview: the shape can change in any release.",
+        "x-seikika-promise": "none"
+      },
+      "Connectors": {
+        "type": "object",
+        "description": "Preview: the shape can change in any release.",
+        "x-seikika-promise": "none"
+      },
+      "InputVersion": {
+        "type": "object",
+        "required": [
+          "input_version"
+        ],
+        "properties": {
+          "input_version": {
+            "type": "integer",
+            "description": "Pass it as `min_snapshot` to read the change."
+          }
+        }
+      },
+      "Plan": {
+        "type": "object",
+        "required": [
+          "input_version",
+          "plan"
+        ],
+        "properties": {
+          "input_version": {
+            "type": "integer"
+          },
+          "plan": {
+            "x-seikika-promise": "none"
+          }
+        }
+      },
+      "Created": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        }
+      },
+      "Queued": {
+        "type": "object",
+        "required": [
+          "command"
+        ],
+        "properties": {
+          "command": {
+            "type": "string"
+          }
+        }
+      },
+      "AuditPage": {
+        "type": "object",
+        "required": [
+          "events",
+          "next"
+        ],
+        "properties": {
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditEvent"
+            },
+            "description": "Newest first, or oldest first with `after`."
+          },
+          "next": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Pass it as `before`, or as `after` when the request had one. Null at the end. A request with `after` always gets one."
+          }
+        }
+      },
+      "AuditEvent": {
+        "type": "object",
+        "description": "One thing that was done, tried or refused. It names things and never holds their values.",
+        "required": [
+          "seq",
+          "id",
+          "at",
+          "event",
+          "outcome",
+          "count"
+        ],
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "description": "Its place in the log."
+          },
+          "id": {
+            "type": "string"
+          },
+          "at": {
+            "$ref": "#/components/schemas/Time"
+          },
+          "event": {
+            "type": "string",
+            "description": "What was tried, such as `action.run`. A release can add names."
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "description": "The problem code of a refusal or failure."
+          },
+          "actor": {
+            "type": "object",
+            "description": "Left out when nobody was signed in.",
+            "required": [
+              "method"
+            ],
+            "properties": {
+              "user": {
+                "$ref": "#/components/schemas/EntityId"
+              },
+              "subject": {
+                "type": "string"
+              },
+              "method": {
+                "type": "string"
+              },
+              "credential": {
+                "type": "string",
+                "description": "The id of the access token."
+              }
+            }
+          },
+          "target": {
+            "type": "string"
+          },
+          "request": {
+            "type": "object",
+            "required": [
+              "method",
+              "route",
+              "via"
+            ],
+            "properties": {
+              "method": {
+                "type": "string"
+              },
+              "route": {
+                "type": "string",
+                "description": "The route, with its parameters unfilled."
+              },
+              "via": {
+                "type": "string"
+              },
+              "address": {
+                "type": "string"
+              },
+              "forwarded_for": {
+                "type": "string"
+              },
+              "trace_id": {
+                "type": "string"
+              }
+            }
+          },
+          "count": {
+            "type": "integer",
+            "description": "How many alike this event stands for."
+          },
+          "last_at": {
+            "$ref": "#/components/schemas/Time"
+          },
+          "detail": {
+            "type": "object",
+            "additionalProperties": {}
+          }
+        }
+      }
+    }
+  },
+  "x-seikika-other-routes": {
+    "/v1/ingest": {
+      "audience": "connector",
+      "why": "The connector protocol describes it."
+    },
+    "/v1/connectors/{name}/commands": {
+      "audience": "connector",
+      "why": "The connector protocol describes it."
+    },
+    "/v1/connectors/{name}/records": {
+      "audience": "connector",
+      "why": "The connector protocol describes it."
+    },
+    "/v1/views/report": {
+      "audience": "federation",
+      "why": "A parent portal reads it from its children."
+    },
+    "/v1/views/report/children/{key}": {
+      "audience": "federation",
+      "why": "A parent portal reads it from its children."
+    },
+    "/v1/graphql": {
+      "audience": "portal",
+      "why": "It runs only the operations that the server was built with."
+    },
+    "/v1/views/home": {
+      "audience": "portal",
+      "why": "The portal's own pages."
+    },
+    "/v1/views/entity/{id}": {
+      "audience": "portal",
+      "why": "The portal's own pages."
+    },
+    "/v1/views/scorecard/{name}": {
+      "audience": "portal",
+      "why": "The portal's own pages."
+    },
+    "/v1/views/campaign/{name}": {
+      "audience": "portal",
+      "why": "The portal's own pages."
+    },
+    "/v1/views/ops": {
+      "audience": "portal",
+      "why": "The portal's own pages."
+    },
+    "/v1/ops/derived": {
+      "audience": "portal",
+      "why": "Seikika's own comparison tests."
+    }
+  },
+  "x-seikika-mcp-tools": {
+    "search": [
+      "#/components/schemas/EntityPage"
+    ],
+    "get": [
+      "#/components/schemas/EntityRead"
+    ],
+    "query": [
+      "#/components/schemas/EntityPage"
+    ],
+    "catalog_collection": [
+      "#/components/schemas/CollectionList",
+      "#/components/schemas/CollectionPage"
+    ],
+    "graph": [
+      "#/components/schemas/Graph"
+    ],
+    "owner_of": [
+      "#/components/schemas/Explanation"
+    ],
+    "entity_view": [
+      "#/components/schemas/EntityView"
+    ],
+    "panels": [
+      "#/components/schemas/PanelReads"
+    ],
+    "workloads": [
+      "#/components/schemas/Workloads"
+    ],
+    "workload_activity": [
+      "#/components/schemas/WorkloadLive"
+    ],
+    "workload_logs": [
+      "#/components/schemas/WorkloadLive"
+    ],
+    "scorecard_status": [
+      "#/components/schemas/EntityScorecards"
+    ],
+    "scorecard_report": [
+      "#/components/schemas/ScorecardList",
+      "#/components/schemas/ScorecardResults"
+    ],
+    "campaign_report": [
+      "#/components/schemas/CampaignList",
+      "#/components/schemas/CampaignRead"
+    ],
+    "result_history": [
+      "#/components/schemas/ScorecardHistory",
+      "#/components/schemas/CampaignHistory",
+      "#/components/schemas/EntityHistory"
+    ],
+    "assessment_brief": [
+      "#/components/schemas/AssessmentBrief"
+    ],
+    "explain": [
+      "#/components/schemas/Explanation"
+    ],
+    "refresh_entity": [
+      "#/components/schemas/EntityRefresh"
+    ],
+    "list_actions": [
+      "#/components/schemas/ActionList"
+    ],
+    "action_options": [
+      "#/components/schemas/ActionOptions"
+    ],
+    "preview_action": [
+      "#/components/schemas/Preview"
+    ],
+    "run_action": [
+      "#/components/schemas/Run"
+    ],
+    "get_run": [
+      "#/components/schemas/Run"
+    ],
+    "list_runs": [
+      "#/components/schemas/RunList"
+    ],
+    "list_notifications": [
+      "#/components/schemas/NotificationPage"
+    ],
+    "standard_decisions": [
+      "#/components/schemas/Decisions"
+    ],
+    "standard_decision_history": [
+      "#/components/schemas/Decisions"
+    ],
+    "record_standard_decision": [
+      "#/components/schemas/Decisions"
+    ]
+  },
+  "x-seikika-problem-codes": {
+    "approval-needs-a-person": [
+      403
+    ],
+    "authz-unavailable": [
+      503
+    ],
+    "bad-batch-number": [
+      400
+    ],
+    "bad-filter": [
+      400
+    ],
+    "bad-include": [
+      400
+    ],
+    "bad-json": [
+      400
+    ],
+    "bad-limit": [
+      400
+    ],
+    "bad-min-snapshot": [
+      400
+    ],
+    "bad-request": [
+      400
+    ],
+    "bad-type": [
+      400
+    ],
+    "batch-in-progress": [
+      503
+    ],
+    "batch-out-of-order": [
+      409
+    ],
+    "batch-too-large": [
+      413
+    ],
+    "blocked": [
+      409
+    ],
+    "body-too-large": [
+      413
+    ],
+    "busy": [
+      503
+    ],
+    "cluster-unreadable": [
+      502
+    ],
+    "confirm-token-required": [
+      422
+    ],
+    "connector-control": [
+      503
+    ],
+    "connector-unavailable": [
+      503
+    ],
+    "contract-broken": [
+      500
+    ],
+    "credentials-unavailable": [
+      503
+    ],
+    "csrf": [
+      403
+    ],
+    "decision-conflict": [
+      409
+    ],
+    "decision-store-unavailable": [
+      500
+    ],
+    "document": [
+      500
+    ],
+    "executor": [
+      502
+    ],
+    "filter-too-expensive": [
+      422
+    ],
+    "forbidden": [
+      403
+    ],
+    "gone": [
+      404
+    ],
+    "history-unavailable": [
+      503
+    ],
+    "identity-from-forge": [
+      403
+    ],
+    "identity-unmapped": [
+      403
+    ],
+    "ingest": [
+      500
+    ],
+    "ingest-unconfirmed": [
+      503
+    ],
+    "insufficient-scope": [
+      403
+    ],
+    "internal": [
+      500
+    ],
+    "invalid-announcement": [
+      422
+    ],
+    "invalid-arguments": [
+      400
+    ],
+    "invalid-batch": [
+      400
+    ],
+    "invalid-credentials": [
+      401
+    ],
+    "invalid-decision": [
+      422
+    ],
+    "invalid-document": [
+      500
+    ],
+    "invalid-filter": [
+      400
+    ],
+    "invalid-inputs": [
+      422
+    ],
+    "invalid-manifest": [
+      422
+    ],
+    "invalid-marks": [
+      422
+    ],
+    "invalid-messages": [
+      422
+    ],
+    "invalid-notification": [
+      422
+    ],
+    "invalid-open": [
+      422
+    ],
+    "invalid-request": [
+      400,
+      422
+    ],
+    "logs-off": [
+      403
+    ],
+    "method-not-allowed": [
+      405
+    ],
+    "missing-authorization-model": [
+      503
+    ],
+    "no-audit-log": [
+      404
+    ],
+    "no-memory": [
+      422
+    ],
+    "no-runner": [
+      409
+    ],
+    "not-an-approver": [
+      403
+    ],
+    "not-cancellable": [
+      409
+    ],
+    "not-found": [
+      404
+    ],
+    "not-live": [
+      409
+    ],
+    "not-native": [
+      409
+    ],
+    "not-offered": [
+      404,
+      422
+    ],
+    "not-refreshable": [
+      409
+    ],
+    "not-resyncable": [
+      409
+    ],
+    "notifications-unavailable": [
+      503
+    ],
+    "organization-read-failed": [
+      502
+    ],
+    "out-of-scope-result": [
+      422
+    ],
+    "payload-too-large": [
+      413
+    ],
+    "plan-failed": [
+      500
+    ],
+    "plan-running": [
+      429
+    ],
+    "policy-not-approved": [
+      503
+    ],
+    "preview-stale": [
+      409
+    ],
+    "public-catalog-query": [
+      400
+    ],
+    "public-source-read-failed": [
+      502
+    ],
+    "reading-children": [
+      503
+    ],
+    "reading-public-sources": [
+      503
+    ],
+    "rebellion-unavailable": [
+      503
+    ],
+    "record-changed": [
+      409
+    ],
+    "revision-conflict": [
+      412
+    ],
+    "run-busy": [
+      409
+    ],
+    "run-store-unavailable": [
+      503
+    ],
+    "runner-not-allowed": [
+      409
+    ],
+    "search": [
+      500
+    ],
+    "sign-in-not-configured": [
+      404
+    ],
+    "snapshot-changed": [
+      409
+    ],
+    "snapshot-not-ready": [
+      503
+    ],
+    "starting": [
+      503
+    ],
+    "stopping": [
+      503
+    ],
+    "store": [
+      500
+    ],
+    "store-unavailable": [
+      503
+    ],
+    "surface-error": [
+      502
+    ],
+    "surface-unavailable": [
+      503
+    ],
+    "token-expired": [
+      401,
+      409
+    ],
+    "token-malformed": [
+      409
+    ],
+    "token-used": [
+      409
+    ],
+    "too-many-filters": [
+      429
+    ],
+    "unauthenticated": [
+      401
+    ],
+    "unknown-connector": [
+      403
+    ],
+    "unknown-operation": [
+      400
+    ],
+    "unknown-sender": [
+      422
+    ],
+    "unknown-surface": [
+      404
+    ],
+    "unsupported-media-type": [
+      415
+    ],
+    "untrusted-document": [
+      400
+    ]
+  }
+}

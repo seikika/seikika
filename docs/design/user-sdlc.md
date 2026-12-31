@@ -46,7 +46,7 @@ The parts that make layer 4 first-class are still to build:
 | Step | What the user does | What Seikika provides | State |
 |---|---|---|---|
 | **Discover** | Find tools, entities and actions | MCP `tools/list` with schemas and annotations; `list_actions`; `/v1/views/home` | ✅ |
-| | Get a typed contract | Per-portal OpenAPI 3.1 and generated TS/Python clients | Planned (v1-spec §7.2) |
+| | Get a typed contract | `GET /v1/openapi.json`, OpenAPI 3.1 for the public operations ([api-contract.md](./api-contract.md)). Generated TS/Python clients and each portal's own kinds are planned | Partly built |
 | | Get guidance for agents | Generated user plugin (skills per promoted action, portal instructions) | Planned ([agent-plugins.md](./agent-plugins.md)) |
 | **Develop** | Run against realistic data | `seikika serve --fixtures` on the portal repo (or the reference portal); preview portals per operator PR | ✅ local; previews in M6 |
 | | Authenticate | PATs (`seikika token create`), OIDC bearer tokens, the identity-aware proxy; dev header locally | ✅ |
@@ -63,16 +63,17 @@ The parts that make layer 4 first-class are still to build:
 On 2026-12-28 `seikika serve --fixtures examples/reference-portal` was ready 0.6 s after its
 start, with a debug build from commit `e2deac76a`. A test can start its own portal.
 
-## 4. Stability contract (proposed)
+## 4. Stability contract
 
 Apps break when the portal changes under them. Operators change portals often (that's layer 3), so
-layer 4 needs explicit promises:
+layer 4 needs explicit promises. [What the HTTP API and the agent tools promise](./api-contract.md)
+has the first three (D01MB50B40DMY7QKQSZZ0WWBJGE):
 
 | Surface | Promise | Enforced by |
 |---|---|---|
-| REST paths and response shapes under `/v1` | Additive changes only within `/v1` | API tests + OpenAPI diff in CI (layer 1) |
-| MCP tool names, input schemas, `structuredContent` shapes | Additive within a major version | Tool-list snapshot tests (layer 1) |
-| Problem `code` values | Never repurposed | Tests |
+| Public operations under `/v1` | Additions only within `/v1` | Every answer checked against `openapi.json` in tests, and the file compared with the last release (layer 1) |
+| MCP tool names, inputs, structured results | Additions only | The same tests (layer 1) |
+| Problem `code` values | Never repurposed | The same tests (layer 1) |
 | Portal-defined kinds, fields, actions | Operators may change them; `seikika plan` shows removed fields, actions and MCP tools so the operator sees which apps could break | `plan` (layer 2) |
 | Snapshot ids | Monotonic per portal; `min_snapshot` semantics stable | Acceptance tests |
 
@@ -80,7 +81,8 @@ Open: how users declare which portal fields they depend on, so `plan` can name t
 
 ## 5. Gaps to close (proposed order)
 
-1. **Per-portal OpenAPI + typed clients** (v1-spec §7.2 already promises the document).
+1. **Typed clients**, and each portal's own kinds in its OpenAPI document. The document for the public
+   operations is built ([api-contract.md](./api-contract.md)).
 2. **Service identities**: `service:<name>` principals with PAT-like tokens and their own OpenFGA
    relations, so apps don't borrow a person's access.
 3. **Action runs (M5)**: preview → confirm → run → verify, usable from apps with the same tokens.
