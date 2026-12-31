@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: public-contract:connector-protocol
 rubric: public-contract-quality
-subjectHash: 71d6630aebd2
+subjectHash: 0128a9c3db7f
 rubricHash: 9ec49b83ae79e7ea027c995acfa8b115017fa77a3821fb6b2c8601fa1c3ac61e
 assessor:
   kind: agent
@@ -38,42 +38,32 @@ verdicts:
     revision: 2
     verdict: pass
     reason: >-
-      The two deadlines were the ones missing, and they are listed now, with
-      the rule that a command holds only negotiated fields. The entry on
-      commands could also say that a connector gets one at a time unless it
-      asks for more. The specification states that, and simple connectors are
-      written that way. The length of an `externalId`, at most 2,000 bytes, is
-      a smaller one.
+      One command at a time is listed as a promise now, and it was the last
+      one that I missed. The length of an `externalId`, at most 2,000 bytes,
+      is a smaller one.
     quotes:
     - path: .seikika/contracts/behaviors-connector-protocol.yaml
       text: >-
-        A full read has ten minutes and a refresh one, unless
-    - path: .seikika/contracts/behaviors-connector-protocol.yaml
-      text: >-
-        A command holds only the fields that its connector negotiated.
+        A connector gets one command at a time, or as many as
   - criterion: break-would-be-caught
     revision: 3
-    verdict: fail
-    since: 2026-12-31
+    verdict: pass
     reason: >-
-      The breaks of the last review each have an assertion now: a field that
-      nobody negotiated, fewer deliveries and a smaller frame. The promise is
-      also that a connector keeps working, and most connectors take one
-      command at a time, as `max_concurrency` says by default. I made the
-      portal deliver up to nine at once, and the recorded session passed. It
-      never has a second command waiting. The hub's own unit tests did catch
-      it, and they are not listed.
-    suggestion: >-
-      Queue a second command in the recorded session, and check that it waits.
-      Or list the hub's tests.
+      What the promise names has an assertion each: messages of the last
+      release are accepted, a command holds only negotiated fields, unknown
+      names are refused, and a connector gets no more commands at once than it
+      offers. One gap is worth closing. I let a complete read remove nothing,
+      so that a record which the source has lost stays in the portal, and both
+      listed checks passed. The connector itself goes on working, and the
+      hub's own unit tests did fail, so I call it a remark. They could be
+      listed.
     quotes:
-    - path: extensions/connectors/v1.md
-      text: >-
-        `max_concurrency` (default 1) caps the commands Seikika delivers before
-        one completes.
     - path: crates/seikika-connect-core/tests/probes/compat.rs
       text: >-
-        fn a_session_with_the_last_release_goes_the_same_way() {
+        fn a_connector_gets_no_more_commands_at_once_than_it_offers() {
+    - path: extensions/connectors/v1.md
+      text: >-
+        The host can reconcile records omitted from a completed scan.
   - criterion: change-has-a-path
     revision: 2
     verdict: pass
@@ -110,5 +100,5 @@ verdicts:
         a portal refuses any other value at registration with a message naming
         both versions
 summary: >-
-  Negotiation, deliveries and limits are guarded now. What is left is one
-  command at a time, and the sentences on limits and notice.
+  What a connector sends and gets is guarded now. What is left are the
+  sentences on limits, on stricter results and on notice.

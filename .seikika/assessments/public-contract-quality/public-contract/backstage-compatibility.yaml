@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: public-contract:backstage-compatibility
 rubric: public-contract-quality
-subjectHash: acd4e9699ace
+subjectHash: d25cb8c21e5b
 rubricHash: 9ec49b83ae79e7ea027c995acfa8b115017fa77a3821fb6b2c8601fa1c3ac61e
 assessor:
   kind: agent
@@ -28,24 +28,15 @@ verdicts:
         Version it by Backstage's OpenAPI spec, not by Backstage
   - criterion: visible-behavior-is-listed
     revision: 2
-    verdict: fail
-    since: 2026-12-31
+    verdict: pass
     reason: >-
-      References are listed now. The size of a page is not. I put 252 entities
-      into a portal and called `by-query` without a limit. It returned 200,
-      and `entities` returned all 252. A script that reads one page gets the
-      whole catalog of a small company today. It would lose part of it if the
-      default became 100, without an error.
-    suggestion: >-
-      Add the default page of `by-query` and that `entities` has none. Say in
-      the entry on references which rules are meant.
+      The size of a page is listed now, with a test. That `entities` has no
+      such limit is a smaller one, and so is which rules the entry on
+      references means.
     quotes:
-    - path: crates/seikika-surface-backstage/src/main.rs
-      text: >-
-        const DEFAULT_LIMIT: usize = 200;
     - path: .seikika/contracts/behaviors-backstage-compatibility.yaml
       text: >-
-        An entity's ID decides its Backstage reference, and clients store
+        `by-query` gives 200 entities when the client names no limit.
   - criterion: break-would-be-caught
     revision: 3
     verdict: fail
@@ -92,6 +83,5 @@ verdicts:
       text: >-
         Version it by Backstage's OpenAPI spec, not by Backstage
 summary: >-
-  The repository's own acceptance script passed, and reads work. What a
-  client may keep, above all references, has no promise and no release
-  check.
+  Reads work, and what a client meets is listed now. What it may keep,
+  above all references, has no promise and no release check.

@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: public-contract:agent-tools
 rubric: public-contract-quality
-subjectHash: 87a8bcc98d5e
+subjectHash: 081a037dee06
 rubricHash: 9ec49b83ae79e7ea027c995acfa8b115017fa77a3821fb6b2c8601fa1c3ac61e
 assessor:
   kind: agent
@@ -43,19 +43,20 @@ verdicts:
     revision: 3
     verdict: pass
     reason: >-
-      Names and inputs are compared with 0.21.0, and `mcp.rs`, which reads the
-      results of tool calls, is a release check now. It caught missing results
-      and missing hints in the last review. One default is still open.
-      `search` returned 10 entities in place of 20, and no listed test failed,
-      although the behavior list promises 20 and names a test that asks only
-      `query`.
+      Names and inputs are compared with 0.21.0, and results are read by
+      `mcp.rs`. The size of a search has its assertion now, which was the gap
+      of the last review. This time I let a failed call come back without
+      `isError`, so that an agent would take the refusal for an answer, and at
+      least five of the listed tests failed.
     quotes:
     - path: crates/seikika-serve/tests/mcp.rs
       text: >-
         async fn read_tools_over_tools_call() {
-    - path: .seikika/contracts/behaviors-agent-tools.yaml
+    - path: crates/seikika-serve/tests/api_behaviors.rs
       text: >-
-        `search` gives 20 entities and `query` 200.
+        async fn
+        an_agent_gets_200_entities_of_a_query_and_20_of_a_search_unless_asked()
+        {
   - criterion: change-has-a-path
     revision: 2
     verdict: fail
@@ -94,5 +95,5 @@ verdicts:
         This page reads the built-in tool definitions from `seikika describe` at
         build time.
 summary: >-
-  Names, inputs and results are guarded. A misspelled argument is still
-  ignored, and the page that agents' authors read promises nothing.
+  Names, inputs, results and sizes are guarded. A misspelled argument is
+  still ignored, and the page that agents' authors read promises nothing.

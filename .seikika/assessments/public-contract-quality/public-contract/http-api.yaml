@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: public-contract:http-api
 rubric: public-contract-quality
-subjectHash: 92f423c06ee5
+subjectHash: 169f8ddf633d
 rubricHash: 9ec49b83ae79e7ea027c995acfa8b115017fa77a3821fb6b2c8601fa1c3ac61e
 assessor:
   kind: agent
@@ -43,11 +43,11 @@ verdicts:
     revision: 3
     verdict: pass
     reason: >-
-      The checks ask a portal now. The breaks of the last review, answers
-      without an audience and scorecard results without `fix`, fail in
-      `api_behaviors.rs` and `authz.rs`, which are listed. This time I let a
-      page of entities say that nothing follows, and `api_behaviors.rs`
-      failed. The test for the 90 days compares a constant and not an answer.
+      The checks ask a portal, and they caught what I broke in the last two
+      reviews: answers without an audience, scorecard results without `fix`,
+      and pages that name no next one. Since then only a test for agents
+      changed in the shared file. I ran the checks again, and they pass. The
+      test for the 90 days of a history compares a constant and not an answer.
     quotes:
     - path: crates/seikika-serve/tests/api_behaviors.rs
       text: >-

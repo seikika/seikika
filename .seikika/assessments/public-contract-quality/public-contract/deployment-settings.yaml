@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: public-contract:deployment-settings
 rubric: public-contract-quality
-subjectHash: ee1ba036de6f
+subjectHash: d58a64105d91
 rubricHash: 9ec49b83ae79e7ea027c995acfa8b115017fa77a3821fb6b2c8601fa1c3ac61e
 assessor:
   kind: agent
@@ -32,39 +32,37 @@ verdicts:
     revision: 2
     verdict: pass
     reason: >-
-      Empty values, closed words and the chart's values are listed now. The
-      entry on empty values says itself that only two variables were checked,
-      so the others are the next thing to find out.
+      The two switches are listed now, beside empty values, closed words and
+      the chart's values. That any word other than `off` leaves them on is in
+      the test and not in the entry, which is a smaller one.
     quotes:
     - path: .seikika/contracts/behaviors-deployment-settings.yaml
       text: >-
-        An empty `SEIKIKA_AUTH_MODE` or `SEIKIKA_AUTHZ_CHECKS` counts as unset.
-    - path: .seikika/contracts/behaviors-deployment-settings.yaml
-      text: >-
-        The Helm chart keeps the names, types and defaults of its values.
+        `SEIKIKA_CONNECTORS=off` starts no connector and `SEIKIKA_SURFACES=off`
   - criterion: break-would-be-caught
     revision: 3
     verdict: fail
     since: 2026-12-31
     reason: >-
-      The chart is compared in names, types and defaults, and the words of the
-      two settings that decide on access keep their meaning. The promise
-      covers the meaning of every documented variable. I made the portal
-      ignore `SEIKIKA_CONNECTORS=off`, and both tests of settings passed,
-      because for the other words they only look whether the text is still in
-      the code. A deployment that turned its connectors off would start them
-      after an upgrade.
+      Switches, words for access and the chart keep their meaning now, each
+      with a test that runs. The variables that hold a value don't. I let the
+      portal ignore `SEIKIKA_STATE_DIR`, and the listed checks that could see
+      it passed. A server without a database keeps its action runs there, as
+      `seikika serve --help` says, so after such an upgrade they would be
+      gone. I also let it ignore `SEIKIKA_SESSION_TTL`. People would stay
+      signed in for 12 hours where an operator had set one. That was caught by
+      a unit test of the server, which isn't listed.
     suggestion: >-
-      Test what each documented word does, as `released_words.rs` does for two
-      settings. Start with `off`.
+      Start a server with each variable that its help and the sign-in page
+      document, and check the effect. The state directory, the public address
+      and the session time come first. List the server's unit test.
     quotes:
-    - path: crates/seikika-serve/tests/released_words.rs
+    - path: crates/seikika-cli/src/main.rs
       text: >-
-        //! The words that a closed setting takes, as 0.21.0 documented and
-        accepted them.
-    - path: crates/seikika-api/src/connectors.rs
+        action runs are kept in `SEIKIKA_STATE_DIR`
+    - path: crates/seikika-model/src/federation.rs
       text: >-
-        std::env::var("SEIKIKA_CONNECTORS").is_ok_and(|v| v == "off")
+        std::env::var_os("SEIKIKA_STATE_DIR")
   - criterion: change-has-a-path
     revision: 2
     verdict: fail
@@ -97,5 +95,6 @@ verdicts:
       text: >-
         keeps its name and meaning, or is announced before it goes.
 summary: >-
-  The chart and the settings for access are protected. The meaning of the
-  other words is not, and an old setting is ignored in silence.
+  Switches, access and the chart are protected. Variables that hold a
+  value are compared by name only, and an old setting is ignored in
+  silence.

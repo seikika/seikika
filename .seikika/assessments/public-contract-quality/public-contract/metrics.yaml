@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: public-contract:metrics
 rubric: public-contract-quality
-subjectHash: 75241e922d8a
+subjectHash: 0b425ab8993c
 rubricHash: 9ec49b83ae79e7ea027c995acfa8b115017fa77a3821fb6b2c8601fa1c3ac61e
 assessor:
   kind: agent
@@ -33,35 +33,34 @@ verdicts:
     revision: 2
     verdict: pass
     reason: >-
-      What a metric counts is listed now, with the one that changed in 0.20,
-      and so is when the time of a request starts and ends.
+      The lag of a connector and the unit of its allowed age are listed now,
+      beside what a metric counts and when the time of a request starts.
     quotes:
     - path: .seikika/contracts/behaviors-metrics.yaml
       text: >-
-        A metric can start to count something else under the same name.
+        The lag of a connector is the time in seconds since its last complete
   - criterion: break-would-be-caught
     revision: 3
     verdict: fail
     since: 2026-12-31
     reason: >-
-      The time of a request is now measured through the server's own code, so
-      the wrong unit of the last review fails. The other times have no such
-      test. I let the server hand over `seikika_connector_lag_seconds` in
-      milliseconds, and the two tests of the catalog passed. The third, for
-      requests, never reads it. Our own alert for a connector that has stopped
-      reading compares that metric with its limit. It would fire for every
-      connector.
+      Requests, and the lag and the allowed age of a connector, are measured
+      through the server now. Three other times are not, and the promise names
+      the unit. I let `seikika_snapshot_lag_seconds`,
+      `seikika_snapshot_age_seconds` and `seikika_recompute_seconds` count in
+      milliseconds, one at a time. All listed checks passed, and so did the
+      unit tests of the API. An alert that compares one of them with a number
+      of seconds would fire at once.
     suggestion: >-
-      Read one connector, and compare the lag, the freshness and the age in
-      the scrape with the time that has passed.
+      Read these three in the new test as well. It has a portal, a wait and a
+      scrape already.
     quotes:
-    - path: ops/alerts/portal.yaml
-      text: >-
-        min by (job, connector, kind) (seikika_connector_lag_seconds) > 2 * max
     - path: crates/seikika-api/src/state.rs
       text: >-
-        catalog::set_connector_lag(&connector.name, kind,
-        now.saturating_sub(read));
+        catalog::set_snapshot_age(age.as_secs_f64());
+    - path: crates/seikika-api/tests/metric_meaning.rs
+      text: >-
+        async fn a_connectors_lag_and_its_allowed_age_are_in_seconds() {
   - criterion: change-has-a-path
     revision: 2
     verdict: fail
@@ -95,6 +94,6 @@ verdicts:
       text: >-
         renaming or removing is major.
 summary: >-
-  Names, labels and one unit are guarded where the server measures. The
-  other times are not, and a metric can still change its meaning under its
-  name.
+  Names, labels and the units of requests and connectors are guarded. The
+  three times of the snapshot are not, and a metric can still change its
+  meaning under its name.
