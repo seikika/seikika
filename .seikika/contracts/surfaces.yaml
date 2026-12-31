@@ -154,8 +154,9 @@ records:
   storedIn: [customers' scripts and apps]
   specification: npm/site/src/content/docs/users/api.md
   schemas:
-  - crates/seikika-model/schema/api.openapi.json
+  - crates/seikika-model/api/openapi.json
   - crates/seikika-model/schema/entity-view.schema.json
+  behaviorList: .seikika/contracts/behaviors-http-api.yaml
   decisions: [docs/decisions/D01MB50B40DMY7QKQSZZ0WWBJGE.md]
   research:
   - docs/research-log/2026-12-31-what-the-v1-api-and-the-agent-tools-let-callers-see.md
@@ -185,7 +186,8 @@ records:
   dependents: Agents, their saved instructions and the skills written for them.
   storedIn: [agent instructions and skills, client allow lists]
   specification: npm/site/src/content/docs/reference/mcp.mdx
-  schemas: [crates/seikika-model/schema/api.openapi.json]
+  schemas: [crates/seikika-model/api/openapi.json]
+  behaviorList: .seikika/contracts/behaviors-agent-tools.yaml
   decisions:
   - docs/decisions/D01MB50B40DMY7QKQSZZ0WWBJGE.md
   - docs/decisions/D01MB58295BPXZM7VFXMFGMVHPY.md
