@@ -610,7 +610,8 @@ instance leads connector control under a fenced lease, and another takes over wh
 - **Agents:** an agent acts as a user (OAuth or PAT); agent ceilings stay open (Q7).
 - **Surface credentials (D01M96X8TGAM7WXTFXRARRX1PCQ):** core mints a `tbs_` bearer for each request
   it forwards to a surface. It reads as that request's caller with the `read` scope (`GET`/`HEAD` on
-  `/v1/*` but connector commands, and `POST /v1/entities/{id}/refresh`) and is revoked when the
+  `/v1/*` but connector commands, `POST /v1/entities/{id}/refresh`, and the MCP tools that make only
+  such requests) and is revoked when the
   response ends. It is accepted in every auth mode and never leaves the server's host.
 - **Facet rules as implemented in M3 (D60):** a field facet named `public` (or none) needs `can_view`;
   `operator` needs portal `admin`; any other name (e.g. `contact`) is owner-only and needs

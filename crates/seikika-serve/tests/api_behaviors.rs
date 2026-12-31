@@ -5,6 +5,7 @@
 
 use axum::body::Body;
 use axum::http::Request;
+use seikika_authz::authn::{AuthConfig, Authenticator, Mode, parse_static_pats};
 use serde_json::{Value, json};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -59,7 +60,10 @@ impl Portal {
             })
             .collect();
         store.ingest("things", &records);
-        let state = seikika_api::app_state(
+        let mut auth = AuthConfig::from_env(Mode::Dev);
+        (auth.static_pats, auth.pat_limits, _) =
+            parse_static_pats("cyd=tbx_reads;scope=read, cyd=tbx_report;scope=report:read");
+        let state = seikika_api::app_state_with(
             manifest.unwrap(),
             &document,
             Arc::new(seikika_store::SharedMem(Mutex::new(store))),
@@ -68,6 +72,8 @@ impl Portal {
                 capabilities: seikika_serve::server::capabilities(),
                 ..Default::default()
             },
+            Authenticator::new(auth, None),
+            None,
         );
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         tokio::spawn(seikika_api::serve(state.clone(), listener));
@@ -388,4 +394,81 @@ async fn a_panel_without_lines_names_no_problem() {
     assert_eq!(panel["items"], json!([]), "{panel}");
     assert_eq!(panel["sources"][0]["state"], "unread", "{panel}");
     assert!(panel.get("problem").is_none(), "{panel}");
+}
+
+/// The CLI's read commands call these tools, so a script that only reads needs no wider token.
+/// Each call is checked as the `/v1` request that it makes.
+#[tokio::test]
+async fn a_token_that_only_reads_uses_the_tools_that_only_read() {
+    let portal = Portal::start().await;
+    let call = async |token: &str, message: Value| {
+        let request = Request::post("/mcp")
+            .header("authorization", format!("Bearer {token}"))
+            .header("content-type", "application/json")
+            .body(Body::from(message.to_string()))
+            .unwrap();
+        let router = seikika_api::routes::router(portal.state.clone());
+        let answer = router.oneshot(request).await.unwrap();
+        let status = answer.status().as_u16();
+        let bytes = axum::body::to_bytes(answer.into_body(), usize::MAX).await;
+        let value: Value = serde_json::from_slice(&bytes.unwrap()).unwrap();
+        (status, value)
+    };
+    let tool = |name: &str, arguments: Value| {
+        json!({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+            "params": {"name": name, "arguments": arguments}})
+    };
+    for (name, arguments) in [
+        ("get", json!({"id": "thing:t1"})),
+        (
+            "query",
+            json!({"kind": "Thing", "filter": "entity.size == 1"}),
+        ),
+        ("search", json!({"query": "t1"})),
+        ("scorecard_status", json!({"id": "thing:t1"})),
+        ("list_actions", json!({"id": "thing:t1"})),
+    ] {
+        let (status, answer) = call("tbx_reads", tool(name, arguments)).await;
+        assert_eq!(status, 200, "{name}: {answer}");
+        assert_eq!(answer["result"]["isError"], false, "{name}: {answer}");
+    }
+
+    let run = portal.waiting_run().await;
+    let everything = json!({"id": "thing:t1", "action": "touch", "inputs": {}, "run": run,
+        "confirm_token": "x", "caseId": "x", "rubric": "x"});
+    let decision = json!({"assignment": "x", "revision": "x", "caseId": "x", "eventId": "x",
+        "action": "reject", "reason": "x"});
+    let tools = seikika_api::mcp::builtin_tools(&seikika_serve::server::capabilities());
+    let mut refused = Vec::new();
+    for definition in tools.as_array().unwrap() {
+        let name = definition["name"].as_str().unwrap();
+        // This one reads its body before it asks who is calling.
+        let arguments = match name {
+            "record_standard_decision" => decision.clone(),
+            _ => everything.clone(),
+        };
+        let (_, answer) = call("tbx_reads", tool(name, arguments)).await;
+        let code = &answer["result"]["structuredContent"]["code"];
+        if code == "insufficient-scope" {
+            refused.push(name.to_owned());
+        }
+    }
+    // Exactly those that make a `/v1` request which the scope refuses. A new tool that writes
+    // belongs in this list.
+    let writes = [
+        "preview_action",
+        "run_action",
+        "get_run",
+        "record_standard_decision",
+    ];
+    refused.sort_unstable();
+    let mut writes = writes.map(str::to_owned);
+    writes.sort_unstable();
+    assert_eq!(refused, writes);
+
+    let (status, answer) = call("tbx_report", tool("get", json!({"id": "thing:t1"}))).await;
+    assert_eq!(
+        (status, &answer["code"]),
+        (403, &json!("insufficient-scope"))
+    );
 }

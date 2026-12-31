@@ -36,3 +36,13 @@ records:
     scope:
     - crates/seikika-api/src/routes.rs
     - crates/seikika-api/src/contract.rs
+  - id: read-tokens-use-only-the-tools-that-read
+    name: a_token_that_only_reads_uses_the_tools_that_only_read
+    decision: D01MB58295BPXZM7VFXMFGMVHPY
+    decisionDoc: docs/decisions/D01MB58295BPXZM7VFXMFGMVHPY.md
+    statement: >-
+      A token with the read scope gets the agent tools that read, and every
+      tool that writes refuses it.
+    basis: measured
+    check: crates/seikika-serve/tests/api_behaviors.rs
+    scope: [crates/seikika-authz/src/authn.rs, crates/seikika-api/src/mcp.rs]
