@@ -1,0 +1,85 @@
+apiVersion: seikika.com/assessment/v1
+entity: public-contract:surface-programs
+rubric: public-contract-quality
+subjectHash: 8e5d897cbee1
+rubricHash: cf2c59c80594ab6671add81b54b657906c141f1740271f22d2f29218bc44572e
+assessor:
+  kind: agent
+  name: Independent reviewer, who wrote neither the catalog nor the rubric
+  model: claude-opus-5-6
+at: 2026-12-31
+verdicts:
+  - criterion: promise-is-clear
+    revision: 1
+    verdict: fail
+    reason: >-
+      The protocol is described exactly, but as it is and not as it may
+      change. Two plausible changes are open: whether core may send a new
+      header or variable under v1, and whether the 60 second and 15 second
+      limits may shrink. The protocol has a version and no rule for what
+      raises it.
+    suggestion: >-
+      Add a paragraph on change: what is added under v1, what needs v2, and
+      whether limits only grow.
+    quotes:
+    - path: docs/design/surfaces.md
+      text: >-
+        | `SEIKIKA_SURFACE_PROTOCOL` | `v1` |
+    - path: docs/design/surfaces.md
+      text: >-
+        a request times out after 60 seconds.
+  - criterion: visible-behavior-is-listed
+    revision: 1
+    verdict: fail
+    reason: >-
+      The three entries cover the credential, the headers of an answer and the
+      size of a body. The 60 second limit on a request is the most
+      consequential one missing, because a slow answer is cut off there. Also
+      missing: the 15 seconds to report the port, the cleared environment, the
+      headers that a surface receives, and the 503 while it restarts.
+    suggestion: >-
+      Add the two time limits, the received headers and variables and the
+      answers while a surface is down.
+    quotes:
+    - path: crates/seikika-api/src/surfaces.rs
+      text: >-
+        const REQUEST_TIMEOUT: Duration = Duration::from_secs(60);
+    - path: crates/seikika-api/src/surfaces.rs
+      text: >-
+        const READY_TIMEOUT: Duration = Duration::from_secs(15);
+  - criterion: break-would-be-caught
+    revision: 1
+    verdict: fail
+    reason: >-
+      No release check is listed. The surfaces in the tests come from this
+      checkout and use its library, so a header renamed in core and library
+      together would pass, and a surface that somebody built for 0.21 would
+      lose its caller. The catalog also lists only surface_check.rs, while the
+      behaviors point at proxy.rs, which holds most of the tests.
+    suggestion: >-
+      Keep a small surface with the names of 0.21 written out, without our
+      library, and run it. List proxy.rs under `tests`.
+    quotes:
+    - path: .seikika/contracts/surfaces.yaml
+      text: >-
+        tests: [crates/seikika-cli/tests/surface_check.rs]
+    - path: .seikika/contracts/behaviors-remaining.yaml
+      text: >-
+        check: crates/seikika-surface/tests/proxy.rs
+  - criterion: change-has-a-path
+    revision: 1
+    verdict: pass
+    reason: >-
+      I started a program that reports protocol v2. The server refused it and
+      logged `it speaks surface protocol "v2", and this server v1`, so another
+      version is refused with both named, and the rest of the portal keeps
+      working. A program keeps no data in our format, so nothing is lost. A
+      surface can't learn which additions a server has, and no notice before
+      the end of v1 is promised.
+    quotes:
+    - path: docs/design/surfaces.md
+      text: >-
+        another protocol or silence fails the start.
+summary: >-
+  Another version is refused cleanly. The rules for change under v1 are
+  missing, and no surface from an earlier release is run.

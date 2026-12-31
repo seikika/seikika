@@ -1,0 +1,87 @@
+apiVersion: seikika.com/assessment/v1
+entity: public-contract:reserved-kinds
+rubric: public-contract-quality
+subjectHash: 8ba70da5c388
+rubricHash: cf2c59c80594ab6671add81b54b657906c141f1740271f22d2f29218bc44572e
+assessor:
+  kind: agent
+  name: Independent reviewer, who wrote neither the catalog nor the rubric
+  model: claude-opus-5-6
+at: 2026-12-31
+verdicts:
+  - criterion: promise-is-clear
+    revision: 1
+    verdict: fail
+    reason: >-
+      Removing or retyping a field is settled in two sentences. Reserving
+      another name is not. A portal that declares its own kind with that name
+      stops validating, which happened when `Language` was reserved: two
+      published packages no longer validate. The document says when a kind
+      joins the list and not that this can break a portal, nor how a user
+      would be warned.
+    suggestion: >-
+      Say how a new reserved name is announced, for example a release of
+      `validate` that warns about it first.
+    quotes:
+    - path: docs/design/reserved-kinds.md
+      text: >-
+        A type never changes in place.
+    - path: docs/design/reserved-kinds.md
+      text: >-
+        A kind joins the list only when core code depends on what it means.
+    - path: docs/design/manifest-contract.md
+      text: >-
+        so the 0.7.0 and 0.9.0 `languages` packages no longer validate
+  - criterion: visible-behavior-is-listed
+    revision: 1
+    verdict: fail
+    reason: >-
+      The two entries cover removal and type. The ids are missing, such as
+      `rule:PORTAL/SCORECARD/NAME`. Waivers, links and assessments are written
+      against them, and this review's own file name contains one. Also
+      missing: a kind of yours with a reserved name is an error, and what a
+      field counts, such as `titleChars`.
+    suggestion: >-
+      Add the id shape of each kind and the refusal of a reserved name to the
+      list. The id shapes are already in `docs` in kinds.yaml.
+    quotes:
+    - path: crates/seikika-model/reserved/kinds.yaml
+      text: >-
+        id: rubric:<portal>/<name>
+  - criterion: break-would-be-caught
+    revision: 1
+    verdict: fail
+    reason: >-
+      I changed the ids that rubrics get from `rubric:` to `question-set:` in
+      kinds.yaml. Every waiver and link to a rubric would be lost, and all
+      nine contract tests passed, because the released shape holds fields and
+      relations only. A second gap: the decision allows removal only in a
+      major release. The check allows it as soon as the last release marked
+      the field as deprecated, so a minor release could remove it.
+    suggestion: >-
+      Add each kind's id expression to released.json. Compare the version when
+      a deprecated field is removed.
+    quotes:
+    - path: crates/seikika-model/src/reserved/contract.rs
+      text: >-
+        None if old["deprecated"] != true => Some((
+    - path: crates/seikika-model/src/reserved/contract.rs
+      text: >-
+        json!({"fields": fields, "relations": relations}),
+  - criterion: change-has-a-path
+    revision: 1
+    verdict: pass
+    reason: >-
+      A field that goes away is marked first, and `validate` then warns about
+      each rule that reads it. I declared a kind named `Language`, and the
+      refusal said what to do instead: remove the declaration and use
+      kindExtensions. The user has to act, and nothing is misread. No field
+      has been deprecated yet, so the path was not walked in a real release.
+    quotes:
+    - path: docs/design/reserved-kinds.md
+      text: >-
+        old one `deprecated` for at least one minor release while `validate`
+        warns its readers
+summary: >-
+  Clear about fields and silent about ids and new names. Both have already
+  mattered to users.

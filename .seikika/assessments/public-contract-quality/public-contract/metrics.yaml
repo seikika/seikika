@@ -1,0 +1,91 @@
+apiVersion: seikika.com/assessment/v1
+entity: public-contract:metrics
+rubric: public-contract-quality
+subjectHash: bd92c0288152
+rubricHash: cf2c59c80594ab6671add81b54b657906c141f1740271f22d2f29218bc44572e
+assessor:
+  kind: agent
+  name: Independent reviewer, who wrote neither the catalog nor the rubric
+  model: claude-opus-5-6
+at: 2026-12-31
+verdicts:
+  - criterion: promise-is-clear
+    revision: 1
+    verdict: fail
+    reason: >-
+      Renaming is settled: the catalog calls it a major change. What a metric
+      counts is not mentioned, and that is the change that has happened. Until
+      0.19 `seikika_snapshot_lag_seconds` was the age of the catalog, and
+      since 0.20 it is the time that something waits. The name stayed, and an
+      alert on it changed its meaning. The page says so for that one metric
+      and gives no rule. The catalog also doesn't say what a major release is
+      before 1.0.
+    suggestion: >-
+      Add that a metric keeps what it counts, or gets a new name.
+    quotes:
+    - path: crates/seikika-telemetry/METRIC_CATALOG.md
+      text: >-
+        Names, units and required labels are SemVer-covered.
+    - path: npm/site/src/content/docs/operators/observability.md
+      text: >-
+        Release 0.19 and earlier already export `seikika_snapshot_lag_seconds`,
+        but there it is the age of the catalog
+  - criterion: visible-behavior-is-listed
+    revision: 1
+    verdict: fail
+    reason: >-
+      Names, label values, buckets and the two metrics that are never recorded
+      are listed, so this is close. Missing is what each metric counts, which
+      has changed once. A scrape also shows series with the labels
+      `connector="_"` and `kind="_"`, which no document explains. A dashboard
+      that counts connectors counts one too many.
+    suggestion: >-
+      Add the meaning of each metric that an alert rule in ops/alerts uses,
+      and the `_` series.
+    quotes:
+    - path: crates/seikika-telemetry/src/metrics_prom.rs
+      text: >-
+        .with_label_values(&["_", "_"]);
+    - path: npm/site/src/content/docs/operators/observability.md
+      text: >-
+        These series have the meaning below from release 0.20.
+  - criterion: break-would-be-caught
+    revision: 1
+    verdict: fail
+    reason: >-
+      The release check compares two documents: today's catalog and that of
+      0.20.0. I renamed the label `outcome` to `result` in the code of the MCP
+      counter. The listed release check passed. metric_values.rs failed, but
+      its expected lines are written with the code, and nothing connects them
+      to the catalog. The three metrics that 0.21.0 added are not covered.
+    suggestion: >-
+      Compare a scrape with the frozen names, types and labels, and renew them
+      at each release.
+    quotes:
+    - path: crates/seikika-telemetry/tests/prom_catalog.rs
+      text: >-
+        /// those columns of the catalog that 0.20.0 shipped. `metric_values.rs`
+        ties today's catalog to what a scrape
+    - path: crates/seikika-telemetry/tests/prom_catalog.rs
+      text: >-
+        assert_eq!(released.lines().count(), 20);
+  - criterion: change-has-a-path
+    revision: 1
+    verdict: fail
+    reason: >-
+      An alert rule has no version, so a rename or a new meaning is never
+      refused. The rule stops firing or fires for another reason. When the lag
+      changed, the old number moved to `seikika_snapshot_age_seconds`, which
+      is the right idea, but an alert that kept the old name got the new
+      meaning. No text promises a time in which both work.
+    suggestion: >-
+      Promise one minor release in which the old and the new metric are both
+      written, and that a name is never used again for something else.
+    quotes:
+    - path: crates/seikika-telemetry/METRIC_CATALOG.md
+      text: >-
+        renaming or removing is major.
+summary: >-
+  Names are promised in writing, which few surfaces have. The one real
+  change so far kept the name and changed the meaning, and no rule or test
+  would catch the next.

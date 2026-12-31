@@ -5,72 +5,110 @@ subjectHash: aa06ecd69eab
 rubricHash: cf2c59c80594ab6671add81b54b657906c141f1740271f22d2f29218bc44572e
 assessor:
   kind: agent
-  name: Author of the rubric and of the behavior list
+  name: Independent reviewer, who wrote neither the catalog nor the rubric
   model: claude-opus-5-6
 at: 2026-12-31
 verdicts:
   - criterion: promise-is-clear
     revision: 1
-    verdict: pass
-    reason: >-
-      I tried two changes. A new required field is settled: the specification
-      calls it a break. A new message type is settled too: a connector ignores
-      what it does not know and uses a feature only once `welcome` lists it.
-      It doesn't say how long v1 stays after a v2 exists.
-    quotes:
-    - path: extensions/connectors/v1.md
-      text: >-
-        Introducing a required field would break older validating hosts. Use an
-        explicitly selected new major for an incompatible envelope.
-    - path: extensions/connectors/v1.md
-      text: >-
-        A connector also ignores what it does not know: a message type, a
-        command field or a feature.
-  - criterion: visible-behavior-is-listed
-    revision: 1
     verdict: fail
     reason: >-
-      The list has three entries, all about versions. The specification also
-      states a frame limit of 8 MiB, 30 seconds for the first registration and
-      a refresh that turns partial when a requested ID has no answer. An
-      author meets the last one first: a connector that leaves out a missing
-      ID today gets `partial`, and code depends on that.
+      The rules for messages are clear: unknown fields, new features and a new
+      major are each settled. The rules for what the host does with a message
+      are not. Release 0.21.0 began to turn a refresh that a connector calls
+      `succeeded` into `partial` when a requested ID got no answer. That
+      changed the result of connectors already in use, under v1, and nothing
+      in the specification says that such a change could come. An author also
+      can't tell whether the 8 MiB, 30 second and three-delivery limits may
+      shrink. One stated limit is wrong: the page says that an HTTP batch may
+      hold 2 MiB, and a portal took one of 3 MB.
     suggestion: >-
-      List the frame limit, the two 30 second waits, redelivery and the status
-      of a refresh with an unanswered ID in .seikika/contracts/behaviors.yaml,
-      each with its test.
+      Add a section on what may change under v1: messages, what the host makes
+      of them, limits and waits. Correct the 2 MiB. Describe the `read`
+      command, `capabilities.reads` and `welcome.new`, which only the schema
+      has.
     quotes:
     - path: extensions/connectors/v1.md
       text: >-
         The host turns `succeeded` into `partial` if a requested ID got no
         `record`, `delete` or `not_found`, and into `failed` if none did.
+    - path: CHANGELOG.md
+      text: >-
+        A refresh that a connector calls `succeeded` without answering for every
+        record that it was asked for now ends as `partial`
     - path: extensions/connectors/v1.md
-      text: The supervisor allows 30 seconds for a valid first registration.
+      text: >-
+        Ingest accepts a UTF-8 JSON array or NDJSON in a request body up to 2
+        MiB.
+  - criterion: visible-behavior-is-listed
+    revision: 1
+    verdict: fail
+    since: 2026-12-31
+    reason: >-
+      The list has three entries, all about versions. I ran small connectors
+      against `seikika report`. A field, a message type or a register key that
+      the host doesn't know ends the whole read, unless the name starts with
+      `x_`. That is the most consequential one missing, because the catalog's
+      promise says that peers ignore unknown fields, and the host does not.
+      Also missing are the status of a refresh with an unanswered ID, the 90%
+      rule that keeps records, redelivery up to three times, the 30 second
+      waits and the frame limit.
+    suggestion: >-
+      Add these to .seikika/contracts/behaviors.yaml, each with its test, and
+      correct the promise in surfaces.yaml: a connector ignores unknown
+      fields, the host refuses them.
+    quotes:
+    - path: extensions/connectors/v1.md
+      text: >-
+        Every message object is closed to unknown keys except those starting
+        with `x_`
+    - path: .seikika/contracts/surfaces.yaml
+      text: >-
+        fields are sent only to a peer that negotiated them, and peers ignore
   - criterion: break-would-be-caught
     revision: 1
-    verdict: pass
+    verdict: fail
     reason: >-
-      If `not_found` were removed or `externalId` renamed, the messages kept
-      from v0.5.0 would fail `this_portal_accepts_everything_v0_5_0_accepted`.
-      The corpus is a committed file that is also checked against the frozen
-      v0.5.0 schema, so a build can't rewrite it to match. It covers the shape
-      of messages, not what the host does with them.
+      The kept messages come from v0.5.0. They hold none of `welcome`, `open`,
+      `progress`, `retryable`, `retry_after`, actions or notifications, which
+      connectors for 0.21 use. I renamed the feature `retry` in the hub and
+      the field `retry_after` in the schema. A connector from 0.21 would then
+      never ask for a retry, or be refused when it does. All 32 probes,
+      compat.rs among them, still passed. The changed result of an unanswered
+      refresh in 0.21.0 passed too. Removing a message or field that v0.5.0
+      had is caught.
+    suggestion: >-
+      Keep messages and the schema of each release beside those of v0.5.0,
+      with every negotiated feature in them. Add a test that plays a recorded
+      connector and compares the command statuses with those the release gave.
     quotes:
     - path: crates/seikika-connect-core/tests/probes/compat.rs
-      text: let problems = check::problems(&m, None);
+      text: >-
+        /// v0.5.0's own transcript and wire examples, one message per line.
+    - path: crates/seikika-connect-core/tests/probes/compat.rs
+      text: >-
+        assert_eq!(listed, hub::FEATURES);
   - criterion: change-has-a-path
     revision: 1
     verdict: pass
     reason: >-
-      The host names the major when it starts a connector, `welcome` lists the
-      features, and any other major is refused with a message that names both
-      versions. An old connector is therefore refused and never misread.
+      I registered a connector with `protocol: v2`. A portal refused it and
+      logged that the connector speaks v2 and the portal v1, and the HTTP
+      answer names both as well. So a connector for another major is refused
+      and not misread, and `welcome` tells an author which features to use.
+      The specification doesn't say how long v1 stays once there is a v2, so
+      notice before removal is still open.
     quotes:
     - path: extensions/connectors/v1.md
       text: >-
         a portal refuses any other value at registration with a message naming
         both versions
+    - path: extensions/connectors/v1.md
+      text: >-
+        Introducing a required field would break older validating hosts. Use an
+        explicitly selected new major for an incompatible envelope.
 summary: >-
-  Safe to build on. The list of visible behavior is too short: limits,
-  waits and the status of an incomplete refresh are missing. I wrote that
-  list, so a second reviewer should confirm the passes.
+  The messages are well specified and another major is refused cleanly.
+  What the host does with a message is not settled: it changed in 0.21.0
+  under v1, and no release check noticed. This review replaces the one by
+  the rubric's author and reverses two of its three passes.

@@ -1,0 +1,86 @@
+apiVersion: seikika.com/assessment/v1
+entity: public-contract:ratchet-baseline
+rubric: public-contract-quality
+subjectHash: 9284ece2351f
+rubricHash: cf2c59c80594ab6671add81b54b657906c141f1740271f22d2f29218bc44572e
+assessor:
+  kind: agent
+  name: Independent reviewer, who wrote neither the catalog nor the rubric
+  model: claude-opus-5-6
+at: 2026-12-31
+verdicts:
+  - criterion: promise-is-clear
+    revision: 1
+    verdict: fail
+    reason: >-
+      I looked for whether a new release can make a saved baseline out of date
+      and whether a release can stop reading it. The page explains what each
+      result means and says nothing about either. A team that upgrades and
+      gets `stale` can't tell whether its code or the release changed. The
+      rules are only proposed in docs/design/saved-files-contract.md.
+    suggestion: >-
+      Add a short section on upgrades: which releases read which `format`, and
+      when an upgrade may ask for `--update`.
+    quotes:
+    - path: npm/site/src/content/docs/operators/ratchets.mdx
+      text: >-
+        | `stale` | Review the changed results.
+    - path: docs/design/saved-files-contract.md
+      text: >-
+        *Status:* Proposal.
+  - criterion: visible-behavior-is-listed
+    revision: 1
+    verdict: fail
+    reason: >-
+      The list covers the file well. What a missing row means is not in it. I
+      added a failing entity that the baseline didn't have: a plain comparison
+      exits 0 and reports a change, and `--ci` exits 1 as out of date.
+      Removing an entity does the same. A team that gates with the plain
+      comparison relies on new entities passing.
+    suggestion: >-
+      Add what an entity or scorecard without a row means, in both modes, and
+      that rows are sorted, which keeps diffs small.
+    quotes:
+    - path: npm/site/src/content/docs/operators/ratchets.mdx
+      text: >-
+        Once the scorecard is in the baseline, new entities must reach the named
+        level.
+  - criterion: break-would-be-caught
+    revision: 1
+    verdict: fail
+    reason: >-
+      The file from 0.20.0 is frozen and is compared byte for byte, which is
+      strong for what it holds: two entities, one rule and its finding keys.
+      It holds no `measure`, no campaign start and no scorecard with a floor.
+      I renamed the key that stores campaign starts. The release test passed,
+      and the only failure came from a test that states the key itself and
+      would be edited along with the code.
+    suggestion: >-
+      Freeze a baseline from 0.21.0 with a measure, a campaign, a floor and a
+      skipped connector. Renew it at each release.
+    quotes:
+    - path: crates/seikika-cli/tests/ratchet.rs
+      text: >-
+        let things = |parts| [("a", true, parts), ("b", true, &[] as &[&str])];
+    - path: crates/seikika-cli/tests/ratchet.rs
+      text: >-
+        let released = include_str!("released/results-v0.20.0.json");
+  - criterion: change-has-a-path
+    revision: 1
+    verdict: fail
+    reason: >-
+      A file with a newer `format` is refused with exit 2, and 0.20.0 read a
+      file that this build wrote. A renamed level is misread. I put a level
+      that the scorecard doesn't have into a baseline. Both entities now sat
+      at lower levels, and the comparison said `no regressions` and exited 0.
+      So a rename loosens a gate without a word.
+    suggestion: >-
+      Refuse a baseline with a level that the scorecard doesn't have, as the
+      list already proposes, or ask for the old names of a renamed level.
+    quotes:
+    - path: .seikika/contracts/behaviors-saved-files.yaml
+      text: >-
+        After a level is renamed, a drop from it is reported as a change and not
+summary: >-
+  Reading older and newer files works in the simple case. A renamed level
+  loosens the gate, and the frozen file covers too little of the format.

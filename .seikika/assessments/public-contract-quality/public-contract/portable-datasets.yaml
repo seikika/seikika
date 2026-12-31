@@ -1,0 +1,87 @@
+apiVersion: seikika.com/assessment/v1
+entity: public-contract:portable-datasets
+rubric: public-contract-quality
+subjectHash: 2fdc10685ce5
+rubricHash: cf2c59c80594ab6671add81b54b657906c141f1740271f22d2f29218bc44572e
+assessor:
+  kind: agent
+  name: Independent reviewer, who wrote neither the catalog nor the rubric
+  model: claude-opus-5-6
+at: 2026-12-31
+verdicts:
+  - criterion: promise-is-clear
+    revision: 1
+    verdict: pass
+    reason: >-
+      I tried three changes. New optional metadata is settled: readers ignore
+      `extensions`. A new meaning is settled: it must appear in `requires` or
+      use a new format, and an older reader refuses it. The end of version 1
+      is settled as well: not within the major line, and announced two minor
+      releases ahead. Limits on size and reads are stated, and only the
+      question of whether they may shrink is open.
+    quotes:
+    - path: docs/design/portable-datasets.md
+      text: >-
+        It cannot affect an existing field's meaning.
+    - path: docs/design/portable-datasets.md
+      text: >-
+        Preserve meanings and defaults. Announce retirement at least two minor
+        releases ahead.
+  - criterion: visible-behavior-is-listed
+    revision: 1
+    verdict: fail
+    reason: >-
+      One behavior is listed. A producer in another language meets several
+      more: a manifest over 4 MiB, more than 128 MiB or 4,096 reads, an
+      unknown key outside `extensions`, a repeated key and a clock in the
+      future are all refused, and rows may come in any order. The limits
+      matter most, because a producer hard-codes a split around them.
+    suggestion: >-
+      Add the limits, the strict keys, the clock rules and the free order of
+      rows to the list. The document already states them.
+    quotes:
+    - path: docs/design/portable-datasets.md
+      text: >-
+        accepts at most 4 MiB per manifest and 128 MiB across 4,096 file reads,
+    - path: docs/design/portable-datasets.md
+      text: >-
+        Rows can arrive in any order.
+  - criterion: break-would-be-caught
+    revision: 1
+    verdict: pass
+    reason: >-
+      I ran the release matrix with this build. The published 0.13.0 and
+      0.14.0 programs read what it writes and it reads what they write. I then
+      changed the format name in the writer and reader together, as a careless
+      rename would, and the matrix failed. The pins of the two old programs
+      are fixed by checksum, so a build can't move them. It doesn't cover
+      limits.
+    quotes:
+    - path: scripts/data_release.py
+      text: >-
+        # The first readers for each v1 format. Changing the current release
+        must
+    - path: scripts/data_release.py
+      text: >-
+        "0.14.0":
+        "cbf50243072a5a4e4feb7f62d959e64b34a3062020e74c7d1556db31e100c8f7",
+  - criterion: change-has-a-path
+    revision: 1
+    verdict: pass
+    reason: >-
+      The file names its format, an unknown requirement is refused before any
+      scoring, and the document asks for an offline migration and a verified
+      way back before version 1 is removed. The matrix run refused the
+      required feature in all three programs. No migration has been needed
+      yet, so that part is a promise.
+    quotes:
+    - path: docs/design/portable-datasets.md
+      text: >-
+        Verify offline migration and rollback before removal.
+    - path: docs/design/portable-datasets.md
+      text: >-
+        Never strip a requirement for an older reader.
+summary: >-
+  The surface that others can copy. Its rules for change are written down
+  and tested against published programs. Only the list of behaviors is
+  short.

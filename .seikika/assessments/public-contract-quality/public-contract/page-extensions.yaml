@@ -1,0 +1,96 @@
+apiVersion: seikika.com/assessment/v1
+entity: public-contract:page-extensions
+rubric: public-contract-quality
+subjectHash: b00ff7a67435
+rubricHash: cf2c59c80594ab6671add81b54b657906c141f1740271f22d2f29218bc44572e
+assessor:
+  kind: agent
+  name: Independent reviewer, who wrote neither the catalog nor the rubric
+  model: claude-opus-5-6
+at: 2026-12-31
+verdicts:
+  - criterion: promise-is-clear
+    revision: 1
+    verdict: fail
+    reason: >-
+      The contract major is well explained: a changed prop, region or
+      lifecycle needs a new one, and pages of the portal's own are marked as a
+      preview. Styling is open. The document says that theme variables cross
+      into a component, and our own example uses `--card`, `--line` and
+      others. For fields, layouts, blocks and entity pages no text says which
+      names stay. The page for authors adds that no deprecation period exists.
+    suggestion: >-
+      Name the supported variables for every target, as contract.ts already
+      does for the portal's own pages.
+    quotes:
+    - path: examples/catalog-ui-extensions/README.md
+      text: >-
+        Changing a required region, prop meaning or mount lifecycle requires a
+        new contract major.
+    - path: examples/catalog-ui-extensions/README.md
+      text: >-
+        Theme variables and inherited properties cross the shadow boundary.
+    - path: examples/catalog-ui-extensions/src/release-time.css
+      text: >-
+        background: var(--card);
+  - criterion: visible-behavior-is-listed
+    revision: 1
+    verdict: fail
+    reason: >-
+      The four entries cover bad declarations, conflicts, styles and numbers.
+      What `fields` holds is missing, and every block reads it: the entity's
+      fields merged over all observations, where the first wins. Also missing:
+      `fetch` is absent in a report file, a changed value mounts the component
+      again, and an unfinished layout is replaced by the standard view.
+    suggestion: >-
+      Add the contents of `fields`, the absent `fetch`, the new mount and the
+      return to the standard view.
+    quotes:
+    - path: npm/report-ui/src/extensions/contract.ts
+      text: >-
+        The entity's fields as the report carries them (all observations merged,
+        the first wins).
+    - path: npm/report-ui/src/extensions/contract.ts
+      text: >-
+        A report file has no portal
+  - criterion: break-would-be-caught
+    revision: 1
+    verdict: fail
+    reason: >-
+      No release check is listed. The one listed test builds declarations in
+      the test file and asks the registry for them. It mounts nothing from an
+      earlier release. If `props.value` were renamed, or `num` dropped, every
+      component from 0.21 would fail to draw and this test would pass.
+    suggestion: >-
+      Keep the built module of examples/catalog-ui-extensions from a release
+      and draw it in the current portal.
+    quotes:
+    - path: npm/report-ui/scripts/catalog-registry.test.mjs
+      text: >-
+        const field = (id, kind, field) => ({ apiVersion: 1, target: "field",
+        id, kind, field, mount() {} });
+  - criterion: change-has-a-path
+    revision: 1
+    verdict: fail
+    reason: >-
+      Each declaration names its major, and version 1 still works beside
+      version 2. If a major were dropped, the component would be left out and
+      the standard page shown, with a warning in the browser's console. An
+      operator who deploys such a release sees no error in the build or the
+      portal. The page for authors says that no notice is promised.
+    suggestion: >-
+      Fail the portal's build, or say it in Operations, when a registered
+      component names an unsupported major. Promise a notice period.
+    quotes:
+    - path: npm/site/src/content/docs/authors/portal-components.md
+      text: >-
+        Seikika is before version 1.0 and has published no deprecation period
+        for this contract.
+    - path: npm/report-ui/src/extensions/registry.ts
+      text: >-
+        console.warn("Ignoring invalid Seikika catalog extension
+        registration.");
+summary: >-
+  A careful contract with explicit majors. No component from an earlier
+  release is ever drawn, and the styles that components need are not
+  named.

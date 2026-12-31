@@ -1,0 +1,87 @@
+apiVersion: seikika.com/assessment/v1
+entity: public-contract:backstage-compatibility
+rubric: public-contract-quality
+subjectHash: cd5c30c216e7
+rubricHash: cf2c59c80594ab6671add81b54b657906c141f1740271f22d2f29218bc44572e
+assessor:
+  kind: agent
+  name: Independent reviewer, who wrote neither the catalog nor the rubric
+  model: claude-opus-5-6
+at: 2026-12-31
+verdicts:
+  - criterion: promise-is-clear
+    revision: 1
+    verdict: fail
+    reason: >-
+      The document is clear about scope: data and catalog reads, never
+      plugins. It doesn't tell a client what may change on our side. Two
+      examples: which kinds are served by default, and the reference that an
+      entity gets when its name holds characters that Backstage doesn't allow.
+      The version it follows is also open, because the text names Backstage's
+      OpenAPI specification and no version of it.
+    suggestion: >-
+      State the version of Backstage's catalog API that is served, and that an
+      entity's reference doesn't change between releases.
+    quotes:
+    - path: docs/design/backstage-compatibility.md
+      text: >-
+        Version it by Backstage's OpenAPI spec, not by Backstage
+    - path: docs/design/backstage-compatibility.md
+      text: >-
+        gives a second id that sanitizes to a taken ref a hash suffix.
+  - criterion: visible-behavior-is-listed
+    revision: 1
+    verdict: fail
+    reason: >-
+      The two entries cover refused writes and order. The most consequential
+      one missing is how an ID becomes an entity reference, because clients
+      store references. Also missing are the default page of 200, the served
+      kinds, the `seikika.com/` annotations and that a lost permission shows
+      for up to 30 seconds.
+    suggestion: >-
+      Add the reference rules first, then the defaults. Give the connector's
+      record ids an entry too.
+    quotes:
+    - path: docs/design/backstage-compatibility.md
+      text: >-
+        With `deployment`, an entity keeps the reference it has in that
+        Backstage
+    - path: crates/seikika-surface-backstage/src/main.rs
+      text: >-
+        const DEFAULT_LIMIT: usize = 200;
+  - criterion: break-would-be-caught
+    revision: 1
+    verdict: fail
+    reason: >-
+      No release check is listed. The acceptance script compares the catalog
+      with an expected list in the same checkout, and reads it with
+      Backstage's own client only when a Backstage install is supplied. If we
+      changed the suffix of a reference and its unit test, references that
+      clients saved from 0.21 would stop resolving and nothing would say so.
+    suggestion: >-
+      Freeze the references and one full entity that 0.21.0 served for
+      examples/backstage-federation and compare them.
+    quotes:
+    - path: scripts/backstage-acceptance.sh
+      text: >-
+        # BACKSTAGE_NODE_PATH (the node_modules of an install with
+        @backstage/catalog-client and
+  - criterion: change-has-a-path
+    revision: 1
+    verdict: fail
+    reason: >-
+      Refused writes answer 501, so a client never believes that something was
+      saved. For what clients do store, references and filters, I found no
+      version marker in the answers, no reader for an older form and no notice
+      before a change. The rule that keeps a deployment's references covers
+      the move from Backstage and not a move between our releases.
+    suggestion: >-
+      Promise stable references. If one has to change, answer the old one for
+      a release.
+    quotes:
+    - path: docs/design/backstage-compatibility.md
+      text: >-
+        A client's stored references and filters go on working after the move
+summary: >-
+  The scope is honest and the comparison with real Backstage catalogs is
+  strong. Nothing yet protects a client that worked with our last release.
