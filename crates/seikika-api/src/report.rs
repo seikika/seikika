@@ -2105,6 +2105,7 @@ mod tests {
                 id,
                 Score {
                     scope_unknown: false,
+                    failed: Default::default(),
                     level: "none".into(),
                     rules: Some(BTreeMap::from([("rule".into(), "fail".into())])),
                     evidence: BTreeMap::from([("rule".into(), json!("owner evidence"))]),
@@ -2294,6 +2295,7 @@ mod tests {
         let card_id = "scorecard:demo/repo-hygiene".to_owned();
         let score = Score {
             scope_unknown: false,
+            failed: Default::default(),
             level: "bronze".into(),
             rules: Some(BTreeMap::from([("defined".into(), "pass".into())])),
             evidence: BTreeMap::from([("defined".into(), json!(["Fixture evidence"]))]),

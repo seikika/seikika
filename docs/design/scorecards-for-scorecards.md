@@ -142,7 +142,7 @@ commit (L10).
 | Rule | Lesson | What it needs |
 |---|---|---|
 | `has-rationale` | L9 | **Built** as `explains-why` on meta-rule (bronze) and meta-scorecard (silver): a `rationale:` and `links:` on every rule and scorecard (D01M868BY0KJNEYE9WBFZYEYFYH). Still open: validate that thresholds in checks have a source |
-| `fields-exist` / `types-fit` | L5 | A CEL type checker over kind schemas (Q10); today the analysis knows which fields a rule reads, not their types |
+| `fields-exist` / `types-fit` | L5 | Built as the warning `cel.type` ([cel-contract.md](./cel-contract.md) §4): it reports what can never work with the declared types |
 | `not-redundant` | L11 | Outcome vectors over fixtures and live data: flag rules of the same kind whose failing sets are identical. Advisory first: tiered thresholds (fail rate 20/10/5%) legitimately coincide |
 | `ratchetable` | L7, L12 | Mark connectors `volatile: true` (run history) and derive which rules read volatile fields; skip them from the ratchet automatically instead of `--skip` by hand, and flag a rule that fails on every entity only because its source is skipped |
 | `within-budget` | L8 | Per-rule evaluation time measured by `derive` (sampled), with a budget per rule. Nodes and loops are the deterministic proxy until then |

@@ -13,6 +13,7 @@ const SAID: Record<string, { what: string; next: string }> = {
   "map.unknown-field": { what: "A rule sets a field that its kind does not have.", next: "Declare the field, or correct its name." },
   "map.error": { what: "A rule that makes items out of records failed for some records.", next: "Correct the rule." },
   "computed.error": { what: "A field that is worked out from others failed for some items.", next: "Correct its expression." },
+  "rule.error": { what: "A scorecard rule could not be worked out for some items, so it is unknown for them. Their data is there.", next: "Correct its check." },
   "tuples.error": { what: "A permission rule failed for some items, so it grants nothing for them.", next: "Correct the rule." },
   "options.error": { what: "The choices of an action’s form could not be worked out for some items.", next: "Correct the expression." },
 };

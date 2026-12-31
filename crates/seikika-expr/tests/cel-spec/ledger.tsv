@@ -1,0 +1,1357 @@
+# {"agrees":1415,"differs":20,"outside":762,"refused":574}
+refused	basic/variables/unbound_is_runtime_error	variable x
+refused	bindings_ext/bind/boolean_literal	function bind
+refused	bindings_ext/bind/string_concat	function bind
+refused	bindings_ext/bind/bind_nested	function bind
+refused	bindings_ext/bind/macro_exists	function bind
+refused	bindings_ext/bind/macro_not_exists	function bind
+refused	bindings_ext/bind/shadowing	function bind
+outside	bindings_ext/bind/shadowing_namespace_resolution	container
+outside	bindings_ext/bind/shadowing_namespace_resolution_selector	container
+outside	block_ext/basic/int_add	test-only macros
+outside	block_ext/basic/size_1	test-only macros
+outside	block_ext/basic/size_2	test-only macros
+outside	block_ext/basic/size_3	test-only macros
+outside	block_ext/basic/size_4	test-only macros
+outside	block_ext/basic/timestamp	test-only macros
+outside	block_ext/basic/map_index	test-only macros
+outside	block_ext/basic/nested_map_construction	test-only macros
+outside	block_ext/basic/nested_list_construction	test-only macros
+outside	block_ext/basic/select	protobuf
+outside	block_ext/basic/select_nested_1	protobuf
+outside	block_ext/basic/select_nested_2	protobuf
+outside	block_ext/basic/select_nested_message_map_index_1	protobuf
+outside	block_ext/basic/select_nested_message_map_index_2	protobuf
+outside	block_ext/basic/ternary	protobuf
+outside	block_ext/basic/nested_ternary	protobuf
+outside	block_ext/basic/multiple_macros_1	test-only macros
+outside	block_ext/basic/multiple_macros_2	test-only macros
+outside	block_ext/basic/multiple_macros_3	test-only macros
+outside	block_ext/basic/nested_macros_1	test-only macros
+outside	block_ext/basic/nested_macros_2	test-only macros
+outside	block_ext/basic/adjacent_macros	test-only macros
+outside	block_ext/basic/macro_shadowed_variable_1	test-only macros
+outside	block_ext/basic/macro_shadowed_variable_2	test-only macros
+outside	block_ext/basic/inclusion_list	test-only macros
+outside	block_ext/basic/inclusion_map	test-only macros
+outside	block_ext/basic/presence_test	test-only macros
+outside	block_ext/basic/presence_test_2	test-only macros
+outside	block_ext/basic/presence_test_with_ternary	protobuf
+outside	block_ext/basic/presence_test_with_ternary_2	protobuf
+outside	block_ext/basic/presence_test_with_ternary_3	protobuf
+outside	block_ext/basic/presence_test_with_ternary_nested	protobuf
+outside	block_ext/basic/optional_list	test-only macros
+outside	block_ext/basic/optional_map	test-only macros
+outside	block_ext/basic/optional_map_chained	test-only macros
+outside	block_ext/basic/optional_message	protobuf
+outside	block_ext/basic/call	test-only macros
+outside	comparisons/eq_literal/eq_dyn_json_null	protobuf
+outside	comparisons/eq_literal/not_eq_dyn_proto2_msg_null	protobuf
+outside	comparisons/eq_literal/not_eq_dyn_proto3_msg_null	protobuf
+outside	comparisons/eq_wrapper/eq_bool	protobuf
+outside	comparisons/eq_wrapper/eq_bool_empty	protobuf
+outside	comparisons/eq_wrapper/eq_bool_not_null	protobuf
+outside	comparisons/eq_wrapper/eq_bool_proto2_null	protobuf
+outside	comparisons/eq_wrapper/eq_bool_proto3_null	protobuf
+outside	comparisons/eq_wrapper/eq_bytes	protobuf
+outside	comparisons/eq_wrapper/eq_bytes_empty	protobuf
+outside	comparisons/eq_wrapper/eq_bytes_not_null	protobuf
+outside	comparisons/eq_wrapper/eq_bytes_proto2_null	protobuf
+outside	comparisons/eq_wrapper/eq_bytes_proto3_null	protobuf
+outside	comparisons/eq_wrapper/eq_double	protobuf
+outside	comparisons/eq_wrapper/eq_double_empty	protobuf
+outside	comparisons/eq_wrapper/eq_double_not_null	protobuf
+outside	comparisons/eq_wrapper/eq_double_proto2_null	protobuf
+outside	comparisons/eq_wrapper/eq_double_proto3_null	protobuf
+outside	comparisons/eq_wrapper/eq_float	protobuf
+outside	comparisons/eq_wrapper/eq_float_empty	protobuf
+outside	comparisons/eq_wrapper/eq_float_not_null	protobuf
+outside	comparisons/eq_wrapper/eq_float_proto2_null	protobuf
+outside	comparisons/eq_wrapper/eq_float_proto3_null	protobuf
+outside	comparisons/eq_wrapper/eq_int32	protobuf
+outside	comparisons/eq_wrapper/eq_int32_empty	protobuf
+outside	comparisons/eq_wrapper/eq_int32_not_null	protobuf
+outside	comparisons/eq_wrapper/eq_int32_proto2_null	protobuf
+outside	comparisons/eq_wrapper/eq_int32_proto3_null	protobuf
+outside	comparisons/eq_wrapper/eq_int64	protobuf
+outside	comparisons/eq_wrapper/eq_int64_empty	protobuf
+outside	comparisons/eq_wrapper/eq_int64_not_null	protobuf
+outside	comparisons/eq_wrapper/eq_int64_proto2_null	protobuf
+outside	comparisons/eq_wrapper/eq_int64_proto3_null	protobuf
+outside	comparisons/eq_wrapper/eq_string	protobuf
+outside	comparisons/eq_wrapper/eq_string_empty	protobuf
+outside	comparisons/eq_wrapper/eq_string_not_null	protobuf
+outside	comparisons/eq_wrapper/eq_string_proto2_null	protobuf
+outside	comparisons/eq_wrapper/eq_string_proto3_null	protobuf
+outside	comparisons/eq_wrapper/eq_uint32	protobuf
+outside	comparisons/eq_wrapper/eq_uint32_empty	protobuf
+outside	comparisons/eq_wrapper/eq_uint32_not_null	protobuf
+outside	comparisons/eq_wrapper/eq_uint32_proto2_null	protobuf
+outside	comparisons/eq_wrapper/eq_uint32_proto3_null	protobuf
+outside	comparisons/eq_wrapper/eq_uint64	protobuf
+outside	comparisons/eq_wrapper/eq_uint64_empty	protobuf
+outside	comparisons/eq_wrapper/eq_uint64_not_null	protobuf
+outside	comparisons/eq_wrapper/eq_uint64_proto2_null	protobuf
+outside	comparisons/eq_wrapper/eq_uint64_proto3_null	protobuf
+outside	comparisons/eq_wrapper/eq_proto2	protobuf
+outside	comparisons/eq_wrapper/eq_proto3	protobuf
+outside	comparisons/eq_wrapper/eq_proto2_missing_fields_neq	protobuf
+outside	comparisons/eq_wrapper/eq_proto3_missing_fields_neq	protobuf
+outside	comparisons/eq_wrapper/eq_proto_nan_equal	protobuf
+outside	comparisons/eq_wrapper/eq_proto_different_types	protobuf
+outside	comparisons/eq_wrapper/eq_proto2_any_unpack_equal	protobuf
+outside	comparisons/eq_wrapper/eq_proto2_any_unpack_not_equal	protobuf
+outside	comparisons/eq_wrapper/eq_proto2_any_unpack_bytewise_fallback_not_equal	protobuf
+outside	comparisons/eq_wrapper/eq_proto2_any_unpack_bytewise_fallback_equal	protobuf
+outside	comparisons/eq_wrapper/eq_proto3_any_unpack_equal	protobuf
+outside	comparisons/eq_wrapper/eq_proto3_any_unpack_not_equal	protobuf
+outside	comparisons/eq_wrapper/eq_proto3_any_unpack_bytewise_fallback_not_equal	protobuf
+outside	comparisons/eq_wrapper/eq_proto3_any_unpack_bytewise_fallback_equal	protobuf
+outside	comparisons/ne_literal/ne_proto2	protobuf
+outside	comparisons/ne_literal/ne_proto3	protobuf
+outside	comparisons/ne_literal/ne_proto2_missing_fields_neq	protobuf
+outside	comparisons/ne_literal/ne_proto3_missing_fields_neq	protobuf
+outside	comparisons/ne_literal/ne_proto_nan_not_equal	protobuf
+outside	comparisons/ne_literal/ne_proto_different_types	protobuf
+outside	comparisons/ne_literal/ne_proto2_any_unpack	protobuf
+outside	comparisons/ne_literal/ne_proto2_any_unpack_bytewise_fallback	protobuf
+outside	comparisons/ne_literal/ne_proto3_any_unpack	protobuf
+outside	comparisons/ne_literal/ne_proto3_any_unpack_bytewise_fallback	protobuf
+outside	comparisons/bound/bytes_gt_left_false	a variable JSON cannot hold
+differs	conversions/dyn/dyn_heterogeneous_list	{"string":"list"}
+differs	conversions/type/bool	{"string":"bool"}
+refused	conversions/type/bool_denotation	variable bool
+differs	conversions/type/int	{"string":"int"}
+refused	conversions/type/int_denotation	variable int
+differs	conversions/type/uint	{"string":"uint"}
+refused	conversions/type/uint_denotation	variable uint
+differs	conversions/type/double	{"string":"double"}
+refused	conversions/type/double_denotation	variable double
+differs	conversions/type/null_type	{"string":"null_type"}
+refused	conversions/type/null_type_denotation	variable null_type
+differs	conversions/type/string	{"string":"string"}
+refused	conversions/type/string_denotation	variable string
+differs	conversions/type/bytes	{"string":"bytes"}
+refused	conversions/type/bytes_denotation	variable bytes
+differs	conversions/type/list	{"string":"list"}
+refused	conversions/type/list_denotation	variable list
+differs	conversions/type/map	{"string":"map"}
+refused	conversions/type/map_denotation	variable map
+refused	conversions/type/type	variable int
+refused	conversions/type/type_denotation	variable type
+refused	conversions/type/type_type	variable type
+outside	dynamic/int32/literal	protobuf
+outside	dynamic/int32/literal_no_field_access	protobuf
+outside	dynamic/int32/literal_zero	protobuf
+outside	dynamic/int32/var	protobuf
+outside	dynamic/int32/field_assign_proto2	protobuf
+outside	dynamic/int32/field_assign_proto2_zero	protobuf
+outside	dynamic/int32/field_assign_proto2_max	protobuf
+outside	dynamic/int32/field_assign_proto2_min	protobuf
+outside	dynamic/int32/field_assign_proto2_range	protobuf
+outside	dynamic/int32/field_read_proto2	protobuf
+outside	dynamic/int32/field_read_proto2_zero	protobuf
+outside	dynamic/int32/field_read_proto2_unset	protobuf
+outside	dynamic/int32/field_assign_proto3	protobuf
+outside	dynamic/int32/field_assign_proto3_zero	protobuf
+outside	dynamic/int32/field_assign_proto3_max	protobuf
+outside	dynamic/int32/field_assign_proto3_min	protobuf
+outside	dynamic/int32/field_assign_proto3_range	protobuf
+outside	dynamic/int32/field_read_proto3	protobuf
+outside	dynamic/int32/field_read_proto3_zero	protobuf
+outside	dynamic/int32/field_read_proto3_unset	protobuf
+outside	dynamic/int64/literal	protobuf
+outside	dynamic/int64/literal_no_field_access	protobuf
+outside	dynamic/int64/literal_zero	protobuf
+outside	dynamic/int64/var	protobuf
+outside	dynamic/int64/field_assign_proto2	protobuf
+outside	dynamic/int64/field_assign_proto2_zero	protobuf
+outside	dynamic/int64/field_assign_proto3	protobuf
+outside	dynamic/int64/field_assign_proto3_zero	protobuf
+outside	dynamic/uint32/literal	protobuf
+outside	dynamic/uint32/literal_no_field_access	protobuf
+outside	dynamic/uint32/literal_zero	protobuf
+outside	dynamic/uint32/var	protobuf
+outside	dynamic/uint32/field_assign_proto2	protobuf
+outside	dynamic/uint32/field_assign_proto2_zero	protobuf
+outside	dynamic/uint32/field_assign_proto2_max	protobuf
+outside	dynamic/uint32/field_assign_proto2_range	protobuf
+outside	dynamic/uint32/field_assign_proto3	protobuf
+outside	dynamic/uint32/field_assign_proto3_zero	protobuf
+outside	dynamic/uint32/field_assign_proto3_max	protobuf
+outside	dynamic/uint32/field_assign_proto3_range	protobuf
+outside	dynamic/uint32/field_read_proto2	protobuf
+outside	dynamic/uint32/field_read_proto2_zero	protobuf
+outside	dynamic/uint32/field_read_proto2_unset	protobuf
+outside	dynamic/uint64/literal	protobuf
+outside	dynamic/uint64/literal_no_field_access	protobuf
+outside	dynamic/uint64/literal_zero	protobuf
+outside	dynamic/uint64/var	protobuf
+outside	dynamic/uint64/field_assign_proto2	protobuf
+outside	dynamic/uint64/field_assign_proto2_zero	protobuf
+outside	dynamic/uint64/field_assign_proto3	protobuf
+outside	dynamic/uint64/field_assign_proto3_zero	protobuf
+outside	dynamic/uint64/field_read_proto2	protobuf
+outside	dynamic/uint64/field_read_proto2_zero	protobuf
+outside	dynamic/uint64/field_read_proto2_unset	protobuf
+outside	dynamic/float/literal	protobuf
+outside	dynamic/float/literal_not_double	protobuf
+outside	dynamic/float/literal_no_field_access	protobuf
+outside	dynamic/float/literal_zero	protobuf
+outside	dynamic/float/var	protobuf
+outside	dynamic/float/field_assign_proto2	protobuf
+outside	dynamic/float/field_assign_proto2_zero	protobuf
+outside	dynamic/float/field_assign_proto2_subnorm	protobuf
+outside	dynamic/float/field_assign_proto2_round_to_zero	protobuf
+outside	dynamic/float/field_assign_proto2_range	protobuf
+outside	dynamic/float/field_read_proto2	protobuf
+outside	dynamic/float/field_read_proto2_zero	protobuf
+outside	dynamic/float/field_read_proto2_unset	protobuf
+outside	dynamic/float/field_assign_proto3	protobuf
+outside	dynamic/float/field_assign_proto3_zero	protobuf
+outside	dynamic/float/field_assign_proto3_subnorm	protobuf
+outside	dynamic/float/field_assign_proto3_round_to_zero	protobuf
+outside	dynamic/float/field_assign_proto3_range	protobuf
+outside	dynamic/float/field_read_proto3	protobuf
+outside	dynamic/float/field_read_proto3_zero	protobuf
+outside	dynamic/float/field_read_proto3_unset	protobuf
+outside	dynamic/double/literal	protobuf
+outside	dynamic/double/literal_no_field_access	protobuf
+outside	dynamic/double/literal_zero	protobuf
+outside	dynamic/double/var	protobuf
+outside	dynamic/double/field_assign_proto2	protobuf
+outside	dynamic/double/field_assign_proto2_zero	protobuf
+outside	dynamic/double/field_assign_proto2_range	protobuf
+outside	dynamic/double/field_read_proto2	protobuf
+outside	dynamic/double/field_read_proto2_zero	protobuf
+outside	dynamic/double/field_read_proto2_unset	protobuf
+outside	dynamic/double/field_assign_proto3	protobuf
+outside	dynamic/double/field_assign_proto3_zero	protobuf
+outside	dynamic/double/field_assign_proto3_range	protobuf
+outside	dynamic/double/field_read_proto3	protobuf
+outside	dynamic/double/field_read_proto3_zero	protobuf
+outside	dynamic/double/field_read_proto3_unset	protobuf
+outside	dynamic/bool/literal	protobuf
+outside	dynamic/bool/literal_no_field_access	protobuf
+outside	dynamic/bool/literal_empty	protobuf
+outside	dynamic/bool/var	protobuf
+outside	dynamic/bool/field_assign_proto2	protobuf
+outside	dynamic/bool/field_assign_proto2_false	protobuf
+outside	dynamic/bool/field_assign_proto3	protobuf
+outside	dynamic/bool/field_assign_proto3_false	protobuf
+outside	dynamic/string/literal	protobuf
+outside	dynamic/string/literal_no_field_access	protobuf
+outside	dynamic/string/literal_empty	protobuf
+outside	dynamic/string/literal_unicode	protobuf
+outside	dynamic/string/var	protobuf
+outside	dynamic/string/field_assign_proto2	protobuf
+outside	dynamic/string/field_assign_proto2_empty	protobuf
+outside	dynamic/string/field_assign_proto3	protobuf
+outside	dynamic/string/field_assign_proto3_empty	protobuf
+outside	dynamic/bytes/literal	protobuf
+outside	dynamic/bytes/literal_no_field_access	protobuf
+outside	dynamic/bytes/literal_empty	protobuf
+outside	dynamic/bytes/literal_unicode	protobuf
+outside	dynamic/bytes/var	protobuf
+outside	dynamic/bytes/field_assign_proto2	protobuf
+outside	dynamic/bytes/field_assign_proto2_empty	protobuf
+outside	dynamic/bytes/field_assign_proto3	protobuf
+outside	dynamic/bytes/field_assign_proto3_empty	protobuf
+outside	dynamic/list/literal	protobuf
+outside	dynamic/list/literal_no_field_access	protobuf
+outside	dynamic/list/literal_empty	protobuf
+outside	dynamic/list/var	protobuf
+outside	dynamic/list/field_assign_proto2	protobuf
+outside	dynamic/list/field_assign_proto2_empty	protobuf
+outside	dynamic/list/field_read_proto2	protobuf
+outside	dynamic/list/field_read_proto2_empty	protobuf
+outside	dynamic/list/field_read_proto2_unset	protobuf
+outside	dynamic/list/field_assign_proto3	protobuf
+outside	dynamic/list/field_assign_proto3_empty	protobuf
+outside	dynamic/list/field_read_proto3	protobuf
+outside	dynamic/list/field_read_proto3_empty	protobuf
+outside	dynamic/list/field_read_proto3_unset	protobuf
+outside	dynamic/struct/literal	protobuf
+outside	dynamic/struct/literal_no_field_access	protobuf
+outside	dynamic/struct/literal_empty	protobuf
+outside	dynamic/struct/var	protobuf
+outside	dynamic/struct/field_assign_proto2	protobuf
+outside	dynamic/struct/field_assign_proto2_empty	protobuf
+outside	dynamic/struct/field_assign_proto2_bad	protobuf
+outside	dynamic/struct/field_read_proto2	protobuf
+outside	dynamic/struct/field_read_proto2_empty	protobuf
+outside	dynamic/struct/field_read_proto2_unset	protobuf
+outside	dynamic/struct/field_assign_proto3	protobuf
+outside	dynamic/struct/field_assign_proto3_empty	protobuf
+outside	dynamic/struct/field_assign_proto3_bad	protobuf
+outside	dynamic/struct/field_read_proto3	protobuf
+outside	dynamic/struct/field_read_proto3_empty	protobuf
+outside	dynamic/struct/field_read_proto3_unset	protobuf
+outside	dynamic/value_null/literal	protobuf
+outside	dynamic/value_null/literal_no_field_access	protobuf
+outside	dynamic/value_null/literal_unset	protobuf
+outside	dynamic/value_null/var	protobuf
+outside	dynamic/value_null/field_assign_proto2	protobuf
+outside	dynamic/value_null/field_read_proto2	protobuf
+outside	dynamic/value_null/field_read_proto2_unset	protobuf
+outside	dynamic/value_null/field_assign_proto3	protobuf
+outside	dynamic/value_null/field_read_proto3	protobuf
+outside	dynamic/value_null/field_read_proto3_unset	protobuf
+outside	dynamic/value_number/literal	protobuf
+outside	dynamic/value_number/literal_no_field_access	protobuf
+outside	dynamic/value_number/literal_zero	protobuf
+outside	dynamic/value_number/var	protobuf
+outside	dynamic/value_number/field_assign_proto2	protobuf
+outside	dynamic/value_number/field_assign_proto2_zero	protobuf
+outside	dynamic/value_number/field_read_proto2	protobuf
+outside	dynamic/value_number/field_read_proto2_zero	protobuf
+outside	dynamic/value_number/field_assign_proto3	protobuf
+outside	dynamic/value_number/field_assign_proto3_zero	protobuf
+outside	dynamic/value_number/field_read_proto3	protobuf
+outside	dynamic/value_number/field_read_proto3_zero	protobuf
+outside	dynamic/value_string/literal	protobuf
+outside	dynamic/value_string/literal_no_field_access	protobuf
+outside	dynamic/value_string/literal_empty	protobuf
+outside	dynamic/value_string/var	protobuf
+outside	dynamic/value_string/field_assign_proto2	protobuf
+outside	dynamic/value_string/field_assign_proto2_empty	protobuf
+outside	dynamic/value_string/field_read_proto2	protobuf
+outside	dynamic/value_string/field_read_proto2_zero	protobuf
+outside	dynamic/value_string/field_assign_proto3	protobuf
+outside	dynamic/value_string/field_assign_proto3_empty	protobuf
+outside	dynamic/value_string/field_read_proto3	protobuf
+outside	dynamic/value_string/field_read_proto3_zero	protobuf
+outside	dynamic/value_bool/literal	protobuf
+outside	dynamic/value_bool/literal_no_field_access	protobuf
+outside	dynamic/value_bool/literal_false	protobuf
+outside	dynamic/value_bool/var	protobuf
+outside	dynamic/value_bool/field_assign_proto2	protobuf
+outside	dynamic/value_bool/field_assign_proto2_false	protobuf
+outside	dynamic/value_bool/field_read_proto2	protobuf
+outside	dynamic/value_bool/field_read_proto2_false	protobuf
+outside	dynamic/value_bool/field_assign_proto3	protobuf
+outside	dynamic/value_bool/field_assign_proto3_false	protobuf
+outside	dynamic/value_bool/field_read_proto3	protobuf
+outside	dynamic/value_bool/field_read_proto3_false	protobuf
+outside	dynamic/value_struct/literal	protobuf
+outside	dynamic/value_struct/literal_no_field_access	protobuf
+outside	dynamic/value_struct/literal_empty	protobuf
+outside	dynamic/value_struct/var	protobuf
+outside	dynamic/value_struct/field_assign_proto2	protobuf
+outside	dynamic/value_struct/field_assign_proto2_empty	protobuf
+outside	dynamic/value_struct/field_read_proto2	protobuf
+outside	dynamic/value_struct/field_read_proto2_empty	protobuf
+outside	dynamic/value_struct/field_assign_proto3	protobuf
+outside	dynamic/value_struct/field_assign_proto3_empty	protobuf
+outside	dynamic/value_struct/field_read_proto3	protobuf
+outside	dynamic/value_struct/field_read_proto3_empty	protobuf
+outside	dynamic/value_list/literal	protobuf
+outside	dynamic/value_list/literal_no_field_access	protobuf
+outside	dynamic/value_list/literal_empty	protobuf
+outside	dynamic/value_list/var	protobuf
+outside	dynamic/value_list/field_assign_proto2	protobuf
+outside	dynamic/value_list/field_assign_proto2_empty	protobuf
+outside	dynamic/value_list/field_read_proto2	protobuf
+outside	dynamic/value_list/field_read_proto2_empty	protobuf
+outside	dynamic/value_list/field_assign_proto3	protobuf
+outside	dynamic/value_list/field_assign_proto3_empty	protobuf
+outside	dynamic/value_list/field_read_proto3	protobuf
+outside	dynamic/value_list/field_read_proto3_empty	protobuf
+outside	dynamic/any/literal	protobuf
+outside	dynamic/any/literal_no_field_access	protobuf
+outside	dynamic/any/literal_empty	protobuf
+outside	dynamic/any/var	protobuf
+outside	dynamic/any/field_assign_proto2	protobuf
+outside	dynamic/any/field_read_proto2	protobuf
+outside	dynamic/any/field_assign_proto3	protobuf
+outside	dynamic/any/field_read_proto3	protobuf
+outside	dynamic/complex/any_list_map	protobuf
+refused	encoders_ext/encode/hello	function encode
+refused	encoders_ext/decode/hello	function decode
+refused	encoders_ext/decode/hello_without_padding	function decode
+refused	encoders_ext/round_trip/hello	function decode, encode
+outside	enums/legacy_proto2/literal_global	protobuf
+outside	enums/legacy_proto2/literal_nested	protobuf
+outside	enums/legacy_proto2/literal_zero	protobuf
+outside	enums/legacy_proto2/comparison	protobuf
+outside	enums/legacy_proto2/arithmetic	protobuf
+outside	enums/legacy_proto2/type_global	protobuf
+outside	enums/legacy_proto2/type_nested	protobuf
+outside	enums/legacy_proto2/select_default	protobuf
+outside	enums/legacy_proto2/field_type	protobuf
+outside	enums/legacy_proto2/assign_standalone_name	protobuf
+outside	enums/legacy_proto2/assign_standalone_int	protobuf
+outside	enums/legacy_proto2/assign_standalone_int_too_big	protobuf
+outside	enums/legacy_proto2/assign_standalone_int_too_neg	protobuf
+outside	enums/legacy_proto2/access_repeated_enum	protobuf
+outside	enums/legacy_proto2/assign_repeated_enum	protobuf
+outside	enums/legacy_proto2/list_enum_as_list_int	protobuf
+outside	enums/legacy_proto2/enum_as_int	protobuf
+outside	enums/legacy_proto3/literal_global	protobuf
+outside	enums/legacy_proto3/literal_nested	protobuf
+outside	enums/legacy_proto3/literal_zero	protobuf
+outside	enums/legacy_proto3/comparison	protobuf
+outside	enums/legacy_proto3/arithmetic	protobuf
+outside	enums/legacy_proto3/type_global	protobuf
+outside	enums/legacy_proto3/type_nested	protobuf
+outside	enums/legacy_proto3/select_default	protobuf
+outside	enums/legacy_proto3/select	protobuf
+outside	enums/legacy_proto3/select_big	protobuf
+outside	enums/legacy_proto3/select_neg	protobuf
+outside	enums/legacy_proto3/field_type	protobuf
+outside	enums/legacy_proto3/assign_standalone_name	protobuf
+outside	enums/legacy_proto3/assign_standalone_int	protobuf
+outside	enums/legacy_proto3/assign_standalone_int_big	protobuf
+outside	enums/legacy_proto3/assign_standalone_int_neg	protobuf
+outside	enums/legacy_proto3/assign_standalone_int_too_big	protobuf
+outside	enums/legacy_proto3/assign_standalone_int_too_neg	protobuf
+outside	enums/legacy_proto3/access_repeated_enum	protobuf
+outside	enums/legacy_proto3/assign_repeated_enum	protobuf
+outside	enums/legacy_proto3/list_enum_as_list_int	protobuf
+outside	enums/legacy_proto3/enum_as_int	protobuf
+refused	fields/quoted_map_fields/field_access_slash	CEL syntax error: ERROR: <input>:1:36: unsupported syntax: '`'
+refused	fields/quoted_map_fields/field_access_dash	CEL syntax error: ERROR: <input>:1:60: unsupported syntax: '`'
+refused	fields/quoted_map_fields/field_access_dot	CEL syntax error: ERROR: <input>:1:33: unsupported syntax: '`'
+refused	fields/quoted_map_fields/has_field_slash	CEL syntax error: ERROR: <input>:1:40: unsupported syntax: '`'
+refused	fields/quoted_map_fields/has_field_dash	CEL syntax error: ERROR: <input>:1:64: unsupported syntax: '`'
+refused	fields/quoted_map_fields/has_field_dot	CEL syntax error: ERROR: <input>:1:37: unsupported syntax: '`'
+refused	fields/qualified_identifier_resolution/qualified_ident	variable a
+refused	fields/qualified_identifier_resolution/map_field_select	variable a
+refused	fields/qualified_identifier_resolution/qualified_identifier_resolution_unchecked	variable a
+refused	fields/qualified_identifier_resolution/ident_with_longest_prefix_check	variable a
+refused	lists_ext/slice/sublist	function slice
+refused	lists_ext/slice/full	function slice
+refused	lists_ext/slice/empty_start	function slice
+refused	lists_ext/slice/empty_middle	function slice
+refused	lists_ext/slice/empty_end	function slice
+refused	lists_ext/flatten/default_depth	function flatten
+refused	lists_ext/flatten/default_depth_nested	function flatten
+refused	lists_ext/flatten/empty_sublists	function flatten
+refused	lists_ext/flatten/depth_two	function flatten
+refused	lists_ext/flatten/depth_zero	function flatten
+refused	lists_ext/flatten/empty_list	function flatten
+refused	lists_ext/flatten/already_flat	function flatten
+refused	lists_ext/distinct/ints	function distinct
+refused	lists_ext/distinct/strings	function distinct
+refused	lists_ext/distinct/heterogeneous	function distinct
+refused	lists_ext/distinct/empty	function distinct
+refused	lists_ext/distinct/single_element	function distinct
+refused	lists_ext/distinct/uints	function distinct
+refused	lists_ext/distinct/bools	function distinct
+refused	lists_ext/range/positive	function range
+refused	lists_ext/range/zero	function range
+refused	lists_ext/range/single	function range
+differs	lists_ext/reverse/integers	error: found no matching overload for 'reverse' applied to 'list.()'
+differs	lists_ext/reverse/strings	error: found no matching overload for 'reverse' applied to 'list.()'
+differs	lists_ext/reverse/empty	error: found no matching overload for 'reverse' applied to 'list.()'
+differs	lists_ext/reverse/single	error: found no matching overload for 'reverse' applied to 'list.()'
+differs	lists_ext/reverse/double_reverse	error: found no matching overload for 'reverse' applied to 'list.()'
+refused	lists_ext/sort/integers	function sort
+refused	lists_ext/sort/uints	function sort
+refused	lists_ext/sort/doubles	function sort
+refused	lists_ext/sort/strings	function sort
+refused	lists_ext/sort/bytes	function sort
+refused	lists_ext/sort/bools	function sort
+refused	lists_ext/sort/durations	function sort
+refused	lists_ext/sort/timestamps	function sort
+refused	lists_ext/sort/empty	function sort
+refused	lists_ext/sort/single	function sort
+refused	lists_ext/sortBy/number_key	function sortBy
+refused	lists_ext/sortBy/identity_key	function sortBy
+refused	lists_ext/sortBy/string_key	function sortBy
+refused	lists_ext/sortBy/empty	function sortBy
+refused	lists_ext/sortBy/single	function sortBy
+refused	macros2/exists/list_elem_all_true	function exists
+refused	macros2/exists/list_elem_some_true	function exists
+refused	macros2/exists/list_elem_none_true	function exists
+refused	macros2/exists/list_elem_type_shortcircuit	function exists
+refused	macros2/exists/list_elem_type_exhaustive	function exists
+refused	macros2/exists/list_empty	function exists
+refused	macros2/exists/map_key	function exists
+refused	macros2/exists/not_map_key	function exists
+refused	macros2/exists/map_key_type_shortcircuit	function exists
+refused	macros2/exists/map_key_type_exhaustive	function exists
+refused	macros2/all/list_elem_all_true	function all
+refused	macros2/all/list_elem_some_true	function all
+refused	macros2/all/list_elem_none_true	function all
+refused	macros2/all/list_elem_type_shortcircuit	function all
+refused	macros2/all/list_elem_type_exhaustive	function all
+refused	macros2/all/list_elem_error_shortcircuit	function all
+refused	macros2/all/list_empty	function all
+refused	macros2/all/map_key	function all
+refused	macros2/existsOne/list_empty	function existsOne
+refused	macros2/existsOne/list_one_true	function existsOne
+refused	macros2/existsOne/list_one_false	function existsOne
+refused	macros2/existsOne/list_none	function existsOne
+refused	macros2/existsOne/list_one	function existsOne
+refused	macros2/existsOne/list_many	function existsOne
+refused	macros2/existsOne/list_all	function existsOne
+refused	macros2/existsOne/map_one	function existsOne
+refused	macros2/transformList/empty	function transformList
+refused	macros2/transformList/empty_filter	function transformList
+refused	macros2/transformList/one	function transformList
+refused	macros2/transformList/one_filter	function transformList
+refused	macros2/transformList/many	function transformList
+refused	macros2/transformList/many_filter	function transformList
+refused	macros2/transformMap/empty	function transformMap
+refused	macros2/transformMap/empty_filter	function transformMap
+refused	macros2/transformMap/one	function transformMap
+refused	macros2/transformMap/one_filter	function transformMap
+refused	macros2/transformMap/many	function transformMap
+refused	macros2/transformMap/many_filter	function transformMap
+refused	math_ext/greatest_int_result/unary_negative	function greatest
+refused	math_ext/greatest_int_result/unary_positive	function greatest
+refused	math_ext/greatest_int_result/binary_same_args	function greatest
+refused	math_ext/greatest_int_result/binary_with_decimal	function greatest
+refused	math_ext/greatest_int_result/binary_with_uint	function greatest
+refused	math_ext/greatest_int_result/binary_first_arg_greater	function greatest
+refused	math_ext/greatest_int_result/binary_second_arg_greater	function greatest
+refused	math_ext/greatest_int_result/binary_first_arg_int_max	function greatest
+refused	math_ext/greatest_int_result/binary_second_arg_int_max	function greatest
+refused	math_ext/greatest_int_result/binary_first_arg_int_min	function greatest
+refused	math_ext/greatest_int_result/binary_second_arg_int_min	function greatest
+refused	math_ext/greatest_int_result/ternary_same_args	function greatest
+refused	math_ext/greatest_int_result/ternary_with_decimal	function greatest
+refused	math_ext/greatest_int_result/ternary_with_uint	function greatest
+refused	math_ext/greatest_int_result/ternary_first_arg_greatest	function greatest
+refused	math_ext/greatest_int_result/ternary_third_arg_greatest	function greatest
+refused	math_ext/greatest_int_result/ternary_with_negatives	function greatest
+refused	math_ext/greatest_int_result/ternary_int_max	function greatest
+refused	math_ext/greatest_int_result/ternary_int_min	function greatest
+refused	math_ext/greatest_int_result/quaternary_mixed	function greatest
+refused	math_ext/greatest_int_result/quaternary_mixed_array	function greatest
+refused	math_ext/greatest_int_result/quaternary_mixed_dyn_array	function greatest
+refused	math_ext/greatest_double_result/unary_negative	function greatest
+refused	math_ext/greatest_double_result/unary_positive	function greatest
+refused	math_ext/greatest_double_result/binary_same_args	function greatest
+refused	math_ext/greatest_double_result/binary_with_int	function greatest
+refused	math_ext/greatest_double_result/binary_with_uint	function greatest
+refused	math_ext/greatest_double_result/binary_first_arg_greater	function greatest
+refused	math_ext/greatest_double_result/binary_second_arg_greater	function greatest
+refused	math_ext/greatest_double_result/binary_first_arg_double_max	function greatest
+refused	math_ext/greatest_double_result/binary_second_arg_double_max	function greatest
+refused	math_ext/greatest_double_result/binary_first_arg_double_min	function greatest
+refused	math_ext/greatest_double_result/binary_second_arg_double_min	function greatest
+refused	math_ext/greatest_double_result/ternary_same_args	function greatest
+refused	math_ext/greatest_double_result/ternary_with_int	function greatest
+refused	math_ext/greatest_double_result/ternary_with_uint	function greatest
+refused	math_ext/greatest_double_result/ternary_first_arg_greatest	function greatest
+refused	math_ext/greatest_double_result/ternary_third_arg_greatest	function greatest
+refused	math_ext/greatest_double_result/ternary_with_negatives	function greatest
+refused	math_ext/greatest_double_result/ternary_double_max	function greatest
+refused	math_ext/greatest_double_result/ternary_double_min	function greatest
+refused	math_ext/greatest_double_result/quaternary_mixed	function greatest
+refused	math_ext/greatest_double_result/quaternary_mixed_array	function greatest
+refused	math_ext/greatest_double_result/quaternary_mixed_dyn_array	function greatest
+refused	math_ext/greatest_uint_result/unary	function greatest
+refused	math_ext/greatest_uint_result/binary_same_args	function greatest
+refused	math_ext/greatest_uint_result/binary_with_decimal	function greatest
+refused	math_ext/greatest_uint_result/binary_with_int	function greatest
+refused	math_ext/greatest_uint_result/binary_first_arg_greater	function greatest
+refused	math_ext/greatest_uint_result/binary_second_arg_greater	function greatest
+refused	math_ext/greatest_uint_result/binary_first_arg_uint_max	function greatest
+refused	math_ext/greatest_uint_result/binary_second_arg_uint_max	function greatest
+refused	math_ext/greatest_uint_result/ternary_same_args	function greatest
+refused	math_ext/greatest_uint_result/ternary_with_decimal	function greatest
+refused	math_ext/greatest_uint_result/ternary_with_int	function greatest
+refused	math_ext/greatest_uint_result/ternary_first_arg_greatest	function greatest
+refused	math_ext/greatest_uint_result/ternary_third_arg_greatest	function greatest
+refused	math_ext/greatest_uint_result/ternary_int_max	function greatest
+refused	math_ext/greatest_uint_result/quaternary_mixed	function greatest
+refused	math_ext/greatest_uint_result/quaternary_mixed_array	function greatest
+refused	math_ext/greatest_uint_result/quaternary_mixed_dyn_array	function greatest
+refused	math_ext/least_int_result/unary_negative	function least
+refused	math_ext/least_int_result/unary_positive	function least
+refused	math_ext/least_int_result/binary_same_args	function least
+refused	math_ext/least_int_result/binary_with_decimal	function least
+refused	math_ext/least_int_result/binary_with_uint	function least
+refused	math_ext/least_int_result/binary_first_arg_least	function least
+refused	math_ext/least_int_result/binary_second_arg_least	function least
+refused	math_ext/least_int_result/binary_first_arg_int_max	function least
+refused	math_ext/least_int_result/binary_second_arg_int_max	function least
+refused	math_ext/least_int_result/binary_first_arg_int_min	function least
+refused	math_ext/least_int_result/binary_second_arg_int_min	function least
+refused	math_ext/least_int_result/ternary_same_args	function least
+refused	math_ext/least_int_result/ternary_with_decimal	function least
+refused	math_ext/least_int_result/ternary_with_uint	function least
+refused	math_ext/least_int_result/ternary_first_arg_least	function least
+refused	math_ext/least_int_result/ternary_third_arg_least	function least
+refused	math_ext/least_int_result/ternary_with_negatives	function least
+refused	math_ext/least_int_result/ternary_int_max	function least
+refused	math_ext/least_int_result/ternary_int_min	function least
+refused	math_ext/least_int_result/quaternary_mixed	function least
+refused	math_ext/least_int_result/quaternary_mixed_array	function least
+refused	math_ext/least_int_result/quaternary_mixed_dyn_array	function least
+refused	math_ext/least_double_result/unary_negative	function least
+refused	math_ext/least_double_result/unary_positive	function least
+refused	math_ext/least_double_result/binary_same_args	function least
+refused	math_ext/least_double_result/binary_with_int	function least
+refused	math_ext/least_double_result/binary_with_uint	function least
+refused	math_ext/least_double_result/binary_first_arg_least	function least
+refused	math_ext/least_double_result/binary_second_arg_least	function least
+refused	math_ext/least_double_result/binary_first_arg_double_max	function least
+refused	math_ext/least_double_result/binary_second_arg_double_max	function least
+refused	math_ext/least_double_result/binary_first_arg_double_min	function least
+refused	math_ext/least_double_result/binary_second_arg_double_min	function least
+refused	math_ext/least_double_result/ternary_same_args	function least
+refused	math_ext/least_double_result/ternary_with_int	function least
+refused	math_ext/least_double_result/ternary_with_uint	function least
+refused	math_ext/least_double_result/ternary_first_arg_least	function least
+refused	math_ext/least_double_result/ternary_third_arg_least	function least
+refused	math_ext/least_double_result/ternary_with_negatives	function least
+refused	math_ext/least_double_result/ternary_double_max	function least
+refused	math_ext/least_double_result/ternary_double_min	function least
+refused	math_ext/least_double_result/quaternary_mixed	function least
+refused	math_ext/least_double_result/quaternary_mixed_array	function least
+refused	math_ext/least_double_result/quaternary_mixed_dyn_array	function least
+refused	math_ext/least_uint_result/unary	function least
+refused	math_ext/least_uint_result/binary_same_args	function least
+refused	math_ext/least_uint_result/binary_with_decimal	function least
+refused	math_ext/least_uint_result/binary_with_int	function least
+refused	math_ext/least_uint_result/binary_first_arg_least	function least
+refused	math_ext/least_uint_result/binary_second_arg_least	function least
+refused	math_ext/least_uint_result/binary_first_arg_uint_max	function least
+refused	math_ext/least_uint_result/binary_second_arg_uint_max	function least
+refused	math_ext/least_uint_result/ternary_same_args	function least
+refused	math_ext/least_uint_result/ternary_with_decimal	function least
+refused	math_ext/least_uint_result/ternary_with_int	function least
+refused	math_ext/least_uint_result/ternary_first_arg_least	function least
+refused	math_ext/least_uint_result/ternary_third_arg_least	function least
+refused	math_ext/least_uint_result/ternary_uint_max	function least
+refused	math_ext/least_uint_result/quaternary_mixed	function least
+refused	math_ext/least_uint_result/quaternary_mixed_array	function least
+refused	math_ext/least_uint_result/quaternary_mixed_dyn_array	function least
+refused	math_ext/ceil/negative	function ceil
+refused	math_ext/ceil/positive	function ceil
+refused	math_ext/floor/negative	function floor
+refused	math_ext/floor/positive	function floor
+refused	math_ext/round/negative_down	function round
+refused	math_ext/round/negative_up	function round
+refused	math_ext/round/negative_mid	function round
+refused	math_ext/round/positive_down	function round
+refused	math_ext/round/positive_up	function round
+refused	math_ext/round/nan	function isNaN, round
+refused	math_ext/trunc/negative	function trunc
+refused	math_ext/trunc/positive	function trunc
+refused	math_ext/trunc/nan	function isNaN, trunc
+refused	math_ext/abs/uint	function abs
+refused	math_ext/abs/positive_int	function abs
+refused	math_ext/abs/negative_int	function abs
+refused	math_ext/abs/positive_double	function abs
+refused	math_ext/abs/negative_double	function abs
+refused	math_ext/sign/positive_uint	function sign
+refused	math_ext/sign/zero_uint	function sign
+refused	math_ext/sign/positive_int	function sign
+refused	math_ext/sign/negative_int	function sign
+refused	math_ext/sign/zero_int	function sign
+refused	math_ext/sign/positive_double	function sign
+refused	math_ext/sign/negative_double	function sign
+refused	math_ext/sign/zero_double	function sign
+refused	math_ext/isNaN/true	function isNaN
+refused	math_ext/isNaN/false	function isNaN
+refused	math_ext/isInf/true	function isInf
+refused	math_ext/isInf/false	function isInf
+refused	math_ext/isFinite/true	function isFinite
+refused	math_ext/isFinite/false_nan	function isFinite
+refused	math_ext/isFinite/false_inf	function isFinite
+refused	math_ext/bit_and/int_int_non_intersect	function bitAnd
+refused	math_ext/bit_and/int_int_intersect	function bitAnd
+refused	math_ext/bit_and/int_int_intersect_neg	function bitAnd
+refused	math_ext/bit_and/uint_uint_non_intersect	function bitAnd
+refused	math_ext/bit_and/uint_uint_intersect	function bitAnd
+refused	math_ext/bit_or/int_int_positive	function bitOr
+refused	math_ext/bit_or/int_int_positive_negative	function bitOr
+refused	math_ext/bit_or/uint_uint	function bitOr
+refused	math_ext/bit_xor/int_int_positive	function bitXor
+refused	math_ext/bit_xor/int_int_positive_negative	function bitXor
+refused	math_ext/bit_xor/uint_uint	function bitXor
+refused	math_ext/bit_not/int_positive	function bitNot
+refused	math_ext/bit_not/int_negative	function bitNot
+refused	math_ext/bit_not/int_zero	function bitNot
+refused	math_ext/bit_not/uint_positive	function bitNot
+refused	math_ext/bit_not/uint_zero	function bitNot
+refused	math_ext/bit_shift_left/int	function bitShiftLeft
+refused	math_ext/bit_shift_left/int_large_shift	function bitShiftLeft
+refused	math_ext/bit_shift_left/int_negative_large_shift	function bitShiftLeft
+refused	math_ext/bit_shift_left/uint	function bitShiftLeft
+refused	math_ext/bit_shift_left/uint_large_shift	function bitShiftLeft
+refused	math_ext/bit_shift_right/int	function bitShiftRight
+refused	math_ext/bit_shift_right/int_large_shift	function bitShiftRight
+refused	math_ext/bit_shift_right/int_negative	function bitShiftRight
+refused	math_ext/bit_shift_right/int_negative_large_shift	function bitShiftRight
+refused	math_ext/bit_shift_right/uint	function bitShiftRight
+refused	math_ext/bit_shift_right/uint_large_shift	function bitShiftRight
+refused	namespace/qualified/self_eval_qualified_lookup	variable x
+outside	namespace/namespace/self_eval_container_lookup	container
+outside	namespace/namespace/self_eval_container_lookup_unchecked	container
+outside	namespace/namespace_shadowing/basic	container
+outside	namespace/namespace_shadowing/disambiguation	container
+outside	namespace/namespace_shadowing/comprehension_shadowing	container
+outside	namespace/namespace_shadowing/comprehension_shadowing_disambiguation	container
+outside	namespace/namespace_shadowing/comprehension_shadowing_parse_only	container
+outside	namespace/namespace_shadowing/comprehension_shadowing_namespaced_selector	container
+outside	namespace/namespace_shadowing/comprehension_shadowing_namespaced_selector_parse_only	container
+outside	namespace/namespace_shadowing/comprehension_shadowing_namespaced_selector_disambiguation	container
+outside	namespace/namespace_shadowing/comprehension_shadowing_nesting	container
+refused	network_ext/ip_type/parse_ipv4	function ip
+refused	network_ext/ip_type/is_ip_valid_ipv4	function isIP
+refused	network_ext/ip_type/is_ip_invalid_ipv4	function isIP
+refused	network_ext/ip_type/ip_is_canonical_valid_ipv4	function isCanonical
+refused	network_ext/ip_type/ip_is_canonical_non_canonical_ipv6	function isCanonical
+refused	network_ext/ip_type/parse_ipv6	function ip
+refused	network_ext/ip_type/ip_to_string	function ip
+refused	network_ext/ip_type/ip_type	function ip
+refused	network_ext/ipv4/ipv4_family	function family, ip
+refused	network_ext/ipv4/ipv4_is_unspecified_true	function ip, isUnspecified
+refused	network_ext/ipv4/ipv4_is_unspecified_false	function ip, isUnspecified
+refused	network_ext/ipv4/ipv4_is_loopback_true	function ip, isLoopback
+refused	network_ext/ipv4/ipv4_is_loopback_false	function ip, isLoopback
+refused	network_ext/ipv4/ipv4_is_global_unicast_true	function ip, isGlobalUnicast
+refused	network_ext/ipv4/ipv4_is_global_unicast_false	function ip, isGlobalUnicast
+refused	network_ext/ipv4/is_link_local_multicast_true	function ip, isLinkLocalMulticast
+refused	network_ext/ipv4/is_link_local_multicast_false	function ip, isLinkLocalMulticast
+refused	network_ext/ipv4/is_link_local_unicast_true	function ip, isLinkLocalUnicast
+refused	network_ext/ipv4/is_link_local_unicast_false	function ip, isLinkLocalUnicast
+refused	network_ext/ipv4/ipv4_equals	function ip
+refused	network_ext/ipv4/ipv4_not_equals	function ip
+refused	network_ext/ipv4/ipv4_not_equals_ipv6	function ip
+refused	network_ext/ipv6/family	function family, ip
+refused	network_ext/ipv6/is_unspecified_true	function ip, isUnspecified
+refused	network_ext/ipv6/is_loopback_true	function ip, isLoopback
+refused	network_ext/ipv6/is_global_unicast_true	function ip, isGlobalUnicast
+refused	network_ext/ipv6/is_global_unicast_false	function ip, isGlobalUnicast
+refused	network_ext/ipv6/is_link_local_multicast_true	function ip, isLinkLocalMulticast
+refused	network_ext/ipv6/is_link_local_multicast_false	function ip, isLinkLocalMulticast
+refused	network_ext/ipv6/is_link_local_unicast_true	function ip, isLinkLocalUnicast
+refused	network_ext/ipv6/is_link_local_unicast_false	function ip, isLinkLocalUnicast
+refused	network_ext/ipv6/ipv6_equals	function ip
+refused	network_ext/ipv6/ipv6_not_equals	function ip
+refused	network_ext/cidr/parse_cidr_ipv4	function cidr
+refused	network_ext/cidr/cidr_equals	function cidr
+refused	network_ext/cidr/cidr_not_equals	function cidr
+refused	network_ext/cidr/cidr_not_equals_ipv4_ipv6	function cidr
+refused	network_ext/cidr/cidr_contains_ip_ipv4_object	function cidr, containsIP, ip
+refused	network_ext/cidr/cidr_does_not_contain_ip_ipv4_object	function cidr, containsIP, ip
+refused	network_ext/cidr/cidr_contains_ip_ipv4_string	function cidr, containsIP
+refused	network_ext/cidr/cidr_does_not_contain_ip_ipv4_string	function cidr, containsIP
+refused	network_ext/cidr/cidr_contains_cidr_ipv4_object	function cidr, containsCIDR
+refused	network_ext/cidr/cidr_contains_cidr_ipv4_object_32	function cidr, containsCIDR
+refused	network_ext/cidr/cidr_not_contains_cidr_ipv4_object	function cidr, containsCIDR
+refused	network_ext/cidr/cidr_contains_cidr_ipv4_string	function cidr, containsCIDR
+refused	network_ext/cidr/cidr_contains_cidr	function cidr, containsCIDR
+refused	network_ext/cidr/cidr_contains_cidr_ipv4_exact	function cidr, containsCIDR
+refused	network_ext/cidr/cidr_ipv6_not_contains_ip_ipv4_object	function cidr, containsIP, ip
+refused	network_ext/cidr/cidr_ipv4_not_contains_ip_ipv6_object	function cidr, containsIP, ip
+refused	network_ext/cidr/cidr_get_ip_ipv4	function cidr, ip
+refused	network_ext/cidr/cidr_masked_ipv4	function cidr, masked
+refused	network_ext/cidr/cidr_prefix_length_ipv4	function cidr, prefixLength
+refused	network_ext/cidr/parse_cidr_ipv6	function cidr
+refused	network_ext/cidr/cidr_contains_ip_ipv6_object	function cidr, containsIP, ip
+refused	network_ext/cidr/cidr_contains_cidr_ipv6_object	function cidr, containsCIDR
+refused	network_ext/cidr/cidr_get_ip_ipv6	function cidr, ip
+refused	network_ext/cidr/cidr_prefix_length_ipv6	function cidr, prefixLength
+refused	network_ext/cidr/cidr_to_string	function cidr
+refused	network_ext/cidr/cidr_type	function cidr
+refused	optionals/optionals/null	function hasValue, of
+refused	optionals/optionals/null_non_zero_value	function hasValue, ofNonZeroValue
+refused	optionals/optionals/none_or_none_or_value	function none, or, orValue
+refused	optionals/optionals/none_optMap_hasValue	function hasValue, none, optMap
+refused	optionals/optionals/empty_map_optFlatMap_hasValue	CEL syntax error: ERROR: <input>:1:3: unsupported syntax '.?'
+refused	optionals/optionals/map_empty_submap_optFlatMap_hasValue	CEL syntax error: ERROR: <input>:1:12: unsupported syntax '.?'
+refused	optionals/optionals/map_null_entry_hasValue	CEL syntax error: ERROR: <input>:1:24: unsupported syntax '.?'
+refused	optionals/optionals/map_absent_key_absent_field_none	CEL syntax error: ERROR: <input>:1:15: unsupported syntax '[?'
+refused	optionals/optionals/map_undefined_entry_hasValue	CEL syntax error: ERROR: <input>:1:3: unsupported syntax '.?'
+refused	optionals/optionals/map_submap_subkey_optFlatMap_value	CEL syntax error: ERROR: <input>:1:32: unsupported syntax '.?'
+refused	optionals/optionals/map_submap_optFlatMap_value	CEL syntax error: ERROR: <input>:1:24: unsupported syntax '.?'
+refused	optionals/optionals/map_optindex_optFlatMap_optional_ofNonZeroValue_hasValue	CEL syntax error: ERROR: <input>:1:24: unsupported syntax '.?'
+refused	optionals/optionals/optional_of_optMap_value	function of, optMap, value
+refused	optionals/optionals/optional_ofNonZeroValue_or_optional_value	function of, ofNonZeroValue, or, value
+refused	optionals/optionals/ternary_optional_hasValue	function hasValue, none, of
+refused	optionals/optionals/map_optindex_hasValue	CEL syntax error: ERROR: <input>:1:3: unsupported syntax '.?'
+refused	optionals/optionals/has_map_optindex	CEL syntax error: ERROR: <input>:1:7: unsupported syntax '.?'
+refused	optionals/optionals/has_map_optindex_field	CEL syntax error: ERROR: <input>:1:22: unsupported syntax '.?'
+refused	optionals/optionals/type	function none
+refused	optionals/optionals/optional_chaining_1	function of, ofNonZeroValue, or, orValue
+refused	optionals/optionals/optional_chaining_2	CEL syntax error: ERROR: <input>:1:37: unsupported syntax '[?'
+refused	optionals/optionals/optional_chaining_3	CEL syntax error: ERROR: <input>:1:12: unsupported syntax '[?'
+refused	optionals/optionals/optional_chaining_4	function of, orValue
+refused	optionals/optionals/optional_chaining_5	function none, of, or, orValue
+refused	optionals/optionals/optional_chaining_6	function of, or, orValue
+refused	optionals/optionals/optional_chaining_7	function of, orValue
+refused	optionals/optionals/optional_chaining_8	function of, orValue
+refused	optionals/optionals/optional_chaining_9	function of
+refused	optionals/optionals/optional_chaining_11	CEL syntax error: ERROR: <input>:1:35: unsupported syntax '.?'
+refused	optionals/optionals/optional_chaining_12	CEL syntax error: ERROR: <input>:1:2: unsupported syntax '?'
+refused	optionals/optionals/optional_chaining_13	CEL syntax error: ERROR: <input>:1:2: unsupported syntax '?'
+refused	optionals/optionals/optional_chaining_14	CEL syntax error: ERROR: <input>:1:2: unsupported syntax '?'
+refused	optionals/optionals/optional_chaining_15	CEL syntax error: ERROR: <input>:1:2: unsupported syntax '?'
+refused	optionals/optionals/optional_chaining_16	CEL syntax error: ERROR: <input>:1:26: unsupported syntax '?'
+outside	optionals/optionals/has_optional_ofNonZeroValue_struct_optional_ofNonZeroValue_map_optindex_field	protobuf
+outside	optionals/optionals/optional_ofNonZeroValue_struct_optional_ofNonZeroValue_map_optindex_field	protobuf
+outside	optionals/optionals/struct_map_optindex_field	protobuf
+outside	optionals/optionals/struct_optional_ofNonZeroValue_map_optindex_field	protobuf
+outside	optionals/optionals/struct_map_optindex_field_nested	protobuf
+outside	optionals/optionals/struct_list_optindex_field	protobuf
+refused	optionals/optionals/optional_empty_map_optindex_hasValue	CEL syntax error: ERROR: <input>:1:16: unsupported syntax '.?'
+outside	optionals/optionals/empty_struct_optindex_hasValue	protobuf
+outside	optionals/optionals/optional_empty_struct_optindex_hasValue	protobuf
+refused	optionals/optionals/optional_none_optselect_hasValue	CEL syntax error: ERROR: <input>:1:16: unsupported syntax '.?'
+outside	optionals/optionals/struct_optindex_value	protobuf
+outside	optionals/optionals/optional_struct_optindex_value	protobuf
+outside	optionals/optionals/optional_struct_optindex_index_value	protobuf
+refused	optionals/optionals/empty_list_optindex_hasValue	CEL syntax error: ERROR: <input>:1:3: unsupported syntax '[?'
+refused	optionals/optionals/optional_empty_list_optindex_hasValue	CEL syntax error: ERROR: <input>:1:16: unsupported syntax '[?'
+refused	optionals/optionals/optional_none_optindex_hasValue	CEL syntax error: ERROR: <input>:1:16: unsupported syntax '[?'
+refused	optionals/optionals/list_optindex_value	CEL syntax error: ERROR: <input>:1:8: unsupported syntax '[?'
+refused	optionals/optionals/optional_list_optindex_value	CEL syntax error: ERROR: <input>:1:21: unsupported syntax '[?'
+refused	optionals/optionals/map_key_mixed_type_optindex_value	CEL syntax error: ERROR: <input>:1:23: unsupported syntax '[?'
+refused	optionals/optionals/map_key_mixed_numbers_double_key_optindex_value	CEL syntax error: ERROR: <input>:1:27: unsupported syntax '[?'
+refused	optionals/optionals/map_key_mixed_numbers_uint_key_optindex_value	CEL syntax error: ERROR: <input>:1:27: unsupported syntax '[?'
+refused	optionals/optionals/map_key_mixed_numbers_int_key_optindex_value	CEL syntax error: ERROR: <input>:1:27: unsupported syntax '[?'
+refused	optionals/optionals/optional_eq_none_none	function none
+refused	optionals/optionals/optional_eq_none_int	function none, of
+refused	optionals/optionals/optional_eq_int_none	function none, of
+refused	optionals/optionals/optional_eq_int_int	function of
+refused	optionals/optionals/optional_ne_none_none	function none
+refused	optionals/optionals/optional_ne_none_int	function none, of
+refused	optionals/optionals/optional_ne_int_none	function none, of
+refused	optionals/optionals/optional_ne_int_int	function of
+refused	optionals/optionals/optional_eq_int_double	function of
+refused	optionals/optionals/optional_eq_int_uint	function of
+refused	optionals/optionals/optional_eq_neg_zero_pos_zero	function of
+refused	optionals/optionals/optional_eq_nan_nan	function of
+refused	optionals/optionals/optional_ne_nan_nan	function of
+refused	optionals/optionals/optional_eq_list_int_double	function of
+refused	optionals/optionals/map_optional_has	function none
+refused	optionals/optionals/map_optional_select_has	function none
+refused	optionals/optionals/map_optional_of_select_has	function of
+refused	optionals/optionals/map_optional_entry_has	CEL syntax error: ERROR: <input>:1:6: unsupported syntax '?'
+refused	optionals/optionals/map_optional_none_select	function none
+refused	optionals/optionals/map_optional_of_select	function of
+refused	optionals/optionals/map_optional_none_optselect	CEL syntax error: ERROR: <input>:1:23: unsupported syntax '.?'
+refused	optionals/optionals/map_optional_of_optselect	CEL syntax error: ERROR: <input>:1:22: unsupported syntax '.?'
+refused	optionals/optionals/optional_map_optional_none_optselect	CEL syntax error: ERROR: <input>:1:36: unsupported syntax '.?'
+refused	optionals/optionals/optional_map_optional_of_optselect	CEL syntax error: ERROR: <input>:1:35: unsupported syntax '.?'
+refused	optionals/optionals/optional_map_optional_none_select	function none, of
+refused	optionals/optionals/optional_map_optional_of_select	function of
+refused	optionals/optionals/map_optional_none_optindex	CEL syntax error: ERROR: <input>:1:23: unsupported syntax '[?'
+refused	optionals/optionals/map_optional_of_optindex	CEL syntax error: ERROR: <input>:1:22: unsupported syntax '[?'
+refused	optionals/optionals/optional_map_optional_none_optindex	CEL syntax error: ERROR: <input>:1:36: unsupported syntax '[?'
+refused	optionals/optionals/optional_map_optional_of_optindex	CEL syntax error: ERROR: <input>:1:35: unsupported syntax '[?'
+refused	optionals/optionals/optional_map_optional_none_index	function none, of
+refused	optionals/optionals/optional_map_optional_of_index	function of
+refused	optionals/optionals/list_optional_none_optindex	CEL syntax error: ERROR: <input>:1:18: unsupported syntax '[?'
+refused	optionals/optionals/list_optional_of_optindex	CEL syntax error: ERROR: <input>:1:17: unsupported syntax '[?'
+refused	optionals/optionals/optional_list_optional_none_optindex	CEL syntax error: ERROR: <input>:1:31: unsupported syntax '[?'
+refused	optionals/optionals/optional_list_optional_of_optindex	CEL syntax error: ERROR: <input>:1:30: unsupported syntax '[?'
+refused	optionals/optionals/optional_list_optional_none_index	function none, of
+refused	optionals/optionals/optional_list_optional_of_index	function of
+refused	optionals/optionals/map_optional_entry_nested_none	CEL syntax error: ERROR: <input>:1:2: unsupported syntax '?'
+refused	optionals/optionals/list_optional_element_nested_none	CEL syntax error: ERROR: <input>:1:2: unsupported syntax '?'
+refused	optionals/optionals/list_optional_elements_nested	CEL syntax error: ERROR: <input>:1:2: unsupported syntax '?'
+outside	parse/nest/message_literal	protobuf
+outside	parse/repeat/select	protobuf
+outside	parse/repeat/message_literal	protobuf
+outside	parse/whitespace/spaces	protobuf
+outside	parse/whitespace/tabs	protobuf
+outside	parse/whitespace/new_lines	protobuf
+outside	parse/whitespace/new_pages	protobuf
+outside	parse/whitespace/carriage_returns	protobuf
+outside	parse/comments/new_line_terminated	protobuf
+refused	parse/receiver_function_names/as	function as
+refused	parse/receiver_function_names/break	function break
+refused	parse/receiver_function_names/const	function const
+refused	parse/receiver_function_names/continue	function continue
+refused	parse/receiver_function_names/else	function else
+refused	parse/receiver_function_names/for	function for
+refused	parse/receiver_function_names/function	function function
+refused	parse/receiver_function_names/if	function if
+refused	parse/receiver_function_names/import	function import
+refused	parse/receiver_function_names/let	function let
+refused	parse/receiver_function_names/loop	function loop
+refused	parse/receiver_function_names/package	function package
+refused	parse/receiver_function_names/namespace	function namespace
+refused	parse/receiver_function_names/return	function return
+refused	parse/receiver_function_names/var	function var
+refused	parse/receiver_function_names/void	function void
+refused	parse/receiver_function_names/while	function while
+outside	parse/struct_field_names/as	protobuf
+outside	parse/struct_field_names/break	protobuf
+outside	parse/struct_field_names/const	protobuf
+outside	parse/struct_field_names/continue	protobuf
+outside	parse/struct_field_names/else	protobuf
+outside	parse/struct_field_names/for	protobuf
+outside	parse/struct_field_names/function	protobuf
+outside	parse/struct_field_names/if	protobuf
+outside	parse/struct_field_names/import	protobuf
+outside	parse/struct_field_names/let	protobuf
+outside	parse/struct_field_names/loop	protobuf
+outside	parse/struct_field_names/package	protobuf
+outside	parse/struct_field_names/namespace	protobuf
+outside	parse/struct_field_names/return	protobuf
+outside	parse/struct_field_names/var	protobuf
+outside	parse/struct_field_names/void	protobuf
+outside	parse/struct_field_names/while	protobuf
+outside	proto2/literal_singular/int64_nocontainer	protobuf
+outside	proto2/literal_singular/int32	protobuf
+outside	proto2/literal_singular/int32_eq_uint	protobuf
+outside	proto2/literal_singular/not_int32_eq_uint	protobuf
+outside	proto2/literal_singular/int32_eq_double	protobuf
+outside	proto2/literal_singular/not_int32_eq_double	protobuf
+outside	proto2/literal_singular/int64	protobuf
+outside	proto2/literal_singular/uint32	protobuf
+outside	proto2/literal_singular/uint32_eq_int	protobuf
+outside	proto2/literal_singular/not_uint32_eq_int	protobuf
+outside	proto2/literal_singular/uint32_eq_double	protobuf
+outside	proto2/literal_singular/not_uint32_eq_double	protobuf
+outside	proto2/literal_singular/uint64	protobuf
+outside	proto2/literal_singular/sint32	protobuf
+outside	proto2/literal_singular/sint64	protobuf
+outside	proto2/literal_singular/fixed32	protobuf
+outside	proto2/literal_singular/fixed64	protobuf
+outside	proto2/literal_singular/sfixed32	protobuf
+outside	proto2/literal_singular/sfixed64	protobuf
+outside	proto2/literal_singular/float	protobuf
+outside	proto2/literal_singular/float_eq_int	protobuf
+outside	proto2/literal_singular/not_float_eq_int	protobuf
+outside	proto2/literal_singular/float_eq_uint	protobuf
+outside	proto2/literal_singular/not_float_eq_uint	protobuf
+outside	proto2/literal_singular/double	protobuf
+outside	proto2/literal_singular/bool	protobuf
+outside	proto2/literal_singular/string	protobuf
+outside	proto2/literal_singular/bytes	protobuf
+outside	proto2/literal_wellknown/any	protobuf
+outside	proto2/literal_wellknown/duration	protobuf
+outside	proto2/literal_wellknown/timestamp	protobuf
+outside	proto2/literal_wellknown/struct	protobuf
+outside	proto2/literal_wellknown/value	protobuf
+outside	proto2/literal_wellknown/int64_wrapper	protobuf
+outside	proto2/literal_wellknown/int32_wrapper	protobuf
+outside	proto2/literal_wellknown/double_wrapper	protobuf
+outside	proto2/literal_wellknown/float_wrapper	protobuf
+outside	proto2/literal_wellknown/uint64_wrapper	protobuf
+outside	proto2/literal_wellknown/uint32_wrapper	protobuf
+outside	proto2/literal_wellknown/string_wrapper	protobuf
+outside	proto2/literal_wellknown/bool_wrapper	protobuf
+outside	proto2/literal_wellknown/bytes_wrapper	protobuf
+outside	proto2/singular_bind/int32	protobuf
+outside	proto2/singular_bind/int64	protobuf
+outside	proto2/empty_field/scalar_with_default	protobuf
+outside	proto2/empty_field/scalar_no_default	protobuf
+outside	proto2/empty_field/nested_message	protobuf
+outside	proto2/empty_field/nested_message_subfield	protobuf
+outside	proto2/empty_field/wkt	protobuf
+outside	proto2/empty_field/repeated_scalar	protobuf
+outside	proto2/empty_field/repeated_enum	protobuf
+outside	proto2/empty_field/repeated_nested	protobuf
+outside	proto2/empty_field/map	protobuf
+outside	proto2/has/undefined	protobuf
+outside	proto2/has/repeated_none_implicit	protobuf
+outside	proto2/has/repeated_none_explicit	protobuf
+outside	proto2/has/repeated_one	protobuf
+outside	proto2/has/repeated_many	protobuf
+outside	proto2/has/map_none_implicit	protobuf
+outside	proto2/has/map_none_explicit	protobuf
+outside	proto2/has/map_one_default	protobuf
+outside	proto2/has/map_one	protobuf
+outside	proto2/has/map_many	protobuf
+outside	proto2/has/required	protobuf
+outside	proto2/has/optional_unset_no_default	protobuf
+outside	proto2/has/optional_set_no_default	protobuf
+outside	proto2/has/optional_unset_with_default	protobuf
+outside	proto2/has/optional_set_with_default	protobuf
+outside	proto2/has/optional_set_to_default	protobuf
+outside	proto2/has/optional_message_unset	protobuf
+outside	proto2/has/optional_message_set	protobuf
+outside	proto2/has/optional_enum_unset	protobuf
+outside	proto2/has/optional_enum_set	protobuf
+outside	proto2/has/optional_enum_set_zero	protobuf
+outside	proto2/has/oneof_unset	protobuf
+outside	proto2/has/oneof_other_set	protobuf
+outside	proto2/has/oneof_set	protobuf
+outside	proto2/has/oneof_set_default	protobuf
+outside	proto2/set_null/single_message	protobuf
+outside	proto2/set_null/single_any	protobuf
+outside	proto2/set_null/single_value	protobuf
+outside	proto2/set_null/single_duration	protobuf
+outside	proto2/set_null/single_timestamp	protobuf
+outside	proto2/set_null/repeated_field_timestamp_null_pruned	protobuf
+outside	proto2/set_null/repeated_field_duration_null_pruned	protobuf
+outside	proto2/set_null/repeated_field_wrapper_null_pruned	protobuf
+outside	proto2/set_null/repeated_field_anytype_null_retained	protobuf
+outside	proto2/set_null/repeated_field_jsontype_null_retained	protobuf
+outside	proto2/set_null/map_timestamp_null_pruned	protobuf
+outside	proto2/set_null/map_duration_null_pruned	protobuf
+outside	proto2/set_null/map_wrapper_null_pruned	protobuf
+outside	proto2/set_null/map_anytype_null_retained	protobuf
+outside	proto2/set_null/map_jsontype_null_retained	protobuf
+outside	proto2/set_null/single_scalar	protobuf
+outside	proto2/set_null/repeated	protobuf
+outside	proto2/set_null/map	protobuf
+outside	proto2/set_null/list_value	protobuf
+outside	proto2/set_null/single_struct	protobuf
+outside	proto2/quoted_fields/set_field_with_quoted_name	protobuf
+outside	proto2/quoted_fields/get_field_with_quoted_name	protobuf
+outside	proto2/extensions_has/package_scoped_int32	protobuf
+outside	proto2/extensions_has/package_scoped_nested_ext	protobuf
+outside	proto2/extensions_has/package_scoped_test_all_types_ext	protobuf
+outside	proto2/extensions_has/package_scoped_test_all_types_nested_enum_ext	protobuf
+outside	proto2/extensions_has/package_scoped_repeated_test_all_types	protobuf
+outside	proto2/extensions_has/message_scoped_int64	protobuf
+outside	proto2/extensions_has/message_scoped_nested_ext	protobuf
+outside	proto2/extensions_has/message_scoped_nested_enum_ext	protobuf
+outside	proto2/extensions_has/message_scoped_repeated_test_all_types	protobuf
+outside	proto2/extensions_get/package_scoped_int32	protobuf
+outside	proto2/extensions_get/package_scoped_nested_ext	protobuf
+outside	proto2/extensions_get/package_scoped_test_all_types_ext	protobuf
+outside	proto2/extensions_get/package_scoped_test_all_types_nested_enum_ext	protobuf
+outside	proto2/extensions_get/package_scoped_repeated_test_all_types	protobuf
+outside	proto2/extensions_get/message_scoped_int64	protobuf
+outside	proto2/extensions_get/message_scoped_nested_ext	protobuf
+outside	proto2/extensions_get/message_scoped_nested_enum_ext	protobuf
+outside	proto2/extensions_get/message_scoped_repeated_test_all_types	protobuf
+outside	proto2_ext/has_ext/package_scoped_int32	protobuf
+outside	proto2_ext/has_ext/package_scoped_nested_ext	protobuf
+outside	proto2_ext/has_ext/package_scoped_test_all_types_ext	protobuf
+outside	proto2_ext/has_ext/package_scoped_test_all_types_nested_enum_ext	protobuf
+outside	proto2_ext/has_ext/package_scoped_repeated_test_all_types	protobuf
+outside	proto2_ext/has_ext/message_scoped_int64	protobuf
+outside	proto2_ext/has_ext/message_scoped_nested_ext	protobuf
+outside	proto2_ext/has_ext/message_scoped_nested_enum_ext	protobuf
+outside	proto2_ext/has_ext/message_scoped_repeated_test_all_types	protobuf
+outside	proto2_ext/get_ext/package_scoped_int32	protobuf
+outside	proto2_ext/get_ext/package_scoped_nested_ext	protobuf
+outside	proto2_ext/get_ext/package_scoped_test_all_types_ext	protobuf
+outside	proto2_ext/get_ext/package_scoped_test_all_types_nested_enum_ext	protobuf
+outside	proto2_ext/get_ext/package_scoped_repeated_test_all_types	protobuf
+outside	proto2_ext/get_ext/message_scoped_int64	protobuf
+outside	proto2_ext/get_ext/message_scoped_nested_ext	protobuf
+outside	proto2_ext/get_ext/message_scoped_nested_enum_ext	protobuf
+outside	proto2_ext/get_ext/message_scoped_repeated_test_all_types	protobuf
+outside	proto3/literal_singular/int64_nocontainer	protobuf
+outside	proto3/literal_singular/int32	protobuf
+outside	proto3/literal_singular/int64	protobuf
+outside	proto3/literal_singular/uint32	protobuf
+outside	proto3/literal_singular/uint64	protobuf
+outside	proto3/literal_singular/sint32	protobuf
+outside	proto3/literal_singular/sint64	protobuf
+outside	proto3/literal_singular/fixed32	protobuf
+outside	proto3/literal_singular/fixed64	protobuf
+outside	proto3/literal_singular/sfixed32	protobuf
+outside	proto3/literal_singular/sfixed64	protobuf
+outside	proto3/literal_singular/float	protobuf
+outside	proto3/literal_singular/double	protobuf
+outside	proto3/literal_singular/bool	protobuf
+outside	proto3/literal_singular/string	protobuf
+outside	proto3/literal_singular/bytes	protobuf
+outside	proto3/literal_wellknown/any	protobuf
+outside	proto3/literal_wellknown/duration	protobuf
+outside	proto3/literal_wellknown/timestamp	protobuf
+outside	proto3/literal_wellknown/struct	protobuf
+outside	proto3/literal_wellknown/value	protobuf
+outside	proto3/literal_wellknown/int64_wrapper	protobuf
+outside	proto3/literal_wellknown/int32_wrapper	protobuf
+outside	proto3/literal_wellknown/double_wrapper	protobuf
+outside	proto3/literal_wellknown/float_wrapper	protobuf
+outside	proto3/literal_wellknown/uint64_wrapper	protobuf
+outside	proto3/literal_wellknown/uint32_wrapper	protobuf
+outside	proto3/literal_wellknown/string_wrapper	protobuf
+outside	proto3/literal_wellknown/bool_wrapper	protobuf
+outside	proto3/literal_wellknown/bytes_wrapper	protobuf
+outside	proto3/singular_bind/int32	protobuf
+outside	proto3/singular_bind/int64	protobuf
+outside	proto3/empty_field/scalar	protobuf
+outside	proto3/empty_field/nested_message	protobuf
+outside	proto3/empty_field/nested_message_subfield	protobuf
+outside	proto3/empty_field/wkt	protobuf
+outside	proto3/empty_field/repeated_scalar	protobuf
+outside	proto3/empty_field/repeated_enum	protobuf
+outside	proto3/empty_field/repeated_nested	protobuf
+outside	proto3/empty_field/map	protobuf
+outside	proto3/has/undefined	protobuf
+outside	proto3/has/repeated_none_implicit	protobuf
+outside	proto3/has/repeated_none_explicit	protobuf
+outside	proto3/has/repeated_one	protobuf
+outside	proto3/has/repeated_many	protobuf
+outside	proto3/has/map_none_implicit	protobuf
+outside	proto3/has/map_none_explicit	protobuf
+outside	proto3/has/map_one_default	protobuf
+outside	proto3/has/map_one	protobuf
+outside	proto3/has/map_many	protobuf
+outside	proto3/has/single_unset	protobuf
+outside	proto3/has/single_set	protobuf
+outside	proto3/has/single_set_to_default	protobuf
+outside	proto3/has/single_message_unset	protobuf
+outside	proto3/has/single_message_set	protobuf
+outside	proto3/has/single_message_set_to_default	protobuf
+outside	proto3/has/single_enum_unset	protobuf
+outside	proto3/has/single_enum_set	protobuf
+outside	proto3/has/single_enum_set_zero	protobuf
+outside	proto3/has/oneof_unset	protobuf
+outside	proto3/has/oneof_other_set	protobuf
+outside	proto3/has/oneof_set	protobuf
+outside	proto3/has/oneof_set_default	protobuf
+outside	proto3/set_null/single_message	protobuf
+outside	proto3/set_null/single_any	protobuf
+outside	proto3/set_null/single_value	protobuf
+outside	proto3/set_null/single_duration	protobuf
+outside	proto3/set_null/single_timestamp	protobuf
+outside	proto3/set_null/repeated_field_timestamp_null_pruned	protobuf
+outside	proto3/set_null/repeated_field_duration_null_pruned	protobuf
+outside	proto3/set_null/repeated_field_wrapper_null_pruned	protobuf
+outside	proto3/set_null/repeated_field_anytype_null_retained	protobuf
+outside	proto3/set_null/repeated_field_jsontype_null_retained	protobuf
+outside	proto3/set_null/map_timestamp_null_pruned	protobuf
+outside	proto3/set_null/map_duration_null_pruned	protobuf
+outside	proto3/set_null/map_wrapper_null_pruned	protobuf
+outside	proto3/set_null/map_anytype_null_retained	protobuf
+outside	proto3/set_null/map_jsontype_null_retained	protobuf
+outside	proto3/set_null/single_scalar	protobuf
+outside	proto3/set_null/repeated	protobuf
+outside	proto3/set_null/map	protobuf
+outside	proto3/set_null/list_value	protobuf
+outside	proto3/set_null/single_struct	protobuf
+outside	proto3/quoted_fields/set_field	protobuf
+outside	proto3/quoted_fields/get_field	protobuf
+refused	sets_ext/contains/empty_empty	variable sets
+refused	sets_ext/contains/nonempty_empty	variable sets
+refused	sets_ext/contains/empty_nonempty	variable sets
+refused	sets_ext/contains/single_equal	variable sets
+refused	sets_ext/contains/single_not_equal	variable sets
+refused	sets_ext/contains/duplicates_in_sublist	variable sets
+refused	sets_ext/contains/duplicates_in_list	variable sets
+refused	sets_ext/contains/subset	variable sets
+refused	sets_ext/contains/not_subset	variable sets
+refused	sets_ext/contains/superset_not_contained	variable sets
+refused	sets_ext/contains/heterogeneous_numeric	variable sets
+refused	sets_ext/contains/heterogeneous_numeric_duplicates	variable sets
+refused	sets_ext/contains/heterogeneous_numeric_fractional_false	variable sets
+refused	sets_ext/contains/numeric_negatives	variable sets
+refused	sets_ext/contains/numeric_negatives_and_uint_false	variable sets
+refused	sets_ext/contains/numeric_uint64_max	variable sets
+refused	sets_ext/contains/numeric_uint64_max_false	variable sets
+refused	sets_ext/contains/double_nan_false	variable sets
+refused	sets_ext/contains/double_inf	variable sets
+refused	sets_ext/contains/double_inf_false	variable sets
+refused	sets_ext/contains/heterogeneous_types_true	variable sets
+refused	sets_ext/contains/heterogeneous_types_false	variable sets
+refused	sets_ext/contains/strings	variable sets
+refused	sets_ext/contains/strings_false	variable sets
+refused	sets_ext/contains/bools	variable sets
+refused	sets_ext/contains/bytes	variable sets
+refused	sets_ext/contains/nested_lists	variable sets
+refused	sets_ext/contains/nested_lists_false	variable sets
+refused	sets_ext/contains/maps	variable sets
+refused	sets_ext/contains/maps_heterogeneous_numeric	variable sets
+refused	sets_ext/contains/maps_heterogeneous_keys	variable sets
+refused	sets_ext/contains/maps_heterogeneous_keys_false	variable sets
+refused	sets_ext/contains/maps_false	variable sets
+outside	sets_ext/contains/proto_wrappers	protobuf
+outside	sets_ext/contains/proto_wrappers_messages	protobuf
+outside	sets_ext/contains/proto_wrappers_null_not_default_false	protobuf
+outside	sets_ext/contains/proto_messages	protobuf
+outside	sets_ext/contains/proto_messages_false	protobuf
+refused	sets_ext/equivalent/empty_empty	function equivalent
+refused	sets_ext/equivalent/nonempty_empty	function equivalent
+refused	sets_ext/equivalent/empty_nonempty	function equivalent
+refused	sets_ext/equivalent/single_equal	function equivalent
+refused	sets_ext/equivalent/single_not_equal	function equivalent
+refused	sets_ext/equivalent/duplicates_right	function equivalent
+refused	sets_ext/equivalent/duplicates_left	function equivalent
+refused	sets_ext/equivalent/duplicates_both_reordered	function equivalent
+refused	sets_ext/equivalent/strict_superset_left	function equivalent
+refused	sets_ext/equivalent/strict_subset_left	function equivalent
+refused	sets_ext/equivalent/heterogeneous_numeric_single	function equivalent
+refused	sets_ext/equivalent/heterogeneous_numeric_reordered	function equivalent
+refused	sets_ext/equivalent/heterogeneous_numeric_missing_element	function equivalent
+refused	sets_ext/equivalent/heterogeneous_numeric_fractional_false	function equivalent
+refused	sets_ext/equivalent/numeric_negatives	function equivalent
+refused	sets_ext/equivalent/numeric_negatives_and_uint_false	function equivalent
+refused	sets_ext/equivalent/numeric_uint64_max	function equivalent
+refused	sets_ext/equivalent/numeric_uint64_max_false	function equivalent
+refused	sets_ext/equivalent/double_nan_false	function equivalent
+refused	sets_ext/equivalent/double_inf	function equivalent
+refused	sets_ext/equivalent/double_inf_false	function equivalent
+refused	sets_ext/equivalent/strings	function equivalent
+refused	sets_ext/equivalent/strings_false	function equivalent
+refused	sets_ext/equivalent/bools	function equivalent
+refused	sets_ext/equivalent/bools_false	function equivalent
+refused	sets_ext/equivalent/bytes	function equivalent
+refused	sets_ext/equivalent/nulls	function equivalent
+refused	sets_ext/equivalent/durations	function equivalent
+refused	sets_ext/equivalent/timestamps	function equivalent
+refused	sets_ext/equivalent/nested_lists	function equivalent
+refused	sets_ext/equivalent/nested_lists_order_matters	function equivalent
+refused	sets_ext/equivalent/maps	function equivalent
+refused	sets_ext/equivalent/maps_heterogeneous_numeric	function equivalent
+refused	sets_ext/equivalent/maps_heterogeneous_keys	function equivalent
+refused	sets_ext/equivalent/maps_heterogeneous_keys_false	function equivalent
+outside	sets_ext/equivalent/proto_wrappers	protobuf
+outside	sets_ext/equivalent/proto_wrappers_messages	protobuf
+outside	sets_ext/equivalent/proto_wrappers_null_not_default_false	protobuf
+outside	sets_ext/equivalent/proto_messages	protobuf
+outside	sets_ext/equivalent/proto_messages_false	protobuf
+refused	sets_ext/intersects/empty_empty	function intersects
+refused	sets_ext/intersects/nonempty_empty	function intersects
+refused	sets_ext/intersects/empty_nonempty	function intersects
+refused	sets_ext/intersects/single_equal	function intersects
+refused	sets_ext/intersects/single_not_equal	function intersects
+refused	sets_ext/intersects/duplicates_right	function intersects
+refused	sets_ext/intersects/duplicates_left	function intersects
+refused	sets_ext/intersects/overlap	function intersects
+refused	sets_ext/intersects/disjoint	function intersects
+refused	sets_ext/intersects/heterogeneous_numeric	function intersects
+refused	sets_ext/intersects/heterogeneous_numeric_multiple	function intersects
+refused	sets_ext/intersects/heterogeneous_numeric_with_fractional	function intersects
+refused	sets_ext/intersects/heterogeneous_numeric_false	function intersects
+refused	sets_ext/intersects/numeric_negatives	function intersects
+refused	sets_ext/intersects/numeric_negatives_and_uint_false	function intersects
+refused	sets_ext/intersects/numeric_uint64_max	function intersects
+refused	sets_ext/intersects/numeric_uint64_max_false	function intersects
+refused	sets_ext/intersects/double_nan_false	function intersects
+refused	sets_ext/intersects/double_inf	function intersects
+refused	sets_ext/intersects/double_inf_false	function intersects
+refused	sets_ext/intersects/heterogeneous_types_false	function intersects
+refused	sets_ext/intersects/strings	function intersects
+refused	sets_ext/intersects/strings_false	function intersects
+refused	sets_ext/intersects/nested_lists	function intersects
+refused	sets_ext/intersects/maps	function intersects
+refused	sets_ext/intersects/maps_heterogeneous_numeric	function intersects
+refused	sets_ext/intersects/maps_heterogeneous_keys	function intersects
+refused	sets_ext/intersects/maps_heterogeneous_keys_false	function intersects
+refused	sets_ext/intersects/maps_false	function intersects
+outside	sets_ext/intersects/proto_wrappers	protobuf
+outside	sets_ext/intersects/proto_wrappers_messages	protobuf
+outside	sets_ext/intersects/proto_wrappers_null_not_default_false	protobuf
+outside	sets_ext/intersects/proto_messages	protobuf
+outside	sets_ext/intersects/proto_messages_false	protobuf
+refused	string_ext/quote/multiline	function quote
+refused	string_ext/quote/escaped	function quote
+refused	string_ext/quote/backspace	function quote
+refused	string_ext/quote/form_feed	function quote
+refused	string_ext/quote/carriage_return	function quote
+refused	string_ext/quote/horizontal_tab	function quote
+refused	string_ext/quote/vertical_tab	function quote
+refused	string_ext/quote/double_slash	function quote
+refused	string_ext/quote/two_escape_sequences	function quote
+refused	string_ext/quote/verbatim	function quote
+refused	string_ext/quote/ends_with	function quote
+refused	string_ext/quote/starts_with	function quote
+refused	string_ext/quote/printable_unicode	function quote
+refused	string_ext/quote/mid_string_quote	function quote
+refused	string_ext/quote/single_quote_with_double_quote	function quote
+refused	string_ext/quote/size_unicode_char	function quote
+refused	string_ext/quote/size_unicode_string	function quote
+refused	string_ext/quote/unicode	function quote
+refused	string_ext/quote/unicode_code_points	function quote
+refused	string_ext/quote/unicode_2	function quote
+refused	string_ext/quote/empty_quote	function quote
+outside	string_ext/format_errors/object not allowed	protobuf
+outside	string_ext/format_errors/object inside list	protobuf
+outside	string_ext/format_errors/object inside map	protobuf
+differs	timestamps/timestamp_conversions/toType_timestamp	{"string":"google.protobuf.Timestamp"}
+outside	timestamps/timestamp_conversions/type_comparison	protobuf
+differs	timestamps/duration_conversions/toType_duration	{"string":"google.protobuf.Duration"}
+outside	timestamps/duration_conversions/type_comparison	protobuf
+outside	timestamps/duration_converters/get_milliseconds	a variable JSON cannot hold
+outside	type_deduction/complex_initializers/struct	protobuf
+outside	type_deduction/field_access/int_field	protobuf
+outside	type_deduction/field_access/repeated_int_field	protobuf
+outside	type_deduction/field_access/map_bool_int	protobuf
+outside	type_deduction/field_access/enum_field	protobuf
+outside	type_deduction/field_access/repeated_enum_field	protobuf
+outside	type_deduction/field_access/enum_map_field	protobuf
+outside	type_deduction/functions/function_result_type	type checker
+outside	type_deduction/flexible_type_parameter_assignment/list_parameter	type checker
+outside	type_deduction/flexible_type_parameter_assignment/list_parameter_order_independent	type checker
+outside	type_deduction/flexible_type_parameter_assignment/comprehension_type_var_aliasing	type checker
+outside	type_deduction/flexible_type_parameter_assignment/overload_type_var_aliasing	type checker
+outside	type_deduction/flexible_type_parameter_assignment/unconstrained_type_var_as_dyn	type checker
+outside	type_deduction/flexible_type_parameter_assignment/list_parameters_do_not_unify	type checker
+outside	type_deduction/flexible_type_parameter_assignment/optional_none	type checker
+outside	type_deduction/flexible_type_parameter_assignment/optional_none_2	type checker
+outside	type_deduction/flexible_type_parameter_assignment/optional_dyn_promotion	type checker
+outside	type_deduction/flexible_type_parameter_assignment/optional_dyn_promotion_2	type checker
+outside	type_deduction/flexible_type_parameter_assignment/optional_in_ternary	type checker
+outside	type_deduction/wrappers/wrapper_promotion	type checker
+outside	type_deduction/wrappers/wrapper_promotion_2	type checker
+outside	type_deduction/wrappers/wrapper_dyn_promotion	type checker
+outside	type_deduction/wrappers/wrapper_dyn_promotion_2	type checker
+outside	type_deduction/wrappers/wrapper_primitive_assignable	type checker
+outside	type_deduction/wrappers/wrapper_null_assignable	type checker
+outside	type_deduction/wrappers/wrapper_ternary_parameter_assignment	type checker
+outside	type_deduction/wrappers/wrapper_ternary_parameter_assignment_2	type checker
+outside	type_deduction/type_parameters/multiple_parameters_generality	type checker
+outside	type_deduction/type_parameters/multiple_parameters_generality_2	type checker
+outside	type_deduction/type_parameters/multiple_parameters_parameterized_ovl	type checker
+outside	type_deduction/type_parameters/multiple_parameters_parameterized_ovl_2	type checker
+outside	type_deduction/legacy_nullable_types/null_assignable_to_message_parameter_candidate	protobuf
+outside	type_deduction/legacy_nullable_types/null_assignable_to_duration_parameter_candidate	protobuf
+outside	type_deduction/legacy_nullable_types/null_assignable_to_timestamp_parameter_candidate	protobuf
+outside	type_deduction/legacy_nullable_types/null_assignable_to_abstract_parameter_candidate	type checker
+outside	type_deduction/type_parameters_in_type_type/type_param_in_type_type_int	type checker
+outside	type_deduction/type_parameters_in_type_type/type_param_in_type_type_string	type checker
+outside	type_deduction/type_parameters_in_type_type/composite_type_param_in_type_type	type checker
+outside	type_deduction/type_parameters_in_type_type/nested_type_param_in_type_type	type checker
+outside	type_deduction/type_parameters_in_type_type/type_map_erasure_comparison	type checker
+outside	type_deduction/type_parameters_in_type_type/type_list_erasure_comparison	type checker
+outside	type_deduction/empty_range_nested_comprehensions/empty_list_range_nested_list_comprehension	type checker
+outside	type_deduction/empty_range_nested_comprehensions/empty_map_range_nested_comprehension	type checker
+outside	type_deduction/empty_range_nested_comprehensions/empty_range_nested_comprehension_boolean_map	type checker
+refused	type_deduction/type_decay/type_list_decay	variable bool, double, int
+differs	type_deduction/type_decay/type_ternary_decay	{"string":"int"}
+refused	type_deduction/type_decay/type_free_param_list_decay	variable int
+refused	type_deduction/type_decay/type_free_param_list_decay_order_independent	variable int
+differs	type_deduction/type_decay/type_nested_list_decay	{"list":[{"list":[{"string":"int"}]},{"list":[{"string":"uint"}]}]}
+differs	type_deduction/type_decay/type_free_param_list_concat	{"list":[{"list":[{"string":"int"}]},{"list":[{"string":"list"}]}]}
+outside	wrappers/bool/to_any	protobuf
+outside	wrappers/bool/to_json	protobuf
+outside	wrappers/bool/to_null	protobuf
+outside	wrappers/int32/to_any	protobuf
+outside	wrappers/int32/to_json	protobuf
+outside	wrappers/int32/to_null	protobuf
+outside	wrappers/int64/to_any	protobuf
+outside	wrappers/int64/to_json_number	protobuf
+outside	wrappers/int64/to_json_string	protobuf
+outside	wrappers/int64/to_null	protobuf
+outside	wrappers/uint32/to_any	protobuf
+outside	wrappers/uint32/to_json	protobuf
+outside	wrappers/uint32/to_null	protobuf
+outside	wrappers/uint64/to_any	protobuf
+outside	wrappers/uint64/to_json_number	protobuf
+outside	wrappers/uint64/to_json_string	protobuf
+outside	wrappers/uint64/to_null	protobuf
+outside	wrappers/float/to_any	protobuf
+outside	wrappers/float/to_json	protobuf
+outside	wrappers/float/to_null	protobuf
+outside	wrappers/double/to_any	protobuf
+outside	wrappers/double/to_json	protobuf
+outside	wrappers/double/to_null	protobuf
+outside	wrappers/bytes/to_any	protobuf
+outside	wrappers/bytes/to_json	protobuf
+outside	wrappers/bytes/to_null	protobuf
+outside	wrappers/string/to_any	protobuf
+outside	wrappers/string/to_json	protobuf
+outside	wrappers/string/to_null	protobuf
+outside	wrappers/value/default_to_json	protobuf
+outside	wrappers/list_value/literal_to_any	protobuf
+outside	wrappers/struct/literal_to_any	protobuf
+outside	wrappers/field_mask/to_json	protobuf
+outside	wrappers/duration/to_json	protobuf
+outside	wrappers/duration/max_value	protobuf
+outside	wrappers/duration/min_value	protobuf
+outside	wrappers/duration/seconds_over	protobuf
+outside	wrappers/duration/seconds_under	protobuf
+outside	wrappers/duration/nanos_over	protobuf
+outside	wrappers/duration/nanos_under	protobuf
+outside	wrappers/duration/positive_seconds_negative_nanos	protobuf
+outside	wrappers/duration/negative_seconds_positive_nanos	protobuf
+outside	wrappers/timestamp/to_json	protobuf
+outside	wrappers/timestamp/max_value	protobuf
+outside	wrappers/timestamp/min_value	protobuf
+outside	wrappers/timestamp/seconds_over	protobuf
+outside	wrappers/timestamp/seconds_under	protobuf
+outside	wrappers/timestamp/nanos_over	protobuf
+outside	wrappers/timestamp/nanos_under	protobuf
+outside	wrappers/timestamp/negative_seconds_negative_nanos	protobuf
+outside	wrappers/empty/to_json	protobuf

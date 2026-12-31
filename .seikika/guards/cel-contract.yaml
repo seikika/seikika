@@ -1,0 +1,25 @@
+# Guards for the expression language. See reserved-kinds.yaml for the format.
+records:
+  - id: cel-answers-recorded
+    name: answers_to_the_cel_spec_cases_are_the_recorded_ones
+    decision: D01MB4Z3PDXJHTX1J49B7BX412C
+    decisionDoc: docs/decisions/D01MB4Z3PDXJHTX1J49B7BX412C.md
+    statement: >-
+      Each answer to a cel-spec case that is not the answer of the
+      specification is a line in the ledger, so an engine update cannot change
+      one unseen.
+    basis: measured
+    check: crates/seikika-expr/src/conformance.rs
+    scope:
+    - crates/seikika-expr/src/eval.rs
+    - crates/seikika-expr/tests/cel-spec/ledger.tsv
+  - id: broken-rule-is-reported
+    name: a_rule_that_cannot_work_is_unknown_and_its_owner_is_told_once
+    decision: D01MB4Z3PDXJHTX1J49B7BX412C
+    decisionDoc: docs/decisions/D01MB4Z3PDXJHTX1J49B7BX412C.md
+    statement: >-
+      A rule that fails for another reason than missing data gives one
+      `rule.error` diagnostic that names the rule and an entity.
+    basis: measured
+    check: crates/seikika-derive/tests/unknown_rules.rs
+    scope: [crates/seikika-derive/src/lib.rs]

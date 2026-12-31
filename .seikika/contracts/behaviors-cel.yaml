@@ -1,0 +1,122 @@
+# What people can see of the expression language. The full list, with the places where expressions
+# run, is docs/design/cel-contract.md.
+records:
+  - id: cel-spec-answers
+    contract: rule-expressions
+    observed: >-
+      Operators, macros and standard functions give the answers of cel-spec
+      v0.26.0. The ledger lists the 20 cases that differ.
+    stance: promised
+    reason: Decided in D01MB4Z3PDXJHTX1J49B7BX412C.
+    name: answers_to_the_cel_spec_cases_are_the_recorded_ones
+    check: crates/seikika-expr/src/conformance.rs
+  - id: cel-json-answers
+    contract: rule-expressions
+    observed: >-
+      On JSON data, values of different types are unequal, whole numbers
+      compare with fractions, text sorts by code point, and a duration has no
+      JSON form.
+    stance: promised
+    reason: 135 cases in contract.ndjson (D01MB4Z3PDXJHTX1J49B7BX412C).
+    name: every_promised_answer_is_given
+    check: crates/seikika-expr/tests/contract.rs
+  - id: cel-functions
+    contract: rule-expressions
+    observed: >-
+      An expression can call 37 functions. An update of the engine adds none
+      by itself.
+    stance: promised
+    reason: The list may grow and not shrink (D01MB4Z3PDXJHTX1J49B7BX412C).
+    name: every_listed_function_exists
+    check: crates/seikika-expr/src/analysis.rs
+  - id: cel-map-order
+    contract: rule-expressions
+    observed: >-
+      `map` and `filter` over a map visit its keys in sorted order. Through
+      0.21.0 the order was random at each evaluation.
+    stance: promised
+    reason: Decided in D01MB4Z3PDXJHTX1J49B7BX412C.
+    name: a_field_made_from_a_map_has_the_same_value_each_time
+    check: crates/seikika-derive/tests/unknown_rules.rs
+  - id: cel-missing-is-unknown
+    contract: rule-expressions
+    observed: A rule that reads a field that is not set is unknown, not failed.
+    stance: promised
+    reason: docs/v1-spec.md §6.2 and D01MB4Z3PDXJHTX1J49B7BX412C.
+    name: a_rule_without_its_data_is_unknown_and_nobody_is_told
+    check: crates/seikika-derive/tests/unknown_rules.rs
+  - id: cel-unknown-and-levels
+    contract: rule-expressions
+    observed: >-
+      An unknown rule does not hold a level back, unless every rule of that
+      level is unknown.
+    stance: promised
+    reason: docs/v1-spec.md §6.2 and D01MB4Z3PDXJHTX1J49B7BX412C.
+    name: an_unknown_rule_does_not_hold_a_level_back_unless_its_whole_level_is_unknown
+    check: crates/seikika-derive/tests/unknown_rules.rs
+  - id: cel-applies-to-unknown
+    contract: rule-expressions
+    observed: >-
+      When `appliesTo` has no answer, the entity stays on the scorecard with
+      every rule unknown.
+    stance: promised
+    reason: Leaving it out would hide it (D01MB4Z3PDXJHTX1J49B7BX412C).
+    name: an_applicability_without_an_answer_leaves_every_rule_unknown
+    check: crates/seikika-derive/tests/unknown_rules.rs
+  - id: cel-broken-rule-level
+    contract: rule-expressions
+    observed: >-
+      A rule that can never work, such as text compared with a number, is
+      unknown too, so its level is still granted. The operator gets
+      `rule.error`.
+    stance: undecided
+    proposal: >-
+      Before 1.0, let a broken rule hold its level back. A rule with missing
+      data still would not.
+    name: a_rule_that_cannot_work_is_unknown_and_its_owner_is_told_once
+    check: crates/seikika-derive/tests/unknown_rules.rs
+  - id: cel-type-warning
+    contract: rule-expressions
+    observed: >-
+      `seikika validate` warns with `cel.type` about an expression that can
+      never work, and accepts the manifest.
+    stance: undecided
+    proposal: Make it an error one release after the warning.
+    name: each_rule_that_cannot_work_is_named_where_it_is
+    check: crates/seikika-model/tests/cel_types.rs
+  - id: cel-number-type
+    contract: rule-expressions
+    observed: >-
+      A `number` field is a whole number or a fraction depending on how its
+      JSON is written, so `entity.share * 100` works for 1 and fails for 0.5.
+    stance: undecided
+    proposal: Always give a field that is declared a `number` as a fraction.
+    name: every_promised_answer_is_given
+    check: crates/seikika-expr/tests/contract.rs
+  - id: cel-filter-limits
+    contract: rule-expressions
+    observed: >-
+      A filter in an API request may do only so much work, and a manifest's
+      expression has no limit.
+    stance: promised
+    reason: >-
+      The limits of a filter may be raised and not lowered
+      (docs/design/cel-contract.md §1). The page says that a manifest's
+      expressions can get one.
+    name: ordinary_filters_are_answered
+    check: crates/seikika-expr/src/question.rs
+  - id: cel-filter-optional
+    contract: rule-expressions
+    observed: >-
+      A filter in an API request accepts `optional.of` and `optional.none`,
+      which no page mentions and a manifest refuses.
+    stance: undecided
+    proposal: Refuse them in filters too, before 1.0.
+    name: optional_values_are_accepted
+    check: crates/seikika-expr/src/question.rs
+  - id: cel-error-text
+    contract: rule-expressions
+    observed: The text of an error or a warning changes between releases.
+    stance: unstable
+    reason: >-
+      The reference page says so. The codes, such as `rule.error`, stay.

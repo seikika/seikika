@@ -282,6 +282,7 @@ mod tests {
         })).unwrap();
         let score = seikika_derive::Score {
             scope_unknown: false,
+            failed: Default::default(),
             level: "bronze".into(),
             rules: Some(BTreeMap::from([("tested".into(), "pass".into())])),
             evidence: Default::default(),
