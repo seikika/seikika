@@ -33,7 +33,7 @@ preference and human onboarding open.
 
 ## Replay and follow-up
 
-Use the [protocol](README.md) at `2d09c98105b5902f4a08c33cf7f8ac88a8a3b5a3`
+Use the [protocol](README.md) at `e5138a56d1500decfd38a1ae10c5a8c699426343`
 with the saved files above. Compare with [all 36 observations](results.json).
 The Linux debug binary had SHA-256
 `83df982682c53f922db4ec1d7d37917f78c8d13159cf3e683e8a358a410e5ecb`.

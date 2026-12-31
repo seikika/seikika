@@ -31,7 +31,7 @@ records:
     measure: Count submissions with all six output and status checks correct.
     designer: Codex launch coordinator
     adjudicator: Independent reviewer of saved submissions and native observations
-    frozenAt: 2d09c98105b5902f4a08c33cf7f8ac88a8a3b5a3
+    frozenAt: e5138a56d1500decfd38a1ae10c5a8c699426343
     spread: >-
       Both arms scored 6/6/6. Physical lines were 24/24/29 for SQL and
       38/42/52 for Git. Self-reported calls were 4/5/7 and 5/6/7.

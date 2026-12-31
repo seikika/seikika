@@ -109,3 +109,20 @@ keeps capacity open. Rebuild and measure the release image before rollout.
 Repeat the paired SQLite comparison, cold starts and sustained checks with
 the intended workers, limits and grants. Keep enforcement disabled until
 the evidence matches the target deployment.
+
+## Replay the published revisions
+
+The published history uses a GitHub noreply address. I checked that each
+published commit has the same Git tree as the corresponding local revision.
+Use the right column to replay the original measurements and reviews.
+
+| Recorded locally | Published revision |
+| --- | --- |
+| `d0ca13b0` | `30955b48` |
+| `96419a66` | `28807b8f` |
+| `189d6927` | `b2570302` |
+| `511900db` | `1ada2dc1` |
+| `0704b535` | `74214734` |
+| `2d09c981` | `e5138a56` |
+| `e2b80a81` | `5bec0333` |
+| `9252c2b5` | `8071acac` |

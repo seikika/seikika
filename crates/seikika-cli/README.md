@@ -297,7 +297,7 @@ request handlers.
 
 ### Initial development build
 
-At revision `96419a66`, SQLite won all four workloads under the [10% rule](../../benchmark/proposals.json)
+At revision `28807b8f`, SQLite won all four workloads under the [10% rule](../../benchmark/proposals.json)
 for `sql-engines`. Both engines returned the expected rows and made exactly one
 request for the selected app and none for the other workloads. The results
 cover the whole CLI, including startup and input collection. They say little
@@ -327,7 +327,7 @@ To repeat the comparison on Linux, start at the repository root with the
 project toolchain installed. Use a fresh directory for the SQLite checkout.
 
 ```sh
-git worktree add --detach ../seikika-sqlite d0ca13b0
+git worktree add --detach ../seikika-sqlite 30955b48
 (
   cd ../seikika-sqlite &&
     pnpm install --frozen-lockfile &&
