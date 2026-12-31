@@ -559,6 +559,11 @@ impl Authenticator {
         self.config.mode == Mode::Token && self.sign_in.is_none()
     }
 
+    /// Whether requests say who they are without a proof, as on an author's own machine.
+    pub fn is_dev(&self) -> bool {
+        self.config.mode == Mode::Dev
+    }
+
     /// The session a request's cookie names, live or not.
     pub fn session_token(&self, header: impl Fn(&str) -> Option<String>) -> Option<String> {
         cookie(&header("cookie")?, self.sign_in()?.session_cookie())

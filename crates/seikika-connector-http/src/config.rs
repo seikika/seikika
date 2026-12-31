@@ -21,6 +21,9 @@ pub struct Config {
     #[serde(default)]
     pub headers: BTreeMap<String, String>,
     pub ca: Option<String>,
+    /// A request the API always has an answer to, whoever asks. It tells a wrong `url` from a key
+    /// that the tool does not know.
+    probe: Option<GetConfig>,
     kinds: BTreeMap<String, KindConfig>,
 }
 
@@ -185,6 +188,12 @@ pub enum Next {
 }
 
 impl Config {
+    /// The request that tells a wrong `url` from an unknown key, ready to send.
+    pub fn probe(&self) -> Result<Option<Get>, String> {
+        let probe = self.probe.as_ref().map(|get| get.compile(&[]));
+        probe.transpose().map_err(|e| format!("probe.{e}"))
+    }
+
     pub fn kinds(&self) -> Result<BTreeMap<String, Kind>, String> {
         if self.kinds.is_empty() {
             return Err("kinds must name at least one record kind".into());

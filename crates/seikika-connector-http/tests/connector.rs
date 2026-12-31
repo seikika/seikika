@@ -164,6 +164,45 @@ async fn a_key_is_asked_for_and_nothing_is_stored() {
 }
 
 #[tokio::test]
+async fn a_wrong_address_is_not_taken_for_an_unknown_key() {
+    const PROBE: &str = "/sonarqube/api/system";
+    let (tools, url) = started().await;
+    let mut config = sonarqube(&url);
+    config["probe"] = json!({"path": "/api/system"});
+    let (mut c, _) = Conn::start(&config).await;
+    let ok = || (200, vec![], "{}".to_owned());
+    // A refusal is an answer of the API, so the address is right.
+    for there in [ok(), (403, vec![], String::new())] {
+        tools.answer_with(PROBE, there);
+        let msgs = c.items("analysis", "gone").await;
+        assert_eq!(msgs[0]["type"], "not_found", "{msgs:?}");
+    }
+    let page = || (200, vec![], "<html>".to_owned());
+    for (status, says) in [
+        (
+            (404, vec![], String::new()),
+            "does not seem to lead to SonarQube",
+        ),
+        (page(), "with JSON"),
+        ((503, vec![], String::new()), "HTTP 503"),
+    ] {
+        tools.answer_with(PROBE, status);
+        let msgs = c.items("analysis", "gone").await;
+        let said = failure(&msgs);
+        assert!(said.contains(says), "{said}");
+        // Neither the host nor the path the tool stands under is for readers.
+        assert!(
+            !said.contains("127.0.0.1") && !said.contains("/sonarqube"),
+            "{said}"
+        );
+    }
+    // A key that the tool knows costs no further request.
+    tools.calls();
+    outputs(&c.items("analysis", "acme_payments").await);
+    assert_eq!(tools.calls(), [format!("GET {ONE}")]);
+}
+
+#[tokio::test]
 async fn a_key_cannot_lead_a_request_elsewhere() {
     let (tools, url) = started().await;
     let mut config = sonarqube(&url);

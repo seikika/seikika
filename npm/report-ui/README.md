@@ -80,6 +80,10 @@ lists the portal's own model apart from the catalog.
 | `home` | The landing page of an app with `hostTabs`, with the report data and summary. |
 | `overview` | Extra overview content with the report data and summary. |
 
+### `@seikika/astro-report/portal-page`
+
+The Vue frame that the portal puts around a page of an operator's own. It finds the registered component, mounts it under the page's heading and says so when the component is missing or fails. It is for applications that host the portal's pages. To write a page, use `@seikika/astro-report/extensions`.
+
 ### `@seikika/astro-report/types`
 
 Use type-only imports for `ReportData`, the snapshot accepted by the app, and

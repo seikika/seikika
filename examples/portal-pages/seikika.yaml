@@ -1,0 +1,74 @@
+# Pages and components of your own, with the published program: no source checkout, no build tool.
+# `ui/acme.js` is plain JavaScript that this portal serves. The cloud-costs and links packages bring
+# pages in the same way. Guide: https://seikika.com/next/authors/portal-components/.
+apiVersion: seikika.com/v1alpha1
+
+portal:
+  name: portal-pages-example
+  title: Acme
+  owner: group:default/platform
+  seikika: "0.21"
+
+include:
+  - {package: ../../packages/backstage}
+  - package: ../../packages/tools/cloud-costs
+    with:
+      url: https://costs.example.com/by-component.json
+      owner: group:default/platform
+  - package: ../../packages/tools/links
+    with:
+      links:
+        - title: Status page
+          url: https://status.acme.example
+          about: What customers see
+          group: Operate
+        - title: On-call handbook
+          url: https://handbook.acme.example/on-call
+          about: What to do when a page wakes you
+          group: Operate
+        - title: Request access
+          url: https://access.acme.example
+          about: Accounts, groups and one-time access
+          group: Work here
+
+connectors:
+  - name: catalog
+    package: builtin:git-files
+    runtime: in-image
+    config:
+      org: acme
+      root: ./catalog
+      backstage: {deployment: default, orgFrom: [org]}
+    records:
+    - backstage-api
+    - backstage-component
+    - backstage-domain
+    - backstage-group
+    - backstage-resource
+    - backstage-system
+    - backstage-user
+
+ui:
+  bundles:
+    - name: acme
+      path: ui
+      entry: acme.js
+      mounts: [{slot: page:teams, title: Teams, component: acme/teams}]
+
+# Blocks of a bundle stand on an entity's page where the portal places them.
+display:
+  pages:
+    Component:
+      sections:
+        - id: cost
+          after: what
+          question: What does it cost to run?
+          when: has(entity.cost.latest)
+          blocks:
+          - seikika/cost-trend:
+              text: >-
+                ${entity.cost.latest} ${entity.cost.currency} in
+                ${entity.cost.month}.
+          - acme/owner-note:
+              text: Ask ${entity.owner} before you change its size.
+              owner: ${entity.owner}

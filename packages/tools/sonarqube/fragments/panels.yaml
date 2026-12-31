@@ -6,6 +6,7 @@ connectors:
       tool: SonarQube
       url: ${param:url}
       auth: ${param:auth}
+      probe: {path: /api/authentication/validate}
       kinds:
         sonarqube-quality:
           key: '[A-Za-z0-9_.:-]+'

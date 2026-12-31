@@ -13,6 +13,7 @@
     ".": { "types": "./integration.d.mts", "default": "./integration.mjs" },
     "./extensions": "./src/extensions/contract.ts",
     "./app": "./src/ReportApp.vue",
+    "./portal-page": "./src/extensions/PortalPage.vue",
     "./types": {"types": "./src/public-types.ts"},
     "./page.astro": "./src/report.astro",
     "./default-layout.astro": "./src/layouts/DefaultLayout.astro"

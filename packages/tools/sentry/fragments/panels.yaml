@@ -6,6 +6,7 @@ connectors:
       tool: Sentry
       url: ${param:url}
       auth: ${param:auth}
+      probe: {path: /api/0/organizations/}
       kinds:
         sentry-issue:
           key: ([a-z0-9_-]+/)?[a-z0-9_-]+

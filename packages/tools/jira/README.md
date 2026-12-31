@@ -3,6 +3,9 @@
 Shows a project’s open issues, the most recently changed first. It holds settings and no code or standards. Portal operators can use it without writing a connector.
 [Set up tool panels](https://seikika.com/next/operators/tool-panels/)
 
+It needs Seikika 0.22 or later. An older one stops the connector with ``unknown field `probe` ``: use the package at
+the release of your Seikika.
+
 1. Store `jira-user`, an account’s email address, and `jira-token`, an API token of that account, in your [secret store](https://seikika.com/operators/secrets/).
 2. Include the package. Replace `REVISION` with the full ID of the commit you reviewed.
 

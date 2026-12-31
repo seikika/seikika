@@ -16,7 +16,7 @@ import BlockFrame from "./BlockFrame.vue";
 import type { BlockDef } from "./blocks";
 import type { BlockContext, PageSpec } from "./types";
 import type { BlockExtension } from "../extensions/contract";
-import { useCatalogRegistry } from "../extensions/context";
+import { useCatalogRegistry, useCatalogSettled } from "../extensions/context";
 import ExtensionOutlet from "../extensions/ExtensionOutlet.vue";
 import { extensionEntity } from "./extension-entity";
 import { relationshipObservations } from "../lib/entity-relations";
@@ -27,6 +27,7 @@ interface Placed { place: number; name: string; def?: BlockDef; extension?: Bloc
 
 const props = defineProps<{ spec: PageSpec; ctx: BlockContext; slotted?: boolean }>();
 const registry = useCatalogRegistry();
+const settled = useCatalogSettled();
 /** Extension blocks that asked to be left out of this entity's page, as `section/place`. */
 const left = ref(new Set<string>());
 watch(() => props.ctx.id, () => { left.value = new Set(); });
@@ -48,12 +49,12 @@ function extensionBlock(name: string): BlockExtension | undefined {
   };
   return extension && (extension.requires ?? []).every(has) ? extension : undefined;
 }
-/** Say in the console that the portal's build lacks a component that the page places, once for each. */
+/** Say in the console that the portal lacks a component that the page places, once for each. */
 const missing = new Set<string>();
 function reportMissing(name: string) {
-  if (!registry || registry.value.has(name) || missing.has(name)) return;
+  if (!registry || !settled?.value || registry.value.has(name) || missing.has(name)) return;
   missing.add(name);
-  console.warn(`This portal's build has no component named ${name}, which its page of ${props.ctx.kind} places.`);
+  console.warn(`This portal has no component named ${name}, which its page of ${props.ctx.kind} places.`);
 }
 const dynamic = (name: string, params: Record<string, unknown>) => name === "table" || "when" in params || template(params);
 const resolved = computed(() => props.spec.sections.map(section => {

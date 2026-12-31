@@ -3,6 +3,9 @@
 Shows a project’s unresolved issues of the last 14 days. It holds settings and no code or standards. Portal operators can use it without writing a connector.
 [Set up tool panels](https://seikika.com/next/operators/tool-panels/)
 
+It needs Seikika 0.22 or later. An older one stops the connector with ``unknown field `probe` ``: use the package at
+the release of your Seikika.
+
 1. Store `sentry-token`, a token with the `event:read` scope, in your [secret store](https://seikika.com/operators/secrets/).
 2. Include the package. Replace `REVISION` with the full ID of the commit you reviewed.
 

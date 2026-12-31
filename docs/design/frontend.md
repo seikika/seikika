@@ -218,7 +218,8 @@ export default function InstallApprovedApp({ entity }: { entity?: string }) {
 - Operator UI code lives in the portal repo (`ui/`).
 - `seikika build` bundles it with **Vite 8**, whose default bundler since March 2026 is Rolldown,
   Rust-based. The bundle is code-split per action and view, and embedded in the image.
-- There is **no runtime loading of remote code**, so the CSP stays strict.
+- There is **no runtime loading of remote code**, so the CSP stays strict. The portal serves an operator's
+  bundle from its own files, without a build of Seikika ([ui-bundles.md](./ui-bundles.md)).
 - **Trust:** the code is operator-authored and reviewed, so it runs same-origin in the SPA. Users
   can't author UI ([dashboards.md](./dashboards.md)).
 - **The UI is never a security boundary:**

@@ -6,6 +6,7 @@ connectors:
       tool: Jenkins
       url: ${param:url}
       auth: ${param:auth}
+      probe: {path: /api/json, query: {tree: mode}}
       kinds:
         jenkins-build:
           key: '[^/?#]+(/[^/?#]+)*'

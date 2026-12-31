@@ -5247,6 +5247,9 @@
       "doc:docs/design/typescript-builder.md": {
         "level": "silver"
       },
+      "doc:docs/design/ui-bundles.md": {
+        "level": "silver"
+      },
       "doc:docs/design/user-sdlc.md": {
         "level": "silver"
       },
@@ -5404,6 +5407,9 @@
         "level": "silver"
       },
       "doc:examples/portable-observations/README.md": {
+        "level": "silver"
+      },
+      "doc:examples/portal-pages/README.md": {
         "level": "silver"
       },
       "doc:examples/reference-portal/README.md": {
@@ -5838,6 +5844,9 @@
         "level": "gold"
       },
       "example:examples/portable-observations/README.md": {
+        "level": "gold"
+      },
+      "example:examples/portal-pages/README.md": {
         "level": "gold"
       },
       "example:examples/reference-portal/README.md": {
@@ -6449,6 +6458,9 @@
       "package:packages/tools/azure-devops": {
         "level": "gold"
       },
+      "package:packages/tools/cloud-costs": {
+        "level": "gold"
+      },
       "package:packages/tools/datadog": {
         "level": "gold"
       },
@@ -6468,6 +6480,9 @@
         "level": "gold"
       },
       "package:packages/tools/jira": {
+        "level": "gold"
+      },
+      "package:packages/tools/links": {
         "level": "gold"
       },
       "package:packages/tools/pagerduty": {
@@ -7893,6 +7908,9 @@
           "portable": 1
         },
         "level": "bronze"
+      },
+      "task:mise:acceptance:ui-bundles": {
+        "level": "gold"
       },
       "task:mise:assessments:check": {
         "level": "gold"

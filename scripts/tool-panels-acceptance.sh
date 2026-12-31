@@ -4,7 +4,8 @@
 # serves the example and checks that:
 #   - each of the twelve tool packages finds the component by the annotation its Backstage plugin
 #     reads, asks the tool the request the stand-in recorded, and gives lines with their status;
-#   - a tool with nothing by that name says so, and a tool that is down stops no other panel;
+#   - a tool with nothing by that name says so, one at a wrong address says that, and a tool that is
+#     down stops no other panel;
 #   - the tech radar reads the file Backstage's plugin reads;
 #   - decision records, the README and TechDocs pages show together;
 #   - without a session nothing is shown;
@@ -74,6 +75,8 @@ sed -e "s#http://127.0.0.1:8090#$TOOLS_URL#" -e "s#\.\./\.\./packages#$PWD/packa
 # A second Jenkins, by including its package again.
 sed -i "s#^  - package: \(.*\)/jenkins\$#  - {package: \1/jenkins, with: {url: $TOOLS_URL/jenkins, suffix: -eu, heading: \" (Europe)\", instance: eu}}\n&#
   s#url: $TOOLS_URL/jenkins}\$#url: $TOOLS_URL/jenkins, instance: default}#" "$WORK/portal/seikika.yaml"
+# A second SonarQube, at an address where there is none.
+sed -i "s#^  - package: \(.*\)/sonarqube\$#  - {package: \1/sonarqube, with: {url: $TOOLS_URL/elsewhere, suffix: -wrong}}\n&#" "$WORK/portal/seikika.yaml"
 "$BIN/seikika" validate "$WORK/portal" >"$WORK/validate.out" 2>&1 || fail "$(cat "$WORK/validate.out")"
 config=$(jq -nc --arg url "$TOOLS_URL/tech-radar" '{tool: "The tech radar", url: $url, kinds:
   {"tech-radar-entry": {get: {path: "/radar.json"}, items: "response.entries", id: "\"entry:\" + item.id"}}}')
@@ -96,7 +99,7 @@ echo "== each tool is asked about the component"
 # Connectors register and the catalog is read in the first seconds.
 for _ in $(seq 100); do
   get "$payments/panels" >"$WORK/panels.json"
-  if [ "$(jq '.items | length' "$WORK/panels.json")" = 20 ] &&
+  if [ "$(jq '.items | length' "$WORK/panels.json")" = 21 ] &&
     get "$payments/panels/argocd?fresh=true" | jq -e '.total == 1' >/dev/null &&
     get "$payments/panels/sonarqube?fresh=true" | jq -e '.total == 1' >/dev/null; then break; fi
   sleep 0.1
@@ -173,10 +176,13 @@ get "$team/panels/dependabot-alerts" | jq -e '[.items[].status] == ["high", "cri
 
 echo "== a component without the annotation, a name the tool does not know, and no session"
 get entities/component:default%2Fweb/panels >"$WORK/web.json"
-[ "$(jq -r '[.items[].name] | join(" ")' "$WORK/web.json")" = sonarqube ] || fail "web shows $(cat "$WORK/web.json")"
+[ "$(jq -r '[.items[].name] | join(" ")' "$WORK/web.json")" = "sonarqube-wrong sonarqube" ] || fail "web shows $(cat "$WORK/web.json")"
 get entities/component:default%2Fweb/panels/sonarqube >"$WORK/unknown.json"
-jq -e '.items == [] and .sources[0].state == "unknown"' "$WORK/unknown.json" >/dev/null ||
-  fail "an unknown project: $(cat "$WORK/unknown.json")"
+jq -e '.items == [] and .sources[0].state == "unknown" and (.problem | contains("nothing by this name"))' \
+  "$WORK/unknown.json" >/dev/null || fail "an unknown project: $(cat "$WORK/unknown.json")"
+get "$payments/panels/sonarqube-wrong" >"$WORK/wrong.json"
+jq -e '.sources[0].state == "failed" and (.problem | contains("does not seem to lead to SonarQube") and (contains("127.0.0.1") | not))' \
+  "$WORK/wrong.json" >/dev/null || fail "a wrong address: $(cat "$WORK/wrong.json")"
 code=$(curl -sS -o "$WORK/anonymous.json" -w '%{http_code}' "$URL/v1/$payments/panels/sonarqube")
 [ "$code" = 401 ] || fail "without a session: HTTP $code"
 

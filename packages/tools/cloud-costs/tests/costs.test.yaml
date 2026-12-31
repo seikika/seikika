@@ -1,0 +1,14 @@
+name: cloud-costs
+assert:
+  - name: The newest month is the last one, with its change from the one before
+    expect: >-
+      entity('component:payments').cost.latest == 1500.0 &&
+      entity('component:payments').cost.month == '2026-11' &&
+      entity('component:payments').cost.change == 25.0 &&
+      entity('component:payments').cost.currency == 'USD'
+  - name: A component with one month has a cost and no change
+    expect: >-
+      entity('component:web').cost.latest == 40.5 &&
+      !has(entity('component:web').cost.change)
+  - name: A month that cost nothing gives no change to divide by
+    expect: "!has(entity('component:search').cost.change)"

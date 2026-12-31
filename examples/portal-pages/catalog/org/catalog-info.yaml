@@ -1,0 +1,24 @@
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata: {name: payments, title: Payments}
+spec: {type: team, children: [], members: [ann]}
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata: {name: web, title: Web}
+spec: {type: team, children: [], members: [ann]}
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata: {name: data, title: Data}
+spec: {type: team, children: [], members: [ann]}
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata: {name: platform, title: Platform}
+spec: {type: team, children: [], members: [ann]}
+---
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata: {name: ann}
+spec: {profile: {displayName: Ann}, memberOf: [payments]}

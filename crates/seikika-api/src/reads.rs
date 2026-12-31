@@ -1441,9 +1441,9 @@ pub(crate) async fn view_ops_data(read: &Read) -> Result<Value, Response> {
         .iter()
         .map(|c| {
             let last: BTreeMap<&String, Value> =
-                c.records.iter().map(|k| (k, json!(s.hub.last_read(&c.name, k).map(seikika_connect::hub::rfc3339)))).collect();
+                c.records.iter().filter(|k| !only_live(k, regs.get(&c.name))).map(|k| (k, json!(s.hub.last_read(&c.name, k).map(seikika_connect::hub::rfc3339)))).collect();
             json!({"name": c.name, "runtime": c.runtime, "registered": regs.get(&c.name).map(|r| seikika_connect::hub::rfc3339(r.at)), "last_read": last,
-                "failed_reads": crate::connectors::failed_reads(s, c),
+                "failed_reads": failed_reads(s, c),
                 "held_removals": crate::resync::held(s, c),
                 "not_started": s.not_started.lock().unwrap().get(&c.name).map(|(message, at)| json!({"message": message, "at": seikika_connect::hub::rfc3339(*at)})),
                 "warnings": s.warnings_of(&c.name)})
@@ -1454,8 +1454,40 @@ pub(crate) async fn view_ops_data(read: &Read) -> Result<Value, Response> {
                 "connectors": connectors, "pending_commands": s.hub.pending(),
                 "notifications": crate::notifications::delivery_status(s).await,
                 "diagnostics": p.derived.diagnostics, "unverified_ownership": unverified, "orphans": p.derived.orphans,
-                "unlisted": unlisted(&s.manifest, &p.derived)}),
+                "unlisted": unlisted(&s.manifest, &p.derived),
+                "not_set_up": not_set_up(&s.manifest)}),
     )
+}
+
+/// Whether records of `kind` are only read when someone looks, so that no full read is missing.
+fn only_live(kind: &str, registration: Option<&seikika_connect::hub::Registration>) -> bool {
+    registration.is_some_and(|r| {
+        let full = r.capabilities["resync"].as_array();
+        !r.capabilities["reads"][kind].is_null()
+            && !full.is_some_and(|kinds| kinds.iter().any(|k| k == kind))
+    })
+}
+
+/// Failed reads of stored kinds, and of those that are read when someone looks.
+fn failed_reads(s: &AppState, c: &seikika_model::manifest::Connector) -> Value {
+    let mut failed = s.live.failed_reads(&c.name);
+    if let Value::Object(stored) = crate::connectors::failed_reads(s, c) {
+        failed.extend(stored);
+    }
+    Value::Object(failed)
+}
+
+/// What this portal could show beside every entity and has no rule for. An entity without pages looks
+/// the same in both cases, so only this tells an operator that there is something to set up.
+fn not_set_up(manifest: &seikika_model::Manifest) -> Vec<&'static str> {
+    let documents = manifest.kinds.iter().any(|kind| !kind.documents.is_empty());
+    [
+        ("documentation", documents),
+        ("tool-panels", !manifest.panels.is_empty()),
+    ]
+    .into_iter()
+    .filter_map(|(what, present)| (!present).then_some(what))
+    .collect()
 }
 
 /// The orphans by kind, with the connectors that may list a kind's items (`identityFrom`) and those

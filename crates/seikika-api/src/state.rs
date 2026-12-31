@@ -265,6 +265,8 @@ pub struct AppState {
     pub surfaces: crate::surfaces::Surfaces,
     /// Who did what (crate::audit).
     pub(crate) audit: Arc<crate::audit::Log>,
+    /// The operator's own components and pages (crate::bundles).
+    pub(crate) bundles: crate::bundles::Bundles,
 }
 
 pub(crate) type LocalPublicationGuard = Arc<tokio::sync::OwnedRwLockReadGuard<()>>;

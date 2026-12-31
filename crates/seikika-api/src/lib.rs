@@ -9,6 +9,7 @@ pub mod actions;
 pub use seikika_model::artifacts;
 pub mod assess;
 mod audit;
+pub mod bundles;
 pub mod capability;
 pub mod confine;
 pub mod connectors;
@@ -112,7 +113,10 @@ pub fn app_state_with(
         planning: Default::default(),
         surfaces: Default::default(),
         audit: Default::default(),
+        bundles: Default::default(),
     });
+    // Read them now, so that a mistake is in the log at the start and the first page does not wait.
+    bundles::of(&s);
     // A `connector` executor reaches the connectors through the hub.
     actions::HubLine::install(&s);
     s

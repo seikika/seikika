@@ -1,0 +1,37 @@
+apiVersion: seikika.com/package/v0
+name: tool-cloud-costs
+version: 0.1.0
+description: >-
+  Shows what each component costs to run, from a JSON file that your own
+  job writes: on the component's page, and on a page for all teams.
+parameters:
+  kind:
+    type: string
+    default: Component
+    description: The kind of entity that gets the costs.
+  url:
+    type: string
+    description: >-
+      Where the portal reads the costs, such as
+      https://costs.example.com/by-component.json.
+  auth:
+    type: object
+    default: {none: true}
+    description: >-
+      How the portal signs in, such as {bearer: '${secret:costs-token}'}.
+      Leave it out for an address that needs none.
+  id:
+    type: string
+    default: >-
+      'component:' + (record.name.contains('/') ? '' : 'default/') +
+      record.name
+    description: CEL over the record giving the id of the entity here.
+  owner:
+    type: string
+    description: >-
+      The group that answers for the costs, such as group:default/platform.
+  freshness:
+    type: string
+    default: 6h
+    description: How often the costs are read.
+fragments: [fragments/*.yaml]

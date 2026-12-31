@@ -1,0 +1,10 @@
+ui:
+  bundles:
+    - name: links
+      path: ../ui
+      entry: links.js
+      mounts:
+      - slot: page:links
+        title: ${param:title}
+        component: seikika/links
+        with: {links: '${param:links}'}

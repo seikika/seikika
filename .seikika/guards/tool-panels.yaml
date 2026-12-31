@@ -25,6 +25,16 @@ records:
     scope:
     - crates/seikika-connector-http/src/client.rs
     - crates/seikika-connector-http/src/template.rs
+  - id: wrong-address-is-no-missing-name
+    name: a_wrong_address_is_not_taken_for_an_unknown_key
+    decision: D01MAR2918JH5W2SB8DNP1JS1DK
+    decisionDoc: docs/decisions/D01MAR2918JH5W2SB8DNP1JS1DK.md
+    statement: >-
+      When a tool answers a key with 404 and has nothing at the address that
+      `probe` names either, the read fails and says to correct `url`.
+    basis: measured
+    check: crates/seikika-connector-http/tests/connector.rs
+    scope: [crates/seikika-connector-http/src/client.rs]
   - id: diagrams-run-without-an-origin
     name: diagrams
     decision: D01MAR2919BYY8VPKJKET18229F

@@ -132,7 +132,7 @@ named collections, bounded relation targets and bilateral cardinality.
 | `campaigns` | Time-bound goals: owner, `includes` (`scorecard` + `atLeast` and/or `rules`), dates, `targetPercent`, milestones, optional `track` / `draft` / `status`, `reminders` to the owners of what falls short |
 | `authz` | OpenFGA model and tests; tuple derivations (static or CEL per kind) |
 | `actions` | Inputs (JSON Schema + `enumFrom`), permission, approval, preconditions, context lookups, executor, `expect` (postcondition, refresh, within) or `unverified: true`, annotations, MCP promotion, UI bundle |
-| `ui.bundles` | Operator UI bundles and their mount slots |
+| `ui.bundles` | Built JavaScript that the portal serves, and the pages it adds (D01MB4YQ3Y10T6MCGN50DF3PJBF, [ui-bundles.md](./design/ui-bundles.md)) |
 | `include` | Source-only: other YAML files merged into the canonical manifest (D54) |
 | `mcp.instructions` | Server instructions shown to agents |
 | `tests` | Test files (§11.2) |
@@ -386,7 +386,7 @@ limits, response order and per-operation errors.
 | `GET /v1/scorecards` · `/v1/scorecards/{name}?rule=&outcome=&level=` | Scorecards with level counts and per-entity results with failing rules and evidence (D66). Supply `entity=<id>` on the named scorecard to explain that subject's eligibility. `GET /v1/entities?filter=` may read `scores['<card>']`. |
 | `GET /v1/campaigns` · `/v1/campaigns/{name}` · `/v1/views/campaign/{name}` | Campaign progress over visible entities (D01M7Y11G0YZT23W26Z9D3XW68Y) |
 | `GET /v1/scorecards/{name}/history` · `/v1/campaigns/{name}/history` · `/v1/entities/{id}/history` | Results by day, with Postgres; `days`, `owner`, and `rule` on a scorecard (D01MATYNC7QKF9R8R61Z5H7RN70) |
-| `GET /v1/views/home` · `/v1/views/entity/{id}` · `/v1/views/scorecard/{name}` · `/v1/views/ops` | Composite, facet-shaped page views for the UI and operator bundles (D56). `kinds` on the home view counts the entities that the caller may see. The entity view says with `refreshable` whether the caller may refresh it and a connector can, and with `problem` of a source that its last read failed or was incomplete |
+| `GET /v1/views/home` · `/v1/views/entity/{id}` · `/v1/views/scorecard/{name}` · `/v1/views/ops` | Composite, facet-shaped page views for the UI and operator bundles (D56). `kinds` on the home view counts the entities that the caller may see. The entity view says with `refreshable` whether the caller may refresh it and a connector can, and with `problem` of a source that its last read failed or was incomplete. The operations view lists under `not_set_up` whether the portal has no rule for `documentation` or for `tool-panels` |
 | `GET /v1/events` (SSE) | Snapshot published, command completed and run transition events visible to the caller |
 | `POST /v1/ingest` | Connector ingest (connector token) |
 | `POST /v1/connectors/{name}/resync` | Reads one `kind` in full now (administrators). `accept_removals` is the largest number of records it may remove, whatever share of the kind that is. Without it, a read that leaves out nearly all of a kind removes none, and `held_removals` in `GET /v1/connectors` counts them |
@@ -483,9 +483,13 @@ may take their endpoint and token from a host (`ci:`) (built).
 
 ### 7.6 UI extension contract
 
-- A bundle is a static ES module built by the operator (any framework) and copied into the image by
-  `seikika build`. The manifest declares `ui.bundles[] {name, path, entry, mounts[]}`.
-- Slots: `action:<name>` (replaces the generated form), `entity-tab:<Kind>`, `page:<name>`.
+**Built** (D01MB4YQ3Y10T6MCGN50DF3PJBF, [ui-bundles.md](./design/ui-bundles.md)): the server reads
+`ui.bundles[] {name, path, entry, mounts[]}` from the portal's files and serves them. A module exports an array
+of declarations: fields, layouts, blocks, entity pages, and pages at `page:<name>`. The slots `action:<name>` and
+`entity-tab:<Kind>` are deprecated and do nothing. The rest of this section is the earlier outline for those two.
+
+- A bundle is a static ES module built by the operator (any framework).
+- Slots: `action:<name>` (replaces the generated form), `entity-tab:<Kind>`.
 - The module exports `mount(element, ctx): { unmount(): void }`. A Web Component may be used inside;
   the contract is the function.
 - `ctx` provides: `entity`, `user`, `snapshot`, `api` (typed client generated from the portal's

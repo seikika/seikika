@@ -79,3 +79,10 @@ test("a page and a v1 layout for the same kind conflict, and each lookup returns
   assert.equal(both.layout("Crate"), undefined);
   assert.equal(createCatalogRegistry([layout]).page("Crate"), undefined);
 });
+
+test("a page of the portal's own is found by its id, apart from blocks and entity pages of that name", () => {
+  const own = id => ({ apiVersion: 2, target: "portal-page", id, mount() {} });
+  const registry = createCatalogRegistry([own("acme/costs"), page("acme/other", "acme/costs"), block("acme/trend"), { ...own("acme/old"), apiVersion: 1 }]);
+  assert.equal(registry.portalPage("acme/costs").id, "acme/costs");
+  for (const id of ["acme/other", "acme/trend", "acme/old"]) assert.equal(registry.portalPage(id), undefined);
+});

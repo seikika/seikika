@@ -1734,6 +1734,11 @@ fn compose_live(
         &report,
     );
     if let Some(caller) = caller {
+        // A guest's portal has the built-in views alone, and the modules are not served to them.
+        let bundles = crate::bundles::of(state);
+        if let Some(ui) = crate::bundles::describe(&state.manifest, &bundles) {
+            report["ui"] = ui;
+        }
         report["viewer"] = json!(caller.user);
     } else {
         report["viewerMethod"] = json!("guest");

@@ -4,7 +4,7 @@ why: >-
 patch:
   /ui:
     bundles:
-      - {name: home, path: ui, entry: home.js, mounts: [{slot: page:home}]}
+      - {name: home, path: ui, entry: home.js, mounts: [{slot: action:rename}]}
   /kinds/0/writeBack: {path: "https://example.com/{path}"}
   /actions:
     - name: rename
@@ -19,7 +19,7 @@ patch:
         additionalProperties: false
         properties: {name: {type: string, x-seikika-widget: name-picker}}
 warn:
-  - setting.no-effect /ui/bundles
+  - setting.no-effect /ui/bundles/0/mounts/0/slot
   - setting.no-effect /kinds/0/writeBack
   - setting.no-effect /actions/0/mcp/promote
   - setting.no-effect /actions/0/inputs

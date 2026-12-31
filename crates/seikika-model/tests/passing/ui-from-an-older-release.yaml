@@ -1,0 +1,32 @@
+why: >-
+  Releases up to 0.20 accepted these and did nothing with them, so a
+  portal that has them must still load. The portal serves no entry outside
+  the bundle's own path, and shows no page that it cannot name, draw or
+  tell from another.
+patch:
+  /ui:
+    bundles:
+      - name: outside
+        path: ui
+        entry: ../secrets/acme.js
+        framework: react
+        mounts: [{slot: action:deploy}, {slot: entity-tab:Component}]
+      - {name: hidden, path: ui, entry: .cache/acme.js}
+      - {name: source, path: "", entry: acme.ts}
+      - name: pages
+        path: ui
+        entry: acme.js
+        mounts:
+        - {slot: page:costs}
+        - {slot: page:costs, title: Costs}
+        - {slot: page:costs, title: Costs, component: acme/costs}
+        - {slot: page:costs, title: Costs again, component: acme/costs}
+warn:
+  - setting.no-effect /ui/bundles/0/mounts/0/slot
+  - setting.no-effect /ui/bundles/0/mounts/1/slot
+  - ui.left-out /ui/bundles/0/entry
+  - ui.left-out /ui/bundles/1/entry
+  - ui.left-out /ui/bundles/2/entry
+  - ui.left-out /ui/bundles/3/mounts/0
+  - ui.left-out /ui/bundles/3/mounts/1
+  - ui.left-out /ui/bundles/3/mounts/3

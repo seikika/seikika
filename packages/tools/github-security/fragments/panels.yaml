@@ -6,6 +6,7 @@ connectors:
       tool: GitHub
       url: ${param:url}
       auth: ${param:auth}
+      probe: {path: /meta}
       headers:
         Accept: application/vnd.github+json
         X-GitHub-Api-Version: 2022-11-28

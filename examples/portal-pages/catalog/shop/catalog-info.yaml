@@ -1,0 +1,29 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata: {name: checkout, title: Checkout}
+spec: {type: service, lifecycle: production, owner: payments}
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata: {name: ledger, title: Ledger}
+spec: {type: service, lifecycle: production, owner: payments}
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata: {name: storefront, title: Storefront}
+spec: {type: service, lifecycle: production, owner: web}
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata: {name: warehouse, title: Warehouse}
+spec: {type: service, lifecycle: production, owner: data}
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata: {name: gateway, title: Gateway}
+spec: {type: service, lifecycle: production, owner: platform}
+---
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata: {name: logs, title: Logs}
+spec: {type: service, lifecycle: production, owner: platform}

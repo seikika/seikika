@@ -93,6 +93,8 @@ pub struct Origin {
     // Package fragment labels name the package, while this path locates its installed file.
     package_file: Option<PathBuf>,
     review_root: Option<PathBuf>,
+    /// The package's own directory.
+    package_root: Option<PathBuf>,
 }
 
 impl Source {
@@ -236,6 +238,15 @@ impl Source {
                 .program_path(&surface.package, &format!("/surfaces/{i}/package"))
                 .filter(|p| Path::new(p).exists() || !Path::new(&surface.package).exists());
         }
+        for (i, bundle) in manifest
+            .ui
+            .iter_mut()
+            .flat_map(|ui| ui.bundles.iter_mut().enumerate())
+        {
+            let at = format!("/ui/bundles/{i}/path");
+            bundle.resolved_path = self.path_from(&bundle.path, &at);
+            bundle.package_root = self.origin(&at).and_then(|o| o.package_root.clone());
+        }
     }
 
     /// The absolute path of a program that `package` names by a relative one, declared at `at`.
@@ -248,6 +259,11 @@ impl Source {
         {
             return None;
         }
+        self.path_from(package, at)
+    }
+
+    /// The absolute path of `path`, relative to the file that has it at `at`.
+    fn path_from(&self, path: &str, at: &str) -> Option<String> {
         let file = match self.origin(at) {
             Some(origin) => origin
                 .package_file
@@ -471,6 +487,7 @@ impl Incoming<'_> {
             local,
             package_file: None,
             review_root: None,
+            package_root: None,
         });
     }
 }
@@ -502,10 +519,13 @@ fn merge(
             src.local = base;
             Ok(())
         }
-        // Top-level lists (connectors, kinds, scorecards, ...) concatenate. A list nested inside a
+        // Top-level lists (connectors, kinds, scorecards, ...) concatenate, and so do the bundles in
+        // `ui`, which several packages can add to. Another list nested inside a
         // merged object, such as tools.<name>.versionArgs from two includes of one kit, must be
         // equal: concatenating it ran `semgrep --version --version`.
-        (Value::Array(x), Value::Array(y)) if pointer.matches('/').count() <= 1 => {
+        (Value::Array(x), Value::Array(y))
+            if pointer.matches('/').count() <= 1 || pointer == "/ui/bundles" =>
+        {
             for (j, v) in y.into_iter().enumerate() {
                 src.record(
                     format!("{pointer}/{}", x.len()),
@@ -638,8 +658,12 @@ fn include_package(
         )?;
         for origin in &mut origins[first..] {
             let collection = origin.merged.split('/').nth(1);
-            if matches!(collection, Some("connectors" | "scorecards" | "rubrics")) {
+            if matches!(
+                collection,
+                Some("connectors" | "scorecards" | "rubrics" | "ui")
+            ) {
                 origin.package_file = Some(fragment.path.clone());
+                origin.package_root = Some(dir.clone());
             }
             if reviews && matches!(collection, Some("scorecards" | "rubrics")) {
                 origin.review_root = Some(dir.clone());
@@ -769,6 +793,7 @@ pub fn load(path: &Path) -> Result<Source, LoadError> {
             local,
             package_file: None,
             review_root: None,
+            package_root: None,
         });
     }
     crate::federation::expand(&root, &mut document);
@@ -865,6 +890,113 @@ mod tests {
         let conflict = load(&root).unwrap_err().to_string();
         assert!(conflict.contains("pkg:fragments/tools.yaml") && conflict.contains("/connectors"));
         std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn bundles_of_several_files_add_up_and_start_where_they_are_declared() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        std::fs::create_dir_all(root.join("costs/ui")).unwrap();
+        std::fs::create_dir(root.join("ui")).unwrap();
+        let ui = |name: &str| json!({"bundles": [{"name": name, "path": "ui", "entry": "all.js"}]});
+        std::fs::write(
+            root.join("seikika.json"),
+            json!({
+                "apiVersion": "seikika.com/v1alpha1",
+                "portal": {"name": "demo", "owner": "group:maintainers", "seikika": "0.1"},
+                "include": ["costs/costs.json", {"package": "pkg"}],
+                "ui": ui("own"),
+            })
+            .to_string(),
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("costs/costs.json"),
+            json!({"ui": ui("costs")}).to_string(),
+        )
+        .unwrap();
+        std::fs::create_dir_all(root.join("pkg/fragments/ui")).unwrap();
+        std::fs::write(
+            root.join("pkg/seikika-package.yaml"),
+            "apiVersion: seikika.com/package/v0\nname: pkg\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/fragments/all.yaml"),
+            json!({"ui": ui("packaged")}).to_string(),
+        )
+        .unwrap();
+        let (manifest, errors) = crate::validate_source(&load(root).unwrap());
+        assert!(errors.is_empty(), "{errors:?}");
+        let bundles = manifest.unwrap().ui.unwrap().bundles;
+        let files: Vec<_> = bundles.iter().map(|b| b.entry_file()).collect();
+        assert_eq!(
+            files,
+            [
+                root.join("ui/all.js"),
+                root.join("costs/ui/all.js"),
+                root.join("pkg/fragments/ui/all.js")
+            ]
+        );
+    }
+
+    #[test]
+    fn a_package_publishes_no_files_of_the_portal_or_the_machine() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        std::fs::create_dir_all(root.join("pkg/fragments")).unwrap();
+        std::fs::create_dir_all(root.join("pkg/ui")).unwrap();
+        std::fs::create_dir_all(root.join("private")).unwrap();
+        std::fs::create_dir_all(root.join("pkg/.git/ui")).unwrap();
+        for file in ["pkg/ui/all.js", "pkg/.git/ui/all.js", "private/all.js"] {
+            std::fs::write(root.join(file), "export default [];").unwrap();
+        }
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(root.join("private"), root.join("pkg/linked")).unwrap();
+        let bundle =
+            |name: &str, path: &str| json!({"name": name, "path": path, "entry": "all.js"});
+        let mut bundles = vec![
+            bundle("inside", "../ui"),
+            bundle("beside", "../../private"),
+            bundle("hidden", "../.git/ui"),
+            // Not built yet: that is another problem, with its own message.
+            bundle("missing", "../dist"),
+            bundle("absolute", root.join("private").to_str().unwrap()),
+        ];
+        if cfg!(unix) {
+            bundles.push(bundle("linked", "../linked"));
+        }
+        std::fs::write(
+            root.join("pkg/seikika-package.yaml"),
+            "apiVersion: seikika.com/package/v0\nname: pkg\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.join("pkg/fragments/all.yaml"),
+            json!({"ui": {"bundles": bundles}}).to_string(),
+        )
+        .unwrap();
+        // The portal's own file may name any directory: whoever writes it runs the portal.
+        std::fs::write(
+            root.join("seikika.json"),
+            json!({
+                "apiVersion": "seikika.com/v1alpha1",
+                "portal": {"name": "demo", "owner": "group:maintainers", "seikika": "0.1"},
+                "include": [{"package": "pkg"}],
+                "ui": {"bundles": [bundle("own", root.join("private").to_str().unwrap())]},
+            })
+            .to_string(),
+        )
+        .unwrap();
+        let (manifest, errors) = crate::validate_source(&load(root).unwrap());
+        assert!(errors.is_empty(), "{errors:?}");
+        let manifest = manifest.unwrap();
+        for bundle in &manifest.ui.as_ref().unwrap().bundles {
+            let mine = ["own", "inside", "missing"].contains(&bundle.name.as_str());
+            assert_eq!(bundle.leaves_its_package(), !mine, "{}", bundle.name);
+        }
+        let warned = crate::validate::left_out_of_the_ui(&manifest, "seikika.json");
+        assert_eq!(warned.len(), bundles.len() - 2, "{warned:?}");
     }
 
     #[test]

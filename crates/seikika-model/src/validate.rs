@@ -32,6 +32,7 @@ pub fn validate_portal(path: &Path) -> Result<Report, LoadError> {
         warnings.extend(optional_evidence(m, &src.manifest_file));
         warnings.extend(approvers_by_login(m, &src.manifest_file));
         warnings.extend(without_effect(m, &src.manifest_file));
+        warnings.extend(left_out_of_the_ui(m, &src.manifest_file));
         as_written(m, &mut warnings);
         src.relocate(&mut warnings);
         report.warnings = warnings;
@@ -129,8 +130,12 @@ pub fn deprecated_reads(m: &Manifest, file: &str) -> Vec<Diagnostic> {
 /// diagnostics.
 pub fn without_effect(m: &Manifest, file: &str) -> Vec<Diagnostic> {
     let mut paths: Vec<(String, &str)> = Vec::new();
-    if m.ui.as_ref().is_some_and(|ui| !ui.bundles.is_empty()) {
-        paths.push(("/ui/bundles".into(), "ui.bundles"));
+    for (i, bundle) in m.ui.iter().flat_map(|ui| ui.bundles.iter().enumerate()) {
+        for (j, mount) in bundle.mounts.iter().enumerate() {
+            if !mount.slot.starts_with("page:") {
+                paths.push((format!("/ui/bundles/{i}/mounts/{j}/slot"), "This slot"));
+            }
+        }
     }
     for (i, kind) in m.kinds.iter().enumerate() {
         if !kind.write_back.is_empty() {
@@ -153,6 +158,41 @@ pub fn without_effect(m: &Manifest, file: &str) -> Vec<Diagnostic> {
             file: file.to_owned(),
             path,
             message: format!("{setting} has no effect in this release"),
+        })
+        .collect()
+}
+
+/// Bundles and pages that the portal does not serve (`ui.left-out`). They are warnings because 0.20
+/// accepted these manifests, when nothing read them. `file` labels the diagnostics.
+pub fn left_out_of_the_ui(m: &Manifest, file: &str) -> Vec<Diagnostic> {
+    let Some(ui) = &m.ui else {
+        return Vec::new();
+    };
+    let mut found: Vec<(String, String)> = Vec::new();
+    for (i, bundle) in ui.bundles.iter().enumerate() {
+        if !bundle.entry_is_servable() {
+            found.push((
+                format!("/ui/bundles/{i}/entry"),
+                format!("{:?} is not a .js or .mjs file below path", bundle.entry),
+            ));
+        }
+    }
+    for (i, bundle) in ui.bundles.iter().enumerate() {
+        if bundle.leaves_its_package() {
+            found.push((
+                format!("/ui/bundles/{i}/path"),
+                "the package names hidden files or files outside its own directory".into(),
+            ));
+        }
+    }
+    found.extend(ui.pages().1);
+    found
+        .into_iter()
+        .map(|(path, reason)| Diagnostic {
+            code: "ui.left-out",
+            file: file.to_owned(),
+            path,
+            message: format!("The portal leaves this out: {reason}"),
         })
         .collect()
 }
@@ -2879,12 +2919,10 @@ fn check_files(root: &Path, file: &str, m: &Manifest) -> Vec<Diagnostic> {
             .map(|(i, t)| (format!("/tests/{i}"), t.clone())),
     );
     if let Some(ui) = &m.ui {
-        wanted.extend(
-            ui.bundles
-                .iter()
-                .enumerate()
-                .map(|(i, b)| (format!("/ui/bundles/{i}/path"), b.path.clone())),
-        );
+        wanted.extend(ui.bundles.iter().enumerate().map(|(i, b)| {
+            let path = b.resolved_path.as_ref().unwrap_or(&b.path);
+            (format!("/ui/bundles/{i}/path"), path.clone())
+        }));
     }
     wanted.extend(m.waivers.iter().enumerate().map(|(i, w)| {
         (

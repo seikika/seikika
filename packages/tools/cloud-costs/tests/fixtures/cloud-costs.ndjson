@@ -1,0 +1,4 @@
+{"data":{"currency":"USD","months":[{"amount":1200,"month":"2026-10"},{"amount":1500,"month":"2026-11"}],"name":"payments"},"externalId":"cost:payments","kind":"component-cost","type":"record"}
+{"data":{"currency":"USD","months":[{"amount":40.5,"month":"2026-11"}],"name":"web"},"externalId":"cost:web","kind":"component-cost","type":"record"}
+{"data":{"currency":"USD","months":[{"amount":0,"month":"2026-10"},{"amount":12,"month":"2026-11"}],"name":"search"},"externalId":"cost:search","kind":"component-cost","type":"record"}
+{"data":{"currency":"USD","months":[{"amount":300,"month":"2026-11"}],"name":"old-cluster"},"externalId":"cost:old-cluster","kind":"component-cost","type":"record"}

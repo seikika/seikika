@@ -20,6 +20,8 @@ Only fields the packages read, and a few beside them, are kept.
 | Tech Insights | Written by hand from the routes and the store of its backend plugin 3.4.0 |
 | Tech radar | The sample file of [Backstage's plugin](https://github.com/backstage/community-plugins/tree/main/workspaces/tech-radar) |
 
+The answers to each tool's `probe` request are written by hand from its reference.
+
 PagerDuty, Sentry, Jira, Datadog, Tech Insights and GitHub's security alerts have therefore never answered this connector
 themselves. [`experiments/tool-panels`](../../../../experiments/tool-panels/run.sh) checks them, as far as that is
 possible without an account.

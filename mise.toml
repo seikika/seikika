@@ -1111,6 +1111,11 @@ description = "Documentation acceptance: a TechDocs folder, OpenAPI files, searc
 run = "scripts/docs-acceptance.sh"
 tags = ["seikika:maintainer:verify"]
 
+[tasks."acceptance:ui-bundles"]
+description = "Own pages acceptance: examples/portal-pages in a browser, with the program as built, edited files and a broken module (no network)"
+run = "node npm/report-ui/scripts/ui-bundles.mjs"
+tags = ["seikika:maintainer:verify"]
+
 [tasks."acceptance:port"]
 description = "Port acceptance: catalog fixtures, defensive checks, two Port stand-ins, federated actions, and score publishing"
 run = "bash scripts/port-acceptance.sh"

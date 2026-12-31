@@ -279,3 +279,7 @@ body { margin: 0; }
 @media (max-width: 760px) { .docs-layout { grid-template-columns: minmax(0, 1fr); gap: .5rem; } }
 }
 .portal-table td details > summary { cursor: pointer; min-block-size: 24px; }
+
+/* A page of the operator's own: a plain table reads like the portal's. Any class rule overrides these. */
+:where([data-portal-page]) :where(table) { border-collapse: collapse; }
+:where([data-portal-page]) :where(th, td) { padding: 6px 24px 6px 0; border-block-end: 1px solid var(--line); text-align: start; vertical-align: top; }
