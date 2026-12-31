@@ -1,9 +1,13 @@
 apiVersion: seikika.com/assessment/v1
 entity: proposal:scorecard-mutations
 rubric: benchmark-claim-fit
-subjectHash: 6d6cf4733e6b
+subjectHash: 9a7a265c28a1
 rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
 assessor: {kind: agent, name: Independent claim-fit reviewer, model: GPT-6}
+contributors:
+  - >-
+    Claude Code effort-branch integrator (checked on 2026-12-31 that one
+    repaired fixture value leaves the protocol as judged)
 at: 2026-12-27T05:12:10Z
 verdicts:
   - criterion: claim-task-alignment
@@ -54,4 +58,7 @@ summary: >-
   The revised design supports an open calibration of fixture sensitivity
   to these source edits. This review covers the proposal and controls. It
   leaves the completed runs, equivalence decisions and threshold
-  comparison for separate adjudication.
+  comparison for separate adjudication. After this review the portal
+  record in the mixed fixtures got an empty list for overdueCases, where
+  it had the number 0. No assertion changed, and controls.json still
+  reproduces.
