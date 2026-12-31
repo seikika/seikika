@@ -18,7 +18,7 @@ With `backstage` in place of `splitKinds`, it sends the records the
 included, with no Backstage running. Groups and users count only from the repositories
 `orgFrom` names. A file with an error keeps the entities it declared before, and
 the failed read names it.
-[Build a portal from catalog files](https://seikika.com/next/operators/catalog-files/)
+[Build a portal from catalog files](https://seikika.com/operators/catalog-files/)
 
 `host` chooses the code host: `github` by default, or `gitlab`, `azure-devops`, `bitbucket-cloud` or
 `bitbucket-data-center`. Each read asks for the newest commits, then for the files of repositories that

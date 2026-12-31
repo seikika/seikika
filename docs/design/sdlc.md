@@ -12,7 +12,7 @@
 > | `seikika serve --fixtures` / `--database-url`, `push`, `token create`, `connector test` | ✅ |
 > | `seikika dev` (watch mode) | Not yet: rerun `test` / restart `serve` |
 > | `plan --remote` (§4) | Built for administrators: entities, fields, scorecard levels, tuples, options, actions and MCP tools. Open: a CI identity (GitHub OIDC), the pull request comment, and the other sections of §4 |
-> | `seikika verify PATH --url URL` (§7) | Built: ready, refuses strangers, runs this manifest and access model, holds a catalog, connectors read, MCP answers. Open: view queries, migrations as a check of their own, and rolling back by itself |
+> | `seikika verify PATH --url URL` (§7) | Built: ready, refuses strangers, runs this manifest and access model, holds a catalog, connectors read, MCP answers, and with `--sources` serves what the sources hold. Open: view queries, migrations as a check of their own, and rolling back by itself |
 > | Preview portals (§5), gates (§6), `build`, deploy, rollback (§7) | M6 |
 > | GitHub Actions for the portal repo (§8) | M6 |
 
