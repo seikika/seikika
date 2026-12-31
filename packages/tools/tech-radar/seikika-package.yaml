@@ -1,6 +1,6 @@
 apiVersion: seikika.com/package/v0
 name: tool-tech-radar
-version: 0.21.0
+version: 0.22.0
 description: >-
   Shows a technology radar from the JSON file Backstage's Tech Radar
   plugin reads. Each entry becomes a Technology in the catalog.

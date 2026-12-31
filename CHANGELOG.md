@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## 0.22.0
+
+[Install the CLI and matching connectors](https://seikika.com/start/install/).
+
+### Minor Changes
+
+- Run read-only SQL checks over Git, catalog data, live providers and child
+  portals with `seikika sql`. Join results from an existing query tool using
+  `--source`. Capture evidence for offline replay, run several checks with
+  `--batch` and emit timing and read counts with `--metrics`.
+
 ## 0.21.0
 
 [Install the CLI and matching connectors](https://seikika.com/start/install/).
