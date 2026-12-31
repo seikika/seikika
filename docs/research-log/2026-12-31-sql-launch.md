@@ -85,6 +85,17 @@ dispatcher and used the existing portal task in CI. The next comparison
 reported one remaining regression. I added the missing status line to the
 rollout guide.
 
+The final generated-file check passed, including the baseline comparison.
+I ran the MCP and CLI consumer checks separately because the script used
+the prebuilt binaries. The generated baseline adds eight entries with
+no new failures. The SQL command reached silver, the top operator CLI
+level. The task and operator study reached gold. The portable
+`mise run test:sql` uses Node builtins to run the checkout binaries and
+check JSON without a shell pipeline. The study grader also uses Node so
+it can run the submissions under the same runtime. Neither added a package.
+I checked the task against 15 simulated errors, including a missing or
+false value for each of the six probes.
+
 The [two-child test](../../examples/cloudflare-containers/sql-staging/test.mjs)
 passed against the existing staging Workers. The full identity saw five
 subjects and the reader saw two. Four HTTP reads produced the seven
