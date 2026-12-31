@@ -155,7 +155,10 @@ try {
   await page.getByRole("combobox", { name: "Search", exact: true }).press("Enter");
   await page.getByRole("heading", { name: /Search.*payments/ }).waitFor();
   await page.getByRole("link", { name: "Payments API", exact: true }).waitFor();
-  await page.getByRole("tab", { name: "Assessments", exact: true }).click();
+  // A portal without rubrics has nothing to assess, so its menu leaves the page out. A link still opens it.
+  await page.getByRole("tab", { name: /^(Scorecards|Standards)\b/ }).waitFor();
+  assert.equal(await page.getByRole("tab", { name: "Assessments", exact: true }).count(), 0);
+  await page.evaluate(() => { location.hash = "assessments"; });
   await page.getByRole("heading", { name: "No assessment runs yet" }).waitFor();
   await page.getByRole("link", { name: "Rubrics 0" }).click();
   await page.getByText("This snapshot has no rubric definitions.").waitFor();
