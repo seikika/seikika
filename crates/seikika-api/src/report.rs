@@ -1364,10 +1364,17 @@ fn federation_problem(
                 "Unable to read the GitHub organization. Check the connector status and GitHub credential.",
             ));
         }
+        // A connector can leave out a kind that its settings turn off. No read of it will come.
+        let offered = |record: &&String| {
+            state.hub.registration(&connector.name).is_none()
+                || state.hub.can_resync(&connector.name, record)
+                || state.hub.first_sync(&connector.name, record).is_some()
+        };
         if public_sources.is_some()
             && connector
                 .records
                 .iter()
+                .filter(offered)
                 .any(|record| failed(&connector.name, record))
         {
             return Some((
@@ -1379,6 +1386,7 @@ fn federation_problem(
         waiting |= connector
             .records
             .iter()
+            .filter(offered)
             .any(|kind| pending(&connector.name, kind));
     }
     if public_sources.is_some() {
@@ -2198,6 +2206,49 @@ mod tests {
         let report: Value = serde_json::from_slice(&body).unwrap();
         assert_eq!(report["catalog"]["Service"], json!(["service:local"]));
         assert_eq!(report["federationStatus"]["pending"], true);
+    }
+
+    #[tokio::test]
+    async fn a_kind_the_public_source_does_not_offer_is_not_waited_for() {
+        let document = json!({
+            "apiVersion": "seikika.com/v1alpha1",
+            "portal": {"name": "demo", "owner": "group:operators", "seikika": "0.2"},
+            "connectors": [{"name": "feed", "package": "builtin:http", "runtime": "in-image",
+                "config": {}, "records": ["workers", "worker-schedules"]}],
+            "kinds": []
+        });
+        let manifest = serde_json::from_value(document.clone()).unwrap();
+        let store = Arc::new(seikika_store::SharedMem(Default::default()));
+        let state = crate::app_state(manifest, &document, store, None, Default::default());
+        let sources = BTreeSet::from(["feed"]);
+        let code = || federation_problem(&state, 9, Some(&sources)).map(|problem| problem.1);
+        let register = |kinds: &[&str]| {
+            json!({"type": "register", "connector": "feed", "version": "1", "instance": "i",
+                "capabilities": {"resync": kinds, "max_concurrency": 1}})
+        };
+        let read = |kind: &str, status: &str| {
+            let mut request = seikika_connect::Request::new("feed", "resync", "background", 60_000);
+            request.kinds = vec![kind.into()];
+            let id = state.hub.enqueue(request);
+            state
+                .hub
+                .update(|hub| hub.dispatch("feed", 1_800_000_000_000));
+            let done = json!({"type": "complete", "command_id": id, "status": status});
+            state.hub.on_messages("feed", &[done], 1);
+        };
+        assert_eq!(code(), Some("reading-public-sources"));
+        state.hub.on_messages("feed", &[register(&["workers"])], 1);
+        assert_eq!(code(), Some("reading-public-sources"));
+        read("workers", "succeeded");
+        assert_eq!(code(), None);
+
+        let both = register(&["workers", "worker-schedules"]);
+        state.hub.on_messages("feed", &[both], 1);
+        assert_eq!(code(), Some("reading-public-sources"));
+        read("worker-schedules", "failed");
+        assert_eq!(code(), Some("public-source-read-failed"));
+        state.hub.on_messages("feed", &[register(&["workers"])], 1);
+        assert_eq!(code(), Some("public-source-read-failed"));
     }
 
     #[tokio::test]
