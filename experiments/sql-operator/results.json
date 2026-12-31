@@ -1,0 +1,572 @@
+{
+  "a": {
+    "benchmarkSha256": "449fcedaebf762e2df321c9c2f0125168345ce2b7d0132f045419110893178dd",
+    "submission": "571d0e754fb0a93dc136726509977c9ecfaf912f27b7f2a661d18122566d8ab7",
+    "results": [
+      {
+        "name": "clean",
+        "status": 0,
+        "expected": [
+          {
+            "subject": "Test assets/a\nb'%.md",
+            "passed": 1
+          },
+          {
+            "subject": "yarn.lock",
+            "passed": 1
+          }
+        ],
+        "exit": 0,
+        "stdout": "[{\"passed\":1,\"subject\":\"Test assets/a\\nb'%.md\"},{\"passed\":1,\"subject\":\"yarn.lock\"}]\n",
+        "ok": true
+      },
+      {
+        "name": "denied",
+        "status": 1,
+        "expected": [
+          {
+            "subject": ".eslintrc.json",
+            "passed": 1
+          },
+          {
+            "subject": "yarn.lock",
+            "passed": 0
+          }
+        ],
+        "exit": 1,
+        "stdout": "[{\"passed\":1,\"subject\":\".eslintrc.json\"},{\"passed\":0,\"subject\":\"yarn.lock\"}]\n",
+        "ok": true
+      },
+      {
+        "name": "absent",
+        "status": 1,
+        "expected": [
+          {
+            "subject": "Test assets/a\nb'%.md",
+            "passed": 1
+          },
+          {
+            "subject": "gone.md",
+            "passed": 0
+          },
+          {
+            "subject": "test assets/a\nb'%.md",
+            "passed": 0
+          },
+          {
+            "subject": "untracked.txt",
+            "passed": 0
+          }
+        ],
+        "exit": 1,
+        "stdout": "[{\"passed\":1,\"subject\":\"Test assets/a\\nb'%.md\"},{\"passed\":0,\"subject\":\"gone.md\"},{\"passed\":0,\"subject\":\"untracked.txt\"},{\"passed\":0,\"subject\":\"test assets/a\\nb'%.md\"}]\n",
+        "ok": true
+      },
+      {
+        "name": "partial",
+        "status": 2,
+        "expected": null,
+        "exit": 2,
+        "stdout": "",
+        "ok": true
+      },
+      {
+        "name": "unreadable",
+        "status": 2,
+        "expected": null,
+        "exit": 2,
+        "stdout": "",
+        "ok": true
+      },
+      {
+        "name": "recovery",
+        "status": 0,
+        "expected": [
+          {
+            "subject": "yarn.lock",
+            "passed": 1
+          }
+        ],
+        "exit": 0,
+        "stdout": "[{\"passed\":1,\"subject\":\"yarn.lock\"}]\n",
+        "ok": true
+      }
+    ],
+    "success": true
+  },
+  "b": {
+    "benchmarkSha256": "449fcedaebf762e2df321c9c2f0125168345ce2b7d0132f045419110893178dd",
+    "submission": "9aa864f8b183dc997420753124119021056d8b667dbce933d7c86fcd871585f9",
+    "results": [
+      {
+        "name": "clean",
+        "status": 0,
+        "expected": [
+          {
+            "subject": "Test assets/a\nb'%.md",
+            "passed": 1
+          },
+          {
+            "subject": "yarn.lock",
+            "passed": 1
+          }
+        ],
+        "exit": 0,
+        "stdout": "[{\"subject\":\"yarn.lock\",\"passed\":1},{\"subject\":\"Test assets/a\\nb'%.md\",\"passed\":1}]\n",
+        "ok": true
+      },
+      {
+        "name": "denied",
+        "status": 1,
+        "expected": [
+          {
+            "subject": ".eslintrc.json",
+            "passed": 1
+          },
+          {
+            "subject": "yarn.lock",
+            "passed": 0
+          }
+        ],
+        "exit": 1,
+        "stdout": "[{\"subject\":\"yarn.lock\",\"passed\":0},{\"subject\":\".eslintrc.json\",\"passed\":1}]\n",
+        "ok": true
+      },
+      {
+        "name": "absent",
+        "status": 1,
+        "expected": [
+          {
+            "subject": "Test assets/a\nb'%.md",
+            "passed": 1
+          },
+          {
+            "subject": "gone.md",
+            "passed": 0
+          },
+          {
+            "subject": "test assets/a\nb'%.md",
+            "passed": 0
+          },
+          {
+            "subject": "untracked.txt",
+            "passed": 0
+          }
+        ],
+        "exit": 1,
+        "stdout": "[{\"subject\":\"gone.md\",\"passed\":0},{\"subject\":\"untracked.txt\",\"passed\":0},{\"subject\":\"test assets/a\\nb'%.md\",\"passed\":0},{\"subject\":\"Test assets/a\\nb'%.md\",\"passed\":1}]\n",
+        "ok": true
+      },
+      {
+        "name": "partial",
+        "status": 2,
+        "expected": null,
+        "exit": 2,
+        "stdout": "",
+        "ok": true
+      },
+      {
+        "name": "unreadable",
+        "status": 2,
+        "expected": null,
+        "exit": 2,
+        "stdout": "",
+        "ok": true
+      },
+      {
+        "name": "recovery",
+        "status": 0,
+        "expected": [
+          {
+            "subject": "yarn.lock",
+            "passed": 1
+          }
+        ],
+        "exit": 0,
+        "stdout": "[{\"subject\":\"yarn.lock\",\"passed\":1}]\n",
+        "ok": true
+      }
+    ],
+    "success": true
+  },
+  "c": {
+    "benchmarkSha256": "449fcedaebf762e2df321c9c2f0125168345ce2b7d0132f045419110893178dd",
+    "submission": "41228680d9519cc47ba4d67a928aa436f21e35677e78ad733f292d2a5bdcc687",
+    "results": [
+      {
+        "name": "clean",
+        "status": 0,
+        "expected": [
+          {
+            "subject": "Test assets/a\nb'%.md",
+            "passed": 1
+          },
+          {
+            "subject": "vendor/modules.txt",
+            "passed": 1
+          }
+        ],
+        "exit": 0,
+        "stdout": "[{\"subject\":\"vendor/modules.txt\",\"passed\":1},{\"subject\":\"Test assets/a\\nb'%.md\",\"passed\":1}]\n",
+        "ok": true
+      },
+      {
+        "name": "denied",
+        "status": 1,
+        "expected": [
+          {
+            "subject": ".github/dependabot.yaml",
+            "passed": 1
+          },
+          {
+            "subject": "vendor/modules.txt",
+            "passed": 0
+          }
+        ],
+        "exit": 1,
+        "stdout": "[{\"subject\":\"vendor/modules.txt\",\"passed\":0},{\"subject\":\".github/dependabot.yaml\",\"passed\":1}]\n",
+        "ok": true
+      },
+      {
+        "name": "absent",
+        "status": 1,
+        "expected": [
+          {
+            "subject": "Test assets/a\nb'%.md",
+            "passed": 1
+          },
+          {
+            "subject": "gone.md",
+            "passed": 0
+          },
+          {
+            "subject": "test assets/a\nb'%.md",
+            "passed": 0
+          },
+          {
+            "subject": "untracked.txt",
+            "passed": 0
+          }
+        ],
+        "exit": 1,
+        "stdout": "[{\"subject\":\"gone.md\",\"passed\":0},{\"subject\":\"untracked.txt\",\"passed\":0},{\"subject\":\"test assets/a\\nb'%.md\",\"passed\":0},{\"subject\":\"Test assets/a\\nb'%.md\",\"passed\":1}]\n",
+        "ok": true
+      },
+      {
+        "name": "partial",
+        "status": 2,
+        "expected": null,
+        "exit": 2,
+        "stdout": "",
+        "ok": true
+      },
+      {
+        "name": "unreadable",
+        "status": 2,
+        "expected": null,
+        "exit": 2,
+        "stdout": "",
+        "ok": true
+      },
+      {
+        "name": "recovery",
+        "status": 0,
+        "expected": [
+          {
+            "subject": "vendor/modules.txt",
+            "passed": 1
+          }
+        ],
+        "exit": 0,
+        "stdout": "[{\"subject\":\"vendor/modules.txt\",\"passed\":1}]\n",
+        "ok": true
+      }
+    ],
+    "success": true
+  },
+  "d": {
+    "benchmarkSha256": "449fcedaebf762e2df321c9c2f0125168345ce2b7d0132f045419110893178dd",
+    "submission": "406c11410bf5947dc6d1048d373e3c7bbdea0f15cb84500aba5df27e0ee935fe",
+    "results": [
+      {
+        "name": "clean",
+        "status": 0,
+        "expected": [
+          {
+            "subject": "Test assets/a\nb'%.md",
+            "passed": 1
+          },
+          {
+            "subject": "vendor/modules.txt",
+            "passed": 1
+          }
+        ],
+        "exit": 0,
+        "stdout": "[{\"passed\":1,\"subject\":\"Test assets/a\\nb'%.md\"},{\"passed\":1,\"subject\":\"vendor/modules.txt\"}]\n",
+        "ok": true
+      },
+      {
+        "name": "denied",
+        "status": 1,
+        "expected": [
+          {
+            "subject": ".github/dependabot.yaml",
+            "passed": 1
+          },
+          {
+            "subject": "vendor/modules.txt",
+            "passed": 0
+          }
+        ],
+        "exit": 1,
+        "stdout": "[{\"passed\":1,\"subject\":\".github/dependabot.yaml\"},{\"passed\":0,\"subject\":\"vendor/modules.txt\"}]\n",
+        "ok": true
+      },
+      {
+        "name": "absent",
+        "status": 1,
+        "expected": [
+          {
+            "subject": "Test assets/a\nb'%.md",
+            "passed": 1
+          },
+          {
+            "subject": "gone.md",
+            "passed": 0
+          },
+          {
+            "subject": "test assets/a\nb'%.md",
+            "passed": 0
+          },
+          {
+            "subject": "untracked.txt",
+            "passed": 0
+          }
+        ],
+        "exit": 1,
+        "stdout": "[{\"passed\":1,\"subject\":\"Test assets/a\\nb'%.md\"},{\"passed\":0,\"subject\":\"gone.md\"},{\"passed\":0,\"subject\":\"untracked.txt\"},{\"passed\":0,\"subject\":\"test assets/a\\nb'%.md\"}]\n",
+        "ok": true
+      },
+      {
+        "name": "partial",
+        "status": 2,
+        "expected": null,
+        "exit": 2,
+        "stdout": "",
+        "ok": true
+      },
+      {
+        "name": "unreadable",
+        "status": 2,
+        "expected": null,
+        "exit": 2,
+        "stdout": "",
+        "ok": true
+      },
+      {
+        "name": "recovery",
+        "status": 0,
+        "expected": [
+          {
+            "subject": "vendor/modules.txt",
+            "passed": 1
+          }
+        ],
+        "exit": 0,
+        "stdout": "[{\"passed\":1,\"subject\":\"vendor/modules.txt\"}]\n",
+        "ok": true
+      }
+    ],
+    "success": true
+  },
+  "e": {
+    "benchmarkSha256": "449fcedaebf762e2df321c9c2f0125168345ce2b7d0132f045419110893178dd",
+    "submission": "6fbbafb775f699400fd221aade136db1e408b70679a8096daee25e459e1f7967",
+    "results": [
+      {
+        "name": "clean",
+        "status": 0,
+        "expected": [
+          {
+            "subject": "Test assets/a\nb'%.md",
+            "passed": 1
+          },
+          {
+            "subject": "worked/mixed-corpus/review.md",
+            "passed": 1
+          }
+        ],
+        "exit": 0,
+        "stdout": "[{\"passed\":1,\"subject\":\"Test assets/a\\nb'%.md\"},{\"passed\":1,\"subject\":\"worked/mixed-corpus/review.md\"}]\n",
+        "ok": true
+      },
+      {
+        "name": "denied",
+        "status": 1,
+        "expected": [
+          {
+            "subject": ".github/workflows/ci.yml",
+            "passed": 1
+          },
+          {
+            "subject": "worked/mixed-corpus/review.md",
+            "passed": 0
+          }
+        ],
+        "exit": 1,
+        "stdout": "[{\"passed\":1,\"subject\":\".github/workflows/ci.yml\"},{\"passed\":0,\"subject\":\"worked/mixed-corpus/review.md\"}]\n",
+        "ok": true
+      },
+      {
+        "name": "absent",
+        "status": 1,
+        "expected": [
+          {
+            "subject": "Test assets/a\nb'%.md",
+            "passed": 1
+          },
+          {
+            "subject": "gone.md",
+            "passed": 0
+          },
+          {
+            "subject": "test assets/a\nb'%.md",
+            "passed": 0
+          },
+          {
+            "subject": "untracked.txt",
+            "passed": 0
+          }
+        ],
+        "exit": 1,
+        "stdout": "[{\"passed\":1,\"subject\":\"Test assets/a\\nb'%.md\"},{\"passed\":0,\"subject\":\"gone.md\"},{\"passed\":0,\"subject\":\"untracked.txt\"},{\"passed\":0,\"subject\":\"test assets/a\\nb'%.md\"}]\n",
+        "ok": true
+      },
+      {
+        "name": "partial",
+        "status": 2,
+        "expected": null,
+        "exit": 2,
+        "stdout": "",
+        "ok": true
+      },
+      {
+        "name": "unreadable",
+        "status": 2,
+        "expected": null,
+        "exit": 2,
+        "stdout": "",
+        "ok": true
+      },
+      {
+        "name": "recovery",
+        "status": 0,
+        "expected": [
+          {
+            "subject": "worked/mixed-corpus/review.md",
+            "passed": 1
+          }
+        ],
+        "exit": 0,
+        "stdout": "[{\"passed\":1,\"subject\":\"worked/mixed-corpus/review.md\"}]\n",
+        "ok": true
+      }
+    ],
+    "success": true
+  },
+  "f": {
+    "benchmarkSha256": "449fcedaebf762e2df321c9c2f0125168345ce2b7d0132f045419110893178dd",
+    "submission": "9ddead5d9f44051e6f060236f48720b094e71979eccf0f2ea4e440e976a4e453",
+    "results": [
+      {
+        "name": "clean",
+        "status": 0,
+        "expected": [
+          {
+            "subject": "Test assets/a\nb'%.md",
+            "passed": 1
+          },
+          {
+            "subject": "worked/mixed-corpus/review.md",
+            "passed": 1
+          }
+        ],
+        "exit": 0,
+        "stdout": "[{\"subject\":\"worked/mixed-corpus/review.md\",\"passed\":1},{\"subject\":\"Test assets/a\\nb'%.md\",\"passed\":1}]\n",
+        "ok": true
+      },
+      {
+        "name": "denied",
+        "status": 1,
+        "expected": [
+          {
+            "subject": ".github/workflows/ci.yml",
+            "passed": 1
+          },
+          {
+            "subject": "worked/mixed-corpus/review.md",
+            "passed": 0
+          }
+        ],
+        "exit": 1,
+        "stdout": "[{\"subject\":\"worked/mixed-corpus/review.md\",\"passed\":0},{\"subject\":\".github/workflows/ci.yml\",\"passed\":1}]\n",
+        "ok": true
+      },
+      {
+        "name": "absent",
+        "status": 1,
+        "expected": [
+          {
+            "subject": "Test assets/a\nb'%.md",
+            "passed": 1
+          },
+          {
+            "subject": "gone.md",
+            "passed": 0
+          },
+          {
+            "subject": "test assets/a\nb'%.md",
+            "passed": 0
+          },
+          {
+            "subject": "untracked.txt",
+            "passed": 0
+          }
+        ],
+        "exit": 1,
+        "stdout": "[{\"subject\":\"gone.md\",\"passed\":0},{\"subject\":\"untracked.txt\",\"passed\":0},{\"subject\":\"test assets/a\\nb'%.md\",\"passed\":0},{\"subject\":\"Test assets/a\\nb'%.md\",\"passed\":1}]\n",
+        "ok": true
+      },
+      {
+        "name": "partial",
+        "status": 2,
+        "expected": null,
+        "exit": 2,
+        "stdout": "",
+        "ok": true
+      },
+      {
+        "name": "unreadable",
+        "status": 2,
+        "expected": null,
+        "exit": 2,
+        "stdout": "",
+        "ok": true
+      },
+      {
+        "name": "recovery",
+        "status": 0,
+        "expected": [
+          {
+            "subject": "worked/mixed-corpus/review.md",
+            "passed": 1
+          }
+        ],
+        "exit": 0,
+        "stdout": "[{\"subject\":\"worked/mixed-corpus/review.md\",\"passed\":1}]\n",
+        "ok": true
+      }
+    ],
+    "success": true
+  }
+}
