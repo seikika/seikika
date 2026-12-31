@@ -98,7 +98,7 @@ verdicts:
       line: 51
       text: >-
         [How long results are
-        kept](https://seikika.com/next/operators/recover/#how-much-history-the-database-keeps)
+        kept](/operators/recover/#how-much-history-the-database-keeps)
 summary: >-
   The campaign guide leads to a reminder that reaches the right owner, now
   that it says an owner is needed. Browser sign-in and the charts were

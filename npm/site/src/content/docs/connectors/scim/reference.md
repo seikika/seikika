@@ -67,7 +67,7 @@ SCIM is push-only. The provider sends changes and deletes, so resync and refresh
 
 ### From release 0.21
 
-The connector accepts what [Entra ID and Okta send](https://seikika.com/next/operators/provisioning/). It keeps its state in the portal, so a restart loses nothing.
+The connector accepts what [Entra ID and Okta send](/operators/provisioning/). It keeps its state in the portal, so a restart loses nothing.
 
 | Request | Support |
 |---|---|

@@ -38,7 +38,7 @@ seikika campaign repository-basics --portal .seikika --baseline .seikika/results
 
 Look for the number of repositories that meet the goal and how many were short at the recorded start. Commit the manifest and the reviewed baseline. The local command shows totals. In a running portal, use `seikika campaign NAME --url PORTAL_URL` with your credentials to see gaps for the entities you can view. You can also browse the **Campaigns** tab in a [static report](/operators/publish/).
 
-In the Next edition, a running portal can remind the owners of what does not meet the goal yet. Give the campaign its dates and the days:
+From release 0.21, a running portal can remind the owners of what does not meet the goal yet. Give the campaign its dates and the days:
 
 ```yaml
     start: "2026-11-01"
@@ -46,9 +46,9 @@ In the Next edition, a running portal can remind the owners of what does not mee
     reminders: {start: true, daysBefore: [14, 3]}
 ```
 
-Each owner gets one message in their [inbox](https://seikika.com/next/operators/notifications/) on each of these days. The owner is the group or user in an entity’s `ownership`, or in an `owner` field that holds the ID of one. The starter’s repositories have neither, so add an owner to the kind and its mapping first, or nobody is reminded. The message says how many of their entities still fall short and names some of them. It disappears when all of them meet the goal. In the last seven days it has severity `high`, so [email](https://seikika.com/next/operators/notifications/#send-notifications-by-email) carries it too.
+Each owner gets one message in their [inbox](/operators/notifications/) on each of these days. The owner is the group or user in an entity’s `ownership`, or in an `owner` field that holds the ID of one. The starter’s repositories have neither, so add an owner to the kind and its mapping first, or nobody is reminded. The message says how many of their entities still fall short and names some of them. It disappears when all of them meet the goal. In the last seven days it has severity `high`, so [email](/operators/notifications/#send-notifications-by-email) carries it too.
 
-In the Next edition, a running portal with Postgres also draws the campaign over time: how many entities met the goal on each day since the portal began recording. A scorecard’s page shows its levels the same way, and an entity’s page lists what changed. The charts count the entities that the reader may see. [How long results are kept](https://seikika.com/next/operators/recover/#how-much-history-the-database-keeps)
+From release 0.21, a running portal with Postgres also draws the campaign over time: how many entities met the goal on each day since the portal began recording. A scorecard’s page shows its levels the same way, and an entity’s page lists what changed. The charts count the entities that the reader may see. [How long results are kept](/operators/recover/#how-much-history-the-database-keeps)
 
 ## Review an intentional change
 

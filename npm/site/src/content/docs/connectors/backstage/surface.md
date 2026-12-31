@@ -90,6 +90,7 @@ Give the client the catalog's base URL, `<portal URL>/x/backstage/api/catalog`, 
 | `GET /entities/by-query` | The same with cursors, `orderField` and `fullTextFilterTerm` |
 | `POST /entities/by-refs` | In order, `null` for a reference the caller cannot see |
 | `GET /entities/by-name/…`, `GET /entities/by-uid/…` | One entity |
+| `GET /entities/by-name/…/ancestry` | The entity and its ancestors |
 | `GET /entity-facets` | Counts per value |
 | `POST /refresh` | Asks the portal's connectors to read the entity again |
 | `POST /entities/by-query`, `POST /entity-facets` | From 0.20, these requests return `501`. Send the `GET` with `filter`, because the surface does not evaluate predicate queries |

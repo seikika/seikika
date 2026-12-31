@@ -31,8 +31,8 @@ Use these settings in the connector’s `config` object in `seikika.yaml`. [Conn
 | `templates.NAME.visibility` | `private` | `private`, `internal` or `public`. |
 | `templates.NAME.team.input` | Omitted | Action input that holds the slug of the team to give access. |
 | `templates.NAME.team.permission` | `maintain` | `pull`, `triage`, `push`, `maintain` or `admin`. |
-| `templates.NAME.template` | Omitted | Path of a Backstage template file. The action then runs that template, and `path`, `visibility` and `team` do not apply. `sources`, `owners`, `secrets`, `passwords`, `endpoints` and `actions` are its [settings](https://seikika.com/next/operators/backstage-templates/#fill-in-the-settings). |
-| `gitlab`, `gitea`, `argocd`, `kubernetes` | Omitted | In the Next edition, the other places that Backstage templates may change. [Give access to other places](https://seikika.com/next/operators/backstage-templates/#give-access-to-other-places) |
+| `templates.NAME.template` | Omitted | Path of a Backstage template file. The action then runs that template, and `path`, `visibility` and `team` do not apply. `sources`, `owners`, `secrets`, `passwords`, `endpoints` and `actions` are its [settings](/operators/backstage-templates/#fill-in-the-settings). |
+| `gitlab`, `gitea`, `argocd`, `kubernetes` | Omitted | From release 0.21, the other places that Backstage templates may change. [Give access to other places](/operators/backstage-templates/#give-access-to-other-places) |
 
 ## Connect an organization
 

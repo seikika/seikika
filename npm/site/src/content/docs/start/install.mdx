@@ -13,7 +13,21 @@ Install the Seikika CLI to create, validate, test, and serve a portal. The repos
 
 <PublishedInstall />
 
-Every portal needs `seikika-connector-assessments` beside the CLI. See [Releases and upgrades](/start/versions/) for compatibility and rollback checks.
+**To run a portal, you need only the CLI.** On macOS or Linux, download and run its installer:
+
+```sh
+base=https://github.com/seikika/seikika/releases/latest/download
+curl -fsSL "$base/seikika-cli-installer.sh" -o seikika-installer.sh
+sh seikika-installer.sh
+```
+
+`seikika install PORTAL` fetches the connectors and the permission server that the portal needs, and checks their checksums. [See your own services in a portal](/start/your-services/)
+
+To prove where a download was built, see [Verify a release](/operators/security/#verify-a-release).
+
+## Pin the tools with mise
+
+The rest of this page installs the CLI and separate connector programs at pinned versions, for a team or for checks in CI. Every portal needs `seikika-connector-assessments` beside the CLI or in the cache that `seikika install` fills. See [Releases and upgrades](/start/versions/) for compatibility and rollback checks.
 
 Install mise 2026.11.14 or later. Use a repository config to share the CLI and connector
 versions with your team. Use the global install when you want the CLI available across

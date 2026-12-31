@@ -1,5 +1,10 @@
 # Red Team: How a Port Sales Engineer Would Attack Seikika
 
+> **A dated review, kept as written.** It describes the plan of 2026-11-18, before the first release, and some of
+> what it criticizes has changed since. For the state of the project today, including who maintains it, read
+> [Questions to ask before you choose Seikika](https://seikika.com/compare/choosing/) and
+> [Review Seikika's security](https://seikika.com/operators/security/).
+
 *Written 2026-11-18 against [plan.md](./plan.md), [authorization.md](./authorization.md) and
 [ocean.md](./ocean.md). The point of view is deliberately adversarial. Claims about Port are limited
 to what this research verified:*

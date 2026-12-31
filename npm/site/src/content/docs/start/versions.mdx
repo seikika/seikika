@@ -14,6 +14,8 @@ Stable covers published capabilities. Next describes the current source and has 
 | Version or status | What to use |
 |---|---|
 | Upgrading from 0.6 or earlier | The 0.7.0 release notes list two breaking changes. Actions now run as connector commands, and the Workspace connector is split into the Workspace, Federation, and Assessments connectors. Install `seikika-connector-assessments` beside the CLI. |
+| Upgrading to 0.21 | Revoke the access tokens of people who have already left. If your proxy restricts HTTP methods, allow `POST /v1/graphql`. If you use the SCIM connector, provision everyone again and start it once with `--remove-unprovisioned`. The [release notes](https://github.com/seikika/seikika/releases/tag/v0.21.0) have the details. |
+| Upgrading to 0.20 | Stop the old instance before you start the new one. A shared portal that approves its child portals' actions needs `federation.signingKey`. Repair broken catalog files first. The [release notes](https://github.com/seikika/seikika/releases/tag/v0.20.0) have the steps. |
 | 0.1 releases | The release tag's README and `toolbox` assets. These releases predate the Seikika command and manifest rename. |
 | Planned | Design documents describe work such as live remote planning and a generated portal client. Check [what Seikika supports](/concepts/capabilities/) for available workflows and proposed features. |
 

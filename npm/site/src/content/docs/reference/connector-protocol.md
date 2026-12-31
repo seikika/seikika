@@ -73,7 +73,7 @@ A `not_found` does not remove the entity from the catalog. A completed full scan
 {"type":"delete","command_id":"cmd_1","kind":"example-item","externalId":"example:gone"}
 ```
 
-If a scan omits 90% or more of a kind's records, and the kind had more than one, the portal keeps them and logs `held resync deletes`. Send a `delete` for each record that no longer exists. The portal does not hold those. In the Next edition, an administrator can also [accept the removal](/operators/observability/#fix-a-connector-that-fails-or-falls-behind).
+If a scan omits 90% or more of a kind's records, and the kind had more than one, the portal keeps them and logs `held resync deletes`. Send a `delete` for each record that no longer exists. The portal does not hold those. From release 0.21, an administrator can also [accept the removal](/operators/observability/#fix-a-connector-that-fails-or-falls-behind).
 
 To leave out an item that is wrong, do not send it, and say why with a `log` message. Administrators see the latest warnings of each connector in **Operations**:
 
@@ -83,7 +83,7 @@ To leave out an item that is wrong, do not send it, and say why with a `log` mes
 
 | Situation | What to send |
 | --- | --- |
-| A `refresh` requests `external_ids` | Acknowledge it. Send a `record` or a `not_found` for each distinct requested ID. Complete the command. In the Next edition, `succeeded` becomes `partial` if a requested ID got no answer, and `failed` if none did. A `delete` is an answer too. A targeted read leaves unrelated records alone. |
+| A `refresh` requests `external_ids` | Acknowledge it. Send a `record` or a `not_found` for each distinct requested ID. Complete the command. From release 0.21, `succeeded` becomes `partial` if a requested ID got no answer, and `failed` if none did. A `delete` is an answer too. A targeted read leaves unrelated records alone. |
 | Upstream confirms a requested ID is absent | Send `not_found` with the command ID, kind, and `externalId`. |
 | Upstream times out or returns a service error | Complete with status `failed` and a list of errors, for example `"errors":[{"code":"upstream","message":"Inventory returned HTTP 503"}]`. |
 | The host cancels work or its deadline passes | Bound upstream I/O. A connector that interrupts a command can complete it as `cancelled`. The serial SDKs check deadlines between callbacks and process pending input after the current callback returns. |

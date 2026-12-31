@@ -9,7 +9,7 @@ sidebar:
 
 The Git files connector reads `catalog-info.yaml` files, TechDocs pages, decision records and API definitions from GitLab, Azure DevOps and Bitbucket. Each entity has the same ID as from local checkouts, so you can try a portal on checkouts and switch later.
 
-Start with [Build a portal from Backstage catalog files](/operators/catalog-files/). Then change the connector as shown here.
+Start with [Build a shared portal from catalog files](/operators/catalog-files/). Then change the connector as shown here.
 
 ## Choose the host
 

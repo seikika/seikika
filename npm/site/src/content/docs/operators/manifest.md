@@ -75,7 +75,9 @@ kinds:
         relations: {parent: "record.parent == null ? [] : ['team:' + record.parent]"}
 ```
 
-If a mapping expression fails for a record, the portal leaves that entity out. `seikika validate` and the server's log do not show the failure. Run `seikika report PATH_TO_PORTAL` to see it, as a line that starts with `WARN kinds[Team].map[0]`.
+If a mapping expression fails for a record, the portal leaves that entity out. `seikika validate` and the server's log do not show the failure. Run `seikika report PATH_TO_PORTAL` to see it, as a line that starts with `WARN kinds[Team].map[0]`. The same report names a relation whose target is not in the catalog. The portal drops that relation.
+
+Expressions can test text with `startsWith`, `endsWith`, `contains` and `matches`, and join it with `+`. They cannot change it, because there is no `split`, `replace`, `substring`, `lowerAscii` or `trim`. Do that work in the connector and send the result as a field.
 
 ## Fill one kind from two connectors
 
@@ -100,6 +102,6 @@ kinds:
 
 ## Look up the rest
 
-Consult the [manifest JSON Schema](https://github.com/seikika/seikika/blob/main/crates/seikika-model/schema/manifest.schema.json) for required fields, allowed values, and nested properties. Run `seikika validate` for schema checks, cross-references, and Common Expression Language (CEL) expressions. Use `seikika describe portal PATH_TO_PORTAL` to inspect the loaded kinds, fields, and rules as records.
+Consult the [manifest JSON Schema](https://github.com/seikika/seikika/blob/main/crates/seikika-model/schema/manifest.schema.json) for required fields, allowed values, and nested properties. The schema also accepts `ui.bundles` and an action's `mcp.promote`, which have no effect yet. To change the portal's pages, [add your own component](/authors/portal-components/). Run `seikika validate` for schema checks, cross-references, and Common Expression Language (CEL) expressions. Use `seikika describe portal PATH_TO_PORTAL` to inspect the loaded kinds, fields, and rules as records.
 
 Each guide in the [connector directory](/connectors/) lists its record kinds and setup steps. Find protocol and assessment schemas in [Contracts and schemas](/reference/contracts/). For a complete manifest with connectors and entity mappings, see the [reference portal](https://github.com/seikika/seikika/blob/main/examples/reference-portal/seikika.yaml).

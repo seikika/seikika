@@ -117,6 +117,11 @@ those absolute bars, and that the `rollback-steps` parity margin is thin. Report
 
 ## Threats to validity
 
+The adopter files and lines are not like for like: Seikika's come from `examples/repo-portal-starter`,
+which scores one repository, and Backstage's from a whole create-app portal. The upgrade measure starts
+from a Seikika starter too. The next scored round should use a portal that serves a catalog, such as
+the output of `seikika init --from-catalog`.
+
 As in the harness README: one VM and one replica each (no scaling claim); Backstage's allow-all
 policy makes no authorization calls on a read while Seikika checks each decision once per snapshot;
 the image is built locally on `buildpack-deps:bookworm-scm`; the advisory DB is a few days old but

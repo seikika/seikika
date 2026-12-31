@@ -17,7 +17,7 @@ seikika validate "$portal_dir"
 seikika test "$portal_dir"
 ```
 
-Look for zero validation errors and passing expectations. In the Next edition, `seikika test` says `no tests` when the portal lists none. If validation fails, fix the file and location in the diagnostic. If an expectation fails, check the fixture and the rule against the behavior you intended.
+Look for zero validation errors and passing expectations. From release 0.21, `seikika test` says `no tests` when the portal lists none. If validation fails, fix the file and location in the diagnostic. If an expectation fails, check the fixture and the rule against the behavior you intended.
 
 ## 2. Compare against the base revision
 
@@ -34,7 +34,7 @@ Read the entity, score, and access changes. The local plan compares both manifes
 
 ## 3. Compare against the running portal
 
-Fixtures show only the cases that someone wrote down. In the Next edition, a portal administrator can compare the same change over the records that a running portal holds:
+Fixtures show only the cases that someone wrote down. From release 0.21, a portal administrator can compare the same change over the records that a running portal holds:
 
 ```bash
 export SEIKIKA_TOKEN=...

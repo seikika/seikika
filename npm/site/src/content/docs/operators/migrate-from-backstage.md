@@ -30,9 +30,9 @@ Read this table before you start. If your teams depend on a row marked **No**, p
 | Permission policy | No | Backstage policies are TypeScript. You rewrite the decisions as an authorization model in [step 5](#5-rewrite-the-permission-policy). [Translate common rules](/operators/backstage-permissions/) |
 | Sign-in providers and resolvers | No | You set up sign-in again in [step 6](#6-replace-sign-in), with one OpenID Connect provider, GitHub or a proxy. |
 | Kubernetes plugin | If you add a connector | A component [shows its workloads](/operators/kubernetes/) from the same annotations, with events and current CPU and memory use. Logs are off until you [allow them](/operators/kubernetes/#let-people-read-logs). There is no shell. |
-| Software Templates | If you import them | The Next edition [runs your template files](https://seikika.com/next/operators/backstage-templates/) unchanged when their steps are supported, on GitHub or GitLab. An import lists what each one needs. With the latest release, rebuild the ones you need as a [self-service action](/operators/actions/) or [create a repository from a template](/operators/create-service/). Run history stays in Backstage. |
+| Software Templates | If you import them | From release 0.21, the portal [runs your template files](/operators/backstage-templates/) unchanged when their steps are supported, on GitHub or GitLab. An import lists what each one needs. Rebuild the others as a [self-service action](/operators/actions/) or [create a repository from a template](/operators/create-service/). Run history stays in Backstage. |
 | TechDocs | If you add a connector | The portal [shows TechDocs folders](/operators/documentation/) from your repositories without a build. MkDocs plugins and themes do not run. |
-| Frontend and backend plugins | No | Seikika loads no Backstage plugins. A portal [shows twelve tools and a tech radar](/operators/tool-panels/) mostly from the annotations their plugins read. Check the [connector directory](/connectors/) for the data each one showed. |
+| Frontend and backend plugins | No | Seikika loads no Backstage plugins. A portal [shows twelve tools and a tech radar](/operators/tool-panels/) mostly from the annotations their plugins read. Cost insights and several others have no equivalent. [Decide what to build for each plugin](/operators/move-plugins/). |
 | Registering an entity from the portal | No | The catalog is read-only through Seikika. People change the source files. |
 | Search across docs | Yes | Search covers entities, and the documentation and APIs that the portal shows. |
 | Notifications | Changed | Everyone gets [an inbox](/operators/notifications/) for approvals, run results and messages from connectors. Messages in Backstage stay there. |
@@ -417,7 +417,7 @@ curl -s -H "Authorization: Bearer $SEIKIKA_TOKEN" http://127.0.0.1:8080/v1/me
 
 The response contains the matching `user:` ID, and `"admin":false` for someone outside the administrators' group. The `x-seikika-user` header no longer works in this mode. For the proxy settings, see [Authentication and authorization](/operators/access/#choose-an-authentication-mode). For HTTPS, containers and readiness checks, see [Deploy and operate a portal](/operators/deploy/).
 
-**To change `seikika.yaml` or the policy from now on,** edit the file and restart the portal. In the Next edition a new version takes over by itself. Going back to one that the database already served needs an approval, and 0.20 and earlier ask for it after each change. Until then, clients get HTTP 503 with the code `policy-not-approved`, and the log names the setting to restart with. [Roll out a shared policy](/operators/access/#roll-out-a-shared-policy-on-postgres)
+**To change `seikika.yaml` or the policy from now on,** edit the file and restart the portal. From release 0.21, a new version takes over by itself. Going back to one that the database already served needs an approval, and 0.20 and earlier ask for it after each change. Until then, clients get HTTP 503 with the code `policy-not-approved`, and the log names the setting to restart with. [Roll out a shared policy](/operators/access/#roll-out-a-shared-policy-on-postgres)
 
 ## 7. Move clients and people
 
@@ -459,8 +459,8 @@ After step 7, people no longer need Backstage's frontend. Seikika still reads th
 
 **Read the files directly.** The Git files connector reads your `catalog-info.yaml` files and sends the records this portal already maps, groups and users included. Set its `deployment` to `default` and every ID stays the same. It takes these steps:
 
-1. Check out every repository that has a file in `catalog.locations` in Backstage's configuration, or that Backstage discovers. Seikika follows no URLs.
-2. Create a second portal with [Build a portal from catalog files](/operators/catalog-files/), with its own `--name` and database. Add each descriptor below the top of a repository to `paths`, by path or pattern.
+1. Check out every repository that has a file in `catalog.locations` in Backstage's configuration, or that Backstage discovers. Seikika follows no URLs. If your files are on GitHub, the portal can [read them there](/operators/catalog-files/) instead.
+2. Create a second portal with [Build a shared portal from catalog files](/operators/catalog-files/), with its own `--name` and database. Add each descriptor below the top of a repository to `paths`, by path or pattern.
 3. Copy these parts of the first portal's `seikika.yaml`, because `init` does not know them:
 
    | Part | What to change |
@@ -473,7 +473,7 @@ After step 7, people no longer need Backstage's frontend. Seikika still reads th
 4. Correct what the log of the new portal names. When two repositories declare one entity, Backstage picks one and Seikika uses neither, unless the portal already had the entity from one of them. When one repository declares it twice, Seikika uses one of them, which may not be Backstage's choice.
 5. Save each API definition that comes from a URL as a file beside its descriptor, and name it with `$text`. Do this while Backstage still serves them. A Backstage that reads checkouts through `type: file` locations cannot follow such a `$text`, so let the new portal read a copy until you turn Backstage off. Without it, the compatible API answers `unknown` as the definition.
 
-**Get groups and users from your identity provider.** The [SCIM connector](/connectors/scim/reference/) receives them. Through release 0.20, it accepts full updates with PUT and refuses PATCH, which many providers send by default. From release 0.21, it accepts what [Entra ID and Okta](https://seikika.com/next/operators/provisioning/) send.
+**Get groups and users from your identity provider.** The [SCIM connector](/connectors/scim/reference/) receives them. Through release 0.20, it accepts full updates with PUT and refuses PATCH, which many providers send by default. From release 0.21, it accepts what [Entra ID and Okta](/operators/provisioning/) send.
 
 Run the new portal beside the first one, on another port, and repeat the comparison in step 3 between the two, as an administrator. Run your clients against both as well. Turn the backend off when both match, and change the clients' base URL and token.
 

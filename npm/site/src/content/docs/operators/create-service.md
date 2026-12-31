@@ -86,7 +86,7 @@ Every action input is a value. Write `${{ values.name }}` in a file or a file pa
 
 - The input `name` becomes the repository name, and `description` becomes its description.
 - Other `${{ … }}` expressions, such as `${{ github.ref }}` in a workflow, are copied unchanged.
-- Filters such as `${{ values.name | upper }}` are not supported. The preview reports the file as a blocker. Nunjucks blocks such as `{% if %}` are copied as text. To use a template from Backstage as it is, [import it](https://seikika.com/next/operators/backstage-templates/).
+- Filters such as `${{ values.name | upper }}` are not supported. The preview reports the file as a blocker. Nunjucks blocks such as `{% if %}` are copied as text. To use a template from Backstage as it is, [import it](/operators/backstage-templates/).
 - Values are inserted as text. Restrict each input with a `pattern` so that it cannot break the file it lands in. The example forbids quotation marks in the description because the template writes it inside quotation marks. Before you use a value in a workflow file, restrict it to letters, digits and hyphens. GitHub Actions would evaluate an expression that a requester typed.
 - The values are committed to the new repository. Never ask for a secret in the form.
 

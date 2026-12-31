@@ -5,9 +5,9 @@ availability:
   requires: [entity-documents]
 ---
 
-Your portal can show a component's Markdown pages and an API's operations beside their catalog entries. It reads the files a Backstage catalog already uses, so repositories need no changes and no documentation build runs.
+Your portal can show a component's Markdown pages and an API's operations beside their catalog entries. It reads the files a Backstage catalog already uses, so most repositories need no changes, and no documentation build runs.
 
-You need a portal with the [Git files connector](/connectors/git-files/reference/) and repositories that contain `catalog-info.yaml`. They can be on [GitLab, Azure DevOps or Bitbucket](https://seikika.com/next/operators/code-hosts/) in the Next edition.
+You need a portal with the [Git files connector](/connectors/git-files/reference/) and repositories that contain `catalog-info.yaml`. From release 0.21, they can also be on [GitLab, Azure DevOps or Bitbucket](/operators/code-hosts/).
 
 ## Check what a repository provides
 
@@ -62,7 +62,7 @@ kinds:
 
 For APIs, write the same rule on the `API` kind with `api` in place of `component`. The [example portal](https://github.com/seikika/seikika/tree/main/examples/backstage-docs) has both rules, two repositories and an access model.
 
-If you use the [Backstage package](/packages/backstage/), skip these rules. The package shows API definitions already. Set its `techdocs` parameter to the name of the deployment that catalogs your repositories to add their pages.
+If you use the [Backstage package](/packages/backstage/), skip these rules. The package shows API definitions already. From the 0.20 release of the package, set its `techdocs` parameter to the name of the deployment that catalogs your repositories to add their pages.
 
 ## See which decisions still hold
 

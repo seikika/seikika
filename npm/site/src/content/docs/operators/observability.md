@@ -22,7 +22,7 @@ After every rollout use a fresh client session and record the time, expected HTT
 
 ## Choose what to alert on
 
-Scrape `/metrics` from inside your network. The portal serves it on its own address and asks for no sign-in, so block that path in your proxy or load balancer. In the Next edition, `SEIKIKA_METRICS_PROMETHEUS=false` turns it off, and the path answers 404. Up to 0.20 that variable has no effect. These series have the meaning below from release 0.20. Release 0.19 and earlier already export `seikika_snapshot_lag_seconds`, but there it is the age of the catalog, which grows while nothing changes. Do not use the linked snapshot rule before you upgrade.
+Scrape `/metrics` from inside your network. The portal serves it on its own address and asks for no sign-in, so block that path in your proxy or load balancer. From release 0.21, `SEIKIKA_METRICS_PROMETHEUS=false` turns it off, and the path answers 404. Up to 0.20 that variable has no effect. These series have the meaning below from release 0.20. Release 0.19 and earlier already export `seikika_snapshot_lag_seconds`, but there it is the age of the catalog, which grows while nothing changes. Do not use the linked snapshot rule before you upgrade.
 
 | Question | Series | Alert |
 | --- | --- | --- |
@@ -33,14 +33,14 @@ Scrape `/metrics` from inside your network. The portal serves it on its own addr
 | Why is it behind? | `seikika_publication_failures_total` | `SeikikaPublicationFails` |
 | Does a source not answer? | `seikika_connector_failed_reads` by `connector` and `kind` | `SeikikaSourceFails` |
 | Is part of a source left out, such as a file with an error? | `seikika_connector_incomplete_read` by `connector` and `kind`, which is 1 until a read is complete | `SeikikaSourceIncomplete` |
-| Does the portal keep records that a source no longer reports? | `seikika_connector_held_removals` by `connector` and `kind`, in the Next edition | `SeikikaRemovalsHeld` |
-| Has a source never been read, because its connector does not start? | `seikika_connector_never_read` by `connector` and `kind`, in the Next edition | `SeikikaSourceNeverRead` |
+| Does the portal keep records that a source no longer reports? | `seikika_connector_held_removals` by `connector` and `kind`, from release 0.21 | `SeikikaRemovalsHeld` |
+| Has a source never been read, because its connector does not start? | `seikika_connector_never_read` by `connector` and `kind`, from release 0.21 | `SeikikaSourceNeverRead` |
 | Is a source read too seldom? | `seikika_connector_lag_seconds` against `seikika_connector_freshness_seconds` | `SeikikaSourceStale` |
 | Do writes wait for a database connection? | `seikika_postgres_connections`: `busy` equal to `limit` | `SeikikaDatabaseConnectionsFull` |
 
 The repository has these [alert rules for Prometheus](https://github.com/seikika/seikika/tree/main/ops/alerts). Load the three files with `rule_files`, then set the thresholds from your own baseline. A route that waits on purpose, such as a connector's request for commands, has a long duration, so the latency rule leaves it out. Status 499 means that the sender gave up before the portal answered.
 
-A kind without a `freshness` policy is read once, when the portal starts. Its lag grows for as long as the portal runs, and no alert uses it. A connector that never starts has neither lag nor failures. In the Next edition, `seikika_connector_never_read` is 1 for its kinds. `/readyz` counts such connectors under `connectors.reading`, and those that confinement refused under `connectors.refused`.
+A kind without a `freshness` policy is read once, when the portal starts. Its lag grows for as long as the portal runs, and no alert uses it. A connector that never starts has neither lag nor failures. From release 0.21, `seikika_connector_never_read` is 1 for its kinds. `/readyz` counts such connectors under `connectors.reading`, and those that confinement refused under `connectors.refused`.
 
 ## Fix a connector that fails or falls behind
 
@@ -49,7 +49,7 @@ A kind without a `freshness` policy is read once, when the portal starts. Its la
 3. If the source refused the read, check the credential, its permissions and the source's rate limit.
 4. If the connector shows as **Not registered**, search the server's log for its name. A secret that is not set can stop it.
 
-A failed read removes nothing. After a complete read, the portal removes the records that the source no longer reports. It keeps them if 90% or more of a kind's records would go, and logs `held resync deletes`. Check the source before you act on that line. If the records are gone from the source, the connector must send a [`delete` for each one](/reference/connector-protocol/#targeted-reads-and-failures). In 0.20 there is no command to accept a held removal, and the built-in connectors that read files cannot send a `delete`, so [put the files back and delete a few at a time](/operators/catalog-files-upkeep/#when-something-does-not-arrive). In the Next edition, an administrator can accept the removal. Open **Operations** and choose **Remove these**, or use the command:
+A failed read removes nothing. After a complete read, the portal removes the records that the source no longer reports. It keeps them if 90% or more of a kind's records would go, and logs `held resync deletes`. Check the source before you act on that line. If the records are gone from the source, the connector must send a [`delete` for each one](/reference/connector-protocol/#targeted-reads-and-failures). In 0.20 there is no command to accept a held removal, and the built-in connectors that read files cannot send a `delete`, so [put the files back and delete a few at a time](/operators/catalog-files-upkeep/#when-something-does-not-arrive). From release 0.21, an administrator can accept the removal. Open **Operations** and choose **Remove these**, or use the command:
 
 ```bash
 seikika connector resync CONNECTOR --kind KIND --url "$url"
@@ -58,6 +58,10 @@ seikika connector resync CONNECTOR --kind KIND --url "$url"
 Replace `CONNECTOR` and `KIND`. The button removes at most the number it names. The command reads the source again, says how many records are kept, and prints the command that removes that many. If more are missing by then, it removes none. `GET /v1/connectors` lists what is kept under `held_removals`.
 
 The portal logs to standard error at the `info` level. Set `RUST_LOG=debug` for more, and `SEIKIKA_LOG_FORMAT=json` for one JSON object per line.
+
+## See whether people use the portal
+
+Seikika has no usage analytics and no equivalent of Backstage's analytics API. `/metrics` counts requests by route, action runs by action and agent calls by tool. None of these identifies a person, so they do not give you a number of weekly users. The log of your access proxy can.
 
 ## Diagnose an issue
 
