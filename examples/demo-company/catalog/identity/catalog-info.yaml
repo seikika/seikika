@@ -1,0 +1,38 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: identity
+  title: Identity
+  description: Signs staff and services in.
+  tags: [go]
+  annotations:
+    github.com/project-slug: acme/identity
+    pagerduty.com/service-id: PPLATF
+  links:
+    - url: https://github.acme.example/acme/identity
+      title: Source
+      icon: github
+    - url: https://grafana.acme.example/d/identity
+      title: Dashboard
+      icon: dashboard
+    - {url: https://runbooks.acme.example/identity, title: Runbook, icon: docs}
+spec:
+  type: service
+  lifecycle: production
+  owner: group:platform
+  system: access
+  providesApis: [identity]
+  dependsOn: [resource:main-cluster]
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: identity
+  title: Identity API
+  description: Signs staff and services in.
+spec:
+  type: openapi
+  lifecycle: production
+  owner: group:platform
+  system: access
+  definition: {$text: ./openapi.yaml}

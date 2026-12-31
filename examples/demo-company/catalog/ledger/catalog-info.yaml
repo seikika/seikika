@@ -1,0 +1,39 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: ledger
+  title: Ledger
+  description: Double-entry record of all money movements.
+  tags: [go]
+  annotations:
+    github.com/project-slug: acme/ledger
+    backstage.io/techdocs-ref: dir:.
+    pagerduty.com/service-id: PPAYME
+  links:
+    - url: https://github.acme.example/acme/ledger
+      title: Source
+      icon: github
+    - url: https://grafana.acme.example/d/ledger
+      title: Dashboard
+      icon: dashboard
+    - {url: https://runbooks.acme.example/ledger, title: Runbook, icon: docs}
+spec:
+  type: service
+  lifecycle: production
+  owner: group:payments
+  system: payments
+  providesApis: [ledger]
+  dependsOn: [resource:ledger-db]
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: ledger
+  title: Ledger API
+  description: Double-entry record of all money movements.
+spec:
+  type: openapi
+  lifecycle: production
+  owner: group:payments
+  system: payments
+  definition: {$text: ./openapi.yaml}

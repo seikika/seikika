@@ -1,0 +1,70 @@
+openapi: 3.0.3
+info:
+  title: Fraud API
+  version: 1.4.0
+  description: Scores each payment for fraud risk.
+servers: [{url: https://api.acme.example/fraud}]
+paths:
+  /scores:
+    get:
+      operationId: listScores
+      summary: List scores
+      parameters:
+        - name: limit
+          in: query
+          description: How many to return, up to 100.
+          schema: {type: integer, default: 20, maximum: 100}
+        - name: after
+          in: query
+          description: Continue after this ID.
+          schema: {type: string}
+      responses:
+        '200':
+          description: One page.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: &id001
+                  $ref: '#/components/schemas/Score'
+    post:
+      operationId: createScore
+      summary: Score a payment
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          description: Send the same key when you retry, so that it happens once.
+          schema: {type: string}
+      requestBody:
+        required: true
+        content: {application/json: {schema: *id001}}
+      responses:
+        '201':
+          description: Done.
+          content: {application/json: {schema: *id001}}
+        '422': {description: A value is missing or not allowed.}
+        '429': {description: Too many requests. Wait a second.}
+  /scores/{id}:
+    get:
+      operationId: getScore
+      summary: Read one score
+      parameters: [{name: id, in: path, required: true, schema: {type: string}}]
+      responses:
+        '200':
+          description: The score.
+          content: {application/json: {schema: *id001}}
+        '404': {description: There is no such score.}
+components:
+  schemas:
+    Score:
+      type: object
+      required: [paymentId]
+      properties:
+        id: {type: string, description: Set by the service., readOnly: true}
+        paymentId: {type: string, description: The payment that was scored.}
+        risk:
+          type: integer
+          description: 0 is safe, 100 is certain fraud.
+          minimum: 0
+          maximum: 100
+        reasons: {type: array, items: {type: string}}

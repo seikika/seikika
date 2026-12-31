@@ -1,0 +1,21 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: invoice-pdf
+  title: Invoice PDF
+  description: Old PDF invoices, replaced by documents.
+  tags: [java]
+  annotations: {github.com/project-slug: acme/invoice-pdf}
+  links:
+    - url: https://github.acme.example/acme/invoice-pdf
+      title: Source
+      icon: github
+    - url: https://grafana.acme.example/d/invoice-pdf
+      title: Dashboard
+      icon: dashboard
+spec:
+  type: service
+  lifecycle: deprecated
+  owner: group:payments
+  system: payments
+  consumesApis: [ledger]

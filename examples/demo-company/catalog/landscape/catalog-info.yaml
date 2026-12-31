@@ -1,0 +1,185 @@
+apiVersion: backstage.io/v1alpha1
+kind: Domain
+metadata:
+  name: commerce
+  title: Commerce
+  description: Everything between a full basket and a paid order.
+spec: {owner: group:payments}
+---
+apiVersion: backstage.io/v1alpha1
+kind: Domain
+metadata:
+  name: logistics
+  title: Logistics
+  description: Stock, warehouses and deliveries.
+spec: {owner: group:fulfilment}
+---
+apiVersion: backstage.io/v1alpha1
+kind: Domain
+metadata:
+  name: experience
+  title: Customer experience
+  description: What a shopper sees and touches.
+spec: {owner: group:storefront}
+---
+apiVersion: backstage.io/v1alpha1
+kind: Domain
+metadata:
+  name: foundation
+  title: Foundation
+  description: Shared infrastructure and tools for every team.
+spec: {owner: group:platform}
+---
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: payments
+  title: Payments
+  description: Everything that takes, returns and records money.
+spec: {owner: group:payments, domain: commerce}
+---
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: checkout
+  title: Checkout
+  description: From basket to placed order.
+spec: {owner: group:checkout, domain: commerce}
+---
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata: {name: shop, title: Shop, description: The web shop and the apps.}
+spec: {owner: group:storefront, domain: experience}
+---
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: warehouse
+  title: Warehouse
+  description: What is in stock, and where.
+spec: {owner: group:fulfilment, domain: logistics}
+---
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: delivery
+  title: Delivery
+  description: Getting parcels to shoppers and back.
+spec: {owner: group:fulfilment, domain: logistics}
+---
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: developer-tools
+  title: Developer tools
+  description: What teams use to build and ship.
+spec: {owner: group:platform, domain: foundation}
+---
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata: {name: access, title: Access, description: Who can sign in to what.}
+spec: {owner: group:platform, domain: foundation}
+---
+apiVersion: backstage.io/v1alpha1
+kind: System
+metadata:
+  name: insights
+  title: Insights
+  description: Events, reports and the warehouse behind them.
+spec: {owner: group:data, domain: foundation}
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: payments-db
+  title: Payments database
+  description: PostgreSQL 18.
+spec: {type: database, owner: group:payments, system: payments}
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata: {name: ledger-db, title: Ledger database, description: PostgreSQL 18.}
+spec: {type: database, owner: group:payments, system: payments}
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: payments-events
+  title: Payments events
+  description: Kafka topic.
+spec: {type: queue, owner: group:payments, system: payments}
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata: {name: basket-cache, title: Basket cache, description: Valkey.}
+spec: {type: cache, owner: group:checkout, system: checkout}
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: pricing-db
+  title: Pricing database
+  description: PostgreSQL 18.
+spec: {type: database, owner: group:checkout, system: checkout}
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata: {name: orders-db, title: Orders database, description: PostgreSQL 18.}
+spec: {type: database, owner: group:checkout, system: checkout}
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata: {name: cdn, title: Cdn, description: Serves images and public pages.}
+spec: {type: cdn, owner: group:storefront, system: shop}
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: catalogue-db
+  title: Catalogue database
+  description: PostgreSQL 18.
+spec: {type: database, owner: group:storefront, system: shop}
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata: {name: search-index, title: Search index, description: OpenSearch.}
+spec: {type: search-index, owner: group:storefront, system: shop}
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: customers-db
+  title: Customers database
+  description: PostgreSQL 18.
+spec: {type: database, owner: group:storefront, system: shop}
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata: {name: stock-db, title: Stock database, description: PostgreSQL 18.}
+spec: {type: database, owner: group:fulfilment, system: warehouse}
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: shipping-events
+  title: Shipping events
+  description: Kafka topic.
+spec: {type: queue, owner: group:fulfilment, system: delivery}
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata: {name: main-cluster, title: Main cluster, description: Three regions.}
+spec: {type: kubernetes-cluster, owner: group:platform, system: developer-tools}
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata: {name: flags-db, title: Flags database, description: PostgreSQL 18.}
+spec: {type: database, owner: group:platform, system: developer-tools}
+---
+apiVersion: backstage.io/v1alpha1
+kind: Resource
+metadata:
+  name: warehouse
+  title: Warehouse
+  description: Holds every event for five years.
+spec: {type: data-warehouse, owner: group:data, system: insights}

@@ -1,0 +1,265 @@
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: engineering
+  title: Engineering
+  description: All engineering teams.
+spec:
+  type: department
+  profile: {displayName: Engineering, email: engineering@acme.example}
+  children: [product-engineering, platform, data]
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: product-engineering
+  title: Product engineering
+  description: Teams that build the shop.
+spec:
+  type: department
+  profile:
+    displayName: Product engineering
+    email: product-engineering@acme.example
+  parent: engineering
+  children: [payments, checkout, storefront, fulfilment]
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: payments
+  title: Payments
+  description: Takes, refunds and reconciles payments.
+  links:
+    - url: https://chat.acme.example/payments
+      title: 'Chat: #payments'
+      icon: chat
+spec:
+  type: team
+  profile: {displayName: Payments, email: payments@acme.example}
+  parent: product-engineering
+  children: []
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: checkout
+  title: Checkout
+  description: Basket, pricing and order placement.
+  links:
+    - url: https://chat.acme.example/checkout
+      title: 'Chat: #checkout'
+      icon: chat
+spec:
+  type: team
+  profile: {displayName: Checkout, email: checkout@acme.example}
+  parent: product-engineering
+  children: []
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: storefront
+  title: Storefront
+  description: Web shop, search and product pages.
+  links:
+    - url: https://chat.acme.example/storefront
+      title: 'Chat: #storefront'
+      icon: chat
+spec:
+  type: team
+  profile: {displayName: Storefront, email: storefront@acme.example}
+  parent: product-engineering
+  children: []
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: fulfilment
+  title: Fulfilment
+  description: Picks, packs and ships orders.
+  links:
+    - url: https://chat.acme.example/fulfilment
+      title: 'Chat: #fulfilment'
+      icon: chat
+spec:
+  type: team
+  profile: {displayName: Fulfilment, email: fulfilment@acme.example}
+  parent: product-engineering
+  children: []
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: platform
+  title: Platform
+  description: Runs clusters, pipelines and this portal.
+  links:
+    - url: https://chat.acme.example/platform
+      title: 'Chat: #platform'
+      icon: chat
+spec:
+  type: team
+  profile: {displayName: Platform, email: platform@acme.example}
+  parent: engineering
+  children: []
+---
+apiVersion: backstage.io/v1alpha1
+kind: Group
+metadata:
+  name: data
+  title: Data
+  description: Warehouse, events and reporting.
+  links:
+    - {url: https://chat.acme.example/data, title: 'Chat: #data', icon: chat}
+spec:
+  type: team
+  profile: {displayName: Data, email: data@acme.example}
+  parent: engineering
+  children: []
+---
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata: {name: ada}
+spec:
+  profile: {displayName: Ada Okafor, email: ada@acme.example}
+  memberOf: [payments]
+---
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata: {name: marek}
+spec:
+  profile: {displayName: Marek Nowak, email: marek@acme.example}
+  memberOf: [payments]
+---
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata: {name: lucia}
+spec:
+  profile: {displayName: Lucia Ferreira, email: lucia@acme.example}
+  memberOf: [payments]
+---
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata: {name: tom}
+spec:
+  profile: {displayName: Tom Ashby, email: tom@acme.example}
+  memberOf: [payments]
+---
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata: {name: priya}
+spec:
+  profile: {displayName: Priya Raman, email: priya@acme.example}
+  memberOf: [checkout]
+---
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata: {name: jonas}
+spec:
+  profile: {displayName: Jonas Lind, email: jonas@acme.example}
+  memberOf: [checkout]
+---
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata: {name: hana}
+spec:
+  profile: {displayName: Hana Sato, email: hana@acme.example}
+  memberOf: [checkout]
+---
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata: {name: noor}
+spec:
+  profile: {displayName: Noor Haddad, email: noor@acme.example}
+  memberOf: [storefront]
+---
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata: {name: ben}
+spec:
+  profile: {displayName: Ben Carter, email: ben@acme.example}
+  memberOf: [storefront]
+---
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata: {name: elise}
+spec:
+  profile: {displayName: Elise Dubois, email: elise@acme.example}
+  memberOf: [storefront]
+---
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata: {name: kofi}
+spec:
+  profile: {displayName: Kofi Mensah, email: kofi@acme.example}
+  memberOf: [storefront]
+---
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata: {name: ines}
+spec:
+  profile: {displayName: Ines Duarte, email: ines@acme.example}
+  memberOf: [fulfilment]
+---
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata: {name: oskar}
+spec:
+  profile: {displayName: Oskar Berg, email: oskar@acme.example}
+  memberOf: [fulfilment]
+---
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata: {name: mei}
+spec:
+  profile: {displayName: Mei Lin, email: mei@acme.example}
+  memberOf: [fulfilment]
+---
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata: {name: grace}
+spec:
+  profile: {displayName: Grace Muller, email: grace@acme.example}
+  memberOf: [platform]
+---
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata: {name: dev}
+spec:
+  profile: {displayName: Dev Patel, email: dev@acme.example}
+  memberOf: [platform]
+---
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata: {name: yuki}
+spec:
+  profile: {displayName: Yuki Tanaka, email: yuki@acme.example}
+  memberOf: [platform]
+---
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata: {name: sam}
+spec:
+  profile: {displayName: Sam Reyes, email: sam@acme.example}
+  memberOf: [platform]
+---
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata: {name: lena}
+spec:
+  profile: {displayName: Lena Fischer, email: lena@acme.example}
+  memberOf: [data]
+---
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata: {name: omar}
+spec:
+  profile: {displayName: Omar Aziz, email: omar@acme.example}
+  memberOf: [data]
+---
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata: {name: ruth}
+spec:
+  profile: {displayName: Ruth Klein, email: ruth@acme.example}
+  memberOf: [data]

@@ -1,0 +1,72 @@
+openapi: 3.0.3
+info:
+  title: Refunds API
+  version: 1.4.0
+  description: Issues full and partial refunds.
+servers: [{url: https://api.acme.example/refunds}]
+paths:
+  /refunds:
+    get:
+      operationId: listRefunds
+      summary: List refunds
+      parameters:
+        - name: limit
+          in: query
+          description: How many to return, up to 100.
+          schema: {type: integer, default: 20, maximum: 100}
+        - name: after
+          in: query
+          description: Continue after this ID.
+          schema: {type: string}
+      responses:
+        '200':
+          description: One page.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: &id001
+                  $ref: '#/components/schemas/Refund'
+    post:
+      operationId: createRefund
+      summary: Create a refund
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          description: Send the same key when you retry, so that it happens once.
+          schema: {type: string}
+      requestBody:
+        required: true
+        content: {application/json: {schema: *id001}}
+      responses:
+        '201':
+          description: Done.
+          content: {application/json: {schema: *id001}}
+        '422': {description: A value is missing or not allowed.}
+        '429': {description: Too many requests. Wait a second.}
+  /refunds/{id}:
+    get:
+      operationId: getRefund
+      summary: Read one refund
+      parameters: [{name: id, in: path, required: true, schema: {type: string}}]
+      responses:
+        '200':
+          description: The refund.
+          content: {application/json: {schema: *id001}}
+        '404': {description: There is no such refund.}
+components:
+  schemas:
+    Refund:
+      type: object
+      required: [paymentId, amount]
+      properties:
+        id: {type: string, description: Set by the service., readOnly: true}
+        paymentId: {type: string, description: The payment to give back.}
+        amount:
+          type: integer
+          description: In the smallest unit of the currency, such as cents.
+        reason: {type: string, description: Shown to the shopper.}
+        status:
+          type: string
+          description: Where it is.
+          enum: [pending, done, refused]

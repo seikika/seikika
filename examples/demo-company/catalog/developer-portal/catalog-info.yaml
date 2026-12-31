@@ -1,0 +1,23 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: developer-portal
+  title: Developer portal
+  description: This portal, built with Seikika.
+  tags: [rust]
+  annotations: {github.com/project-slug: acme/developer-portal}
+  links:
+    - url: https://github.acme.example/acme/developer-portal
+      title: Source
+      icon: github
+    - url: https://grafana.acme.example/d/developer-portal
+      title: Dashboard
+      icon: dashboard
+    - url: https://runbooks.acme.example/developer-portal
+      title: Runbook
+      icon: docs
+spec:
+  type: website
+  lifecycle: production
+  owner: group:platform
+  system: developer-tools

@@ -1,0 +1,13 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: legacy-importer
+  title: Legacy importer
+  description: Loads files from the old warehouse system. Its team no longer exists.
+  tags: [java]
+  annotations: {github.com/project-slug: acme/legacy-importer}
+spec:
+  type: service
+  lifecycle: deprecated
+  owner: group:migration
+  system: insights

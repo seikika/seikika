@@ -1,0 +1,35 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: vouchers
+  title: Vouchers
+  description: Gift cards and discount codes.
+  tags: [go]
+  annotations: {github.com/project-slug: acme/vouchers}
+  links:
+    - url: https://github.acme.example/acme/vouchers
+      title: Source
+      icon: github
+    - url: https://grafana.acme.example/d/vouchers
+      title: Dashboard
+      icon: dashboard
+spec:
+  type: service
+  lifecycle: experimental
+  owner: group:checkout
+  system: checkout
+  providesApis: [vouchers]
+  consumesApis: [pricing]
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: vouchers
+  title: Vouchers API
+  description: Gift cards and discount codes.
+spec:
+  type: openapi
+  lifecycle: experimental
+  owner: group:checkout
+  system: checkout
+  definition: {$text: ./openapi.yaml}

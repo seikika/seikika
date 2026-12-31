@@ -1,0 +1,41 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: deploy-tool
+  title: Deploy tool
+  description: Ships builds to the clusters.
+  tags: [go]
+  annotations:
+    github.com/project-slug: acme/deploy-tool
+    backstage.io/techdocs-ref: dir:.
+    pagerduty.com/service-id: PPLATF
+  links:
+    - url: https://github.acme.example/acme/deploy-tool
+      title: Source
+      icon: github
+    - url: https://grafana.acme.example/d/deploy-tool
+      title: Dashboard
+      icon: dashboard
+    - url: https://runbooks.acme.example/deploy-tool
+      title: Runbook
+      icon: docs
+spec:
+  type: service
+  lifecycle: production
+  owner: group:platform
+  system: developer-tools
+  providesApis: [deployments]
+  dependsOn: [resource:main-cluster]
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: deployments
+  title: Deployments API
+  description: Ships builds to the clusters.
+spec:
+  type: openapi
+  lifecycle: production
+  owner: group:platform
+  system: developer-tools
+  definition: {$text: ./openapi.yaml}

@@ -1,0 +1,67 @@
+openapi: 3.0.3
+info:
+  title: Catalogue API
+  version: 1.4.0
+  description: Products, categories and images.
+servers: [{url: https://api.acme.example/catalogue}]
+paths:
+  /products:
+    get:
+      operationId: listProducts
+      summary: List products
+      parameters:
+        - name: limit
+          in: query
+          description: How many to return, up to 100.
+          schema: {type: integer, default: 20, maximum: 100}
+        - name: after
+          in: query
+          description: Continue after this ID.
+          schema: {type: string}
+      responses:
+        '200':
+          description: One page.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: &id001
+                  $ref: '#/components/schemas/Product'
+    post:
+      operationId: createProduct
+      summary: Add a product
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          description: Send the same key when you retry, so that it happens once.
+          schema: {type: string}
+      requestBody:
+        required: true
+        content: {application/json: {schema: *id001}}
+      responses:
+        '201':
+          description: Done.
+          content: {application/json: {schema: *id001}}
+        '422': {description: A value is missing or not allowed.}
+        '429': {description: Too many requests. Wait a second.}
+  /products/{id}:
+    get:
+      operationId: getProduct
+      summary: Read one product
+      parameters: [{name: id, in: path, required: true, schema: {type: string}}]
+      responses:
+        '200':
+          description: The product.
+          content: {application/json: {schema: *id001}}
+        '404': {description: There is no such product.}
+components:
+  schemas:
+    Product:
+      type: object
+      required: [name, category]
+      properties:
+        id: {type: string, description: Set by the service., readOnly: true}
+        name: {type: string, description: Shown to shoppers.}
+        category: {type: string, description: One category.}
+        images: {type: array, items: {type: string, format: uri}}
+        published: {type: boolean}

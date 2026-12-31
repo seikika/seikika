@@ -1,0 +1,18 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: payments-sdk
+  title: Payments SDK
+  description: Client library for the payments API.
+  tags: [typescript]
+  annotations: {github.com/project-slug: acme/payments-sdk}
+  links:
+    - url: https://github.acme.example/acme/payments-sdk
+      title: Source
+      icon: github
+spec:
+  type: library
+  lifecycle: production
+  owner: group:payments
+  system: payments
+  consumesApis: [payments]

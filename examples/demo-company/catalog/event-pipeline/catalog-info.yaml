@@ -1,0 +1,41 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: event-pipeline
+  title: Event pipeline
+  description: Moves events into the warehouse.
+  tags: [scala]
+  annotations:
+    github.com/project-slug: acme/event-pipeline
+    backstage.io/techdocs-ref: dir:.
+    pagerduty.com/service-id: PDATA
+  links:
+    - url: https://github.acme.example/acme/event-pipeline
+      title: Source
+      icon: github
+    - url: https://grafana.acme.example/d/event-pipeline
+      title: Dashboard
+      icon: dashboard
+    - url: https://runbooks.acme.example/event-pipeline
+      title: Runbook
+      icon: docs
+spec:
+  type: service
+  lifecycle: production
+  owner: group:data
+  system: insights
+  providesApis: [events]
+  dependsOn: [resource:payments-events, resource:warehouse]
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: events
+  title: Events API
+  description: Moves events into the warehouse.
+spec:
+  type: openapi
+  lifecycle: production
+  owner: group:data
+  system: insights
+  definition: {$text: ./openapi.yaml}

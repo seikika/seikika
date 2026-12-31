@@ -1,0 +1,41 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: customer-accounts
+  title: Customer accounts
+  description: Sign-up, profiles and addresses.
+  tags: [go]
+  annotations:
+    github.com/project-slug: acme/customer-accounts
+    backstage.io/techdocs-ref: dir:.
+    pagerduty.com/service-id: PSTORE
+  links:
+    - url: https://github.acme.example/acme/customer-accounts
+      title: Source
+      icon: github
+    - url: https://grafana.acme.example/d/customer-accounts
+      title: Dashboard
+      icon: dashboard
+    - url: https://runbooks.acme.example/customer-accounts
+      title: Runbook
+      icon: docs
+spec:
+  type: service
+  lifecycle: production
+  owner: group:storefront
+  system: shop
+  providesApis: [customers]
+  dependsOn: [resource:customers-db]
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: customers
+  title: Customers API
+  description: Sign-up, profiles and addresses.
+spec:
+  type: openapi
+  lifecycle: production
+  owner: group:storefront
+  system: shop
+  definition: {$text: ./openapi.yaml}

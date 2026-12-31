@@ -1,0 +1,38 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: stock
+  title: Stock
+  description: How many of each product are where.
+  tags: [java]
+  annotations:
+    github.com/project-slug: acme/stock
+    backstage.io/techdocs-ref: dir:.
+    pagerduty.com/service-id: PFULFI
+  links:
+    - {url: https://github.acme.example/acme/stock, title: Source, icon: github}
+    - url: https://grafana.acme.example/d/stock
+      title: Dashboard
+      icon: dashboard
+    - {url: https://runbooks.acme.example/stock, title: Runbook, icon: docs}
+spec:
+  type: service
+  lifecycle: production
+  owner: group:fulfilment
+  system: warehouse
+  providesApis: [stock]
+  consumesApis: [catalogue]
+  dependsOn: [resource:stock-db]
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: stock
+  title: Stock API
+  description: How many of each product are where.
+spec:
+  type: openapi
+  lifecycle: production
+  owner: group:fulfilment
+  system: warehouse
+  definition: {$text: ./openapi.yaml}

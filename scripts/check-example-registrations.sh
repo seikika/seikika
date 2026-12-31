@@ -42,6 +42,9 @@ export SEIKIKA_SECRET_GLOBEX_PORT_ID=fixture
 export SEIKIKA_SECRET_GLOBEX_PORT_SECRET=fixture
 export SINGER_TAP="$PWD/examples/singer/tap/replay-tap.sh"
 export SERVICES_CSV="$PWD/examples/singer/tap/services.csv"
+export DEMO_CATALOG="$PWD/examples/demo-company/catalog"
+export GITHUB_API_URL=http://127.0.0.1:9/github
+export PAGERDUTY_API_URL=http://127.0.0.1:9/pagerduty
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 export PORT_JOURNAL_DIR=$work/journal

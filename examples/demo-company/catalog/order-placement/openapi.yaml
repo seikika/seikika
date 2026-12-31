@@ -1,0 +1,71 @@
+openapi: 3.0.3
+info:
+  title: Orders API
+  version: 1.4.0
+  description: Turns a basket into an order.
+servers: [{url: https://api.acme.example/orders}]
+paths:
+  /orders:
+    get:
+      operationId: listOrders
+      summary: List orders
+      parameters:
+        - name: limit
+          in: query
+          description: How many to return, up to 100.
+          schema: {type: integer, default: 20, maximum: 100}
+        - name: after
+          in: query
+          description: Continue after this ID.
+          schema: {type: string}
+      responses:
+        '200':
+          description: One page.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: &id001
+                  $ref: '#/components/schemas/Order'
+    post:
+      operationId: createOrder
+      summary: Place an order
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          description: Send the same key when you retry, so that it happens once.
+          schema: {type: string}
+      requestBody:
+        required: true
+        content: {application/json: {schema: *id001}}
+      responses:
+        '201':
+          description: Done.
+          content: {application/json: {schema: *id001}}
+        '422': {description: A value is missing or not allowed.}
+        '429': {description: Too many requests. Wait a second.}
+  /orders/{id}:
+    get:
+      operationId: getOrder
+      summary: Read one order
+      parameters: [{name: id, in: path, required: true, schema: {type: string}}]
+      responses:
+        '200':
+          description: The order.
+          content: {application/json: {schema: *id001}}
+        '404': {description: There is no such order.}
+components:
+  schemas:
+    Order:
+      type: object
+      required: [basketId]
+      properties:
+        id: {type: string, description: Set by the service., readOnly: true}
+        basketId: {type: string, description: The basket to turn into an order.}
+        total:
+          type: integer
+          description: In the smallest unit of the currency, such as cents.
+        status:
+          type: string
+          description: Where it is.
+          enum: [placed, paid, shipped, cancelled]

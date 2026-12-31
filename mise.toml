@@ -1031,6 +1031,7 @@ description = "Exercise Worker safety checks and compute the staged portal polic
 usage = 'arg "<destination>" help="The Wrangler build context from rehearse:cloudflare-stage"'
 run = [
   "node --test examples/cloudflare-containers/reliability.test.mjs",
+  "node --test examples/demo-company/demo.test.mjs",
   "cargo run --locked --quiet -p seikika-api --example policy-digest -- {{usage.destination | quote}}/portal",
 ]
 tags = ["seikika:maintainer:verify"]

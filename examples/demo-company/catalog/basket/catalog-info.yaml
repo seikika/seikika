@@ -1,0 +1,40 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: basket
+  title: Basket
+  description: Keeps what a shopper intends to buy.
+  tags: [go]
+  annotations:
+    github.com/project-slug: acme/basket
+    backstage.io/techdocs-ref: dir:.
+    pagerduty.com/service-id: PCHECK
+  links:
+    - url: https://github.acme.example/acme/basket
+      title: Source
+      icon: github
+    - url: https://grafana.acme.example/d/basket
+      title: Dashboard
+      icon: dashboard
+    - {url: https://runbooks.acme.example/basket, title: Runbook, icon: docs}
+spec:
+  type: service
+  lifecycle: production
+  owner: group:checkout
+  system: checkout
+  providesApis: [basket]
+  consumesApis: [catalogue, pricing]
+  dependsOn: [resource:basket-cache]
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: basket
+  title: Basket API
+  description: Keeps what a shopper intends to buy.
+spec:
+  type: openapi
+  lifecycle: production
+  owner: group:checkout
+  system: checkout
+  definition: {$text: ./openapi.yaml}

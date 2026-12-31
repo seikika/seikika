@@ -1,0 +1,42 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: product-search
+  title: Product search
+  description: Search and suggestions.
+  tags: [python]
+  annotations:
+    github.com/project-slug: acme/product-search
+    backstage.io/techdocs-ref: dir:.
+    pagerduty.com/service-id: PSTORE
+  links:
+    - url: https://github.acme.example/acme/product-search
+      title: Source
+      icon: github
+    - url: https://grafana.acme.example/d/product-search
+      title: Dashboard
+      icon: dashboard
+    - url: https://runbooks.acme.example/product-search
+      title: Runbook
+      icon: docs
+spec:
+  type: service
+  lifecycle: production
+  owner: group:storefront
+  system: shop
+  providesApis: [search]
+  consumesApis: [catalogue]
+  dependsOn: [resource:search-index]
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: search
+  title: Search API
+  description: Search and suggestions.
+spec:
+  type: openapi
+  lifecycle: production
+  owner: group:storefront
+  system: shop
+  definition: {$text: ./openapi.yaml}

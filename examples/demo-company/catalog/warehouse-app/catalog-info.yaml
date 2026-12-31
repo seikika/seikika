@@ -1,0 +1,22 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: warehouse-app
+  title: Warehouse app
+  description: Tablet app for warehouse staff.
+  tags: [typescript]
+  annotations: {github.com/project-slug: acme/warehouse-app}
+  links:
+    - url: https://github.acme.example/acme/warehouse-app
+      title: Source
+      icon: github
+    - url: https://grafana.acme.example/d/warehouse-app
+      title: Dashboard
+      icon: dashboard
+spec:
+  type: website
+  lifecycle: production
+  owner: group:fulfilment
+  system: warehouse
+  consumesApis: [stock, shipping]
+  dependsOn: [component:design-system]

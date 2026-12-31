@@ -1,0 +1,22 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: sales-reports
+  title: Sales reports
+  description: Daily and weekly sales figures.
+  tags: [python]
+  annotations: {github.com/project-slug: acme/sales-reports}
+  links:
+    - url: https://github.acme.example/acme/sales-reports
+      title: Source
+      icon: github
+    - url: https://grafana.acme.example/d/sales-reports
+      title: Dashboard
+      icon: dashboard
+spec:
+  type: website
+  lifecycle: production
+  owner: group:data
+  system: insights
+  consumesApis: [events]
+  dependsOn: [resource:warehouse]

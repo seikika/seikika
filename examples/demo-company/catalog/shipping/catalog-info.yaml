@@ -1,0 +1,40 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: shipping
+  title: Shipping
+  description: Books carriers and prints labels.
+  tags: [go]
+  annotations:
+    github.com/project-slug: acme/shipping
+    backstage.io/techdocs-ref: dir:.
+    pagerduty.com/service-id: PFULFI
+  links:
+    - url: https://github.acme.example/acme/shipping
+      title: Source
+      icon: github
+    - url: https://grafana.acme.example/d/shipping
+      title: Dashboard
+      icon: dashboard
+    - {url: https://runbooks.acme.example/shipping, title: Runbook, icon: docs}
+spec:
+  type: service
+  lifecycle: production
+  owner: group:fulfilment
+  system: delivery
+  providesApis: [shipping]
+  consumesApis: [orders, stock]
+  dependsOn: [resource:shipping-events]
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: shipping
+  title: Shipping API
+  description: Books carriers and prints labels.
+spec:
+  type: openapi
+  lifecycle: production
+  owner: group:fulfilment
+  system: delivery
+  definition: {$text: ./openapi.yaml}

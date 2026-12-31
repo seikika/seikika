@@ -1,0 +1,39 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: returns
+  title: Returns
+  description: Accepts returned parcels.
+  tags: [java]
+  annotations:
+    github.com/project-slug: acme/returns
+    pagerduty.com/service-id: PFULFI
+  links:
+    - url: https://github.acme.example/acme/returns
+      title: Source
+      icon: github
+    - url: https://grafana.acme.example/d/returns
+      title: Dashboard
+      icon: dashboard
+    - {url: https://runbooks.acme.example/returns, title: Runbook, icon: docs}
+spec:
+  type: service
+  lifecycle: production
+  owner: group:fulfilment
+  system: delivery
+  providesApis: [returns]
+  consumesApis: [orders, refunds]
+  dependsOn: [component:refunds]
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: returns
+  title: Returns API
+  description: Accepts returned parcels.
+spec:
+  type: openapi
+  lifecycle: production
+  owner: group:fulfilment
+  system: delivery
+  definition: {$text: ./openapi.yaml}

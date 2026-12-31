@@ -1,0 +1,45 @@
+openapi: 3.0.3
+info: {title: Search API, version: 1.4.0, description: Search and suggestions.}
+servers: [{url: https://api.acme.example/search}]
+paths:
+  /results:
+    get:
+      operationId: listResults
+      summary: List results
+      parameters:
+        - name: limit
+          in: query
+          description: How many to return, up to 100.
+          schema: {type: integer, default: 20, maximum: 100}
+        - name: after
+          in: query
+          description: Continue after this ID.
+          schema: {type: string}
+      responses:
+        '200':
+          description: One page.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: &id001
+                  $ref: '#/components/schemas/Result'
+  /results/{id}:
+    get:
+      operationId: getResult
+      summary: Read one result
+      parameters: [{name: id, in: path, required: true, schema: {type: string}}]
+      responses:
+        '200':
+          description: The result.
+          content: {application/json: {schema: *id001}}
+        '404': {description: There is no such result.}
+components:
+  schemas:
+    Result:
+      type: object
+      properties:
+        id: {type: string, description: Set by the service., readOnly: true}
+        productId: {type: string, description: The product.}
+        name: {type: string, description: Shown to shoppers.}
+        rank: {type: integer, description: 1 is the best match.}

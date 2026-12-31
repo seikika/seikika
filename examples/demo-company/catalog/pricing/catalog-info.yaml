@@ -1,0 +1,40 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: pricing
+  title: Pricing
+  description: Works out prices, tax and discounts.
+  tags: [java]
+  annotations:
+    github.com/project-slug: acme/pricing
+    backstage.io/techdocs-ref: dir:.
+    pagerduty.com/service-id: PCHECK
+  links:
+    - url: https://github.acme.example/acme/pricing
+      title: Source
+      icon: github
+    - url: https://grafana.acme.example/d/pricing
+      title: Dashboard
+      icon: dashboard
+    - {url: https://runbooks.acme.example/pricing, title: Runbook, icon: docs}
+spec:
+  type: service
+  lifecycle: production
+  owner: group:checkout
+  system: checkout
+  providesApis: [pricing]
+  consumesApis: [catalogue]
+  dependsOn: [resource:pricing-db]
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: pricing
+  title: Pricing API
+  description: Works out prices, tax and discounts.
+spec:
+  type: openapi
+  lifecycle: production
+  owner: group:checkout
+  system: checkout
+  definition: {$text: ./openapi.yaml}

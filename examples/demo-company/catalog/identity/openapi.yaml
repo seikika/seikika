@@ -1,0 +1,68 @@
+openapi: 3.0.3
+info:
+  title: Identity API
+  version: 1.4.0
+  description: Signs staff and services in.
+servers: [{url: https://api.acme.example/identity}]
+paths:
+  /sessions:
+    get:
+      operationId: listSessions
+      summary: List sessions
+      parameters:
+        - name: limit
+          in: query
+          description: How many to return, up to 100.
+          schema: {type: integer, default: 20, maximum: 100}
+        - name: after
+          in: query
+          description: Continue after this ID.
+          schema: {type: string}
+      responses:
+        '200':
+          description: One page.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: &id001
+                  $ref: '#/components/schemas/Session'
+    post:
+      operationId: createSession
+      summary: Start a session
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          description: Send the same key when you retry, so that it happens once.
+          schema: {type: string}
+      requestBody:
+        required: true
+        content: {application/json: {schema: *id001}}
+      responses:
+        '201':
+          description: Done.
+          content: {application/json: {schema: *id001}}
+        '422': {description: A value is missing or not allowed.}
+        '429': {description: Too many requests. Wait a second.}
+  /sessions/{id}:
+    get:
+      operationId: getSession
+      summary: Read one session
+      parameters: [{name: id, in: path, required: true, schema: {type: string}}]
+      responses:
+        '200':
+          description: The session.
+          content: {application/json: {schema: *id001}}
+        '404': {description: There is no such session.}
+components:
+  schemas:
+    Session:
+      type: object
+      required: [user]
+      properties:
+        id: {type: string, description: Set by the service., readOnly: true}
+        user: {type: string, description: Who signed in.}
+        expiresAt:
+          type: string
+          description: Sign in again after this.
+          format: date-time

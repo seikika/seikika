@@ -1,0 +1,42 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: order-placement
+  title: Order placement
+  description: Turns a basket into an order.
+  tags: [java]
+  annotations:
+    github.com/project-slug: acme/order-placement
+    backstage.io/techdocs-ref: dir:.
+    pagerduty.com/service-id: PCHECK
+  links:
+    - url: https://github.acme.example/acme/order-placement
+      title: Source
+      icon: github
+    - url: https://grafana.acme.example/d/order-placement
+      title: Dashboard
+      icon: dashboard
+    - url: https://runbooks.acme.example/order-placement
+      title: Runbook
+      icon: docs
+spec:
+  type: service
+  lifecycle: production
+  owner: group:checkout
+  system: checkout
+  providesApis: [orders]
+  consumesApis: [basket, payments, stock]
+  dependsOn: [component:payments-api, resource:orders-db]
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: orders
+  title: Orders API
+  description: Turns a basket into an order.
+spec:
+  type: openapi
+  lifecycle: production
+  owner: group:checkout
+  system: checkout
+  definition: {$text: ./openapi.yaml}

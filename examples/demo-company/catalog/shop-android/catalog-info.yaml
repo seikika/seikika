@@ -1,0 +1,26 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: shop-android
+  title: Shop for Android
+  description: The Android app.
+  tags: [kotlin]
+  annotations:
+    github.com/project-slug: acme/shop-android
+    pagerduty.com/service-id: PSTORE
+  links:
+    - url: https://github.acme.example/acme/shop-android
+      title: Source
+      icon: github
+    - url: https://grafana.acme.example/d/shop-android
+      title: Dashboard
+      icon: dashboard
+    - url: https://runbooks.acme.example/shop-android
+      title: Runbook
+      icon: docs
+spec:
+  type: mobile-app
+  lifecycle: production
+  owner: group:storefront
+  system: shop
+  consumesApis: [catalogue, search, basket, orders]
