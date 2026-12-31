@@ -36,7 +36,7 @@ seikika sql --budget 0 --workspace . 'SELECT count(*) AS tracked FROM workspace.
 
 Look for the count under `rows[0].tracked`, with `http_reads` set to 0 and
 `incomplete` set to false. Untracked files do not count. If the command is
-missing, check your version. Seikika 0.21.0 shipped before SQL support.
+missing, run `seikika --version`. The `sql` command requires 0.22.0 or later.
 
 <h2 id="sql-migration">Move a saved SQL check to DataFusion</h2>
 

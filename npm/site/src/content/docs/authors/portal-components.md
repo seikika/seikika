@@ -254,7 +254,7 @@ types=https://raw.githubusercontent.com/seikika/seikika/main/npm/report-ui/src/e
 curl --fail --output seikika-contract.ts "$types"
 ```
 
-Take it from the tag of your release, such as `v0.21.0` in place of `main`, when that has what you use. Then save this as `tsconfig.json` and run `npx tsc -p .`:
+Take it from the tag of your release, such as `v0.22.0` in place of `main`, when that has what you use. Then save this as `tsconfig.json` and run `npx tsc -p .`:
 
 ```json
 {
