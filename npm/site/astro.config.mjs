@@ -109,7 +109,7 @@ export default defineConfig({
               ...(showNotifications ? ['operators/notifications'] : []),
               'operators/publish', 'operators/branding', 'operators/standards', 'operators/languages', 'operators/compiled-skills',
               'operators/compiled-skills/playground', 'operators/assessments',
-              'operators/surfaces', ...(showCatalogFiles ? ['operators/catalog-files'] : []),
+              'operators/surfaces', ...(showCatalogFiles ? ['operators/catalog-files', 'operators/catalog-files-upkeep'] : []),
               ...(showCodeHosts ? ['operators/code-hosts'] : []),
               ...(showBackstageMove ? ['operators/how-it-works', 'operators/migrate-from-backstage'] : []),
             ] },

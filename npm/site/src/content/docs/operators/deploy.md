@@ -59,14 +59,15 @@ export SEIKIKA_TOKEN=...
 seikika verify PATH_TO_PORTAL --url https://portal.example.com
 ```
 
-It needs a token of an administrator. It tries again for up to 60 seconds, because a new instance first reads its sources. Change that with `--timeout`. It exits with 1 when a check fails, so a deployment script can go back to the previous image.
+It needs a token of an administrator. With `--sources`, it also reads your sources where you run it, compares every entity and field with the portal, and names what differs. A token with `--scope read` is then enough, and the checks that need an administrator are skipped. It tries again for up to 60 seconds, because a new instance first reads its sources. Change that with `--timeout`. It exits with 1 when a check fails, so a deployment script can go back to the previous image.
 
 | Check | What a failure means |
 |---|---|
 | `ready` | `/readyz` does not answer 200. The other checks are left out |
-| `strangers` | A caller without a credential is taken for the user it names. Set an [authentication mode](/operators/access/) |
+| `strangers` | The portal answers a caller without a credential, or takes a caller for the user that a header names. Set an [authentication mode](/operators/access/) |
 | `policy` | The portal runs another manifest or access model than this directory, or runs without its access model. A portal on 0.19 or earlier always fails here |
 | `catalog` | The token is not an administrator's, a connector did not start or has not finished its first read, or the catalog is empty |
+| `sources` | With `--sources`: an entity is missing, too many or different. A source that changed a moment ago can differ until the portal has read it |
 | `connectors` | The latest read of a source failed, or the portal [holds removals back](/operators/observability/) |
 | `agents` | `/mcp` lists no tools |
 

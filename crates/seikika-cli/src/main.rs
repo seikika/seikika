@@ -60,7 +60,9 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Create a portal with an interactive choice of connectors and standards packages.
+    /// Create a portal: one that scores this repository, with an interactive choice of connectors and
+    /// standards packages, or with --from-catalog a developer portal over many repositories, with their
+    /// owners, documentation and tools.
     Init {
         /// Portal directory to create or initialize.
         #[arg(default_value = ".seikika")]

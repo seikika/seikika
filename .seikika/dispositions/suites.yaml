@@ -1,5 +1,14 @@
 # Direct ADR links to named cases. See docs/design/assessment-trust.md.
 records:
+  - suite: crates/seikika-api/src/control.rs
+    cases:
+    - id: only-the-same-keeper-takes-control
+      name: only_a_server_of_the_same_keeper_is_a_predecessor
+      decision: D01MB51141EEPCRSYZ3REE5SMET
+      statement: >-
+        A server takes connector control before the lease expires only from an
+        earlier server of its own keeper, which has ended.
+      scope: [crates/seikika-api/src/control.rs]
   - suite: crates/seikika-api/src/view/tests.rs
     cases:
     - id: history-d01m8yt5vtwykzc6qmyjvc8xtw3
@@ -140,6 +149,13 @@ records:
       scope: [crates/seikika-cli/src/report/bundle]
   - suite: crates/seikika-cli/tests/init.rs
     cases:
+    - id: catalog-portal-names-its-tools
+      name: a_catalog_portal_shows_documentation_and_says_which_tools_it_can
+      decision: D01MB51145HR908YN3CDJ447MRW
+      statement: >-
+        `seikika init --from-catalog` turns documentation on and writes a line
+        for each tool that the files name, valid once its comment sign is gone.
+      scope: [crates/seikika-cli/src/init/catalog_files/extras.rs]
     - id: catalog-draft-never-changes-a-file
       name: catalog_draft_writes_what_codeowners_and_memberships_say
       decision: D01MATZ7AE4P42DRXV68Z6B7JX9
@@ -293,6 +309,18 @@ records:
       decision: D01M800DHD0Z1RTPH7CM46GZS3B
       statement: Install and configuration export must use the same tool pin.
       scope: [crates/seikika-cli/src]
+  - suite: crates/seikika-cli/tests/verify_sources.rs
+    cases:
+    - id: reader-verifies-the-sources
+      name: a_reader_can_tell_whether_a_portal_serves_its_sources
+      decision: D01MB5113X9QHZ1ASH35R2TY3EP
+      statement: >-
+        `seikika verify --sources` fails and names the entity when a portal
+        serves something other than its sources say, and asks for no secret of a
+        tool that only panels use.
+      scope:
+      - crates/seikika-cli/src/verify.rs
+      - crates/seikika-cli/src/verify/sources.rs
   - suite: crates/seikika-connect-core/tests/probes/compat.rs
     cases:
     - id: features-only-after-welcome

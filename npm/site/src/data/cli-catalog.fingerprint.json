@@ -1097,7 +1097,7 @@
     },
     {
       "name": "init",
-      "about": "Create a portal with an interactive choice of connectors and standards packages",
+      "about": "Create a portal: one that scores this repository, with an interactive choice of connectors and standards packages, or with --from-catalog a developer portal over many repositories, with their owners, documentation and tools",
       "mcpTool": null,
       "args": [
         {
@@ -2593,6 +2593,11 @@
           "positional": false
         },
         {
+          "name": "sources",
+          "long": "sources",
+          "positional": false
+        },
+        {
           "name": "as_user",
           "long": "as",
           "positional": false
@@ -2608,7 +2613,7 @@
           "positional": false
         }
       ],
-      "usage": "seikika verify [OPTIONS] --url <URL> [PATH]"
+      "usage": "seikika verify [OPTIONS] [PATH]"
     }
   ],
   "mcpTools": [
