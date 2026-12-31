@@ -713,6 +713,11 @@ async fn panels_over_tools_call() {
     let arguments = json!({"id": "component:payments", "panel": "runs"});
     let (one, _) = ok(&url, json!({"name": "panels", "arguments": arguments})).await;
     assert_eq!(one["panels"], v["panels"]);
+    // One without panels says how a portal gets them.
+    let arguments = json!({"id": "component:ledger"});
+    let (none, text) = ok(&url, json!({"name": "panels", "arguments": arguments})).await;
+    assert_eq!(none["panels"], json!([]));
+    assert!(text.contains("operators/tool-panels/"), "{text}");
 }
 
 /// The same portal, with its cluster read by the connector in `fixtures/live-connector.sh`.

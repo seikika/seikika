@@ -1447,8 +1447,22 @@ pub(crate) async fn view_ops_data(read: &Read) -> Result<Value, Response> {
                 "connectors": connectors, "pending_commands": s.hub.pending(),
                 "notifications": crate::notifications::delivery_status(s).await,
                 "diagnostics": p.derived.diagnostics, "unverified_ownership": unverified, "orphans": p.derived.orphans,
-                "unlisted": unlisted(&s.manifest, &p.derived)}),
+                "unlisted": unlisted(&s.manifest, &p.derived),
+                "not_set_up": not_set_up(&s.manifest)}),
     )
+}
+
+/// What this portal could show beside every entity and has no rule for. An entity without pages looks
+/// the same in both cases, so only this tells an operator that there is something to set up.
+fn not_set_up(manifest: &seikika_model::Manifest) -> Vec<&'static str> {
+    let documents = manifest.kinds.iter().any(|kind| !kind.documents.is_empty());
+    [
+        ("documentation", documents),
+        ("tool-panels", !manifest.panels.is_empty()),
+    ]
+    .into_iter()
+    .filter_map(|(what, present)| (!present).then_some(what))
+    .collect()
 }
 
 /// The orphans by kind, with the connectors that may list a kind's items (`identityFrom`) and those

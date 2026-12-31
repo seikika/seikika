@@ -1846,6 +1846,8 @@ async fn relation_conflict_evidence_is_limited_to_operators() {
     let url = listen(state).await;
     let (code, ops) = get(&format!("{url}/v1/views/ops"), "dave").await;
     assert_eq!(code, 200, "{ops}");
+    // The reference portal has no rule for either, which its empty entity pages don't say.
+    assert_eq!(ops["not_set_up"], json!(["documentation", "tool-panels"]));
     // Facts about a repository that the kind's own source does not list, and who said what.
     let unlisted = ops["unlisted"].as_array().unwrap();
     let repositories = unlisted

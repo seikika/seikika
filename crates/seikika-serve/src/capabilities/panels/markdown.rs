@@ -11,7 +11,10 @@ fn text<'a>(v: &'a Value, field: &str) -> &'a str {
 pub(crate) fn markdown(v: &Value) -> String {
     let panels = v["panels"].as_array().map_or(&[][..], Vec::as_slice);
     if panels.is_empty() {
-        return "This entity has no tool panels.\n".into();
+        return "This entity has no tool panels. A portal shows builds, incidents and what else its \
+                tools know once an operator adds a `panels` rule to its manifest: \
+                https://seikika.com/operators/tool-panels/\n"
+            .into();
     }
     let mut s = String::new();
     for p in panels {

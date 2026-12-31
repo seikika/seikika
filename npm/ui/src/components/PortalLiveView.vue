@@ -202,6 +202,12 @@ const diagnosed = computed(() => {
 const problemCount = computed(() => !search.value && result.value?.status === 200
   ? stoppedBy.value.length + failing.value.length + held.value.length + Number(silent.value.length > 0) + warned.value.length + broken.value.reduce((sum, entity) => sum + entity.missing.length, 0)
     + [body.value.unverified_ownership, diagnosed.value].reduce((sum, list) => sum + (list?.length ?? 0), 0) : 0);
+/** What a portal can show beside entities, with the guide that sets it up. */
+const OFFERS: Record<string, { title: string; shows: string; guide: string }> = {
+  documentation: { title: "Documentation", shows: "a service’s Markdown pages, TechDocs and API definitions.", guide: "https://seikika.com/operators/documentation/" },
+  "tool-panels": { title: "Tool panels", shows: "its builds, open pull requests, alerts and incidents from the tools you use.", guide: "https://seikika.com/operators/tool-panels/" },
+};
+const offered = computed(() => ((body.value?.not_set_up ?? []) as string[]).flatMap(name => OFFERS[name] ?? []));
 const searchKey = computed(() => "seikika.grid.search:" + location.pathname + ":" + (props.projected?.portal ?? props.guestReport?.portal ?? ""));
 const { grouping: searchGrouping, columnOrder: searchOrder, columnVisibility: searchVisibility, pinned: searchPinned, reset: resetSearch, changed: searchChanged } = useGridView(() => searchKey.value, () => ({
   grouping: [], columnOrder: [], columnVisibility: {}, pinned: ["entity"],
@@ -394,6 +400,12 @@ const searchColumns = computed<DataGridColumn<SearchRow>[]>(() => {
         <ul class="ops-list">
           <li v-for="group in unlisted" :key="group.prefix"><strong>{{ group.title }}</strong>: {{ group.ids.length.toLocaleString() }}<template v-if="group.listed_by.length">. <strong>{{ listed(group.listed_by) }}</strong> {{ group.listed_by.length === 1 ? "lists" : "list" }} this kind<template v-if="group.facts_from.length">; facts also come from {{ listed(group.facts_from, 5) }}</template></template>.
             <details><summary>Show {{ group.ids.length > LISTED ? "the first " + LISTED : group.ids.length === 1 ? "it" : "all " + group.ids.length }}</summary><ul class="ops-ids"><li v-for="id in group.ids.slice(0, LISTED)" :key="id"><code>{{ id.slice(id.indexOf(":") + 1) }}</code></li></ul></details></li>
+        </ul>
+      </SectionCard>
+      <SectionCard v-if="offered.length" title="Not set up yet" heading="h3">
+        <p class="sub">This portal can show these beside each entity, and its configuration has no rule for them. Leave it so if they are not wanted.</p>
+        <ul class="ops-list">
+          <li v-for="item in offered" :key="item.title"><strong>{{ item.title }}</strong>: {{ item.shows }} <a :href="item.guide">How to add {{ item.title.toLowerCase() }}</a></li>
         </ul>
       </SectionCard>
       <SectionCard v-if="body.notifications?.length" title="Notifications outside the portal" heading="h3">
