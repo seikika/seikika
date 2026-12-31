@@ -1,0 +1,57 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:release-verification
+rubric: benchmark-claim-fit
+subjectHash: 49aebd32e22c
+rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
+assessor: {kind: agent, name: Independent release timing reviewer, model: GPT-6}
+at: 2026-12-31T09:28:53Z
+verdicts:
+  - criterion: claim-task-alignment
+    revision: 1
+    verdict: pass
+    reason: >-
+      Splitting examples from acceptance and adding parallel Intel Mac and
+      Windows jobs can shorten the stage while increasing runner use. The
+      grader spans job creation through the last completion, including the
+      dependent Windows integration. It adds each job's active seconds once. A
+      publication delay before smoke jobs are created would leave these
+      measures unchanged. They establish only the two stage budgets.
+    quotes:
+    - path: .github/workflows/crates-registry-smoke.yml
+      text: "needs: [version, smoke]"
+    - {path: benchmark/release-verification.mts, text: runner += end - start;}
+  - criterion: grader-validity
+    revision: 1
+    verdict: pass
+    reason: >-
+      All ten controls and the digest matched the receipt byte for byte.
+      Complete passed, slow and missing failed. On synthetic pages adapted
+      from the 0.21 jobs, the command accepted 1200, 900 and 8087 seconds
+      together and rejected 8088 runner seconds. The first grader accepted
+      Ubuntu for Windows integration and mixed run IDs on one page. I replayed
+      both cases after the repair. Both now exit 1 without grading, as do a
+      second attempt and a macos-15 label for the Intel connectors.
+    quotes:
+    - path: benchmark/release-verification.mts
+      text: page.jobs.some(j => j.workflow_name !== workflow || j.run_id !== id
+    - path: benchmark/release-verification.mts
+      text: "!row.labels.includes(platform(row.name))"
+  - criterion: fairness-and-replay
+    revision: 1
+    verdict: pass
+    reason: >-
+      I inspected all 26 and 19 jobs in public runs 52916772635 and
+      52916772803 at 91ad181f0a847baeb6ec784888813cc10165a50f. One acceptance
+      and eight locked jobs took 1499 and 1013 elapsed seconds. My independent
+      totals of 1484 and 4507 runner seconds match the 5991 reference. Both
+      releases use the first main push and the same timing rule. Confirm the
+      event and run IDs against the release account because jobs omit the
+      event. This is open calibration with no model arms or blinded judge. A
+      single prospective release cannot isolate cache or capacity effects.
+    quotes:
+    - path: docs/RELEASING.md
+      text: Publish Rust crates at the merge commit. Check their event and SHA.
+summary: >-
+  The historical timings reproduce and the repaired grader rejects the two
+  shortcuts. This review covers the prospective protocol only. The 0.22
+  release still needs its own first-attempt evidence.

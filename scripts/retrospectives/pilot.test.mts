@@ -329,6 +329,10 @@ test("connector-only releases have delivery lanes and Python smoke evidence", ()
 
 import { candidate, capacity } from "./recovery.mts";
 import { registryChecks } from "./github.mts";
+
+const parallelChecks = ["ubuntu-24.04", "ubuntu-24.04-arm", "macos-15",
+  "macos-15-intel-portal", "macos-15-intel-connectors", "windows-2025-cli", "windows-2025-tools",
+  "windows-2025-stdio", "windows-2025-scim"].map(os => "registry-smoke / Smoke (" + os + ", locked)");
 import { goals, guest, recoveredTag, status } from "./status.mts";
 
 test("only an unassigned registry runner can recover, at most twice", () => {
@@ -367,6 +371,14 @@ test("only an unassigned registry runner can recover, at most twice", () => {
     { ...skipped, name: windows }];
   assert.equal(candidate(failed, split, split), missed.id);
   assert.equal(candidate(failed, split.slice(0,-1), split), undefined);
+  for (const name of parallelChecks) {
+    const current = [...jobs.slice(0, 4), skipped, { ...skipped, name: windows },
+      ...parallelChecks.map(key => key === name ? { ...missed, name } : good(key))];
+    assert.equal(candidate(failed, current, current), missed.id);
+    assert.equal(candidate(failed, current.slice(0, -1), current), undefined);
+    assert.equal(candidate(failed, current.map(j => j.name === name ? { ...j, steps: [{}] } : j),
+      current), undefined);
+  }
   assert.ok(capacity(["The job was not acquired by Runner of type hosted even after multiple attempts"]));
   assert.ok(!capacity(["cancelled by a user", "capacity constraints"]));
   for (const change of [{ run_attempt: 3 }, { head_repository: { full_name: "other" } },
@@ -400,6 +412,15 @@ test("all five distinct registry installs and tagging are necessary for a green 
   assert.equal(states([...split, ...tools])[0], "verified");
   for (const absent of tools)
     assert.equal(states([...split, ...tools.filter(j => j !== absent)])[0], "unconfirmed");
+  const current = [...parallelChecks, "registry-smoke / Smoke (windows-2025, locked)", "release-tag"]
+    .map(name => ({ ...jobs[0], name }));
+  assert.equal(states(current)[0], "verified");
+  for (const row of current) {
+    assert.equal(states(current.filter(j => j !== row))[0], "unconfirmed");
+    assert.equal(states([...current, row])[0], "unconfirmed");
+    for (const conclusion of ["failure", "cancelled", "skipped"])
+      assert.equal(states(current.map(j => j === row ? { ...j, conclusion } : j))[0], "unconfirmed");
+  }
   const queued = { ...publish, status: "queued", conclusion: null };
   assert.equal(observation(pr, [queued], [], () => jobs)[0].verifiedAt, undefined);
   for (const other of [jobs.slice(1), [...jobs.slice(1), jobs[1]],

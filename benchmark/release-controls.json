@@ -1,0 +1,13 @@
+{
+  "benchmarkSha256": "e79b34684f5c28dfe0950cef36f02b11d8be9b30fac5b64d57c48d3fe4d3f2ca",
+  "slow": false,
+  "queued": false,
+  "costly": false,
+  "missing": false,
+  "skipped": false,
+  "duplicate": false,
+  "unrelated": false,
+  "wrongHost": false,
+  "mixed": false,
+  "complete": true
+}

@@ -117,7 +117,46 @@ class PreparedArchives(unittest.TestCase):
                 else:
                     self.assertIn("seikika-connector-runner", groups["portal"])
                     self.assertIn("seikika-facts", groups["portal"])
-                self.assertIn("seikika-connector-scim", groups["independent"])
+                self.assertCountEqual(groups["stdio"] + groups["scim"], groups["independent"])
+                self.assertEqual(groups["scim"], ["seikika-connector-scim"])
+
+    def test_connector_install_checks_each_native_entry_point(self):
+        smoke = runpy.run_path(str(ROOT / "scripts/check-crates-release.py"))
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            (folder / "rust-toolchain.toml").write_text('[toolchain]\nchannel = "stable"')
+            for group in ("stdio", "scim", "independent", "portal"):
+                binaries = smoke["groups"](False)[group]
+                for resolution in ("fresh", "locked"):
+                    checked = []
+
+                    def run(command, **kwargs):
+                        if command[0] == "cargo":
+                            self.assertEqual(command[:4], ["cargo", "install", "--registry", "crates-io"])
+                            self.assertEqual("--locked" in command, resolution == "locked")
+                            self.assertIn("=1.2.3", command)
+                            self.assertEqual(command[-len(binaries):], binaries)
+                            return
+                        binary = command[0].stem
+                        checked.append(binary)
+                        if binary == "seikika-connector-scim":
+                            return subprocess.CompletedProcess(command, 2, stderr="usage: seikika-connector-scim --seikika")
+                        registration = dict(type="register", version="1.2.3", connector=binary.removeprefix("seikika-connector-"))
+                        return subprocess.CompletedProcess(command, 0, stdout=json.dumps(registration))
+
+                    install = smoke["smoke_registry"]
+                    with patch("subprocess.run", side_effect=run), patch.dict(
+                        install.__globals__, exercise_portal=lambda *args: checked.append("portal")
+                    ):
+                        install("1.2.3", resolution, False, folder, folder, group)
+                    if group == "portal":
+                        self.assertEqual(checked, ["seikika-connector-runner", "portal"])
+                    else:
+                        self.assertCountEqual(checked, binaries)
+                stale = json.dumps(dict(type="register", connector="runner", version="1.2.2"))
+                with patch("subprocess.run", return_value=subprocess.CompletedProcess([], 0, stdout=stale, stderr="")):
+                    with self.assertRaises(SystemExit):
+                        smoke["check_registrations"]("1.2.3", folder, "", folder, {}, binaries)
 
     def test_split_install_exercises_real_binary_paths_and_rejects_missing_tools(self):
         smoke = runpy.run_path(str(ROOT / "scripts/check-crates-release.py"))

@@ -140,6 +140,21 @@ EMBEDDED_UI = NPM_ROOT + [
     "scripts/embedded-sources.mjs",
 ]
 
+ACCEPTANCE = RUST + EMBEDDED_UI + [
+    "examples/**",
+    "extensions/**",
+    "experiments/browser-sign-in/**",
+    "experiments/evidence-contract/operation.py",
+    "experiments/tool-panels/**",
+    "packages/file-size/**",  # examples/package-registries publishes it
+    "scripts/*acceptance*",
+    "scripts/ci-tools.sh",
+    "scripts/fixtures/**",
+    "scripts/github-emulate/**",
+    "scripts/playwright-ci/**",
+    "scripts/ui-a11.cjs",
+]
+
 JOBS = {
     "crates-archives": RUST + EMBEDDED_UI + ["scripts/check-crates-release.py"],
     "otel-testbed": [Crates("seikika-cli", "seikika-connector-gitlab")]
@@ -149,22 +164,8 @@ JOBS = {
     "go-sdk": ["extensions/connectors/go/**", "extensions/connectors/tests/**"],
     "github-connector": [Crates("seikika-connector-github")]
     + ["scripts/github-emulate/**", "experiments/backstage-templates/**"],
-    "acceptance": RUST
-    + EMBEDDED_UI
-    + [
-        "examples/**",
-        "extensions/**",
-        "experiments/browser-sign-in/**",
-        "experiments/evidence-contract/operation.py",
-        "experiments/tool-panels/**",
-        "packages/file-size/**",  # examples/package-registries publishes it
-        "scripts/*acceptance*",
-        "scripts/ci-tools.sh",
-        "scripts/fixtures/**",
-        "scripts/github-emulate/**",
-        "scripts/playwright-ci/**",
-        "scripts/ui-a11.cjs",
-    ],
+    "acceptance": ACCEPTANCE,
+    "acceptance-examples": ACCEPTANCE,
     "gitlab-acceptance": [
         Crates(
             "seikika-cli",

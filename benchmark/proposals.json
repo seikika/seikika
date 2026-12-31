@@ -51,6 +51,37 @@
     "replayFiles": ["scripts/local.py", "examples/repo-portal-starter/seikika.yaml"]
   },
   {
+    "id": "release-verification",
+    "claim": "Whether the 0.22 release met the time and runner budgets for the two changed verification stages.",
+    "task": "Measure the first main CI and Publish Rust crates runs at the exact release merge SHA. Replay 0.21.0 as the historical reference.",
+    "artifact": "Two complete GitHub Actions jobs API pages and the stage summary in the release account.",
+    "measurement": "For each stage use earliest job creation through last completion, including the Windows integration. Sum start to completion separately across all measured jobs. Require successful first attempts. Missing or invalid data leaves the comparison ungraded.",
+    "unit": "seconds, including queue time in elapsed and excluding it in runner totals",
+    "threshold": "Acceptance at most 1200, locked registry checks at most 900 and combined runner seconds at most 8087 (35% above 5991, rounded down). Advisory only. Still require the usual release checks and report the 30 and 45 minute goals independently.",
+    "limits": ["Versions, cache warmth, code, runner performance and capacity vary. This cannot isolate causality, measure billing or prove coverage. Review workflow diffs and native test results separately."],
+    "sharedConditions": ["Use main push runs from the release account, with all jobs in each API response. Compare the same tasks and native platforms, including Linux, excluding unrelated CI jobs and pre-install uploads."],
+    "heldOut": "Open calibration. Public 0.21 runs 52916772635 and 52916772803 are known. The next release is prospective.",
+    "controlRoles": {"targetMiss": "slow", "invalidSuccess": "missing", "positive": "complete"},
+    "expected": {"slow": false, "queued": false, "costly": false, "missing": false, "skipped": false, "duplicate": false, "unrelated": false, "wrongHost": false, "mixed": false, "complete": true},
+    "observations": {
+      "slow": {"pointer": "/slow", "equals": true},
+      "queued": {"pointer": "/queued", "equals": true},
+      "costly": {"pointer": "/costly", "equals": true},
+      "missing": {"pointer": "/missing", "equals": true},
+      "skipped": {"pointer": "/skipped", "equals": true},
+      "duplicate": {"pointer": "/duplicate", "equals": true},
+      "unrelated": {"pointer": "/unrelated", "equals": true},
+      "complete": {"pointer": "/complete", "equals": true},
+      "wrongHost": {"pointer": "/wrongHost", "equals": true},
+      "mixed": {"pointer": "/mixed", "equals": true}
+    },
+    "graderFile": "benchmark/release-verification.mts",
+    "benchmarkSource": "benchmark/release-verification.mts",
+    "receipt": "benchmark/release-controls.json",
+    "replayCommand": "node benchmark/release-verification.mts --controls",
+    "replayFiles": [".github/workflows/ci.yml", ".github/workflows/crates-registry-smoke.yml"]
+  },
+  {
     "id": "sql-engines",
     "claim": "Compare elapsed time, sampled peak memory, binary bytes and HTTP reads for these four CLI workloads on one Linux host.",
     "task": "Run startup, the Payments join, a 20,000-path indexed Git tree self-join and one selected Argo CD app among 100 keys. SQLite baseline d0ca13b0 versus this checkout using DataFusion.",

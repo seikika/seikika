@@ -29,6 +29,7 @@ jobs:
       go-sdk: ${{ steps.select.outputs.go-sdk }}
       github-connector: ${{ steps.select.outputs.github-connector }}
       acceptance: ${{ steps.select.outputs.acceptance }}
+      acceptance-examples: ${{ steps.select.outputs.acceptance-examples }}
       gitlab-acceptance: ${{ steps.select.outputs.gitlab-acceptance }}
       report-action: ${{ steps.select.outputs.report-action }}
       release-build: ${{ steps.select.outputs.release-build }}
@@ -771,42 +772,6 @@ jobs:
           mise run acceptance:m5 2>&1 | tee "$RUNNER_TEMP/m5.log"
           grep -Fx 'M5 acceptance: all checks passed' "$RUNNER_TEMP/m5.log"
           echo "action-lifecycle, product-security-action-admission — acceptance:m5 completed on $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
-      - name: >-
-          Argo CD acceptance (the argocd connector's conformance and a verified
-          sync through seikika run, against the stand-in Argo CD; no network)
-        run: mise run acceptance:argocd
-      - name: >-
-          Kubernetes acceptance (the kubernetes connector's conformance, each
-          component's workloads through a served portal, and no value a container
-          was given or printed; against a stand-in API server)
-        run: mise run acceptance:kubernetes
-      - name: >-
-          Tool panels acceptance (the http connector's conformance, and what each
-          tool package asks its tool and shows on a component's page through a
-          served portal; against stand-ins, no network)
-        run: mise run acceptance:tool-panels
-      - name: Install the Jira client that the stand-in's answers are tested against
-        working-directory: experiments/tool-panels
-        run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Read the stand-in's Jira answers with jira.js
-        run: mise run test:jira-answers
-      - name: >-
-          Singer acceptance (the singer adapter's conformance and a live read of
-          the example's tap through seikika report; no network)
-        run: mise run acceptance:singer
-      - name: >-
-          Backstage acceptance (the backstage connector's conformance and a live
-          read of three stand-in Backstage deployments through the backstage
-          package and seikika report; no network)
-        run: mise run acceptance:backstage
-      - name: >-
-          Standards packages through OCI registries (every publish and install
-          path in examples/package-registries, Docker buildx included; no network)
-        run: |
-          scripts/ci-tools.sh "$RUNNER_TEMP/registry-tools" oras registry crane
-          PATH="$RUNNER_TEMP/registry-tools:$PATH" mise run test:package-registries
-      - name: Port federation and compatibility acceptance
-        run: mise run acceptance:port
       - name: OpenFGA from its release, SHA-256-pinned (D90)
         run: |
           scripts/ci-tools.sh "$RUNNER_TEMP/tools" openfga
@@ -867,6 +832,64 @@ jobs:
           Documentation (a TechDocs folder, OpenAPI files, search, permissions and
           a hostile page in a browser)
         run: mise run acceptance:docs
+  acceptance-examples:
+    needs: changes
+    if: ${{ needs.changes.outputs.acceptance-examples != 'false' }}
+    # Run on a separate host so services, ports and temporary directories cannot collide.
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: {persist-credentials: false}
+      - name: Toolchain from rust-toolchain.toml
+        run: rustup show active-toolchain
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: ./.github/actions/build-embedded-ui # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
+      - uses: ./.github/actions/mise-tasks # zizmor: ignore[self-repository] actionlint 1.7.12 rejects $/
+      - run: mise run build:rust
+      - name: >-
+          Argo CD acceptance (the argocd connector's conformance and a verified
+          sync through seikika run, against the stand-in Argo CD; no network)
+        run: mise run acceptance:argocd
+      - name: >-
+          Kubernetes acceptance (the kubernetes connector's conformance, each
+          component's workloads through a served portal, and no value a container
+          was given or printed; against a stand-in API server)
+        run: mise run acceptance:kubernetes
+      - name: >-
+          Tool panels acceptance (the http connector's conformance, and what each
+          tool package asks its tool and shows on a component's page through a
+          served portal; against stand-ins, no network)
+        run: mise run acceptance:tool-panels
+      - name: Install the Jira client that the stand-in's answers are tested against
+        working-directory: experiments/tool-panels
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Read the stand-in's Jira answers with jira.js
+        run: mise run test:jira-answers
+      - name: >-
+          Singer acceptance (the singer adapter's conformance and a live read of
+          the example's tap through seikika report; no network)
+        run: mise run acceptance:singer
+      - name: >-
+          Backstage acceptance (the backstage connector's conformance and a live
+          read of three stand-in Backstage deployments through the backstage
+          package and seikika report; no network)
+        run: mise run acceptance:backstage
+      - name: >-
+          Standards packages through OCI registries (every publish and install
+          path in examples/package-registries, Docker buildx included; no network)
+        run: |
+          scripts/ci-tools.sh "$RUNNER_TEMP/registry-tools" oras registry crane
+          PATH="$RUNNER_TEMP/registry-tools:$PATH" mise run test:package-registries
+      - name: Port federation and compatibility acceptance
+        run: mise run acceptance:port
+      - name: Playwright for the browser examples
+        run: |
+          set -euo pipefail
+          cp -a scripts/playwright-ci "$RUNNER_TEMP/pw"
+          npm ci --prefix "$RUNNER_TEMP/pw" --no-audit --no-fund
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
+          echo "NODE_PATH=$RUNNER_TEMP/pw/node_modules" >> "$GITHUB_ENV"
       - name: >-
           Seikika's own portal (the pages readers start from, with this
           repository's real records, on a desktop and a phone)
@@ -1376,6 +1399,7 @@ jobs:
       - go-sdk
       - github-connector
       - acceptance
+      - acceptance-examples
       - gitlab-acceptance
       - report-action
       - release-build
