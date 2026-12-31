@@ -1,8 +1,8 @@
 apiVersion: seikika.com/assessment/v1
 entity: public-contract:http-api
 rubric: public-contract-quality
-subjectHash: e45ffd4b0850
-rubricHash: 2a1ded58cba7efa5ee45a023cc62a944af29a6f3d3fef7ca3fd2b684ccfd1ab7
+subjectHash: 92f423c06ee5
+rubricHash: 9ec49b83ae79e7ea027c995acfa8b115017fa77a3821fb6b2c8601fa1c3ac61e
 assessor:
   kind: agent
   name: Independent reviewer, who wrote neither the catalog nor the rubric
@@ -30,48 +30,34 @@ verdicts:
         It returns 100 at a time unless you set `limit`, up to 1000.
   - criterion: visible-behavior-is-listed
     revision: 2
-    verdict: fail
+    verdict: pass
     reason: >-
-      The list is long and honest about ignored parameters and empty answers.
-      What a caller gets in place of something that they may not see is
-      missing. I read the scorecards of one repository as two people. One got
-      the rules by name. The other got `rules` with the members `redacted`,
-      `requires` and `visible_to`, and status 200. A script that goes through
-      the rules counts three rules there. The design calls the marker
-      promised, and no entry has it. Two smaller ones are the 90 days of a
-      history and the header `x-seikika-snapshot`.
-    suggestion: >-
-      Add the marker with its three members, and that it stands where an
-      object or a value was expected.
+      The marker for hidden rules and the 90 days of a history are listed now,
+      and they were the ones that I missed. The header `x-seikika-snapshot` is
+      a smaller one.
     quotes:
-    - path: npm/site/src/content/docs/users/api.md
+    - path: .seikika/contracts/behaviors-http-api.yaml
       text: >-
-        Check for `redacted: true` before you use a value. It stands where you
-        may not read one.
-    - path: docs/design/api-contract.md
-      text: >-
-        A marker with `redacted`, `requires` and `visible_to`
+        For a caller who may not see the details of a scorecard, `rules` is an
   - criterion: break-would-be-caught
-    revision: 2
-    verdict: fail
+    revision: 3
+    verdict: pass
     reason: >-
-      The listed release check compares our OpenAPI file with the one of
-      0.21.0, and it reads the file well. It never asks a portal. I removed
-      `x-seikika-audience` from all answers, and `fix` from the results of a
-      scorecard, and it passed both times. The promise names the first, and
-      the second is a lost part. Other tests did catch both, and they are not
-      listed as release checks. One change got through all five listed tests:
-      a history without `days` covered 30 days in place of the documented 90.
-    suggestion: >-
-      List `api_behaviors.rs` as a release check. Ask a portal for the reads
-      that 0.21.0 answered, and compare what comes back.
+      The checks ask a portal now. The breaks of the last review, answers
+      without an audience and scorecard results without `fix`, fail in
+      `api_behaviors.rs` and `authz.rs`, which are listed. This time I let a
+      page of entities say that nothing follows, and `api_behaviors.rs`
+      failed. The test for the 90 days compares a constant and not an answer.
     quotes:
-    - path: crates/seikika-serve/tests/contract.rs
+    - path: crates/seikika-serve/tests/api_behaviors.rs
       text: >-
-        let found = api::breaking(&released(), &current());
+        async fn each_answer_says_whom_it_is_for() {
+    - path: crates/seikika-serve/tests/authz.rs
+      text: >-
+        async fn facets_actions_and_revocation() {
     - path: crates/seikika-api/src/history.rs
       text: >-
-        const DAYS_READ: u16 = 90;
+        assert_eq!(DAYS_READ, 90);
   - criterion: change-has-a-path
     revision: 2
     verdict: fail
@@ -110,6 +96,5 @@ verdicts:
         Check [releases and upgrades](/start/versions/) before you move a portal
         to a new version.
 summary: >-
-  A published file and an audience on every answer are a good base. The
-  release check trusts that file and asks no portal, and an old portal
-  misreads a newer request.
+  Listed and tested well now. A newer request is still misread by an older
+  portal, and the page doesn't settle defaults, meanings or notice.

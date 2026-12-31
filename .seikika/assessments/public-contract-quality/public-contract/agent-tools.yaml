@@ -1,8 +1,8 @@
 apiVersion: seikika.com/assessment/v1
 entity: public-contract:agent-tools
 rubric: public-contract-quality
-subjectHash: 39ad5788ee9d
-rubricHash: 2a1ded58cba7efa5ee45a023cc62a944af29a6f3d3fef7ca3fd2b684ccfd1ab7
+subjectHash: 87a8bcc98d5e
+rubricHash: 9ec49b83ae79e7ea027c995acfa8b115017fa77a3821fb6b2c8601fa1c3ac61e
 assessor:
   kind: agent
   name: Independent reviewer, who wrote neither the catalog nor the rubric
@@ -30,44 +30,29 @@ verdicts:
         Tool names, inputs and structured results only gain optional parts.
   - criterion: visible-behavior-is-listed
     revision: 2
-    verdict: fail
+    verdict: pass
     reason: >-
-      The list has the cut lists, the protocol revision and the ignored
-      arguments. It doesn't have the hints that `tools/list` sends with each
-      tool, such as `readOnlyHint`. A client can use them to decide which
-      calls it makes without asking a person. If `run_action` lost its
-      `destructiveHint`, or `get` its `readOnlyHint`, approval settings would
-      change without a change to any name. How a failure looks is missing as
-      well: an answer with `isError` and the problem's `code`, and not a
-      protocol error.
-    suggestion: >-
-      Add the hints, and what a failed call answers.
+      The hints are listed now. How a failed call looks is worth an entry too:
+      `isError` with the problem's `code`, and no protocol error. The MCP
+      specification asks for the first half.
     quotes:
-    - path: crates/seikika-api/src/mcp.rs
+    - path: .seikika/contracts/behaviors-agent-tools.yaml
       text: >-
-        "annotations": {"readOnlyHint": true}
-    - path: crates/seikika-api/src/mcp.rs
-      text: >-
-        "isError": is_error});
+        Each tool says in `readOnlyHint` whether it only reads.
   - criterion: break-would-be-caught
-    revision: 2
-    verdict: fail
+    revision: 3
+    verdict: pass
     reason: >-
-      Names and inputs are guarded. I renamed an argument of `graph`, and the
-      listed check failed and named it. The promise also covers structured
-      results, and there the check compares schemas in our file and calls no
-      tool. I left the structured result out of every answer, and it passed.
-      The tests in `mcp.rs` caught that, but they aren't listed as a release
-      check. A smaller default got through both: `query` returned 50 entities
-      in place of 200.
-    suggestion: >-
-      List `mcp.rs` as a release check, and test the default sizes that the
-      behavior list promises.
+      Names and inputs are compared with 0.21.0, and `mcp.rs`, which reads the
+      results of tool calls, is a release check now. It caught missing results
+      and missing hints in the last review. One default is still open.
+      `search` returned 10 entities in place of 20, and no listed test failed,
+      although the behavior list promises 20 and names a test that asks only
+      `query`.
     quotes:
-    - path: crates/seikika-serve/tests/contract.rs
+    - path: crates/seikika-serve/tests/mcp.rs
       text: >-
-        let tools =
-        seikika_api::mcp::builtin_tools(&seikika_serve::server::capabilities());
+        async fn read_tools_over_tools_call() {
     - path: .seikika/contracts/behaviors-agent-tools.yaml
       text: >-
         `search` gives 20 entities and `query` 200.
@@ -109,6 +94,5 @@ verdicts:
         This page reads the built-in tool definitions from `seikika describe` at
         build time.
 summary: >-
-  Names and arguments are well guarded. What a tool answers, its hints and
-  its defaults are not, and the page that agents' authors read promises
-  nothing.
+  Names, inputs and results are guarded. A misspelled argument is still
+  ignored, and the page that agents' authors read promises nothing.

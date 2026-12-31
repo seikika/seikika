@@ -1,8 +1,8 @@
 apiVersion: seikika.com/assessment/v1
 entity: public-contract:deployment-settings
 rubric: public-contract-quality
-subjectHash: aa103130e5e7
-rubricHash: 2a1ded58cba7efa5ee45a023cc62a944af29a6f3d3fef7ca3fd2b684ccfd1ab7
+subjectHash: ee1ba036de6f
+rubricHash: 9ec49b83ae79e7ea027c995acfa8b115017fa77a3821fb6b2c8601fa1c3ac61e
 assessor:
   kind: agent
   name: Independent reviewer, who wrote neither the catalog nor the rubric
@@ -30,44 +30,41 @@ verdicts:
         connector settings in your service environment.
   - criterion: visible-behavior-is-listed
     revision: 2
-    verdict: fail
-    since: 2026-12-31
+    verdict: pass
     reason: >-
-      The order of flag and variables and the documented words were added.
-      What an empty value does is missing. I started a portal with an empty
-      `SEIKIKA_AUTH_MODE`, and it used the default, as if the variable were
-      absent. Deployment tools write empty values all the time. If an empty
-      value became an error the portal would not start, and if it meant
-      something else, access would change. The chart's values are missing too.
-    suggestion: >-
-      Add that an empty variable counts as unset, and where that is not so.
-      List the chart's values.
+      Empty values, closed words and the chart's values are listed now. The
+      entry on empty values says itself that only two variables were checked,
+      so the others are the next thing to find out.
     quotes:
     - path: .seikika/contracts/behaviors-deployment-settings.yaml
       text: >-
-        Without `SEIKIKA_AUTH_MODE` a portal trusts the `x-seikika-user` header
+        An empty `SEIKIKA_AUTH_MODE` or `SEIKIKA_AUTHZ_CHECKS` counts as unset.
+    - path: .seikika/contracts/behaviors-deployment-settings.yaml
+      text: >-
+        The Helm chart keeps the names, types and defaults of its values.
   - criterion: break-would-be-caught
-    revision: 2
+    revision: 3
     verdict: fail
     since: 2026-12-31
     reason: >-
-      The word `off` of `SEIKIKA_SURFACES` is compared now, and changing it
-      fails. The list of words is thin: it comes from places where the
-      documentation writes `NAME=word`. I renamed `openfga`, one of three
-      words of `SEIKIKA_AUTHZ_CHECKS`, and the test passed. A deployment with
-      that word would no longer start. The promise also names chart values and
-      meanings, and no listed check reads the chart or compares what a word
-      does.
+      The chart is compared in names, types and defaults, and the words of the
+      two settings that decide on access keep their meaning. The promise
+      covers the meaning of every documented variable. I made the portal
+      ignore `SEIKIKA_CONNECTORS=off`, and both tests of settings passed,
+      because for the other words they only look whether the text is still in
+      the code. A deployment that turned its connectors off would start them
+      after an upgrade.
     suggestion: >-
-      Write the accepted words of each switch into the released list. Compare
-      the chart's schema as the manifest's is compared.
+      Test what each documented word does, as `released_words.rs` does for two
+      settings. Start with `off`.
     quotes:
-    - path: crates/seikika-model/tests/released_operations.rs
+    - path: crates/seikika-serve/tests/released_words.rs
       text: >-
-        /// can't tell whether either still means the same.
-    - path: crates/seikika-api/src/decisions.rs
+        //! The words that a closed setting takes, as 0.21.0 documented and
+        accepted them.
+    - path: crates/seikika-api/src/connectors.rs
       text: >-
-        "openfga" => Ok(Self::OpenFga),
+        std::env::var("SEIKIKA_CONNECTORS").is_ok_and(|v| v == "off")
   - criterion: change-has-a-path
     revision: 2
     verdict: fail
@@ -100,5 +97,5 @@ verdicts:
       text: >-
         keeps its name and meaning, or is announced before it goes.
 summary: >-
-  Names and some words are protected. Chart values, most words and every
-  meaning are not, and an old setting is ignored in silence.
+  The chart and the settings for access are protected. The meaning of the
+  other words is not, and an old setting is ignored in silence.

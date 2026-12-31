@@ -1,8 +1,8 @@
 apiVersion: seikika.com/assessment/v1
 entity: public-contract:command-line
 rubric: public-contract-quality
-subjectHash: ac48ba36428b
-rubricHash: 2a1ded58cba7efa5ee45a023cc62a944af29a6f3d3fef7ca3fd2b684ccfd1ab7
+subjectHash: e2e76b0a62d8
+rubricHash: 9ec49b83ae79e7ea027c995acfa8b115017fa77a3821fb6b2c8601fa1c3ac61e
 assessor:
   kind: agent
   name: Independent reviewer, who wrote neither the catalog nor the rubric
@@ -33,39 +33,34 @@ verdicts:
     revision: 2
     verdict: pass
     reason: >-
-      JSON output, flag values and defaults were added, and with names and
-      exit status that is what scripts use. One entry is wrong and should be
-      corrected: `seikika validate` does offer JSON, with `--format json`. The
-      missing part is that it prints other JSON than `report`, and that
-      commands use `--format` in one place and `-o` in another.
+      JSON output, exit status, flag values and defaults are listed, and the
+      entry on text is right now. That `validate` takes `--format` where
+      `report` takes `-o` is a smaller one.
     quotes:
     - path: .seikika/contracts/behaviors-command-line.yaml
       text: >-
-        `seikika validate` prints one line for each problem and offers no JSON.
-    - path: crates/seikika-cli/src/main.rs
-      text: >-
-        v["ok"] = report.ok().into();
+        Commands print text for people unless a flag asks for JSON.
   - criterion: break-would-be-caught
-    revision: 2
+    revision: 3
     verdict: fail
     since: 2026-12-31
     reason: >-
-      Names, defaults and values of 0.21.0 are compared now, and renaming
-      `verify` fails. The promise also names exit codes and JSON output. I
-      made `seikika validate` exit with 3 for a portal with errors, and
-      renamed `ok` in its JSON. All listed tests passed. Exit status is
-      compared for `report` with a baseline and hardly anywhere else, and the
-      JSON of most commands is not compared.
+      `validate`, `test`, `report`, `plan` and `assess check` keep their exit
+      status and JSON now, which covers what most pipelines run. The commands
+      that ask a portal have no such assertion. I let `get`, `query`, `score`
+      and the others exit with 0 when the portal refuses them, for example for
+      an entity that doesn't exist. Both listed checks passed. A script that
+      tests whether something exists would always hear yes.
     suggestion: >-
-      Keep the exit status and the JSON members that 0.21.0 gave for one
-      passing and one failing run of `validate`, `test` and `report`.
+      Run one read that succeeds and one that is refused against a served
+      portal, and keep their exit status.
     quotes:
     - path: .seikika/contracts/surfaces.yaml
       text: >-
-        Nothing compares the JSON that commands print with the last release's.
-    - path: crates/seikika-cli/src/main.rs
+        `test`, `report`, `plan` and `assess check`, and of no other command.
+    - path: crates/seikika-cli/src/client.rs
       text: >-
-        v["ok"] = report.ok().into();
+        if r["isError"] == true {
   - criterion: change-has-a-path
     revision: 2
     verdict: fail
@@ -101,5 +96,5 @@ verdicts:
       text: >-
         The 0.7.0 release notes list two breaking changes.
 summary: >-
-  Names, flags and defaults are now well protected. Exit status and JSON,
-  which scripts read, are not.
+  Names, flags and the commands of a pipeline are protected. The commands
+  that read a portal are not, and JSON names no format.

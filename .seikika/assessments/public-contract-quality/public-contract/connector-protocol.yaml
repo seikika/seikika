@@ -1,8 +1,8 @@
 apiVersion: seikika.com/assessment/v1
 entity: public-contract:connector-protocol
 rubric: public-contract-quality
-subjectHash: 1321c628a99b
-rubricHash: 2a1ded58cba7efa5ee45a023cc62a944af29a6f3d3fef7ca3fd2b684ccfd1ab7
+subjectHash: 71d6630aebd2
+rubricHash: 9ec49b83ae79e7ea027c995acfa8b115017fa77a3821fb6b2c8601fa1c3ac61e
 assessor:
   kind: agent
   name: Independent reviewer, who wrote neither the catalog nor the rubric
@@ -36,51 +36,44 @@ verdicts:
         MiB
   - criterion: visible-behavior-is-listed
     revision: 2
+    verdict: pass
+    reason: >-
+      The two deadlines were the ones missing, and they are listed now, with
+      the rule that a command holds only negotiated fields. The entry on
+      commands could also say that a connector gets one at a time unless it
+      asks for more. The specification states that, and simple connectors are
+      written that way. The length of an `externalId`, at most 2,000 bytes, is
+      a smaller one.
+    quotes:
+    - path: .seikika/contracts/behaviors-connector-protocol.yaml
+      text: >-
+        A full read has ten minutes and a refresh one, unless
+    - path: .seikika/contracts/behaviors-connector-protocol.yaml
+      text: >-
+        A command holds only the fields that its connector negotiated.
+  - criterion: break-would-be-caught
+    revision: 3
     verdict: fail
     since: 2026-12-31
     reason: >-
-      The list grew from three entries to eight, with the refusal of unknown
-      names first, and covers nearly everything that I met. The most
-      consequential one missing is the deadline that a command carries. The
-      portal gives a full read ten minutes and a refresh one, as the recorded
-      session shows. A connector that needs nine minutes works today and would
-      be cancelled if that became five. The length of an `externalId`, at most
-      2,000 bytes, is a smaller one.
+      The breaks of the last review each have an assertion now: a field that
+      nobody negotiated, fewer deliveries and a smaller frame. The promise is
+      also that a connector keeps working, and most connectors take one
+      command at a time, as `max_concurrency` says by default. I made the
+      portal deliver up to nine at once, and the recorded session passed. It
+      never has a second command waiting. The hub's own unit tests did catch
+      it, and they are not listed.
     suggestion: >-
-      Add the two default deadlines, and that `capabilities.durations` changes
-      them.
+      Queue a second command in the recorded session, and check that it waits.
+      Or list the hub's tests.
     quotes:
-    - path: crates/seikika-connect-core/src/hub.rs
-      text: >-
-        pub const DEFAULT_TIMEOUT_MS: u64 = 600_000;
     - path: extensions/connectors/v1.md
       text: >-
-        Seikika sends one when a delivered command passes its deadline.
-  - criterion: break-would-be-caught
-    revision: 2
-    verdict: fail
-    since: 2026-12-31
-    reason: >-
-      The recorded session is a real improvement. Renaming the feature `retry`
-      or the field `retry_after` now fails a test, and both passed before. The
-      promise also says that new fields go only to a peer that negotiated
-      them. I made the hub add an unknown field to every command, and all
-      tests passed, because the comparison allows more than was recorded. I
-      also lowered the deliveries from three to two and the frame from 8 MiB
-      to 1 MiB. Neither was noticed, so a connector that works today could
-      lose its records.
-    suggestion: >-
-      Fail when a command carries a name that the release did not have and
-      that no listed feature explains. Let the session use the third delivery
-      and one large frame.
-    quotes:
+        `max_concurrency` (default 1) caps the commands Seikika delivers before
+        one completes.
     - path: crates/seikika-connect-core/tests/probes/compat.rs
       text: >-
-        /// Whether `now` still says everything that `was` said. It may say
-        more.
-    - path: .seikika/contracts/surfaces.yaml
-      text: >-
-        fields are sent only to a peer that negotiated them.
+        fn a_session_with_the_last_release_goes_the_same_way() {
   - criterion: change-has-a-path
     revision: 2
     verdict: pass
@@ -117,6 +110,5 @@ verdicts:
         a portal refuses any other value at registration with a message naming
         both versions
 summary: >-
-  The session with 0.21.0 catches the breaks of the first review. The
-  promise about negotiated fields still has no test, and neither limits
-  nor notice are settled.
+  Negotiation, deliveries and limits are guarded now. What is left is one
+  command at a time, and the sentences on limits and notice.

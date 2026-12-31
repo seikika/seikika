@@ -1,8 +1,8 @@
 apiVersion: seikika.com/assessment/v1
 entity: public-contract:rule-expressions
 rubric: public-contract-quality
-subjectHash: 235b11b230f0
-rubricHash: 2a1ded58cba7efa5ee45a023cc62a944af29a6f3d3fef7ca3fd2b684ccfd1ab7
+subjectHash: 1e59dd8b919e
+rubricHash: 9ec49b83ae79e7ea027c995acfa8b115017fa77a3821fb6b2c8601fa1c3ac61e
 assessor:
   kind: agent
   name: Independent reviewer, who wrote neither the catalog nor the rubric
@@ -49,26 +49,23 @@ verdicts:
       text: >-
         To say that a rule cannot tell, answer `null`:
   - criterion: break-would-be-caught
-    revision: 2
-    verdict: fail
+    revision: 3
+    verdict: pass
     reason: >-
-      135 answers on JSON data are kept, with missing facts in front, and that
-      is a strong check. 11 of the 37 functions have no line in it, among them
-      `startsWith`, `endsWith`, `lowerAscii` and `getDate`. I made
-      `startsWith` answer as `endsWith` does, and the listed release check
-      passed. The cases of cel-spec did catch it. They are listed as the
-      independent check and not as a release check, and one command rewrites
-      their ledger.
-    suggestion: >-
-      Add a line for each of the 11 functions, or list `conformance.rs` as a
-      release check as well.
+      The cases of cel-spec are listed as a release check now, beside the 135
+      kept answers on JSON data. Together they cover all functions. In the
+      last review they caught `startsWith`, and this time they caught
+      `lowerAscii` when it answered as `upperAscii` does. 11 functions still
+      have no line among the kept answers. One command rewrites the ledger of
+      the cel-spec cases. The release script doesn't run it, and the diff
+      would show the change.
     quotes:
+    - path: crates/seikika-expr/src/conformance.rs
+      text: >-
+        fn answers_to_the_cel_spec_cases_are_the_recorded_ones() {
     - path: crates/seikika-expr/tests/contract.rs
       text: >-
         fn every_promised_answer_is_given() {
-    - path: crates/seikika-expr/src/analysis.rs
-      text: >-
-        "startsWith",
   - criterion: change-has-a-path
     revision: 2
     verdict: pass
@@ -104,6 +101,5 @@ verdicts:
         It does not change the answer of an expression described here without a
         note in the release.
 summary: >-
-  The best documented of the 18 contracts reviewed. A few lines close its
-  three gaps: when an answer may change, filter limits, and 11 functions
-  without a kept answer.
+  Three of five, and the best documented contract. When an answer may
+  change, and how low a filter's limit may go, are still open.

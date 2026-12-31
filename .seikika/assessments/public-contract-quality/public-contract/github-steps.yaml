@@ -1,8 +1,8 @@
 apiVersion: seikika.com/assessment/v1
 entity: public-contract:github-steps
 rubric: public-contract-quality
-subjectHash: a055b168c30f
-rubricHash: 2a1ded58cba7efa5ee45a023cc62a944af29a6f3d3fef7ca3fd2b684ccfd1ab7
+subjectHash: 3150214bda95
+rubricHash: 9ec49b83ae79e7ea027c995acfa8b115017fa77a3821fb6b2c8601fa1c3ac61e
 assessor:
   kind: agent
   name: Independent reviewer, who wrote neither the catalog nor the rubric
@@ -32,42 +32,36 @@ verdicts:
         baseline.
   - criterion: visible-behavior-is-listed
     revision: 2
-    verdict: fail
-    since: 2026-12-31
+    verdict: pass
     reason: >-
-      The words of `mode` and the step for catalog files were added. The words
-      of the output `result` are missing. The document lists seven, and a
-      workflow that comments on a pull request or opens an issue branches on
-      them. If `stale` became `outdated`, such a workflow would take the wrong
-      branch without an error.
-    suggestion: >-
-      Add the words of `result` and the members of the verdict file.
+      The words of `result` and the rule that a step fails when the program
+      does are listed now, and these are what workflows branch on.
     quotes:
-    - path: actions/report/README.md
+    - path: .seikika/contracts/behaviors-github-steps.yaml
       text: >-
-        - `result`: `pass`, `regressed`, `stale`, `missing-baseline`, `unknown`,
-        `incomplete` or `error`;
+        The report and ratchet steps fail the job when the program does not exit
   - criterion: break-would-be-caught
-    revision: 2
+    revision: 3
     verdict: fail
     since: 2026-12-31
     reason: >-
-      Inputs, defaults, outputs and the words of `mode` are compared for all
-      five steps, and a renamed `check` fails now. The promise also names exit
-      behavior, and that has no assertion. I changed the last part of the
-      report step so that it no longer fails the job on a regression, and all
-      tests passed. Every gate built on this step would be open. Writing the
-      output `result` in capitals passed too.
+      The gate itself is tested now. I turned off the last part of the report
+      step again, and this time the test failed. What the step tells the
+      program is not tested. I removed `--ci` from the command in mode `ci`,
+      and then ignored the input `skip`, and all tests passed both times. The
+      first one lets an outdated baseline pass, in the default mode. The
+      pretended program writes down its arguments, and the test doesn't
+      compare them.
     suggestion: >-
-      Let the pretended program return 1 with a verdict, and check that the
-      job fails and what `result` says.
+      Compare the arguments that the pretended program receives, for each mode
+      and with `skip` set.
     quotes:
-    - path: actions/report/action.yml
-      text: >-
-        if: steps.run.outputs.exit-code != '0'
     - path: crates/seikika-model/tests/released_operations.rs
       text: >-
-        // Whether the step got as far as calling the program.
+        echo "called with $*" >&2
+    - path: actions/report/run.sh
+      text: >-
+        ci) args+=(--baseline "$baseline" --ci) ;;
   - criterion: change-has-a-path
     revision: 2
     verdict: pass
@@ -101,5 +95,5 @@ verdicts:
         - Prefer `seikika-version: "0.7.0"` (or later) so the action downloads
         attested binaries (D90).
 summary: >-
-  Inputs and outputs are well protected. Whether a gate still closes, the
-  reason to use these steps, is not tested.
+  A regression closes the gate, and that is tested. Whether an input still
+  reaches the program is not.
