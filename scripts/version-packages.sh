@@ -26,6 +26,9 @@ if ! git diff --quiet -- Cargo.toml; then
     version=$(sed -n '/^\[workspace.package\]/,/^\[/s/^version = "\(.*\)"/\1/p' Cargo.toml)
     SEIKIKA_RELEASE="v$version" cargo test -q -p seikika-model -p seikika-connect-core \
       write_released -- --ignored
+    # Nor can the next one take back what this one promises callers of /v1 and the MCP tools
+    # (docs/design/api-contract.md).
+    SEIKIKA_RELEASE="v$version" cargo test -q -p seikika-serve --test contract write_released -- --ignored
   fi
 fi
 

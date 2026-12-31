@@ -7,6 +7,10 @@ assessor:
   kind: agent
   name: Independent reviewer, who wrote neither the catalog nor the rubric
   model: claude-opus-5-6
+contributors:
+  - >-
+    Claude Code effort-branch integrator (replaced one quoted sentence on
+    2026-12-31 after the guide changed; the verdicts were not judged again)
 at: 2026-12-31
 verdicts:
   - criterion: promise-is-clear
@@ -25,8 +29,8 @@ verdicts:
     quotes:
     - path: npm/site/src/content/docs/operators/manifest.md
       text: >-
-        The schema also accepts `ui.bundles` and an action's `mcp.promote`,
-        which have no effect yet.
+        The schema also accepts an action's `mcp.promote`, which has no effect
+        yet
     - path: docs/design/manifest-contract.md
       text: >-
         *Status:* Proposal.
@@ -94,16 +98,16 @@ verdicts:
     reason: >-
       I looked for where a notice would appear and for the shortest time in
       which the old way still works. The reference page names neither. It says
-      that two accepted settings have no effect yet, and not what a file that
-      uses them can expect.
+      that an accepted setting has no effect yet, and not what a file that
+      uses it can expect.
     suggestion: >-
       Say that `seikika validate` warns first, and for how many minor
       releases.
     quotes:
     - path: npm/site/src/content/docs/operators/manifest.md
       text: >-
-        The schema also accepts `ui.bundles` and an action's `mcp.promote`,
-        which have no effect yet.
+        The schema also accepts an action's `mcp.promote`, which has no effect
+        yet
 summary: >-
   No file is misread, and a refused one is noticed before a release. That
   a file keeps its meaning is promised and still not tested.

@@ -98,7 +98,7 @@ pub enum Scope {
     /// what a parent portal's reader token needs.
     ReportRead,
     /// Read anything under `/v1` the subject may read, and ask for an entity's refresh; no other
-    /// write, no MCP. On a surface any method is allowed, because the surface acts with a
+    /// write. On a surface any method is allowed, because the surface acts with a
     /// credential of this same scope. That credential itself reaches no surface.
     Read,
     /// Read the audit log (`GET /v1/audit`), and nothing else: what a job that copies it to
@@ -137,6 +137,9 @@ impl Scope {
             }
             Scope::AuditRead => matches!(method, "GET" | "HEAD") && route == "/v1/audit",
             Scope::Read if route.starts_with("/x/") => true,
+            // Each tool call is checked again, as the `/v1` request that it makes, so a tool that
+            // writes is refused.
+            Scope::Read if (method, route) == ("POST", "/mcp") => true,
             Scope::Read => match method {
                 "GET" | "HEAD" => {
                     route.starts_with("/v1/")

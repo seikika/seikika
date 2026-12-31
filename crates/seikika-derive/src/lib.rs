@@ -15,7 +15,7 @@ pub mod testing;
 mod traversal;
 
 use rayon::prelude::*;
-use seikika_expr::{Expr, ExprValue, Scope, lazy_map, with_vals, with_vars};
+use seikika_expr::{Expr, ExprValue, NoAnswer, Scope, lazy_map, with_vals, with_vars};
 use seikika_model::Manifest;
 use seikika_model::manifest::{Kind, TupleDerivation, VerdictRule};
 use seikika_store::InputSnapshot;
@@ -110,6 +110,10 @@ pub struct Score {
     /// For rules with a `value` expression: the number a comparison compares, pass or fail.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub values: BTreeMap<String, f64>,
+    /// Rules, or `appliesTo`, that could not be worked out for another reason than missing data.
+    /// [`Derived::diagnostics`] tells of them (`rule.error`).
+    #[serde(skip)]
+    pub failed: BTreeMap<String, String>,
 }
 
 /// A comparative scorecard's result: the subject against each peer, rule by rule.
@@ -997,6 +1001,7 @@ impl<'m> Pipeline<'m> {
             d.diagnostics.extend(o.diagnostics);
         }
         self.score_aggregates(&mut d, None);
+        failed_rules(&mut d);
         self.score_comparisons(&mut d, false);
         self.score_campaigns(&mut d, as_of);
         d.tuples = tuples.into_values().collect();
@@ -1219,10 +1224,11 @@ impl<'m> Pipeline<'m> {
         entity: &str,
         ctx: &Scope<'_>,
     ) -> Score {
-        let applies = sc
-            .applies_to
-            .as_deref()
-            .map_or(Ok(true), |a| truthy(self.expr(a)?.eval_in(ctx)?));
+        let mut failed = BTreeMap::new();
+        let applies = sc.applies_to.as_deref().map_or(Ok(true), |a| {
+            self.decide(a, ctx)
+                .map_err(|e| note(&mut failed, "appliesTo", e))
+        });
         if let Ok(false) = applies {
             return Score {
                 scope_unknown: false,
@@ -1231,6 +1237,7 @@ impl<'m> Pipeline<'m> {
                 evidence: BTreeMap::new(),
                 measures: BTreeMap::new(),
                 values: BTreeMap::new(),
+                failed,
             };
         }
         let mut outcomes = BTreeMap::new();
@@ -1238,13 +1245,14 @@ impl<'m> Pipeline<'m> {
         let mut measures = BTreeMap::new();
         let mut values = BTreeMap::new();
         for r in &sc.rules {
-            let mut outcome = match applies
-                .clone()
-                .and_then(|_| truthy(self.expr(&r.check)?.eval_in(ctx)?))
-            {
+            let answer = applies.and_then(|_| {
+                self.decide(&r.check, ctx)
+                    .map_err(|e| note(&mut failed, &r.name, e))
+            });
+            let mut outcome = match answer {
                 Ok(true) => "pass",
                 Ok(false) => "fail",
-                Err(_) => "unknown",
+                Err(()) => "unknown",
             };
             if outcome == "fail"
                 && self.m.waivers.iter().any(|w| {
@@ -1280,7 +1288,21 @@ impl<'m> Pipeline<'m> {
             evidence,
             measures,
             values,
+            failed,
         }
+    }
+
+    /// What a check or an `appliesTo` decides. `null` is how one says that it cannot tell.
+    fn decide(&self, src: &str, ctx: &Scope<'_>) -> Result<bool, NoAnswer> {
+        let expr = self.expr(src).map_err(NoAnswer::Failed)?;
+        let answer = expr.answer_in(ctx)?;
+        answer.as_bool().ok_or_else(|| {
+            if answer.is_null() {
+                NoAnswer::Missing
+            } else {
+                NoAnswer::Failed("it does not answer true or false".into())
+            }
+        })
     }
 
     /// What makes a failing (or waived) rule fail, or why an unknown one has no data. Evidence is
@@ -1503,6 +1525,7 @@ pub fn meets_campaign(
             let score = Score {
                 level: (*level).to_owned(),
                 scope_unknown: false,
+                failed: Default::default(),
                 rules: Some((*rules).clone()),
                 evidence: BTreeMap::new(),
                 measures: BTreeMap::new(),
@@ -1820,9 +1843,35 @@ fn level_rank(sc: &seikika_model::manifest::Scorecard, level: &str) -> usize {
     }
 }
 
-fn truthy(v: ExprValue) -> Result<bool, String> {
-    v.as_bool()
-        .ok_or_else(|| format!("expected a bool, got {v:?}"))
+fn note(failed: &mut BTreeMap<String, String>, rule: &str, why: NoAnswer) {
+    if let NoAnswer::Failed(why) = why {
+        failed.insert(rule.to_owned(), why);
+    }
+}
+
+/// A rule that is unknown because its expression failed looks like one whose data is missing, and
+/// neither holds a level back. So each such rule is told once, with an entity to try it on.
+fn failed_rules(d: &mut Derived) {
+    for (card, scores) in &d.scores {
+        let mut rules: BTreeMap<&str, (usize, &str, &str)> = BTreeMap::new();
+        for (id, score) in scores {
+            for (rule, why) in &score.failed {
+                rules.entry(rule).or_insert((0, id, why)).0 += 1;
+            }
+        }
+        for (rule, (count, id, why)) in rules {
+            let others = match count - 1 {
+                0 => String::new(),
+                1 => " and 1 other".into(),
+                n => format!(" and {n} others"),
+            };
+            d.diagnostics.push(Diagnostic {
+                code: "rule.error",
+                location: format!("{card}.{rule}"),
+                message: format!("unknown for {id}{others}: {why}"),
+            });
+        }
+    }
 }
 
 /// Owners of `path`: the last matching CODEOWNERS rule wins (`*`, `/exact`, or a glob).
@@ -1908,6 +1957,7 @@ mod tests {
     fn a_campaign_over_two_kinds_scopes_each_entity_by_its_own_card() {
         let score = |level: &str| Score {
             scope_unknown: false,
+            failed: Default::default(),
             level: level.into(),
             rules: None,
             evidence: BTreeMap::new(),

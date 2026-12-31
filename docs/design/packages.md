@@ -181,9 +181,9 @@ it, and `seikika.lock` pins it with the rest of the package. Rewriting the adapt
 language then changes the package, not every consumer's `with:` block
 ([package-contract-charter.md](./package-contract-charter.md)).
 
-**CEL in scorecard `evidence:` / `check:`.** There is no `join()`. Build strings with `.map(...)`
-(and `+` / list concat). `seikika validate` rejects undeclared functions early; copying JS-ish
-`join` fails as `cel.function` if you skip validate. Authoring checklist:
+**CEL in scorecard `evidence:` / `check:`.** [The CEL contract](./cel-contract.md) lists the functions, `join()` among them, and what a check without
+an answer means. `seikika validate` rejects an undeclared function as `cel.function` and warns about
+a check that can never work as `cel.type`. Authoring checklist:
 [package-author-sdlc.md](./package-author-sdlc.md) §6.4.
 
 ## 4. Where packages live

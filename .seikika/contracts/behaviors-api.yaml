@@ -1,0 +1,238 @@
+# What callers of /v1 and of the agent tools can see (docs/design/api-contract.md §4). The format
+# is in docs/design/public-contracts.md.
+records:
+# HTTP API
+  - id: api-route-audience
+    contract: http-api
+    observed: >-
+      Every /v1 answer names whom its route is for in
+      `x-seikika-audience`.
+    stance: promised
+    reason: >-
+      Decided in D01MB50B40DMY7QKQSZZ0WWBJGE.
+    name: each_answer_says_whom_it_is_for
+    check: crates/seikika-serve/tests/api_behaviors.rs
+  - id: api-public-operations
+    contract: http-api
+    observed: >-
+      A public operation, its parameters and the members of its answer are
+      there in every later release.
+    stance: promised
+    reason: >-
+      Decided in D01MB50B40DMY7QKQSZZ0WWBJGE.
+    name: nothing_a_release_promised_is_taken_back
+    check: crates/seikika-serve/tests/contract.rs
+  - id: api-problem-codes
+    contract: http-api
+    observed: >-
+      A refusal is a problem document with a `code` from a published list.
+    stance: promised
+    reason: >-
+      Decided in D01MB50B40DMY7QKQSZZ0WWBJGE.
+    name: every_problem_code_is_listed
+    check: crates/seikika-serve/tests/contract.rs
+  - id: api-undocumented-members
+    contract: http-api
+    observed: >-
+      Some answers have members that the file marks as not promised, such as a
+      connector's state in a command.
+    stance: unstable
+    reason: >-
+      They are marked `x-seikika-promise: none` in the file that callers
+      read.
+    name: made_up_reads_are_answered_within_the_contract
+    check: crates/seikika-serve/tests/api_behaviors.rs
+  - id: api-entity-order
+    contract: http-api
+    observed: >-
+      Entities come in order of their ID, by code point, so `t10` is before
+      `t2`.
+    stance: promised
+    reason: >-
+      Decided in D01MB50B40DMY7QKQSZZ0WWBJGE.
+    name: entities_come_in_order_of_their_ids
+    check: crates/seikika-serve/tests/api_behaviors.rs
+  - id: api-entity-page-size
+    contract: http-api
+    observed: >-
+      A page has 100 entities unless asked. More than 1000 counts as 1000, and
+      0 as 1.
+    stance: promised
+    reason: >-
+      Decided in D01MB50B40DMY7QKQSZZ0WWBJGE. The proposal on limits would
+      refuse such numbers.
+    name: an_entity_page_has_100_unless_asked_and_never_over_1000
+    check: crates/seikika-serve/tests/api_behaviors.rs
+  - id: api-scorecard-results-whole
+    contract: http-api
+    observed: >-
+      The results of a scorecard come all at once, in order of ID. A rule
+      without an outcome means the failing ones.
+    stance: promised
+    reason: >-
+      Decided in D01MB50B40DMY7QKQSZZ0WWBJGE.
+    name: scorecard_results_come_whole_and_in_order_of_id
+    check: crates/seikika-serve/tests/api_behaviors.rs
+  - id: api-search-size
+    contract: http-api
+    observed: >-
+      Search gives 20 results unless asked and 100 at most, and says how many
+      there are.
+    stance: promised
+    reason: >-
+      Decided in D01MB50B40DMY7QKQSZZ0WWBJGE.
+    name: search_gives_20_unless_asked_and_never_over_100
+    check: crates/seikika-serve/tests/api_behaviors.rs
+  - id: api-filter-that-fails
+    contract: http-api
+    observed: >-
+      An entity on which a filter fails, for example because a field is
+      missing, is left out without a warning.
+    stance: promised
+    reason: >-
+      Decided in D01MB50B40DMY7QKQSZZ0WWBJGE.
+    name: a_filter_that_fails_on_an_entity_leaves_it_out
+    check: crates/seikika-serve/tests/api_behaviors.rs
+  - id: api-hidden-is-missing
+    contract: http-api
+    observed: >-
+      An entity that the caller may not see is answered like one that doesn't
+      exist.
+    stance: promised
+    reason: >-
+      Anything else would tell the caller that it exists.
+    name: entity_reads_distinguish_visible_from_hidden_but_not_hidden_from_missing
+    check: crates/seikika-serve/tests/authz.rs
+  - id: api-no-such-version
+    contract: http-api
+    observed: >-
+      A path under another API version is a 404 problem, and not the portal's
+      page.
+    stance: promised
+    reason: >-
+      Decided in D01MB50B40DMY7QKQSZZ0WWBJGE.
+    name: a_path_of_no_api_version_is_a_problem_and_not_a_page
+    check: crates/seikika-serve/tests/api_behaviors.rs
+  - id: api-unknown-parameter
+    contract: http-api
+    observed: >-
+      A misspelled parameter is ignored. `?kindd=Repository` returns the whole
+      catalog.
+    stance: undecided
+    proposal: >-
+      Refuse it with 400 and name it, before 1.0. Later it would break callers
+      who send extra names.
+    name: an_unknown_parameter_is_ignored
+    check: crates/seikika-serve/tests/api_behaviors.rs
+  - id: api-meaningless-value
+    contract: http-api
+    observed: >-
+      A kind, level or outcome that doesn't exist gives an empty list.
+    stance: undecided
+    proposal: >-
+      Refuse a value outside a closed list, before 1.0. Keep the empty list
+      for a kind, because a portal can lose one.
+    name: a_value_that_means_nothing_gives_an_empty_list
+    check: crates/seikika-serve/tests/api_behaviors.rs
+  - id: api-graph-direction
+    contract: http-api
+    observed: >-
+      A graph direction that means nothing counts as `both`, and a depth over
+      3 as 3.
+    stance: undecided
+    proposal: >-
+      Refuse the direction, before 1.0.
+    name: a_direction_that_means_nothing_is_both_and_depth_stays_within_three
+    check: crates/seikika-serve/tests/api_behaviors.rs
+  - id: api-unknown-field-name
+    contract: http-api
+    observed: >-
+      An unknown name in `fields` is left out without a word, and `provenance`
+      isn't cut to `fields`.
+    stance: undecided
+    proposal: >-
+      Keep it. Fields belong to the operator, and one that is gone should not
+      stop a script.
+    name: an_unknown_field_name_is_left_out_without_a_word
+    check: crates/seikika-serve/tests/api_behaviors.rs
+  - id: api-entity-cursor
+    contract: http-api
+    observed: >-
+      The cursor of a page is the last entity ID, and any text is taken as
+      one.
+    stance: undecided
+    proposal: >-
+      Make it opaque before 1.0, so that it can hold more later.
+    name: any_text_is_taken_as_an_entity_cursor
+    check: crates/seikika-serve/tests/api_behaviors.rs
+  - id: api-run-order
+    contract: http-api
+    observed: >-
+      Runs come oldest first and all at once.
+    stance: undecided
+    proposal: >-
+      Give them pages, newest first, before 1.0. The list only grows.
+    name: runs_come_oldest_first_and_all_at_once
+    check: crates/seikika-serve/tests/api_behaviors.rs
+  - id: api-approval-default
+    contract: http-api
+    observed: >-
+      An approval without a `decision` approves the run.
+    stance: undecided
+    proposal: >-
+      Require `decision` before 1.0. An empty body must not approve
+      anything.
+    name: an_approval_without_a_decision_approves
+    check: crates/seikika-serve/tests/api_behaviors.rs
+# Agent tools
+  - id: tool-names-and-inputs
+    contract: agent-tools
+    observed: >-
+      A tool, its inputs and the members of its structured result are there in
+      every later release.
+    stance: promised
+    reason: >-
+      Decided in D01MB50B40DMY7QKQSZZ0WWBJGE.
+    name: nothing_a_release_promised_is_taken_back
+    check: crates/seikika-serve/tests/contract.rs
+  - id: tool-list-cut
+    contract: agent-tools
+    observed: >-
+      `search` gives 20 entities and `query` 200. A list that was cut says so
+      and names the cursor to go on.
+    stance: promised
+    reason: >-
+      Decided in D01MB50B40DMY7QKQSZZ0WWBJGE.
+    name: a_cut_list_says_so_and_continues
+    check: crates/seikika-serve/tests/mcp.rs
+  - id: tool-protocol-version
+    contract: agent-tools
+    observed: >-
+      `initialize` answers with the client's protocol revision when the portal
+      speaks it, and else with 2025-06-18.
+    stance: promised
+    reason: >-
+      The MCP specification asks for it.
+    name: a_client_is_told_a_protocol_revision_we_speak
+    check: crates/seikika-serve/tests/mcp.rs
+  - id: tool-unset-members
+    contract: agent-tools
+    observed: >-
+      A title or instructions that the portal doesn't set are left out, and
+      never null.
+    stance: promised
+    reason: >-
+      The official TypeScript client refuses a null.
+    name: members_the_portal_does_not_set_are_left_out
+    check: crates/seikika-serve/tests/mcp.rs
+  - id: tool-unknown-argument
+    contract: agent-tools
+    observed: >-
+      A misspelled argument is ignored, and one of the wrong type counts as
+      left out.
+    stance: undecided
+    proposal: >-
+      Refuse it as a tool error that names it, before 1.0. The agent reads the
+      error and corrects itself.
+    name: a_misspelled_argument_is_ignored
+    check: crates/seikika-serve/tests/mcp.rs

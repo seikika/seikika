@@ -288,6 +288,12 @@ publishing runs first to avoid duplicating an in-flight release.
    SEIKIKA_RELEASE=vX.Y.Z cargo test -p seikika-model -p seikika-connect-core write_released -- --ignored
    ```
 
+   Do the same for the [HTTP API and the agent tools](design/api-contract.md):
+
+   ```bash
+   SEIKIKA_RELEASE=vX.Y.Z cargo test -p seikika-serve --test contract write_released -- --ignored
+   ```
+
 4. Use a clean checkout of the approved main merge with green CI. When main
    has advanced, check out the reviewed merge SHA directly. Confirm that
    both the release tag and its distribution run are absent. Run the

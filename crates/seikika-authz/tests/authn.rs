@@ -439,7 +439,7 @@ fn the_read_scope_reads_v1_asks_for_refreshes_and_uses_surfaces() {
         ("POST", "/v1/ingest", false),
         ("PUT", "/v1/entities/{id}/native/{field}", false),
         ("POST", "/v1/actions/{name}/runs", false),
-        ("POST", "/mcp", false),
+        ("POST", "/mcp", true),
         ("GET", "/x/{name}/{*path}", true),
         ("POST", "/x/{name}/{*path}", true),
         ("GET", "/e/{id}", false),

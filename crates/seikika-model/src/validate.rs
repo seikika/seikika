@@ -13,6 +13,7 @@ use crate::load::{self, LoadError, Source};
 use crate::manifest::{Manifest, TupleDerivation};
 use crate::{messages, schema};
 use seikika_expr::Site;
+use seikika_expr::types::{Ty, Want};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -29,6 +30,7 @@ pub fn validate_portal(path: &Path) -> Result<Report, LoadError> {
     if let Some(m) = &manifest {
         let mut warnings = deprecated_reads(m, &src.manifest_file);
         warnings.extend(null_comparisons(m, &src.manifest_file));
+        warnings.extend(impossible_types(m, &src.manifest_file));
         warnings.extend(optional_evidence(m, &src.manifest_file));
         warnings.extend(approvers_by_login(m, &src.manifest_file));
         warnings.extend(without_effect(m, &src.manifest_file));
@@ -321,6 +323,77 @@ pub fn null_comparisons(m: &Manifest, file: &str) -> Vec<Diagnostic> {
                     format!("/kinds/{ki}/fields/{f}/computed"),
                     "the field is left unset",
                 );
+            }
+        }
+    }
+    out
+}
+
+/// The type of an entity of `kind`, as its fields are declared. A field that is not set is no
+/// problem here: reading one is unknown, which a rule may rely on.
+fn entity_type(kind: &crate::manifest::Kind) -> Ty {
+    let mut fields = BTreeMap::from([("id".to_owned(), Ty::String)]);
+    for (name, field) in &kind.fields {
+        let named = |ty: &str| match ty {
+            "string" | "ref" => Ty::String,
+            "boolean" => Ty::Bool,
+            "integer" => Ty::Int,
+            "number" => Ty::Number,
+            "object" => Ty::Map(BTreeMap::new()),
+            _ => Ty::Any,
+        };
+        let ty = match field.ty.as_str() {
+            "enum" => Ty::OneOf(field.values.iter().flatten().cloned().collect()),
+            "list" => Ty::List(Box::new(field.items.as_deref().map_or(Ty::Any, named))),
+            other => named(other),
+        };
+        match name.split_once('.') {
+            Some((namespace, name)) if field.namespace.as_deref() == Some(namespace) => {
+                let extension = fields
+                    .entry(namespace.to_owned())
+                    .or_insert_with(|| Ty::Map(BTreeMap::new()));
+                if let Ty::Map(extension) = extension {
+                    extension.insert(name.to_owned(), ty);
+                }
+            }
+            _ => {
+                fields.insert(name.clone(), ty);
+            }
+        }
+    }
+    Ty::Map(fields)
+}
+
+/// Rules, `appliesTo` filters and computed fields that cannot work with values of the types their
+/// kind declares (`cel.type`): a check that answers no boolean, a comparison that is never true,
+/// or an operator that does not take its operands. A failed evaluation makes a rule unknown, and
+/// an unknown rule does not hold a level back, so none of them reports itself.
+pub fn impossible_types(m: &Manifest, file: &str) -> Vec<Diagnostic> {
+    let policy = Ty::of(&serde_json::json!(m.policies));
+    let types: BTreeMap<&str, Ty> = m
+        .kinds
+        .iter()
+        .map(|k| (k.name.as_str(), entity_type(k)))
+        .collect();
+    let mut out: Vec<Diagnostic> = Vec::new();
+    for (path, expr, kind) in entity_expressions(m) {
+        let Some(entity) = types.get(kind) else {
+            continue;
+        };
+        let want = match path.rsplit('/').next() {
+            Some("check" | "appliesTo") => Want::Bool,
+            Some("measure" | "value") => Want::Number,
+            _ => Want::Anything,
+        };
+        let vars = [("entity", entity.clone()), ("policy", policy.clone())];
+        for message in seikika_expr::types::problems(expr, &vars, want) {
+            if !out.iter().any(|d| d.path == path && d.message == message) {
+                out.push(Diagnostic {
+                    code: "cel.type",
+                    file: file.to_owned(),
+                    path: path.clone(),
+                    message,
+                });
             }
         }
     }

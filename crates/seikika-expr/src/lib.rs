@@ -4,7 +4,9 @@
 //! - **Static checks** ([`check`]), used by `seikika validate`: an expression must parse, read only
 //!   the top-level variables its manifest site provides ([`Site`]), and call only declared
 //!   functions. Macro-bound variables (`i` in `xs.map(i, i.app)`) are not top-level references.
-//!   Type checking is out of scope (cel-rust has no checker; see Q10).
+//! - **Types** ([`types`]): what can never work with the types that a kind declares. cel-rust has no
+//!   checker, and a strict one refuses `cond ? check : null` (docs/design/cel-contract.md §4).
+//! - **Conformance** (`conformance.rs`): Seikika's answers to the cases of cel-spec, recorded.
 //! - **Compile and evaluate** ([`Expr`], [`eval`]): JSON in and out through [`ExprValue`], variables
 //!   bound once per entity with [`with_vars`], and extra functions through [`Env`].
 //! - **Questions** ([`question`]): expressions that callers send, which may take only so much time and
@@ -20,13 +22,17 @@
 //! changes this crate only.
 
 pub mod analysis;
+#[cfg(test)]
+mod conformance;
 pub mod eval;
 pub mod known;
 pub mod lazy;
 pub mod mutation;
+mod ordered;
 pub mod question;
+pub mod types;
 
-pub use eval::{Env, Expr, ExprValue, Lazy, Scope, with_vals, with_vars};
+pub use eval::{Env, Expr, ExprValue, Lazy, NoAnswer, Scope, with_vals, with_vars};
 pub use lazy::lazy_map;
 #[doc(hidden)]
 pub use question::asked;

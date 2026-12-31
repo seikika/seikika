@@ -103,8 +103,8 @@ A request to `/x/<name>/<path>` is handled by core:
 A path whose mount is spelled with escapes (`/x/ec%68o/…`) is 404, never forwarded to the
 surface's root.
 
-The `read` scope allows `GET` and `HEAD` on `/v1/*`, except connector commands, and `POST
-/v1/entities/{id}/refresh`. Everything else is 403 `insufficient-scope`, so a surface cannot ingest,
+The `read` scope allows `GET` and `HEAD` on `/v1/*`, except connector commands and the audit log, `POST
+/v1/entities/{id}/refresh`, and the agent tools at `/mcp` that make only such requests (D01MB58295BPXZM7VFXMFGMVHPY). Everything else is 403 `insufficient-scope`, so a surface cannot ingest,
 run an action, mint tokens or read `/x/*`. A personal access token with the `read` scope may also call
 `/x/*` with any method: the surface acts for it with a credential of the same scope, so it still
 changes nothing in the portal, and a program that reads needs no wider token. To show something to an

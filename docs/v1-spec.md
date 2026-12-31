@@ -212,7 +212,8 @@ Rules, in order of importance:
   claim not backed → `unverified` (no owner; claim kept); no claim and exactly one owning team →
   `inferred`; otherwise `none`. Only `verified` and `inferred` owners produce authorization tuples.
 - **Scorecards:** `appliesTo` false yields `skipped`. An applicability error records unknown scope.
-  A rule whose evaluation errors, for example because a field is missing, yields `unknown`.
+  A rule whose evaluation errors, for example because a field is missing, yields `unknown`. When the
+  reason is not missing data, the operator gets a `rule.error` diagnostic ([cel-contract.md](./design/cel-contract.md) §4).
   A trait-scoped expression receives the stable ID and the trait's declared fields.
   A level advances when it has a known result and its known rules pass or are waived. An
   all-unknown level stops advancement. A subject with no known results displays `none`.
@@ -346,7 +347,11 @@ pub struct Derived { pub snapshot: SnapshotId, pub entities: Entities, pub score
 }
 ```
 
-### 7.2 REST API (`/v1`, OpenAPI 3.1 generated per portal)
+### 7.2 REST API (`/v1`)
+
+[`openapi.json`](../crates/seikika-model/api/openapi.json) is the contract, and
+`GET /v1/openapi.json` serves it. It says whom each route is for and what may change
+(D01MB50B40DMY7QKQSZZ0WWBJGE, [api-contract.md](./design/api-contract.md)). Rows marked *not built* are plans.
 
 The signed-in UI also sends registered read operations to `POST /v1/graphql`. This internal
 interface ships with the portal. Other clients can keep using the REST paths below.
@@ -372,12 +377,12 @@ limits, response order and per-operation errors.
 | `GET /v1/commands/{id}?wait=` | Command status and the snapshot that holds its results |
 | `PUT /v1/entities/{id}/native/{field}` | Native write (if the field's sources include `native`) with `If-Match` revision |
 | `GET /auth/login?return_to=` · `GET /auth/callback` · `POST /auth/logout` · `GET /auth/signed-out` | Browser sign-in, when `oidc` mode has a client id, or in `github` mode |
-| `GET /v1/actions?entity=` / `GET /v1/actions/{name}` | Available actions and schemas |
+| `GET /v1/actions?entity=` | Available actions and schemas |
 | `GET /v1/actions/{name}/options/{input}?entity=&q=` | Options with labels and disabled reasons |
 | `POST /v1/actions/{name}/previews` | Preview → effects, warnings, blockers, `confirm_token` |
 | `POST /v1/actions/{name}/runs` | Start a run with `confirm_token` |
-| `GET /v1/runs/{id}` · `GET /v1/runs/{id}/events` (SSE) · `POST /v1/runs/{id}/cancel` · `GET /v1/runs?mine=true` | Run status, events, the caller's runs |
-| `GET /v1/approvals?mine=true` · `POST /v1/approvals/{id}/decision` | Approvals for the caller; decisions need a human session (D57) |
+| `GET /v1/runs?entity=&state=` · `GET /v1/runs/{id}` · `POST /v1/runs/{id}/cancel` · `POST /v1/runs/{id}/verify` | The runs the caller may see, one with its events, and its end |
+| `POST /v1/runs/{id}/approvals` | `decision` (`approve` or `reject`) and `note`. Needs a human session (D57) |
 | `GET /v1/notifications?unread=&before=&limit=` · `GET /v1/notifications/unread` | The caller's inbox, newest first, and its unread count (`more` says it stopped at 100). Only what they may view. The count also has `announcement`, the banner to show or null, and `announces`, whether the caller may write one |
 | `POST /v1/announcements` · `DELETE /v1/announcements/{id}` | A portal administrator tells everyone something: `title`, `body`, `link` and `until`. Answers 201 with `id` (D01MAR58W2J9DMQ1Y4KE8GQ3B1B) |
 | `POST /v1/notifications/read` | Marks `notifications: [{id, revision}]` read, or unread with `read: false`; `through: <revision>` marks everything the caller sees up to it |
@@ -387,7 +392,7 @@ limits, response order and per-operation errors.
 | `GET /v1/campaigns` · `/v1/campaigns/{name}` · `/v1/views/campaign/{name}` | Campaign progress over visible entities (D01M7Y11G0YZT23W26Z9D3XW68Y) |
 | `GET /v1/scorecards/{name}/history` · `/v1/campaigns/{name}/history` · `/v1/entities/{id}/history` | Results by day, with Postgres; `days`, `owner`, and `rule` on a scorecard (D01MATYNC7QKF9R8R61Z5H7RN70) |
 | `GET /v1/views/home` · `/v1/views/entity/{id}` · `/v1/views/scorecard/{name}` · `/v1/views/ops` | Composite, facet-shaped page views for the UI and operator bundles (D56). `kinds` on the home view counts the entities that the caller may see. The entity view says with `refreshable` whether the caller may refresh it and a connector can, and with `problem` of a source that its last read failed or was incomplete. The operations view lists under `not_set_up` whether the portal has no rule for `documentation` or for `tool-panels` |
-| `GET /v1/events` (SSE) | Snapshot published, command completed and run transition events visible to the caller |
+| `GET /v1/events` (SSE), *not built* | Snapshot published, command completed and run transition events visible to the caller |
 | `POST /v1/ingest` | Connector ingest (connector token) |
 | `POST /v1/connectors/{name}/resync` | Reads one `kind` in full now (administrators). `accept_removals` is the largest number of records it may remove, whatever share of the kind that is. Without it, a read that leaves out nearly all of a kind removes none, and `held_removals` in `GET /v1/connectors` counts them |
 | `GET /v1/connectors/{name}/commands?wait=` | Long-poll command stream (connector token) |
@@ -407,9 +412,9 @@ notification and gets 202 with no body.
 
 | Tool | Inputs | Returns |
 |---|---|---|
-| `search` | `query`, `kind?`, `limit?` | Ranked entity summaries |
+| `search` | `query`, `kind?`, `limit?`, `cursor?` | Entity summaries in order of id, and where to go on |
 | `get` | `id`, `fields?` | Entity (facet-shaped) with provenance and snapshot |
-| `query` | `kind`, `filter` (CEL), `fields?` | Matching entities |
+| `query` | `kind`, `filter` (CEL), `fields?`, `limit?`, `cursor?` | Matching entities, and where to go on |
 | `catalog_collection` | `name?`, `after?`, `limit?`, `snapshot?` | List the local portal's named collections or read one page of its visible member IDs |
 | `graph` | `id`, `relation?`, `direction?`, `depth?` | Neighbours |
 | `owner_of` | `id` | Owner, ownership status, evidence (claim, CODEOWNERS). The `owner` field of a kind without that evidence |
@@ -426,7 +431,7 @@ notification and gets 202 with no body.
 | `explain` | `id`, `field` or `rule` | Why: sources, precedence, CEL, observed values |
 | `refresh_entity` | `id` | Waits up to 45 seconds for completion, and fails if it is not complete by then; returns the new snapshot and what changed (fields, entities over the snapshot range) |
 | `list_actions` | `id` | Actions available to the caller on that entity |
-| `action_options` | `action`, `input`, `id`, `q?` | Options with disabled reasons |
+| `action_options` | `action`, `input`, `id` | Options with disabled reasons |
 | `preview_action` | `action`, `id`, `inputs` | Effects and `confirm_token` |
 | `run_action` | `action`, `id`, `inputs`, `confirm_token` | Run id; final state as an MCP task |
 | `get_run` | `run` | State and timeline |
@@ -606,7 +611,8 @@ instance leads connector control under a fenced lease, and another takes over wh
 - **Agents:** an agent acts as a user (OAuth or PAT); agent ceilings stay open (Q7).
 - **Surface credentials (D01M96X8TGAM7WXTFXRARRX1PCQ):** core mints a `tbs_` bearer for each request
   it forwards to a surface. It reads as that request's caller with the `read` scope (`GET`/`HEAD` on
-  `/v1/*` but connector commands, and `POST /v1/entities/{id}/refresh`) and is revoked when the
+  `/v1/*` but connector commands, `POST /v1/entities/{id}/refresh`, and the MCP tools that make only
+  such requests) and is revoked when the
   response ends. It is accepted in every auth mode and never leaves the server's host.
 - **Facet rules as implemented in M3 (D60):** a field facet named `public` (or none) needs `can_view`;
   `operator` needs portal `admin`; any other name (e.g. `contact`) is owner-only and needs

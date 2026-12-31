@@ -16,6 +16,7 @@ const showObservations = channel === 'next' || releaseProvides(stableRelease(rea
 const showChart = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['helm-chart']);
 const showRecovery = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['portal-recovery']);
 const showInstances = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['several-instances']);
+const showExpressions = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['expression-contract']);
 const showBackstageTemplates = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['backstage-templates']);
 const showTemplates = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['repository-templates']);
 const showCatalogFiles = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['catalog-files']);
@@ -141,7 +142,7 @@ export default defineConfig({
           items: [
             { slug: 'reference', label: 'Reference overview' },
             'users/api', 'reference/mcp', 'start/cli', 'reference/sdks', 'reference/connector-protocol',
-            'authors/npm', 'operators/manifest', ...(showReservedKinds ? ['reference/reserved-kinds'] : []), 'reference/contracts',
+            'authors/npm', 'operators/manifest', ...(showReservedKinds ? ['reference/reserved-kinds'] : []), ...(showExpressions ? ['reference/expressions'] : []), 'reference/contracts',
           ],
         },
         {

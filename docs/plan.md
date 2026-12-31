@@ -645,6 +645,7 @@ These designs close the gaps found in the [red-team review](./red-team.md). Each
 | **Meta catalog** | The portal's kinds, connectors, scorecards, rules, actions, views, authz modules and packages are owned catalog entities, with a dependency graph and default scorecards (ownership, connector health, scorecard quality, …). The portal scores itself, including the scorecards that score scorecards | [meta-catalog.md](./design/meta-catalog.md) |
 | **Incremental computation** | *v1: full recompute from a Postgres snapshot (D37); the design below is the deferred DBSP path.* One commit-ordered change log feeds one **DBSP** circuit (MIT, Rust, VLDB'23 best paper) that maintains every derived value incrementally, including recursive graph closures. Side effects run in executors; durable workflows are out of core (D01M938EYJJEDCA61SXAB3YS1F7). No dual writes, no batch recompute; log positions are consistency tokens; epochs for upgrades | [incremental-computation.md](./design/incremental-computation.md) |
 | **Extensibility & languages** | *v1:* YAML manifest or TS builder, CEL, OpenFGA DSL, any-language connectors and executors, any-framework UI bundles (D41, D53–D58). Research on extension models and the deferred WASM/Python paths in the appendix | [extensibility.md](./design/extensibility.md) |
+| **CEL contract** | What an expression can rely on: the places and their variables, 37 functions, what a rule without an answer means, and the recorded answers to cel-spec's conformance cases that catch an engine update | [cel-contract.md](./design/cel-contract.md) |
 | **Dashboards** | No user-authored dashboards in Seikika: Claude Artifacts / Cursor Canvas + Seikika MCP analysis tools. Operator-only UI views in code. History archive for trends | [dashboards.md](./design/dashboards.md) |
 | **Identity resolution** | External ids, declared matchers, structural inference, unmatched/ambiguous/conflict states, PR-based link proposals, aliases for renames, merges and splits | [identity-resolution.md](./design/identity-resolution.md) |
 | **Notifications + GitHub** | Ownership-routed events; GitHub App with living dashboard issue, PR score-delta checks, fix PRs and initiative issues; email; CloudEvents webhooks; GitHub Actions for service repos (validate, push, scorecard-check, context, run-action). Slack is out of scope for now | [notifications.md](./design/notifications.md) |
@@ -734,6 +735,7 @@ These designs close the gaps found in the [red-team review](./red-team.md). Each
 | **Integration evidence** | What GitHub, email, Slack and managed Kubernetes were tested against without an account, and what still needs the real service | [integration-evidence.md](./design/integration-evidence.md) |
 | **Own pages and components** (built) | `ui.bundles` names JavaScript in the portal's files or in a package. The published program serves it: pages in the menu and components on entity pages, without a build of Seikika (D01MB4YQ3Y10T6MCGN50DF3PJBF) | [ui-bundles.md](./design/ui-bundles.md) |
 | **Tool panels** (built) | A `panels` rule shows on an entity's page what another tool knows about it, asked for when someone looks and never stored. One connector reads any JSON API from settings, and `packages/tools` has settings for twelve tools and a tech radar, most of them found by their Backstage plugins' annotations. A team's page gathers what waits for the team (D01MAR2918JH5W2SB8DNP1JS1DK, D01MAR58W2J9DMQ1Y4KE8GQ3B1B) | [tool-panels.md](./design/tool-panels.md) |
+| **API contract** (built) | One OpenAPI file says whom each `/v1` route is for and what callers and agents can rely on. The portal serves it, tests check every answer against it, and a change that takes back what the last release promised fails (D01MB50B40DMY7QKQSZZ0WWBJGE) | [api-contract.md](./design/api-contract.md) |
 | **Minimal UI** | Built-in read-mostly pages (home, search, catalog, entity, scorecard, action, runs, approvals, ops); composite view endpoints; form-renderable input subset | [minimal-ui.md](./design/minimal-ui.md) |
 | **Documents** | `kinds[].documents[]` attaches TechDocs pages and API definitions to entities, with their permissions; Markdown reaches the browser as a typed tree; search filters before it ranks (D01MANV7038F095X46PTNC0SZRP) | [documents.md](./design/documents.md) |
 | **Action-created entities** | Action scopes (`create`/`day2`/`delete`/`global`), action-sourced fragments, TTL lifecycles with expiry automations, pending overlays for PR-based changes, bulk-edit PRs | [action-entities.md](./design/action-entities.md) |
@@ -1053,7 +1055,7 @@ real organisation.
     executor; instance-based billing; rollback by image.
   - **UI extension contract:** one Vue bundle and one bundle from a second framework mounted through the same
     contract.
-  - **CEL:** cel-spec conformance status (Q10) and fixture-based output validation.
+  - **CEL:** cel-spec conformance status ([cel-contract.md](./design/cel-contract.md) §6) and fixture-based output validation.
   - rmcp Streamable HTTP with OAuth; identity-aware-proxy JWT verification.
   - **Backstage parity audit** (D47).
 - **Operator SDLC foundations (G2, layer 3):** `seikika dev` (watch + full recompute over fixtures), `seikika
@@ -1250,7 +1252,7 @@ memory, and a portal that runs connectors runs as one instance. This supersedes 
 under a fenced lease. A portal that runs connectors no longer runs as one instance
 ([D01MAP5TP17954JK72MGCES2FCJ](./decisions/D01MAP5TP17954JK72MGCES2FCJ.md)).
 
-**Still open:** see [questions.md](./questions.md) for the current list (Q3, Q5–Q8, Q10–Q13). Items 1 and 4
+**Still open:** see [questions.md](./questions.md) for the current list (Q3, Q5–Q8, Q11–Q13). Items 1 and 4
 below are updated there (Q2 resolved by D42; Q4 closed by D01M938EYJJEDCA61SXAB3YS1F7).
 1. **TCP governance:** publish it as a separate spec repo under a neutral name from day one
    (recommended), or keep it inside Seikika until it stabilises?

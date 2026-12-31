@@ -351,7 +351,7 @@ docs put their current v1 design first and keep deferred material in a labelled 
 | Operator SDLC | `seikika dev` / `plan --remote` / `build` / `verify` / preview deploys; dev-loop benchmark with SLOs | sdlc, developer-velocity |
 | User SDLC | Per-portal OpenAPI + typed clients; service identities; generated user plugin; stability and deprecation policy | user-sdlc, agent-plugins |
 | Connectors & actions runtime | Control channel (stdio / long-poll) with scoped refresh and completion; action run lifecycle with preview tokens and postcondition verification; actions as connector commands (D01M93WWPNRQ4ZACJ7HX61CPY54) and GitHub Actions executors | connector-control, action-runs |
-| Expressions | CEL conformance (Q10); fixture-based output validation against JSON Schemas | extensibility |
+| Expressions | Keep the CEL contract: conformance ledger, promised cases, `cel.type`; fixture-based output validation against JSON Schemas | cel-contract, extensibility |
 | Config | Canonical manifest, `include`, `seikika validate`; the `@seikika/manifest` builder from the prototype in `experiments/typescript-builder` | typescript-builder, v1-spec §5 |
 | Frontend | Minimal UI pages and view endpoints; UI extension contract; shared Vue kit (`@seikika/ui`, Storybook 11); one non-React bundle through the same contract | minimal-ui, frontend |
 | Verification | Differential tests (Rust vs SQL, OpenFGA vs SQL); property catalogue | verification |

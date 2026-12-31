@@ -276,7 +276,8 @@ fn standing(sc: &Scorecard, judged: &BTreeSet<(String, String)>, score: &Value) 
     let o = outcomes(score);
     out["provisional"] = json!(next::provisional(sc, level, &o));
     out["next"] = next::next_step(sc, level, &o);
-    if let Some(rules) = score["rules"].as_object() {
+    let hidden = score["rules"]["redacted"] == true;
+    if let Some(rules) = score["rules"].as_object().filter(|_| !hidden) {
         out["rules"] = rules
             .iter()
             .map(|(n, r)| rule_row(sc, judged, n, r))

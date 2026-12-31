@@ -14,7 +14,7 @@
     { "id": "enrich", "label": "Fill the page", "does": "Gives capabilities what they need to add to a page, and keeps messages for people.",
       "api": ["capability", "notifications"] },
     { "id": "answer", "label": "Answer", "does": "Serves the browser, HTTP, agents and other products' APIs.",
-      "crates": ["seikika-telemetry"], "api": ["routes", "reads", "graphql", "view", "mcp", "ui", "surfaces", "bundles", "public_catalog", "http_server", "http_trace", "rounds", "turns", "lib"] },
+      "crates": ["seikika-telemetry"], "api": ["routes", "contract", "reads", "graphql", "view", "mcp", "ui", "surfaces", "bundles", "public_catalog", "http_server", "http_trace", "rounds", "turns", "lib"] },
     { "id": "report", "label": "Report", "does": "Writes scorecard reports and combines those of other portals.",
       "crates": ["seikika-identity"], "api": ["report", "history", "assess", "rebellion", "identity"] },
     { "id": "start", "label": "Start", "does": "Reads the settings of a server, puts its capabilities together and starts it.", "crates": ["seikika-serve"] }

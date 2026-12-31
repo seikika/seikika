@@ -8,7 +8,9 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 /// Routes that answer anyone, and where that is decided or tested.
-const OPEN: [&str; 7] = [
+const OPEN: [&str; 8] = [
+    // The same for every portal of a release, and it names nothing in this one.
+    "/v1/openapi.json",
     // For load balancers and monitoring (npm/site/src/content/docs/operators/observability.md).
     "/healthz",
     "/readyz",
