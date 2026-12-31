@@ -1,12 +1,9 @@
 apiVersion: seikika.com/assessment/v1
 entity: package:packages/task-runner
 rubric: maintainer-package-contract-review
-subjectHash: c36a8b3c09f8
+subjectHash: 64387d0a84ac
 rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
-assessor:
-  kind: agent
-  name: Claude Code 0.21.0 release assessor
-  model: claude-opus-5-6
+assessor: {kind: agent, name: Codex 0.22 release assessor, model: GPT-6}
 contributors:
   - claude-code
   - Codex v0.7.0 release assessor
@@ -26,109 +23,142 @@ contributors:
   - Codex 0.18.1 release assessor
   - Codex 0.19 release assessor
   - Claude Code 0.20.0 release assessor
-at: 2026-12-30T01:40:45Z
+  - Claude Code 0.21.0 release assessor
+at: 2026-12-31T16:38:34Z
 verdicts:
   - criterion: names-intent
     revision: 1
     verdict: pass
     reason: >-
-      The parameters name the checkout, the required stages, the portal
-      objects and their owner. The fragment turns them into the adapter's
-      arguments. The tracing reader takes a vocabulary file and reviewed
-      bindings, but it is run by hand and is not part of the include.
+      The caller selects a checkout, its required stages and the identities
+      used in the portal. The fragment chooses how to pass the stage list.
+      Callers need no knowledge of the listing command.
     quotes:
+    - path: packages/task-runner/seikika-package.yaml
+      line: 38
+      text: The checkout whose task runners, workflows and agent docs are read,
     - path: packages/task-runner/seikika-package.yaml
       line: 44
       text: SDLC stages, as LAYER:STAGE, that must each have a task tagged
     - path: packages/task-runner/fragments/task-runner.yaml
       line: 15
-      text: --stages=${param:stages}
+      text: '- --stages=${param:stages}'
   - criterion: survives-a-rewrite
     revision: 2
     verdict: pass
     reason: >-
-      A stage in the include comes back as a missing stage on the runner
-      entity, and tasks keep the names their runner lists. Neither depends on
-      how the adapter reads the files. The fixture separates a child project's
-      task from the root's.
+      A consumer can name required stages. The documented fixture adds
+      operator:plan and expects that exact missing stage in the mise evidence.
+      Only the primary runner reports uncovered stages. The passing just
+      result alone cannot demonstrate coverage.
     quotes:
-    - path: packages/task-runner/tests/test_list_tasks.py
-      line: 238
-      text: self.assertEqual(app["depends"], ["//app:build", "test"])
     - path: packages/task-runner/fragments/task-runner.yaml
-      line: 193
-      text: Required SDLC stages no task is tagged with (primary runner only).
+      line: 459
+      text: 'check: size(entity.stagesWithoutTask) == 0'
+    - path: packages/task-runner/fragments/task-runner.yaml
+      line: 460
+      text: 'evidence: entity.stagesWithoutTask'
+    - path: packages/task-runner/tests/standards.test.yaml
+      line: 137
+      text: '- name: a required stage with no tagged task fails stage-tasks'
+    - path: packages/task-runner/tests/standards.test.yaml
+      line: 143
+      text: "'task-runner:just:justfile').rules['stage-tasks'] == 'pass'"
+    - path: packages/task-runner/README.md
+      line: 38
+      text: 'stages: [maintainer:test, operator:validate]'
+    - path: packages/task-runner/README.md
+      line: 75
+      text: >-
+        `python3 packages/task-runner/list-tasks.py
+        packages/task-runner/tests/repository --stage
+    - path: packages/task-runner/README.md
+      line: 76
+      text: >-
+        maintainer:test --stage operator:validate --stage operator:monitor
+        --stage operator:plan` and review
+    - path: packages/task-runner/tests/standards.test.yaml
+      line: 141
+      text: "'task-runner:mise:mise.toml').evidence['stage-tasks'] =="
+    - path: packages/task-runner/tests/standards.test.yaml
+      line: 142
+      text: "['operator:plan'] && score('task-runner',"
+    - path: packages/task-runner/list-tasks.py
+      line: 848
+      text: '"stagesWithoutTask": sorted(set(stages) - covered) if primary else [],'
   - criterion: safe-defaults
     revision: 1
     verdict: pass
     reason: >-
-      With no parameters the package reads the current checkout and scores
-      every task it finds. The empty stage list adds no requirement and
-      loosens none, and no threshold can be changed.
+      The default reads the current checkout and still assesses task
+      descriptions and runner settings. Each team supplies its own stage
+      obligations. An empty stage list makes no claim about lifecycle
+      coverage. There is no numeric threshold to relax.
     quotes:
-    - path: packages/task-runner/README.md
-      line: 41
-      text: >-
-        Every parameter is optional. `root` (default `.`) is the checkout to
-        read
+    - path: packages/task-runner/seikika-package.yaml
+      line: 36
+      text: 'default: .'
     - path: packages/task-runner/seikika-package.yaml
       line: 42
       text: 'default: []'
+    - path: packages/task-runner/tests/standards.test.yaml
+      line: 9
+      text: score('task-runner-tasks', 'task:mise:check:docs').rules['described'] ==
+    - path: packages/task-runner/tests/standards.test.yaml
+      line: 11
+      text: "'task:mise:lint').rules['described'] == 'fail' &&"
   - criterion: compatibility-stated
     revision: 2
     verdict: pass
     reason: >-
-      The README lists the public surface, keeps a renamed parameter until the
-      next major version and names the package directory feature it needs from
-      Seikika. Both guides ask for Python 3.11 or later, which the adapter
-      imports tomllib for. clippy.py left the package since the last review,
-      and seikika-facts does its work. The README never listed it as public,
-      and no parameter, rule or field changed. A script that called the file
-      by its path has to change. All 50 Python tests and all 19 package
-      assertions passed here with this version. The README names 0.18.0 as the
-      tested version, so it is behind.
+      The include and rule names are unchanged. The README covers both record
+      kinds, the replacement period for renamed inputs and the package
+      directory substitution it needs. It records tested runner versions and
+      the Python floor. The 27 listing tests passed here.
     quotes:
     - path: packages/task-runner/README.md
-      line: 58
+      line: 57
       text: >-
-        A renamed parameter keeps working, marked `deprecated:` with its
-        replacement, until the next major version.
-    - path: npm/site/src/content/docs/packages/task-runner.md
-      line: 40
-      text: You also need Python 3.11 or later with PyYAML,
-    - path: packages/task-runner/list-tasks.py
-      line: 28
-      text: import tomllib
+        - The public surface is the parameters above, the two scorecards and
+        their rule names, the `Task`
+    - path: packages/task-runner/README.md
+      line: 59
+      text: >-
+        `deprecated:` with its replacement, until the next major version. It
+        needs a Seikika that
     - path: packages/task-runner/README.md
       line: 65
       text: >-
         We tested this package with Python 3.11.18, PyYAML 6.0.4 and the Seikika
         0.18.0 candidate.
+    - path: packages/task-runner/README.md
+      line: 66
+      text: The adapter imports `tomllib`, which Python added in 3.11.
   - criterion: limits-stated
     revision: 1
     verdict: pass
     reason: >-
-      The README says that a missing runner gives no records and never reads
-      as a pass, and names the scripts and remote actions the adapter cannot
-      see. It says which routes get no shared credit, and that a job with a
-      path filter can earn credit although it skips a file, so a reader knows
-      that this credit is not coverage.
+      A missing runner prevents scoring. A script or a remote composite action
+      can hide a check from the workflow reader. The guide also warns that a
+      path filter can keep a credited job from running for a particular
+      change.
     quotes:
     - path: packages/task-runner/README.md
       line: 52
-      text: a missing runner never reads as a pass.
-    - path: packages/task-runner/README.md
-      line: 102
       text: >-
-        Manual-only, disabled and failure-tolerant steps remain visible in the
-        routes and receive no shared routing credit.
+        until the runner is installed: a missing runner never reads as a pass.
+        `seikika doctor` runs
+    - path: packages/task-runner/README.md
+      line: 56
+      text: >-
+        action from another repository, is not seen; local composite actions are
+        read.
     - path: packages/task-runner/README.md
       line: 159
       text: >-
         A pull request job with a path filter can earn routing credit even if it
-        skips an affected file.
+        skips
 summary: >-
-  One script left the package, and nothing that the README calls public
-  changed. The hash is that of this source with version 0.21.0, so it is
-  current only once the version is raised, and only if nothing else in the
-  package or its guides changes.
+  The 0.22 manifest changes only the package version. A team that needs
+  coverage of a particular stage must name it and check actual runs
+  separately.
