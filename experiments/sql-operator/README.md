@@ -1,8 +1,6 @@
 # Can a fresh operator implement a release check?
 
-The [DX benchmark protocol](../../docs/design/dx-benchmarks.md) defines
-the comparison rules. See the [independent decision](RESULTS.md) for
-observations and the frozen revision used for replay.
+**Complete.** See the [independent decision](RESULTS.md) and [DX benchmark protocol](../../docs/design/dx-benchmarks.md).
 
 One authoring phase. Three independent GPT-6 sessions per arm. Each pair
 uses one pinned fork's index paths. The SQL arm gets the installed CLI,

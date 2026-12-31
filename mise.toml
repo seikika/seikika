@@ -859,20 +859,10 @@ tags = ["seikika:package-author:test"]
 
 [tasks."test:sql"]
 description = "Check SQL fixtures, the Git index and six checkout probes after build:rust"
-shell = "bash -c"
 run = [
   { task = "test:portal", args = [".seikika/sql"] },
   "cargo build --locked -p seikika-cli --example sql_readiness",
-  '''
-set -euo pipefail
-seikika sql --budget 0 --workspace . --standard tracked \
-  "SELECT path AS subject, 1 AS passed FROM workspace.files WHERE path='Cargo.toml'" |
-  jq -e '.http_reads == 0 and .incomplete == false and
-    .rows == [{"subject":"Cargo.toml","passed":1,"outcome":"pass","standard":"tracked"}]'
-target/debug/examples/sql_readiness | jq -e '
-  .data | [.checkout, .controls, .migration, .isolation, .budget, .telemetry]
-  | all(. == true)'
-''',
+  "node scripts/check-sql-readiness.mjs",
 ]
 tags = ["seikika:maintainer:test"]
 

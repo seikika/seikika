@@ -1,10 +1,10 @@
 apiVersion: seikika.com/assessment/v1
 entity: proposal:sql-operator
 rubric: benchmark-claim-fit
-subjectHash: 1dd7f0561024
+subjectHash: f8b629eadb21
 rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
 assessor: {kind: agent, name: Independent claim-fit reviewer, model: GPT-6}
-at: 2026-12-31T09:07:50Z
+at: 2026-12-31T09:49:18Z
 verdicts:
   - criterion: claim-task-alignment
     revision: 1
@@ -28,4 +28,7 @@ verdicts:
       The three path sets matched the pinned Git trees. The protocol gives
       each pair matched inputs, budgets and guidance. Isolation depends on
       following instructions. Contamination voids the comparison.
-summary: Independent review of the revised design before participant sessions.
+summary: >-
+  Independent post-study review. The README status links preserve the
+  task, controls and threshold reviewed before participants ran. Replay
+  the frozen proposal 1dd7f0561024 at 2d09c981.
