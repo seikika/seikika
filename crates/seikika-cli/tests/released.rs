@@ -12,18 +12,16 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::process::{Command, Output};
 
+#[path = "released/portal.rs"]
+mod portal;
+use portal::{MORE, THINGS, portal, stdout};
+
 fn seikika(args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_seikika"))
         .args(args)
         .env("SEIKIKA_OPENFGA_BIN", "/nonexistent") // dev mode, no authorization
         .output()
         .expect("seikika runs")
-}
-
-fn stdout(o: &Output) -> String {
-    let (out, err) = (&o.stdout, &o.stderr);
-    assert!(o.status.success(), "{}", String::from_utf8_lossy(err));
-    String::from_utf8(out.clone()).unwrap()
 }
 
 /// What a script can write after a command: its flags and arguments, by how the help spells them.
@@ -241,76 +239,6 @@ fn write_commands() {
     std::fs::write(tests.join(file), text).unwrap();
 }
 
-const THINGS: &str = r#"
-apiVersion: seikika.com/v1alpha1
-portal: {name: demo, title: Demo, owner: group:maintainers, seikika: "0.1"}
-connectors:
-  - {name: things, package: builtin:git-files, runtime: remote, records: [thing], freshness: {thing: 1h}}
-kinds:
-  - name: Thing
-    description: A thing with docs and tests.
-    identityFrom: [connector:things]
-    fields:
-      tested: {type: boolean, description: Whether it has a test.}
-      undocumented: {type: list, items: string, description: Its undocumented parts.}
-    sources: {default: [connector:things]}
-    map:
-      - {from: things/thing, id: "'thing:' + record.name", set: "{'tested': record.tested, 'undocumented': record.undocumented}"}
-scorecards:
-  - name: quality
-    kind: Thing
-    owner: group:maintainers
-    levels: [bronze, silver]
-    ratchet: {newEntitiesAtLeast: bronze}
-    rules:
-      - {name: tested, level: bronze, check: "entity.tested", fix: "Add a test."}
-      - {name: documented, level: silver, check: "entity.undocumented.size() == 0", evidence: "entity.undocumented", fix: "Document them."}
-"#;
-
-/// Everything else a baseline can hold: a rule with a measure, one with finding keys, a waived
-/// failure, a scorecard whose floor keeps passing entities out, and a campaign.
-const MORE: &str = r#"
-  - name: size
-    kind: Thing
-    owner: group:maintainers
-    levels: [small]
-    ratchet: {newEntitiesAtLeast: small}
-    rules:
-      - {name: short, level: small, check: "entity.undocumented.size() < 2", measure: "entity.undocumented.size()", evidence: "entity.undocumented", fix: "Shorten it."}
-  - name: findings
-    kind: Thing
-    owner: group:maintainers
-    levels: [clean]
-    rules:
-      - {name: none-left, level: clean, check: "entity.undocumented.size() == 0", findingIdentity: true, evidence: "entity.undocumented.map(f, {'key': f, 'text': f + ' is undocumented'})", fix: "Document them."}
-waivers:
-  - {scorecard: size, entity: 'thing:a', rule: short, decision: D01MAV06R7TGJ01ZZ9BJKTCR2Y2, reason: Approved exception., expires: 2099-12-31}
-campaigns:
-  - name: tested
-    owner: group:maintainers
-    title: Every thing tested
-    includes: [{scorecard: quality, rules: [tested]}]
-  - name: shorter
-    owner: group:maintainers
-    title: Every thing short
-    start: 2026-01-01
-    includes: [{scorecard: size, rules: [short]}]
-"#;
-
-fn portal(dir: &Path, manifest: &str, things: &[(&str, Value, &[&str])]) {
-    std::fs::create_dir_all(dir.join("fixtures")).unwrap();
-    std::fs::write(dir.join("seikika.yaml"), manifest).unwrap();
-    let lines: Vec<String> = things
-        .iter()
-        .map(|(name, tested, undocumented)| {
-            json!({"type": "record", "kind": "thing", "externalId": format!("thing:{name}"),
-                "data": {"name": name, "tested": tested, "undocumented": undocumented}})
-            .to_string()
-        })
-        .collect();
-    std::fs::write(dir.join("fixtures/things.ndjson"), lines.join("\n")).unwrap();
-}
-
 /// `seikika report --fixtures --baseline … --verdict …` plus `extra`: (exit code, verdict).
 fn report(dir: &Path, extra: &[&str]) -> (Option<i32>, Value) {
     let (at, file) = (dir.to_str().unwrap(), |name: &str| {
@@ -467,6 +395,7 @@ fn is_current(criteria: &str, rubric_hash: &str, verdicts: &str) -> (tempfile::T
     let thing = json!({"type": "record", "kind": "thing", "externalId": "thing:a",
         "data": {"name": "a", "hash": "0123456789ab"}});
     std::fs::write(path.join("fixtures/things.ndjson"), thing.to_string()).unwrap();
+    std::fs::write(path.join("notes.md"), NOTES).unwrap();
     std::fs::write(
         path.join("assessments/thing-review/thing/a.yaml"),
         format!("{ASSESSMENT}rubricHash: \"{rubric_hash}\"\nverdicts:\n{verdicts}"),
@@ -476,6 +405,29 @@ fn is_current(criteria: &str, rubric_hash: &str, verdicts: &str) -> (tempfile::T
     let fresh = ["assess", "check", portal, "--fixtures", "--require-fresh"];
     let current = seikika(&fresh).status.success();
     (dir, current)
+}
+
+const NOTES: &str = "It counts the parts of a thing\nand says which of them are undocumented.\n";
+
+/// Reviews keep the quotes that their verdicts rest on. An editor or a YAML formatter breaks a long
+/// one over lines at other places than the quoted file does.
+#[test]
+fn a_quote_that_breaks_its_lines_elsewhere_still_holds() {
+    let rubric = "0ed1d93f50c2362ac6bd9c7ab7141de34d69e9d8d288529fd4ed7f4270790138";
+    let quote = |text: &str| {
+        let verdict =
+            "  - criterion: useful\n    verdict: pass\n    reason: It does what it says.\n";
+        let verdict = format!("{verdict}    quotes:\n    - path: notes.md\n      text: {text}\n");
+        is_current(CRITERION, rubric, &verdict).1
+    };
+    assert!(quote(
+        ">-\n        It counts the parts\n        of a thing and says which"
+    ));
+    assert!(quote(
+        "|\n        It counts the parts\n        of a thing and says which"
+    ));
+    assert!(quote("It counts the parts of a thing and says which"));
+    assert!(!quote("It counts the lines of a thing and says which"));
 }
 
 /// The hashes are what the published 0.20.0 program computed for this portal. An assessment stores

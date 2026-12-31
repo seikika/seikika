@@ -22,6 +22,11 @@ Run `seikika --version` and use `seikika COMMAND --help` for the options your in
 
 <h2 id="sql">Query a Git checkout</h2>
 
+`seikika sql` is a preview. The names of its tables and columns, its SQL
+dialect and its saved files (captures and `--source` definitions) can change
+in any release. Keep the program that wrote a capture for as long as you need
+to replay it.
+
 From a Git checkout, count the paths in its index. This query needs no
 credentials or portal. The zero request budget prevents HTTP reads.
 

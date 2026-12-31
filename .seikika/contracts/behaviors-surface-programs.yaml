@@ -29,3 +29,10 @@ records:
     observed: A surface has 60 seconds to answer a request.
     stance: undecided
     proposal: Promise that the limit never gets lower within a major release.
+  - id: surface-start-time
+    contract: surface-programs
+    observed: A surface has 15 seconds to say where it listens.
+    stance: undecided
+    proposal: Promise that the limit never gets lower within a major release.
+    name: a_surface_has_at_least_15_seconds_to_say_where_it_listens
+    check: crates/seikika-api/src/surfaces.rs

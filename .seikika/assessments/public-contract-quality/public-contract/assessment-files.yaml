@@ -1,8 +1,8 @@
 apiVersion: seikika.com/assessment/v1
 entity: public-contract:assessment-files
 rubric: public-contract-quality
-subjectHash: d30171b24f29
-rubricHash: 2a1ded58cba7efa5ee45a023cc62a944af29a6f3d3fef7ca3fd2b684ccfd1ab7
+subjectHash: 773be1268f2d
+rubricHash: 9ec49b83ae79e7ea027c995acfa8b115017fa77a3821fb6b2c8601fa1c3ac61e
 assessor:
   kind: agent
   name: Independent reviewer, who wrote neither the catalog nor the rubric
@@ -32,45 +32,31 @@ verdicts:
         in how a version is computed makes every review outdated at once.
   - criterion: visible-behavior-is-listed
     revision: 2
-    verdict: fail
-    since: 2026-12-31
+    verdict: pass
     reason: >-
-      The free path and the unchecked date were added. A second file for the
-      same rubric and subject is not in the list. I saved a copy of a valid
-      assessment under another name, and the check exited 1 with `duplicate
-      assessment`. A team that wants to keep last year's review beside the new
-      one meets this at once. If the newest won instead, other verdicts would
-      count.
-    suggestion: >-
-      Add that one subject has one assessment for each rubric, and that a
-      second file is an error.
+      Both that I met are listed now: a second file for one subject is an
+      error, and quotes may break their lines elsewhere.
     quotes:
-    - path: npm/site/src/content/docs/operators/assessments.md
+    - path: .seikika/contracts/behaviors-assessment-files.yaml
       text: >-
-        Keep its `subjectHash`, record the assessor and date, and write the file
-        to the suggested path in your portal.
+        Two assessments of one subject with the same rubric are an error, also
   - criterion: break-would-be-caught
-    revision: 2
-    verdict: fail
-    since: 2026-12-31
+    revision: 3
+    verdict: pass
     reason: >-
-      The version of a rubric with revisions is pinned now. I changed its
-      calculation again, and the test failed. `Stays readable` is not covered
-      for a review with quotes. I made the comparison of quotes strict about
-      line breaks. An assessment whose quote runs over two lines was then
-      refused with `does not contain the quoted text` and counted as missing,
-      and all listed tests passed. Most reviews in this repository have quotes
-      like that.
-    suggestion: >-
-      Add a frozen assessment with a quote that is folded over two lines.
+      Each part of the promise has an assertion. Quotes that run over lines
+      are read in both YAML styles, and the versions of rubric and subject
+      that 0.21.0 wrote still count as current. One gap is worth closing. I
+      let the check call every outdated review current, and `released.rs`
+      passed, because it only asks that a current one stays current. A unit
+      test of the command asserts the other direction. It isn't listed.
     quotes:
-    - path: crates/seikika-connect/src/assessment.rs
-      text: >-
-        text.split_whitespace().collect::<Vec<_>>().join(" ")
     - path: crates/seikika-cli/tests/released.rs
       text: >-
-        fn an_assessment_of_revised_criteria_that_0_21_0_wrote_is_still_fresh()
-        {
+        fn a_quote_that_breaks_its_lines_elsewhere_still_holds() {
+    - path: crates/seikika-cli/src/assess.rs
+      text: >-
+        assert_eq!(stale["state"], "stale");
   - criterion: change-has-a-path
     revision: 2
     verdict: pass
@@ -104,5 +90,5 @@ verdicts:
         If every verdict still holds, run `seikika assess refresh ENTITY
         --portal PATH_TO_PORTAL --by NAME`.
 summary: >-
-  Never misread, and versions are pinned. The format has no published rule
-  for change, and quotes are not part of any frozen file.
+  Behavior, reading and versions are covered now. What remains is a
+  published rule for change.

@@ -15,6 +15,14 @@ and see the installed version.
 
 ## Query a checkout and live tools
 
+**`seikika sql` is a preview.** These parts can change in any release:
+
+- the names of tables and columns
+- the SQL dialect and its functions
+- saved files, which are captures and `--source` definitions
+
+Keep the program that wrote a capture for as long as you need to replay it.
+
 From the repository root, put the built CLI on your path and run this example.
 It uses the reference portal's fixtures. Payments should have one passing
 GitHub App check and zero HTTP reads.

@@ -19,8 +19,8 @@ records:
     stance: promised
     reason: >-
       Decided in D01MB50B40DMY7QKQSZZ0WWBJGE.
-    name: a_cut_list_says_so_and_continues
-    check: crates/seikika-serve/tests/mcp.rs
+    name: an_agent_gets_200_entities_of_a_query_and_20_of_a_search_unless_asked
+    check: crates/seikika-serve/tests/api_behaviors.rs
   - id: tool-protocol-version
     contract: agent-tools
     observed: >-
@@ -51,4 +51,14 @@ records:
       Refuse it as a tool error that names it, before 1.0. The agent reads the
       error and corrects itself.
     name: a_misspelled_argument_is_ignored
+    check: crates/seikika-serve/tests/mcp.rs
+  - id: tool-hints
+    contract: agent-tools
+    observed: >-
+      Each tool says in `readOnlyHint` whether it only reads. Clients use it
+      to decide whether to ask a person first.
+    stance: undecided
+    proposal: >-
+      Promise it. A tool that starts to write gets a new name.
+    name: tools_list_describes_every_input
     check: crates/seikika-serve/tests/mcp.rs

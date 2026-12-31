@@ -90,11 +90,37 @@ records:
   - crates/seikika-derive/tests/unknown_rules.rs
   - crates/seikika-model/tests/cel_types.rs
   - fuzz/fuzz_targets/cel.rs
-  releaseChecks: [crates/seikika-expr/tests/contract.rs]
+  releaseChecks:
+  - crates/seikika-expr/tests/contract.rs
+  - crates/seikika-expr/src/conformance.rs
   independentChecks: [crates/seikika-expr/src/conformance.rs]
   gaps:
   - A broken rule still grants its level (proposal 1 of the design).
   - The comparisons with cel-go and with the last release are run by hand.
+
+- id: sql-queries
+  title: SQL queries
+  name: seikika sql
+  category: language
+  door: costly
+  promise: >-
+    Intended: a saved query, source file or capture gives the same answer in
+    later releases.
+  dependents: Whoever saves queries, and jobs that gate on their exit status.
+  storedIn: [scripts and CI workflows, saved queries, source files, captures]
+  specification: crates/seikika-cli/README.md
+  behaviorList: .seikika/contracts/behaviors-sql-queries.yaml
+  research:
+  - docs/research-log/2026-12-31-sql-launch.md
+  - docs/research-log/2026-12-31-sql-rollout.md
+  - docs/design/sql-readiness.md
+  tests:
+  - crates/seikika-cli/tests/sql.rs
+  - crates/seikika-cli/src/sql/tests.rs
+  gaps:
+  - No decision on adding SQL as a language, or on how it may change.
+  - No published release has the command, so nothing can be compared with one.
+  - No test lists the table and column names.
 
 - id: manifest
   title: Portal manifest
@@ -112,11 +138,14 @@ records:
   research: [docs/design/manifest-contract.md]
   tests:
   - crates/seikika-model/tests/released_manifest.rs
+  - crates/seikika-cli/tests/released_outputs.rs
   - crates/seikika-model/tests/failing_manifests.rs
   - crates/seikika-model/tests/reference.rs
   - examples/reference-portal/tools/validate.py
   - fuzz/fuzz_targets/manifest.rs
-  releaseChecks: [crates/seikika-model/tests/released_manifest.rs]
+  releaseChecks:
+  - crates/seikika-model/tests/released_manifest.rs
+  - crates/seikika-cli/tests/released_outputs.rs
   independentChecks: [fuzz/fuzz_targets/manifest.rs]
   gaps: [No decision on what may change under one apiVersion.]
 
@@ -166,7 +195,11 @@ records:
   - crates/seikika-api/tests/api.rs
   - crates/seikika-api/tests/restricted_catalog.rs
   - crates/seikika-serve/tests/authz.rs
-  releaseChecks: [crates/seikika-serve/tests/contract.rs]
+  - crates/seikika-api/src/history.rs
+  releaseChecks:
+  - crates/seikika-serve/tests/contract.rs
+  - crates/seikika-serve/tests/api_behaviors.rs
+  - crates/seikika-serve/tests/authz.rs
   independentChecks: [crates/seikika-serve/tests/api_behaviors.rs]
   gaps:
   - Unknown parameters and meaningless values pass without a word.
@@ -196,7 +229,11 @@ records:
   tests:
   - crates/seikika-serve/tests/mcp.rs
   - crates/seikika-serve/tests/contract.rs
-  releaseChecks: [crates/seikika-serve/tests/contract.rs]
+  - crates/seikika-serve/tests/api_behaviors.rs
+  releaseChecks:
+  - crates/seikika-serve/tests/contract.rs
+  - crates/seikika-serve/tests/mcp.rs
+  - crates/seikika-serve/tests/api_behaviors.rs
   gaps:
   - A misspelled argument is ignored.
   - CI runs no official MCP client. Four were tried by hand on 2026-12-31.
@@ -244,7 +281,10 @@ records:
   tests:
   - crates/seikika-cli/tests/ratchet.rs
   - crates/seikika-cli/tests/released.rs
-  releaseChecks: [crates/seikika-cli/tests/released.rs]
+  - crates/seikika-cli/tests/released_outputs.rs
+  releaseChecks:
+  - crates/seikika-cli/tests/released.rs
+  - crates/seikika-cli/tests/released_outputs.rs
   gaps: ['No schema, and no decision on how the format may change.']
 
 - id: assessment-files
@@ -290,7 +330,10 @@ records:
   tests:
   - crates/seikika-cli/tests/datasets.rs
   - scripts/data_release.py
-  releaseChecks: [scripts/data_release.py]
+  - crates/seikika-cli/src/report/bundle/dataset/io/tests.rs
+  releaseChecks:
+  - scripts/data_release.py
+  - crates/seikika-cli/src/report/bundle/dataset/io/tests.rs
 
 - id: access-model
   title: Access model language
@@ -335,6 +378,7 @@ records:
   tests:
   - crates/seikika-connector-backstage/tests/connector.rs
   - scripts/backstage-acceptance.sh
+  - crates/seikika-surface-backstage/tests/catalog.rs
   independentChecks: [scripts/backstage-acceptance.sh]
 
 - id: command-line
@@ -351,12 +395,17 @@ records:
   tests:
   - crates/seikika-cli/tests/describe.rs
   - crates/seikika-cli/tests/released.rs
-  releaseChecks: [crates/seikika-cli/tests/released.rs]
+  - crates/seikika-cli/tests/released_outputs.rs
+  releaseChecks:
+  - crates/seikika-cli/tests/released.rs
+  - crates/seikika-cli/tests/released_outputs.rs
   gaps:
   - >-
     No page lists the exit codes in one place, and no decision covers how
     commands may change.
-  - Nothing compares the JSON that commands print with the last release's.
+  - >-
+    The comparison with the last release covers the JSON of `validate`,
+    `test`, `report`, `plan` and `assess check`, and of no other command.
 
 - id: page-extensions
   title: Page extensions
@@ -416,7 +465,14 @@ records:
   tests:
   - crates/seikika-model/tests/released_operations.rs
   - crates/seikika-serve/src/server.rs
-  releaseChecks: [crates/seikika-model/tests/released_operations.rs]
+  - crates/seikika-model/tests/released_manifest.rs
+  - crates/seikika-serve/tests/released_words.rs
+  - crates/seikika-cli/tests/released_switches.rs
+  releaseChecks:
+  - crates/seikika-model/tests/released_operations.rs
+  - crates/seikika-model/tests/released_manifest.rs
+  - crates/seikika-serve/tests/released_words.rs
+  - crates/seikika-cli/tests/released_switches.rs
   gaps:
   - No list separates supported variables from internal ones.
   - No decision on how a variable or chart value may change.
@@ -435,9 +491,13 @@ records:
   tests:
   - crates/seikika-telemetry/tests/prom_catalog.rs
   - crates/seikika-telemetry/tests/metric_values.rs
+  - crates/seikika-api/src/http_trace.rs
+  - crates/seikika-api/tests/metric_meaning.rs
   releaseChecks:
   - crates/seikika-telemetry/tests/prom_catalog.rs
   - crates/seikika-telemetry/tests/metric_values.rs
+  - crates/seikika-api/src/http_trace.rs
+  - crates/seikika-api/tests/metric_meaning.rs
   gaps: [The rule on renames is in the metric catalog and in no decision.]
 
 - id: github-steps

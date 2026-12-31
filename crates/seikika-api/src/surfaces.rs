@@ -703,6 +703,12 @@ mod tests {
         }
     }
 
+    /// Programs in other repositories are written for this time, which docs/design/surfaces.md names.
+    #[test]
+    fn a_surface_has_at_least_15_seconds_to_say_where_it_listens() {
+        assert!(READY_TIMEOUT >= Duration::from_secs(15));
+    }
+
     #[test]
     fn a_ready_line_must_name_a_loopback_address_and_this_protocol() {
         assert_eq!(

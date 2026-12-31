@@ -26,3 +26,13 @@ records:
       references.
     stance: undecided
     proposal: Promise the rules.
+  - id: backstage-page-size
+    contract: backstage-compatibility
+    observed: >-
+      `by-query` gives 200 entities when the client names no limit.
+    stance: undecided
+    proposal: >-
+      Promise that it never gets lower. A client that reads one page would
+      miss entities.
+    name: a_page_of_a_query_has_200_entities_unless_asked
+    check: crates/seikika-surface-backstage/tests/catalog.rs

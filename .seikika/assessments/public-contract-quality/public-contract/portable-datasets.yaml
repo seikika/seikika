@@ -1,8 +1,8 @@
 apiVersion: seikika.com/assessment/v1
 entity: public-contract:portable-datasets
 rubric: public-contract-quality
-subjectHash: e633bd7fd277
-rubricHash: 2a1ded58cba7efa5ee45a023cc62a944af29a6f3d3fef7ca3fd2b684ccfd1ab7
+subjectHash: 9e6e2ffedf10
+rubricHash: 9ec49b83ae79e7ea027c995acfa8b115017fa77a3821fb6b2c8601fa1c3ac61e
 assessor:
   kind: agent
   name: Independent reviewer, who wrote neither the catalog nor the rubric
@@ -46,15 +46,18 @@ verdicts:
       text: >-
         Rows can arrive in any order.
   - criterion: break-would-be-caught
-    revision: 2
+    revision: 3
     verdict: pass
     reason: >-
-      The matrix passed again with this build and the published 0.13.0 and
-      0.14.0, in both directions, with a refused requirement and a rollback.
-      In the first review it caught a changed format name, and neither it nor
-      the format has changed since. It doesn't notice a lower limit. I set the
-      128 MiB to 1 MiB, and it still passed, because its datasets are small.
+      The matrix covers two published readers in both directions, and the
+      limits now have a test of their own, which asks for at least 4 MiB of
+      manifest, 128 MiB of data and 4,096 reads. That was the gap of the last
+      review. I read that test and didn't repeat the matrix, because neither
+      the format nor its code has changed since it passed.
     quotes:
+    - path: crates/seikika-cli/src/report/bundle/dataset/io/tests.rs
+      text: >-
+        fn version_1_keeps_its_limits() {
     - path: scripts/data_release.py
       text: >-
         # The first readers for each v1 format. Changing the current release
@@ -90,5 +93,6 @@ verdicts:
       text: >-
         Announce retirement at least two minor releases ahead.
 summary: >-
-  Still the surface that others can copy. The two gaps are one sentence
-  each: limits, and where a retirement is announced.
+  Still the surface that others can copy, now with its limits tested. The
+  two gaps are one sentence each: limits, and where a retirement is
+  announced.

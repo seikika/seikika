@@ -64,3 +64,13 @@ records:
     proposal: Promise it.
     name: ratchet_records_improvements_and_new_entities
     check: crates/seikika-cli/src/report/compare.rs
+  - id: baseline-gone-entity
+    contract: ratchet-baseline
+    observed: >-
+      An entity that only the baseline has is a change and no regression. A
+      plain comparison exits with 0, and with `--ci` the baseline counts as
+      out of date.
+    stance: undecided
+    proposal: >-
+      Promise it, and say in the documentation that a renamed entity leaves
+      its gate.

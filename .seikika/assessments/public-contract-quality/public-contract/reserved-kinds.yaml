@@ -2,7 +2,7 @@ apiVersion: seikika.com/assessment/v1
 entity: public-contract:reserved-kinds
 rubric: public-contract-quality
 subjectHash: d732f04ceefd
-rubricHash: 2a1ded58cba7efa5ee45a023cc62a944af29a6f3d3fef7ca3fd2b684ccfd1ab7
+rubricHash: 9ec49b83ae79e7ea027c995acfa8b115017fa77a3821fb6b2c8601fa1c3ac61e
 assessor:
   kind: agent
   name: Independent reviewer, who wrote neither the catalog nor the rubric
@@ -42,7 +42,7 @@ verdicts:
       text: >-
         An entity of a reserved kind is named the same way in each release, such
   - criterion: break-would-be-caught
-    revision: 2
+    revision: 3
     verdict: fail
     since: 2026-12-31
     reason: >-

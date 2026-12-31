@@ -1,0 +1,1476 @@
+{
+  "files": {
+    "docs/decisions/D01MAV06R7TGJ01ZZ9BJKTCR2Y2.md": "# Approved\n",
+    "old.yaml": "\napiVersion: seikika.com/v1alpha1\nportal: {name: demo, title: Demo, owner: group:maintainers, seikika: \"0.1\"}\nconnectors:\n  - {name: things, package: builtin:git-files, runtime: remote, records: [thing], freshness: {thing: 1h}}\nkinds:\n  - name: Thing\n    description: A thing with docs and tests.\n    identityFrom: [connector:things]\n    fields:\n      tested: {type: boolean, description: Whether it has a test.}\n      undocumented: {type: list, items: string, description: Its undocumented parts.}\n    sources: {default: [connector:things]}\n    map:\n      - {from: things/thing, id: \"'thing:' + record.name\", set: \"{'tested': record.tested, 'undocumented': record.undocumented}\"}\nscorecards:\n  - name: quality\n    kind: Thing\n    owner: group:maintainers\n    levels: [bronze, silver]\n    ratchet: {newEntitiesAtLeast: bronze}\n    rules:\n      - {name: tested, level: bronze, check: \"!entity.tested\", fix: \"Add a test.\"}\n      - {name: documented, level: silver, check: \"entity.undocumented.size() == 0\", evidence: \"entity.undocumented\", fix: \"Document them.\"}\n  - name: size\n    kind: Thing\n    owner: group:maintainers\n    levels: [small]\n    ratchet: {newEntitiesAtLeast: small}\n    rules:\n      - {name: short, level: small, check: \"entity.undocumented.size() < 2\", measure: \"entity.undocumented.size()\", evidence: \"entity.undocumented\", fix: \"Shorten it.\"}\n  - name: findings\n    kind: Thing\n    owner: group:maintainers\n    levels: [clean]\n    rules:\n      - {name: none-left, level: clean, check: \"entity.undocumented.size() == 0\", findingIdentity: true, evidence: \"entity.undocumented.map(f, {'key': f, 'text': f + ' is undocumented'})\", fix: \"Document them.\"}\nwaivers:\n  - {scorecard: size, entity: 'thing:a', rule: short, decision: D01MAV06R7TGJ01ZZ9BJKTCR2Y2, reason: Approved exception., expires: 2099-12-31}\ncampaigns:\n  - name: tested\n    owner: group:maintainers\n    title: Every thing tested\n    includes: [{scorecard: quality, rules: [tested]}]\n  - name: shorter\n    owner: group:maintainers\n    title: Every thing short\n    start: 2026-01-01\n    includes: [{scorecard: size, rules: [short]}]\ntests: [tests/quality.test.yaml]\n",
+    "p/fixtures/things.ndjson": "{\"data\":{\"name\":\"a\",\"tested\":true,\"undocumented\":[\"intro\",\"usage\"]},\"externalId\":\"thing:a\",\"kind\":\"thing\",\"type\":\"record\"}\n{\"data\":{\"name\":\"b\",\"tested\":true,\"undocumented\":[]},\"externalId\":\"thing:b\",\"kind\":\"thing\",\"type\":\"record\"}",
+    "p/results.json": "{\n  \"campaigns\": {\n    \"shorter\": {\n      \"inScope\": 2,\n      \"measure\": 0,\n      \"recorded\": \"2026-12-31\",\n      \"short\": 1,\n      \"start\": \"2026-01-01\"\n    },\n    \"tested\": {\n      \"inScope\": 2,\n      \"recorded\": \"2026-12-31\",\n      \"short\": 0,\n      \"start\": null\n    }\n  },\n  \"evidence\": {\n    \"findings\": {\n      \"thing:a\": {\n        \"none-left\": [\n          \"69970410\",\n          \"c6dcacde\"\n        ]\n      }\n    },\n    \"quality\": {\n      \"thing:a\": {\n        \"documented\": [\n          \"2e3d90b1\",\n          \"ce53aea8\"\n        ]\n      }\n    }\n  },\n  \"format\": \"seikika-report/v1\",\n  \"portal\": \"demo\",\n  \"results\": {\n    \"findings\": {\n      \"thing:a\": {\n        \"failing\": {\n          \"none-left\": 2\n        },\n        \"findingKeys\": {\n          \"none-left\": [\n            \"0a4e4c29432ecb01b95f87d87ffaff9cb4f36ce4b89ff1a1a136ad1c7392ae07\",\n            \"c432b372e0e30267e65e26a12a42c7957ab52e25dfe3c6d4b929213d88965e45\"\n          ]\n        },\n        \"level\": \"none\"\n      },\n      \"thing:b\": {\n        \"level\": \"clean\"\n      }\n    },\n    \"quality\": {\n      \"thing:a\": {\n        \"failing\": {\n          \"documented\": 2\n        },\n        \"level\": \"bronze\"\n      },\n      \"thing:b\": {\n        \"level\": \"silver\"\n      }\n    },\n    \"size\": {\n      \"thing:a\": {\n        \"level\": \"small\",\n        \"waived\": [\n          \"short\"\n        ]\n      }\n    }\n  }\n}\n",
+    "p/seikika.yaml": "\napiVersion: seikika.com/v1alpha1\nportal: {name: demo, title: Demo, owner: group:maintainers, seikika: \"0.1\"}\nconnectors:\n  - {name: things, package: builtin:git-files, runtime: remote, records: [thing], freshness: {thing: 1h}}\nkinds:\n  - name: Thing\n    description: A thing with docs and tests.\n    identityFrom: [connector:things]\n    fields:\n      tested: {type: boolean, description: Whether it has a test.}\n      undocumented: {type: list, items: string, description: Its undocumented parts.}\n    sources: {default: [connector:things]}\n    map:\n      - {from: things/thing, id: \"'thing:' + record.name\", set: \"{'tested': record.tested, 'undocumented': record.undocumented}\"}\nscorecards:\n  - name: quality\n    kind: Thing\n    owner: group:maintainers\n    levels: [bronze, silver]\n    ratchet: {newEntitiesAtLeast: bronze}\n    rules:\n      - {name: tested, level: bronze, check: \"entity.tested\", fix: \"Add a test.\"}\n      - {name: documented, level: silver, check: \"entity.undocumented.size() == 0\", evidence: \"entity.undocumented\", fix: \"Document them.\"}\n  - name: size\n    kind: Thing\n    owner: group:maintainers\n    levels: [small]\n    ratchet: {newEntitiesAtLeast: small}\n    rules:\n      - {name: short, level: small, check: \"entity.undocumented.size() < 2\", measure: \"entity.undocumented.size()\", evidence: \"entity.undocumented\", fix: \"Shorten it.\"}\n  - name: findings\n    kind: Thing\n    owner: group:maintainers\n    levels: [clean]\n    rules:\n      - {name: none-left, level: clean, check: \"entity.undocumented.size() == 0\", findingIdentity: true, evidence: \"entity.undocumented.map(f, {'key': f, 'text': f + ' is undocumented'})\", fix: \"Document them.\"}\nwaivers:\n  - {scorecard: size, entity: 'thing:a', rule: short, decision: D01MAV06R7TGJ01ZZ9BJKTCR2Y2, reason: Approved exception., expires: 2099-12-31}\ncampaigns:\n  - name: tested\n    owner: group:maintainers\n    title: Every thing tested\n    includes: [{scorecard: quality, rules: [tested]}]\n  - name: shorter\n    owner: group:maintainers\n    title: Every thing short\n    start: 2026-01-01\n    includes: [{scorecard: size, rules: [short]}]\ntests: [tests/quality.test.yaml]\n",
+    "p/tests/quality.test.yaml": "name: quality\nassert:\n  - name: a reaches bronze\n    expect: score('quality', 'thing:a').level == 'bronze'\n"
+  },
+  "answers": {
+    "assess check": {
+      "files": {},
+      "args": [
+        "assess",
+        "check",
+        "p",
+        "--fixtures",
+        "-o",
+        "json"
+      ],
+      "exit": 0,
+      "json": {
+        "invalid": {},
+        "rubrics": {}
+      },
+      "verdict": null
+    },
+    "plan": {
+      "files": {},
+      "args": [
+        "plan",
+        "p",
+        "--base",
+        "old.yaml",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "json": {
+        "actions_added": [],
+        "actions_removed": [],
+        "entities_added": [],
+        "entities_removed": [],
+        "fields": [],
+        "mcp_tools_added": [],
+        "mcp_tools_removed": [],
+        "options": [],
+        "scores": [
+          {
+            "entity": "thing:a",
+            "level_after": "bronze",
+            "level_before": "none",
+            "rules": {
+              "tested": [
+                "fail",
+                "pass"
+              ]
+            },
+            "scorecard": "quality"
+          },
+          {
+            "entity": "thing:b",
+            "level_after": "silver",
+            "level_before": "none",
+            "rules": {
+              "tested": [
+                "fail",
+                "pass"
+              ]
+            },
+            "scorecard": "quality"
+          }
+        ],
+        "tuples_added": [],
+        "tuples_removed": []
+      },
+      "verdict": null
+    },
+    "report": {
+      "files": {},
+      "args": [
+        "report",
+        "p",
+        "--fixtures",
+        "-o",
+        "json",
+        "--baseline",
+        "p/results.json",
+        "--verdict",
+        "verdict.json"
+      ],
+      "exit": 0,
+      "json": {
+        "campaigns": {
+          "shorter": {
+            "description": null,
+            "draft": false,
+            "end": null,
+            "entities": {
+              "thing:a": {
+                "gaps": [
+                  "size:rule short (waived)"
+                ],
+                "meeting": false
+              },
+              "thing:b": {
+                "meeting": true
+              }
+            },
+            "inScope": 2,
+            "includes": [
+              {
+                "atLeast": null,
+                "rules": [
+                  "short"
+                ],
+                "scorecard": "size"
+              }
+            ],
+            "measure": 0,
+            "meeting": 1,
+            "milestones": [],
+            "onTarget": false,
+            "owner": "group:maintainers",
+            "percent": 50,
+            "sinceStart": {
+              "entitiesShort": {
+                "from": 1,
+                "now": 1,
+                "percentDone": 0.0
+              },
+              "measure": {
+                "from": 0,
+                "now": 0,
+                "percentDone": 100.0
+              },
+              "recorded": "2026-12-31",
+              "start": "2026-01-01"
+            },
+            "start": "2026-01-01",
+            "status": "active",
+            "targetPercent": 100,
+            "title": "Every thing short",
+            "track": null
+          },
+          "tested": {
+            "description": null,
+            "draft": false,
+            "end": null,
+            "entities": {
+              "thing:a": {
+                "meeting": true
+              },
+              "thing:b": {
+                "meeting": true
+              }
+            },
+            "inScope": 2,
+            "includes": [
+              {
+                "atLeast": null,
+                "rules": [
+                  "tested"
+                ],
+                "scorecard": "quality"
+              }
+            ],
+            "measure": null,
+            "meeting": 2,
+            "milestones": [],
+            "onTarget": true,
+            "owner": "group:maintainers",
+            "percent": 100,
+            "sinceStart": {
+              "entitiesShort": {
+                "from": 0,
+                "now": 0,
+                "percentDone": 100.0
+              },
+              "recorded": "2026-12-31",
+              "start": null
+            },
+            "start": null,
+            "status": "active",
+            "targetPercent": 100,
+            "title": "Every thing tested",
+            "track": null
+          }
+        },
+        "fixtures": true,
+        "format": "seikika-report/v1",
+        "portal": "demo",
+        "results": {
+          "findings": {
+            "thing:a": {
+              "failing": {
+                "none-left": 2
+              },
+              "findingKeys": {
+                "none-left": [
+                  "0a4e4c29432ecb01b95f87d87ffaff9cb4f36ce4b89ff1a1a136ad1c7392ae07",
+                  "c432b372e0e30267e65e26a12a42c7957ab52e25dfe3c6d4b929213d88965e45"
+                ]
+              },
+              "level": "none"
+            },
+            "thing:b": {
+              "level": "clean"
+            }
+          },
+          "quality": {
+            "thing:a": {
+              "failing": {
+                "documented": 2
+              },
+              "level": "bronze"
+            },
+            "thing:b": {
+              "level": "silver"
+            }
+          },
+          "size": {
+            "thing:a": {
+              "level": "small",
+              "waived": [
+                "short"
+              ]
+            },
+            "thing:b": {
+              "level": "small"
+            }
+          }
+        },
+        "scores": {
+          "findings": {
+            "thing:a": {
+              "evidence": {
+                "none-left": [
+                  {
+                    "key": "intro",
+                    "text": "intro is undocumented"
+                  },
+                  {
+                    "key": "usage",
+                    "text": "usage is undocumented"
+                  }
+                ]
+              },
+              "level": "none",
+              "rules": {
+                "none-left": "fail"
+              }
+            },
+            "thing:b": {
+              "level": "clean",
+              "rules": {
+                "none-left": "pass"
+              }
+            }
+          },
+          "quality": {
+            "thing:a": {
+              "evidence": {
+                "documented": [
+                  "intro",
+                  "usage"
+                ]
+              },
+              "level": "bronze",
+              "rules": {
+                "documented": "fail",
+                "tested": "pass"
+              }
+            },
+            "thing:b": {
+              "level": "silver",
+              "rules": {
+                "documented": "pass",
+                "tested": "pass"
+              }
+            }
+          },
+          "size": {
+            "thing:a": {
+              "evidence": {
+                "short": [
+                  "intro",
+                  "usage"
+                ]
+              },
+              "level": "small",
+              "rules": {
+                "short": "waived"
+              }
+            },
+            "thing:b": {
+              "level": "small",
+              "rules": {
+                "short": "pass"
+              }
+            }
+          }
+        },
+        "skippedConnectors": [],
+        "snapshot": "1",
+        "sourceRevision": null
+      },
+      "verdict": {
+        "accepted": [],
+        "baseline": "p/results.json",
+        "changes": [],
+        "exitCode": 0,
+        "format": "seikika-verdict/v1",
+        "improvements": [],
+        "mode": "check",
+        "regressions": [],
+        "result": "pass",
+        "unknownRules": 0,
+        "written": false
+      }
+    },
+    "report regressed": {
+      "files": {
+        "p/fixtures/things.ndjson": "{\"data\":{\"name\":\"a\",\"tested\":false,\"undocumented\":[\"intro\",\"usage\"]},\"externalId\":\"thing:a\",\"kind\":\"thing\",\"type\":\"record\"}\n{\"data\":{\"name\":\"b\",\"tested\":true,\"undocumented\":[]},\"externalId\":\"thing:b\",\"kind\":\"thing\",\"type\":\"record\"}"
+      },
+      "args": [
+        "report",
+        "p",
+        "--fixtures",
+        "-o",
+        "json",
+        "--baseline",
+        "p/results.json",
+        "--verdict",
+        "verdict.json"
+      ],
+      "exit": 1,
+      "json": {
+        "campaigns": {
+          "shorter": {
+            "description": null,
+            "draft": false,
+            "end": null,
+            "entities": {
+              "thing:a": {
+                "gaps": [
+                  "size:rule short (waived)"
+                ],
+                "meeting": false
+              },
+              "thing:b": {
+                "meeting": true
+              }
+            },
+            "inScope": 2,
+            "includes": [
+              {
+                "atLeast": null,
+                "rules": [
+                  "short"
+                ],
+                "scorecard": "size"
+              }
+            ],
+            "measure": 0,
+            "meeting": 1,
+            "milestones": [],
+            "onTarget": false,
+            "owner": "group:maintainers",
+            "percent": 50,
+            "sinceStart": {
+              "entitiesShort": {
+                "from": 1,
+                "now": 1,
+                "percentDone": 0.0
+              },
+              "measure": {
+                "from": 0,
+                "now": 0,
+                "percentDone": 100.0
+              },
+              "recorded": "2026-12-31",
+              "start": "2026-01-01"
+            },
+            "start": "2026-01-01",
+            "status": "active",
+            "targetPercent": 100,
+            "title": "Every thing short",
+            "track": null
+          },
+          "tested": {
+            "description": null,
+            "draft": false,
+            "end": null,
+            "entities": {
+              "thing:a": {
+                "gaps": [
+                  "quality:rule tested (fail)"
+                ],
+                "meeting": false
+              },
+              "thing:b": {
+                "meeting": true
+              }
+            },
+            "inScope": 2,
+            "includes": [
+              {
+                "atLeast": null,
+                "rules": [
+                  "tested"
+                ],
+                "scorecard": "quality"
+              }
+            ],
+            "measure": null,
+            "meeting": 1,
+            "milestones": [],
+            "onTarget": false,
+            "owner": "group:maintainers",
+            "percent": 50,
+            "sinceStart": {
+              "entitiesShort": {
+                "from": 0,
+                "now": 1,
+                "percentDone": 0.0
+              },
+              "recorded": "2026-12-31",
+              "start": null
+            },
+            "start": null,
+            "status": "active",
+            "targetPercent": 100,
+            "title": "Every thing tested",
+            "track": null
+          }
+        },
+        "fixtures": true,
+        "format": "seikika-report/v1",
+        "portal": "demo",
+        "results": {
+          "findings": {
+            "thing:a": {
+              "failing": {
+                "none-left": 2
+              },
+              "findingKeys": {
+                "none-left": [
+                  "0a4e4c29432ecb01b95f87d87ffaff9cb4f36ce4b89ff1a1a136ad1c7392ae07",
+                  "c432b372e0e30267e65e26a12a42c7957ab52e25dfe3c6d4b929213d88965e45"
+                ]
+              },
+              "level": "none"
+            },
+            "thing:b": {
+              "level": "clean"
+            }
+          },
+          "quality": {
+            "thing:a": {
+              "failing": {
+                "documented": 2,
+                "tested": null
+              },
+              "level": "none"
+            },
+            "thing:b": {
+              "level": "silver"
+            }
+          },
+          "size": {
+            "thing:a": {
+              "level": "small",
+              "waived": [
+                "short"
+              ]
+            },
+            "thing:b": {
+              "level": "small"
+            }
+          }
+        },
+        "scores": {
+          "findings": {
+            "thing:a": {
+              "evidence": {
+                "none-left": [
+                  {
+                    "key": "intro",
+                    "text": "intro is undocumented"
+                  },
+                  {
+                    "key": "usage",
+                    "text": "usage is undocumented"
+                  }
+                ]
+              },
+              "level": "none",
+              "rules": {
+                "none-left": "fail"
+              }
+            },
+            "thing:b": {
+              "level": "clean",
+              "rules": {
+                "none-left": "pass"
+              }
+            }
+          },
+          "quality": {
+            "thing:a": {
+              "evidence": {
+                "documented": [
+                  "intro",
+                  "usage"
+                ]
+              },
+              "level": "none",
+              "rules": {
+                "documented": "fail",
+                "tested": "fail"
+              }
+            },
+            "thing:b": {
+              "level": "silver",
+              "rules": {
+                "documented": "pass",
+                "tested": "pass"
+              }
+            }
+          },
+          "size": {
+            "thing:a": {
+              "evidence": {
+                "short": [
+                  "intro",
+                  "usage"
+                ]
+              },
+              "level": "small",
+              "rules": {
+                "short": "waived"
+              }
+            },
+            "thing:b": {
+              "level": "small",
+              "rules": {
+                "short": "pass"
+              }
+            }
+          }
+        },
+        "skippedConnectors": [],
+        "snapshot": "1",
+        "sourceRevision": null
+      },
+      "verdict": {
+        "accepted": [],
+        "baseline": "p/results.json",
+        "changes": [],
+        "exitCode": 1,
+        "format": "seikika-verdict/v1",
+        "improvements": [],
+        "mode": "check",
+        "regressions": [
+          {
+            "detail": [
+              "from: connector things, record thing thing:a"
+            ],
+            "entity": "thing:a",
+            "message": "tested now fails",
+            "scorecard": "quality"
+          }
+        ],
+        "result": "regressed",
+        "unknownRules": 0,
+        "written": false
+      }
+    },
+    "report stale": {
+      "files": {
+        "p/fixtures/things.ndjson": "{\"data\":{\"name\":\"a\",\"tested\":true,\"undocumented\":[\"intro\"]},\"externalId\":\"thing:a\",\"kind\":\"thing\",\"type\":\"record\"}\n{\"data\":{\"name\":\"b\",\"tested\":true,\"undocumented\":[]},\"externalId\":\"thing:b\",\"kind\":\"thing\",\"type\":\"record\"}"
+      },
+      "args": [
+        "report",
+        "p",
+        "--fixtures",
+        "-o",
+        "json",
+        "--baseline",
+        "p/results.json",
+        "--verdict",
+        "verdict.json",
+        "--ci"
+      ],
+      "exit": 1,
+      "json": {
+        "campaigns": {
+          "shorter": {
+            "description": null,
+            "draft": false,
+            "end": null,
+            "entities": {
+              "thing:a": {
+                "meeting": true
+              },
+              "thing:b": {
+                "meeting": true
+              }
+            },
+            "inScope": 2,
+            "includes": [
+              {
+                "atLeast": null,
+                "rules": [
+                  "short"
+                ],
+                "scorecard": "size"
+              }
+            ],
+            "measure": 0,
+            "meeting": 2,
+            "milestones": [],
+            "onTarget": true,
+            "owner": "group:maintainers",
+            "percent": 100,
+            "sinceStart": {
+              "entitiesShort": {
+                "from": 1,
+                "now": 0,
+                "percentDone": 100.0
+              },
+              "measure": {
+                "from": 0,
+                "now": 0,
+                "percentDone": 100.0
+              },
+              "recorded": "2026-12-31",
+              "start": "2026-01-01"
+            },
+            "start": "2026-01-01",
+            "status": "active",
+            "targetPercent": 100,
+            "title": "Every thing short",
+            "track": null
+          },
+          "tested": {
+            "description": null,
+            "draft": false,
+            "end": null,
+            "entities": {
+              "thing:a": {
+                "meeting": true
+              },
+              "thing:b": {
+                "meeting": true
+              }
+            },
+            "inScope": 2,
+            "includes": [
+              {
+                "atLeast": null,
+                "rules": [
+                  "tested"
+                ],
+                "scorecard": "quality"
+              }
+            ],
+            "measure": null,
+            "meeting": 2,
+            "milestones": [],
+            "onTarget": true,
+            "owner": "group:maintainers",
+            "percent": 100,
+            "sinceStart": {
+              "entitiesShort": {
+                "from": 0,
+                "now": 0,
+                "percentDone": 100.0
+              },
+              "recorded": "2026-12-31",
+              "start": null
+            },
+            "start": null,
+            "status": "active",
+            "targetPercent": 100,
+            "title": "Every thing tested",
+            "track": null
+          }
+        },
+        "fixtures": true,
+        "format": "seikika-report/v1",
+        "portal": "demo",
+        "results": {
+          "findings": {
+            "thing:a": {
+              "failing": {
+                "none-left": 1
+              },
+              "findingKeys": {
+                "none-left": [
+                  "c432b372e0e30267e65e26a12a42c7957ab52e25dfe3c6d4b929213d88965e45"
+                ]
+              },
+              "level": "none"
+            },
+            "thing:b": {
+              "level": "clean"
+            }
+          },
+          "quality": {
+            "thing:a": {
+              "failing": {
+                "documented": 1
+              },
+              "level": "bronze"
+            },
+            "thing:b": {
+              "level": "silver"
+            }
+          },
+          "size": {
+            "thing:a": {
+              "level": "small"
+            },
+            "thing:b": {
+              "level": "small"
+            }
+          }
+        },
+        "scores": {
+          "findings": {
+            "thing:a": {
+              "evidence": {
+                "none-left": [
+                  {
+                    "key": "intro",
+                    "text": "intro is undocumented"
+                  }
+                ]
+              },
+              "level": "none",
+              "rules": {
+                "none-left": "fail"
+              }
+            },
+            "thing:b": {
+              "level": "clean",
+              "rules": {
+                "none-left": "pass"
+              }
+            }
+          },
+          "quality": {
+            "thing:a": {
+              "evidence": {
+                "documented": [
+                  "intro"
+                ]
+              },
+              "level": "bronze",
+              "rules": {
+                "documented": "fail",
+                "tested": "pass"
+              }
+            },
+            "thing:b": {
+              "level": "silver",
+              "rules": {
+                "documented": "pass",
+                "tested": "pass"
+              }
+            }
+          },
+          "size": {
+            "thing:a": {
+              "level": "small",
+              "rules": {
+                "short": "pass"
+              }
+            },
+            "thing:b": {
+              "level": "small",
+              "rules": {
+                "short": "pass"
+              }
+            }
+          }
+        },
+        "skippedConnectors": [],
+        "snapshot": "1",
+        "sourceRevision": null
+      },
+      "verdict": {
+        "accepted": [],
+        "baseline": "p/results.json",
+        "changes": [],
+        "exitCode": 1,
+        "format": "seikika-verdict/v1",
+        "improvements": [
+          {
+            "entity": "thing:a",
+            "message": "none-left removed 1 finding(s)",
+            "scorecard": "findings"
+          },
+          {
+            "entity": "thing:a",
+            "message": "documented evidence shrank 2 → 1",
+            "scorecard": "quality"
+          }
+        ],
+        "mode": "ci",
+        "regressions": [],
+        "result": "stale",
+        "unknownRules": 0,
+        "written": false
+      }
+    },
+    "report unknown": {
+      "files": {
+        "p/fixtures/things.ndjson": "{\"data\":{\"name\":\"a\",\"tested\":null,\"undocumented\":[\"intro\",\"usage\"]},\"externalId\":\"thing:a\",\"kind\":\"thing\",\"type\":\"record\"}\n{\"data\":{\"name\":\"b\",\"tested\":true,\"undocumented\":[]},\"externalId\":\"thing:b\",\"kind\":\"thing\",\"type\":\"record\"}"
+      },
+      "args": [
+        "report",
+        "p",
+        "--fixtures",
+        "-o",
+        "json",
+        "--baseline",
+        "p/results.json",
+        "--verdict",
+        "verdict.json",
+        "--ci"
+      ],
+      "exit": 1,
+      "json": {
+        "campaigns": {
+          "shorter": {
+            "description": null,
+            "draft": false,
+            "end": null,
+            "entities": {
+              "thing:a": {
+                "gaps": [
+                  "size:rule short (waived)"
+                ],
+                "meeting": false
+              },
+              "thing:b": {
+                "meeting": true
+              }
+            },
+            "inScope": 2,
+            "includes": [
+              {
+                "atLeast": null,
+                "rules": [
+                  "short"
+                ],
+                "scorecard": "size"
+              }
+            ],
+            "measure": 0,
+            "meeting": 1,
+            "milestones": [],
+            "onTarget": false,
+            "owner": "group:maintainers",
+            "percent": 50,
+            "sinceStart": {
+              "entitiesShort": {
+                "from": 1,
+                "now": 1,
+                "percentDone": 0.0
+              },
+              "measure": {
+                "from": 0,
+                "now": 0,
+                "percentDone": 100.0
+              },
+              "recorded": "2026-12-31",
+              "start": "2026-01-01"
+            },
+            "start": "2026-01-01",
+            "status": "active",
+            "targetPercent": 100,
+            "title": "Every thing short",
+            "track": null
+          },
+          "tested": {
+            "description": null,
+            "draft": false,
+            "end": null,
+            "entities": {
+              "thing:a": {
+                "gaps": [
+                  "quality:rule tested (unknown)"
+                ],
+                "meeting": false
+              },
+              "thing:b": {
+                "meeting": true
+              }
+            },
+            "inScope": 2,
+            "includes": [
+              {
+                "atLeast": null,
+                "rules": [
+                  "tested"
+                ],
+                "scorecard": "quality"
+              }
+            ],
+            "measure": null,
+            "meeting": 1,
+            "milestones": [],
+            "onTarget": false,
+            "owner": "group:maintainers",
+            "percent": 50,
+            "sinceStart": {
+              "entitiesShort": {
+                "from": 0,
+                "now": 1,
+                "percentDone": 0.0
+              },
+              "recorded": "2026-12-31",
+              "start": null
+            },
+            "start": null,
+            "status": "active",
+            "targetPercent": 100,
+            "title": "Every thing tested",
+            "track": null
+          }
+        },
+        "fixtures": true,
+        "format": "seikika-report/v1",
+        "portal": "demo",
+        "results": {
+          "findings": {
+            "thing:a": {
+              "failing": {
+                "none-left": 2
+              },
+              "findingKeys": {
+                "none-left": [
+                  "0a4e4c29432ecb01b95f87d87ffaff9cb4f36ce4b89ff1a1a136ad1c7392ae07",
+                  "c432b372e0e30267e65e26a12a42c7957ab52e25dfe3c6d4b929213d88965e45"
+                ]
+              },
+              "level": "none"
+            },
+            "thing:b": {
+              "level": "clean"
+            }
+          },
+          "quality": {
+            "thing:a": {
+              "failing": {
+                "documented": 2
+              },
+              "level": "none",
+              "unknown": [
+                "tested"
+              ]
+            },
+            "thing:b": {
+              "level": "silver"
+            }
+          },
+          "size": {
+            "thing:a": {
+              "level": "small",
+              "waived": [
+                "short"
+              ]
+            },
+            "thing:b": {
+              "level": "small"
+            }
+          }
+        },
+        "scores": {
+          "findings": {
+            "thing:a": {
+              "evidence": {
+                "none-left": [
+                  {
+                    "key": "intro",
+                    "text": "intro is undocumented"
+                  },
+                  {
+                    "key": "usage",
+                    "text": "usage is undocumented"
+                  }
+                ]
+              },
+              "level": "none",
+              "rules": {
+                "none-left": "fail"
+              }
+            },
+            "thing:b": {
+              "level": "clean",
+              "rules": {
+                "none-left": "pass"
+              }
+            }
+          },
+          "quality": {
+            "thing:a": {
+              "evidence": {
+                "documented": [
+                  "intro",
+                  "usage"
+                ]
+              },
+              "level": "none",
+              "rules": {
+                "documented": "fail",
+                "tested": "unknown"
+              }
+            },
+            "thing:b": {
+              "level": "silver",
+              "rules": {
+                "documented": "pass",
+                "tested": "pass"
+              }
+            }
+          },
+          "size": {
+            "thing:a": {
+              "evidence": {
+                "short": [
+                  "intro",
+                  "usage"
+                ]
+              },
+              "level": "small",
+              "rules": {
+                "short": "waived"
+              }
+            },
+            "thing:b": {
+              "level": "small",
+              "rules": {
+                "short": "pass"
+              }
+            }
+          }
+        },
+        "skippedConnectors": [],
+        "snapshot": "1",
+        "sourceRevision": null
+      },
+      "verdict": {
+        "accepted": [],
+        "baseline": "p/results.json",
+        "changes": [
+          {
+            "entity": "thing:a",
+            "message": "tested unknown now (its data is missing)",
+            "scorecard": "quality"
+          },
+          {
+            "entity": "thing:a",
+            "message": "level \"bronze\" → \"none\"",
+            "scorecard": "quality"
+          }
+        ],
+        "exitCode": 1,
+        "format": "seikika-verdict/v1",
+        "improvements": [],
+        "mode": "ci",
+        "regressions": [],
+        "result": "unknown",
+        "unknownRules": 1,
+        "written": false
+      }
+    },
+    "report unreadable baseline": {
+      "files": {
+        "p/results.json": "{"
+      },
+      "args": [
+        "report",
+        "p",
+        "--fixtures",
+        "-o",
+        "json",
+        "--baseline",
+        "p/results.json",
+        "--verdict",
+        "verdict.json"
+      ],
+      "exit": 2,
+      "json": null,
+      "verdict": {
+        "exitCode": 2,
+        "format": "seikika-verdict/v1",
+        "message": "invalid baseline p/results.json: EOF while parsing an object at line 1 column 1",
+        "result": "error"
+      }
+    },
+    "report without baseline": {
+      "files": {
+        "p/results.json": ""
+      },
+      "args": [
+        "report",
+        "p",
+        "--fixtures",
+        "-o",
+        "json",
+        "--baseline",
+        "p/results.json",
+        "--verdict",
+        "verdict.json",
+        "--ci"
+      ],
+      "exit": 1,
+      "json": {
+        "campaigns": {
+          "shorter": {
+            "description": null,
+            "draft": false,
+            "end": null,
+            "entities": {
+              "thing:a": {
+                "gaps": [
+                  "size:rule short (waived)"
+                ],
+                "meeting": false
+              },
+              "thing:b": {
+                "meeting": true
+              }
+            },
+            "inScope": 2,
+            "includes": [
+              {
+                "atLeast": null,
+                "rules": [
+                  "short"
+                ],
+                "scorecard": "size"
+              }
+            ],
+            "measure": 0,
+            "meeting": 1,
+            "milestones": [],
+            "onTarget": false,
+            "owner": "group:maintainers",
+            "percent": 50,
+            "sinceStart": {
+              "entitiesShort": {
+                "from": 1,
+                "now": 1,
+                "percentDone": 0.0
+              },
+              "measure": {
+                "from": 0,
+                "now": 0,
+                "percentDone": 100.0
+              },
+              "recorded": "2026-12-31",
+              "start": "2026-01-01"
+            },
+            "start": "2026-01-01",
+            "status": "active",
+            "targetPercent": 100,
+            "title": "Every thing short",
+            "track": null
+          },
+          "tested": {
+            "description": null,
+            "draft": false,
+            "end": null,
+            "entities": {
+              "thing:a": {
+                "meeting": true
+              },
+              "thing:b": {
+                "meeting": true
+              }
+            },
+            "inScope": 2,
+            "includes": [
+              {
+                "atLeast": null,
+                "rules": [
+                  "tested"
+                ],
+                "scorecard": "quality"
+              }
+            ],
+            "measure": null,
+            "meeting": 2,
+            "milestones": [],
+            "onTarget": true,
+            "owner": "group:maintainers",
+            "percent": 100,
+            "sinceStart": {
+              "entitiesShort": {
+                "from": 0,
+                "now": 0,
+                "percentDone": 100.0
+              },
+              "recorded": "2026-12-31",
+              "start": null
+            },
+            "start": null,
+            "status": "active",
+            "targetPercent": 100,
+            "title": "Every thing tested",
+            "track": null
+          }
+        },
+        "fixtures": true,
+        "format": "seikika-report/v1",
+        "portal": "demo",
+        "results": {
+          "findings": {
+            "thing:a": {
+              "failing": {
+                "none-left": 2
+              },
+              "findingKeys": {
+                "none-left": [
+                  "0a4e4c29432ecb01b95f87d87ffaff9cb4f36ce4b89ff1a1a136ad1c7392ae07",
+                  "c432b372e0e30267e65e26a12a42c7957ab52e25dfe3c6d4b929213d88965e45"
+                ]
+              },
+              "level": "none"
+            },
+            "thing:b": {
+              "level": "clean"
+            }
+          },
+          "quality": {
+            "thing:a": {
+              "failing": {
+                "documented": 2
+              },
+              "level": "bronze"
+            },
+            "thing:b": {
+              "level": "silver"
+            }
+          },
+          "size": {
+            "thing:a": {
+              "level": "small",
+              "waived": [
+                "short"
+              ]
+            },
+            "thing:b": {
+              "level": "small"
+            }
+          }
+        },
+        "scores": {
+          "findings": {
+            "thing:a": {
+              "evidence": {
+                "none-left": [
+                  {
+                    "key": "intro",
+                    "text": "intro is undocumented"
+                  },
+                  {
+                    "key": "usage",
+                    "text": "usage is undocumented"
+                  }
+                ]
+              },
+              "level": "none",
+              "rules": {
+                "none-left": "fail"
+              }
+            },
+            "thing:b": {
+              "level": "clean",
+              "rules": {
+                "none-left": "pass"
+              }
+            }
+          },
+          "quality": {
+            "thing:a": {
+              "evidence": {
+                "documented": [
+                  "intro",
+                  "usage"
+                ]
+              },
+              "level": "bronze",
+              "rules": {
+                "documented": "fail",
+                "tested": "pass"
+              }
+            },
+            "thing:b": {
+              "level": "silver",
+              "rules": {
+                "documented": "pass",
+                "tested": "pass"
+              }
+            }
+          },
+          "size": {
+            "thing:a": {
+              "evidence": {
+                "short": [
+                  "intro",
+                  "usage"
+                ]
+              },
+              "level": "small",
+              "rules": {
+                "short": "waived"
+              }
+            },
+            "thing:b": {
+              "level": "small",
+              "rules": {
+                "short": "pass"
+              }
+            }
+          }
+        },
+        "skippedConnectors": [],
+        "snapshot": "1",
+        "sourceRevision": null
+      },
+      "verdict": {
+        "accepted": [],
+        "baseline": "p/results.json",
+        "changes": [],
+        "exitCode": 1,
+        "format": "seikika-verdict/v1",
+        "improvements": [],
+        "mode": "ci",
+        "regressions": [],
+        "result": "missing-baseline",
+        "unknownRules": 0,
+        "written": false
+      }
+    },
+    "test": {
+      "files": {},
+      "args": [
+        "test",
+        "p",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "json": {
+        "authz_tests": [],
+        "diagnostics": [],
+        "failed": 0,
+        "results": [
+          {
+            "file": "tests/quality.test.yaml",
+            "name": "a reaches bronze",
+            "passed": true,
+            "suite": "quality"
+          }
+        ]
+      },
+      "verdict": null
+    },
+    "test wrong": {
+      "files": {
+        "p/tests/quality.test.yaml": "name: quality\nassert:\n  - name: a reaches silver\n    expect: score('quality', 'thing:a').level == 'silver'\n"
+      },
+      "args": [
+        "test",
+        "p",
+        "--format",
+        "json"
+      ],
+      "exit": 1,
+      "json": {
+        "authz_tests": [],
+        "diagnostics": [],
+        "failed": 1,
+        "results": [
+          {
+            "error": "evaluated to Bool(false)",
+            "file": "tests/quality.test.yaml",
+            "name": "a reaches silver",
+            "passed": false,
+            "suite": "quality"
+          }
+        ]
+      },
+      "verdict": null
+    },
+    "validate": {
+      "files": {},
+      "args": [
+        "validate",
+        "p",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "json": {
+        "errors": [],
+        "included": [],
+        "manifest": "seikika.yaml",
+        "messages": 2,
+        "ok": true
+      },
+      "verdict": null
+    },
+    "validate nothing": {
+      "files": {},
+      "args": [
+        "validate",
+        "nowhere",
+        "--format",
+        "json"
+      ],
+      "exit": 2,
+      "json": {
+        "load_error": "nowhere: No such file or directory (os error 2)",
+        "ok": false
+      },
+      "verdict": null
+    },
+    "validate wrong": {
+      "files": {
+        "p/seikika.yaml": "\napiVersion: seikika.com/v1alpha1\nportal: {name: demo, title: Demo, owner: group:maintainers, seikika: \"0.1\"}\nconnectors:\n  - {name: things, package: builtin:git-files, runtime: remote, records: [thing], freshness: {thing: 1h}}\nkinds:\n  - name: Thing\n    description: A thing with docs and tests.\n    identityFrom: [connector:things]\n    fields:\n      tested: {type: boolean, description: Whether it has a test.}\n      undocumented: {type: list, items: string, description: Its undocumented parts.}\n    sources: {default: [connector:things]}\n    map:\n      - {from: things/thing, id: \"'thing:' + record.name\", set: \"{'tested': record.tested, 'undocumented': record.undocumented}\"}\nscorecards:\n  - name: quality\n    kind: Thing\n    owner: group:maintainers\n    levels: [bronze, silver]\n    ratchet: {newEntitiesAtLeast: bronze}\n    rules:\n      - {name: tested, level: bronze, check: \"entity.nothing\", fix: \"Add a test.\"}\n      - {name: documented, level: silver, check: \"entity.undocumented.size() == 0\", evidence: \"entity.undocumented\", fix: \"Document them.\"}\n  - name: size\n    kind: Thing\n    owner: group:maintainers\n    levels: [small]\n    ratchet: {newEntitiesAtLeast: small}\n    rules:\n      - {name: short, level: small, check: \"entity.undocumented.size() < 2\", measure: \"entity.undocumented.size()\", evidence: \"entity.undocumented\", fix: \"Shorten it.\"}\n  - name: findings\n    kind: Thing\n    owner: group:maintainers\n    levels: [clean]\n    rules:\n      - {name: none-left, level: clean, check: \"entity.undocumented.size() == 0\", findingIdentity: true, evidence: \"entity.undocumented.map(f, {'key': f, 'text': f + ' is undocumented'})\", fix: \"Document them.\"}\nwaivers:\n  - {scorecard: size, entity: 'thing:a', rule: short, decision: D01MAV06R7TGJ01ZZ9BJKTCR2Y2, reason: Approved exception., expires: 2099-12-31}\ncampaigns:\n  - name: tested\n    owner: group:maintainers\n    title: Every thing tested\n    includes: [{scorecard: quality, rules: [tested]}]\n  - name: shorter\n    owner: group:maintainers\n    title: Every thing short\n    start: 2026-01-01\n    includes: [{scorecard: size, rules: [short]}]\ntests: [tests/quality.test.yaml]\n"
+      },
+      "args": [
+        "validate",
+        "p",
+        "--format",
+        "json"
+      ],
+      "exit": 1,
+      "json": {
+        "errors": [
+          {
+            "code": "cel.field",
+            "file": "seikika.yaml",
+            "message": "reads entity.nothing, but kind Thing declares no field or extension namespace nothing",
+            "path": "/scorecards/0/rules/0/check"
+          }
+        ],
+        "included": [],
+        "manifest": "seikika.yaml",
+        "messages": 2,
+        "ok": false
+      },
+      "verdict": null
+    },
+    "validate wrong as text": {
+      "files": {
+        "p/seikika.yaml": "\napiVersion: seikika.com/v1alpha1\nportal: {name: demo, title: Demo, owner: group:maintainers, seikika: \"0.1\"}\nconnectors:\n  - {name: things, package: builtin:git-files, runtime: remote, records: [thing], freshness: {thing: 1h}}\nkinds:\n  - name: Thing\n    description: A thing with docs and tests.\n    identityFrom: [connector:things]\n    fields:\n      tested: {type: boolean, description: Whether it has a test.}\n      undocumented: {type: list, items: string, description: Its undocumented parts.}\n    sources: {default: [connector:things]}\n    map:\n      - {from: things/thing, id: \"'thing:' + record.name\", set: \"{'tested': record.tested, 'undocumented': record.undocumented}\"}\nscorecards:\n  - name: quality\n    kind: Thing\n    owner: group:maintainers\n    levels: [bronze, silver]\n    ratchet: {newEntitiesAtLeast: bronze}\n    rules:\n      - {name: tested, level: bronze, check: \"entity.nothing\", fix: \"Add a test.\"}\n      - {name: documented, level: silver, check: \"entity.undocumented.size() == 0\", evidence: \"entity.undocumented\", fix: \"Document them.\"}\n  - name: size\n    kind: Thing\n    owner: group:maintainers\n    levels: [small]\n    ratchet: {newEntitiesAtLeast: small}\n    rules:\n      - {name: short, level: small, check: \"entity.undocumented.size() < 2\", measure: \"entity.undocumented.size()\", evidence: \"entity.undocumented\", fix: \"Shorten it.\"}\n  - name: findings\n    kind: Thing\n    owner: group:maintainers\n    levels: [clean]\n    rules:\n      - {name: none-left, level: clean, check: \"entity.undocumented.size() == 0\", findingIdentity: true, evidence: \"entity.undocumented.map(f, {'key': f, 'text': f + ' is undocumented'})\", fix: \"Document them.\"}\nwaivers:\n  - {scorecard: size, entity: 'thing:a', rule: short, decision: D01MAV06R7TGJ01ZZ9BJKTCR2Y2, reason: Approved exception., expires: 2099-12-31}\ncampaigns:\n  - name: tested\n    owner: group:maintainers\n    title: Every thing tested\n    includes: [{scorecard: quality, rules: [tested]}]\n  - name: shorter\n    owner: group:maintainers\n    title: Every thing short\n    start: 2026-01-01\n    includes: [{scorecard: size, rules: [short]}]\ntests: [tests/quality.test.yaml]\n"
+      },
+      "args": [
+        "validate",
+        "p"
+      ],
+      "exit": 1,
+      "json": null,
+      "verdict": null
+    }
+  }
+}

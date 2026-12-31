@@ -29,10 +29,10 @@ records:
   - id: cli-text-output
     contract: command-line
     observed: >-
-      `seikika validate` prints one line for each problem and offers no JSON.
-      People who want to process the result have to parse the text.
+      Commands print text for people unless a flag asks for JSON. Scripts can
+      parse the text all the same.
     stance: undecided
-    proposal: Add JSON output first. Then declare the text unstable.
+    proposal: Declare the text unstable where the command also offers JSON.
   - id: cli-json-output
     contract: command-line
     observed: >-
@@ -40,6 +40,8 @@ records:
       `seikika report`.
     stance: undecided
     proposal: Promise that members are only added within a major release.
+    name: commands_exit_and_answer_as_in_the_last_release
+    check: crates/seikika-cli/tests/released_outputs.rs
   - id: cli-flag-values
     contract: command-line
     observed: The words that a flag takes and its default stay.
@@ -47,3 +49,12 @@ records:
     proposal: Promise it.
     name: every_command_flag_and_value_of_the_last_release_still_works
     check: crates/seikika-cli/tests/released.rs
+  - id: cli-refused-read
+    contract: command-line
+    observed: >-
+      `get`, `query` and `score` exit with 1 when the portal refuses the read,
+      and with 2 when it doesn't know the caller or can't be reached.
+    stance: undecided
+    proposal: Promise it with the other exit statuses.
+    name: a_read_that_the_portal_refuses_does_not_exit_with_0
+    check: crates/seikika-cli/tests/released_outputs.rs

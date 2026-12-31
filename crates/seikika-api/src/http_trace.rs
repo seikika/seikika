@@ -243,6 +243,34 @@ mod tests {
         assert!(said.contains(UNMATCHED), "{said}");
     }
 
+    /// Alerts compare the metric with numbers of seconds, as its name says.
+    #[tokio::test]
+    async fn the_time_of_a_request_is_recorded_in_seconds() {
+        let _telemetry = seikika_telemetry::init(seikika_telemetry::TelemetryOptions {
+            mode: Some(seikika_telemetry::TelemetryMode::Local),
+            prometheus: Some(true),
+            ..Default::default()
+        });
+        let wait = std::time::Duration::from_millis(50);
+        let slow = move || async move { tokio::time::sleep(wait).await };
+        let app = Router::new()
+            .route("/slow", get(slow))
+            .layer(middleware::from_fn(layer));
+        let began = std::time::Instant::now();
+        let request = Request::builder().uri("/slow").body(Body::empty());
+        app.oneshot(request.unwrap()).await.unwrap();
+        let took = began.elapsed();
+        let metrics = seikika_telemetry::metrics_text();
+        let sum =
+            "seikika_http_request_seconds_sum{method=\"GET\",route=\"/slow\",status=\"200\"} ";
+        let sum = metrics.lines().find_map(|l| l.strip_prefix(sum)).unwrap();
+        let sum: f64 = sum.parse().unwrap();
+        assert!(
+            sum >= wait.as_secs_f64() && sum <= took.as_secs_f64(),
+            "{sum} for {took:?}"
+        );
+    }
+
     #[tokio::test]
     async fn a_request_without_an_answer_is_counted() {
         let _telemetry = seikika_telemetry::init(seikika_telemetry::TelemetryOptions {

@@ -183,3 +183,23 @@ records:
       anything.
     name: an_approval_without_a_decision_approves
     check: crates/seikika-serve/tests/api_behaviors.rs
+  - id: api-history-days
+    contract: http-api
+    observed: >-
+      A history of results covers 90 days unless asked.
+    stance: undecided
+    proposal: >-
+      Promise it.
+    name: a_history_covers_90_days_unless_asked
+    check: crates/seikika-api/src/history.rs
+  - id: api-redacted-rules
+    contract: http-api
+    observed: >-
+      For a caller who may not see the details of a scorecard, `rules` is an
+      object with `redacted`, `requires` and `visible_to` in place of the
+      rules.
+    stance: undecided
+    proposal: >-
+      Promise it, and warn on the API page that `redacted` is not a rule.
+    name: facets_actions_and_revocation
+    check: crates/seikika-serve/tests/authz.rs

@@ -225,6 +225,40 @@ async fn filters_and_relations_read_across_companies() {
     );
 }
 
+/// As Backstage's own code has it. A script that reads one page misses entities when this gets lower.
+#[tokio::test]
+async fn a_page_of_a_query_has_200_entities_unless_asked() {
+    let p = Portal::start().await;
+    let fixture = std::fs::read_to_string(portal().join("fixtures/acme.ndjson")).unwrap();
+    let mut records = fixture
+        .lines()
+        .map(|l| serde_json::from_str::<Value>(l).unwrap());
+    let one = records
+        .find(|r| r["kind"] == "backstage-component")
+        .unwrap()
+        .to_string();
+    let name = serde_json::from_str::<Value>(&one).unwrap()["data"]["name"].clone();
+    let many: Vec<Value> = (0..201)
+        .map(|n| {
+            let other = one.replace(name.as_str().unwrap(), &format!("copy-{n}"));
+            serde_json::from_str(&other).unwrap()
+        })
+        .collect();
+    let ingest = p.http.post(format!("{}/v1/ingest", p.url));
+    let ingest = ingest.header("x-seikika-connector", "acme").json(&many);
+    let answer = ingest.send().await.unwrap();
+    assert_eq!(answer.status(), 202);
+    let answer: Value = answer.json().await.unwrap();
+    p.wait(answer["input_version"].as_u64().unwrap()).await;
+    let query = "/entities/by-query?filter=kind=component";
+    for (limit, items) in [("", 200), ("&limit=201", 201)] {
+        let page = p.get(&format!("{query}{limit}")).await;
+        assert_eq!(page["items"].as_array().unwrap().len(), items, "{limit}");
+        assert!(page["totalItems"].as_u64() > Some(200), "{limit}");
+        assert!(page["pageInfo"]["nextCursor"].is_string(), "{limit}");
+    }
+}
+
 #[tokio::test]
 async fn queries_page_in_order_and_refs_answer_in_order() {
     let p = Portal::start().await;

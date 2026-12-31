@@ -59,8 +59,8 @@ records:
     observed: One message holds at most 8 MiB, and so does one batch over HTTP.
     stance: undecided
     proposal: Promise that the limit never gets lower within v1.
-    name: exact_limit_crlf_and_multiple_frames
-    check: crates/seikika-connect/src/stdio.rs
+    name: a_message_of_8_mib_still_fits
+    check: crates/seikika-connect-core/tests/probes/compat.rs
   - id: connector-held-removals
     contract: connector-protocol
     observed: A complete read that leaves out 90% or more of a kind removes nothing.
@@ -68,3 +68,32 @@ records:
     proposal: >-
       Promise that such a read waits for a person. Keep the share free to
       change.
+  - id: connector-command-fields
+    contract: connector-protocol
+    observed: >-
+      A command holds only the fields that its connector negotiated.
+    stance: promised
+    reason: >-
+      Features are negotiated in `welcome` (D01M939Q54YMW25S35NCQ97VXP5).
+    name: a_session_with_the_last_release_goes_the_same_way
+    check: crates/seikika-connect-core/tests/probes/compat.rs
+  - id: connector-deadlines
+    contract: connector-protocol
+    observed: >-
+      A full read has ten minutes and a refresh one, unless
+      `capabilities.durations` says otherwise.
+    stance: undecided
+    proposal: >-
+      Promise that neither gets shorter within v1.
+    name: a_session_with_the_last_release_goes_the_same_way
+    check: crates/seikika-connect-core/tests/probes/compat.rs
+  - id: connector-commands-at-once
+    contract: connector-protocol
+    observed: >-
+      A connector gets one command at a time, or as many as
+      `capabilities.max_concurrency` says.
+    stance: promised
+    reason: >-
+      The specification of version 1 says so.
+    name: a_connector_gets_no_more_commands_at_once_than_it_offers
+    check: crates/seikika-connect-core/tests/probes/compat.rs

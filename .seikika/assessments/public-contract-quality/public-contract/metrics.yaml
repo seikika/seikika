@@ -1,8 +1,8 @@
 apiVersion: seikika.com/assessment/v1
 entity: public-contract:metrics
 rubric: public-contract-quality
-subjectHash: 2b1edc130687
-rubricHash: 2a1ded58cba7efa5ee45a023cc62a944af29a6f3d3fef7ca3fd2b684ccfd1ab7
+subjectHash: 75241e922d8a
+rubricHash: 9ec49b83ae79e7ea027c995acfa8b115017fa77a3821fb6b2c8601fa1c3ac61e
 assessor:
   kind: agent
   name: Independent reviewer, who wrote neither the catalog nor the rubric
@@ -31,46 +31,37 @@ verdicts:
         but there it is the age of the catalog
   - criterion: visible-behavior-is-listed
     revision: 2
-    verdict: fail
-    since: 2026-12-31
+    verdict: pass
     reason: >-
-      The placeholder series were added. What a metric counts is still not
-      listed. It has changed once under the same name, and an alert then fires
-      for another reason. The first entry covers name, type, unit and labels
-      only.
-    suggestion: >-
-      Add the meaning of each metric that an alert rule in ops/alerts reads.
+      What a metric counts is listed now, with the one that changed in 0.20,
+      and so is when the time of a request starts and ends.
     quotes:
-    - path: npm/site/src/content/docs/operators/observability.md
-      text: >-
-        Release 0.19 and earlier already export `seikika_snapshot_lag_seconds`,
-        but there it is the age of the catalog
     - path: .seikika/contracts/behaviors-metrics.yaml
       text: >-
-        Each metric of 0.20.0 keeps its name, type, unit and labels.
+        A metric can start to count something else under the same name.
   - criterion: break-would-be-caught
-    revision: 2
+    revision: 3
     verdict: fail
     since: 2026-12-31
     reason: >-
-      A renamed label fails now, also when the expected lines are changed with
-      it, and changed buckets fail too. The promise names the unit, and there
-      a break gets through. I made the server record request times in
-      milliseconds under the name that ends in `_seconds`, and all listed
-      tests passed. They call the recorder with their own numbers and never
-      look at what the server hands to it. Every alert on slow requests would
-      fire.
+      The time of a request is now measured through the server's own code, so
+      the wrong unit of the last review fails. The other times have no such
+      test. I let the server hand over `seikika_connector_lag_seconds` in
+      milliseconds, and the two tests of the catalog passed. The third, for
+      requests, never reads it. Our own alert for a connector that has stopped
+      reading compares that metric with its limit. It would fire for every
+      connector.
     suggestion: >-
-      Send one request through the server and check that the recorded time is
-      below a second.
+      Read one connector, and compare the lag, the freshness and the age in
+      the scrape with the time that has passed.
     quotes:
-    - path: crates/seikika-api/src/http_trace.rs
+    - path: ops/alerts/portal.yaml
       text: >-
-        seikika_telemetry::catalog::record_http(method, &self.route, status,
-        took);
-    - path: crates/seikika-telemetry/tests/metric_values.rs
+        min by (job, connector, kind) (seikika_connector_lag_seconds) > 2 * max
+    - path: crates/seikika-api/src/state.rs
       text: >-
-        catalog::record_http("GET", "/v1/entities/{id}", 503, 0.2);
+        catalog::set_connector_lag(&connector.name, kind,
+        now.saturating_sub(read));
   - criterion: change-has-a-path
     revision: 2
     verdict: fail
@@ -104,5 +95,6 @@ verdicts:
       text: >-
         renaming or removing is major.
 summary: >-
-  The scrape is now compared with the last release, which closes most of
-  the first gap. What the server measures, and in which unit, is not.
+  Names, labels and one unit are guarded where the server measures. The
+  other times are not, and a metric can still change its meaning under its
+  name.

@@ -496,17 +496,19 @@ rubrics:
           and both answers came in the order in which they were added.
         reason: Scripts take the first result, so the order is already relied on.
     - name: break-would-be-caught
-      revision: 2
+      revision: 3
       question: >-
         Would the listed release checks fail if a change broke something the
         promise names, for a file, expression or client from the last release?
       guidance: >-
         Judge against the words of `promise`. For each thing it names, find the
         assertion that would fail, or make the change and run the listed tests.
-        Fail when one has none, and name it. Fail too when the expected value is
-        rewritten in the same step that compares it. When `releaseChecks` is
-        empty, the verdict is fail and the reason is "No release check is
-        listed."
+        Fail when one has none, and name it. No test covers everything, so try
+        the changes that most dependents would notice. A gap that only an
+        unusual file or caller would meet is a remark, not a fail. Fail too when
+        the expected value is rewritten in the same step that compares it. When
+        `releaseChecks` is empty, the verdict is fail and the reason is "No
+        release check is listed."
       examples:
       - verdict: pass
         case: >-

@@ -1,8 +1,8 @@
 apiVersion: seikika.com/assessment/v1
 entity: public-contract:ratchet-baseline
 rubric: public-contract-quality
-subjectHash: ee2e792172e9
-rubricHash: 2a1ded58cba7efa5ee45a023cc62a944af29a6f3d3fef7ca3fd2b684ccfd1ab7
+subjectHash: 22eb66b874bc
+rubricHash: 9ec49b83ae79e7ea027c995acfa8b115017fa77a3821fb6b2c8601fa1c3ac61e
 assessor:
   kind: agent
   name: Independent reviewer, who wrote neither the catalog nor the rubric
@@ -31,38 +31,32 @@ verdicts:
         *Status:* Proposal.
   - criterion: visible-behavior-is-listed
     revision: 2
-    verdict: fail
-    since: 2026-12-31
+    verdict: pass
     reason: >-
-      New entities are listed now, for both modes. An entity that goes is not.
-      I removed one from the portal, and the plain comparison reported a
-      change and exited 0, while `--ci` exited 1 as out of date. So a failing
-      entity can leave a gate by being deleted or renamed. If that became a
-      regression, jobs that pass today would stop.
-    suggestion: >-
-      Add an entity that the baseline has and the report doesn't, in both
-      modes.
+      The entity that disappears is listed now, for both modes. With new
+      entities, waivers, finding keys and renamed levels already there, I know
+      of nothing larger that is missing.
     quotes:
     - path: .seikika/contracts/behaviors-ratchet-baseline.yaml
       text: >-
-        An entity that the baseline does not have passes a plain comparison
+        An entity that only the baseline has is a change and no regression.
   - criterion: break-would-be-caught
-    revision: 2
+    revision: 3
     verdict: pass
     reason: >-
-      A baseline that 0.21.0 wrote is frozen, with a measure, finding keys, a
-      waiver and two campaigns. The test compares it under `--ci` and checks
-      that an update keeps the rest. I renamed the key of the campaigns again,
-      and this time it failed. One part is not in the file: the rules that a
-      report could not evaluate, stored as `unknown`. I renamed that key and
-      nothing failed, although our own baseline has such rows.
+      The frozen baseline of 0.21.0 still covers measures, finding keys,
+      waivers and campaigns, and `unknown`, the part that was missing, is now
+      in a compared report. Runs against a good, a worse, an outdated, an
+      unreadable and a missing baseline keep their exit status and their
+      verdict. I read these assertions and didn't make the change to `unknown`
+      again.
     quotes:
     - path: crates/seikika-cli/tests/released.rs
       text: >-
-        for part in ["campaigns", "\"measure\"", "findingKeys", "waived"] {
-    - path: crates/seikika-cli/tests/released.rs
-      text: >-
         fn every_part_of_a_baseline_that_0_21_0_wrote_still_holds() {
+    - path: crates/seikika-cli/tests/released_outputs.rs
+      text: >-
+        fn the_cases_cover_every_exit_status_and_every_result() {
   - criterion: change-has-a-path
     revision: 2
     verdict: fail
@@ -97,5 +91,5 @@ verdicts:
       text: >-
         | `stale` | Review the changed results.
 summary: >-
-  The frozen baseline of 0.21.0 is the best release check among the saved
-  files. A renamed level still loosens a gate.
+  The best tested saved file. A renamed level still loosens a gate, and
+  the page has no rule for change.

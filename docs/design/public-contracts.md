@@ -65,6 +65,7 @@ reviewer that, and a surface without a current review gets no level on `review-p
    behavior list and the release checks, so a change to one of them makes it outdated. A renewed
    snapshot of a release does not.
 
+How users hear of a change is [one rule for all surfaces](./notice-of-change.md), still a proposal.
 A decision on how a surface may change goes in `docs/decisions/`. A stance that would break existing
 files or clients needs a maintainer's decision first, so leave it `undecided` until then.
 
@@ -79,7 +80,10 @@ named, and the next one is compared with it.
 | Reserved kinds, with their fields and IDs | Yes | `crates/seikika-model/src/reserved/contract.rs` |
 | Settings with their documented words, and GitHub steps | Yes | `crates/seikika-model/tests/released_operations.rs` |
 | Metrics with their labels | Yes | `prom_catalog.rs` and `metric_values.rs` in `crates/seikika-telemetry/tests/` |
+| Values and defaults of the Helm chart | Yes | `released_manifest.rs` and `released_operations.rs` in `crates/seikika-model/tests/` |
 | Commands, flags, defaults and values | Yes | `crates/seikika-cli/tests/released.rs` |
+| Exit status and JSON of `validate`, `test`, `report`, `plan` and `assess check` | Yes | `crates/seikika-cli/tests/released_outputs.rs` |
+| The catalog, scores and permissions of the reference portal | Yes | `crates/seikika-cli/tests/released_outputs.rs` |
 | A connector's session with a portal | Yes | `crates/seikika-connect-core/tests/probes/compat.rs` |
 | Baselines and assessments of 0.20.0 and 0.21.0 | No. Add one when the format gains a part | `crates/seikika-cli/tests/released.rs` |
 
@@ -87,6 +91,9 @@ named, and the next one is compared with it.
 are from another version than the program. To change the command line, also run
 `cargo test -p seikika-cli --test released write_commands -- --ignored`, which updates the list that the next
 release keeps.
+
+Limits and the words of a closed setting are written by hand in a test, because a lower limit or a missing
+word is a break whenever it happens. How a GitHub step fails its job is tested the same way.
 
 When one of these tests fails, keep the old form working. Edit a snapshot by hand only for a break that a
 decision record accepts.
@@ -96,7 +103,8 @@ decision record accepts.
 - A surface that nobody listed. Look for new ones in each release review.
 - A listed test that names a behavior and doesn't test it. The review covers this.
 - A setting, a metric or a field that keeps its name and changes its meaning, unless a test compares a result.
-- The JSON that commands print, and the parts of a surface that no release has written down.
+  Two settings, the time of a request and one portal have such a test.
+- The JSON of other commands, and the parts of a surface that no release has written down.
 - `notInCi` finds a Cargo test through the workspace's test command. It doesn't show that the test ran
   on a given machine: tests that need OpenFGA skip themselves without it.
 

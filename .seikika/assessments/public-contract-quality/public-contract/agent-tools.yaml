@@ -1,0 +1,98 @@
+apiVersion: seikika.com/assessment/v1
+entity: public-contract:agent-tools
+rubric: public-contract-quality
+subjectHash: 87a8bcc98d5e
+rubricHash: 9ec49b83ae79e7ea027c995acfa8b115017fa77a3821fb6b2c8601fa1c3ac61e
+assessor:
+  kind: agent
+  name: Independent reviewer, who wrote neither the catalog nor the rubric
+  model: claude-opus-5-6
+at: 2026-12-31
+verdicts:
+  - criterion: promise-is-clear
+    revision: 2
+    verdict: fail
+    reason: >-
+      The page lists tools and arguments and settles no change to them. An
+      agent's author can't tell if a tool may be renamed, if an argument may
+      become required, or if the 200 results of `query` may become fewer. The
+      promise stands in the catalog and the design, which readers of the page
+      don't see. The page doesn't show what a tool answers either.
+    suggestion: >-
+      Say on the page what the promise says, add defaults and limits, and link
+      the schemas of the answers.
+    quotes:
+    - path: npm/site/src/content/docs/reference/mcp.mdx
+      text: >-
+        For a running portal, use `tools/list` to read the schemas it serves.
+    - path: .seikika/contracts/surfaces.yaml
+      text: >-
+        Tool names, inputs and structured results only gain optional parts.
+  - criterion: visible-behavior-is-listed
+    revision: 2
+    verdict: pass
+    reason: >-
+      The hints are listed now. How a failed call looks is worth an entry too:
+      `isError` with the problem's `code`, and no protocol error. The MCP
+      specification asks for the first half.
+    quotes:
+    - path: .seikika/contracts/behaviors-agent-tools.yaml
+      text: >-
+        Each tool says in `readOnlyHint` whether it only reads.
+  - criterion: break-would-be-caught
+    revision: 3
+    verdict: pass
+    reason: >-
+      Names and inputs are compared with 0.21.0, and `mcp.rs`, which reads the
+      results of tool calls, is a release check now. It caught missing results
+      and missing hints in the last review. One default is still open.
+      `search` returned 10 entities in place of 20, and no listed test failed,
+      although the behavior list promises 20 and names a test that asks only
+      `query`.
+    quotes:
+    - path: crates/seikika-serve/tests/mcp.rs
+      text: >-
+        async fn read_tools_over_tools_call() {
+    - path: .seikika/contracts/behaviors-agent-tools.yaml
+      text: >-
+        `search` gives 20 entities and `query` 200.
+  - criterion: change-has-a-path
+    revision: 2
+    verdict: fail
+    reason: >-
+      A tool that a portal doesn't know is refused with an error that names
+      it. An argument isn't. A saved instruction with an argument that was
+      renamed, or that an older portal doesn't have, is accepted without it.
+      `query` with a misspelled `filter` returns every entity of the kind, and
+      the agent takes them for the matches. Agents read the tool list again in
+      each session, so this hits saved instructions and skills more than
+      clients.
+    suggestion: >-
+      Refuse an unknown argument as a tool error that names it, as the list
+      proposes.
+    quotes:
+    - path: .seikika/contracts/behaviors-agent-tools.yaml
+      text: >-
+        A misspelled argument is ignored, and one of the wrong type counts as
+    - path: crates/seikika-serve/tests/mcp.rs
+      text: >-
+        json!({"kind": "Repository", "filtre": "false"}),
+  - criterion: change-is-announced
+    revision: 1
+    verdict: fail
+    reason: >-
+      I looked for where a notice would appear and for the shortest time in
+      which the old way still works. The page says neither. An agent could be
+      told in the description of a tool that it is about to go, and nothing
+      promises that.
+    suggestion: >-
+      Keep an old tool for a stated number of minor releases, and say in its
+      description what replaces it.
+    quotes:
+    - path: npm/site/src/content/docs/reference/mcp.mdx
+      text: >-
+        This page reads the built-in tool definitions from `seikika describe` at
+        build time.
+summary: >-
+  Names, inputs and results are guarded. A misspelled argument is still
+  ignored, and the page that agents' authors read promises nothing.

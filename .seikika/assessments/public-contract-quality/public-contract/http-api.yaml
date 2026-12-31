@@ -1,0 +1,100 @@
+apiVersion: seikika.com/assessment/v1
+entity: public-contract:http-api
+rubric: public-contract-quality
+subjectHash: 92f423c06ee5
+rubricHash: 9ec49b83ae79e7ea027c995acfa8b115017fa77a3821fb6b2c8601fa1c3ac61e
+assessor:
+  kind: agent
+  name: Independent reviewer, who wrote neither the catalog nor the rubric
+  model: claude-opus-5-6
+at: 2026-12-31
+verdicts:
+  - criterion: promise-is-clear
+    revision: 2
+    verdict: fail
+    reason: >-
+      The page settles two changes with one sentence: a public operation gains
+      optional parts and loses none. So no name goes and no part becomes
+      required. It doesn't settle defaults, such as the 100 entities of a page
+      or the 90 days of a history. It doesn't say either whether a member may
+      change its meaning, or whether the limit of 1000 may get lower.
+    suggestion: >-
+      Add that defaults and meanings stay within `/v1`, and that limits only
+      grow.
+    quotes:
+    - path: npm/site/src/content/docs/users/api.md
+      text: >-
+        Build on it. It gains optional parts and loses none within `/v1`.
+    - path: npm/site/src/content/docs/users/api.md
+      text: >-
+        It returns 100 at a time unless you set `limit`, up to 1000.
+  - criterion: visible-behavior-is-listed
+    revision: 2
+    verdict: pass
+    reason: >-
+      The marker for hidden rules and the 90 days of a history are listed now,
+      and they were the ones that I missed. The header `x-seikika-snapshot` is
+      a smaller one.
+    quotes:
+    - path: .seikika/contracts/behaviors-http-api.yaml
+      text: >-
+        For a caller who may not see the details of a scorecard, `rules` is an
+  - criterion: break-would-be-caught
+    revision: 3
+    verdict: pass
+    reason: >-
+      The checks ask a portal now. The breaks of the last review, answers
+      without an audience and scorecard results without `fix`, fail in
+      `api_behaviors.rs` and `authz.rs`, which are listed. This time I let a
+      page of entities say that nothing follows, and `api_behaviors.rs`
+      failed. The test for the 90 days compares a constant and not an answer.
+    quotes:
+    - path: crates/seikika-serve/tests/api_behaviors.rs
+      text: >-
+        async fn each_answer_says_whom_it_is_for() {
+    - path: crates/seikika-serve/tests/authz.rs
+      text: >-
+        async fn facets_actions_and_revocation() {
+    - path: crates/seikika-api/src/history.rs
+      text: >-
+        assert_eq!(DAYS_READ, 90);
+  - criterion: change-has-a-path
+    revision: 2
+    verdict: fail
+    reason: >-
+      Another major is refused. `/v2/entities` gives a 404 problem and not a
+      page. Within `/v1` a request can be misread, because an unknown
+      parameter is ignored. A script written for a newer portal that sends its
+      new filter to an older one gets the whole catalog with status 200. The
+      same would happen after a parameter goes. The 0.21.0 command line gave
+      the same seven answers as this build when it read a new portal.
+    suggestion: >-
+      Refuse an unknown parameter with 400, as the list proposes.
+    quotes:
+    - path: .seikika/contracts/behaviors-http-api.yaml
+      text: >-
+        A misspelled parameter is ignored. `?kindd=Repository` returns the whole
+    - path: npm/site/src/content/docs/users/api.md
+      text: >-
+        The portal ignores a name that it doesn't know, so `kindd=Repository`
+        returns every kind.
+  - criterion: change-is-announced
+    revision: 1
+    verdict: fail
+    reason: >-
+      I looked for where a notice would appear and for the shortest time in
+      which the old way still works. The page tells callers to check the
+      releases before they move a portal. It doesn't say that a notice comes
+      earlier, nor how long an operation stays once it is to go. Nothing in an
+      answer or in the OpenAPI file marks a part as deprecated.
+    suggestion: >-
+      Say that a part is marked `deprecated` in the OpenAPI file for a stated
+      number of minor releases, and send a `Deprecation` header until then.
+    quotes:
+    - path: npm/site/src/content/docs/users/api.md
+      text: >-
+        Check [releases and upgrades](/start/versions/) before you move a portal
+        to a new version.
+summary: >-
+  Listed and tested well now. A newer request is still misread by an older
+  portal, and the page doesn't settle defaults, meanings or notice.

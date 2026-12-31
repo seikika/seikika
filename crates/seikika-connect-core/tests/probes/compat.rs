@@ -184,10 +184,15 @@ fn play(steps: &[Value]) -> Vec<Value> {
     out
 }
 
-/// Whether `now` still says everything that `was` said. It may say more.
+/// Whether `now` still says everything that `was` said. It may say more, except in a command: new
+/// fields go only to a connector that negotiated them, and the one in the session did not.
 fn keeps(was: &Value, now: &Value, at: &str, lost: &mut Vec<String>) {
     match (was, now) {
         (Value::Object(was), Value::Object(now)) => {
+            if at.contains("/deliver/") {
+                let new = now.keys().filter(|key| !was.contains_key(*key));
+                lost.extend(new.map(|key| format!("{at}/{key} is new and not negotiated")));
+            }
             for (key, value) in was {
                 let now = now.get(key).unwrap_or(&Value::Null);
                 keeps(value, now, &format!("{at}/{key}"), lost);
@@ -219,6 +224,14 @@ fn a_session_with_the_last_release_goes_the_same_way() {
     assert!(lost.is_empty(), "{lost:#?}");
 }
 
+/// A connector that sends what one release allows may not fail with the next, so a limit never gets
+/// lower. The session covers the number of deliveries and the deadlines.
+#[test]
+fn a_message_of_8_mib_still_fits() {
+    let limit = seikika_connect_core::stdio::MAX_FRAME_BYTES;
+    assert!(limit >= 8 * 1024 * 1024, "{limit}");
+}
+
 /// A message that a connector may send has to be in the session, or a change to it goes unnoticed.
 #[test]
 fn the_session_has_every_message_a_connector_sends() {
@@ -248,4 +261,30 @@ fn write_released_session() {
     let path = "/tests/fixtures/released-session.ndjson";
     let path = format!("{}{path}", env!("CARGO_MANIFEST_DIR"));
     std::fs::write(path, lines.join("\n") + "\n").unwrap();
+}
+
+/// A connector that says nothing is written for one command at a time.
+#[test]
+fn a_connector_gets_no_more_commands_at_once_than_it_offers() {
+    for (capabilities, at_once) in [(json!({}), 1), (json!({"max_concurrency": 2}), 2)] {
+        let kinds: Vec<String> = (0..9).map(|n| format!("item{n}")).collect();
+        let kinds: Vec<&str> = kinds.iter().map(String::as_str).collect();
+        let mut p = Portal::new("later", &kinds);
+        let mut offered = capabilities;
+        offered["resync"] = json!(kinds);
+        p.ok(vec![register("later", "l-1", offered)]);
+        for kind in &kinds {
+            let asked = p.resync(&[kind]);
+            p.enqueue(asked);
+        }
+        let first = p.deliver();
+        assert_eq!(first.len(), at_once);
+        assert_eq!(p.deliver().len(), 0, "none is done yet");
+        // Each one that ends makes room for one more.
+        p.ok(vec![
+            ack(&id(&first[0])),
+            complete(&id(&first[0]), "failed"),
+        ]);
+        assert_eq!(p.deliver().len(), 1);
+    }
 }

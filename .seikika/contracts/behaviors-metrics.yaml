@@ -47,3 +47,32 @@ records:
       which stands for no connector.
     stance: undecided
     proposal: Hide it, or document it.
+  - id: metric-request-time
+    contract: metrics
+    observed: >-
+      The time of a request runs from its arrival until its answer has been
+      sent, or nobody waits for it any more, and is in seconds.
+    stance: undecided
+    proposal: >-
+      Promise it.
+    name: the_time_of_a_request_is_recorded_in_seconds
+    check: crates/seikika-api/src/http_trace.rs
+  - id: metric-meaning
+    contract: metrics
+    observed: >-
+      A metric can start to count something else under the same name. In 0.20
+      the age of the snapshot moved to `seikika_snapshot_age_seconds`, and the
+      old name went on with another number.
+    stance: undecided
+    proposal: >-
+      Give a metric with a new meaning a new name.
+  - id: metric-connector-lag
+    contract: metrics
+    observed: >-
+      The lag of a connector is the time in seconds since its last complete
+      read, and the allowed age beside it has the same unit.
+    stance: undecided
+    proposal: >-
+      Promise it. An alert compares the two.
+    name: a_connectors_lag_and_its_allowed_age_are_in_seconds
+    check: crates/seikika-api/tests/metric_meaning.rs

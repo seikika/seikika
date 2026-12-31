@@ -397,6 +397,24 @@ async fn a_panel_without_lines_names_no_problem() {
 }
 
 /// The CLI's read commands call these tools, so a script that only reads needs no wider token.
+/// An agent that stops at the first answer decides on what is in it.
+#[tokio::test]
+async fn an_agent_gets_200_entities_of_a_query_and_20_of_a_search_unless_asked() {
+    let portal = Portal::start().await;
+    for (tool, arguments, items) in [
+        ("query", json!({"kind": "Thing"}), 200),
+        ("query", json!({"kind": "Thing", "limit": 3}), 3),
+        ("search", json!({"query": "t1"}), 20),
+        ("search", json!({"query": "t1", "limit": 3}), 3),
+    ] {
+        let call = json!({"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+            "params": {"name": tool, "arguments": arguments}});
+        let (_, answer) = portal.ask("POST", "/mcp", "ann", &call).await;
+        let page = &answer["result"]["structuredContent"];
+        assert_eq!(ids(page).len(), items, "{tool} {arguments}");
+    }
+}
+
 /// Each call is checked as the `/v1` request that it makes.
 #[tokio::test]
 async fn a_token_that_only_reads_uses_the_tools_that_only_read() {

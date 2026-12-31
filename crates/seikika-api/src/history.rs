@@ -553,6 +553,12 @@ mod tests {
         }
     }
 
+    /// Callers that leave `days` out draw a chart of this length. The agent tool names it too.
+    #[test]
+    fn a_history_covers_90_days_unless_asked() {
+        assert_eq!(DAYS_READ, 90);
+    }
+
     #[test]
     fn a_day_counts_what_holds_on_it() {
         let mut c = count(10, 14);
