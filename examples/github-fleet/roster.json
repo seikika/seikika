@@ -1,0 +1,5 @@
+[
+  {"repo":"payments","revision":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+  {"repo":"orders","revision":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},
+  {"repo":"archive","revision":"cccccccccccccccccccccccccccccccccccccccc"}
+]

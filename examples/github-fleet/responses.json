@@ -1,0 +1,59 @@
+[
+  {
+    "entity": "service:archive",
+    "subjectHash": "f9d3fb83cdbb",
+    "rubricHash": "50cf095f17b6193a6deb15480c167eab620618fcbddb0806c1c731d7e894b7ed",
+    "verdicts": [
+      {
+        "criterion": "regression",
+        "verdict": "unsure",
+        "quote": "",
+        "reason": "Collect the cache expiry test and its assertions at the selected revision."
+      },
+      {
+        "criterion": "cutover",
+        "verdict": "unsure",
+        "quote": "",
+        "reason": "Collect the cutover instructions and fallback procedure."
+      }
+    ]
+  },
+  {
+    "entity": "service:orders",
+    "subjectHash": "f16ae500c6a0",
+    "rubricHash": "50cf095f17b6193a6deb15480c167eab620618fcbddb0806c1c731d7e894b7ed",
+    "verdicts": [
+      {
+        "criterion": "regression",
+        "verdict": "pass",
+        "quote": "Assert one reservation and one conflict",
+        "reason": "Two contenders race for one unit and the assertion requires exactly one winner. The failed run still needs investigation."
+      },
+      {
+        "criterion": "cutover",
+        "verdict": "fail",
+        "quote": "After the restore job exits",
+        "reason": "Job exit triggers cutover without a data comparison or a fallback on mismatch."
+      }
+    ]
+  },
+  {
+    "entity": "service:payments",
+    "subjectHash": "f0752cf5148d",
+    "rubricHash": "50cf095f17b6193a6deb15480c167eab620618fcbddb0806c1c731d7e894b7ed",
+    "verdicts": [
+      {
+        "criterion": "regression",
+        "verdict": "fail",
+        "quote": "Submit a single charge",
+        "reason": "A single charge never exercises a retry after commit or checks for duplicate debits."
+      },
+      {
+        "criterion": "cutover",
+        "verdict": "pass",
+        "quote": "On mismatch keep the old primary",
+        "reason": "Compare invoices and totals before switching. Keep the old database serving if the comparison fails."
+      }
+    ]
+  }
+]
