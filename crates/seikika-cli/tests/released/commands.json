@@ -1699,6 +1699,93 @@
       "SCORECARD": {}
     }
   },
+  "sql": {
+    "required": [],
+    "args": {
+      "--argocd": {
+        "takes_value": true
+      },
+      "--batch": {
+        "takes_value": true
+      },
+      "--budget": {
+        "takes_value": true,
+        "default": "50"
+      },
+      "--cache": {
+        "takes_value": true
+      },
+      "--capture": {
+        "takes_value": true
+      },
+      "--child": {
+        "takes_value": true
+      },
+      "--dev-user": {
+        "takes_value": true
+      },
+      "--explain": {},
+      "--filter": {
+        "takes_value": true
+      },
+      "--from": {
+        "takes_value": true
+      },
+      "--github": {
+        "takes_value": true
+      },
+      "--github-org": {
+        "takes_value": true
+      },
+      "--help": {
+        "short": "-h"
+      },
+      "--inputs": {
+        "takes_value": true
+      },
+      "--kind": {
+        "takes_value": true
+      },
+      "--live": {},
+      "--metrics": {},
+      "--migrate": {
+        "takes_value": true
+      },
+      "--panel": {
+        "takes_value": true
+      },
+      "--portal": {
+        "takes_value": true
+      },
+      "--preview-action": {
+        "takes_value": true
+      },
+      "--replay": {
+        "takes_value": true
+      },
+      "--scorecard": {
+        "takes_value": true
+      },
+      "--source": {
+        "takes_value": true
+      },
+      "--standard": {
+        "takes_value": true
+      },
+      "--tables": {},
+      "--timeout": {
+        "takes_value": true,
+        "default": "60"
+      },
+      "--ttl": {
+        "takes_value": true
+      },
+      "--workspace": {
+        "takes_value": true
+      },
+      "QUERY": {}
+    }
+  },
   "template import": {
     "required": [
       "<PATHS>..."

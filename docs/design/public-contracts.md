@@ -90,7 +90,8 @@ named, and the next one is compared with it.
 `scripts/version-packages.sh` renews them when it changes the version, and a test fails when the reserved kinds
 are from another version than the program. To change the command line, also run
 `cargo test -p seikika-cli --test released write_commands -- --ignored`, which updates the list that the next
-release keeps.
+release keeps. A command that the docs call a preview is left out of the comparison: `PREVIEWS` in that test
+names it.
 
 Limits and the words of a closed setting are written by hand in a test, because a lower limit or a missing
 word is a break whenever it happens. How a GitHub step fails its job is tested the same way.
