@@ -25,7 +25,7 @@ On error, check the entity ID, working directory and availability of the portal 
 
 ## Automated checks
 
-Portal: `.seikika/writing/seikika.yaml`. Scorecard: `maintainer-site`. Source digest: `sha256:34107c96d0f29864a002c692ca3d4ee51c065b0a75f15a41763ffc81672a74b4`.
+Portal: `.seikika/writing/seikika.yaml`. Scorecard: `maintainer-site`. Source digest: `sha256:7359b5399618e297904a309b0f6aa56235a07f3841e90a309ea90c0bbb409dbd`.
 
 Entity kind `SitePage`. Scorecard owner `group:maintainers`.
 Track `docs`.
@@ -38,9 +38,9 @@ See [Site standards](https://github.com/seikika/seikika/blob/main/docs/design/si
   See [Starlight frontmatter](https://starlight.astro.build/reference/frontmatter/).
 
 - **described** (bronze)
-  Passes when `entity.descriptionChars >= 20`.
+  Passes when `entity.descriptionChars >= 20 && entity.descriptionAlnum`.
   Why: Without a description, search engines and link previews fall back to whatever text they scrape, and a reader cannot judge the page before opening it.
-  On failure: Set `description:` in the page's frontmatter to a sentence of at least 20 characters. It is the summary a reader and a search index see.
+  On failure: Set `description:` in the page's frontmatter to a sentence of at least 20 characters, including a letter or number. It is the summary a reader and a search index see.
   See [Starlight frontmatter](https://starlight.astro.build/reference/frontmatter/).
 
 - **links-resolve** (bronze)

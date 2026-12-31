@@ -9,7 +9,7 @@ Each public docs page: titled, described, linked, reachable from the sidebar, fr
 CI fails a change that breaks one of these rules, and a tool reports the exact finding. A review comment that repeats one adds nothing; spend the review on the criteria after this list.
 
 - **titled**: passes when `entity.title.size() >= 3 && entity.title.matches(r'[\p{L}\p{N}]')`. Set a top-level `title:` of at least 3 characters including a letter or number in the page's frontmatter. Starlight uses it as the page heading and the document title.
-- **described**: passes when `entity.descriptionChars >= 20`. Set `description:` in the page's frontmatter to a sentence of at least 20 characters. It is the summary a reader and a search index see.
+- **described**: passes when `entity.descriptionChars >= 20 && entity.descriptionAlnum`. Set `description:` in the page's frontmatter to a sentence of at least 20 characters, including a letter or number. It is the summary a reader and a search index see.
 - **links-resolve**: passes when `entity.missingFiles.size() == 0`. Fix or remove the links in the evidence. A root-relative link must name a published content page, public file, or Astro route under the site's configured base. A draft is not published, and a page with its own `slug:` is served at that address only.
 - **reachable**: passes when `entity.inSidebar`. Add the page's directory to the sidebar `autogenerate` list in `npm/site/astro.config.mjs`, or link its slug there. Clear `draft`, `hidden` and `sidebar.hidden` in the page frontmatter.
 - **no-hardcoded-secrets**: passes when `entity.secretHits.size() == 0`. Remove the credential in the evidence. A docs page is published to GitHub Pages.
