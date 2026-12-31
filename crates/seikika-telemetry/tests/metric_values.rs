@@ -29,6 +29,8 @@ fn each_recorder_writes_its_own_metric_with_its_own_value() {
     catalog::record_authz(5, 2);
     catalog::record_run("deploy", "succeeded");
     catalog::record_mcp_tool("search", "error");
+    catalog::record_graphql_operation("EntityTools", "ok");
+    catalog::record_graphql_operation("EntityHistory", "not_found");
     catalog::set_connector_lag("git", "doc", 11);
     catalog::set_connector_freshness("git", "doc", 12);
     catalog::set_connector_failed_reads("git", "doc", 13);
@@ -53,6 +55,8 @@ seikika_authz_checks_total{decision="deny"} 2
 seikika_run_transitions_total{state="succeeded"} 1
 seikika_action_runs_total{action="deploy",state="succeeded"} 1
 seikika_mcp_tool_calls_total{outcome="error",tool="search"} 1
+seikika_graphql_operations_total{operation="EntityTools",outcome="ok"} 1
+seikika_graphql_operations_total{operation="EntityHistory",outcome="not_found"} 1
 seikika_connector_lag_seconds{connector="git",kind="doc"} 11
 seikika_connector_freshness_seconds{connector="git",kind="doc"} 12
 seikika_connector_failed_reads{connector="git",kind="doc"} 13

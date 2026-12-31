@@ -299,6 +299,39 @@ async fn run(read: &mut Read, request: &BatchRequest) -> Result<BatchResponse, R
     }
 }
 
+// Count only the final coherent answer. A batch can have failures behind HTTP 200.
+// Never put client-supplied document text, variables or ad hoc names in labels.
+fn record_operations(request: &BatchRequest, answer: &BatchResponse) {
+    let answers = match answer {
+        BatchResponse::Single(one) => std::slice::from_ref(one),
+        BatchResponse::Batch(many) => many.as_slice(),
+    };
+    for (operation, response) in request.iter().zip(answers) {
+        if !operation.query.is_empty() {
+            continue;
+        }
+        // run accepted the operation through the portal registry.
+        if let Some(name) = operation.operation_name.as_deref() {
+            seikika_telemetry::catalog::record_graphql_operation(name, outcome(response));
+        }
+    }
+}
+
+fn outcome(response: &async_graphql::Response) -> &'static str {
+    let Some(error) = response.errors.first() else {
+        return "ok";
+    };
+    let status = error.extensions.as_ref().and_then(|e| e.get("status"));
+    let Some(async_graphql::Value::Number(code)) = status else {
+        return "graphql_error";
+    };
+    match code.as_u64() {
+        Some(404) => "not_found",
+        Some(400..=499) => "client_error",
+        _ => "server_error",
+    }
+}
+
 /// Authenticate once per attempt, fence the entire batch against publication
 /// changes, and preserve the existing HTTP error contract for single requests.
 pub(crate) async fn execute(
@@ -309,18 +342,20 @@ pub(crate) async fn execute(
     let result = routes::coherent(&state, None, || async {
         let mut read = Read::new(state.clone(), &headers, None, false).await?;
         let answer = run(&mut read, &request).await?;
-        if let BatchResponse::Single(one) = &answer
-            && let Some(response) = problem(one)
-        {
-            return Err(response);
-        }
-        Ok(routes::of_snapshot(
-            &read.snapshot,
-            Json(answer).into_response(),
-        ))
+        Ok((read.snapshot, answer))
     })
     .await;
-    routes::unkept(result.flatten().unwrap_or_else(|r| r))
+    let (snapshot, answer) = match result.flatten() {
+        Ok(pair) => pair,
+        Err(response) => return routes::unkept(response),
+    };
+    record_operations(&request, &answer);
+    if let BatchResponse::Single(one) = &answer
+        && let Some(response) = problem(one)
+    {
+        return routes::unkept(response);
+    }
+    routes::unkept(routes::of_snapshot(&snapshot, Json(answer).into_response()))
 }
 
 pub(crate) use entity::Entity;
@@ -337,4 +372,24 @@ pub(crate) async fn page_entity(
         .await?
         .shaped(None)
         .ok_or_else(|| routes::missing_entity(id))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_service_problem_keeps_its_status_and_counts_one_outcome() {
+        for (status, expected) in [
+            (StatusCode::NOT_FOUND, "not_found"),
+            (StatusCode::FORBIDDEN, "client_error"),
+            (StatusCode::TOO_MANY_REQUESTS, "client_error"),
+            (StatusCode::SERVICE_UNAVAILABLE, "server_error"),
+        ] {
+            let error = failure(status.into_response()).into_server_error(Default::default());
+            let reply = async_graphql::Response::from_errors(vec![error]);
+            assert_eq!(outcome(&reply), expected);
+            assert_eq!(problem(&reply).unwrap().status(), status);
+        }
+    }
 }

@@ -862,7 +862,17 @@ connectors:
           - --message-format=json
           parse: clippy
         - name: user-contracts
-          command: [python3, scripts/user-contracts.py]
+          command:
+          - cargo
+          - run
+          - --quiet
+          - --locked
+          - -p
+          - seikika-maintainer-facts
+          - --example
+          - execution
+          - --
+          - user-contracts
           parse: ndjson
           kinds: [mcp-calls, cli-calls]
     records: [test, clippy, mcp-calls, cli-calls]
@@ -873,7 +883,7 @@ connectors:
       cli-calls: [external_ids]
     freshness: {test: 1h, clippy: 1h, mcp-calls: 1h, cli-calls: 1h}
   - name: surfaces
-    package: builtin:runner # CLI, MCP, SDK and application surfaces
+    package: builtin:runner # CLI, MCP and application surfaces
     runtime: in-image
     config:
       name: surfaces
@@ -883,22 +893,31 @@ connectors:
           command: [seikika, describe]
           parse: ndjson
           kinds: [command, mcp-tool]
+        - name: ui-pages
+          command: [node, npm/report-ui/scripts/page-inventory.mjs]
+          parse: ndjson
+          kinds: [ui-page]
+    records: [command, mcp-tool, ui-page]
+    refresh:
+      command: [external_ids]
+      mcp-tool: [external_ids]
+      ui-page: [external_ids]
+    freshness: {command: 5m, mcp-tool: 5m, ui-page: 5m}
+  - name: sdk-docs
+    package: builtin:runner
+    runtime: in-image
+    config:
+      name: sdk-docs
+      root: .
+      jobs:
         # Use rustdoc and the npm export targets to score the SDK reference consumers see.
         - name: sdk-docs
           command: [node, scripts/sdk-docs.mjs]
           parse: ndjson
           kinds: [sdk-docs]
-        - name: ui-pages
-          command: [node, npm/report-ui/scripts/page-inventory.mjs]
-          parse: ndjson
-          kinds: [ui-page]
-    records: [command, mcp-tool, sdk-docs, ui-page]
-    refresh:
-      command: [external_ids]
-      mcp-tool: [external_ids]
-      sdk-docs: [external_ids]
-      ui-page: [external_ids]
-    freshness: {command: 5m, mcp-tool: 5m, sdk-docs: 5m, ui-page: 5m}
+    records: [sdk-docs]
+    refresh: {sdk-docs: [external_ids]}
+    freshness: {sdk-docs: 5m}
 
 include:
   # One file per topic: its kinds, scorecards and rubrics (.seikika/README.md).
@@ -1148,3 +1167,5 @@ tests:
   - tests/outcomes.test.yaml
   - tests/mixed.test.yaml
   - tests/mutations.test.yaml
+  - tests/regressions.test.yaml
+  - tests/assurance.test.yaml

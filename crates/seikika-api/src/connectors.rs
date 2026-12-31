@@ -773,9 +773,15 @@ pub fn spawn_in_image(s: &Arc<AppState>, tasks: &mut tokio::task::JoinSet<()>) {
         );
     }
     for c in in_image {
-        let (state, name) = (s.clone(), c.name.clone());
-        let (program, config) = (connector_program(c), config_of(c));
-        tasks.spawn(async move { supervise(state, name, program, config).await });
+        let (state, c) = (s.clone(), c.clone());
+        tasks.spawn(async move {
+            let name = c.name.clone();
+            // Finding a secret can call a remote service, so it stays off the async workers.
+            let found = tokio::task::spawn_blocking(move || (connector_program(&c), config_of(&c)));
+            if let Ok((program, config)) = found.await {
+                supervise(state, name, program, config).await;
+            }
+        });
     }
 }
 
@@ -812,11 +818,22 @@ pub fn connector_env() -> Vec<(String, String)> {
         .collect()
 }
 
-/// The files that the connector or surface `name` may not use.
-pub(crate) fn files_of(s: &AppState, name: &str, config: &Value) -> Option<Files> {
-    let (setting, mode) = (s.config.connector_files, &s.config.auth_mode);
-    let root = s.config.report_root.as_deref();
-    Files::of(setting, mode, root, name, config)
+/// The files that the connector or surface `name` may use. Finding them can take long on a slow
+/// disk, so it stays off the async workers, and nothing starts when the caller goes away meanwhile.
+pub(crate) async fn files_of(
+    s: &AppState,
+    name: &str,
+    config: &Value,
+) -> std::io::Result<Option<Files>> {
+    let (setting, mode) = (s.config.connector_files, s.config.auth_mode.clone());
+    if !setting.protects(&mode) {
+        return Ok(None);
+    }
+    let root = s.config.report_root.clone();
+    let (name, config) = (name.to_owned(), config.clone());
+    tokio::task::spawn_blocking(move || Files::of(setting, &mode, root.as_deref(), &name, &config))
+        .await
+        .map_err(std::io::Error::other)
 }
 
 /// Keep the directory of the process that just started, and remove its predecessor's.
@@ -830,14 +847,17 @@ pub(crate) fn keep_files(s: &AppState, name: &str, files: Option<Files>) {
 
 /// Spawn one in-image connector and record how it started. `None`: refused, because confinement
 /// is `required` and Landlock is unavailable, which a retry won't change.
-pub(crate) fn start(
+pub(crate) async fn start(
     s: &AppState,
     name: &str,
     program: &str,
     config: &Value,
     stderr: Stdio,
 ) -> Option<std::io::Result<tokio::process::Child>> {
-    let files = files_of(s, name, config);
+    let files = match files_of(s, name, config).await {
+        Ok(files) => files,
+        Err(e) => return Some(Err(e)),
+    };
     let spawned = crate::confine::spawn(
         tokio::process::Command::new(program)
             .env_clear()
@@ -879,7 +899,7 @@ async fn supervise(s: Arc<AppState>, name: String, program: String, config: Valu
         u64::from(n).wrapping_mul(0x9E37_79B9_7F4A_7C15)
     };
     loop {
-        let mut child = match start(&s, &name, &program, &config, Stdio::piped()) {
+        let mut child = match start(&s, &name, &program, &config, Stdio::piped()).await {
             None => return,
             Some(Ok(c)) => c,
             Some(Err(e)) => {
@@ -1761,7 +1781,8 @@ pub(crate) mod tests {
             "env",
             &json!({"own": "value"}),
             Stdio::inherit(),
-        );
+        )
+        .await;
         let out = started.unwrap().unwrap().wait_with_output().await.unwrap();
         let out = String::from_utf8(out.stdout).unwrap();
         let names: Vec<&str> = out
@@ -1792,7 +1813,7 @@ pub(crate) mod tests {
         for (config, allowed) in Probe::servers() {
             let state = reference_state(config);
             let program = probe.program.to_str().unwrap();
-            let started = start(&state, "github", program, &json!({}), Stdio::inherit());
+            let started = start(&state, "github", program, &json!({}), Stdio::inherit()).await;
             started.unwrap().unwrap().wait().await.unwrap();
             assert_eq!(probe.could(), allowed);
         }

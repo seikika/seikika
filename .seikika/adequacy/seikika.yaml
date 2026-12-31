@@ -37,7 +37,8 @@ connectors:
           - --members=types=scripts/*.mts
           - --watch=clippy=Cargo.toml
           - --watch=clippy=crates/*/Cargo.toml
-          - --watch=clippy=packages/task-runner/clippy.py
+          - --watch=clippy=crates/seikika-facts/src/clippy.rs
+          - --watch=clippy=crates/seikika-facts/src/cargo.rs
           - --watch=system=experiments/task-field/RESULTS.md
           - --watch=system=packages/task-runner/tests/test_review.py
           - --watch=system=packages/task-runner/review.yaml

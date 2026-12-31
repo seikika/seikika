@@ -3466,6 +3466,16 @@
           "still-running"
         ]
       },
+      "workflow:.github/workflows/maintainer-connector.yml": {
+        "level": "bronze",
+        "unknown": [
+          "fail-rate-under-10",
+          "fail-rate-under-20",
+          "fail-rate-under-5",
+          "main-not-stuck-red",
+          "still-running"
+        ]
+      },
       "workflow:.github/workflows/mise.yml": {
         "level": "bronze",
         "unknown": [
@@ -3649,6 +3659,9 @@
       "workflow:.github/workflows/image.yml": {
         "level": "gold"
       },
+      "workflow:.github/workflows/maintainer-connector.yml": {
+        "level": "gold"
+      },
       "workflow:.github/workflows/mise.yml": {
         "level": "gold"
       },
@@ -3757,6 +3770,12 @@
         ]
       },
       "workflow:.github/workflows/image.yml": {
+        "level": "bronze",
+        "unknown": [
+          "fast-feedback"
+        ]
+      },
+      "workflow:.github/workflows/maintainer-connector.yml": {
         "level": "bronze",
         "unknown": [
           "fast-feedback"
@@ -8234,6 +8253,9 @@
       "task:mise:setup": {
         "level": "gold"
       },
+      "task:mise:setup:maintainer": {
+        "level": "gold"
+      },
       "task:mise:setup:seikika": {
         "level": "gold"
       },
@@ -9401,6 +9423,9 @@
         "level": "gold"
       },
       "connector:seikika/rust-coverage": {
+        "level": "gold"
+      },
+      "connector:seikika/sdk-docs": {
         "level": "gold"
       },
       "connector:seikika/surfaces": {

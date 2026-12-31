@@ -437,6 +437,11 @@ mod graphql {
 
     #[tokio::test]
     async fn batches_keep_order_visibility_and_independent_errors() {
+        let _telemetry = seikika_telemetry::init(seikika_telemetry::TelemetryOptions {
+            mode: Some(seikika_telemetry::TelemetryMode::Local),
+            prometheus: Some(true),
+            ..Default::default()
+        });
         let Some(s) = start().await else { return };
         let requests = json!([
             {"operationName":"PortalStatus"},
@@ -473,6 +478,29 @@ mod graphql {
         assert_eq!(results[0], json!({"data":{"entity":null}}));
         assert!(results[1]["errors"].is_array());
         assert_eq!(results[2]["data"]["portalStatus"], *published);
+
+        let unregistered = json!({"operationName":"NeverPublishThisName"});
+        let (status, _) = call(&s, SAM, Method::POST, "/v1/graphql", &unregistered).await;
+        assert_eq!(status, 400);
+        let metrics = seikika_telemetry::metrics_text();
+        assert!(!metrics.contains("NeverPublishThisName"));
+        for (operation, outcome) in [
+            ("EntityTools", "ok"),
+            ("EntityHistory", "not_found"),
+            ("Ownership", "graphql_error"),
+        ] {
+            let label = format!(
+                r#"seikika_graphql_operations_total{{operation="{operation}",outcome="{outcome}"}} "#
+            );
+            assert!(
+                metrics
+                    .lines()
+                    .any(|line| line.starts_with(&label) && !line.ends_with(" 0")),
+                "{label}"
+            );
+        }
+        assert!(!metrics.contains(RESTRICTED));
+        assert!(!metrics.contains(SAM));
     }
 
     #[tokio::test]

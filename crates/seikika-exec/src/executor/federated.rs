@@ -236,6 +236,7 @@ fn child_run(
     extra: &[&str],
     env: &[String],
 ) -> Result<Value, String> {
+    super::COMMANDS.open()?;
     let dir = portal_repo_dir(portal);
     let mut cmd = Command::new(program);
     clean_env(&mut cmd, env);
@@ -348,24 +349,33 @@ mod tests {
         });
         assert_eq!(text(&busy), "two");
 
-        // It also keeps others out until it is done: here Git's hook looks on half way.
-        let hook =
-            r#"cd "$(dirname "$0")" && touch reached && while [ ! -e go ]; do sleep 0.02; done"#;
-        let hooks = free.join(".git/hooks");
+        // It also keeps others out until it is done: here a content filter, run while the
+        // working tree is written, looks on half way. (A filter, unlike a hook, still runs
+        // under the portal's own git.)
+        let git_dir = free.join(".git");
+        let script = git_dir.join("pause.sh");
         crate::test_support::write_executable(
-            &hooks.join("post-checkout"),
-            &format!("#!/bin/sh\n{hook}\n"),
+            &script,
+            "#!/bin/sh\nd=\"$(dirname \"$0\")\"\ntouch \"$d/reached\"\nwhile [ ! -e \"$d/go\" ]; do sleep 0.02; done\ncat\n",
         );
+        git(
+            &free,
+            &["config", "filter.pause.smudge", script.to_str().unwrap()],
+        )
+        .unwrap();
+        std::fs::write(git_dir.join("info/attributes"), "file filter=pause\n").unwrap();
+        // A new commit so the next sync rewrites the working tree and the filter runs.
+        commit(&root.join("free-origin"), "three");
         std::thread::scope(|scope| {
             let moving = scope.spawn(|| sync_clone(&free, Some("main")));
-            while !hooks.join("reached").exists() && !moving.is_finished() {
+            while !git_dir.join("reached").exists() && !moving.is_finished() {
                 std::thread::sleep(std::time::Duration::from_millis(10));
             }
             let lock = std::fs::File::open(root.join(".free.lock")).unwrap();
             let kept_out = lock.try_lock().is_err();
-            std::fs::write(hooks.join("go"), "").unwrap();
+            std::fs::write(git_dir.join("go"), "").unwrap();
             moving.join().unwrap().unwrap();
-            assert!(kept_out && hooks.join("reached").exists());
+            assert!(kept_out && git_dir.join("reached").exists());
         });
         std::fs::remove_dir_all(&root).unwrap();
     }

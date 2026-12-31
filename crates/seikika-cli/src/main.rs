@@ -103,7 +103,7 @@ enum Command {
         /// A portal directory (containing seikika.yaml) or a manifest file.
         #[arg(default_value = ".")]
         path: PathBuf,
-        /// Replay direct score assertions against deterministic rule edits (advisory).
+        /// Replay direct score assertions in this portal and matching package suites (advisory).
         #[arg(long)]
         mutations: bool,
         /// Output format.

@@ -38,6 +38,7 @@ snapshot() {
   resync workspace "$dir/workspace.ndjson"
   resync workflow-inventory "$dir/workflow-inventory.ndjson"
   resync surfaces "$dir/surfaces.ndjson"
+  resync sdk-docs "$dir/sdk-docs.ndjson"
   [[ "$static" == "--static" ]] || resync runner "$dir/runner.ndjson"
 }
 

@@ -1,6 +1,6 @@
 //! What the caller set for their own notifications: muted senders, and email.
 
-use super::outside::outside;
+use super::outside::loaded;
 use super::{blocking, files, private, unavailable};
 use crate::routes::problem;
 use crate::state::AppState;
@@ -24,7 +24,7 @@ pub(super) async fn settings_of(s: &AppState, reader: &str) -> Result<Settings, 
     blocking(move || inbox.settings(&reader)).await
 }
 
-fn document(s: &AppState, settings: &Settings) -> Value {
+async fn document(s: &Arc<AppState>, settings: &Settings) -> Value {
     let muted: Vec<&str> = settings
         .muted
         .iter()
@@ -32,7 +32,7 @@ fn document(s: &AppState, settings: &Settings) -> Value {
         .collect();
     let mut doc = json!({"muted": muted});
     // Nothing to turn off where the portal sends no email.
-    if outside(s).emails() {
+    if loaded(s).await.emails() {
         doc["email"] = json!(settings.email);
     }
     doc
@@ -44,9 +44,9 @@ pub async fn show(State(s): State<Arc<AppState>>, headers: HeaderMap) -> Respons
     crate::graphql::account(s, headers, crate::graphql::documents::SETTINGS, Value::Null).await
 }
 
-pub(crate) async fn settings_data(s: &AppState, user: &str) -> Result<Value, Response> {
+pub(crate) async fn settings_data(s: &Arc<AppState>, user: &str) -> Result<Value, Response> {
     let settings = settings_of(s, user).await.map_err(unavailable)?;
-    Ok(document(s, &settings))
+    Ok(document(s, &settings).await)
 }
 
 /// Body of `POST /v1/notifications/settings`. What it leaves out stays as it is.
@@ -105,7 +105,7 @@ pub async fn change(
         .await
     };
     match changed {
-        Ok(settings) => private(document(&s, &settings)),
+        Ok(settings) => private(document(&s, &settings).await),
         Err(e) => unavailable(e),
     }
 }

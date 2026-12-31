@@ -59,6 +59,14 @@ because decision files are never edited, and the workspace connector reads them 
 Measured comes first. A judged guard is for what no check can decide, such as whether core code
 depends on a kind's meaning. When its verdicts stop varying, it is a candidate for a measured one.
 
+When a standards fixture can catch the breach, keep the decision's own guard and name the
+assertion in `.seikika/guards/standards-fixtures.yaml`. Its `probe` lists the scorecard, the
+fixture subject and one or more failing rules. The CLI test
+`decision_fixtures_reject_false_passes` checks that the suite is registered and the named
+assertion passes exactly once. It then turns each listed failure into a pass in isolation.
+The same assertion must evaluate to false. Keep separate checks for behavior the fixture
+cannot exercise, such as whether CI runs a command.
+
 Two maintainer scorecards hold guards to account:
 
 | Scorecard | Kind | Rules | Ratchet |

@@ -1,7 +1,7 @@
 # Guards for the friction-report decision. See reserved-kinds.yaml for the format.
 records:
   - id: friction-labels-agree
-    name: test_a_new_key_opens_one_labelled_issue_that_find_then_returns
+    name: test_the_form_and_design_tables_agree_with_the_friction_labels
     decision: D01M96BRJD6A4VTSAFRW5QRPRPT
     decisionDoc: docs/decisions/D01M96BRJD6A4VTSAFRW5QRPRPT.md
     statement: >-

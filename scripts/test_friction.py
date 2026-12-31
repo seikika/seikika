@@ -353,7 +353,7 @@ class Health(unittest.TestCase):
 class Agreement(unittest.TestCase):
     """The issue form and the design doc list exactly the script's layers and areas."""
 
-    def test_the_issue_form_offers_every_layer_and_names_every_area(self):
+    def test_the_form_and_design_tables_agree_with_the_friction_labels(self):
         form = (ROOT / ".github/ISSUE_TEMPLATE/friction.yml").read_text(encoding="utf-8")
         layer = form[form.index("id: layer"):].split("- type:")[0]
         flow = re.search(r"options: \[([^\]]*)\]", layer)  # yamark writes short lists inline
@@ -363,7 +363,6 @@ class Agreement(unittest.TestCase):
             self.assertRegex(form, rf"`{area}`")
         self.assertRegex(form, r"(?m)^labels: \[friction\]$")
 
-    def test_the_design_doc_tables_list_the_same_labels(self):
         doc = (ROOT / "docs/design/friction-reports.md").read_text(encoding="utf-8")
         self.assertEqual(re.findall(r"(?m)^\| `area:([a-z-]+)` \|", doc), list(friction.AREAS))
         self.assertEqual(re.findall(r"(?m)^\| `layer:([a-z-]+)` \|", doc), list(friction.LAYERS))

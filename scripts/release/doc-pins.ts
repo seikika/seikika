@@ -34,6 +34,18 @@ export function refresh(text: string, from: Pin, to: Pin) {
   }).join("\n");
 }
 
+// The internal connector comes from the same reviewed tag as the portable binaries.
+export function refreshMaintainer(text: string, from: Pin, to: Pin) {
+  if (text.split("\n").includes(`seikika_release = "${to.version}"`) &&
+      text.split("\n").includes(`seikika_commit = "${to.sha}"`)) return text;
+  const version = `seikika_release = "${from.version}"`;
+  const commit = `seikika_commit = "${from.sha}"`;
+  if (!text.split("\n").includes(version) || !text.split("\n").includes(commit))
+    throw Error("Maintainer release pin disagrees with tag");
+  return text.replace(version, `seikika_release = "${to.version}"`)
+    .replace(commit, `seikika_commit = "${to.sha}"`);
+}
+
 if (import.meta.main) {
   const [from, to, mode, ...extra] = process.argv.slice(2);
   if (![from, to].every(v => /^\d+\.\d+\.\d+$/.test(v) && semver.valid(v)) ||
@@ -45,6 +57,9 @@ if (import.meta.main) {
   git("merge-base", "--is-ancestor", before.sha, after.sha);
   git("merge-base", "--is-ancestor", after.sha, "HEAD");
   const edits = new Map<string, string>();
+  const config = readFileSync("mise.toml", "utf8");
+  const updated = refreshMaintainer(config, before, after);
+  if (updated !== config) edits.set("mise.toml", updated);
   const docs = "npm/site/src/content/docs/";
   for (const file of git("ls-files", "--", ...["authors", "operators", "packages", "reference", "start"].map(d => docs + d)).split("\n")) {
     if (!/\.mdx?$/.test(file)) continue;

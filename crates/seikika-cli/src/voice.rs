@@ -170,6 +170,7 @@ mod tests {
             derived: Default::default(),
             fixture_records: Default::default(),
             packages: Vec::new(),
+            card_files: Default::default(),
         }
     }
 

@@ -120,7 +120,7 @@ seikika connector records --portal portal --name catalog > records.ndjson
 wc -l < records.ndjson
 ```
 
-`install` fetches what this machine lacks: the [Backstage package](https://github.com/seikika/seikika/tree/main/packages/backstage), three connectors from the release of your `seikika`, and the [OpenFGA server](https://github.com/openfga/openfga/releases/tag/v1.22.1), which answers permission checks. It checks the connectors against the checksums of the release, and OpenFGA against a digest in `seikika`. It records digests of the package and the connectors in `portal/seikika.lock`, and later installs must match them, so keep that file with the portal. It uses connectors and an `openfga` that are already on your `PATH`.
+`install` fetches what this machine lacks: the [Backstage package](https://github.com/seikika/seikika/tree/main/packages/backstage), three connectors from the release of your `seikika`, and the [OpenFGA server](https://github.com/openfga/openfga/releases/tag/v1.23.1), which answers permission checks. It checks the connectors against the checksums of the release, and OpenFGA against a digest in `seikika`. It records digests of the package and the connectors in `portal/seikika.lock`, and later installs must match them, so keep that file with the portal. It uses connectors and an `openfga` that are already on your `PATH`.
 
 `records.ndjson` holds one line per entity, so compare the count with what you expect. Problems appear as `connector warn:` lines, such as a file that is not valid YAML or an entity without an owner. In a repository that `orgFrom` names, an error in a file with groups or users stops the command and it prints that error.
 

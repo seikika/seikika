@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-expr
 rubric: crate-design
-subjectHash: ef3f323996ee
+subjectHash: 81c131d1c7c5
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor:
   kind: agent
@@ -16,7 +16,7 @@ contributors:
   - Codex v0.11.0 crate-design assessor
   - Codex 0.16 graph release assessor
   - Codex 0.20 evidence reconciliation
-at: 2026-12-27T20:55:34Z
+at: 2026-12-29T15:33:11Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
@@ -25,8 +25,9 @@ verdicts:
       The crate docs describe one owner of the expression language and list
       static checks, evaluation, caller-sent questions, lazy lists and
       analysis. The string functions that manifests may use since the last
-      review belong to it. The exported worked clock is a small stretch,
-      because the API also uses it to time its own turns.
+      review belong to it, and so do the small edits to a check that seikika
+      test uses to look for weak expectations. The exported worked clock is a
+      small stretch, because the API also uses it to time its own turns.
     quotes:
     - path: crates/seikika-expr/src/lib.rs
       line: 1
@@ -56,7 +57,7 @@ verdicts:
       line: 28
       text: pub fn to_json(&self) -> Result<serde_json::Value, String> {
     - path: crates/seikika-serve/src/capabilities/workloads/mod.rs
-      line: 172
+      line: 264
       text: 'let given: Selected = serde_json::from_value(given)'
   - criterion: replaceable-defaults
     revision: 1
@@ -87,19 +88,21 @@ verdicts:
       slow turns. I took the time limit away, and that test failed. Other
       risky paths have tests: partial records do not become exemptions, a
       discreet error quotes no value, and each panel part reads only its own
-      variables. All tests of the crate passed here.
+      variables. Edits to a check are new. When I let one be written over text
+      that is not the operator it expects, a test failed. All tests of the
+      crate passed here.
     quotes:
     - path: crates/seikika-expr/src/question.rs
-      line: 363
+      line: 382
       text: fn a_question_with_few_turns_but_slow_ones_ends() {
     - path: crates/seikika-expr/src/question.rs
-      line: 345
+      line: 364
       text: fn a_question_that_loops_too_often_ends() {
     - path: crates/seikika-expr/src/known.rs
       line: 77
       text: fn partial_records_do_not_turn_missing_inputs_into_exemptions() {
     - path: crates/seikika-expr/src/lib.rs
-      line: 317
+      line: 321
       text: fn a_discreet_error_quotes_no_value() {
 summary: >-
   One owner of the expression language that hides its engine, and every

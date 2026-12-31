@@ -105,11 +105,11 @@ MCP, CLI, data model, properties) and test against
 tests. It installs the pinned release under `target/local` on first use. Without mise, run
 `python3 scripts/local.py setup` once per checkout, then use
 `python3 scripts/local.py` to validate the portal and run its fixture tests. Pass CLI arguments such as
-`python3 scripts/local.py validate .seikika`. For a cached partial report, use
-`python3 scripts/local.py preview` with Cargo and the pinned Ruff on PATH. It lists skipped
-connectors on stderr. The unpublished maintainer connector supplies the schema inventory,
-so a release preview can exit 1 for incomplete coverage. Check the diagnostics. A preview
-cannot approve a change or update the baseline.
+`python3 scripts/local.py validate .seikika`.
+See [local reports and assessments](.seikika/README.md#run-it) for prerequisites and commands
+to read scores, the review queue, findings and briefs. The first run needs authenticated
+GitHub CLI access to Actions artifacts. These commands read Cargo metadata without compiling
+Rust. They skip expensive checks such as coverage and SDK docs.
 
 For unreleased changes, run `SEIKIKA_SOURCE=1 mise run seikika:check` or build and use
 `python3 scripts/local.py --source quick` or pass CLI arguments after `--source`.
@@ -119,7 +119,7 @@ the checkout build. Use `scripts/self-portal.sh serve` for the full internal por
 For each release, compare the starter on the same machine with
 `python3 scripts/local_perf.py --baseline PREVIOUS_BIN_DIR CANDIDATE_BIN_DIR`.
 Supply directories with the CLI and matching connectors. Save stdout as JSON and investigate
-flagged medians before changing `vars.seikika_release` in `mise.toml`. See the
+flagged medians before changing `vars.seikika_release` and `vars.seikika_commit` in `mise.toml`. See the
 [starter measurement plan](benchmark/proposals.json) for the scope and thresholds.
 
 **Building:** run `mise trust` and `mise install` for the development toolchain (see
@@ -218,7 +218,7 @@ docs/v1-spec.md              the implementation contract for v1
 Cargo.toml, crates/          Rust workspace (v1-spec §4); `seikika-cli` builds the `seikika` binary
 yamark.toml                  YAML formatting (Yamark 0.6.1, D97)
 crates/seikika-model/schema/ JSON Schemas compiled into the binary (manifest, protocols, assessments)
-scripts/                     repo checks and acceptance scripts (validate-parity.py, m2–m4-acceptance.sh)
+scripts/                     repo checks and acceptance scripts (m2–m4-acceptance.sh)
 npm/ui/                      the minimal UI (Astro + Vue; dist/ is embedded in the binary)
 npm/                         pnpm workspace for the embedded UI, Vue kit, report integration and site
 examples/reference-portal/   reference implementation anchor: manifest, schemas, fixtures, oracle, authz tests

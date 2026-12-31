@@ -626,9 +626,11 @@ jobs:
           SEIKIKA_REQUIRE_OPENFGA: "1"
           SEIKIKA_REQUIRE_LANDLOCK: "1"
           CARGO_TERM_COLOR: never
+          SEIKIKA_TEST_RECEIPTS: ${{ runner.temp }}/receipts
+          CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER: ${{ github.workspace }}/scripts/test-receipt.sh
         run: |
-          set -o pipefail
-          mise run test:rust 2>&1 | tee "$RUNNER_TEMP/workspace.log"
+          rm -rf "$SEIKIKA_TEST_RECEIPTS" && mkdir "$SEIKIKA_TEST_RECEIPTS"
+          mise run test:rust
           mise run test:rust:receipts
           echo "deployment=$GITHUB_SHA/$GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
       - name: Retain per-contract Rust execution evidence
@@ -1253,10 +1255,13 @@ jobs:
     if: ${{ needs.changes.outputs.embedded-ui-portability != 'false' }}
     # cargo-dist's release builds run build-embedded-ui, and with it mise tasks, on Windows and on
     # Intel and ARM macOS too (dist-workspace.toml targets); this runs the action there first.
+    # ARM macOS runs on main only: GitHub drops the job when it has no such runner, and a pull
+    # request or queue entry would then fail. release-recovery.yml retries a dropped job on main.
     name: embedded UI (${{ matrix.runner }})
     strategy:
       fail-fast: false
-      matrix: {runner: [windows-2025, macos-15-intel, macos-15]}
+      matrix:
+        runner: ${{ fromJSON(github.event_name == 'push' && '["windows-2025", "macos-15-intel", "macos-15"]' || '["windows-2025", "macos-15-intel"]') }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     steps:

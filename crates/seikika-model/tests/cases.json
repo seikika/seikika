@@ -1,5 +1,5 @@
 {
-  "description": "Negative cases for `seikika validate`, applied to examples/reference-portal. Shared by tests/reference.rs and scripts/validate-parity.py (M0 exit: same results as tools/validate.py). `python` says whether tools/validate.py also rejects the case; Rust-only checks have python=false.",
+  "description": "Negative cases for `seikika validate`, applied to examples/reference-portal. Shared by tests/reference.rs and crates/seikika-maintainer-facts/examples/execution/parity.rs (M0 exit: same results as tools/validate.py). `python` says whether tools/validate.py also rejects the case; Rust-only checks have python=false.",
   "cases": [
     {"name": "action without expect or unverified", "set": {"/actions/0/expect": null}, "code": "schema", "python": true},
     {"name": "enum field without values", "set": {"/kinds/2/fields/tier/values": null}, "code": "schema", "python": true},

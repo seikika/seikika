@@ -1,4 +1,5 @@
 //! Run the archived Gold portal and verify the observed assertion failures.
+mod panel;
 mod plan;
 use plan::Case;
 use rayon::prelude::*;
@@ -21,7 +22,14 @@ fn yaml(path: &Path) -> Value {
 }
 fn cli(root: &Path, args: &[&str]) -> Output {
     let o = Command::new("timeout")
-        .args(["90", "seikika"])
+        .args([
+            if args.contains(&"--mutations") {
+                "240"
+            } else {
+                "90"
+            },
+            "seikika",
+        ])
         .args(args)
         .current_dir(root)
         .output()
@@ -277,6 +285,11 @@ fn save(path: &Path, doc: &Value) {
 }
 
 fn main() {
+    let args: Vec<_> = std::env::args().skip(1).collect();
+    if args.first().is_some_and(|s| s == "panel") {
+        panel::compare(&args[1..]);
+        return;
+    }
     let dir = PathBuf::from("experiments/scorecard-mutations");
     let old = reference(&dir.join("before.json"));
     let before = archive(BEFORE);
@@ -322,7 +335,6 @@ fn main() {
         }
     }
     let plan_file = dir.join("ast/plan.json");
-    let args: Vec<_> = std::env::args().skip(1).collect();
     if args == ["adjudicate"] {
         assert_eq!(read(&plan_file), json!(manifest));
         add_suite(after.path(), "mutations", true);
@@ -630,6 +642,7 @@ fn adjudicate(root: &Path, cases: &[Case], dir: &Path) {
                 assert_eq!(matches.len(), 1, "{id}");
                 let edit = matches[0];
                 assert_eq!(edit["original"], case.original, "{id}");
+                let edit = &edit["portal"];
                 let mut observed = run_case(root, case, &suite);
                 assert_eq!(edit["status"], observed["status"], "{id}");
                 if edit["status"] == "killed" {

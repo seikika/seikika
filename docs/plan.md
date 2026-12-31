@@ -256,7 +256,7 @@ The crates that exist are listed in [v1-spec.md §4](./v1-spec.md#4-architecture
 | `seikika-fga` (Go) | **Embedded OpenFGA** (`pkg/server`) with a read-only datastore over the circuit's tuple index; built as a c-archive and called through a batched C ABI | openfga/openfga |
 | `seikika-wasm` | wasmtime host, WIT worlds, fuel/memory limits, component cache | wasmtime |
 | `seikika-api` | axum REST, OpenAPI 3.1 (generated per portal), SSE changefeed, outbound webhooks | axum, utoipa |
-| `seikika-graphql` | Read-only GraphQL: dynamic schema from the manifest, trusted-document registry, cost analysis, batched authorization/facet loaders, GET + ETag | async-graphql (`dynamic-schema`) |
+| `seikika-api::graphql` | Read-only portal schema, registered operations and fixed REST documents | async-graphql |
 | `seikika-mcp` | MCP server (Streamable HTTP + stdio bridge), tools/resources/prompts/elicitation/tasks | rmcp |
 | `seikika-ui` | Embedded SPA assets and the server side of view rendering | rust-embed |
 | `seikika-cli` | `seikika` binary: authoring commands + remote client | clap |
@@ -501,15 +501,11 @@ Every capability is declared once (kind, scorecard, action, view, query) and pro
 - Every response carries its **snapshot id**. Clients can require `min_snapshot` for read-your-writes
   (D37).
 
-**GraphQL** *(deferred, D43)* (read-only data layer for the UI and operator views; [graphql.md](./design/graphql.md))
-- A dynamic schema is built from the manifest at runtime; there is no codegen.
-- No mutations or subscriptions.
-- **Trusted documents only in production**, declared by views and validated and costed at build.
-- Batched authorization and facet loaders over the same service layer, with nullable faceted fields
-  returning `REDACTED` markers.
-- Relay connections with caps; IBM cost directives.
-- Agents keep the MCP task tools.
-- Changefeed via SSE (`/v1/events`) and signed outbound webhooks.
+**GraphQL** ([portal decision](decisions/D01MB4WB16E60W6B5YQJ21Z313M.md))
+- The embedded UI batches eligible registered reads on `POST /v1/graphql`.
+- REST handlers use fixed documents with request-local permissions and variables.
+- Production accepts registered operations only. The schema has no mutations or subscriptions.
+- Agents keep the MCP task tools. The [wider design](design/graphql.md) remains deferred.
 
 **MCP** (rmcp; Streamable HTTP at `/mcp`; `seikika mcp` stdio bridge for local clients)
 - **Small, task-level toolset (~12 tools)**, not CRUD per resource. Per-action tools are *not*
@@ -720,7 +716,7 @@ These designs close the gaps found in the [red-team review](./red-team.md). Each
 | **YAML formatting** | Tracked `.yaml` and `.yml` are Yamark 0.6.1's fixed point, except `release.yml`, which `dist plan` owns (D98). A collection that fits in 80 columns is flow style, including embedded JSON Schema objects. `crates/seikika-model/schema/*.json` stays JSON (D97) | [yaml-format.md](./design/yaml-format.md) |
 | **User SDLC** (layer 3) | Building apps and agents on a portal: discover via MCP/REST/CLI, develop against fixture or preview portals, deterministic tests with snapshot ids, PATs and service identities, stability and deprecation contract | [user-sdlc.md](./design/user-sdlc.md) |
 | **Developer velocity** | *v1:* small workspace, no per-portal codegen, `seikika dev` as watch + full recompute, measured dev-loop SLOs; heavy tooling deferred (D44, D46) | [developer-velocity.md](./design/developer-velocity.md) |
-| **GraphQL** | Read-only GraphQL for rich entity pages and operator views: trusted documents only in production, generated from the manifest at runtime, batched authorization, nullable facets, cost limits; not exposed to agents | [graphql.md](./design/graphql.md) |
+| **GraphQL** | Registered read operations for the signed-in portal and static documents for REST. The broader schema remains deferred. | [graphql.md](./design/graphql.md) |
 | **Frontend** | Astro and Vue on `@seikika/ui`. The Calibration design system: our own brand, tokens and components on Ark UI headless primitives, documented in Storybook (D01M8WNGJSMZMHNEKQ9V3H9J8H9). DTCG token documents live in `@seikika/design` and render into the CSS sheet in `@seikika/ui` (D01M8TSPPNHCGC2KGWJQXKP2KKC). Zag.js cascade select is the hierarchical listbox for a property filter, with operators by field type (D01M8TTFW0T8VQJPAX7NJAGEJG2, D01M8WNGJWM5WFG1NWHH5SW32XS). The report and portal share a desktop-first shell with a scope tree and a side-sheet explorer (D01M8WNGJV4QYBRY621KEVSM8DA). Its rail mirrors standards and meta-standards (Health, a meta-catalog and each collection), and every list is one cards-or-grid collection view (D01M8X97VNP9RWQ2N9CD8XBG9RP). A kind's manifest `display` names the facts its cards, grid and entity page lead with; grids have per-column menus and a condition filter, and the rail lists each side's kinds (D01M8XGKQQY4MWEVQRZFPW3BR0E). The core marks the kinds that hold the portal's own model, so the report puts them, and the scorecards that rate them, on the meta side without guessing from names; the rail names each part of the model once (D01M8Y7GGW77FDT9PYVJ3GN129S). Entity pages read one view model computed in the core (`seikika.com/view/v1`: owner, location, facts, standings with the next step), served by REST, MCP `entity_view` and the report's `views`, and shaped in four tiers from inferred to code; display follows definition ownership (D01M8YT5VTWYKZC6QMYJVC8XTW3). Report addresses are hash routes by default; the site's report uses path routes (D01M8X6TNQA34YD06YRCKPH2WYX). Action UIs in three tiers (generated → field widgets → custom Vue). Option-search API with rich, permission-shaped options shared with MCP. Dry-run latency SLO. Storybook 10 for primitives *and* page-level, persona-aware stories, backed by engine-recorded fixtures; stories are tests. Vite 8 HMR inside `seikika dev` | [frontend.md](./design/frontend.md), [design-system.md](./design/design-system.md), [kind-display.md](./design/kind-display.md), [entity-pages.md](./design/entity-pages.md), [report-personas.md](./design/report-personas.md) |
 | **Agent plugins** | Two Agent Plugins 1.0.0 packages: `seikika-operator` (in this repo; optional operator skill and MCP bridge) and a user plugin generated from each portal's config (production MCP URL; config-derived skills; data fetched live) | [agent-plugins.md](./design/agent-plugins.md) |
 | **Connector control** | Commands to connectors (scoped refresh, resync, cancel) over stdio, long-poll pull or push; completion with the snapshot id that holds the results; freshness policies in the manifest | [connector-control.md](./design/connector-control.md) |
@@ -1023,7 +1019,7 @@ This is a stated product goal, so it is a **tested requirement**:
 >
 > **For implementers:** v1 (Phases 0–1 plus the action runtime) is specified milestone by milestone in
 > [v1-spec.md](./v1-spec.md) §3, anchored on the [reference portal](../examples/reference-portal/README.md).
-> Where a phase below still names a deferred technology (GraphQL, sub-circuits, epochs, simulation),
+> Where a phase below still names a deferred technology (the generated GraphQL schema, sub-circuits, epochs, simulation),
 > the spec and [decisions.md](./decisions/README.md) win.
 
 There are no time estimates: the project is built with agents, and phases are defined by **exit
@@ -1117,7 +1113,7 @@ advice with a counterexample. This goal guides current work on the original scop
 ### Phase 2 — Standards at scale and the review loop
 - Facts ingestion, initiatives, aggregate and graph-predicate rules, roll-ups with minimum
   cardinality.
-- *(GraphQL deferred, D43.)*
+- The manifest-generated GraphQL schema and cost model remain deferred.
 - History archive and MCP analysis tools; agent skills for building dashboards in Claude Artifacts /
   Cursor Canvas.
 - User plugin: one skill per promoted action; `build-dashboard`; publishing pipeline; plugin diff in

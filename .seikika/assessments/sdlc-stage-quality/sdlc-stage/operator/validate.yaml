@@ -17,9 +17,10 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      scripts/validate-parity.py compares the CLI against the reference
-      validator on the accepted reference and mutated negative cases. The
-      command emits an error count and exit status.
+      crates/seikika-maintainer-facts/examples/execution/parity.rs compares
+      the CLI against the reference validator on the accepted reference and
+      mutated negative cases. The command emits an error count and exit
+      status.
   - criterion: agent-can-complete
     revision: 1
     verdict: pass

@@ -1080,3 +1080,22 @@ fn catalog_draft_refuses_a_list_it_cannot_read() {
         );
     }
 }
+
+#[test]
+fn a_new_portal_scores_its_own_docs_scorecard() {
+    let temp = Scratch::new();
+    temp.ok(&["init", "--yes"], "");
+    let portal = temp.0.join(".seikika");
+    let manifest =
+        serde_norway::from_str(&fs::read_to_string(portal.join("seikika.yaml")).unwrap()).unwrap();
+    install_packages(&temp, ".seikika", &manifest);
+    // Feed the portal's own inventory back through its installed scoring package.
+    let inventory = temp.ok(&["describe", "portal", ".seikika"], "");
+    fs::write(portal.join("fixtures/seikika.ndjson"), inventory).unwrap();
+    let report: Value =
+        serde_json::from_str(&temp.ok(&["report", ".seikika", "--fixtures", "-o", "json"], ""))
+            .unwrap();
+    let docs = &report["scores"]["meta-scorecard"]["scorecard:portal/docs"];
+    assert_eq!(docs["rules"]["tested"], "pass", "{docs}");
+    assert_eq!(docs["rules"]["every-rule-tested"], "pass", "{docs}");
+}

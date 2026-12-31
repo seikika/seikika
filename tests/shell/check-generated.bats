@@ -63,6 +63,16 @@ SH
   [[ "$output" != *'Put the pinned CI tools first on PATH'* ]]
 }
 
+@test "a bundle that cannot be built is not called stale" {
+  printf '#!/bin/sh\n[ "$1" != npm/scaffold-engine/build.mjs ] || { echo "$BUNDLE" >&2; exit 1; }\n' >"$SEIKIKA_BIN_DIR/node"
+  BUNDLE="Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'esbuild'" run "$checkout/scripts/check-generated.sh"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"FAIL    crates/seikika-scaffold/engine: "*"Cannot find package 'esbuild'"*'pnpm install --frozen-lockfile'* ]]
+  [[ "$output" != *'STALE   crates/seikika-scaffold/engine'* ]]
+  BUNDLE='stale in crates/seikika-scaffold/engine: engine.js.' run "$checkout/scripts/check-generated.sh"
+  [[ "$output" == *'STALE   crates/seikika-scaffold/engine'* ]]
+}
+
 @test "a full disk stops the script before it builds" {
   printf '#!/bin/sh\necho "build attempted"\nexit 42\n' >"$SEIKIKA_BIN_DIR/cargo"
 

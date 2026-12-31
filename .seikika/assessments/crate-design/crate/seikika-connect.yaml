@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-connect
 rubric: crate-design
-subjectHash: 4ec903ae1787
+subjectHash: 98fb861214cb
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor:
   kind: agent
@@ -22,7 +22,7 @@ contributors:
   - Codex v0.15.0 release assessor
   - Codex 0.17 release assessor
   - Codex 0.20 evidence reconciliation
-at: 2026-12-28T02:58:46Z
+at: 2026-12-29T15:33:11Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
@@ -104,10 +104,11 @@ verdicts:
       the portal refuses must be an error and end the batch. I broke both
       rules, and the order in which an error is hidden and cut, and a test
       failed each time. Notifications are sent only to a portal that lists
-      them. The check for broken links tries twelve ways to write a link. One
-      new rule is tested as a function only: a repository's facts would call a
-      placeholder a license if the function were no longer used, and no test
-      here notices.
+      them. The check for broken links tries twelve ways to write a link. A
+      refresh that a connector leaves without an answer now fails, which
+      seikika-connect-core tests. One rule is tested as a function only: a
+      repository's facts would call a placeholder a license if the function
+      were no longer used, and no test here notices.
     quotes:
     - path: crates/seikika-connect/src/sdk.rs
       line: 1143

@@ -12,6 +12,7 @@ job, each gated job is wired to the `changes` job, and some everyday changes sel
 import importlib.util
 import json
 from pathlib import Path
+import os
 import re
 import subprocess
 import tempfile
@@ -305,7 +306,7 @@ class ThisRepository(unittest.TestCase):
         )
         return {job for job, reason in repository.select(list(paths)).items() if reason}
 
-    def test_every_job_is_gated_always_run_or_a_control_job(self):
+    def test_job_classification_gating_and_merge_readiness_agree(self):
         known = set(ci_changes.JOBS) | ci_changes.ALWAYS | ci_changes.CONTROL_JOBS
         self.assertEqual(
             set(self.blocks) - known, set(), "classify the new job in ci-changes.py"
@@ -314,7 +315,10 @@ class ThisRepository(unittest.TestCase):
             known - set(self.blocks), set(), "remove the job ci.yml no longer has"
         )
 
-    def test_each_gated_job_waits_for_the_selection_and_reads_its_own_output(self):
+        block = self.blocks["merge-readiness"]
+        self.assertIn("- changes\n", block)
+        self.assertIn('.changes.result == "success"', block)
+
         changes = self.blocks["changes"]
         for job in ci_changes.JOBS:
             block = self.blocks[job]
@@ -344,11 +348,6 @@ class ThisRepository(unittest.TestCase):
         for job in ci_changes.ALWAYS:
             self.assertNotIn("needs.changes", self.blocks[job], job)
 
-    def test_merge_readiness_requires_the_selection_to_succeed(self):
-        block = self.blocks["merge-readiness"]
-        self.assertIn("- changes\n", block)
-        self.assertIn('.changes.result == "success"', block)
-
     def test_a_skipped_required_job_blocks_but_an_unaffected_job_can_skip(self):
         gate = yaml.safe_load(self.ci)["jobs"]["merge-readiness"]["steps"][-1]["run"]
         selected = {"acceptance": "false"}
@@ -371,6 +370,13 @@ class ThisRepository(unittest.TestCase):
         jobs["rust-workspace"]["result"] = "skipped"
         self.assertFalse(ready())
 
+    def test_only_main_waits_for_an_arm_mac(self):
+        runner = yaml.safe_load(self.ci)["jobs"]["embedded-ui-portability"]["strategy"]["matrix"]["runner"]
+        lists = re.fullmatch(
+            r"\$\{\{ fromJSON\(github\.event_name == 'push' && '(.+)' \|\| '(.+)'\) \}\}", runner)
+        self.assertEqual(json.loads(lists[1]), ["windows-2025", "macos-15-intel", "macos-15"])
+        self.assertEqual(json.loads(lists[2]), ["windows-2025", "macos-15-intel"])
+
     def test_deployment_defaults_is_covered_by_the_two_producers(self):
         contracts = yaml.safe_load((ROOT / ".seikika/testing/contracts.yaml").read_text())
         contract = next(c for c in contracts if c["id"] == "product-security-deployment-defaults")
@@ -390,7 +396,8 @@ class ThisRepository(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "output"
             output.touch()
-            env = {"RUNNER_TEMP": directory, "GITHUB_OUTPUT": str(output),
+            env = {"RUNNER_TEMP": directory, "SEIKIKA_TEST_RECEIPTS": directory + "/receipts",
+                   "PATH": os.environ["PATH"], "GITHUB_OUTPUT": str(output),
                    "GITHUB_SHA": "abc", "GITHUB_RUN_ID": "91", "GITHUB_RUN_ATTEMPT": "2"}
             for failed in ("test:rust", "test:rust:receipts", ""):
                 stub = 'mise() { [[ "$2" != "' + failed + '" ]]; }\n'

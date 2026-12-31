@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: scorecard:seikika/user-cli
 rubric: scorecard-quality
-subjectHash: d6d2dfd6724f
+subjectHash: 3fea8b067533
 rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
 assessor:
   kind: agent
@@ -12,7 +12,7 @@ contributors:
   - Codex
   - Codex release assessor C
   - Codex consumer contract review
-at: 2026-12-28T03:25:08Z
+at: 2026-12-29T15:33:11Z
 verdicts:
   - criterion: one-concern
     revision: 1
@@ -38,11 +38,11 @@ verdicts:
       line: 224
       text: >-
         (entity.name == 'mcp' || entity.structuredOutput) && entity.checkedCalls
-    - path: scripts/user-contracts.py
+    - path: crates/seikika-maintainer-facts/examples/execution/user_contracts.rs
       line: 1
       text: >-
-        """Report direct MCP and CLI consumer checks only after the full suite
-        passes."""
+        //! Report direct MCP and CLI consumer checks only after the full suite
+        passes.
   - criterion: hard-to-game
     revision: 2
     verdict: pass

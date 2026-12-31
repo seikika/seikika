@@ -1,7 +1,7 @@
-# GraphQL catalog experiment
+# GraphQL reads in the signed-in portal
 
-This checkout tries the read side of the [deferred design](../../docs/design/graphql.md) in the live portal.
-It keeps the existing REST paths. The signed-in handlers choose a document in
+The embedded UI uses [registered GraphQL operations](../../docs/design/graphql.md) for catalog
+reads. The portal and server ship together. External clients can keep using the REST paths. The signed-in handlers choose a document in
 [documents.rs](../../crates/seikika-api/src/graphql/documents.rs), pass request values as
 variables and unwrap the field aliased to `result`. This runs in the same process as the handler.
 Parsed documents are shared. Responses and permissions are per request.
@@ -19,6 +19,25 @@ Watch request latency, refusals, and errors inside HTTP 200 batch responses. If 
 page fails, switch traffic back to the previous UI and server together. No data migration
 is required. REST clients can still request `/v1/views/entity/{id}?view=tools` for the
 compact controls, or omit the parameter for the full entity page.
+
+## Monitor the rollout
+
+With Prometheus enabled, compare `seikika_http_request_seconds` on the REST routes and
+`/v1/graphql` before and after rollout. HTTP status covers whole-request failures such
+as a rejected batch, a sign-in failure or an oversized body. A successful HTTP response
+can still contain individual errors. To see those, group completed operations by outcome.
+
+```promql
+sum by (operation, outcome) (rate(seikika_graphql_operations_total[5m]))
+```
+
+An operation that returned data without errors counts as `ok`, including a null result.
+A missing resource counts as `not_found`. For example, a portal without PostgreSQL returns
+404 for entity history. Other 4xx responses count as `client_error`, service failures as
+`server_error`, and GraphQL errors without an HTTP status as `graphql_error`. Investigate
+sustained new errors by operation before expanding the rollout. Only the final answer
+counts when a publication causes an internal retry. Labels exclude variables, identities
+and ad hoc queries. The counter excludes REST and requests rejected before execution.
 
 ## Try it
 

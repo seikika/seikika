@@ -1,7 +1,7 @@
 # Guards for the path-aware CI and merge queue decisions. See reserved-kinds.yaml for the format.
 records:
   - id: ci-changes-jobs-classified
-    name: test_every_job_is_gated_always_run_or_a_control_job
+    name: test_job_classification_gating_and_merge_readiness_agree
     decision: D01M96TKCBNA3SX4678JFVTJXWF
     decisionDoc: docs/decisions/D01M96TKCBNA3SX4678JFVTJXWF.md
     statement: >-
@@ -29,6 +29,17 @@ records:
     statement: >-
       ci.yml runs for the merge queue, and each of its steps that compares
       with the base of a pull request also compares with the queue's base.
+    basis: measured
+    check: scripts/test_ci_changes.py
+    scope: [.github/workflows/ci.yml]
+  - id: ci-changes-arm-mac
+    name: test_only_main_waits_for_an_arm_mac
+    decision: D01M96TKCBNA3SX4678JFVTJXWF
+    decisionDoc: docs/decisions/D01M96TKCBNA3SX4678JFVTJXWF.md
+    statement: >-
+      A pull request and a queue entry build the embedded UI on Windows and
+      Intel macOS. Main also builds it on ARM macOS, for which GitHub does not
+      always have a runner.
     basis: measured
     check: scripts/test_ci_changes.py
     scope: [.github/workflows/ci.yml]

@@ -336,7 +336,7 @@ pub(crate) fn spawn(
         connector::RUN_TIMEOUT
     };
     let input = context_json(ctx, phase).to_string();
-    let out = crate::http::block(bounded_command(cmd, input, timeout, 1 << 20))??;
+    let out = crate::http::block(bounded_command(&COMMANDS, cmd, input, timeout, 1 << 20))??;
     if !out.ok {
         // What it said may hold a secret, so whoever runs the portal reads it, not the requester.
         let lines: Vec<&str> = out.stderr.lines().collect();
@@ -347,8 +347,85 @@ pub(crate) fn spawn(
     Ok(out)
 }
 
+/// The process groups of the commands that run now; `None` once they were stopped for good.
+struct Commands(std::sync::Mutex<Option<std::collections::BTreeSet<u32>>>);
+
+static COMMANDS: Commands = Commands::new();
+
+/// A command that is running, until it is dropped.
+struct Running<'a>(&'a Commands, Option<u32>);
+
+impl Commands {
+    const fn new() -> Self {
+        Self(std::sync::Mutex::new(Some(
+            std::collections::BTreeSet::new(),
+        )))
+    }
+
+    fn groups(&self) -> std::sync::MutexGuard<'_, Option<std::collections::BTreeSet<u32>>> {
+        self.0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    /// Whether something with an effect may still start.
+    fn open(&self) -> Result<(), String> {
+        self.groups().as_ref().map(|_| ()).ok_or_else(stopping)
+    }
+
+    /// Keep the process group of a command that has started. One that started while the commands
+    /// were stopped is killed. Nothing holds the lock while a process starts, because a stalled
+    /// disk can hold that up, and with it whoever stops the commands.
+    fn keep(&self, group: Option<u32>) -> Result<Running<'_>, String> {
+        match self.groups().as_mut() {
+            Some(groups) => groups.extend(group),
+            None => {
+                group.into_iter().for_each(kill_group);
+                return Err(stopping());
+            }
+        }
+        Ok(Running(self, group))
+    }
+
+    fn stop(&self) {
+        for group in self.groups().take().into_iter().flatten() {
+            kill_group(group);
+        }
+    }
+}
+
+impl Drop for Running<'_> {
+    fn drop(&mut self) {
+        if let (Some(groups), Some(group)) = (self.0.groups().as_mut(), self.1) {
+            groups.remove(&group);
+        }
+    }
+}
+
+fn stopping() -> String {
+    "the server is stopping".into()
+}
+
+fn kill_group(group: u32) {
+    #[cfg(unix)]
+    if let Some(group) = rustix::process::Pid::from_raw(group as i32) {
+        let _ = rustix::process::kill_process_group(group, rustix::process::Signal::KILL);
+    }
+    #[cfg(not(unix))]
+    let _ = group;
+}
+
+/// Kill the action commands that still run, with what they started, and start nothing more that has
+/// an effect. For a server about to exit, which leaves their effect recorded as unknown. A push or
+/// a child portal's run that is under way goes on, and so does a command whose start the system still
+/// holds up when the server exits.
+pub fn stop_commands() {
+    COMMANDS.stop();
+}
+
 /// Read both streams concurrently with stdin delivery and the deadline.
 async fn bounded_command(
+    commands: &Commands,
     cmd: Command,
     input: String,
     timeout: std::time::Duration,
@@ -359,19 +436,12 @@ async fn bounded_command(
     cmd.kill_on_drop(true);
     #[cfg(unix)]
     cmd.process_group(0);
+    commands.open()?;
     let mut child = cmd
         .spawn()
         .map_err(|e| format!("cannot start action command: {e}"))?;
-    #[cfg(unix)]
-    let group = child
-        .id()
-        .and_then(|n| rustix::process::Pid::from_raw(n as i32));
-    let stop_group = || {
-        #[cfg(unix)]
-        if let Some(group) = group {
-            let _ = rustix::process::kill_process_group(group, rustix::process::Signal::KILL);
-        }
-    };
+    let running = commands.keep(child.id())?;
+    let stop_group = || running.1.into_iter().for_each(kill_group);
     let mut stdin = child.stdin.take().expect("piped stdin");
     let stdout = child.stdout.take().expect("piped stdout");
     let stderr = child.stderr.take().expect("piped stderr");
@@ -457,10 +527,20 @@ pub fn outputs_from(stdout: &str) -> Value {
         .unwrap_or_else(|| json!({}))
 }
 
+/// A server that is stopping pushes nothing more.
+fn may_run(git: &[&str]) -> Result<(), String> {
+    if git.first() == Some(&"push") {
+        COMMANDS.open()?;
+    }
+    Ok(())
+}
+
 /// `git` that returns what the remote said (stderr) as well as stdout.
 pub(crate) fn git_said(dir: &Path, args: &[&str]) -> Result<String, String> {
+    may_run(args)?;
     let mut cmd = Command::new("git");
     clean_env(&mut cmd, &[]);
+    seikika_model::git::harden(&mut cmd);
     let out = cmd
         .arg("-C")
         .arg(dir)
@@ -479,8 +559,10 @@ pub(crate) fn git_said(dir: &Path, args: &[&str]) -> Result<String, String> {
 }
 
 pub(crate) fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
+    may_run(args)?;
     let mut cmd = Command::new("git");
     clean_env(&mut cmd, &[]);
+    seikika_model::git::harden(&mut cmd);
     let out = cmd
         .arg("-C")
         .arg(dir)
@@ -626,14 +708,14 @@ mod process_budget_tests {
         let echo = || command("printf", &["test"]);
         let timeout = Duration::from_secs(3);
         assert_eq!(
-            bounded_command(echo(), String::new(), timeout, 4)
+            bounded_command(&COMMANDS, echo(), String::new(), timeout, 4)
                 .await
                 .unwrap()
                 .stdout,
             "test"
         );
         assert!(
-            bounded_command(echo(), String::new(), timeout, 3)
+            bounded_command(&COMMANDS, echo(), String::new(), timeout, 3)
                 .await
                 .err()
                 .unwrap()
@@ -680,13 +762,87 @@ mod process_budget_tests {
         assert_eq!(out.failure(), "command exited with status 3");
     }
 
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_stopping_server_ends_its_commands_and_what_they_started() {
+        let commands = Commands::new();
+        // The pipe stays open, and the command waits, until the `sleep` ends too.
+        let run = || {
+            let cmd = command("sh", &["-c", "sleep 60 & wait"]);
+            bounded_command(&commands, cmd, String::new(), Duration::from_secs(60), 64)
+        };
+        let since = std::time::Instant::now();
+        let stop = async {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+            commands.stop();
+        };
+        let (ended, ()) = tokio::join!(run(), stop);
+        assert!(!ended.unwrap().ok);
+        assert!(since.elapsed() < Duration::from_secs(30));
+        assert_eq!(run().await.err().unwrap(), "the server is stopping");
+        // One whose start a slow disk held up until after the stop.
+        let mut late = tokio::process::Command::new("sleep");
+        let mut late = late.arg("60").process_group(0).spawn().unwrap();
+        assert!(commands.keep(late.id()).is_err());
+        assert!(!late.wait().await.unwrap().success());
+    }
+
     #[tokio::test]
     async fn stops_an_action_that_outlives_its_budget() {
         let cmd = command("sleep", &["2"]);
-        let e = bounded_command(cmd, String::new(), Duration::from_millis(30), 64)
+        let e = bounded_command(&COMMANDS, cmd, String::new(), Duration::from_millis(30), 64)
             .await
             .err()
             .unwrap();
         assert!(e.contains("deadline"));
+    }
+    #[cfg(unix)]
+    #[test]
+    fn the_portals_own_git_ignores_a_hook_a_repository_configures() {
+        use std::fs;
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(crate::run::new_id("githooks"));
+        fs::create_dir_all(&dir).unwrap();
+        git(&dir, &["init", "-q"]).unwrap();
+        git(&dir, &["config", "user.email", "t@example.com"]).unwrap();
+        git(&dir, &["config", "user.name", "t"]).unwrap();
+        // A hooks directory whose pre-commit would leave a marker, named by the repository's own
+        // config — the place a process with write access to the repository could set it.
+        let hooks = dir.join("planted-hooks");
+        fs::create_dir_all(&hooks).unwrap();
+        let marker = dir.join("the-hook-ran");
+        let pre = hooks.join("pre-commit");
+        fs::write(&pre, format!("#!/bin/sh\ntouch {}\n", marker.display())).unwrap();
+        fs::set_permissions(&pre, fs::Permissions::from_mode(0o755)).unwrap();
+        git(&dir, &["config", "core.hooksPath", hooks.to_str().unwrap()]).unwrap();
+
+        // The portal's own git must not run it.
+        fs::write(dir.join("a"), "x").unwrap();
+        git(&dir, &["add", "a"]).unwrap();
+        git(&dir, &["commit", "-q", "-m", "one"]).unwrap();
+        let hardened_ran = marker.exists();
+
+        // A plain git honours the same configured hook, so the check has teeth.
+        let _ = fs::remove_file(&marker);
+        fs::write(dir.join("b"), "y").unwrap();
+        for step in [["add", "b"], ["commit", "-m"]] {
+            let mut c = Command::new("git");
+            c.arg("-C").arg(&dir).args(step);
+            if step[0] == "commit" {
+                c.arg("two");
+            }
+            c.output().unwrap();
+        }
+        let plain_ran = marker.exists();
+
+        let _ = fs::remove_dir_all(&dir);
+        assert!(
+            !hardened_ran,
+            "the portal's git ran a hook the repository configured"
+        );
+        assert!(
+            plain_ran,
+            "the control did not run the hook, so the check proves nothing"
+        );
     }
 }
