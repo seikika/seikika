@@ -280,3 +280,146 @@ fn argo_and_child_action_use_only_selected_endpoints() {
     assert_eq!(preview["entity"], "service:pay");
     server.join().unwrap();
 }
+
+#[test]
+fn datafusion_plans_before_loading_any_source() {
+    let plan = run(
+        &[
+            "--explain",
+            "SELECT s.id, b.required_approvals FROM catalog.services s LEFT JOIN github.branch_protection b ON s.repository=b.full_name WHERE s.owner='group:payments'",
+        ],
+        0,
+    );
+    assert_eq!(
+        plan["tables"],
+        json!(["catalog.entities", "github.repo_keys"])
+    );
+    let text = plan["plan"].as_str().unwrap();
+    assert!(
+        text.contains("TableScan: github.branch_protection projection=[full_name]"),
+        "{text}"
+    );
+    assert!(text.contains("protection_required_approvals"), "{text}");
+    let empty = run(&["SELECT id FROM federation.entities WHERE false"], 0);
+    assert_eq!(empty["rows"], json!([]));
+}
+
+#[test]
+fn datafusion_rejects_external_scans_and_writes_before_execution() {
+    for sql in [
+        "COPY (SELECT 1) TO 'ignored' STORED AS CSV",
+        "SELECT * FROM read_csv('Cargo.toml')",
+        "CREATE EXTERNAL TABLE raw STORED AS CSV LOCATION 'file:///'",
+        "SELECT 1 INTO another_table",
+        "WITH x AS (SELECT random()) SELECT * FROM x",
+        "SELECT current_timestamp",
+        "SELECT * FROM generate_series(1,10)",
+        "SELECT * FROM information_schema.tables",
+    ] {
+        run(&[sql], 2);
+    }
+}
+
+#[test]
+fn a_left_join_with_no_matching_live_key_spends_nothing() {
+    let out = run(
+        &[
+            "--github",
+            "acme/one",
+            "--budget",
+            "0",
+            "WITH wanted AS (SELECT 'acme/missing' AS repo)
+         SELECT wanted.repo, b.requires_reviews FROM wanted
+         LEFT JOIN github.branch_protection b ON wanted.repo=b.full_name",
+        ],
+        0,
+    );
+    assert_eq!(out["observations"], json!({}));
+    assert_eq!(
+        out["rows"],
+        json!([{"repo":"acme/missing","requires_reviews":null}])
+    );
+}
+
+#[test]
+fn trusted_external_query_joins_and_replays_without_the_tool() {
+    let dir = tempfile::tempdir().unwrap();
+    let manifest = dir.path().join("external.json");
+    let flag = format!("checks={}", manifest.display());
+    let evidence = dir.path().join("result.json");
+    let path = evidence.to_str().unwrap();
+    let query = "SELECT s.id AS subject, c.score >= 2 AS passed FROM catalog.services s JOIN byo.checks c ON c.id=s.id";
+    let write = |command: Value| {
+        let definition = json!({"command":command,"columns":{"id":"text","score":"integer"}});
+        std::fs::write(&manifest, definition.to_string()).unwrap();
+    };
+    write(json!(["missing-zero-etl-tool"]));
+    let schema = run(&["--source", &flag, "--tables"], 0);
+    assert_eq!(schema["byo.checks"], json!(["id", "score"]));
+    let plan = run(&["--source", &flag, "--explain", query], 0);
+    assert_eq!(plan["tables"], json!(["byo.checks", "catalog.entities"]));
+    run(&["--source", &flag, "SELECT 1 AS n"], 0);
+    run(&["--source", &flag, "SELECT * FROM byo.checks"], 2);
+    run(&["--source", &flag, "--source", &flag, "SELECT 1"], 2);
+    // Exercise a real separate query process with a JSON rows envelope.
+    write(json!([
+        env!("CARGO_BIN_EXE_seikika"),
+        "sql",
+        "SELECT 'repository:payments-api' AS id, 2 AS score, 'private_extra' AS ignored"
+    ]));
+    let result = run(
+        &[
+            "--source",
+            &flag,
+            "--portal",
+            PORTAL,
+            "--standard",
+            "external",
+            "--capture",
+            path,
+            query,
+        ],
+        0,
+    );
+    assert_eq!(
+        result["rows"],
+        json!([{"subject":"repository:payments-api","passed":1,"standard":"external","outcome":"pass"}])
+    );
+    let capture = std::fs::read_to_string(path).unwrap();
+    assert!(!capture.contains("private_extra") && !capture.contains(env!("CARGO_BIN_EXE_seikika")));
+    std::fs::remove_file(manifest).unwrap();
+    let replay = run(&["--replay", path], 0);
+    assert_eq!(replay["rows"], result["rows"]);
+    let offline = run(&["--from", path, "SELECT score FROM byo.checks"], 0);
+    assert_eq!(offline["rows"], json!([{"score":2}]));
+    run(&["--replay", path, "--source", &flag], 2);
+}
+
+#[cfg(unix)]
+#[test]
+fn external_scans_reject_partial_and_mistyped_results() {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("lookup.json");
+    let flag = format!("lookup={}", file.display());
+    let check = |doc: Value, code| {
+        let definition =
+            json!({"command":["printf","%s",doc.to_string()],"columns":{"ready":"boolean"}});
+        std::fs::write(&file, definition.to_string()).unwrap();
+        run(
+            &[
+                "--source",
+                &flag,
+                "SELECT count(*) AS n FROM byo.lookup WHERE ready",
+            ],
+            code,
+        )
+    };
+    assert_eq!(
+        check(json!([{"ready":true},{"ready":false},{"ready":null}]), 0)["rows"],
+        json!([{"n":1}])
+    );
+    check(json!([{}]), 2);
+    check(json!([{"ready":"yes"}]), 2);
+    check(json!({"rows":[],"incomplete":true}), 2);
+    check(json!({"rows":[],"error":"failed"}), 2);
+}

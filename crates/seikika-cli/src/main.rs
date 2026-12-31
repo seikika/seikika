@@ -61,7 +61,7 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Join catalog data and live resources with a read-only SQLite query.
+    /// Join catalog data and live resources with a read-only DataFusion query.
     Sql(Box<sql::Options>),
     /// Create a portal with an interactive choice of connectors and standards packages.
     Init {

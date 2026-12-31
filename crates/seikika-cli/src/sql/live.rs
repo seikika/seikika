@@ -207,12 +207,12 @@ impl Reads {
         })
     }
 
-    pub(super) fn observe(
+    pub(super) fn observe<'a>(
         &self,
         source: &str,
         key: &str,
-        cache: &mut BTreeMap<String, Value>,
-    ) -> Result<Option<String>> {
+        cache: &'a mut BTreeMap<String, Value>,
+    ) -> Result<&'a Value> {
         let id = format!("{source}:{key}");
         if !cache.contains_key(&id) {
             if self.offline {
@@ -232,9 +232,7 @@ impl Reads {
                     .is_some_and(|age| age < *ttl)
             {
                 value["cached"] = json!(true);
-                let data = value["data"].to_string();
-                cache.insert(id, value);
-                return Ok(Some(data));
+                return Ok(&cache.entry(id).or_insert(value)["data"]);
             }
             let observation = match self.fetch(source, key, cache) {
                 Ok(data) => json!({"at":now(),"data":data}),
@@ -251,7 +249,7 @@ impl Reads {
             }
             cache.insert(id.clone(), observation);
         }
-        Ok(cache[&id].get("data").map(Value::to_string))
+        Ok(&cache[&id]["data"])
     }
 
     fn fetch(&self, source: &str, key: &str, cache: &mut BTreeMap<String, Value>) -> Result<Value> {

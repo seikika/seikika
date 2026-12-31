@@ -49,5 +49,29 @@
     "receipt": "benchmark/local-controls.json",
     "replayCommand": "python3 -B scripts/local_perf.py --controls",
     "replayFiles": ["scripts/local.py", "examples/repo-portal-starter/seikika.yaml"]
+  },
+  {
+    "id": "sql-engines",
+    "claim": "Compare elapsed time, sampled peak memory, binary bytes and HTTP reads for these four CLI workloads on one Linux host.",
+    "task": "Run startup, the Payments join, a 20,000-path indexed Git tree self-join and one selected Argo CD app among 100 keys. SQLite baseline d0ca13b0 versus this checkout using DataFusion.",
+    "artifact": "benchmark/sql-results.json contains rows, external request counts and per-process samples for both binaries.",
+    "measurement": "Build both with cargo build --locked -p seikika-cli. Discard one warmup per workload and arm. Alternate order across eight fresh-process pairs. Report medians of wall microseconds including output collection and sampled Linux VmHWM KiB at 500 microsecond sleep intervals.",
+    "unit": "Microseconds per fresh process, KiB per process, bytes per binary, requests per query",
+    "threshold": "Require exact rows, successful complete JSON, exit zero and exactly one observed and reported request for Argo CD, zero elsewhere. Stop at any mismatch or 30 s timeout. Call a case faster only with a median reduction over 10%, otherwise report a tie within 10% of baseline or a regression above it.",
+    "limits": ["Development profile, warm filesystem, sampled memory may miss peaks. No release throughput, steady-state engine, production API, or statistical significance claim."],
+    "sharedConditions": ["Same checkout for inputs, Linux host, toolchain and Cargo dev settings. Run target/debug/examples/sql_benchmark target/sql-baseline/seikika target/debug/seikika from the repository root, with loopback access and no live credentials."],
+    "heldOut": "Open calibration. Maintainers can see all controls and review the raw results.",
+    "controlRoles": {"targetMiss": "excess", "invalidSuccess": "wrong", "positive": "complete"},
+    "expected": {"wrong": false, "excess": false, "complete": true},
+    "observations": {
+      "wrong": {"pointer": "/wrong", "equals": true},
+      "excess": {"pointer": "/excess", "equals": true},
+      "complete": {"pointer": "/complete", "equals": true}
+    },
+    "graderFile": "crates/seikika-cli/examples/sql_benchmark.rs",
+    "benchmarkSource": "crates/seikika-cli/examples/sql_benchmark.rs",
+    "receipt": "benchmark/sql-controls.json",
+    "replayCommand": "cargo run --locked -q -p seikika-cli --example sql_benchmark -- --controls",
+    "replayFiles": ["examples/reference-portal/seikika.yaml", "crates/seikika-cli/examples/sql_benchmark.rs"]
   }
 ]

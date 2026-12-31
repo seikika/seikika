@@ -2,7 +2,9 @@
 //! A capture stores the observed input rows so replay never contacts a provider.
 
 mod engine;
+mod external;
 mod live;
+mod planner;
 mod sources;
 #[cfg(test)]
 mod tests;
@@ -22,9 +24,12 @@ pub(super) struct Options {
     /// One SELECT or WITH statement. Use --tables for relation names.
     #[arg(required_unless_present_any=["tables","replay"])]
     query: Option<String>,
-    /// Print available relations and columns without opening any source.
+    /// Print available relations and columns without running source commands.
     #[arg(long, conflicts_with_all=["query","replay"])]
     tables: bool,
+    /// Expose a trusted Zero ETL command as byo.NAME via NAME=FILE.json (repeatable).
+    #[arg(long, conflicts_with_all=["from","replay"])]
+    source: Vec<String>,
     /// Read the local portal's fixtures.
     #[arg(long)]
     portal: Option<PathBuf>,
@@ -70,7 +75,7 @@ pub(super) struct Options {
     /// Maximum HTTP reads across direct providers and child portals.
     #[arg(long, default_value_t = 50)]
     budget: u32,
-    /// Show source dependencies and SQLite plan without reading any source.
+    /// Show source dependencies and DataFusion plan without reading any source.
     #[arg(long,conflicts_with_all=["capture","replay","preview_action","tables"])]
     explain: bool,
     /// Evaluate a named standard. Return unique subject and passed (1, 0 or NULL) columns.
@@ -96,6 +101,8 @@ pub(super) struct Options {
 #[derive(Serialize, Deserialize, Default)]
 struct Snapshot {
     tables: Tables,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    schemas: external::Schemas,
     observations: BTreeMap<String, Value>,
     started: u64,
     finished: u64,
@@ -159,6 +166,10 @@ fn assess(rows: &mut [Value], name: &str, incomplete: bool) -> Result<bool> {
             .ok_or("standard needs a nonempty text subject")?;
         if !subjects.insert(subject.to_owned()) {
             return Err("duplicate subject".into());
+        }
+        // DataFusion JSON extraction yields text, including SQLite-style Boolean digits.
+        if let Some(digit @ ("0" | "1")) = row["passed"].as_str() {
+            row["passed"] = json!(i64::from(digit == "1"));
         }
         let outcome = match row.get("passed") {
             Some(Value::Null) => "unknown",
@@ -269,19 +280,32 @@ fn inputs(o: &mut Options) -> Result<(Snapshot, Option<String>)> {
 }
 
 fn execute(mut o: Options) -> Result<ExitCode> {
+    let sources = external::load(&o.source)?;
     if o.tables {
-        println!("{}", engine::schema());
+        let mut schema = engine::schema();
+        for (name, source) in sources {
+            schema[name] = json!(source.columns.keys().collect::<Vec<_>>());
+        }
+        println!("{schema}");
         return Ok(ExitCode::SUCCESS);
     }
     let offline = o.replay.is_some() || o.from.is_some();
     let (mut snapshot, expected) = inputs(&mut o)?;
     let sql = o.query.as_deref().ok_or("missing query")?;
     let mut db = engine::Database::new()?;
+    for (name, source) in &sources {
+        snapshot
+            .schemas
+            .insert(name.clone(), source.columns.clone());
+    }
+    for (name, columns) in &snapshot.schemas {
+        db.register(name, columns)?;
+    }
     let plan = db.plan(sql)?;
     if o.explain {
         println!(
             "{}",
-            json!({"tables":plan,"http_budget":o.budget,"plan":db.explain(sql)?})
+            json!({"tables":plan,"http_budget":o.budget,"plan":db.explain()?})
         );
         return Ok(ExitCode::SUCCESS);
     }
@@ -291,16 +315,21 @@ fn execute(mut o: Options) -> Result<ExitCode> {
             return Err("use --from CAPTURE to read materialized results and observations".into());
         }
         sources::collect(&o, &plan, &mut reads, &mut snapshot.tables)?;
+        db.rt
+            .block_on(external::collect(&sources, &plan, &mut snapshot))?;
     }
-    let mut rows = db.evaluate(sql, &plan, &mut snapshot, &mut reads)?;
+    let mut rows = db.evaluate(sql, &plan, &mut snapshot, &reads)?;
     if !offline {
         snapshot.finished = now();
         // Standards decide on frozen evidence. A changing or incomplete replay
         // must not produce a different verdict from the acquisition pass.
         if o.standard.is_some() {
-            let mut frozen = live::Reads::new(&o, true)?;
+            let frozen = live::Reads::new(&o, true)?;
             let mut evaluator = engine::Database::new()?;
-            let replayed = evaluator.evaluate(sql, &plan, &mut snapshot, &mut frozen)?;
+            for (name, columns) in &snapshot.schemas {
+                evaluator.register(name, columns)?;
+            }
+            let replayed = evaluator.evaluate(sql, &plan, &mut snapshot, &frozen)?;
             if replayed != rows {
                 return Err("unstable query result. Add a deterministic ORDER BY".into());
             }

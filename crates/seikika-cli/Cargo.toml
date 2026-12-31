@@ -20,7 +20,9 @@ mimalloc.workspace = true
 serde_json.workspace = true
 serde_norway.workspace = true
 regex.workspace = true
-rusqlite = { version = "0.43", default-features = false, features = ["bundled", "hooks", "limits", "functions", "extra_check"] }
+datafusion = { version = "56.1", default-features = false, features = ["sql", "string_expressions", "unicode_expressions", "recursive_protection"] }
+futures-util.workspace = true
+async-trait.workspace = true
 serde.workspace = true
 sha2.workspace = true
 seikika-expr.workspace = true

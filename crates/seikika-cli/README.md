@@ -29,11 +29,17 @@ seikika sql --portal examples/reference-portal "
   WHERE a.standard = 'github-app-hygiene' AND s.id = 'repository:payments-api'"
 ```
 
-Use `--explain` to see the tables and SQLite plan before opening a source.
+Use `--explain` to see the tables and optimized DataFusion plan before any reads.
 The CLI accepts a single read query with a limited set of functions.
 Use distinct column names and an explicit `ORDER BY` for repeatable results.
 Fields, provenance and other nested values are JSON text. For example,
 `fields->>'tier'` reads the tier. The existing `seikika query` still accepts CEL.
+
+DataFusion uses typed columns. For simple dotted object paths, `->` returns JSON
+text and `->>` or `json_extract` returns text or SQL NULL. Cast numbers before
+doing arithmetic. Boolean results use 1 and 0 in the CLI output. A query from
+SQLite may need casts, explicit aliases or a stable sort. Replay rejects any
+change to the saved result, including row order.
 
 ### Check a standard and replay the evidence
 
@@ -108,3 +114,100 @@ To preview a repair, select exactly one entity ID as `subject` and pass
 `--preview-action NAME --inputs '{}'`. For a child portal, also select
 its alias as `portal`. Review the preview and its blockers. Use the existing
 `seikika run` commands for confirmation, approvals and verification.
+
+### Bring your own Zero ETL tool
+
+Use `--source NAME=FILE` for each read you want to expose as `byo.NAME`.
+The file declares a fixed command and its result columns. This example runs
+a second CLI process so you can try the interface without cloud credentials.
+
+```sh
+source_file=$(mktemp)
+cat > "$source_file" <<'JSON'
+{
+  "command": ["seikika", "sql", "SELECT 'repository:payments-api' AS id, 2 AS score"],
+  "columns": {"id": "text", "score": "integer"}
+}
+JSON
+seikika sql --source checks="$source_file" --portal examples/reference-portal "
+  SELECT s.id, s.owner, c.score
+  FROM catalog.services s JOIN byo.checks c ON c.id = s.id"
+```
+
+Replace the command with a read from your tool. For example, with the
+Steampipe GitHub plugin, adapt this definition to your organization.
+
+```json
+{
+  "command": ["steampipe", "query", "select 'repository:' || name as id, archived from github_repository where organization = 'YOUR_ORG'", "--output", "json"],
+  "env": ["HOME", "GITHUB_TOKEN"],
+  "columns": {"id": "text", "archived": "boolean"}
+}
+```
+
+For StackQL or another client, choose JSON output or use a wrapper that
+returns an array of objects or an object with a `rows` array. Return a
+nonzero exit code on failure or incomplete data. Every row must include
+every declared column. Values can be `text`, `integer` (signed 64-bit),
+`boolean` or null. The CLI discards extra fields. Use lowercase names that
+start with a letter and contain only letters, digits and underscores.
+
+**Only use trusted definitions and read-only credentials.** The program
+runs with your local permissions. It inherits `PATH` and any variables you
+list in `env`. Keep secrets out of command arguments. Seikika passes the
+arguments directly and never inserts SQL from the caller. Put remote
+filters in the fixed command. DataFusion applies local filters and joins
+after the read. The HTTP budget and cache do not cover external programs.
+
+`--tables` and `--explain` read definitions without running commands. Each
+table in the optimized plan runs once, even for a self-join. Each command
+has 60 seconds to return up to 16 MiB and 100,000 rows. Captures include
+the declared schemas and returned columns. They omit command details.
+`--replay` and `--from` work without definitions or credentials.
+
+### Compare the SQL engines
+
+SQLite won all four workloads under the [10% rule](../../benchmark/proposals.json)
+for `sql-engines`. Both engines returned the expected rows and made exactly one
+request for the selected app and none for the other workloads. The results
+cover the whole CLI, including startup and input collection. They say little
+about repeated queries in a long-running service.
+
+| Workload | SQLite ms | DataFusion ms | Change | SQLite MiB | DataFusion MiB |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Start and select 1 | 47.3 | 71.8 | +52% | 56.0 | 121.5 |
+| Join Payments to assessments | 368.5 | 418.0 | +13% | 82.4 | 160.7 |
+| Join 20,000 tracked paths to themselves | 139.9 | 159.3 | +14% | 67.8 | 161.6 |
+| Select one of 100 Argo CD keys | 44.6 | 95.3 | +114% | 63.0 | 135.8 |
+
+Each cell reports a median across eight fresh processes on Linux x86-64
+(AMD EPYC 9V74, four CPUs of quota, 16 GiB of memory, Rust 1.97.0).
+The harness alternated the order within pairs after one warmup per engine
+and workload. It sampled the CLI process's peak resident memory from
+`/proc` with a 500 microsecond delay between samples. Sampling can miss peaks.
+The binaries were 315,564,552 bytes for SQLite and 789,316,280 bytes for
+DataFusion. Both used Cargo's development profile with line tables.
+
+See [raw samples and binary hashes](../../benchmark/sql-results.json) for
+the spread. Some runs took several times the median. This small comparison
+uses a warm filesystem and a loopback fixture. It cannot establish statistical
+significance, release performance or latency against a production service.
+
+To repeat the comparison on Linux, start at the repository root with the
+project toolchain installed. Use a fresh directory for the SQLite checkout.
+
+```sh
+git worktree add --detach ../seikika-sqlite d0ca13b0
+(
+  cd ../seikika-sqlite &&
+    pnpm install --frozen-lockfile &&
+    pnpm build &&
+    cargo build --locked -p seikika-cli
+)
+pnpm install --frozen-lockfile
+pnpm build
+cargo build --locked -p seikika-cli --bin seikika --example sql_benchmark
+target/debug/examples/sql_benchmark --controls | diff - benchmark/sql-controls.json
+target/debug/examples/sql_benchmark ../seikika-sqlite/target/debug/seikika \
+  target/debug/seikika > /tmp/sql-results.json
+```
