@@ -12,9 +12,9 @@ tests, some for neighbours of those changes, and made each change one at a time.
 | --- | --- |
 | Nine commands at once for a connector that offers one | `a_connector_gets_no_more_commands_at_once_than_it_offers` |
 | A refused `get`, `query` or `score` exits with 0 | `a_read_that_the_portal_refuses_does_not_exit_with_0` |
-| `SEIKIKA_CONNECTORS=off` ignored | `connectors_and_surfaces_stay_off_when_switched_off` |
-| `SEIKIKA_SURFACES=off` ignored | `connectors_and_surfaces_stay_off_when_switched_off` |
-| Lag of a connector in milliseconds | `a_connectors_lag_and_its_allowed_age_are_in_seconds` |
+| `SEIKIKA_CONNECTORS=off` ignored | `connectors_and_surfaces_stay_off_and_the_state_stays_in_its_directory` |
+| `SEIKIKA_SURFACES=off` ignored | `connectors_and_surfaces_stay_off_and_the_state_stays_in_its_directory` |
+| Lag of a connector in milliseconds | `lags_and_ages_are_in_seconds` |
 | Mode `ci` no longer passes `--ci` | `github_steps_pass_their_inputs_on_as_0_21_0_did` |
 | The report script ignores `skip` | `github_steps_pass_their_inputs_on_as_0_21_0_did` |
 | The ratchet step no longer hands `skip` to the script | `github_steps_pass_their_inputs_on_as_0_21_0_did` |

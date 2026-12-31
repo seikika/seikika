@@ -60,11 +60,13 @@ fn started(variable: Option<(&str, &str)>) -> (bool, bool) {
     let ran = both();
     let _ = server.kill();
     let _ = server.wait();
+    // What a server keeps on this host. An upgrade that looks elsewhere loses it.
+    assert!(dir.path().join("state/served/switches").is_dir());
     ran
 }
 
 #[test]
-fn connectors_and_surfaces_stay_off_when_switched_off() {
+fn connectors_and_surfaces_stay_off_and_the_state_stays_in_its_directory() {
     assert_eq!(started(None), (true, true));
     assert_eq!(started(Some(("SEIKIKA_CONNECTORS", "off"))), (false, true));
     assert_eq!(started(Some(("SEIKIKA_SURFACES", "off"))), (true, false));

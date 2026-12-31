@@ -288,3 +288,29 @@ fn a_connector_gets_no_more_commands_at_once_than_it_offers() {
         assert_eq!(p.deliver().len(), 1);
     }
 }
+
+/// A connector never says what is gone. It relies on a complete read to remove it.
+#[test]
+fn a_complete_read_removes_what_it_left_out() {
+    let mut p = Portal::new("later", &["item"]);
+    p.ok(vec![register("later", "l-1", json!({"resync": ["item"]}))]);
+    for (found, stored) in [
+        (
+            &["shop:item/a", "shop:item/b", "shop:item/c"][..],
+            &["shop:item/a", "shop:item/b", "shop:item/c"][..],
+        ),
+        (
+            &["shop:item/a", "shop:item/c"],
+            &["shop:item/a", "shop:item/c"],
+        ),
+    ] {
+        let asked = p.resync(&["item"]);
+        p.enqueue(asked);
+        let command = id(&p.deliver()[0]);
+        let mut batch = vec![ack(&command)];
+        batch.extend(found.iter().map(|n| record(&command, "item", n, json!({}))));
+        batch.extend([done(&command, "item"), complete(&command, "succeeded")]);
+        p.ok(batch);
+        assert_eq!(p.ids("item"), stored);
+    }
+}

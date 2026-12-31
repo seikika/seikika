@@ -84,3 +84,11 @@ records:
       Promise that members are only added while the name stays.
     name: metrics_are_opt_in_and_do_not_include_values_or_query_text
     check: crates/seikika-cli/tests/sql.rs
+  - id: sql-services
+    contract: sql-queries
+    observed: >-
+      `catalog.services` holds the entities of the kinds Repository, Service
+      and Component, and leaves out others without a word.
+    stance: undecided
+    proposal: >-
+      Promise the three kinds, or let a portal say which kinds are services.

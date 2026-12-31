@@ -58,3 +58,12 @@ records:
     proposal: Promise it with the other exit statuses.
     name: a_read_that_the_portal_refuses_does_not_exit_with_0
     check: crates/seikika-cli/tests/released_outputs.rs
+  - id: cli-read-json
+    contract: command-line
+    observed: >-
+      Commands that read a portal, such as `get`, `query` and `score`, print
+      its answer with `-o json`, and scripts name the members.
+    stance: undecided
+    proposal: Promise that members are only added within a major release.
+    name: reads_of_a_portal_answer_as_in_the_last_release
+    check: crates/seikika-cli/tests/released_outputs.rs

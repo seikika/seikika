@@ -97,3 +97,13 @@ records:
       The specification of version 1 says so.
     name: a_connector_gets_no_more_commands_at_once_than_it_offers
     check: crates/seikika-connect-core/tests/probes/compat.rs
+  - id: connector-complete-read
+    contract: connector-protocol
+    observed: >-
+      A complete read removes the records that it left out. A connector does
+      not have to say what is gone.
+    stance: promised
+    reason: >-
+      The specification of version 1 says so.
+    name: a_complete_read_removes_what_it_left_out
+    check: crates/seikika-connect-core/tests/probes/compat.rs

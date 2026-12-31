@@ -92,3 +92,13 @@ records:
     stance: undecided
     proposal: >-
       Promise the warning, and keep the rest of the catalog.
+  - id: manifest-durations
+    contract: manifest
+    observed: >-
+      A time such as `15m` is a whole number and one of the units `s`, `m`,
+      `h` and `d`.
+    stance: undecided
+    proposal: >-
+      Promise the four units and their meaning.
+    name: lags_and_ages_are_in_seconds
+    check: crates/seikika-api/tests/metric_meaning.rs

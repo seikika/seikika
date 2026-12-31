@@ -99,5 +99,25 @@ records:
     stance: undecided
     proposal: >-
       Promise it.
-    name: connectors_and_surfaces_stay_off_when_switched_off
+    name: connectors_and_surfaces_stay_off_and_the_state_stays_in_its_directory
     check: crates/seikika-cli/tests/released_switches.rs
+  - id: setting-state-directory
+    contract: deployment-settings
+    observed: >-
+      A server keeps its runs and keys under `SEIKIKA_STATE_DIR`, in
+      `served/PORTAL`.
+    stance: undecided
+    proposal: >-
+      Promise it. An upgrade that looks elsewhere loses them.
+    name: connectors_and_surfaces_stay_off_and_the_state_stays_in_its_directory
+    check: crates/seikika-cli/tests/released_switches.rs
+  - id: setting-browser-sign-in
+    contract: deployment-settings
+    observed: >-
+      A session lasts for `SEIKIKA_SESSION_TTL`, or 12 hours. A sign-in
+      setting that would have no effect stops the server.
+    stance: undecided
+    proposal: >-
+      Promise that no default gets longer without a notice.
+    name: browser_sign_in_is_configured_whole_or_not_at_all
+    check: crates/seikika-serve/src/server/sign_in_tests.rs

@@ -70,9 +70,10 @@ records:
     contract: metrics
     observed: >-
       The lag of a connector is the time in seconds since its last complete
-      read, and the allowed age beside it has the same unit.
+      read. The allowed age beside it, the lag and age of the snapshot and the
+      time that a recompute took are in seconds too.
     stance: undecided
     proposal: >-
-      Promise it. An alert compares the two.
-    name: a_connectors_lag_and_its_allowed_age_are_in_seconds
+      Promise it. An alert compares them.
+    name: lags_and_ages_are_in_seconds
     check: crates/seikika-api/tests/metric_meaning.rs

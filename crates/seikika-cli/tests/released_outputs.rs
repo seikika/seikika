@@ -37,8 +37,8 @@ struct Answer {
 /// Sentences for people. Their wording may change, and scripts shouldn't match it.
 const PROSE: [&str; 6] = ["message", "detail", "help", "hint", "fix", "error"];
 
-/// The days on which a case ran.
-const DAYS: [&str; 1] = ["recorded"];
+/// The days on which a case ran, and the snapshot that a server answered from.
+const DAYS: [&str; 2] = ["recorded", "snapshot"];
 
 /// Whether `now` still says everything that `was` said.
 fn keeps(was: &Value, now: &Value, at: &str, lost: &mut Vec<String>) {
@@ -305,6 +305,71 @@ struct Reference {
     files: Files,
     /// The files that `seikika derive --out` writes: entities, scores, tuples and form options.
     derived: BTreeMap<String, Value>,
+    /// What the commands that read a served portal print as JSON, by their arguments.
+    reads: BTreeMap<String, Value>,
+}
+
+const READS: [&str; 7] = [
+    "get repository:payments-api",
+    "query --kind Repository",
+    "score repository:payments-api",
+    "scorecard github-app-hygiene",
+    "search payments",
+    "graph repository:payments-api",
+    "owner repository:payments-api",
+];
+
+/// Serves the portal with `program` and reads it with the same one.
+fn reads(program: &str, files: &Files) -> BTreeMap<String, Value> {
+    struct Server(std::process::Child);
+    impl Drop for Server {
+        fn drop(&mut self) {
+            let _ = self.0.kill();
+            let _ = self.0.wait();
+        }
+    }
+    let dir = tempfile::tempdir().unwrap();
+    write(&dir.path().join("p"), files);
+    let free = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let listen = free.local_addr().unwrap().to_string();
+    drop(free);
+    let quiet = || std::process::Stdio::null();
+    let server = Command::new(program)
+        .args(["serve", "p", "--fixtures", "--listen", &listen])
+        .current_dir(dir.path())
+        .env("SEIKIKA_STATE_DIR", dir.path().join("state"))
+        .env("SEIKIKA_OPENFGA_BIN", "/nonexistent")
+        .env("SEIKIKA_CONNECTORS", "off")
+        .env("SEIKIKA_SURFACES", "off")
+        .env_remove("DATABASE_URL")
+        .stdout(quiet())
+        .stderr(quiet())
+        .spawn();
+    let mut server = Server(server.unwrap());
+    let url = format!("http://{listen}");
+    let read = |args: &str| {
+        Command::new(program)
+            .args(args.split(' '))
+            .args(["--url", &url, "--as", "alice", "-o", "json"])
+            .output()
+            .unwrap()
+    };
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
+    while !read(READS[0]).status.success() {
+        assert!(server.0.try_wait().unwrap().is_none(), "the server ended");
+        assert!(
+            std::time::Instant::now() < deadline,
+            "the server isn't ready"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+    READS
+        .iter()
+        .map(|args| {
+            let answer = serde_json::from_str(&stdout(&read(args)));
+            ((*args).to_owned(), answer.unwrap())
+        })
+        .collect()
 }
 
 /// Every text file under `dir`, by its path from there.
@@ -354,6 +419,20 @@ fn a_portal_of_the_last_release_means_the_same() {
     assert!(lost.is_empty(), "{lost:#?}");
 }
 
+/// A script that reads a portal with these commands finds what it looked for.
+#[test]
+fn reads_of_a_portal_answer_as_in_the_last_release() {
+    let released: Reference =
+        serde_json::from_str(include_str!("released/reference.json")).unwrap();
+    assert_eq!(released.reads.len(), READS.len());
+    let now = reads(env!("CARGO_BIN_EXE_seikika"), &released.files);
+    let mut lost = Vec::new();
+    for (name, was) in &released.reads {
+        keeps(was, &now[name], name, &mut lost);
+    }
+    assert!(lost.is_empty(), "{lost:#?}");
+}
+
 /// `SEIKIKA_RELEASED_FROM` names another checkout, for an older release.
 #[test]
 #[ignore = "scripts/version-packages.sh runs this at release: rewrites tests/released/reference.json"]
@@ -372,7 +451,12 @@ fn write_released_reference() {
             && !name.ends_with(".expected.json")
     });
     let derived = derived(&program, &files);
-    let all = Reference { files, derived };
+    let reads = reads(&program, &files);
+    let all = Reference {
+        files,
+        derived,
+        reads,
+    };
     let text = serde_json::to_string_pretty(&all).unwrap() + "\n";
     std::fs::write(here.join("tests/released/reference.json"), text).unwrap();
 }

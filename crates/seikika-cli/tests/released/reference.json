@@ -702,5 +702,489 @@
         }
       }
     }
+  },
+  "reads": {
+    "get repository:payments-api": {
+      "caller": {
+        "seesOwnerFacet": true
+      },
+      "fields": {
+        "admins": [
+          "alice"
+        ],
+        "archived": false,
+        "codeowners": [
+          {
+            "owners": [
+              "@acme/payments"
+            ],
+            "pattern": "*"
+          }
+        ],
+        "defaultBranchProtected": true,
+        "installedApps": [
+          "renovate"
+        ],
+        "lifecycle": "production",
+        "ownerClaim": "group:payments",
+        "ownership": {
+          "claim": "group:payments",
+          "owner": "group:payments",
+          "status": "verified"
+        },
+        "tier": "1",
+        "title": "Payments API"
+      },
+      "id": "repository:payments-api",
+      "inbound": {
+        "installedOn": [
+          "installation:4412"
+        ]
+      },
+      "kind": "Repository",
+      "outbound": {
+        "ownedBy": [
+          "group:payments"
+        ],
+        "ownerClaim": [
+          "group:payments"
+        ]
+      },
+      "provenance": {
+        "admins": "connector:github",
+        "archived": "connector:github",
+        "codeowners": "connector:github",
+        "defaultBranchProtected": "connector:github",
+        "installedApps": "computed",
+        "lifecycle": "git:catalog-info",
+        "ownerClaim": "git:catalog-info",
+        "ownership": "authority:codeowners",
+        "tier": "git:catalog-info",
+        "title": "git:catalog-info"
+      },
+      "snapshot": "4.7cbcd35cc99a"
+    },
+    "graph repository:payments-api": {
+      "edges": [
+        {
+          "from": "installation:4412",
+          "relation": "installedOn",
+          "to": "repository:payments-api"
+        },
+        {
+          "from": "repository:payments-api",
+          "relation": "ownedBy",
+          "to": "group:payments"
+        },
+        {
+          "from": "repository:payments-api",
+          "relation": "ownerClaim",
+          "to": "group:payments"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "group:payments",
+          "kind": "Group",
+          "title": "Payments"
+        },
+        {
+          "id": "installation:4412",
+          "kind": "GitHubAppInstallation",
+          "title": null
+        },
+        {
+          "id": "repository:payments-api",
+          "kind": "Repository",
+          "title": "Payments API"
+        }
+      ],
+      "root": "repository:payments-api",
+      "snapshot": "4.7cbcd35cc99a"
+    },
+    "owner repository:payments-api": {
+      "authority": {
+        "claim": "group:payments",
+        "codeowners_for_path": [
+          "@acme/payments"
+        ],
+        "explanation": "the claim \"group:payments\" is backed by CODEOWNERS for catalog-info.yaml (@acme/payments)",
+        "fix": null,
+        "path": "catalog-info.yaml",
+        "status": "verified",
+        "type": "codeowners"
+      },
+      "entity": "repository:payments-api",
+      "field": "ownership",
+      "precedence": [
+        "connector:github"
+      ],
+      "snapshot": "4.7cbcd35cc99a",
+      "source": "authority:codeowners",
+      "value": {
+        "claim": "group:payments",
+        "owner": "group:payments",
+        "status": "verified"
+      }
+    },
+    "query --kind Repository": {
+      "items": [
+        {
+          "fields": {
+            "admins": [
+              "bob"
+            ],
+            "archived": false,
+            "codeowners": [
+              {
+                "owners": [
+                  "@acme/checkout"
+                ],
+                "pattern": "*"
+              },
+              {
+                "owners": [
+                  "@acme/checkout",
+                  "@acme/platform"
+                ],
+                "pattern": "/catalog-info.yaml"
+              }
+            ],
+            "defaultBranchProtected": false,
+            "installedApps": [
+              "renovate",
+              "sketchy-bot"
+            ],
+            "lifecycle": "production",
+            "ownerClaim": "group:checkout",
+            "ownership": {
+              "claim": "group:checkout",
+              "owner": "group:checkout",
+              "status": "verified"
+            },
+            "tier": "2",
+            "title": "Checkout web app"
+          },
+          "id": "repository:checkout-web",
+          "kind": "Repository",
+          "provenance": {
+            "admins": "connector:github",
+            "archived": "connector:github",
+            "codeowners": "connector:github",
+            "defaultBranchProtected": "connector:github",
+            "installedApps": "computed",
+            "lifecycle": "git:catalog-info",
+            "ownerClaim": "git:catalog-info",
+            "ownership": "authority:codeowners",
+            "tier": "git:catalog-info",
+            "title": "git:catalog-info"
+          }
+        },
+        {
+          "fields": {
+            "admins": [
+              "alice",
+              "dave"
+            ],
+            "archived": false,
+            "codeowners": [
+              {
+                "owners": [
+                  "@acme/platform"
+                ],
+                "pattern": "*"
+              }
+            ],
+            "defaultBranchProtected": true,
+            "installedApps": [],
+            "lifecycle": "production",
+            "ownerClaim": "group:payments",
+            "ownership": {
+              "claim": "group:payments",
+              "status": "unverified"
+            },
+            "tier": "0",
+            "title": "ledger"
+          },
+          "id": "repository:ledger",
+          "kind": "Repository",
+          "provenance": {
+            "admins": "connector:github",
+            "archived": "connector:github",
+            "codeowners": "connector:github",
+            "defaultBranchProtected": "connector:github",
+            "installedApps": "computed",
+            "lifecycle": "git:catalog-info",
+            "ownerClaim": "git:catalog-info",
+            "ownership": "authority:codeowners",
+            "tier": "git:catalog-info",
+            "title": "connector:github"
+          }
+        },
+        {
+          "fields": {
+            "admins": [],
+            "archived": true,
+            "defaultBranchProtected": false,
+            "installedApps": [],
+            "lifecycle": "deprecated",
+            "ownership": {
+              "status": "none"
+            },
+            "title": "legacy-tool"
+          },
+          "id": "repository:legacy-tool",
+          "kind": "Repository",
+          "provenance": {
+            "admins": "connector:github",
+            "archived": "connector:github",
+            "defaultBranchProtected": "connector:github",
+            "installedApps": "computed",
+            "lifecycle": "connector:github",
+            "ownership": "authority:codeowners",
+            "title": "connector:github"
+          }
+        },
+        {
+          "fields": {
+            "admins": [
+              "alice"
+            ],
+            "archived": false,
+            "codeowners": [
+              {
+                "owners": [
+                  "@acme/payments"
+                ],
+                "pattern": "*"
+              }
+            ],
+            "defaultBranchProtected": true,
+            "installedApps": [
+              "renovate"
+            ],
+            "lifecycle": "production",
+            "ownerClaim": "group:payments",
+            "ownership": {
+              "claim": "group:payments",
+              "owner": "group:payments",
+              "status": "verified"
+            },
+            "tier": "1",
+            "title": "Payments API"
+          },
+          "id": "repository:payments-api",
+          "kind": "Repository",
+          "provenance": {
+            "admins": "connector:github",
+            "archived": "connector:github",
+            "codeowners": "connector:github",
+            "defaultBranchProtected": "connector:github",
+            "installedApps": "computed",
+            "lifecycle": "git:catalog-info",
+            "ownerClaim": "git:catalog-info",
+            "ownership": "authority:codeowners",
+            "tier": "git:catalog-info",
+            "title": "git:catalog-info"
+          }
+        },
+        {
+          "fields": {
+            "admins": [
+              "dave"
+            ],
+            "archived": false,
+            "codeowners": [
+              {
+                "owners": [
+                  "@acme/platform"
+                ],
+                "pattern": "*"
+              }
+            ],
+            "defaultBranchProtected": true,
+            "installedApps": [
+              "snyk-security"
+            ],
+            "ownership": {
+              "owner": "group:platform",
+              "status": "inferred"
+            },
+            "tier": "1",
+            "title": "platform-infra"
+          },
+          "id": "repository:platform-infra",
+          "kind": "Repository",
+          "provenance": {
+            "admins": "connector:github",
+            "archived": "connector:github",
+            "codeowners": "connector:github",
+            "defaultBranchProtected": "connector:github",
+            "installedApps": "computed",
+            "ownership": "authority:codeowners",
+            "tier": "native",
+            "title": "connector:github"
+          }
+        }
+      ],
+      "next_cursor": null,
+      "snapshot": "4.7cbcd35cc99a"
+    },
+    "score repository:payments-api": {
+      "entity": "repository:payments-api",
+      "scorecards": {
+        "github-app-hygiene": {
+          "level": "bronze",
+          "rules": {
+            "only-approved-apps": {
+              "fix": null,
+              "outcome": "pass"
+            }
+          }
+        },
+        "ownership": {
+          "level": "silver",
+          "rules": {
+            "branch-protected": {
+              "fix": null,
+              "outcome": "pass"
+            },
+            "claim-verified": {
+              "fix": null,
+              "outcome": "pass"
+            },
+            "has-owner": {
+              "fix": null,
+              "outcome": "pass"
+            },
+            "has-tier": {
+              "fix": null,
+              "outcome": "pass"
+            }
+          }
+        }
+      },
+      "snapshot": "4.7cbcd35cc99a"
+    },
+    "scorecard github-app-hygiene": {
+      "by_level": {
+        "bronze": 3,
+        "none": 1,
+        "skipped": 1
+      },
+      "count": 5,
+      "entities": [
+        {
+          "failing": {
+            "only-approved-apps": {
+              "fix": "Remove unapproved apps, or request approval with the request-new-app action.",
+              "outcome": "fail"
+            }
+          },
+          "id": "repository:checkout-web",
+          "level": "none"
+        },
+        {
+          "failing": {},
+          "id": "repository:ledger",
+          "level": "bronze"
+        },
+        {
+          "failing": {},
+          "id": "repository:legacy-tool",
+          "level": "skipped"
+        },
+        {
+          "failing": {},
+          "id": "repository:payments-api",
+          "level": "bronze"
+        },
+        {
+          "failing": {},
+          "id": "repository:platform-infra",
+          "level": "bronze"
+        }
+      ],
+      "filter": {
+        "level": null,
+        "outcome": null,
+        "rule": null
+      },
+      "kind": "Repository",
+      "levels": [
+        "bronze"
+      ],
+      "scorecard": "github-app-hygiene",
+      "snapshot": "4.7cbcd35cc99a"
+    },
+    "search payments": {
+      "items": [
+        {
+          "fields": {
+            "externalIds": [
+              "github:acme/payments"
+            ],
+            "members": [
+              "alice"
+            ],
+            "parent": "group:engineering",
+            "title": "Payments"
+          },
+          "id": "group:payments",
+          "kind": "Group",
+          "provenance": {
+            "externalIds": "connector:idp",
+            "members": "connector:idp",
+            "parent": "connector:idp",
+            "title": "connector:idp"
+          }
+        },
+        {
+          "fields": {
+            "admins": [
+              "alice"
+            ],
+            "archived": false,
+            "codeowners": [
+              {
+                "owners": [
+                  "@acme/payments"
+                ],
+                "pattern": "*"
+              }
+            ],
+            "defaultBranchProtected": true,
+            "installedApps": [
+              "renovate"
+            ],
+            "lifecycle": "production",
+            "ownerClaim": "group:payments",
+            "ownership": {
+              "claim": "group:payments",
+              "owner": "group:payments",
+              "status": "verified"
+            },
+            "tier": "1",
+            "title": "Payments API"
+          },
+          "id": "repository:payments-api",
+          "kind": "Repository",
+          "provenance": {
+            "admins": "connector:github",
+            "archived": "connector:github",
+            "codeowners": "connector:github",
+            "defaultBranchProtected": "connector:github",
+            "installedApps": "computed",
+            "lifecycle": "git:catalog-info",
+            "ownerClaim": "git:catalog-info",
+            "ownership": "authority:codeowners",
+            "tier": "git:catalog-info",
+            "title": "git:catalog-info"
+          }
+        }
+      ],
+      "next_cursor": null,
+      "snapshot": "4.7cbcd35cc99a"
+    }
   }
 }
