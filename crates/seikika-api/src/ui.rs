@@ -153,24 +153,28 @@ pub async fn asset(uri: Uri, headers: HeaderMap) -> Response {
 /// Why no route answers `path`. An entity ID with a plain slash, as the API itself prints it, looks
 /// like a longer path, so say how to write it.
 fn unrouted(path: &str) -> String {
-    let encoded = path
-        .strip_prefix("/v1/entities/")
-        .map(|rest| {
-            let (id, view) = rest
-                .rsplit_once('/')
-                .filter(|(_, last)| ENTITY_VIEWS.contains(last))
-                .map_or((rest, ""), |(id, last)| (id, last));
-            (id.replace('/', "%2F"), view)
-        })
-        .filter(|(id, _)| id.contains("%2F"));
-    match encoded {
-        Some((id, "")) => {
-            format!("no route {path}. Write each slash in an entity ID as %2F: /v1/entities/{id}")
-        }
-        Some((id, view)) => format!(
+    let Some(rest) = path.strip_prefix("/v1/entities/") else {
+        return format!("no route {path}");
+    };
+    // An entity's actions are not a subresource of the entity; they are listed on their own.
+    if let Some(id) = rest.strip_suffix("/actions") {
+        let id = id.replace('/', "%2F");
+        return format!("no route {path}. List an entity's actions at /v1/actions?entity={id}");
+    }
+    let (id, view) = rest
+        .rsplit_once('/')
+        .filter(|(_, last)| ENTITY_VIEWS.contains(last))
+        .map_or((rest, ""), |(id, last)| (id, last));
+    let id = id.replace('/', "%2F");
+    if !id.contains("%2F") {
+        return format!("no route {path}");
+    }
+    if view.is_empty() {
+        format!("no route {path}. Write each slash in an entity ID as %2F: /v1/entities/{id}")
+    } else {
+        format!(
             "no route {path}. Write each slash in an entity ID as %2F: /v1/entities/{id}/{view}"
-        ),
-        None => format!("no route {path}"),
+        )
     }
 }
 
@@ -198,6 +202,28 @@ mod tests {
             assert!(unrouted(path).ends_with(says), "{}", unrouted(path));
         }
         assert_eq!(unrouted("/v1/entitys/x"), "no route /v1/entitys/x");
+    }
+
+    #[test]
+    fn an_entitys_actions_point_to_their_own_listing() {
+        // The id's own slashes are encoded, whether the caller wrote them plain or as %2F.
+        for path in [
+            "/v1/entities/component:default/web/actions",
+            "/v1/entities/component:default%2Fweb/actions",
+        ] {
+            assert!(
+                unrouted(path).ends_with(
+                    ". List an entity's actions at /v1/actions?entity=component:default%2Fweb"
+                ),
+                "{}",
+                unrouted(path)
+            );
+        }
+        // An id without a slash needs no encoding.
+        assert_eq!(
+            unrouted("/v1/entities/component:web/actions"),
+            "no route /v1/entities/component:web/actions. List an entity's actions at /v1/actions?entity=component:web"
+        );
     }
 
     #[test]

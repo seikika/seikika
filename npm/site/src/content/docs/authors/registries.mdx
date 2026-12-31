@@ -44,12 +44,14 @@ You need [ORAS](https://oras.land/docs/installation) (the commands were run with
 
 <Tabs>
 <TabItem label="Archive with ORAS">
-From the directory that contains your package directory (here `file-size/`), make a reproducible archive. The `--sort`, `--owner`, `--mtime` and `gzip -n` options keep the bytes the same each time you build it.
+From the directory that contains your package directory (here `file-size/`), make a reproducible archive. The `--sort`, `--owner`, `--mode`, `--mtime` and `gzip -n` options keep the bytes the same each time you build it, whatever your umask.
 
 ```bash
 tar --sort=name --owner=0 --group=0 --numeric-owner --mtime=@0 \
-  --format=pax --pax-option=delete=atime,delete=ctime \
-  -C file-size -cf - . | gzip -9n > package.tgz
+  --mode=u=rwX,go=rX \
+  --pax-option=delete=atime,delete=ctime \
+  -C file-size -cf package.tar .
+gzip -9nc package.tar > package.tgz
 ```
 
 Push it with Seikika's media types. Replace the registry, repository and version with yours.

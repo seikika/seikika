@@ -1,4 +1,4 @@
-# A portal over Backstage catalog files. https://seikika.com/next/operators/catalog-files/
+# A portal over Backstage catalog files. https://seikika.com/operators/catalog-files/
 apiVersion: seikika.com/v1alpha1
 
 portal:

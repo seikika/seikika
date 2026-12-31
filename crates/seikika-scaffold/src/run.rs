@@ -1145,3 +1145,77 @@ impl<'a> Input<'a> {
         Ok(std::time::Duration::from_secs_f64(seconds))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn bare(workspace: Tree) -> Run {
+        Run {
+            engine: Engine::new(&BTreeMap::new(), 0, 0).unwrap(),
+            options: Options::default(),
+            source: String::new(),
+            steps: vec![],
+            workspace,
+            log: vec![],
+            warnings: vec![],
+            published: vec![],
+            at: 0,
+            iterations: None,
+            iteration: 0,
+            supplied: None,
+            error: None,
+            output: None,
+            held: 0,
+            repeated: 0,
+            commits: 0,
+        }
+    }
+
+    fn rename(run: &mut Run, files: Value) -> Result<(), String> {
+        let input = json!({ "files": files });
+        run.rename(&Input {
+            action: "fs:rename",
+            input: &input,
+        })
+    }
+
+    #[test]
+    fn a_rename_over_an_existing_file_needs_overwrite() {
+        let mut ws = Tree::new();
+        ws.insert("from.txt".into(), File::text("AAA")); // 3 bytes
+        ws.insert("to.txt".into(), File::text("BB")); // 2 bytes
+        let mut run = bare(ws);
+
+        // Without overwrite the rename is refused and nothing moves.
+        let refused = rename(&mut run, json!([{"from": "from.txt", "to": "to.txt"}]));
+        assert!(
+            refused.unwrap_err().contains("already exists"),
+            "a rename onto an existing file must be refused without overwrite"
+        );
+        assert_eq!(run.workspace["from.txt"].size(), 3);
+        assert_eq!(run.workspace["to.txt"].size(), 2);
+
+        // With overwrite the source replaces the target and the source is gone.
+        rename(
+            &mut run,
+            json!([{"from": "from.txt", "to": "to.txt", "overwrite": true}]),
+        )
+        .unwrap();
+        assert!(!run.workspace.contains_key("from.txt"));
+        assert_eq!(run.workspace["to.txt"].size(), 3);
+    }
+
+    #[test]
+    fn a_step_cannot_write_into_a_git_directory_or_out_of_the_workspace() {
+        // The target folder of any write stays inside the workspace and never touches .git,
+        // so a template cannot plant a hook or escape the checkout.
+        assert!(
+            writable("project/.git/hooks/pre-commit")
+                .unwrap_err()
+                .contains(".git")
+        );
+        assert!(writable("../outside").is_err());
+        assert_eq!(writable("app/src/main.rs").unwrap(), "app/src/main.rs");
+    }
+}

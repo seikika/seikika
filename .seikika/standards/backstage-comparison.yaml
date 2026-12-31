@@ -524,8 +524,10 @@ scorecards:
       check: entity.loopbackByDefault
       evidence: "['loopbackByDefault is ' + string(entity.loopbackByDefault)]"
       fix: >-
-        Bind 127.0.0.1 unless `--listen` says otherwise, in
-        crates/seikika-cli/src/main.rs.
+        Default `seikika serve` to 127.0.0.1 and derive the auth mode from the
+        bound address in crates/seikika-serve/src/server.rs: off loopback the
+        header-trust `dev` mode is refused unless acknowledged, so an image that
+        binds a public address still never trusts `x-seikika-user` by default.
       rationale: >-
         A server bound to every interface is reachable from the whole network
         before anyone has configured its auth. Both products' shipped images

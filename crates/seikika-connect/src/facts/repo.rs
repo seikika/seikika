@@ -82,8 +82,9 @@ pub fn license_paths(paths: &[String]) -> impl Iterator<Item = &str> {
 }
 
 /// Whether a license file says anything about use. It is not judged: a blank file, a note to add a
-/// license later and a template whose holder nobody filled in say nothing. Text with none of the
-/// usual words counts too when it is more than a stray mark: it may be in another language.
+/// license later and a template whose holder nobody filled in say nothing. A bare title such as the
+/// single word "license" says nothing either. Text with none of the usual words counts too when it
+/// is more than a stray mark: it may be in another language.
 fn states_terms(text: &str) -> bool {
     static TERMS: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(r"(?i)licen[cs]|copyright|copyleft|permi(t|ssion)|\brights\b|public domain|confidential|proprietary|\binternal\b|\b(re)?use").unwrap()
@@ -97,7 +98,9 @@ fn states_terms(text: &str) -> bool {
             text.chars().filter(|c| c.is_alphabetic()).collect();
         letters.len() >= 10 || letters.iter().filter(|c| !c.is_ascii()).count() >= 5
     };
-    !LATER.is_match(text) && (TERMS.is_match(text) || written())
+    // A usual word states terms only inside a phrase; alone it is just the file's title.
+    let phrase = text.split_whitespace().take(2).count() >= 2;
+    !LATER.is_match(text) && (written() || (TERMS.is_match(text) && phrase))
 }
 
 /// The CODEOWNERS file GitHub would use, in its lookup order.
@@ -510,6 +513,10 @@ mod tests {
             " \n",
             "x",
             filler.as_str(),
+            "license",
+            "licence",
+            "LICENSE\n",
+            "copyright",
             "TODO: add a license",
             "# TBD",
             "MIT License\n\nCopyright (c) [year] [fullname]",

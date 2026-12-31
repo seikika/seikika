@@ -66,6 +66,11 @@ jobs:
           context: image
           platforms: linux/amd64,linux/arm64
           push: true
+          # A software bill of materials for every released image: BuildKit's own SPDX scanner,
+          # attached to the image index as an attestation. Read it with
+          # `docker buildx imagetools inspect <image>:<version> --format '{{ json .SBOM }}'`.
+          # Build provenance stays with actions/attest below (D90), so we do not set `provenance`.
+          sbom: true
           tags: ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.version }}
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:

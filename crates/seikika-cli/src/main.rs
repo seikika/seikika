@@ -704,7 +704,9 @@ enum TokenCommand {
         /// refreshes and use surfaces, such as the Backstage-compatible API, and write nothing.
         #[arg(long)]
         scope: Option<String>,
-        /// Refuse the token after this long: a whole number and s, m, h or d (`90d`).
+        /// Refuse the token after this long: a whole number and s, m, h or d (`90d`). Omitted, the
+        /// token never expires (revoke it with `seikika token revoke`). An operator can set
+        /// `SEIKIKA_TOKEN_MAX_TTL` to require an expiry within a cap on every new token.
         #[arg(long)]
         expires_in: Option<String>,
         /// The portal's Postgres, where token hashes are stored.

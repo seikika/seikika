@@ -10,4 +10,9 @@ publish = false
 [dependencies]
 serde_json = "1"
 tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
-seikika-connect = { path = "../../crates/seikika-connect" }
+# The released SDK from crates.io, so a copy of this directory builds unchanged.
+seikika-connect = "0.21"
+
+# Building against this checkout's source instead of the release? Uncomment:
+# [patch.crates-io]
+# seikika-connect = { path = "../../crates/seikika-connect" }

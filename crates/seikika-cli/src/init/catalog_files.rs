@@ -176,7 +176,8 @@ fn scan(root: &Path, also: &[String]) -> Result<Found, String> {
     if found.paths.is_empty() && !matched {
         return Err(format!(
             "no Backstage catalog files in the {} directories of {}; name the directory that \
-             holds one checkout per repository",
+             holds one checkout per repository, or draft a catalog file for each repository \
+             from its CODEOWNERS with `seikika catalog draft`",
             found.repos,
             root.display()
         ));
@@ -398,16 +399,18 @@ It reads {} in {} repositories, and again when a file changes.{without}
 Portal owner: {owner}.
 Administrator: {admin}.
 
-Next, with DATABASE_URL set to a PostgreSQL database, which `serve` creates if it is missing:
+Next:
   seikika install{arg}
   SEIKIKA_AUTH_MODE=token seikika serve --listen 127.0.0.1:8080 --detach{arg}
   seikika token create --user catalog-reader --scope read
+`serve` runs without a database, keeping its state in memory. To keep the catalog across
+restarts, set DATABASE_URL to a PostgreSQL database, which `serve` creates if it is missing.
 To let people sign in with your OpenID Connect provider, start it with these instead. Tokens work too:
   SEIKIKA_AUTH_MODE=oidc SEIKIKA_ISSUER=... SEIKIKA_OIDC_CLIENT_ID=... SEIKIKA_OIDC_CLIENT_SECRET=...
   SEIKIKA_PUBLIC_URL=http://127.0.0.1:8080, and SEIKIKA_PUBLIC_URL/auth/callback as redirect address
 `install` fetches the connectors and the OpenFGA server unless this machine has them. The token is
 for a program: any name that is nobody's reads what every signed-in person reads.
-Guide: https://seikika.com/next/operators/catalog-files/",
+Guide: https://seikika.com/operators/catalog-files/",
         path.join("seikika.yaml").display(),
         path.join("authz/model.fga").display(),
         few(found.paths.iter().cloned()),

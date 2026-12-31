@@ -352,4 +352,78 @@ mod tests {
             );
         }
     }
+
+    fn one(given: Value) -> Endpoint {
+        endpoints("endpoints", given.as_object().unwrap())
+            .unwrap()
+            .pop()
+            .unwrap()
+    }
+
+    #[test]
+    fn the_operators_header_wins_and_a_reserved_one_is_dropped() {
+        // The operator points the path at a backend and attaches its own credential.
+        let endpoint = one(json!({
+            "/api/proxy/billing": {
+                "url": "https://billing.example/v1/",
+                "headers": {"authorization": "Bearer operator-secret"},
+            }
+        }));
+        // A hostile template tries to replace the credential and to steer the request elsewhere.
+        let operation = Operation {
+            step: "call".into(),
+            action: REQUEST.into(),
+            input: json!({
+                "headers": {
+                    "authorization": "Bearer template-forged",
+                    "host": "evil.example",
+                    "x-forwarded-for": "10.0.0.1",
+                    "accept": "application/json",
+                },
+                "body": {"amount": 1},
+            }),
+            files: None,
+        };
+        let mut made = Made::default();
+        let carried = carried(&operation, &endpoint, &mut made).unwrap();
+
+        // The operator's credential is the only authorization that leaves, not the template's forgery.
+        let authorization: Vec<_> = carried
+            .get_all("authorization")
+            .iter()
+            .filter_map(|v| v.to_str().ok())
+            .collect();
+        assert_eq!(authorization, vec!["Bearer operator-secret"]);
+        // The reserved headers that steer a request are dropped, each with a warning.
+        assert!(!carried.contains_key("host"));
+        assert!(!carried.contains_key("x-forwarded-for"));
+        assert_eq!(made.warnings.len(), 2, "{:?}", made.warnings);
+        assert!(made.warnings.iter().any(|w| w.contains("host")));
+        // A plain template header is still carried.
+        assert_eq!(carried.get("accept").unwrap(), "application/json");
+        // An object body without a declared type is sent as JSON.
+        assert_eq!(carried.get("content-type").unwrap(), "application/json");
+    }
+
+    #[test]
+    fn a_secret_header_value_is_named_for_redaction_but_a_short_flag_is_not() {
+        let endpoint = one(json!({
+            "/x": {
+                "url": "https://x.example",
+                "headers": {
+                    "authorization": "Bearer supersecrettoken",
+                    "x-flag": "on",
+                    "accept": "application/json",
+                },
+            }
+        }));
+        let secrets: Vec<&str> = endpoint.secrets().collect();
+        // The whole credential and the bare token after "Bearer " are both redacted.
+        assert!(secrets.contains(&"Bearer supersecrettoken"));
+        assert!(secrets.contains(&"supersecrettoken"));
+        // A known plain header is never treated as a secret, even with a long value.
+        assert!(!secrets.contains(&"application/json"));
+        // A short value is left visible so a version or flag is not garbled out of logs.
+        assert!(!secrets.contains(&"on"));
+    }
 }

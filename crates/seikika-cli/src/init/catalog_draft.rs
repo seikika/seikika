@@ -259,7 +259,9 @@ pub fn run(options: &Options) -> Result<(), Box<dyn std::error::Error>> {
     } else {
         let list = options.members.as_deref().ok_or_else(|| {
             format!(
-                "--members is needed, because {} does not exist",
+                "--members is needed, because {} does not exist: give a CSV with one \
+                 `team,email` line per membership, or write {} yourself",
+                file.display(),
                 file.display()
             )
         })?;

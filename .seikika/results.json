@@ -1161,6 +1161,21 @@
       }
     },
     "meta-assessment": {
+      "assessment:crate-design/crate:seikika-api": {
+        "quotes-hold": [
+          "89c3b6ae"
+        ]
+      },
+      "assessment:crate-design/crate:seikika-cli": {
+        "quotes-hold": [
+          "4807efbf"
+        ]
+      },
+      "assessment:crate-design/crate:seikika-serve": {
+        "quotes-hold": [
+          "08d051dc"
+        ]
+      },
       "assessment:scorecard-quality/scorecard:seikika/maintainer-site": {
         "quotes-hold": [
           "00cdd83c",
@@ -1168,6 +1183,23 @@
           "e0eb6690",
           "ea9855d8",
           "f168572b"
+        ]
+      },
+      "assessment:scorecard-quality/scorecard:seikika/vs-backstage-security": {
+        "quotes-hold": [
+          "a7a0c5d4"
+        ]
+      },
+      "assessment:sdlc-stage-quality/sdlc-stage:package-author/build-connector": {
+        "quotes-hold": [
+          "33fa93d7",
+          "dab1a4a3"
+        ]
+      },
+      "assessment:sdlc-stage-quality/sdlc-stage:package-author/package": {
+        "quotes-hold": [
+          "5ab3d892",
+          "dcb90e1c"
         ]
       }
     },
@@ -8830,13 +8862,19 @@
     },
     "meta-assessment": {
       "assessment:crate-design/crate:seikika-api": {
-        "level": "gold"
+        "failing": {
+          "quotes-hold": 1
+        },
+        "level": "none"
       },
       "assessment:crate-design/crate:seikika-authz": {
         "level": "gold"
       },
       "assessment:crate-design/crate:seikika-cli": {
-        "level": "gold"
+        "failing": {
+          "quotes-hold": 1
+        },
+        "level": "none"
       },
       "assessment:crate-design/crate:seikika-connect": {
         "level": "gold"
@@ -8884,7 +8922,10 @@
         "level": "gold"
       },
       "assessment:crate-design/crate:seikika-serve": {
-        "level": "gold"
+        "failing": {
+          "quotes-hold": 1
+        },
+        "level": "none"
       },
       "assessment:crate-design/crate:seikika-store": {
         "level": "gold"
@@ -9169,7 +9210,10 @@
         "level": "gold"
       },
       "assessment:scorecard-quality/scorecard:seikika/vs-backstage-security": {
-        "level": "gold"
+        "failing": {
+          "quotes-hold": 1
+        },
+        "level": "none"
       },
       "assessment:scorecard-quality/scorecard:seikika/vs-backstage-supply-chain": {
         "level": "gold"
@@ -9229,13 +9273,19 @@
         "level": "gold"
       },
       "assessment:sdlc-stage-quality/sdlc-stage:package-author/build-connector": {
-        "level": "gold"
+        "failing": {
+          "quotes-hold": 2
+        },
+        "level": "none"
       },
       "assessment:sdlc-stage-quality/sdlc-stage:package-author/distribute": {
         "level": "gold"
       },
       "assessment:sdlc-stage-quality/sdlc-stage:package-author/package": {
-        "level": "gold"
+        "failing": {
+          "quotes-hold": 2
+        },
+        "level": "none"
       },
       "assessment:sdlc-stage-quality/sdlc-stage:package-author/test": {
         "level": "gold"

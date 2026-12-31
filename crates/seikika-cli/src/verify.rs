@@ -338,4 +338,32 @@ mod tests {
             "{found:?}"
         );
     }
+
+    /// A portal that errors on the stranger's request has not shown that it refuses one. The
+    /// check must fail, not read the error as a refusal.
+    #[test]
+    fn a_server_error_to_a_stranger_is_not_a_refusal() {
+        use std::io::{Read, Write};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        std::thread::spawn(move || {
+            for stream in listener.incoming() {
+                let (mut stream, mut asked) = (stream.unwrap(), [0; 2048]);
+                let _ = stream.read(&mut asked).unwrap();
+                let end = "content-length: 0\r\nconnection: close\r\n\r\n";
+                write!(stream, "HTTP/1.1 500 Internal Server Error\r\n{end}").unwrap();
+            }
+        });
+        let target = Target {
+            url,
+            token: None,
+            as_user: None,
+        };
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let found = rt.block_on(strangers(&target));
+        assert!(
+            found.clone().is_err_and(|why| why.contains("500")),
+            "{found:?}"
+        );
+    }
 }

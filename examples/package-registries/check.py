@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import hashlib
 import json
 import os
 import re
@@ -399,7 +400,10 @@ class Check:
         return d
 
     def tgz(self, d: Path) -> Path:
-        """The README's reproducible archive: sorted names, no owners or times, gzip -n."""
+        """The README's reproducible archive: sorted names, fixed modes, no owners or times, gzip -n.
+        `--mode=u=rwX,go=rX` is what the README calls out: without it a different umask changes the
+        file bits and so the digest. This list must stay identical to the command in
+        `npm/site/src/content/docs/authors/registries.mdx`."""
         out = d.parent / "package.tgz"
         tar = subprocess.run(
             [
@@ -409,7 +413,7 @@ class Check:
                 "--group=0",
                 "--numeric-owner",
                 "--mtime=@0",
-                "--format=pax",
+                "--mode=u=rwX,go=rX",
                 "--pax-option=delete=atime,delete=ctime",
                 "-C",
                 d,
@@ -426,6 +430,25 @@ class Check:
             ).stdout
         )
         return out
+
+    def reproducible(self) -> None:
+        """The README promises the archive's digest is the same whatever your umask, because
+        `--mode` normalizes the file bits. Prove it: build the same tree twice with the files at two
+        different modes and compare the digests. Without `--mode` in tgz() these would differ, so this
+        guards both tgz() and the documented command it mirrors. Local only — no registry needed."""
+        d = self.stage("reproducible")
+        files = [p for p in d.rglob("*") if p.is_file()]
+        digests = []
+        for mode in (0o644, 0o664):
+            for p in files:
+                p.chmod(mode)
+            digests.append(hashlib.sha256(self.tgz(d).read_bytes()).hexdigest())
+        self.check(
+            "package.reproducible",
+            "the archive digest is the same whatever the files' mode (the --mode flag the guide calls out)",
+            len(set(digests)) == 1,
+            f"0644={digests[0][:12]} 0664={digests[1][:12]}",
+        )
 
     def dockerfile(self) -> Path:
         """The guide's two-line Dockerfile: the build context's files at the image root."""
@@ -570,6 +593,7 @@ class Check:
     # --- consume paths -------------------------------------------------------------------------
 
     def run(self) -> int:
+        self.reproducible()
         self.start()
         try:
             specs = self.publish()

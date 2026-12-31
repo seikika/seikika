@@ -80,6 +80,8 @@ The command prints the token once. Postgres stores its hash. Give the token to t
 
 Use the email of a person's catalog `User` for a personal token. It stops working when that `User` leaves the catalog. A name that is no `User`'s login, such as `deploy-script`, suits a program. A token for such a name does not depend on the catalog, so it keeps reading what every signed-in person can read until it expires or you revoke it. A token without `--expires-in` never expires.
 
+From release 0.22, `seikika token create` says so when you leave the option out. To require an expiry on every new token, set `SEIKIKA_TOKEN_MAX_TTL` (such as `90d`) in the environment where you create tokens. The command then refuses a token without `--expires-in`, or with a longer one. It does not change tokens that exist, and a person who runs the command without that setting is not held to it.
+
 ### List and revoke tokens
 
 From release 0.20, the CLI lists the tokens in the portal's database and revokes them. The next request with a revoked token gets HTTP 401.

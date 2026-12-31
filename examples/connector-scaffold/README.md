@@ -3,8 +3,10 @@
 Minimal stdio connector for the **package author** SDLC
 ([connector-control.md](../../docs/design/connector-control.md),
 decision [D01M83FFM2K6XS4EAVHVP92TBDZ](../../docs/decisions/D01M83FFM2K6XS4EAVHVP92TBDZ.md)).
-Copy this directory, rename the crate, and point `seikika-connect` at a released
-Seikika checkout or path dep.
+Copy this directory and rename the crate. It depends on the released
+`seikika-connect` from crates.io, so a copy builds unchanged. To build against
+this checkout's source instead, uncomment the `[patch.crates-io]` block in
+`Cargo.toml`.
 
 ## Check
 

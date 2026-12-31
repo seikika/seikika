@@ -1,6 +1,6 @@
 [package]
 name = "seikika-api"
-description = "Seikika: the server — snapshot loop, REST API (docs/v1-spec.md §6.1, §7.2); MCP and UI host arrive in M4."
+description = "Seikika: the server — snapshot loop, REST API, MCP bridge and UI host (docs/v1-spec.md §6.1, §7.2)."
 version.workspace = true
 edition.workspace = true
 license.workspace = true

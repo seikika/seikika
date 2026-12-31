@@ -1104,17 +1104,28 @@ pub(crate) async fn view_scorecard_data(read: &Read, name: String) -> Result<Val
     let rows = visible_rows(s, p, caller, &name).await?;
     let mut by_level: BTreeMap<String, Vec<&str>> = BTreeMap::new();
     let mut fails: BTreeMap<String, usize> = BTreeMap::new();
+    // Entities whose results this reader may not see, for each rule: without them, the rest reads as
+    // passing. `rules` is redacted only where the reader may already see that the entity is scored
+    // (`shape_score`), so the count tells nothing new.
+    let mut hidden: BTreeMap<String, usize> = BTreeMap::new();
     for (id, score, v) in rows {
         let card = shape_score(&p.derived, caller, id, v, sc, score);
         by_level.entry(level_name(&card)).or_default().push(id);
-        for (r, o) in card["rules"].as_object().into_iter().flatten() {
+        let rules = card["rules"].as_object();
+        if rules.is_some_and(|m| m.contains_key("redacted")) {
+            for rule in &sc.rules {
+                *hidden.entry(rule.name.clone()).or_default() += 1;
+            }
+            continue;
+        }
+        for (r, o) in rules.into_iter().flatten() {
             if o["outcome"] == "fail" {
                 *fails.entry(r.clone()).or_default() += 1;
             }
         }
     }
     Ok(
-        json!({"snapshot": p.snapshot_id, "scorecard": sc, "by_level": by_level, "failing_rules": fails}),
+        json!({"snapshot": p.snapshot_id, "scorecard": sc, "by_level": by_level, "failing_rules": fails, "hidden_rules": hidden}),
     )
 }
 
