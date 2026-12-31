@@ -46,7 +46,9 @@ records:
     basis: judged
     route: reserved-kinds
     policy: .seikika/assessment-pr.json
-    scope: [crates/seikika-model/src/page.rs]
+    scope:
+    - crates/seikika-model/src/page.rs
+    - crates/seikika-model/reserved/kinds.yaml
   - id: reserved-kinds-facts-only
     name: a_threshold_in_the_core_is_caught
     decision: D01M91JBZYCJTWTDF6KFTVT5YPK

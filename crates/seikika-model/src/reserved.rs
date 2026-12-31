@@ -10,6 +10,7 @@ mod authz;
 pub mod contract;
 
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
 use std::path::{Component, Path, PathBuf};
 use std::sync::OnceLock;
 
@@ -47,13 +48,70 @@ pub const ASSESSMENT_RECORDS: [&str; 2] = ["assessment", "finding"];
 
 const KINDS: &str = include_str!("../reserved/kinds.yaml");
 
+/// What readers are told about a reserved kind beside its description, from its `docs` in
+/// `reserved/kinds.yaml`.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct KindDocs {
+    /// The shape of its entities' ids, such as `scorecard:<portal>/<name>`.
+    pub id: String,
+    /// The question the kind's own section of a page answers (docs/design/reserved-kinds.md §5).
+    pub question: String,
+    /// Where its entities come from.
+    pub source: String,
+}
+
+/// The shipped file: the declarations a manifest gets, and each kind's `docs`, which it does not.
+fn shipped() -> &'static (Vec<Value>, BTreeMap<String, KindDocs>) {
+    static SHIPPED: OnceLock<(Vec<Value>, BTreeMap<String, KindDocs>)> = OnceLock::new();
+    SHIPPED.get_or_init(|| {
+        let mut doc: Value = serde_norway::from_str(KINDS).expect("reserved/kinds.yaml parses");
+        let mut docs = BTreeMap::new();
+        for kind in doc["kinds"].as_array_mut().into_iter().flatten() {
+            let words = kind.as_object_mut().and_then(|k| k.remove("docs"));
+            let words = serde_json::from_value(words.unwrap_or_default())
+                .expect("every kind in reserved/kinds.yaml has docs");
+            docs.insert(kind["name"].as_str().unwrap_or_default().to_owned(), words);
+        }
+        (doc["kinds"].as_array().cloned().unwrap_or_default(), docs)
+    })
+}
+
 /// The reserved kinds' declarations, as the core ships them.
 pub fn declarations() -> &'static [Value] {
-    static DECLS: OnceLock<Vec<Value>> = OnceLock::new();
-    DECLS.get_or_init(|| {
-        let doc: Value = serde_norway::from_str(KINDS).expect("reserved/kinds.yaml parses");
-        doc["kinds"].as_array().cloned().unwrap_or_default()
-    })
+    &shipped().0
+}
+
+/// What readers are told about the reserved kind `name`.
+pub fn docs(name: &str) -> Option<&'static KindDocs> {
+    shipped().1.get(name)
+}
+
+/// The reserved kinds as `seikika describe reserved-kinds` prints them and the docs site shows them:
+/// each declaration's words and shape, its [`KindDocs`], and `fedBy`, which is `portal` for a kind
+/// the core always feeds, `languages` for one it feeds when the manifest has that section, and
+/// `connectors` for one a portal binds its own connectors to.
+pub fn reference() -> Vec<Value> {
+    declarations()
+        .iter()
+        .filter_map(|kind| {
+            let name = kind["name"].as_str()?;
+            let words = docs(name)?;
+            let fed_by = if BINDABLE.contains(&name) {
+                "connectors"
+            } else if LANGUAGE_KINDS.contains(&name) {
+                "languages"
+            } else {
+                "portal"
+            };
+            Some(json!({
+                "name": name, "description": kind["description"], "id": words.id,
+                "question": words.question, "source": words.source, "fedBy": fed_by,
+                "fields": kind["fields"],
+                "relations": kind.get("relations").cloned().unwrap_or_else(|| json!({})),
+            }))
+        })
+        .collect()
 }
 
 /// The reserved kinds' names, in declaration order.
@@ -255,6 +313,46 @@ pub(crate) fn remove_kinds(doc: &mut Value) {
     }
 }
 
+/// The kinds' descriptions in 0.19, where this release words them differently.
+const DESCRIBED_IN_0_19: [(&str, &str); 9] = [
+    (
+        "Portal",
+        "The root of one described portal's standards graph: how many nodes each family has, which families a scorecard or rubric covers, and what re-judging the portal costs.",
+    ),
+    (
+        "Scorecard",
+        "A set of rules that rates entities of one kind. Each entity here identifies its source portal and the scorecard declared there.",
+    ),
+    (
+        "Rule",
+        "A rule of one of those scorecards: what it is made of, its tests and its outcomes.",
+    ),
+    (
+        "Kind",
+        "An entity kind declared in one of the portal manifests selected for inspection. Its ID includes the source portal and the kind name.",
+    ),
+    (
+        "Field",
+        "A field of a kind in one of the described portals.",
+    ),
+    (
+        "PortalConnector",
+        "A connector one of the described portals declares.",
+    ),
+    (
+        "Rubric",
+        "A rubric one of the described portals declares, with how it has been used.",
+    ),
+    (
+        "Track",
+        "A long-running program in one of the described portals: the goal a group of scorecards and campaigns works toward.",
+    ),
+    (
+        "Campaign",
+        "A time-bound goal over existing scorecards in one of the described portals: who owns it, its track, its dates and milestones.",
+    ),
+];
+
 /// Undo in `doc` what this release changed in the core's kinds since 0.19, whose policy digest
 /// covered them. Remove this with the digest it serves, once no upgrade starts from 0.19.
 pub(crate) fn as_in_0_19(doc: &mut Value) {
@@ -262,6 +360,12 @@ pub(crate) fn as_in_0_19(doc: &mut Value) {
     for kind in kinds.into_iter().flatten() {
         if kind["reserved"] != true {
             continue;
+        }
+        if let Some((_, was)) = DESCRIBED_IN_0_19
+            .iter()
+            .find(|(name, _)| kind["name"] == *name)
+        {
+            kind["description"] = json!(was);
         }
         if kind["name"] == "Group"
             && let Some(fields) = kind["fields"].as_object_mut()
@@ -423,6 +527,42 @@ mod tests {
             doc["connectors"][2]["config"]["assessments"],
             json!(["repo/.seikika/assessments/**/*.y*ml"])
         );
+    }
+
+    #[test]
+    fn a_kinds_docs_match_its_ids_and_stay_out_of_the_manifest() {
+        let mut doc = json!({"portal": {"name": "p"}});
+        inject(Path::new("x"), "seikika.yaml", &mut doc);
+        for kind in doc["kinds"].as_array().unwrap() {
+            assert!(kind.get("docs").is_none(), "{kind}");
+        }
+        for kind in declarations() {
+            let name = kind["name"].as_str().unwrap();
+            let id = &docs(name).unwrap().id;
+            // The mapping starts with the id's prefix as a CEL string: `'rule:' + …`.
+            if let Some(cel) = kind.pointer("/map/0/id").and_then(Value::as_str) {
+                let prefix = id.split('<').next().unwrap();
+                assert!(
+                    cel.starts_with(&format!("'{prefix}'")),
+                    "{name}: {id}, {cel}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn the_reference_says_who_feeds_each_kind() {
+        let kinds = reference();
+        let fed_by = |by: &str| -> Vec<&str> {
+            let fed = kinds.iter().filter(|k| k["fedBy"] == by);
+            fed.filter_map(|k| k["name"].as_str()).collect()
+        };
+        assert_eq!(kinds.len(), declarations().len());
+        assert_eq!(fed_by("languages"), ["Language", "Unit"]);
+        assert_eq!(fed_by("connectors"), ["Group", "User"]);
+        let rule = kinds.iter().find(|k| k["name"] == "Rule").unwrap();
+        assert_eq!(rule["relations"]["ruleOf"]["to"], "Scorecard");
+        assert_eq!(rule["fields"]["level"]["type"], "string");
     }
 
     #[test]

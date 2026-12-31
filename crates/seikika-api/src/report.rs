@@ -691,6 +691,7 @@ fn kind_defs(m: &Manifest) -> Map<String, Value> {
         // The core declares it in every portal, so readers can list it with nothing in it yet.
         if kind.reserved {
             def["reserved"] = json!(true);
+            def["docs"] = json!(seikika_model::reserved::docs(&kind.name));
         }
         // The part of the portal's own model the kind holds, or null for the work's kinds: readers put
         // the model with the meta-standards, and a missing key marks a report from before this.
@@ -2037,6 +2038,11 @@ mod tests {
         assert_eq!(report["kinds"]["Service"]["model"], Value::Null);
         assert_eq!(report["kinds"]["Scorecard"]["reserved"], true);
         assert!(report["kinds"]["Service"].get("reserved").is_none());
+        assert_eq!(
+            report["kinds"]["Scorecard"]["docs"]["id"],
+            "scorecard:<portal>/<name>"
+        );
+        assert!(report["kinds"]["Service"].get("docs").is_none());
         assert_eq!(report["scorecards"]["program-quality"]["role"], "meta");
         assert_eq!(report["scorecards"]["service"]["role"], "standard");
         assert_eq!(report["kinds"]["Waiver"]["role"], "meta");

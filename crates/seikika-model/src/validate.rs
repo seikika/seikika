@@ -1940,7 +1940,7 @@ impl Checker {
                     format!(
                         "{} is a reserved kind: Seikika declares it in every portal and owns its \
                          shape. {bind}; add fields with kindExtensions under a namespace of your \
-                         own (docs/design/reserved-kinds.md)",
+                         own (https://seikika.com/reference/reserved-kinds/)",
                         k.name
                     ),
                 );
@@ -2012,7 +2012,7 @@ impl Checker {
                     format!(
                         "{} is a reserved kind: Seikika declares it and owns its shape. Remove \
                          `reserved: true` and this declaration; add fields with kindExtensions \
-                         under a namespace of your own (docs/design/reserved-kinds.md)",
+                         under a namespace of your own (https://seikika.com/reference/reserved-kinds/)",
                         k.name
                     ),
                 );
@@ -2033,7 +2033,7 @@ impl Checker {
                     format!(
                         "{} is fed by the Seikika core, so a portal can't bind connectors to it; \
                          only Group and User take bindings. Remove this entry, or feed extra \
-                         fields with a kindExtensions map (docs/design/reserved-kinds.md)",
+                         fields with a kindExtensions map (https://seikika.com/reference/reserved-kinds/)",
                         k.name
                     ),
                 );

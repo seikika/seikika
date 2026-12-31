@@ -1,0 +1,71 @@
+---
+availability:
+  requires: [reserved-kinds]
+title: Reserved kinds
+description: Look up the kinds that every Seikika portal has, what fills them, and how to add your own fields and rules.
+---
+
+import ReservedKinds from '../../../components/ReservedKinds.astro';
+
+A **reserved kind** is a catalog kind that Seikika declares in every portal. Its name, fields and relations are the same everywhere, so `Group` means the same thing in two portals that share a catalog. You define every other kind, such as `Service`, in [the manifest](/operators/manifest/).
+
+Seikika reserves a kind only when its own code depends on what the kind means. For example, it reads `Group` to work out who owns an entity, and `Scorecard` and `Rule` to describe the portal's own standards.
+
+## The kinds
+
+<ReservedKinds part="index" />
+
+## What you can change
+
+| You want to | Do this |
+|---|---|
+| Fill `Group` or `User` from your identity provider | Add an entry with that name and no `fields` under `kinds`, as shown below |
+| Add your own fields | Add them under a namespace with `kindExtensions`, as shown below |
+| Check or rate the entities | Write a scorecard or a rubric on the kind, as for any other kind |
+| Point your own kind at one | Declare a relation to it, such as `relations: {team: {to: Group}}` |
+
+You cannot declare a reserved kind with fields of your own. `seikika validate` then reports `reserved.redeclared`. Choose another name, or add the fields with `kindExtensions`. If you map a connector to a kind that Seikika fills itself, `seikika validate` reports `reserved.bound`.
+
+When a field of a reserved kind is going away, `seikika validate` prints `reserved.deprecated` for each rule or computed field that still reads it.
+
+## Fill groups and users
+
+This example fills `Group` from a connector named `idp` and adds one field to it. Entities get their title and members from the identity provider. The `oncall.rotation` field belongs to the platform team.
+
+```yaml
+apiVersion: seikika.com/v1alpha1
+portal:
+  name: practice
+  owner: group:platform
+  seikika: "0.20"
+connectors:
+  - name: idp
+    package: builtin:scim
+    runtime: remote
+    records: [user, group]
+kinds:
+  - name: Group
+    identityFrom: [connector:idp]
+    sources: {default: [connector:idp]}
+    map:
+      - from: idp/group
+        id: "'group:' + record.slug"
+        set: "{'title': record.displayName, 'members': record.members}"
+kindExtensions:
+  - kind: Group
+    namespace: oncall
+    owner: group:platform
+    fields:
+      rotation: {type: string, description: The rotation that answers for the group.}
+    sources: {default: [native]}
+```
+
+Save it as `seikika.yaml` in an empty practice directory and run `seikika validate .` there. To set up the connector itself, follow [Bring in people from Entra ID or Okta](https://seikika.com/next/operators/provisioning/). For the rules on namespaces, see [Extend a kind](/concepts/federation/#extend-a-kind-under-your-own-namespace).
+
+## Look up a kind
+
+The build of this page reads each entry from the `seikika` program. Run `seikika describe reserved-kinds` to get the entries for the version you have installed.
+
+Treat an ID as one string, and read an entity's `kind` instead of its prefix. For `Group` and `User`, the page shows the usual shape. The mapping in your manifest decides the real one.
+
+<ReservedKinds part="entries" />

@@ -278,7 +278,7 @@ export function missingTarget(D: ReportData, route: Route) {
   }
   if (route.mode === "campaign" && !(D.campaigns || {})[route.name || ""]) return "No campaign is named “" + route.name + "”.";
   if (route.mode === "compare" && route.name && !(D.comparisons || {})[route.name]) return "No comparison is named “" + route.name + "”.";
-  if (route.mode === "catalog" && route.kind && route.query?.view !== "map" && !(D.catalog || {})[route.kind]) return "No kind is named “" + route.kind + "”.";
+  if (route.mode === "catalog" && route.kind && route.query?.view !== "map" && !(D.catalog || {})[route.kind] && !D.kinds?.[route.kind]) return "No kind is named “" + route.kind + "”.";
   if (route.mode === "entity") {
     const known = Object.values(D.catalog || {}).some(function (ids) {
       return ids.indexOf(route.id || "") >= 0;

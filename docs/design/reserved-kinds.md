@@ -186,6 +186,23 @@ sections by id. Section ids are therefore part of the contract (§2.2). The own 
 | Language | How much is written in it, and what checks it? |
 | Unit | What is in it, and what is it written in? |
 
+These questions are kept with each kind, in the `docs` of its entry in `kinds.yaml` (§5.1).
+
+### 5.1 One source for what readers are told
+
+Each entry in `crates/seikika-model/reserved/kinds.yaml` has a `docs` map beside its description:
+the shape of its ids, the question above, and where its entities come from. Loading takes `docs` out
+before a manifest gets the kinds, so rewording it changes no manifest, policy digest or approval.
+
+| Reader | Gets it from |
+|---|---|
+| [Reserved kinds](../../npm/site/src/content/docs/reference/reserved-kinds.mdx) on the docs site | `seikika describe reserved-kinds`, when the site is built |
+| **Built into every portal** on a kind's list and in the schema map | `kinds.<Kind>.docs` in the report |
+| A page's own section | `page::own_question` |
+
+`reserved.undescribed` fails the core's tests when a kind lacks any part of it. The table of
+questions above and the one in §2.1 record the design. `kinds.yaml` wins where they differ.
+
 ## 6. Building it
 
 Each step ends with the check pyramid green (`cargo test`, clippy, `validate`, the reference

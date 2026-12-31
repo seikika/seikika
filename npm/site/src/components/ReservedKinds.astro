@@ -1,0 +1,70 @@
+---
+/** The kinds the core declares in every portal, read from `seikika describe reserved-kinds` at build time. */
+import type { ReservedKind } from '../lib/cli-catalog';
+import { loadReservedKinds } from '../lib/cli-describe';
+
+interface Props {
+  /** `index`: the kinds by who fills them. `entries`: each kind with its fields and relations. */
+  part: 'index' | 'entries';
+}
+
+const { part } = Astro.props;
+const kinds = loadReservedKinds();
+const groups: { fedBy: ReservedKind['fedBy']; heading: string; about: string }[] = [
+  { fedBy: 'portal', heading: 'Filled from the portal itself', about: 'These describe the portal: its standards, its data model and its actions. They need no connector.' },
+  { fedBy: 'languages', heading: 'Filled from the checkout', about: 'These describe the code. They stay empty until the manifest has a `languages` section.' },
+  { fedBy: 'connectors', heading: 'Filled by your connectors', about: 'These are your people and teams. They stay empty until you connect a source.' },
+];
+const unplaced = kinds.filter(kind => !groups.some(group => group.fedBy === kind.fedBy));
+if (!kinds.length || unplaced.length) throw new Error(`Reserved kinds without a group: ${unplaced.map(kind => kind.name).join(', ') || 'none were read'}`);
+const names = new Set(kinds.map(kind => kind.name));
+const inline = (text: string) => text.split(/(`[^`]+`)/);
+const type = (field: ReservedKind['fields'][string]) => field.type === 'list' ? `list of ${field.items}` : field.to ?? field.type;
+---
+
+{part === 'index' && groups.map(group => (
+  <section aria-labelledby={`fed-by-${group.fedBy}`}>
+    <h3 id={`fed-by-${group.fedBy}`}>{group.heading}</h3>
+    <p>{inline(group.about).map(text => text.startsWith('`') ? <code>{text.slice(1, -1)}</code> : text)}</p>
+    <table>
+      <thead><tr><th scope="col">Kind</th><th scope="col">What it holds</th></tr></thead>
+      <tbody>
+        {kinds.filter(kind => kind.fedBy === group.fedBy).map(kind => (
+          <tr>
+            <th scope="row"><a href={`#${kind.name.toLowerCase()}`}><code>{kind.name}</code></a></th>
+            <td>{inline(kind.description).map(text => text.startsWith('`') ? <code>{text.slice(1, -1)}</code> : text)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </section>
+))}
+
+{part === 'entries' && kinds.map(kind => (
+  <section aria-labelledby={kind.name.toLowerCase()}>
+    <h3 id={kind.name.toLowerCase()}><code>{kind.name}</code></h3>
+    <p>{inline(kind.description).map(text => text.startsWith('`') ? <code>{text.slice(1, -1)}</code> : text)}</p>
+    <ul>
+      <li>Comes from: {inline(kind.source).map(text => text.startsWith('`') ? <code>{text.slice(1, -1)}</code> : text)}</li>
+      <li>{kind.fedBy === 'connectors' ? 'IDs usually look like' : 'IDs look like'}: <code>{kind.id}</code></li>
+      <li>Its page answers: {kind.question}</li>
+      {Object.entries(kind.relations).map(([name, relation]) => (
+        <li>Relation <code>{name}</code> to {relation.many === false ? 'one' : 'many'} {names.has(relation.to) ? <a href={`#${relation.to.toLowerCase()}`}><code>{relation.to}</code></a> : <code>{relation.to}</code>}</li>
+      ))}
+    </ul>
+    <details>
+      <summary>Fields of {kind.name} ({Object.keys(kind.fields).length})</summary>
+      <table aria-label={`Fields of ${kind.name}`}>
+        <thead><tr><th scope="col">Field</th><th scope="col">Description</th></tr></thead>
+        <tbody>
+          {Object.entries(kind.fields).map(([name, field]) => (
+            <tr>
+              <th scope="row"><code>{name}</code><br /><small>{type(field)}</small></th>
+              <td>{field.deprecated && <strong>Deprecated. </strong>}{inline(field.description).map(text => text.startsWith('`') ? <code>{text.slice(1, -1)}</code> : text)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </details>
+  </section>
+))}
