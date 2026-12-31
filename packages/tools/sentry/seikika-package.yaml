@@ -1,6 +1,6 @@
 apiVersion: seikika.com/package/v0
 name: tool-sentry
-version: 0.20.0
+version: 0.21.0
 description: >-
   Shows a project's unresolved Sentry issues of the last 14 days. It reads
   the annotations Backstage's plugin reads.
