@@ -1,5 +1,5 @@
 import type { ReportData } from "@seikika/astro-report/types";
-import { kindWords, principalLabel, reviewTitle } from "@seikika/ui/entity";
+import { kindWords, principalLabel, reviewTitle, words } from "@seikika/ui/entity";
 import { kindRole } from "@seikika/ui/standard-role";
 
 const text = (value: unknown) => typeof value === "string" && value.trim() ? value.trim() : undefined;
@@ -56,9 +56,9 @@ export function rank(term: string, title: string, id: string, description: strin
   // A file below `crates/api/` is not what somebody means who types "api", but `src/api.rs` may be.
   if ((name.includes(" ") ? name : name.split("/").pop()!).split(/[\s/_-]+/).some(word => word.startsWith(term))) return 2;
   if (name.includes(term) || slug.includes(term)) return 3;
-  const words = term.split(/\s+/);
+  const parts = term.split(/\s+/);
   const all = name + " " + slug + " " + description.toLowerCase();
-  return words.every(word => all.includes(word)) ? 4 : undefined;
+  return parts.every(word => all.includes(word)) ? 4 : undefined;
 }
 
 /**
@@ -95,6 +95,28 @@ export function allMatches(data: ReportData, query: string, within?: ReadonlySet
     }
   }
   return found.sort((a, b) => a.rank - b.rank || a.work - b.work || a.title.length - b.title.length || a.title.localeCompare(b.title));
+}
+
+/** Words that say something is wanted, without saying what. */
+const WISH = new Set(["new", "create", "request", "add", "make", "start", "order", "set", "up", "get"]);
+const FILLER = new Set(["a", "an", "the", "i", "to", "for", "how", "do", "can", "want", "need", "my", "me", "of"]);
+
+export interface ActionMatch { id: string; title: string; detail: string; href: string; /** The search asks for something to be made, so this is a better answer than a name. */ wished: boolean }
+
+/** The actions a search asks for: "create a new service" finds `create-service`, and so does "new service". */
+export function findActions(data: ReportData, query: string, limit = 3): ActionMatch[] {
+  const asked = query.trim().toLowerCase().split(/[\s/_-]+/).filter(word => word && !FILLER.has(word));
+  const what = asked.filter(word => !WISH.has(word));
+  if (!asked.length) return [];
+  return (data.actions ?? []).flatMap(action => {
+    const said = words(action.name);
+    const own = said.toLowerCase().split(" ");
+    const named = (word: string) => own.some(part => part.startsWith(word));
+    // With nothing but a wish, as in "create", the wish itself has to be in the name.
+    if (!(what.length ? what : asked).every(named)) return [];
+    return [{ id: action.catalogId ?? action.name, title: said.charAt(0).toUpperCase() + said.slice(1), detail: text(action.description) ?? "",
+      href: action.catalogId ? "#action/" + encodeURIComponent(action.catalogId) : "#actions", wished: what.length < asked.length }];
+  }).slice(0, limit);
 }
 
 export interface MissingReference { id: string; label: string }

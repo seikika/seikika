@@ -1625,6 +1625,27 @@
               "propertyNames": {"pattern": "^\\^?[A-Za-z][A-Za-z0-9_-]*$"},
               "additionalProperties": {"oneOf": [{"type": "string", "minLength": 1}, {"const": false}]}
             },
+            "through": {
+              "type": "array",
+              "maxItems": 8,
+              "description": "Entities reached over several relations that the page and its map list as related, such as whoever uses an API that this one provides. Only what the reader may see at every step counts.",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["path", "label"],
+                "properties": {
+                  "path": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 3,
+                    "description": "The relations to follow, in order. A caret follows one backwards: `[providesApi, ^consumesApi]`.",
+                    "items": {"type": "string", "pattern": "^\\^?[A-Za-z][A-Za-z0-9_-]*$"}
+                  },
+                  "label": {"type": "string", "minLength": 1, "description": "The words readers see, from this entity's side."},
+                  "direction": {"enum": ["in", "out"], "description": "`in` when they relate to this entity, `out` (the default) when it relates to them."}
+                }
+              }
+            },
             "questions": {
               "type": "object",
               "description": "The question a page section answers, by section id, in the kind's own words (`what: What does this crate do?`).",

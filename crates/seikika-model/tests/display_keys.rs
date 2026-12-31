@@ -37,6 +37,10 @@ const VALID: &[(&str, &str)] = &[
         "relations",
         r#"{"relations": {"partOf": "Part of", "^partOf": "Parts"}}"#,
     ),
+    (
+        "through",
+        r#"{"through": [{"path": ["^partOf", "^partOf"], "label": "Parts of parts", "direction": "in"}]}"#,
+    ),
     ("relations hidden", r#"{"relations": {"^partOf": false}}"#),
     (
         "questions",
@@ -92,7 +96,14 @@ fn a_ref_field_to_a_kind_can_be_labelled_from_its_side() {
 #[test]
 fn each_key_has_an_invalid_fixture() {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/failing");
-    for key in ["template", "about", "relations", "questions", "hide"] {
+    for key in [
+        "template",
+        "about",
+        "relations",
+        "through",
+        "questions",
+        "hide",
+    ] {
         let found = std::fs::read_dir(&dir).unwrap().any(|e| {
             e.unwrap()
                 .file_name()

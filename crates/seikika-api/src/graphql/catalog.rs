@@ -296,6 +296,8 @@ impl Query {
             admin,
             reading: connectors::reading(&read.state, read.snapshot.input_version),
             unreadable: admin.then(|| connectors::unreadable(&read.state)),
+            has_assigned_standards: crate::rebellion::any_assignment(&read.state, &read.caller)
+                .await,
         })
     }
 }
@@ -305,4 +307,6 @@ struct PortalStatus {
     admin: bool,
     reading: usize,
     unreadable: Option<usize>,
+    /// Whether the menu has decisions to lead to.
+    has_assigned_standards: bool,
 }

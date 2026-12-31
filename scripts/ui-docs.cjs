@@ -1,10 +1,13 @@
 // Documentation in a real browser, as three readers of examples/backstage-docs: pages, API
 // operations and search work, what a reader may not see leaves no trace, and a hostile page
-// and hostile diagrams neither run nor load anything. Usage: node scripts/ui-docs.cjs <seikika url>
+// and hostile diagrams neither run nor load anything. Then a file changes under an open page.
+// Usage: node scripts/ui-docs.cjs <seikika url> <the served checkouts>
 const assert = require("node:assert/strict");
+const { readFile, writeFile } = require("node:fs/promises");
+const { join } = require("node:path");
 const { chromium } = require("playwright");
 
-const [base] = process.argv.slice(2);
+const [base, checkouts] = process.argv.slice(2);
 const docs = (entity, page) => `#docs?${new URLSearchParams({ entity, ...(page && { page }) })}`;
 
 async function reader(browser, user, options = {}) {
@@ -123,14 +126,36 @@ async function diagrams(browser) {
   assert.deepEqual(problems.filter((problem) => !/content security policy/i.test(problem)), []);
 }
 
+/** A page that stays open learns of a changed file, says so, and shows it without a reload of the tab. */
+async function changedFile(browser) {
+  const { page, open, problems } = await reader(browser, "alice");
+  await open("#entity/component%3Apayments");
+  const before = page.getByText("Takes card payments and refunds them.").first();
+  const after = page.getByText("Takes card payments and pays out twice a day.").first();
+  await before.waitFor();
+  await page.evaluate(() => { window.sameTab = true; });
+  const file = join(checkouts, "payments/catalog-info.yaml");
+  const text = await readFile(file, "utf8");
+  assert.ok(text.includes("Takes card payments and refunds them."));
+  await writeFile(file, text.replace("Takes card payments and refunds them.", "Takes card payments and pays out twice a day."));
+  // The page asks every ten seconds. It offers the change, so that nothing moves under a reader.
+  await page.getByRole("button", { name: "Newer data — update" }).click({ timeout: 60_000 });
+  await after.waitFor();
+  assert.equal(await before.count(), 0, "the old text must be gone");
+  assert.equal(await page.evaluate(() => window.sameTab), true, "the tab must not reload");
+  assert.deepEqual(problems, []);
+}
+
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE });
   try {
     await Promise.all([owner(browser), member(browser), hostile(browser), diagrams(browser)]);
+    // On its own, because every open page is told of the change.
+    await changedFile(browser);
   } finally {
     await browser.close();
   }
-  console.log("  pages, operations, search, permissions, the hostile page and the hostile diagrams hold");
+  console.log("  pages, operations, search, permissions, the hostile page and the hostile diagrams hold, and an open page takes in a changed file");
 })().catch((error) => {
   console.error(error);
   process.exit(1);

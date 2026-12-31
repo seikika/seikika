@@ -17,14 +17,17 @@ export interface Connection {
   key: string;
   direction: RelationGroup["direction"];
   relation: string;
+  /** From the page's entity: "Used directly by" on an arrow that comes in. */
   label: string;
+  /** Along the arrow, from its start to its end: "Depends on". */
+  arrow: string;
   peer: string;
   name: string;
   kind: string;
   source: string;
 }
 
-/** The direct, visible incident edges in this snapshot. Each publication supplies its own labels. */
+/** The direct, visible incident edges in this snapshot, then what is reached over several relations. Each publication supplies its own labels. */
 export function entityConnections(data: CatalogReport, id: string, kinds: Record<string, string>, scope?: string) {
   const scoped = Boolean(scope && data.sources?.[scope]);
   const inScope = (source?: string) => !scoped || source === scope
@@ -46,12 +49,14 @@ export function entityConnections(data: CatalogReport, id: string, kinds: Record
       for (const peer of group.peers) {
         if (!Object.hasOwn(kinds, peer) || (scoped && !entitySourceKeys(data, peer).some(inScope))) continue;
         const key = JSON.stringify([source, group.relation, group.direction === "incoming" ? peer : id, group.direction === "incoming" ? id : peer]);
-        edges.set(key, { key, direction: group.direction, relation: group.relation, label: group.label, peer,
+        edges.set(key, { key, direction: group.direction, relation: group.relation, label: group.label,
+          arrow: group.forward ?? group.label, peer,
           name: relationshipPeerName(data, peer, source), kind: kindTitle(data, kinds[peer]), source: publication });
       }
     }
   }
-  return { edges: [...edges.values()].sort((a, b) => a.relation.localeCompare(b.relation)
+  return { edges: [...edges.values()].sort((a, b) => Number(a.relation.includes("/")) - Number(b.relation.includes("/"))
+    || a.relation.localeCompare(b.relation)
     || a.name.localeCompare(b.name) || a.source.localeCompare(b.source) || a.peer.localeCompare(b.peer)),
     published, unavailable: [...unavailable] };
 }

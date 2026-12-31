@@ -400,6 +400,16 @@ fn next_steps_text(v: &Value) -> String {
     s
 }
 
+/// One line of related entities, the first few by id.
+fn related_line(s: &mut String, label: &str, ids: &[String]) {
+    let more = ids.len().saturating_sub(LISTED);
+    let mut listed: Vec<String> = ids.iter().take(LISTED).map(|i| format!("`{i}`")).collect();
+    if more > 0 {
+        listed.push(format!("and {more} more"));
+    }
+    let _ = writeln!(s, "- {label} ({}): {}", ids.len(), listed.join(", "));
+}
+
 /// Related entities grouped by relation, in the words the kind's `relations` labels give.
 fn relations_text(v: &Value, labels: &Value) -> String {
     let mut s = String::new();
@@ -417,14 +427,17 @@ fn relations_text(v: &Value, labels: &Value) -> String {
             groups.entry(label).or_default().push(text(&e[far]));
         }
         for (label, ids) in groups {
-            let more = ids.len().saturating_sub(LISTED);
-            let mut listed: Vec<String> =
-                ids.iter().take(LISTED).map(|i| format!("`{i}`")).collect();
-            if more > 0 {
-                listed.push(format!("and {more} more"));
-            }
-            let _ = writeln!(s, "- {label} ({}): {}", ids.len(), listed.join(", "));
+            related_line(&mut s, &label, &ids);
         }
+    }
+    for t in v["relations"]["through"].as_array().into_iter().flatten() {
+        let ids: Vec<String> = t["entities"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(text)
+            .collect();
+        related_line(&mut s, &text(&t["label"]), &ids);
     }
     s
 }

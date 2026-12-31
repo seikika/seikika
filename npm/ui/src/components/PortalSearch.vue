@@ -2,7 +2,7 @@
 /** The portal's search box: entities, pages and API operations are suggested while the reader types. */
 import { computed, onUnmounted, ref, watch } from "vue";
 import type { ReportData } from "@seikika/astro-report/types";
-import { findEntities } from "../catalog";
+import { findActions, findEntities } from "../catalog";
 import { documentHref } from "../document-nodes";
 import { usePortalApi } from "../requests";
 
@@ -44,13 +44,14 @@ const options = computed<Option[]>(() => {
   if (!term.value || !props.data) return [];
   const entities = findEntities(props.data, term.value, 6, props.within)
     .map(({ id, title, kind, detail }) => ({ key: id, title, type: kind, note: detail, href: "#entity/" + encodeURIComponent(id) }));
+  const actions = props.guest ? [] : findActions(props.data, term.value).map(({ id, title, detail, href, wished }) => ({ key: "action " + id, title, type: "Create and request", note: detail, href, wished }));
   const pages = documents.value.map(item => ({
     key: item.entity + " " + item.path + " " + (item.focus ?? ""), title: item.title,
     type: item.type === "operation" ? "API operation" : "Document",
     note: (item.type === "operation" ? item.excerpt.map(run => run.text).join("") + " · " : "") + [...new Set([item.pageTitle, item.entityTitle])].filter(name => name !== item.title).join(" · "),
     href: documentHref(item.entity, item.path, item.focus),
   }));
-  return [...entities, ...pages, { key: "all", title: "See all results", note: "for “" + term.value + "”", href: everything.value }];
+  return [...actions.filter(action => action.wished), ...entities, ...actions.filter(action => !action.wished), ...pages, { key: "all", title: "See all results", note: "for “" + term.value + "”", href: everything.value }];
 });
 const shown = computed(() => open.value && options.value.length > 0);
 

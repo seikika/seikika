@@ -296,6 +296,8 @@ async function checkCatalog() {
   await checkSlowBundle(browser, live + "/report?as=alice#search?q=payments-api", true);
   await checkSearchAudience(browser, live, true);
   await checkSearchAudience(browser, live, false);
+  // Nothing is assigned to anybody yet, so the menu does not lead to an empty page.
+  assert.equal(await page.getByRole("tab", { name: "Standard decisions", exact: true }).count(), 0);
   await writeFile(join(fixture, "rebellion-policy.json"), JSON.stringify({
     adopter: "acme",
     assignments: [{ id: "ownership", issuer: "org", standard: "release", revision: "r1",

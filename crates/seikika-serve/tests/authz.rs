@@ -1451,6 +1451,21 @@ async fn dissent_requires_both_score_facets_or_an_explicit_grant() {
     write_policy(&bindings[1..2]);
     assert_eq!(entity_tools(&url, id, "erin").await["assigned"], false);
     assert_eq!(entity_tools(&url, id, "alice").await["assigned"], true);
+    // The menu's hint follows the same rule, and does not tell that a hidden assignment exists.
+    for (user, expected) in [("erin", false), ("alice", true)] {
+        let answer: Value = reqwest::Client::new()
+            .post(format!("{url}/v1/graphql"))
+            .header("x-seikika-user", user)
+            .json(&json!({"operationName": "PortalStatus"}))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        let status = &answer["data"]["portalStatus"];
+        assert_eq!(status["hasAssignedStandards"], expected, "{user}: {answer}");
+    }
     let admin_tools = entity_tools(&url, id, "dave").await;
     assert_eq!(admin_tools["assigned"], true);
     assert_eq!(admin_tools["restricted"], json!({}));

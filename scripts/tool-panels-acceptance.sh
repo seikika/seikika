@@ -117,7 +117,8 @@ shows dependabot-alerts "Padding runs what it is given [critical danger]; Paddin
 shows github-actions "Retry refunds [success success]; Raise the charge limit [cancelled neutral]; Log less [success success]"
 shows github-pull-requests "#41 Refund in parts [open accent]; #40 Update openssl [open accent]"
 shows github-releases "0.17.0 [null neutral]; 0.15.0 [null neutral]"
-shows github-default-branch "Retry refunds [success success]; Log less [success success]"
+# The latest run of each workflow: "Log less" is an older one of the same.
+shows github-default-branch "Retry refunds [success success]"
 shows gitlab-pipelines "Pipeline 3248479277 [success success]; Pipeline 3248244639 [success success]"
 shows gitlab-merge-requests "!8 Refund in parts [open accent]; !7 Raise the charge limit [open accent]"
 shows grafana-dashboards "Payments latency [null neutral]"

@@ -62,6 +62,11 @@ function ruleTitle(name: string) {
   const at = name.indexOf("/");
   return props.data.scorecards[name.slice(0, at)]?.rules?.[name.slice(at + 1)]?.title ?? words(name.slice(at + 1)).replace(/^./, letter => letter.toUpperCase());
 }
+/** Nothing fails where nothing was checked, and that is no reason to say that every rule is met. */
+function standing({ failing, levels }: { failing: string[]; levels: Record<string, unknown> }) {
+  if (failing.length) return failing.map(name => "“" + ruleTitle(name) + "”").join(", ");
+  return Object.values(levels).some(level => level && level !== "skipped") ? "Meets every rule" : "No rule applies";
+}
 /** The kinds a portal holds most of are the ones its teams work on. */
 const kindOrder = (id: string) => -(props.data.catalog[props.visibleEntities[id]]?.length ?? 0);
 const rows = computed<TeamRow[]>(() => (props.owned ?? []).map(entity => ({
@@ -72,7 +77,7 @@ const rows = computed<TeamRow[]>(() => (props.owned ?? []).map(entity => ({
   href: "#entity/" + encodeURIComponent(entity.id),
   kind: kindTitle(props.data, props.visibleEntities[entity.id] ?? ""),
   worst: worstLevel(entity.levels),
-  failing: entity.failing.length ? entity.failing.map(name => "“" + ruleTitle(name) + "”").join(", ") : "Meets every rule",
+  failing: standing(entity),
   levels: Object.fromEntries(Object.entries(entity.levels).flatMap(([name, level]) => typeof level === "string" ? [[name, level]] : [])),
 })).sort((a, b) => levelRank(a.worst) - levelRank(b.worst) || kindOrder(a.id) - kindOrder(b.id) || a.title.localeCompare(b.title)));
 function cardLabel(name: string) {

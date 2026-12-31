@@ -25,12 +25,14 @@ connectors:
           with:
             runs:
               path: '/repos/{{+ key }}/actions/runs'
-              query: {branch: '{{ item.default_branch }}', per_page: '10'}
+              query: {branch: '{{ item.default_branch }}', per_page: '30'}
           record: >-
-            with.runs.workflow_runs.map(r, {'title': r.display_title, 'workflow':
-            r.name, 'url': r.html_url, 'status': r.status, 'conclusion':
-            r.conclusion, 'branch': r.head_branch, 'event': r.event, 'at':
-            r.run_started_at, 'by': r.actor == null ? null : r.actor.login})
+            with.runs.workflow_runs.filter(r, !with.runs.workflow_runs.exists(later,
+            later.name == r.name && later.run_started_at > r.run_started_at)).map(r,
+            {'title': r.display_title, 'workflow': r.name, 'url': r.html_url,
+            'status': r.status, 'conclusion': r.conclusion, 'branch': r.head_branch,
+            'event': r.event, 'at': r.run_started_at, 'by': r.actor == null ? null :
+            r.actor.login})
         github-pull-request:
           key: *repository
           get:

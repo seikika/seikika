@@ -315,6 +315,54 @@ pub fn local_view(m: &Manifest, d: &Derived, id: &str) -> Option<Value> {
         }
         scores.insert(sc.name.clone(), card);
     }
+    let mut relations = local_relations(m, d, id, e);
+    let display = m.kinds.iter().find(|k| k.name == e.kind);
+    let through: Vec<Value> = display
+        .and_then(|k| k.display.as_ref())
+        .into_iter()
+        .flat_map(|d| &d.through)
+        .filter_map(|t| {
+            let mut reached = BTreeSet::from([id.to_owned()]);
+            for step in &t.path {
+                let (side, name, far) = match step.strip_prefix('^') {
+                    Some(name) => ("in", name, "from"),
+                    None => ("out", step.as_str(), "to"),
+                };
+                let mut next = BTreeSet::new();
+                for at in &reached {
+                    let Some(entity) = d.entities.get(at) else {
+                        continue;
+                    };
+                    let edges = local_relations(m, d, at, entity);
+                    let edges = edges[side].as_array().into_iter().flatten();
+                    next.extend(
+                        edges
+                            .filter(|edge| edge["relation"] == name)
+                            .filter_map(|edge| edge[far].as_str().map(str::to_owned)),
+                    );
+                }
+                reached = next;
+            }
+            reached.remove(id);
+            (!reached.is_empty()).then(|| through(t, reached))
+        })
+        .collect();
+    if !through.is_empty() {
+        relations["through"] = through.into();
+    }
+    Some(entity_view(m, &entity, &scores, relations))
+}
+
+/// Entities reached over a kind's `display.through`, as the view carries them.
+pub(crate) fn through(
+    through: &seikika_model::manifest::DisplayThrough,
+    reached: BTreeSet<String>,
+) -> Value {
+    json!({"path": through.path, "label": through.label, "direction": through.direction, "entities": reached})
+}
+
+/// Every edge of an entity in a checkout, with nothing withheld.
+fn local_relations(m: &Manifest, d: &Derived, id: &str, e: &seikika_derive::Entity) -> Value {
     let inbound: Vec<Value> = e
         .inbound
         .iter()
@@ -340,12 +388,7 @@ pub fn local_view(m: &Manifest, d: &Derived, id: &str) -> Option<Value> {
             }
         }
     }
-    Some(entity_view(
-        m,
-        &entity,
-        &scores,
-        json!({"in": inbound, "out": outbound}),
-    ))
+    json!({"in": inbound, "out": outbound})
 }
 
 /// The whole view of one entity, built from what the caller may see: `entity` as

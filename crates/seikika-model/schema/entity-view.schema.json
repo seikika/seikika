@@ -99,7 +99,7 @@
       }
     },
     "relations": {
-      "description": "Relations in and out, as {in: [{relation, from}], out: [{relation, to}]}."
+      "description": "Relations in and out, as {in: [{relation, from}], out: [{relation, to}], through: [{path, label, direction, entities}]}. `through` lists what the kind's `display.through` reaches over several relations, and is left out when it reaches nothing."
     },
     "snapshot": {
       "type": "string"

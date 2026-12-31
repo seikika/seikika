@@ -67,3 +67,52 @@ test("incoming peers of different kinds keep their own labels and shared predica
     ["owner", "supports", "Team support · Team"],
   ]);
 });
+
+const company = {
+  portal: "Fixture", scorecards: {}, scores: {},
+  catalog: { Component: ["payments", "orders", "ledger"], API: ["payments-api", "hidden-users-api"] },
+  kinds: {
+    Component: { display: {
+      relations: { dependsOn: "Depends on", "^dependsOn": "Used directly by", providesApi: "Provides APIs", consumesApi: "Uses APIs" },
+      through: [
+        { path: ["providesApi", "^consumesApi"], label: "Used through its APIs", direction: "in" },
+        { path: ["consumesApi", "^providesApi"], label: "Uses the APIs of" },
+      ],
+    } },
+    API: { display: { relations: { "^providesApi": "Provided by", "^consumesApi": "Used directly by" } } },
+  },
+  entities: {
+    payments: { fields: {}, relations: {
+      in: [{ relation: "dependsOn", from: "orders" }],
+      out: [{ relation: "providesApi", to: "payments-api" }, { relation: "consumesApi", to: "payments-api" }],
+    } },
+    orders: { fields: {}, relations: { in: [], out: [{ relation: "dependsOn", to: "payments" }] } },
+    ledger: { fields: {}, relations: { in: [], out: [{ relation: "consumesApi", to: "payments-api" }] } },
+    "payments-api": { fields: {}, relations: {
+      in: [{ relation: "providesApi", from: "payments" }, { relation: "consumesApi", from: "payments" }, { relation: "consumesApi", from: "ledger" }],
+      out: [],
+    } },
+  },
+};
+const companyKinds = { payments: "Component", orders: "Component", ledger: "Component", "payments-api": "API" };
+
+test("a service lists whoever uses its APIs, and a user of an API lists the service behind it", () => {
+  const through = (id, data = company) => entityConnections(data, id, companyKinds).edges
+    .filter(edge => edge.relation.includes("/")).map(edge => [edge.direction, edge.label, edge.peer]);
+  assert.deepEqual(through("payments"), [["incoming", "Used through its APIs", "ledger"]]);
+  assert.deepEqual(through("ledger"), [["outgoing", "Uses the APIs of", "payments"]]);
+  // A reader who may not see the API gets no edge of it, and so no list of its users.
+  const entities = Object.fromEntries(Object.entries(company.entities).filter(([id]) => id !== "payments-api"));
+  assert.deepEqual(through("payments", { ...company, entities }), []);
+});
+
+test("an incoming arrow reads in the words of the entity that it starts at", () => {
+  const edges = entityConnections(company, "payments", companyKinds).edges;
+  const arrows = Object.fromEntries(edges.map(edge => [edge.direction + " " + edge.peer, edge.arrow]));
+  assert.deepEqual(arrows, {
+    "incoming orders": "Depends on", "incoming ledger": "Uses the APIs of", "outgoing payments-api": "Provides APIs",
+  });
+  assert.equal(edges.find(edge => edge.peer === "orders").label, "Used directly by");
+  assert.deepEqual(entityConnections(company, "payments-api", companyKinds).edges.filter(edge => edge.peer === "payments").map(edge => edge.arrow),
+    ["Uses APIs", "Provides APIs"]);
+});
