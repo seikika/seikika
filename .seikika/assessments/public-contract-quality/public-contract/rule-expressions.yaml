@@ -1,0 +1,109 @@
+apiVersion: seikika.com/assessment/v1
+entity: public-contract:rule-expressions
+rubric: public-contract-quality
+subjectHash: 235b11b230f0
+rubricHash: 2a1ded58cba7efa5ee45a023cc62a944af29a6f3d3fef7ca3fd2b684ccfd1ab7
+assessor:
+  kind: agent
+  name: Independent reviewer, who wrote neither the catalog nor the rubric
+  model: claude-opus-5-6
+at: 2026-12-31
+verdicts:
+  - criterion: promise-is-clear
+    revision: 2
+    verdict: fail
+    reason: >-
+      The page is the clearest of all contracts. It lists the functions, says
+      that they are only added to, and names what can change. Two changes stay
+      open. An answer may change with a note in the release, while the promise
+      says the same answer in every release, so a rule's author can't tell
+      which holds. The page also says that an API filter may do only so much
+      work, and not that this limit never gets lower. The design has that
+      sentence, and the page doesn't.
+    suggestion: >-
+      Say in which releases an answer may change, or that it never does. Copy
+      the sentence on filter limits from the design.
+    quotes:
+    - path: npm/site/src/content/docs/reference/expressions.md
+      text: >-
+        It does not change the answer of an expression described here without a
+        note in the release.
+    - path: npm/site/src/content/docs/reference/expressions.md
+      text: >-
+        An API filter does not have the functions that change text
+  - criterion: visible-behavior-is-listed
+    revision: 2
+    verdict: pass
+    reason: >-
+      The list has what I would come to rely on: missing data, types that
+      differ, the order of a map's keys, the functions, and what an unknown
+      rule does to a level. It is open about the two that hurt most, that a
+      broken check still grants its level and that a number changes its type
+      with the way it is written. A check that answers `null` for `cannot
+      tell` is a documented idiom, and its own entry would be worth adding.
+    quotes:
+    - path: .seikika/contracts/behaviors-rule-expressions.yaml
+      text: >-
+        unknown too, so its level is still granted. The operator gets
+    - path: npm/site/src/content/docs/reference/expressions.md
+      text: >-
+        To say that a rule cannot tell, answer `null`:
+  - criterion: break-would-be-caught
+    revision: 2
+    verdict: fail
+    reason: >-
+      135 answers on JSON data are kept, with missing facts in front, and that
+      is a strong check. 11 of the 37 functions have no line in it, among them
+      `startsWith`, `endsWith`, `lowerAscii` and `getDate`. I made
+      `startsWith` answer as `endsWith` does, and the listed release check
+      passed. The cases of cel-spec did catch it. They are listed as the
+      independent check and not as a release check, and one command rewrites
+      their ledger.
+    suggestion: >-
+      Add a line for each of the 11 functions, or list `conformance.rs` as a
+      release check as well.
+    quotes:
+    - path: crates/seikika-expr/tests/contract.rs
+      text: >-
+        fn every_promised_answer_is_given() {
+    - path: crates/seikika-expr/src/analysis.rs
+      text: >-
+        "startsWith",
+  - criterion: change-has-a-path
+    revision: 2
+    verdict: pass
+    reason: >-
+      An expression that needs something newer is refused. I gave 0.21.0 and
+      this build a check with an unknown function, and both named it with
+      `cel.function`. The other way round, checks of 0.21.0 validate as
+      before, and three that can never work now get a warning and no error. An
+      expression names no version, so a changed answer would reach old rules
+      in silence. The one that has changed, the order of a map, was random
+      before and had no meaning to lose.
+    quotes:
+    - path: npm/site/src/content/docs/reference/expressions.md
+      text: >-
+        `seikika validate` refuses a variable or a function that its place does
+        not have.
+    - path: .seikika/contracts/behaviors-rule-expressions.yaml
+      text: >-
+        Through 0.21.0 the order was random at each evaluation.
+  - criterion: change-is-announced
+    revision: 1
+    verdict: fail
+    reason: >-
+      The place is named, a note in the release. The time is not. Nothing says
+      that an answer stays for a number of releases after the note, so the
+      note may arrive together with the change.
+    suggestion: >-
+      Promise a `cel` warning by `seikika validate` for at least one minor
+      release before an answer changes.
+    quotes:
+    - path: npm/site/src/content/docs/reference/expressions.md
+      text: >-
+        It does not change the answer of an expression described here without a
+        note in the release.
+summary: >-
+  The best documented of the 18 contracts reviewed. A few lines close its
+  three gaps: when an answer may change, filter limits, and 11 functions
+  without a kept answer.

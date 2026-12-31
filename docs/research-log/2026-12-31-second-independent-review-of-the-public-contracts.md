@@ -104,3 +104,44 @@ effect on an old baseline was shown.
   passed it with a remark when only an unusual file would. The guidance should say so or say otherwise.
 - `change-is-announced` can be met by one sentence for all contracts, on where a notice appears and
   for how many releases both ways work. One such rule would settle most of the 14 failures.
+
+## Rule expressions, the HTTP API and the agent tools
+
+Their changes landed after the 15 reviews above, so they were assessed next, on commit `bd27e1b6a`.
+None passes all five criteria. Rule expressions pass two, listed behavior and a path for change. The
+other two pass none. Entity IDs and package pins are still left out.
+
+Breaks were made one at a time. The listed release check is `contract.rs` of each crate.
+
+| Contract | Change | Release check | Other tests |
+| --- | --- | --- | --- |
+| Agent tools | An argument of `graph` renamed | caught | not caught |
+| Agent tools | No structured result | missed | `mcp.rs` |
+| Agent tools | Failed calls without `isError` | missed | `mcp.rs` |
+| Agent tools | No hints such as `readOnlyHint` | missed | `mcp.rs` |
+| Agent tools | `query` returns 50 entities in place of 200 | missed | missed |
+| HTTP API | No `x-seikika-audience` | missed | `api_behaviors.rs` |
+| HTTP API | No `x-seikika-snapshot` | missed | `api.rs`, `authz.rs` |
+| HTTP API | Another code for a missing entity | missed | `authz.rs` |
+| HTTP API | No `fix` in scorecard results | missed | `authz.rs`, `mcp.rs` |
+| HTTP API | A history covers 30 days in place of 90 | missed | missed |
+| Rule expressions | `startsWith` answers as `endsWith` | missed | `conformance.rs` |
+
+"Missed" by other tests means the test files that the contract lists. The whole suite was not run for
+each break. The pattern differs from the first 15: here the tests are good, and the wrong ones are
+named as the release check. The API's check compares two files and asks no portal.
+
+Trials:
+
+- The command line of 0.21.0 read a portal of this build. Seven reads gave the same output as the new
+  command line.
+- A reader without access to the details of a scorecard gets `rules` with `redacted`, `requires` and
+  `visible_to`, which a script can take for three rules. No behavior entry has that.
+- 0.21.0 and this build refused the same unknown functions. Three checks that can never work were
+  accepted by 0.21.0 and get a `cel.type` warning now.
+
+No official MCP client was run, and no client was generated from the OpenAPI file.
+
+Three earlier reviews became outdated when the effort branch was merged: access models, the manifest
+and surface programs. The changed paragraphs, on what a read token may do and on `ui.bundles`, were
+read again. They touch no verdict, so only the hashes changed.

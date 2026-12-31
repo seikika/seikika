@@ -1,0 +1,114 @@
+apiVersion: seikika.com/assessment/v1
+entity: public-contract:agent-tools
+rubric: public-contract-quality
+subjectHash: 39ad5788ee9d
+rubricHash: 2a1ded58cba7efa5ee45a023cc62a944af29a6f3d3fef7ca3fd2b684ccfd1ab7
+assessor:
+  kind: agent
+  name: Independent reviewer, who wrote neither the catalog nor the rubric
+  model: claude-opus-5-6
+at: 2026-12-31
+verdicts:
+  - criterion: promise-is-clear
+    revision: 2
+    verdict: fail
+    reason: >-
+      The page lists tools and arguments and settles no change to them. An
+      agent's author can't tell if a tool may be renamed, if an argument may
+      become required, or if the 200 results of `query` may become fewer. The
+      promise stands in the catalog and the design, which readers of the page
+      don't see. The page doesn't show what a tool answers either.
+    suggestion: >-
+      Say on the page what the promise says, add defaults and limits, and link
+      the schemas of the answers.
+    quotes:
+    - path: npm/site/src/content/docs/reference/mcp.mdx
+      text: >-
+        For a running portal, use `tools/list` to read the schemas it serves.
+    - path: .seikika/contracts/surfaces.yaml
+      text: >-
+        Tool names, inputs and structured results only gain optional parts.
+  - criterion: visible-behavior-is-listed
+    revision: 2
+    verdict: fail
+    reason: >-
+      The list has the cut lists, the protocol revision and the ignored
+      arguments. It doesn't have the hints that `tools/list` sends with each
+      tool, such as `readOnlyHint`. A client can use them to decide which
+      calls it makes without asking a person. If `run_action` lost its
+      `destructiveHint`, or `get` its `readOnlyHint`, approval settings would
+      change without a change to any name. How a failure looks is missing as
+      well: an answer with `isError` and the problem's `code`, and not a
+      protocol error.
+    suggestion: >-
+      Add the hints, and what a failed call answers.
+    quotes:
+    - path: crates/seikika-api/src/mcp.rs
+      text: >-
+        "annotations": {"readOnlyHint": true}
+    - path: crates/seikika-api/src/mcp.rs
+      text: >-
+        "isError": is_error});
+  - criterion: break-would-be-caught
+    revision: 2
+    verdict: fail
+    reason: >-
+      Names and inputs are guarded. I renamed an argument of `graph`, and the
+      listed check failed and named it. The promise also covers structured
+      results, and there the check compares schemas in our file and calls no
+      tool. I left the structured result out of every answer, and it passed.
+      The tests in `mcp.rs` caught that, but they aren't listed as a release
+      check. A smaller default got through both: `query` returned 50 entities
+      in place of 200.
+    suggestion: >-
+      List `mcp.rs` as a release check, and test the default sizes that the
+      behavior list promises.
+    quotes:
+    - path: crates/seikika-serve/tests/contract.rs
+      text: >-
+        let tools =
+        seikika_api::mcp::builtin_tools(&seikika_serve::server::capabilities());
+    - path: .seikika/contracts/behaviors-agent-tools.yaml
+      text: >-
+        `search` gives 20 entities and `query` 200.
+  - criterion: change-has-a-path
+    revision: 2
+    verdict: fail
+    reason: >-
+      A tool that a portal doesn't know is refused with an error that names
+      it. An argument isn't. A saved instruction with an argument that was
+      renamed, or that an older portal doesn't have, is accepted without it.
+      `query` with a misspelled `filter` returns every entity of the kind, and
+      the agent takes them for the matches. Agents read the tool list again in
+      each session, so this hits saved instructions and skills more than
+      clients.
+    suggestion: >-
+      Refuse an unknown argument as a tool error that names it, as the list
+      proposes.
+    quotes:
+    - path: .seikika/contracts/behaviors-agent-tools.yaml
+      text: >-
+        A misspelled argument is ignored, and one of the wrong type counts as
+    - path: crates/seikika-serve/tests/mcp.rs
+      text: >-
+        json!({"kind": "Repository", "filtre": "false"}),
+  - criterion: change-is-announced
+    revision: 1
+    verdict: fail
+    reason: >-
+      I looked for where a notice would appear and for the shortest time in
+      which the old way still works. The page says neither. An agent could be
+      told in the description of a tool that it is about to go, and nothing
+      promises that.
+    suggestion: >-
+      Keep an old tool for a stated number of minor releases, and say in its
+      description what replaces it.
+    quotes:
+    - path: npm/site/src/content/docs/reference/mcp.mdx
+      text: >-
+        This page reads the built-in tool definitions from `seikika describe` at
+        build time.
+summary: >-
+  Names and arguments are well guarded. What a tool answers, its hints and
+  its defaults are not, and the page that agents' authors read promises
+  nothing.

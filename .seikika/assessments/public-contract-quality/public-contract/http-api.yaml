@@ -1,0 +1,115 @@
+apiVersion: seikika.com/assessment/v1
+entity: public-contract:http-api
+rubric: public-contract-quality
+subjectHash: e45ffd4b0850
+rubricHash: 2a1ded58cba7efa5ee45a023cc62a944af29a6f3d3fef7ca3fd2b684ccfd1ab7
+assessor:
+  kind: agent
+  name: Independent reviewer, who wrote neither the catalog nor the rubric
+  model: claude-opus-5-6
+at: 2026-12-31
+verdicts:
+  - criterion: promise-is-clear
+    revision: 2
+    verdict: fail
+    reason: >-
+      The page settles two changes with one sentence: a public operation gains
+      optional parts and loses none. So no name goes and no part becomes
+      required. It doesn't settle defaults, such as the 100 entities of a page
+      or the 90 days of a history. It doesn't say either whether a member may
+      change its meaning, or whether the limit of 1000 may get lower.
+    suggestion: >-
+      Add that defaults and meanings stay within `/v1`, and that limits only
+      grow.
+    quotes:
+    - path: npm/site/src/content/docs/users/api.md
+      text: >-
+        Build on it. It gains optional parts and loses none within `/v1`.
+    - path: npm/site/src/content/docs/users/api.md
+      text: >-
+        It returns 100 at a time unless you set `limit`, up to 1000.
+  - criterion: visible-behavior-is-listed
+    revision: 2
+    verdict: fail
+    reason: >-
+      The list is long and honest about ignored parameters and empty answers.
+      What a caller gets in place of something that they may not see is
+      missing. I read the scorecards of one repository as two people. One got
+      the rules by name. The other got `rules` with the members `redacted`,
+      `requires` and `visible_to`, and status 200. A script that goes through
+      the rules counts three rules there. The design calls the marker
+      promised, and no entry has it. Two smaller ones are the 90 days of a
+      history and the header `x-seikika-snapshot`.
+    suggestion: >-
+      Add the marker with its three members, and that it stands where an
+      object or a value was expected.
+    quotes:
+    - path: npm/site/src/content/docs/users/api.md
+      text: >-
+        Check for `redacted: true` before you use a value. It stands where you
+        may not read one.
+    - path: docs/design/api-contract.md
+      text: >-
+        A marker with `redacted`, `requires` and `visible_to`
+  - criterion: break-would-be-caught
+    revision: 2
+    verdict: fail
+    reason: >-
+      The listed release check compares our OpenAPI file with the one of
+      0.21.0, and it reads the file well. It never asks a portal. I removed
+      `x-seikika-audience` from all answers, and `fix` from the results of a
+      scorecard, and it passed both times. The promise names the first, and
+      the second is a lost part. Other tests did catch both, and they are not
+      listed as release checks. One change got through all five listed tests:
+      a history without `days` covered 30 days in place of the documented 90.
+    suggestion: >-
+      List `api_behaviors.rs` as a release check. Ask a portal for the reads
+      that 0.21.0 answered, and compare what comes back.
+    quotes:
+    - path: crates/seikika-serve/tests/contract.rs
+      text: >-
+        let found = api::breaking(&released(), &current());
+    - path: crates/seikika-api/src/history.rs
+      text: >-
+        const DAYS_READ: u16 = 90;
+  - criterion: change-has-a-path
+    revision: 2
+    verdict: fail
+    reason: >-
+      Another major is refused. `/v2/entities` gives a 404 problem and not a
+      page. Within `/v1` a request can be misread, because an unknown
+      parameter is ignored. A script written for a newer portal that sends its
+      new filter to an older one gets the whole catalog with status 200. The
+      same would happen after a parameter goes. The 0.21.0 command line gave
+      the same seven answers as this build when it read a new portal.
+    suggestion: >-
+      Refuse an unknown parameter with 400, as the list proposes.
+    quotes:
+    - path: .seikika/contracts/behaviors-http-api.yaml
+      text: >-
+        A misspelled parameter is ignored. `?kindd=Repository` returns the whole
+    - path: npm/site/src/content/docs/users/api.md
+      text: >-
+        The portal ignores a name that it doesn't know, so `kindd=Repository`
+        returns every kind.
+  - criterion: change-is-announced
+    revision: 1
+    verdict: fail
+    reason: >-
+      I looked for where a notice would appear and for the shortest time in
+      which the old way still works. The page tells callers to check the
+      releases before they move a portal. It doesn't say that a notice comes
+      earlier, nor how long an operation stays once it is to go. Nothing in an
+      answer or in the OpenAPI file marks a part as deprecated.
+    suggestion: >-
+      Say that a part is marked `deprecated` in the OpenAPI file for a stated
+      number of minor releases, and send a `Deprecation` header until then.
+    quotes:
+    - path: npm/site/src/content/docs/users/api.md
+      text: >-
+        Check [releases and upgrades](/start/versions/) before you move a portal
+        to a new version.
+summary: >-
+  A published file and an audience on every answer are a good base. The
+  release check trusts that file and asks no portal, and an old portal
+  misreads a newer request.

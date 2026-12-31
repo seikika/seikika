@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: public-contract:access-model
 rubric: public-contract-quality
-subjectHash: 1f8c9ef5dda4
+subjectHash: fcd99e85c734
 rubricHash: 2a1ded58cba7efa5ee45a023cc62a944af29a6f3d3fef7ca3fd2b684ccfd1ab7
 assessor:
   kind: agent

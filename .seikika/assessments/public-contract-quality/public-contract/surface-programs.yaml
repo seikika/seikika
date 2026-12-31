@@ -1,7 +1,7 @@
 apiVersion: seikika.com/assessment/v1
 entity: public-contract:surface-programs
 rubric: public-contract-quality
-subjectHash: 8cd452fd503e
+subjectHash: 9c409f9b469e
 rubricHash: 2a1ded58cba7efa5ee45a023cc62a944af29a6f3d3fef7ca3fd2b684ccfd1ab7
 assessor:
   kind: agent
