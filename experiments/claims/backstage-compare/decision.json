@@ -1,5 +1,5 @@
 {
   "scope": "outcome",
-  "report": "d0356e06ea2c65456d38214471a5da770a47ac804212950d7057f5ef36849345",
+  "report": "93ff3ab8d23fd1a9d340f079cfdccedf1ceb132a36396acb3333173ef4216fb7",
   "reason": "0.20.0 scored run, the first against a published release with PR 833. Scripted medians of 5 per arm and single-run probes; parity rule D01M857ZB468ZM2YS6GNSEG6YB9. Ahead or at parity on 8 of 9 factors; behind only on capabilities via community (contributor count). No preference or people claim; a deterministic measurement, not an agent A/B."
 }
