@@ -79,6 +79,54 @@ fn only_read_queries_and_deterministic_functions() {
 }
 
 #[test]
+fn workspace_uses_the_selected_index_even_from_a_git_hook() {
+    let parent = tempfile::tempdir().unwrap();
+    let checkout = |file: &str| {
+        let dir = parent.path().join(file);
+        std::fs::create_dir(&dir).unwrap();
+        std::fs::write(dir.join(file), "").unwrap();
+        for args in [vec!["init", "-q"], vec!["add", "-f", "--", file]] {
+            assert!(
+                Command::new("git")
+                    .current_dir(&dir)
+                    .env_remove("GIT_DIR")
+                    .env_remove("GIT_WORK_TREE")
+                    .env_remove("GIT_COMMON_DIR")
+                    .env_remove("GIT_INDEX_FILE")
+                    .args(args)
+                    .status()
+                    .unwrap()
+                    .success()
+            );
+        }
+        dir
+    };
+    let hook = checkout("approved");
+    let selected = checkout("pending");
+    for (workspace, code) in [(&hook, 0), (&selected, 1)] {
+        let output = Command::new(env!("CARGO_BIN_EXE_seikika"))
+            .env("GIT_DIR", hook.join(".git"))
+            .env("GIT_WORK_TREE", &hook)
+            .env("GIT_INDEX_FILE", hook.join(".git/index"))
+            .args(["sql", "--workspace"])
+            .arg(workspace)
+            .args([
+                "--standard",
+                "approved",
+                "SELECT path AS subject, path='approved' AS passed FROM workspace.files",
+            ])
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(code));
+        let doc: Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(
+            doc["rows"][0]["subject"],
+            workspace.file_name().unwrap().to_str().unwrap()
+        );
+    }
+}
+
+#[test]
 fn workspace_standard_replays_offline_and_rejects_changes() {
     let dir = tempfile::tempdir().unwrap();
     let file = dir.path().join("capture.json");

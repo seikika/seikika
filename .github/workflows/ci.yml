@@ -376,6 +376,16 @@ jobs:
           examples/reference-portal/tools/requirements.txt
       - name: The workspace binaries in target/debug, as job `rust` builds them
         run: cargo build --locked
+      - name: Exercise SQL fixtures and the checkout with the built CLI
+        shell: bash
+        run: |
+          export PATH="$PWD/target/debug:$PATH"
+          cargo build --locked -p seikika-cli --example sql_readiness
+          seikika validate .seikika/sql
+          seikika test .seikika/sql
+          target/debug/examples/sql_readiness | jq -e '
+            .data | [.checkout, .controls, .migration, .isolation, .budget, .telemetry]
+            | all(. == true)'
       - name: OpenFGA and OPA from their releases, SHA-256-pinned (no compile, D90)
         run: |
           scripts/ci-tools.sh "$RUNNER_TEMP/tools" openfga opa

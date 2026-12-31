@@ -20,9 +20,22 @@ Run `seikika --version` and use `seikika COMMAND --help` for the options your in
 
 <AvailableDocs sourceFiles={['crates/seikika-cli/src/sql/session.rs']}>
 
+<h2 id="sql">Query a Git checkout</h2>
+
+From a Git checkout, count the paths in its index. This query needs no
+credentials or portal. The zero request budget prevents HTTP reads.
+
+```sh
+seikika sql --budget 0 --workspace . 'SELECT count(*) AS tracked FROM workspace.files'
+```
+
+Look for the count under `rows[0].tracked`, with `http_reads` set to 0 and
+`incomplete` set to false. Untracked files do not count. If the command is
+missing, check your version. Seikika 0.21.0 shipped before SQL support.
+
 <h2 id="sql-migration">Move a saved SQL check to DataFusion</h2>
 
-Use this procedure if you have a capture from the earlier SQLite command.
+Use this procedure if you have a capture from the prerelease SQLite command.
 Run `seikika sql --help` first. If it lacks `--migrate`, use the checkout
 build that includes the [migration tests](https://github.com/seikika/seikika/blob/main/crates/seikika-cli/tests/sql.rs).
 

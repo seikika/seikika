@@ -145,6 +145,12 @@ with identical or narrower grants and a separate empty cache. Revoke any
 exposed credentials. Rerun the healthy and denial controls before resuming.
 Escalate any visibility or verdict change to the portal owner.
 
+For a first SQL rollout, retain the existing non-SQL job. The 0.21.0
+release predates this command. The earlier staging binary built from
+`511900db` can reproduce the original trial, including its limitations.
+Do not use it to enforce checks on aliased live columns or redacted
+child fields. Both can produce false passes in that build.
+
 ## Sources
 
 - [Release and staging evidence](../research-log/2026-12-31-sql-staging.md)

@@ -83,7 +83,10 @@ predate the start time.
   Add `--live` only for trusted portals. It runs the portal's configured
   connectors with the same local authority as a report. The HTTP budget
   covers direct lookups and child requests only.
-- `--workspace PATH` lists tracked paths in a Git checkout.
+- `--workspace PATH` lists tracked paths in the selected Git checkout's
+  index. A Git hook's exported repository and temporary index do not
+  override that choice. A hook checking a partial commit may therefore
+  see a different set of files from the commit.
 - `--github OWNER/REPO` adds a repository. Repeat it or use
   `--github-org OWNER` to map local `repository:slug` IDs to that owner.
   Direct reads use `GITHUB_TOKEN` at api.github.com. Branch protection

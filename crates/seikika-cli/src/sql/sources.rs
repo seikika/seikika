@@ -31,6 +31,13 @@ pub(super) fn collect(
             .ok_or("set --workspace to the Git checkout")?;
         let files = std::process::Command::new("git")
             .current_dir(path)
+            // A Git hook can export its own repository and temporary index.
+            // The caller selected this checkout, including its worktree index.
+            .env_remove("GIT_DIR")
+            .env_remove("GIT_COMMON_DIR")
+            .env_remove("GIT_WORK_TREE")
+            .env_remove("GIT_INDEX_FILE")
+            .env_remove("GIT_PREFIX")
             .args(["ls-files", "-z", "--cached", "--deduplicate"])
             .output()?;
         if !files.status.success() {
