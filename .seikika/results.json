@@ -1186,6 +1186,22 @@
         "quotes-hold": [
           "08d051dc"
         ]
+      },
+      "assessment:public-contract-quality/public-contract:command-line": {
+        "quotes-hold": [
+          "5aa35608"
+        ]
+      },
+      "assessment:public-contract-quality/public-contract:metrics": {
+        "quotes-hold": [
+          "b147bd66"
+        ]
+      },
+      "assessment:public-contract-quality/public-contract:sql-queries": {
+        "quotes-hold": [
+          "13e640a2",
+          "3973b83c"
+        ]
       }
     },
     "meta-connector": {
@@ -3014,6 +3030,11 @@
           "03ab38ad"
         ]
       },
+      "observable-behavior:cli-read-json": {
+        "has-a-stance": [
+          "03ab38ad"
+        ]
+      },
       "observable-behavior:cli-refused-read": {
         "has-a-stance": [
           "125ea8a7"
@@ -3123,6 +3144,11 @@
           "6c713c28"
         ]
       },
+      "observable-behavior:manifest-durations": {
+        "has-a-stance": [
+          "4e9f4235"
+        ]
+      },
       "observable-behavior:manifest-failed-mapping": {
         "change-is-caught": [
           "12cb1a33"
@@ -3180,7 +3206,7 @@
       },
       "observable-behavior:metric-connector-lag": {
         "has-a-stance": [
-          "7423745e"
+          "351b6cf9"
         ]
       },
       "observable-behavior:metric-histogram-buckets": {
@@ -3261,6 +3287,11 @@
           "b5335fac"
         ]
       },
+      "observable-behavior:setting-browser-sign-in": {
+        "has-a-stance": [
+          "a93e2ac9"
+        ]
+      },
       "observable-behavior:setting-chart-values": {
         "has-a-stance": [
           "6cf2e835"
@@ -3295,6 +3326,11 @@
       "observable-behavior:setting-order": {
         "has-a-stance": [
           "e091156a"
+        ]
+      },
+      "observable-behavior:setting-state-directory": {
+        "has-a-stance": [
+          "c3c02208"
         ]
       },
       "observable-behavior:setting-switch-values": {
@@ -3343,6 +3379,14 @@
       "observable-behavior:sql-metrics-event": {
         "has-a-stance": [
           "049cf508"
+        ]
+      },
+      "observable-behavior:sql-services": {
+        "change-is-caught": [
+          "12cb1a33"
+        ],
+        "has-a-stance": [
+          "3b11e127"
         ]
       },
       "observable-behavior:sql-source-files": {
@@ -3537,6 +3581,7 @@
           "18b5c0b4",
           "3d0265b3",
           "47cc4ecd",
+          "4a3db769",
           "4d658603",
           "9fe17597",
           "af82e4e1",
@@ -3571,10 +3616,12 @@
         "behavior-decided": [
           "63edd7db",
           "895dffec",
+          "aace9418",
           "bddc7953",
           "bdeaf329",
           "d2e25f6e",
           "da91fd9b",
+          "dfcdfc91",
           "e5a34e23",
           "e95268c2",
           "fa99c4ff"
@@ -3648,6 +3695,7 @@
           "029f4c2d",
           "06f12bfc",
           "0af7ff7b",
+          "0ddcc9a0",
           "17256793",
           "17bee29d",
           "66fc10d1",
@@ -3798,10 +3846,12 @@
           "6e1915a1",
           "7efc1363",
           "89f76501",
+          "b9adf2a6",
           "d6b6c5f5"
         ],
         "behavior-guarded": [
-          "7efc1363"
+          "7efc1363",
+          "b9adf2a6"
         ],
         "change-decided": [
           "92746f73"
@@ -10122,7 +10172,10 @@
         "level": "gold"
       },
       "assessment:public-contract-quality/public-contract:command-line": {
-        "level": "gold"
+        "failing": {
+          "quotes-hold": 1
+        },
+        "level": "none"
       },
       "assessment:public-contract-quality/public-contract:connector-protocol": {
         "level": "gold"
@@ -10140,7 +10193,10 @@
         "level": "gold"
       },
       "assessment:public-contract-quality/public-contract:metrics": {
-        "level": "gold"
+        "failing": {
+          "quotes-hold": 1
+        },
+        "level": "none"
       },
       "assessment:public-contract-quality/public-contract:page-extensions": {
         "level": "gold"
@@ -10159,6 +10215,12 @@
       },
       "assessment:public-contract-quality/public-contract:rule-expressions": {
         "level": "gold"
+      },
+      "assessment:public-contract-quality/public-contract:sql-queries": {
+        "failing": {
+          "quotes-hold": 2
+        },
+        "level": "none"
       },
       "assessment:public-contract-quality/public-contract:surface-programs": {
         "level": "gold"
@@ -11712,6 +11774,9 @@
       "field:seikika/Finding.verdict": {
         "level": "gold"
       },
+      "field:seikika/JsonSchema.descriptionAlnum": {
+        "level": "gold"
+      },
       "field:seikika/JsonSchema.descriptionChars": {
         "failing": {
           "described": 1
@@ -12952,6 +13017,9 @@
         "level": "gold"
       },
       "field:seikika/SitePage.contentHash": {
+        "level": "gold"
+      },
+      "field:seikika/SitePage.descriptionAlnum": {
         "level": "gold"
       },
       "field:seikika/SitePage.descriptionChars": {
@@ -15922,6 +15990,12 @@
         },
         "level": "none"
       },
+      "observable-behavior:cli-read-json": {
+        "failing": {
+          "has-a-stance": 1
+        },
+        "level": "none"
+      },
       "observable-behavior:cli-refused-read": {
         "failing": {
           "has-a-stance": 1
@@ -15939,6 +16013,9 @@
         "level": "guarded"
       },
       "observable-behavior:connector-commands-at-once": {
+        "level": "guarded"
+      },
+      "observable-behavior:connector-complete-read": {
         "level": "guarded"
       },
       "observable-behavior:connector-deadlines": {
@@ -16045,6 +16122,12 @@
         "level": "none"
       },
       "observable-behavior:manifest-diagnostic-codes": {
+        "failing": {
+          "has-a-stance": 1
+        },
+        "level": "none"
+      },
+      "observable-behavior:manifest-durations": {
         "failing": {
           "has-a-stance": 1
         },
@@ -16202,6 +16285,12 @@
       "observable-behavior:setting-auth-default": {
         "level": "guarded"
       },
+      "observable-behavior:setting-browser-sign-in": {
+        "failing": {
+          "has-a-stance": 1
+        },
+        "level": "none"
+      },
       "observable-behavior:setting-chart-values": {
         "failing": {
           "has-a-stance": 1
@@ -16238,6 +16327,12 @@
         "level": "none"
       },
       "observable-behavior:setting-order": {
+        "failing": {
+          "has-a-stance": 1
+        },
+        "level": "none"
+      },
+      "observable-behavior:setting-state-directory": {
         "failing": {
           "has-a-stance": 1
         },
@@ -16294,6 +16389,13 @@
       },
       "observable-behavior:sql-metrics-event": {
         "failing": {
+          "has-a-stance": 1
+        },
+        "level": "none"
+      },
+      "observable-behavior:sql-services": {
+        "failing": {
+          "change-is-caught": 1,
           "has-a-stance": 1
         },
         "level": "none"
@@ -16627,7 +16729,7 @@
       },
       "public-contract:command-line": {
         "failing": {
-          "behavior-decided": 7,
+          "behavior-decided": 8,
           "behavior-guarded": 2,
           "change-decided": 1,
           "independently-checked": 1
@@ -16643,7 +16745,7 @@
       },
       "public-contract:deployment-settings": {
         "failing": {
-          "behavior-decided": 9,
+          "behavior-decided": 11,
           "behavior-guarded": 3,
           "change-decided": 1,
           "independently-checked": 1
@@ -16678,7 +16780,7 @@
       },
       "public-contract:manifest": {
         "failing": {
-          "behavior-decided": 10,
+          "behavior-decided": 11,
           "behavior-guarded": 6,
           "change-decided": 1
         },
@@ -16751,8 +16853,8 @@
       },
       "public-contract:sql-queries": {
         "failing": {
-          "behavior-decided": 8,
-          "behavior-guarded": 1,
+          "behavior-decided": 9,
+          "behavior-guarded": 2,
           "change-decided": 1,
           "checked-against-release": 1,
           "independently-checked": 1
