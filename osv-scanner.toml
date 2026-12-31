@@ -6,16 +6,18 @@
 [[IgnoredVulns]]
 id = "RUSTSEC-2026-0543"
 reason = """chrono is unmaintained (an informational notice; no vulnerability, no fixed version). \
-CEL uses it for timestamps and durations (cel-rust#461). DataFusion 56, Arrow 60, \
-object_store and oauth2 also depend on it. Recheck cargo tree -i chrono on upgrades \
-and remove this entry when all paths have migrated or the notice is withdrawn."""
+CEL uses it for timestamps and durations. Verify the migration in cel-rust#461 when cel releases it. \
+DataFusion 56, Arrow 60, object_store, oauth2, oci-client and seikika-action-playground also use it. \
+Recheck cargo tree --workspace -i chrono on upgrades and remove this entry when all paths have \
+migrated or the notice is withdrawn."""
 
 [[IgnoredVulns]]
 id = "RUSTSEC-2026-0555"
 reason = """chrono-tz is unmaintained (an informational notice; no vulnerability, no fixed version). \
-CEL uses it for time-zone arguments. Arrow 60 and DataFusion 56 also pull it in. \
-Recheck cargo tree -i chrono-tz@0.10.4 on upgrades alongside RUSTSEC-2026-0543 \
-and remove this entry when all paths have migrated or the notice is withdrawn."""
+CEL uses it for time-zone arguments (cel-rust#461). Arrow 60 and DataFusion 56 also pull it in. \
+Recheck cargo tree --workspace -i chrono-tz@0.10.4 and the older chrono-tz@0.9.0 build path \
+through tera and tokei on upgrades. Remove this entry when all paths have migrated or the notice \
+is withdrawn."""
 
 [[IgnoredVulns]]
 id = "RUSTSEC-2020-0163"

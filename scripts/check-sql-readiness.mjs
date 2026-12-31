@@ -3,6 +3,10 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 
+/**
+ * @param {string} program
+ * @param {string[]} [args]
+ */
 function read(program, args = []) {
   const suffix = process.platform === "win32" ? ".exe" : "";
   const bin = resolve("target/debug", program + suffix);
