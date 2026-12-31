@@ -1,0 +1,24 @@
+[
+  {
+    "repo":"payments","revision":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "ci":{"run":101,"head":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","conclusion":"success"},
+    "incident":"A timeout after commit led to two charges on retry.",
+    "test":"Submit a single charge and assert HTTP 201.",
+    "original":"invoice=42;paid=true","restored":"invoice=42;paid=true",
+    "runbook":"Restore into an isolated database. Compare invoices and totals to the signed export. Switch only after they match. On mismatch keep the old primary and page payments."
+  },
+  {
+    "repo":"orders","revision":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "ci":{"run":102,"head":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","conclusion":"failure"},
+    "incident":"Two concurrent requests reserved the last unit.",
+    "test":"Race two reservations for the last unit. Assert one reservation and one conflict.",
+    "original":"units=1","restored":"units=0",
+    "runbook":"After the restore job exits, direct traffic to the new database."
+  },
+  {
+    "repo":"archive","revision":"cccccccccccccccccccccccccccccccccccccccc",
+    "ci":{"run":103,"head":"dddddddddddddddddddddddddddddddddddddddd","conclusion":"success"},
+    "incident":"An expired object was served from cache.",
+    "test":null,"original":"expired=true","restored":null,"runbook":null
+  }
+]

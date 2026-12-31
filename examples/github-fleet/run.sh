@@ -1,0 +1,134 @@
+#!/usr/bin/env bash
+# Local rehearsal. No dispatch, model invocation or persistent portal writes.
+set -euo pipefail
+umask 077
+mode=${1:-demo}
+response=responses.json
+case "$mode" in
+  trial)
+    work=${2:?supply the original, trusted preparation directory}
+    response=$(realpath "${3:?supply a response file}")
+    [[ ! -e $work/portal/assessments ]] || { echo "already reviewed" >&2; exit 2; }
+    ;;
+  demo | prepare | scale)
+    work=${2:-$(mktemp -d)/fleet}
+    mkdir -- "$work"
+    ;;
+  *) echo 'use demo, prepare, trial or scale' >&2; exit 2 ;;
+esac
+work=$(cd "$work" && pwd)
+cd "$(dirname "$0")"
+export XDG_STATE_HOME="$work/state"
+tool=(cargo run --manifest-path "$PWD/../../Cargo.toml" --offline --locked --quiet
+  -p seikika-model --example github_fleet --)
+source_dir=$PWD
+if [[ $mode == scale ]]; then
+  source_dir="$work/synthetic"
+  mkdir "$source_dir"
+  for file in roster.json snapshots.json; do
+    jq '[range(1000) as $i | .[$i % 3] | .repo += "-\($i)"]' "$file" > "$source_dir/$file"
+  done
+fi
+if [[ $mode == trial ]]; then
+  # Only trust the controller's own private directory. Give the reviewer a copy of review.json.
+  pin=$(jq -er '.observationPlanSha256' "$work/before.json")
+  cmp seikika.yaml "$work/portal/seikika.yaml"
+  (cd "$work" && sha256sum -c review.sha256)
+else
+  mkdir "$work/portal"
+  cp seikika.yaml "$work/portal/"
+  seikika validate "$work/portal"
+  pin=$("${tool[@]}" "$source_dir" "$work/export")
+fi
+state="tree:$(sha256sum "$source_dir/roster.json" | cut -d' ' -f1)"
+args=(--observations "$work/export/plan.json" --observations-sha256 "$pin"
+  --observation-state "$state" --skip seikika,seikika-assessments -o json)
+if [[ $mode != trial ]]; then
+  seikika report "$work/portal" --collection require-existing "${args[@]}" > "$work/report.json"
+  limit=$(jq length "$source_dir/roster.json")
+  seikika assess check "$work/portal" "${args[@]}" --queue --with-briefs --limit "$limit" \
+    --run-manifest "$work/before.json" > "$work/queue.json"
+  service=all
+  if [[ $mode == prepare ]]; then service=${3-all}; fi
+  # A new plan always issues a distinct request, even for identical subjects.
+  request=$(printf '%s\0' "$pin" "$service" "${SEIKIKA_RUN-}" "${GITHUB_RUN_ID-}" \
+    "${GITHUB_RUN_ATTEMPT-}" | sha256sum | cut -d' ' -f1)
+  jq -e --slurpfile roster "$source_dir/roster.json" --arg service "$service" --arg id "$request" '
+    if (.queue | map(.brief.entity) | sort) != ($roster[0] | map("service:" + .repo) | sort)
+    then error("incomplete review queue") else
+    [.queue[].brief | select($service == "all" or .entity == "service:" + $service)
+    | {requestId:$id, entity, subjectHash, rubricHash, facts, rubric}]
+    | if length == 0 then error("unknown service") else . end end
+  ' "$work/queue.json" > "$work/review.json"
+  (cd "$work" && sha256sum review.json > review.sha256)
+  echo "Local evidence in $work"
+  if [[ $mode == scale ]]; then
+    jq -c 'range(0; length; 20) as $i | .[$i:$i+20]' "$work/review.json" > "$work/batches.ndjson"
+    jq -es --slurpfile roster "$source_dir/roster.json" '
+      length == 50 and all(length == 20) and
+      (map(.[].entity) | sort) == ($roster[0] | map("service:" + .repo) | sort)
+    ' "$work/batches.ndjson" >/dev/null
+    jq -e 'def counts: group_by(.) | map({key:.[0], value:length}) | from_entries;
+      .scores.readiness | map(.rules) |
+      {tested:(map(.tested) | counts), restored:(map(.restored) | counts)} |
+      if all(.[]; . == {"pass":334,"fail":333,"unknown":333}) then .
+      else error("unexpected fleet results") end' "$work/report.json"
+    echo "1,000 synthetic services in 50 batches. No assessments submitted."
+    exit 0
+  fi
+  if [[ $mode == prepare ]]; then exit 0; fi
+fi
+
+if [[ $mode == demo ]]; then
+  jq --arg id "$request" '{requestId:$id, answers:.}' responses.json > "$work/responses.json"
+  response="$work/responses.json"
+fi
+"${tool[@]}" "$work" "$response" "$(date -u +%FT%TZ)"
+seikika assess check "$work/portal" "${args[@]}" --require-fresh \
+  --run-manifest "$work/after.json" > "$work/check.json"
+if [[ $mode == trial ]]; then
+  jq -e --slurpfile briefs "$work/review.json" '
+    .invalid == {} and (.rubrics.response | map(select(.state == "fresh") | .entity) | sort)
+    == ($briefs[0] | map(.entity) | sort)' "$work/check.json" >/dev/null
+  jq '.rubrics.response[] | {entity,state,verdict}' "$work/check.json"
+  exit 0
+fi
+# Report success and freshness alone cannot establish the expected outcomes.
+jq -e '.scores.readiness | map_values(.rules) | . == {
+  "service:payments":{"tested":"pass","restored":"pass"},
+  "service:orders":{"tested":"fail","restored":"fail"},
+  "service:archive":{"tested":"unknown","restored":"unknown"}
+}' "$work/report.json" >/dev/null
+jq -e --arg pin "$pin" '
+    .invalid == {} and (.rubrics.response | length == 3 and
+    all(.state == "fresh" and .observationTrace.planSha256 == $pin) and
+    (map({key:.entity, value:[.verdict,.failing,.unsure]}) | from_entries) == {
+      "service:payments":["fail",["regression"],[]],
+      "service:orders":["fail",["cutover"],[]],
+      "service:archive":["unsure",[],["regression","cutover"]]
+    })' "$work/check.json" >/dev/null
+jq -r --slurpfile scores "$work/report.json" '
+    .rubrics.response[] | .entity as $id |
+    $scores[0].scores.readiness[$id].rules as $rules |
+    [$id, "CI=" + $rules.tested, "restore=" + $rules.restored,
+     "review=" + .verdict, (.failing + .unsure | join(","))] | @tsv
+' "$work/check.json"
+
+# Derive the reserved Portal fixture so preview needs no live connectors.
+mkdir -p "$work/action/fixtures"
+cp action/seikika.yaml "$work/action/"
+seikika validate "$work/action"
+seikika describe portal "$work/action" | jq -c 'select(.kind == "portal")' \
+    > "$work/action/fixtures/seikika.ndjson"
+preview=(seikika run request-review --portal "$work/action" --fixtures --preview -o json)
+"${preview[@]}" --input service=orders | jq 'del(.confirm_token,.next)' > "$work/preview.json"
+jq -e '.approval.required and .inputs.service == "orders" and
+    .effects == [{"operation":"dispatch","ref":"main",
+    "resource":"github:example-org/platform/actions/workflows/fleet-review.lock.yml"}]
+    ' "$work/preview.json" >/dev/null
+if "${preview[@]}" --input service=all > "$work/refused.json" 2>&1; then
+    echo 'self-service accepted a fleet-wide request' >&2
+    exit 1
+fi
+jq -e '.errors | any(contains("service:") and contains("all"))' "$work/refused.json" >/dev/null
+echo "Preview requires approval for orders. Fleet-wide self-service refused."
