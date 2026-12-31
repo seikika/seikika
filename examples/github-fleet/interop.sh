@@ -61,6 +61,17 @@ for service in "$requested" all; do
     ($briefs[0] | map(.entity)) as $ids |
     {requestId:$briefs[0][0].requestId, answers:map(select(.entity as $id | $ids | index($id)))}
   ' "$sample/responses.json" > "$run/responses.json"
+  if [[ $service != all ]]; then
+    cp -R "$run/fleet" "$run/tampered"
+    packet=$(jq -er '.sources[0].sha256' "$run/tampered/export/plan.json")
+    printf x >> "$run/tampered/export/$packet.json"
+    if bash "$sample/run.sh" trial "$run/tampered" "$run/responses.json" > "$run/tampered.log" 2>&1; then
+      echo "Unexpectedly accepted a modified observation packet" >&2
+      exit 1
+    fi
+    grep -q 'observation digest mismatch' "$run/tampered.log"
+    test ! -e "$run/tampered/portal/assessments"
+  fi
   bash "$sample/run.sh" trial "$run/fleet" "$run/responses.json" > "$run/trial.log"
   jq -e --slurpfile before "$run/fleet/before.json" \
     '.observationPlanSha256 == $before[0].observationPlanSha256 and .observationPlanSha256 != null' \
@@ -71,4 +82,5 @@ for service in "$requested" all; do
   ' "$run/fleet/check.json" >/dev/null
   echo "PASS $service — $(jq '.answers | length' "$run/responses.json") fresh assessment(s)"
 done
-echo "PASS compiled dispatch and artifact settings, renamed input, excess answers and replay refused"
+echo "PASS compiled dispatch and artifact settings"
+echo "PASS renamed input, excess answers, modified packet and replay refused"

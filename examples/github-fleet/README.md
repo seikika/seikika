@@ -104,7 +104,9 @@ The review checks whether an operator knows when to stop.
 4. The controller sends only selected briefs to the reviewer. It checks the
    subject and rubric hashes, the exact set of answers and a verbatim excerpt
    for each decisive verdict. It supplies the file path, identity and time.
-   Seikika validates the resulting assessment files. All three are fresh.
+   Seikika validates the candidate files in a separate directory. Only
+   a complete, fresh batch enters the scratch portal. A modified packet
+   leaves the portal unchanged. All three valid fixture assessments are fresh.
    Two fail and one remains unsure. A real quote can still support a bad
    conclusion, so keep these judgments advisory.
 

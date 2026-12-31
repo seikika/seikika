@@ -83,13 +83,21 @@ if [[ $mode == demo ]]; then
   jq --arg id "$request" '{requestId:$id, answers:.}' responses.json > "$work/responses.json"
   response="$work/responses.json"
 fi
-"${tool[@]}" "$work" "$response" "$(date -u +%FT%TZ)"
-seikika assess check "$work/portal" "${args[@]}" --require-fresh \
+# Keep the original portal clean until Seikika has verified the packet and
+# every requested assessment. Failed candidates stay separate for inspection.
+candidate=$(mktemp -d "$work/candidate.XXXXXXXX")
+mkdir "$candidate/portal"
+cp "$work/portal/seikika.yaml" "$candidate/portal/"
+cp "$work/review.json" "$candidate/"
+"${tool[@]}" "$candidate" "$response" "$(date -u +%FT%TZ)"
+seikika assess check "$candidate/portal" "${args[@]}" --require-fresh \
   --run-manifest "$work/after.json" > "$work/check.json"
+jq -e --arg pin "$pin" --slurpfile briefs "$work/review.json" '
+  .invalid == {} and
+  (.rubrics.response | map(select(.state == "fresh" and .observationTrace.planSha256 == $pin) | .entity) | sort)
+  == ($briefs[0] | map(.entity) | sort)' "$work/check.json" >/dev/null
+mv -T "$candidate/portal/assessments" "$work/portal/assessments"
 if [[ $mode == trial ]]; then
-  jq -e --slurpfile briefs "$work/review.json" '
-    .invalid == {} and (.rubrics.response | map(select(.state == "fresh") | .entity) | sort)
-    == ($briefs[0] | map(.entity) | sort)' "$work/check.json" >/dev/null
   jq '.rubrics.response[] | {entity,state,verdict}' "$work/check.json"
   exit 0
 fi
