@@ -8,12 +8,12 @@ const INDEX: &str = include_str!("../ui-dist/index.html"); // Missing? Run `mise
 const DIAGRAM: &str = include_str!("../ui-dist/diagram.html");
 include!("../ui-dist/assets.rs");
 
-const CSP: &str = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'";
+const CSP: &str = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'self'; frame-ancestors 'none'";
 /// The page that draws diagrams runs in a frame of the portal, without an origin: it can read no
 /// session and call no API. Mermaid writes inline styles.
 const DIAGRAM_CSP: &str = "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'self'; sandbox allow-scripts";
 
-fn response(content_type: &str, body: impl IntoResponse) -> Response {
+pub(crate) fn response(content_type: &str, body: impl IntoResponse) -> Response {
     (
         [
             (header::CONTENT_TYPE, content_type),
@@ -55,7 +55,7 @@ pub(crate) fn entity(title: &str, owner: Option<&str>) -> Response {
 
 // Only build-time, fingerprinted scripts and styles use this negotiation. Private HTML and
 // viewer-specific JSON retain their own cache and encoding policies.
-fn gzip_representation(headers: &HeaderMap) -> Option<bool> {
+pub(crate) fn gzip_representation(headers: &HeaderMap) -> Option<bool> {
     let (mut gzip, mut identity, mut wildcard) = (None, None, None);
     for value in headers.get_all(header::ACCEPT_ENCODING) {
         for item in value.to_str().unwrap_or_default().split(',') {

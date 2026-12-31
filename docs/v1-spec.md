@@ -132,7 +132,7 @@ named collections, bounded relation targets and bilateral cardinality.
 | `campaigns` | Time-bound goals: owner, `includes` (`scorecard` + `atLeast` and/or `rules`), dates, `targetPercent`, milestones, optional `track` / `draft` / `status`, `reminders` to the owners of what falls short |
 | `authz` | OpenFGA model and tests; tuple derivations (static or CEL per kind) |
 | `actions` | Inputs (JSON Schema + `enumFrom`), permission, approval, preconditions, context lookups, executor, `expect` (postcondition, refresh, within) or `unverified: true`, annotations, MCP promotion, UI bundle |
-| `ui.bundles` | Operator UI bundles and their mount slots |
+| `ui.bundles` | Built JavaScript that the portal serves, and the pages it adds (D01MB4YQ3Y10T6MCGN50DF3PJBF, [ui-bundles.md](./design/ui-bundles.md)) |
 | `include` | Source-only: other YAML files merged into the canonical manifest (D54) |
 | `mcp.instructions` | Server instructions shown to agents |
 | `tests` | Test files (§11.2) |
@@ -482,9 +482,13 @@ may take their endpoint and token from a host (`ci:`) (built).
 
 ### 7.6 UI extension contract
 
-- A bundle is a static ES module built by the operator (any framework) and copied into the image by
-  `seikika build`. The manifest declares `ui.bundles[] {name, path, entry, mounts[]}`.
-- Slots: `action:<name>` (replaces the generated form), `entity-tab:<Kind>`, `page:<name>`.
+**Built** (D01MB4YQ3Y10T6MCGN50DF3PJBF, [ui-bundles.md](./design/ui-bundles.md)): the server reads
+`ui.bundles[] {name, path, entry, mounts[]}` from the portal's files and serves them. A module exports an array
+of declarations: fields, layouts, blocks, entity pages, and pages at `page:<name>`. The slots `action:<name>` and
+`entity-tab:<Kind>` are deprecated and do nothing. The rest of this section is the earlier outline for those two.
+
+- A bundle is a static ES module built by the operator (any framework).
+- Slots: `action:<name>` (replaces the generated form), `entity-tab:<Kind>`.
 - The module exports `mount(element, ctx): { unmount(): void }`. A Web Component may be used inside;
   the contract is the function.
 - `ctx` provides: `entity`, `user`, `snapshot`, `api` (typed client generated from the portal's

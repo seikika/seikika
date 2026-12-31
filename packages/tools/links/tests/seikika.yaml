@@ -1,0 +1,12 @@
+# The package on its own. The example examples/portal-pages opens the page in a browser.
+apiVersion: seikika.com/v1alpha1
+portal: {name: tool-links-package, owner: group:maintainers, seikika: "0.21"}
+include:
+  - package: ..
+    with:
+      links:
+        - title: Status page
+          url: https://status.example.com
+          about: What customers see
+          group: Operate
+        - {title: Handbook, url: https://handbook.example.com}

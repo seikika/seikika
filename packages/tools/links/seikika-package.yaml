@@ -1,0 +1,18 @@
+apiVersion: seikika.com/package/v0
+name: tool-links
+version: 0.1.0
+description: >-
+  Adds a page of links to the portal's menu, for the tools and sites that
+  the catalog does not hold. The links are settings, so nobody writes
+  code.
+parameters:
+  title:
+    type: string
+    default: Tools
+    description: The page's name in the menu, and its heading.
+  links:
+    type: array
+    description: >-
+      Each link has a title and a url. It may have an about, one sentence on
+      what it is for, and a group, the heading that it stands under.
+fragments: [fragments/*.yaml]

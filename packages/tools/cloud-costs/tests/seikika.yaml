@@ -1,0 +1,29 @@
+# The package over the costs of three components: one with a year, one that is new, and one that
+# cost nothing in the month before.
+apiVersion: seikika.com/v1alpha1
+portal:
+  name: tool-cloud-costs-package
+  owner: group:maintainers
+  seikika: "0.21"
+include:
+  - package: ..
+    with:
+      url: https://costs.example.com/by-component.json
+      id: "'component:' + record.name"
+      owner: group:default/platform
+connectors:
+  - name: catalog
+    package: builtin:git-files
+    runtime: in-image
+    config: {root: .}
+    records: [component]
+kinds:
+  - name: Component
+    identityFrom: [connector:catalog]
+    fields: {title: {type: string}}
+    sources: {default: [connector:catalog]}
+    map:
+    - from: catalog/component
+      id: "'component:' + record.name"
+      set: "{'title': record.name}"
+tests: [costs.test.yaml]

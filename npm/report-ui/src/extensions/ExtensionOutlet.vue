@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
 import { useExtensionFetch } from "./context";
+import { formatNumber } from "./number";
 import { catalogRegions, type CatalogExtension, type EntityViewProps, type FieldProps } from "./contract";
 
 const props = defineProps<{
@@ -27,14 +28,7 @@ function complete(mount: HTMLElement, names: readonly string[]) {
     .map(slot => slot.name);
   return slots.length === names.length && names.every(name => rendered.includes(name));
 }
-/** A number as the core's `num` writes one: whole numbers and those of 100 or more rounded half away
- * from zero and grouped, others to one decimal place; nothing is a dash. Other values as `String`. */
-function formatNumber(value: unknown) {
-  if (value == null) return "—";
-  if (typeof value !== "number" || !Number.isFinite(value)) return String(value);
-  if (!Number.isInteger(value) && Math.abs(value) < 100) return value.toFixed(1);
-  return (Math.sign(value) * Math.round(Math.abs(value))).toLocaleString("en-US");
-}
+const empty = (mount: HTMLElement) => !mount.childElementCount && !mount.textContent?.trim();
 /** A frozen copy, so an extension cannot change the report the rest of the page reads. Report
  * data is JSON, and a JSON copy also unwraps nested reactive proxies. */
 function sealed<T>(value: T): T {
@@ -73,6 +67,12 @@ watch(() => [host.value, props.extension, props.entityId, props.kind, props.fiel
       shadow.adoptedStyleSheets = [];
       shadow.replaceChildren(...names.map(name => Object.assign(document.createElement("slot"), { name })));
     };
+    // A block has no standard view behind it, so it goes with its heading.
+    const fall = (error: unknown) => {
+      restore();
+      console.warn("Falling back from Seikika catalog extension:", extension.id, error);
+      if (extension.target === "block") emit("hide");
+    };
     onCleanup(restore);
     shadow.replaceChildren(mount);
     const { locale, timeZone } = Intl.DateTimeFormat().resolvedOptions();
@@ -91,7 +91,12 @@ watch(() => [host.value, props.extension, props.entityId, props.kind, props.fiel
         if (result instanceof Promise) void result.catch(() => {});
         throw new Error("A mount must finish synchronously");
       }
-      if (!mount.childElementCount && !mount.textContent?.trim()) throw new Error("Empty mount");
+      if (empty(mount)) {
+        if (extension.target !== "block") throw new Error("Empty mount");
+        // A framework may draw a moment after `mount` returns, as React does.
+        const late = setTimeout(() => { if (empty(mount)) fall(new Error("Empty mount")); }, 1000);
+        controller.signal.addEventListener("abort", () => clearTimeout(late), { once: true });
+      }
       if (layout) {
         if (!complete(mount, names)) throw new Error(extension.target === "page"
           ? "Expected one native slot for each section of the page" : "Expected one native slot for each catalog region");
@@ -106,8 +111,7 @@ watch(() => [host.value, props.extension, props.entityId, props.kind, props.fiel
         controller.signal.addEventListener("abort", () => observer.disconnect(), { once: true });
       }
     } catch (error) {
-      restore();
-      console.warn("Falling back from Seikika catalog extension:", extension.id, error);
+      fall(error);
     }
   }, { flush: "post", immediate: true });
 </script>

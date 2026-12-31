@@ -333,6 +333,8 @@ export interface ReportData {
   viewer?: string;
   viewerMethod?: "guest";
   publicCatalog?: boolean;
+  /** The operator's own modules and pages, as the server that sent this report serves them. A saved report has none. */
+  ui?: { bundles: { name: string; module: string }[]; pages: { name: string; title: string; component: string; with: Record<string, unknown> }[] };
   federationStatus?: { code: string; detail: string; pending: boolean };
   actions?: ReportAction[];
   children?: ReportChild[];

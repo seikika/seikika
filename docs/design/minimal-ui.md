@@ -131,7 +131,8 @@ it is, without Markdown or HTML, because an executor's output is not trusted mar
   front-end language outside D45's server-side budget (clarified by D56).
 - Same-origin. Sessions come from the identity-aware proxy or OIDC. Mutations require a CSRF header
   token, and cookies are `SameSite=Strict`.
-- Strict CSP: scripts only from the portal origin; operator bundles load from `/ui/bundles/<name>/`.
+- Strict CSP: scripts only from the portal origin; operator bundles load from `/ui/bundles/<name>/<digest>/`
+  ([ui-bundles.md](./ui-bundles.md)).
 - The server enforces every permission; the UI only hides what the API already withholds.
 
 ## 6. API additions (into v1-spec §7.2)

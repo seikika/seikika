@@ -1,0 +1,12 @@
+why: >-
+  A bundle of components needs no mount, and one that adds a page to the
+  menu names its title and component. Neither gives a warning.
+patch:
+  /ui:
+    bundles:
+      - {name: fields, path: ui, entry: fields.js}
+      - name: costs
+        path: ui
+        entry: dist/costs.mjs
+        mounts: [{slot: page:costs, title: Cloud costs, component: acme/costs}]
+warn: []

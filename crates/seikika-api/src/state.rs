@@ -263,6 +263,8 @@ pub struct AppState {
     pub(crate) planning: Arc<tokio::sync::Mutex<()>>,
     /// The surfaces that are listening (crate::surfaces).
     pub surfaces: crate::surfaces::Surfaces,
+    /// The operator's own components and pages (crate::bundles).
+    pub(crate) bundles: crate::bundles::Bundles,
 }
 
 pub(crate) type LocalPublicationGuard = Arc<tokio::sync::OwnedRwLockReadGuard<()>>;

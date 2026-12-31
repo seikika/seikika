@@ -409,8 +409,7 @@ async function checkCatalog() {
   const restored = await shortPage.evaluate(el => [...el.shadowRoot.children].map(slot => [slot.name, slot.assignedElements().map(n => n.dataset.section)]));
   assert.deepEqual(restored.map(([name]) => name), appPage.sections.map(section => section.id), "one slot per section after the fallback");
   for (const [name, assigned] of restored) assert(assigned.every(section => section === name), `slot ${name} holds its own section`);
-  const thrown = page.locator('[data-catalog-extension="test/throwing-block"]');
-  assert.deepEqual(await thrown.evaluate(el => [...el.shadowRoot.children].map(n => n.tagName)), ["SLOT"], "a throwing block leaves an empty slot");
+  await page.locator('[data-catalog-extension="test/throwing-block"]').waitFor({ state: "detached" });
   assert.equal(await page.getByText("partial block").count(), 0);
   assert.equal(await page.locator('[data-catalog-extension="test/needs-missing"]').count(), 0, "a block without its required field is left out");
   await page.evaluate(() => { location.hash = "entity/group%3Apayments"; });

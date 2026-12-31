@@ -1,0 +1,36 @@
+# Guards for own pages and components (docs/design/ui-bundles.md). See reserved-kinds.yaml for the
+# format.
+records:
+  - id: bundles-serve-only-browser-files-to-readers
+    name: only_what_a_browser_loads_is_served_and_only_to_a_reader
+    decision: D01MB4YQ3Y10T6MCGN50DF3PJBF
+    decisionDoc: docs/decisions/D01MB4YQ3Y10T6MCGN50DF3PJBF.md
+    statement: >-
+      A UI bundle's sources, hidden files and links that lead elsewhere are
+      never served, and a caller who is not signed in to a portal with sign-in
+      gets none of its files.
+    basis: measured
+    check: crates/seikika-api/src/bundles.rs
+    scope: [crates/seikika-api/src/bundles.rs]
+  - id: bundles-start-where-declared
+    name: bundles_of_several_files_add_up_and_start_where_they_are_declared
+    decision: D01MB4YQ3Y10T6MCGN50DF3PJBF
+    decisionDoc: docs/decisions/D01MB4YQ3Y10T6MCGN50DF3PJBF.md
+    statement: >-
+      The bundles of a portal and of its packages add up, and each path starts
+      at the file that declares it.
+    basis: measured
+    check: crates/seikika-model/src/load.rs
+    scope: [crates/seikika-model/src/load.rs]
+  - id: package-bundles-stay-inside-the-package
+    name: a_package_publishes_no_files_of_the_portal_or_the_machine
+    decision: D01MB4YQ3Y10T6MCGN50DF3PJBF
+    decisionDoc: docs/decisions/D01MB4YQ3Y10T6MCGN50DF3PJBF.md
+    statement: >-
+      A package's UI bundle that names a hidden file, or one outside the
+      package directly or through a link, is left out with a warning.
+    basis: measured
+    check: crates/seikika-model/src/load.rs
+    scope:
+    - crates/seikika-model/src/load.rs
+    - crates/seikika-model/src/validate.rs

@@ -79,6 +79,10 @@ pub fn router(state: Arc<AppState>) -> Router {
         )
         .route("/e/{id}", get(entity_page))
         .merge(crate::surfaces::routes())
+        .route(
+            "/ui/bundles/{name}/{digest}/{*file}",
+            get(crate::bundles::file),
+        )
         .merge(crate::signin::routes())
         .fallback(crate::ui::asset)
         .merge(crate::actions::routes())

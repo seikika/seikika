@@ -23,6 +23,7 @@ jsonwebtoken.workspace = true
 lettre.workspace = true
 pulldown-cmark.workspace = true
 axum.workspace = true
+flate2.workspace = true
 hyper.workspace = true
 hyper-util.workspace = true
 tower.workspace = true

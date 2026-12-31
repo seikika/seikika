@@ -1,0 +1,3 @@
+{"data":{"name":"payments"},"externalId":"component:payments","kind":"component","type":"record"}
+{"data":{"name":"web"},"externalId":"component:web","kind":"component","type":"record"}
+{"data":{"name":"search"},"externalId":"component:search","kind":"component","type":"record"}

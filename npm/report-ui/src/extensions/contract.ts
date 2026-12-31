@@ -1,7 +1,7 @@
 /**
  * The catalog extension contract (entity-pages.md §5). Version 1 replaces a scalar field's display
- * or arranges four host regions; version 2 adds blocks a page spec places and whole entity pages.
- * Both mount into a shadow root and may use any framework.
+ * or arranges four host regions; version 2 adds blocks a page spec places, whole entity pages, and
+ * pages of the portal's own menu. All but the last mount into a shadow root. Any framework will do.
  */
 
 /** V1 host-owned entity regions, in the order used by the standard layout. */
@@ -89,8 +89,10 @@ interface RegistrationV2<Props> {
   readonly apiVersion: 2;
   /** Unique, namespaced identity, for example acme/function-treemap. A block is placed by it. */
   readonly id: string;
-  /** Mount synchronously into this shadow-root container. Return false to leave the block out, with
-   * its section if that holds no other, or to use the standard page. Release framework roots and listeners on abort. */
+  /** Mount into this element before returning. What a framework draws a moment later, as React does, is
+   * accepted in a block and in a page of the portal's own. Return false to leave the block out, with its section if
+   * that holds no other, to use the standard entity page, or to say that a page of the portal's own
+   * cannot be shown. Release framework roots and listeners on abort. */
   mount(element: HTMLElement, props: Readonly<Props>, signal: AbortSignal): void | false;
 }
 
@@ -114,8 +116,44 @@ export interface PageExtension extends RegistrationV2<PageProps> {
   readonly kind: string;
 }
 
+/** Input for a page of the portal's own, at `#page/<name>`. */
+export interface PortalPageProps {
+  /** The page's name in its address. */
+  readonly name: string;
+  /** The page's title in the menu. The portal writes it above the page as its heading. */
+  readonly title: string;
+  /** The settings that the manifest's mount gives under `with`. */
+  readonly with: Readonly<Record<string, unknown>>;
+  /** What the page's address carries after `?`: `#page/costs?team=web` gives `{team: "web"}`. Anyone can send a reader a link: show these texts as text, never as HTML. */
+  readonly query: Readonly<Record<string, string>>;
+  /** Browser's resolved date-formatting locale. */
+  readonly locale: string;
+  /** Browser's resolved IANA time zone. */
+  readonly timeZone: string;
+  /** A number as the portal writes it, for people to read. How it looks can change, so read no number
+   * back from it. */
+  num(value: unknown): string;
+  /** Ask this portal, a surface's `/x/<name>/…` included, as the signed-in reader. */
+  readonly fetch: typeof globalThis.fetch;
+  /** Keep a choice, such as a filter, in the page's address, so that a link and a reload bring it back.
+   * An empty value is left out. The page is not mounted again. */
+  setQuery(query: Readonly<Record<string, string | undefined>>): void;
+}
+
+/** A page of the portal's own, opened from its menu. The manifest places it with a `page:<name>` mount
+ * that names this `id`. It mounts in the document itself, without a shadow root, so headings, tables
+ * and fields look as they do on the portal's other pages, and change with them. Of the portal's styles
+ * only the classes `sk-button` and `sk-badge` and the variables `--fg`, `--muted`, `--card`, `--line`
+ * and `--accent` are for components to name. Nothing outside the mounted element is.
+ *
+ * A preview: it can change in a minor release, and the changelog says so. */
+export interface PortalPageExtension extends RegistrationV2<PortalPageProps> {
+  /** Extension point: a page with its own address and menu entry. */
+  readonly target: "portal-page";
+}
+
 /** A reviewed module's default export is an array of these declarations, of either version. */
-export type CatalogExtension = FieldExtension | LayoutExtension | BlockExtension | PageExtension;
+export type CatalogExtension = FieldExtension | LayoutExtension | BlockExtension | PageExtension | PortalPageExtension;
 
 /** An app can supply reviewed declarations directly or load them on first catalog use. */
 export type CatalogExtensionSource = readonly CatalogExtension[] | (() => Promise<readonly CatalogExtension[]>);

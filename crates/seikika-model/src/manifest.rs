@@ -1908,21 +1908,129 @@ pub struct ActionUi {
     pub bundle: String,
 }
 
-/// UI bundles configured for a portal.
+/// UI bundles of a portal: its own components and pages (docs/design/ui-bundles.md).
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Ui {
     #[serde(default)]
     pub bundles: Vec<UiBundle>,
 }
 
-/// A UI bundle and the locations where it can be mounted.
+/// A directory of built JavaScript that the portal serves. Its entry module exports components.
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct UiBundle {
     pub name: String,
+    /// A directory, from the file that declares the bundle when it is relative.
     pub path: String,
+    /// The absolute `path`, from the file that declares it.
+    #[serde(skip)]
+    pub resolved_path: Option<String>,
+    /// The directory of the package that declares it, which its files must stay in.
+    #[serde(skip)]
+    pub package_root: Option<std::path::PathBuf>,
+    /// The module to load, from `path`. Only its directory is served.
     pub entry: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub framework: Option<String>,
-    pub mounts: Vec<Value>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub mounts: Vec<UiMount>,
+}
+
+impl UiBundle {
+    /// Where the entry module is on disk.
+    pub fn entry_file(&self) -> std::path::PathBuf {
+        std::path::Path::new(self.resolved_path.as_deref().unwrap_or(&self.path)).join(&self.entry)
+    }
+
+    /// Whether a package names files that are not its own, also through a link, or hidden ones.
+    pub fn leaves_its_package(&self) -> bool {
+        let Some(root) = &self.package_root else {
+            return false;
+        };
+        let module = self.entry_file();
+        match (root.canonicalize(), module.canonicalize()) {
+            (Ok(root), Ok(module)) => match module.strip_prefix(root) {
+                // A bundle has no use for hidden files.
+                Ok(own) => own
+                    .iter()
+                    .any(|part| part.as_encoded_bytes().starts_with(b".")),
+                Err(_) => true,
+            },
+            // A missing file is another problem, with its own message.
+            _ => false,
+        }
+    }
+
+    /// Whether `entry` is a script below `path`. The portal publishes the directory it stands in, so
+    /// it serves no other: a step up or a hidden directory would publish what nobody meant to.
+    pub fn entry_is_servable(&self) -> bool {
+        let plain = |part: &str| {
+            !part.starts_with('.')
+                && !part.is_empty()
+                && part
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || "_@.-".contains(c))
+        };
+        self.entry.split('/').all(plain)
+            && [".js", ".mjs"].iter().any(|end| self.entry.ends_with(end))
+    }
+}
+
+impl Ui {
+    /// The pages that the portal shows, by name, and the place and the reason of each `page:` mount
+    /// that it leaves out: one without a title or a component, or whose name is taken.
+    pub fn pages(&self) -> (Vec<UiPage<'_>>, Vec<(String, String)>) {
+        let (mut pages, mut left_out) = (Vec::<UiPage>::new(), Vec::new());
+        for (i, bundle) in self.bundles.iter().enumerate() {
+            for (j, mount) in bundle.mounts.iter().enumerate() {
+                let Some(name) = mount.slot.strip_prefix("page:") else {
+                    continue;
+                };
+                let reason = match (&mount.title, &mount.component) {
+                    (Some(title), Some(component)) if pages.iter().all(|p| p.name != name) => {
+                        pages.push(UiPage {
+                            bundle: &bundle.name,
+                            name,
+                            title,
+                            component,
+                            with: mount.with.as_ref(),
+                        });
+                        continue;
+                    }
+                    (Some(_), Some(_)) => format!("another mount already adds the page {name}"),
+                    (None, _) => format!("the page {name} has no title for the menu"),
+                    (_, None) => format!("the page {name} names no component to draw it"),
+                };
+                left_out.push((format!("/ui/bundles/{i}/mounts/{j}"), reason));
+            }
+        }
+        (pages, left_out)
+    }
+}
+
+/// A page that a bundle adds to the portal's menu.
+#[derive(Debug)]
+pub struct UiPage<'a> {
+    pub bundle: &'a str,
+    pub name: &'a str,
+    pub title: &'a str,
+    pub component: &'a str,
+    pub with: Option<&'a Map<String, Value>>,
+}
+
+/// A place in the portal that a bundle fills.
+#[derive(Debug, Clone, Deserialize, Serialize)]
+pub struct UiMount {
+    /// `page:<name>` is a page of its own, at `#page/<name>`.
+    pub slot: String,
+    /// The page's name in the menu.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    /// The id of the component that draws the page, such as `acme/costs`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub component: Option<String>,
+    /// Settings that the component gets as they are.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub with: Option<Map<String, Value>>,
 }
 
 impl Manifest {

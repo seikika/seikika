@@ -93,6 +93,7 @@ pub(super) fn prepare(
         "groups": audience.groups,
         "federation": federation.map(|(status, code, detail)| json!([status.as_u16(), code, detail])),
         "summary": summary,
+        "ui": caller.and_then(|_| crate::bundles::describe(m, &crate::bundles::of(state))),
         "decisions": decided,
         "sources": sources,
     });

@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, provide, ref, watch } from "vue";
 import ReportApp from "@seikika/astro-report/app";
+import PortalPage from "@seikika/astro-report/portal-page";
 import type { CatalogFilter, HostTab, ReportData } from "@seikika/astro-report/types";
 import type { CatalogExtensionSource } from "@seikika/astro-report/extensions";
 import { followSession, portalFetch, type PortalApi } from "../api";
 import { portalApi, usePortalApi, usePortalRequest } from "../requests";
 import { portalQuery } from "../graphql";
 import { restorePortalRoute } from "../routes";
+import { allExtensions, keepQuery, pageQuery } from "../bundles";
 import SignInLink from "./SignInLink.vue";
 import PortalStatus from "./PortalStatus.vue";
 import PortalLiveView from "./PortalLiveView.vue";
@@ -56,6 +58,14 @@ const loaded = ref<number>();
 watch(report, data => { if (data) loaded.value = Date.now(); }, { immediate: true });
 watch(() => report.value?.portal, name => { if (name) rememberPortal(name); });
 const guest = computed(() => publicReport(report.value));
+/** The operator's own pages and modules. The addresses are compared as text: a new report often has the same ones. */
+const ownPages = computed(() => guest.value ? [] : report.value?.ui?.pages ?? []);
+const modules = computed(() => (report.value?.ui?.bundles ?? []).map(bundle => bundle.module).join("\n"));
+const allComponents = computed(() => allExtensions(props.extensions, modules.value.split("\n")));
+const ownPage = (mode: string) => ownPages.value.find(page => "page/" + page.name === mode);
+const views = computed(() => [...extraViews, ...ownPages.value.map(page => "page/" + page.name)]);
+/** What the address of an own page carries. The page itself keeps what its reader chooses since. */
+const pageState = ref(pageQuery(location.hash));
 const guestReport = computed(() => report.value?.viewerMethod === "guest");
 const hasPublicScorecards = computed(() => guestReport.value && Object.keys(report.value?.scorecards ?? {}).length > 0);
 function hasGitHubActions(data: ReportData) {
@@ -99,6 +109,7 @@ const tabs = computed<HostTab[] | undefined>(() => {
     { id: "notifications", label: "Notifications", group: "portal", count: unread.value.more ? unread.value.count + "+" : unread.value.count || undefined, counts: "unread" },
   ];
   if (!data) return out;
+  out.push(...ownPages.value.map(page => ({ id: "page/" + page.name, label: page.title, group: "portal" as const })));
   if (hasRadar(data)) out.push({ id: "tech-radar", label: "Tech radar", group: "portal" });
   if (hasGitHubActions(data)) out.push({ id: "github-actions", label: "GitHub Actions", group: "standards" });
   if (rated.value) out.push({ id: "standard-decisions", label: "Standard decisions", group: "standards" });
@@ -169,6 +180,7 @@ const filterCatalog: CatalogFilter = async (kind, expression, snapshot, signal) 
 };
 
 function syncSearchRoute() {
+  pageState.value = pageQuery(location.hash);
   const [route, params] = location.hash.slice(1).split("?", 2);
   // The box holds the search on screen. On another page an old search would look like a filter.
   query.value = route === "search" ? new URLSearchParams(params).get("q") ?? "" : "";
@@ -216,7 +228,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <ReportApp :data-theme="theme === 'system' ? undefined : theme" :host-tabs="tabs" :extensions="extensions" :extension-fetch="extensionFetch" :data="report ?? empty" :reading="reading" :initial-route="initialRoute" :pending="!report" :extra-views="extraViews"
+  <ReportApp :data-theme="theme === 'system' ? undefined : theme" :host-tabs="tabs" :extensions="allComponents" :extension-fetch="extensionFetch" :data="report ?? empty" :reading="reading" :initial-route="initialRoute" :pending="!report" :extra-views="views"
     :request-action="guest ? undefined : api" :filter-catalog="guest ? undefined : filterCatalog">
     <template #tools="{ route, data }">
       <nav class="portal-tools" :class="{ 'portal-tools-pending': !result }" aria-label="Live portal">
@@ -249,6 +261,7 @@ onUnmounted(() => {
       <PortalDecisions v-if="route.mode === 'standard-decisions' && !guest" :scope="route.query?.entity" :rule="route.query?.rule" />
       <PortalDocs v-else-if="route.mode === 'docs' && !guest" :entity="route.query?.entity ?? ''" :data="data" :page="route.query?.page ?? ''"
         :focus="route.query?.focus ?? ''" :reading="reading" :snapshot="data.snapshot" />
+      <PortalPage v-else-if="ownPage(route.mode)" v-bind="ownPage(route.mode)!" :key="route.mode" :query="pageState" :fetch="extensionFetch" @query="keepQuery(ownPage(route.mode)!.name, $event)" />
       <PortalRadar v-else-if="route.mode === 'tech-radar' && !guest" :snapshot="data.snapshot" />
       <PortalNotifications v-else-if="route.mode === 'notifications' && report && !guest"
         :all="route.query?.view === 'all'" :settings="route.query?.view === 'settings'" :announce="route.query?.view === 'announce'" :announces="announces" :data="data" :tick="inboxTick" @changed="countUnread" />

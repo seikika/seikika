@@ -2704,40 +2704,26 @@
     "secretReference": {"type": "string", "pattern": "^\\$\\{secret:[a-zA-Z0-9_.-]+\\}$"},
     "uiBundle": {
       "type": "object",
+      "description": "Built JavaScript that the portal serves to every browser that opens it. It runs as the reader, like the portal's own code.",
       "additionalProperties": false,
-      "required": [
-        "name",
-        "path",
-        "entry",
-        "mounts"
-      ],
+      "required": ["name", "path", "entry"],
       "properties": {
-        "name": {
-          "$ref": "#/$defs/name"
-        },
-        "path": {
-          "type": "string"
-        },
-        "entry": {
-          "type": "string"
-        },
-        "framework": {
-          "type": "string"
-        },
+        "name": {"$ref": "#/$defs/name"},
+        "path": {"type": "string", "description": "A directory, relative to the file that declares the bundle."},
+        "entry": {"type": "string", "description": "The .js or .mjs module below path whose default export is an array of components. The portal serves the files beside it, and nothing else in path."},
+        "framework": {"type": "string", "deprecated": true, "description": "Read by nothing. Leave it out."},
         "mounts": {
           "type": "array",
-          "minItems": 1,
+          "description": "The portal pages that the bundle adds. Fields, blocks and entity pages need no mount: the module names what they replace.",
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": [
-              "slot"
-            ],
+            "required": ["slot"],
             "properties": {
-              "slot": {
-                "type": "string",
-                "pattern": "^(action|entity-tab|page):[a-zA-Z0-9-]+$"
-              }
+              "slot": {"type": "string", "pattern": "^(action|entity-tab|page):[a-zA-Z0-9-]+$", "description": "page:<name> is a page at #page/<name>, and needs a title and a component. action:<name> and entity-tab:<Kind> are deprecated: they are accepted and do nothing."},
+              "title": {"type": "string", "minLength": 1, "maxLength": 60, "description": "The page's name in the menu."},
+              "component": {"type": "string", "pattern": "^[a-z0-9][a-z0-9.-]*/[a-z0-9][a-z0-9.-]*$", "description": "The id of the component that draws the page, such as acme/costs."},
+              "with": {"type": "object", "description": "Settings for the component, which gets them as they are. Every reader can see them, so they hold no secrets."}
             }
           }
         }

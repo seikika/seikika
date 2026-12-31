@@ -1,0 +1,70 @@
+connectors:
+  - name: cloud-costs
+    package: builtin:http
+    runtime: in-image
+    config:
+      tool: Cloud costs
+      url: ${param:url}
+      auth: ${param:auth}
+      kinds:
+        component-cost:
+          get: {path: ''}
+          items: >-
+            response.components.map(c, {'cost': c, 'currency':
+            response.currency})
+          id: "'cost:' + item.cost.name"
+          record: >-
+            {'name': item.cost.name, 'currency': item.currency, 'months':
+            item.cost.months}
+    records: [component-cost]
+    freshness: {component-cost: '${param:freshness}'}
+
+kindExtensions:
+  - kind: ${param:kind}
+    namespace: cost
+    owner: ${param:owner}
+    description: What it costs to run.
+    fields:
+      latest: {type: number, description: The cost of the newest month.}
+      month: {type: string, description: "The newest month, such as 2026-11."}
+      change:
+        type: number
+        description: >-
+          How much more the newest month cost than the one before it, in percent.
+          Absent without an earlier month that cost anything.
+      currency: {type: string, description: "The currency's code, such as USD."}
+      months:
+        type: list
+        items: object
+        description: Each month and its amount, with the oldest first.
+    sources: {default: [connector:cloud-costs]}
+    display:
+      label: Cost
+      facts:
+        - {field: latest, label: "Newest month's cost"}
+        - {field: currency, label: Currency}
+        - {field: month, label: Month}
+        - {field: change, label: Change, unit: "%", better: lower}
+    map:
+    - from: cloud-costs/component-cost
+      id: ${param:id}
+      set: >-
+        {'months': record.months, 'currency': record.currency, 'latest':
+        size(record.months) > 0 ? record.months[size(record.months) - 1].amount
+        : null, 'month': size(record.months) > 0 ?
+        record.months[size(record.months) - 1].month : null, 'change':
+        size(record.months) > 1 && double(record.months[size(record.months) -
+        2].amount) > 0.0 ? double(int(double(record.months[size(record.months) -
+        1].amount) / double(record.months[size(record.months) - 2].amount) *
+        1000.0 + 0.5) - 1000) / 10.0 : null}
+
+ui:
+  bundles:
+    - name: cloud-costs
+      path: ../ui
+      entry: costs.js
+      mounts:
+      - slot: page:costs
+        title: Cloud costs
+        component: seikika/cloud-costs
+        with: {kind: '${param:kind}'}
