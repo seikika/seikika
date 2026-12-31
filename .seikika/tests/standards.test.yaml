@@ -2838,3 +2838,18 @@ assert:
       score('user-mcp', 'mcp-tool:get').rules['contract-tested'] == 'pass' &&
       score('maintainer-review-rules', 'review-rule:go').rules['takes-effect']
       == 'pass'
+  - name: >-
+      Shared invariants reach every decision and suite cases reach only their
+      own
+    expect: >-
+      score('maintainer-decision-guard', 'decision-guard:shared').level ==
+      'guarding' && score('maintainer-decision-guard',
+      'decision-guard:case').level == 'guarding' &&
+      entity('decision-guard:case').caughtBy == 'cases.rs' &&
+      'decision-guard:shared' in
+      entity('doc:docs/decisions/D01FIXTUREGUARDED00000000000.md').guard.guards
+      && 'decision-guard:case' in
+      entity('doc:docs/decisions/D01FIXTUREGUARDED00000000000.md').guard.guards
+      &&
+      entity('doc:docs/decisions/D01FIXTURESHARING00000000000.md').guard.guards
+      == ['decision-guard:shared']

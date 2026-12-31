@@ -354,13 +354,13 @@ def main(binary, database):
                                                severity="critical")], connector="github"))
             wait(lambda: states("busy", "webhook:events") == ["pending"], "the refusal was not recorded")
             wait(lambda: "pending" in states("busy", "email"), "the mail refusal was not recorded")
+            # Each channel advances independently on either instance.
+            for channel in ("webhook:chat", "webhook:inside"):
+                wait(lambda channel=channel: states("busy", channel) == ["failed"],
+                     f"{channel} did not record a permanent failure")
             sql("UPDATE seikika.notification_deliveries SET due = now() WHERE state = 'pending'")
             wait(finished, "the retries were left waiting")
-            # Channel workers progress independently. A mail refusal says
-            # nothing about whether the redirect has been processed yet.
-            assert states("busy", "webhook:chat") == ["failed"]
             assert len(posted("/chat-credential", "busy")) == 1
-            assert states("busy", "webhook:inside") == ["failed"]
             attempts = posted("/events", "busy")
             assert len(attempts) == 2 and len({h["webhook-id"] for _, h, _ in attempts}) == 1
             assert mailed("busy") == ["alice@acme.example", "dave@acme.example"], mailed("busy")

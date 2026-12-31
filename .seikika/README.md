@@ -132,6 +132,13 @@ python3 scripts/local.py assess brief page:overview
 python3 scripts/local.py assess findings
 ```
 
+To see connector times, run `mise run seikika:report -- --timings`. The first local
+report or read-only assessment saves Open Code Review file selection and rule match
+counts under `target/local`. Subsequent runs hash file contents, ask OCR to rescan
+small edits and check winning rules again. New or removed paths, OCR configuration
+changes and broad edits trigger a full scan. Assessment refresh, CI and source builds
+do not use this cache.
+
 The local view skips the connectors listed in `vars.local_skip`, including coverage and
 SDK docs, so it can run without compiling Rust. Only refresh an assessment after reading
 its evidence again. CI, baseline updates and the full reports below use the checkout build.

@@ -5,7 +5,8 @@ Builds on [frontend.md](./frontend.md) (UX bar, design system, Storybook) and th
 contract in [v1-spec.md](../v1-spec.md) §7.6. Planned here because it changes the API.*
 
 > **Implementation status (M4 done; campaigns D01M7Y11G0YZT23W26Z9D3XW68Y):** the read pages (home, entity, scorecard, campaign, ops) over the
-> `/v1/views/*` endpoints, embedded in the binary with a strict CSP, with refresh and redaction
+> `/v1/views/*` endpoints and [registered GraphQL reads](../../experiments/graphql/README.md),
+> embedded in the binary with a strict CSP, with refresh and redaction
 > markers. **Not yet:** the `/v1/events` SSE stream (the UI polls `/v1/snapshot`).
 
 ---
@@ -22,7 +23,7 @@ Planning it exposed four API needs that v1-spec lacked:
 
 | # | Need | Decision |
 |---|---|---|
-| 1 | **Composite view endpoints**, so each page is one request within budget (GraphQL is deferred) | D56 |
+| 1 | **Composite view endpoints** and automatic batching for compatible portal reads | D56 |
 | 2 | **Approvals API**, and approvals stay **human-only** in v1 (not exposed to agent tokens or MCP) | D57 |
 | 3 | **A form-renderable subset of JSON Schema** for action inputs, enforced by `seikika validate`, so every action gets a usable generated form | D58 |
 | 4 | **A snapshot event stream** (SSE) so pages show "newer data available" and refresh results without polling | part of D56 |

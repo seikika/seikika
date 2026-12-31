@@ -1,12 +1,12 @@
 apiVersion: seikika.com/assessment/v1
 entity: crate:seikika-cli
 rubric: crate-design
-subjectHash: 0ab3ffe4788b
+subjectHash: b06b9df15124
 rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
 assessor:
   kind: agent
-  name: Claude Code 0.21.0 release assessor
-  model: claude-opus-5-6
+  name: Codex 0.21 release evidence reviewer
+  model: gpt-6
 contributors:
   - Claude Code 0.20.0 release assessor
   - Codex release 0.5 assessor
@@ -30,20 +30,16 @@ contributors:
   - Codex 0.18 release assessor
   - Codex 0.18.1 release assessor
   - Codex 0.20 startup review
-at: 2026-12-29T21:37:12Z
+  - Claude Code 0.21.0 release assessor
+at: 2026-12-31T03:34:01Z
 verdicts:
   - criterion: one-responsibility
     revision: 1
     verdict: pass
     reason: >-
-      The crate is the seikika binary, as its first line and the v1
-      specification say. Running a portal is in seikika-serve now, so what
-      remains is commands: they parse options, load a portal, call the other
-      crates and print. New are a plan against a running portal and a check of
-      a deployed one. It also holds logic of its own that no other crate has:
-      packages and their lock file, the ratchet, portable datasets, assessment
-      planning and the check of catalog files. The first line is all the crate
-      docs say about how that is organised.
+      The decision fixture test loads the standards and calls the test library
+      directly. It does not launch a CLI process. Commands load a portal and
+      invoke libraries. Server startup remains in seikika-serve.
     quotes:
     - path: crates/seikika-cli/src/main.rs
       line: 1
@@ -57,10 +53,9 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      No crate depends on this one, and it has a binary target only. Other
-      programs use its commands, the JSON that they print and seikika
-      describe. Where files leave the program, such as datasets, a document
-      specifies the format and the Rust types stay internal.
+      The workspace graph shows no downstream Rust crate. The manifest exposes
+      a binary and the help directs automation to describe. The fixture roster
+      change adds no new interface to commands or their output.
     quotes:
     - path: crates/seikika-cli/Cargo.toml
       line: 15
@@ -77,14 +72,12 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      It wraps no default. The database, OpenFGA and the server start in
-      seikika-serve, and a remote plan and the check of a deployment go
-      through HTTP. One function of the OpenFGA adapter is still called here:
-      verify turns the access model into JSON to compute the digest that the
-      server reports.
+      Starting the server delegates the database and permission engine to
+      seikika-serve. The verifier calls a model conversion helper, but the CLI
+      exposes no OpenFGA client or store type to consumers.
     quotes:
     - path: crates/seikika-cli/src/main.rs
-      line: 39
+      line: 40
       text: use seikika_serve::server;
     - path: crates/seikika-cli/src/verify.rs
       line: 101
@@ -93,23 +86,19 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      The five gaps of the last review are closed. A lock file that cannot be
-      read stops the installation, and the four losses in starting a server
-      now fail a test. I removed nine more protections, most of them in the
-      new commands. Seven losses failed a test: a stranger who is let in,
-      another policy, an empty catalog, the exit code, an answer that is an
-      error, a waiver that lapsed and the lock file. A failed read of a
-      connector is found by the function's own tests and by the M2 script. One
-      went unnoticed: a server error in answer to a stranger would count as a
-      refusal. New since then, package suites count towards the edits of a
-      rule that a portal has caught. I broke five parts of the match between
-      the two. A failing package suite and another scope were noticed. A card
-      with other levels, other rules or another policy was not. This report is
-      advice and decides no exit code. The stop of a background server failed
-      once in 91 runs. A likely cause, a slow disk, is fixed in seikika-serve,
-      and the test now prints the reason. A test still says to replace it when
-      remote plans ship, which they now do.
+      A false green when a suite moves is the immediate risk. The revised test
+      requires one suite with the expected file, one passing case per name and
+      a failure when each previously failing score is changed to pass. Tests
+      for anonymous access, remote verification and malformed input exercise
+      higher consequence failures outside that fixture. A passing roster alone
+      cannot show that the named tests are adequate.
     quotes:
+    - path: crates/seikika-cli/tests/standards_coverage.rs
+      line: 606
+      text: assert_eq!(suite["suite"], format!(".seikika/{file}"));
+    - path: crates/seikika-cli/tests/standards_coverage.rs
+      line: 604
+      text: panic!("expected the standards fixture suite");
     - path: crates/seikika-cli/tests/serve.rs
       line: 970
       text: >-
@@ -135,6 +124,6 @@ verdicts:
       line: 497
       text: Replace with an audience check when remote publication ships
 summary: >-
-  One binary with a wide but coherent set of commands. The gaps of the
-  last review are closed, and the new commands are tested against a
-  running server.
+  Reviewed the 0.21 projection on c98ab763 with #1049 (2566b252), #1026
+  (f666dd6f) and #1051 (406f589b). The CLI remains a binary boundary. Its
+  decision fixture now tests that a suite rejects a false pass.

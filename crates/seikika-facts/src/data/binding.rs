@@ -9,7 +9,9 @@ pub(super) fn resolves(root: &Path, entry: &Value, path: &str, text: &str) -> bo
     };
     match entry["basis"].as_str() {
         Some("judged") => review(entry, name, text),
-        Some("measured") => check(path, name, text, || acceptance(root, entry, path, name)),
+        Some("measured" | "suite") => {
+            check(path, name, text, || acceptance(root, entry, path, name))
+        }
         _ => false,
     }
 }

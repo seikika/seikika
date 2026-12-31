@@ -1,47 +1,56 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:operations
 rubric: page-experience
-subjectHash: acc4d34b8093
+subjectHash: 180d262607d6
 rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
 assessor:
   kind: agent
-  name: Claude Code 0.21.0 release assessor
-  model: claude-opus-5-6
-contributors: [operations-reviewer-7]
-at: 2026-12-27T20:45:44Z
+  name: Codex 0.21 release evidence reviewer
+  model: gpt-6
+contributors: [operations-reviewer-7, Claude Code 0.21.0 release assessor]
+at: 2026-12-31T03:34:01Z
 verdicts:
   - criterion: answers-first
     revision: 1
     verdict: pass
     reason: >-
-      At both widths the first screen says "2 problems found", then names
-      runner, rust-coverage, py-coverage and js-coverage as having delivered
-      nothing, and says that some links lead to nothing. The table of 26
-      connectors comes after the problems. Nothing needs sideways scrolling.
+      At 390 and 1280 pixels the settled quick portal put three problems above
+      the source list. The first screen named maintainer-task-runner and said
+      that it could not be read. Both layouts fit horizontally. The count
+      describes this local tool configuration.
     quotes:
     - path: npm/ui/src/components/PortalLiveView.vue
-      line: 353
+      line: 355
+      text: >-
+        <p><strong>{{ problemCount ? problemCount + (problemCount === 1 ? " problem"
+        : " problems") + " found" : filling ? "No problems found so far" : "No
+        problems found" }}</strong><template v-if="unlisted.length">. <button type="button"
+        class="link" @click="leftOut?.scrollIntoView(); leftOut?.focus()">Some
+        things were left out of the catalog</button>, which can be meant.</template></p>
+    - path: npm/ui/src/components/PortalLiveView.vue
+      line: 356
       text: <SectionCard v-if="problemCount" title="Problems" heading="h3">
   - criterion: honest-gaps
     revision: 1
     verdict: pass
     reason: >-
-      Opened the page while the portal was really starting: it said "8 sources
-      are still being read" and "No problems found so far". Settled, it calls
-      four connectors that never delivered a problem and marks them "Nothing
-      delivered". It also says that 2,801 reviewed files, 5 languages, 2 units
-      and 2 workflows were left out of the catalog, and that it shows the
-      first 200. A source that suddenly reports much less gets a section of
-      its own, which this portal gave no cause for.
+      On startup I saw 13 sources still being read on the phone and 11 at the
+      wider size. Both views warned that counts were incomplete. After the
+      snapshot reported zero outstanding reads, Operations distinguished an
+      unreadable tool from empty sources. The quick run intentionally leaves
+      coverage and test jobs out.
     quotes:
     - path: npm/ui/src/components/PortalLiveView.vue
-      line: 352
+      line: 354
+      text: '<p v-if="reading" class="sub" role="status">{{ reading }} {{ reading === 1 ? "source is" : "sources are" }} still being read. What the catalog lacks is reported here once they are done.</p>'
+    - path: npm/ui/src/components/PortalLiveView.vue
+      line: 355
       text: '"No problems found so far"'
     - path: npm/ui/src/components/PortalLiveView.vue
-      line: 135
+      line: 138
       text: const LISTED = 200;
     - path: npm/ui/src/components/PortalLiveView.vue
-      line: 149
+      line: 152
       text: >-
         /** Records that a source no longer reports and that were kept, because
         they are too many to trust it. */
@@ -49,21 +58,20 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      Each problem says what to do: the silent connectors point to connectors
-      in seikika.yaml, and the broken links say to add what is missing or
-      correct the names. In the table 23 of the 26 connectors are links, and
-      the one I followed opened its own page. "Which ones, and where" gives 3
-      examples of 15 broken links, the relation, and a term to search the
-      documentation for, but no link and not the files that name them.
+      I opened Which ones, and where with Enter and by clicking. For the local
+      configuration error, the page told me to correct the connector where it
+      ran and gave the failing mise command. It points to connector
+      configuration when there is no input. The summary cannot replace a full
+      inventory of broken links.
     suggestion: List all broken links, each with the entity that names it.
     quotes:
     - path: npm/ui/src/components/PortalLiveView.vue
-      line: 381
+      line: 384
       text: >-
         <a v-if="connectorIds.has(connector.name)"
         :href="entityLink(connectorIds.get(connector.name)!)">
     - path: npm/ui/src/components/PortalLiveView.vue
-      line: 364
+      line: 367
       text: >-
         something to read, under <code>connectors</code> in the portal’s
         <code>seikika.yaml</code>.
@@ -71,12 +79,10 @@ verdicts:
     revision: 1
     verdict: fail
     reason: >-
-      The first screen, at both widths, still says "Some items name others
-      that are not in the catalog", while the section on what was left out
-      says "entities". So one thing has two names. With the lists open,
-      maintainer and seikika both say "Connector", for the programs that the
-      menu calls "Connector binary" and for the connectors that portals
-      declare. Two different things so have one name there.
+      Some things were left out of the catalog, which can be meant is hard to
+      interpret. The same screen switches between things, items and entities.
+      A raw mise error wraps onto the first phone screen. A reader has to
+      infer which part is a tool diagnostic and which part is the next step.
     suggestion: >-
       Say "entities" in all the sentences about problems, not only in the one
       about two kinds with one id. Name a record by the kind its connector
@@ -90,27 +96,28 @@ verdicts:
         Some items name others that are not in the catalog, so those links are
         not shown.
     - path: npm/ui/src/components/PortalLiveView.vue
-      line: 390
+      line: 393
       text: which entities of a kind exist
     - path: npm/ui/src/components/PortalLiveView.vue
-      line: 165
+      line: 168
       text: if (known.has(record) && !known.get(record)) return words(record)
   - criterion: keeps-place
     revision: 1
     verdict: pass
     reason: >-
-      With the keyboard I opened "Which ones, and where" and the lists of
-      reads of two connectors, at both widths, and each stayed open while
-      newer data arrived. At 390, Back from the page of a connector returned
-      to its link in view.
+      I toggled the problem detail using Enter and the pointer on both
+      layouts. The detail stayed open while I read the first lines. The
+      earlier read during startup showed the same control for individual
+      sources. This does not establish persistence across a full reload.
     quotes:
     - path: npm/ui/src/components/PortalLiveView.vue
-      line: 368
+      line: 371
       text: <KeptDetails :name="code" summary="Which ones, and where">
     - path: npm/ui/src/components/PortalStatus.vue
       line: 16
       text: onUnmounted(() => giveBack?.(props.next));
 summary: >-
-  Problems come first and say what to do, also while the portal is
-  starting. The page calls the same things items and entities, and one
-  name in the lists of reads stands for two kinds.
+  Reviewed the 0.21 projection on c98ab763 with #1049 (2566b252), #1026
+  (f666dd6f) and #1051 (406f589b). The first screen distinguishes
+  unfinished reads and actual problems. The explanation of missing records
+  still switches terms.

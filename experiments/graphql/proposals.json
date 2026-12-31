@@ -1,0 +1,26 @@
+[{
+  "id": "graphql-catalog",
+  "claim": "Local response size and elapsed HTTP time for equivalent catalog reads on the reference portal.",
+  "task": "Compare 8fd5261f and this checkout for the entity tools used by the portal and unchanged REST reads.",
+  "artifact": "Parsed response comparisons, response bytes and paired timings emitted by probe.mjs.",
+  "measurement": "Five warmup pairs then 101 alternating pairs per case. Time through reading all body bytes. Report median and p95, including regressions.",
+  "unit": "Milliseconds per logical read and uncompressed response body bytes",
+  "threshold": "Require equal values on every pair after normalizing the snapshot ID. For controls require one request and fewer response bytes than the original two reads. No latency threshold.",
+  "limits": ["Single machine, fixture, principal and warm servers. No browser latency, throughput or production claim."],
+  "sharedConditions": ["Locked release CLI builds with matching UI sources, same host, connectors off, local OpenFGA, fixtures, dave, one logical read at a time"],
+  "heldOut": "Open calibration with public inputs. Review the observations directly.",
+  "controlRoles": {"targetMiss":"extraRequest","invalidSuccess":"wrongPermission","positive":"complete"},
+  "expected": {"extraRequest":false,"wrongPermission":false,"complete":true,"omitted":false,"larger":false},
+  "observations": {
+    "extraRequest":{"pointer":"/extraRequest","equals":true},
+    "wrongPermission":{"pointer":"/wrongPermission","equals":true},
+    "complete":{"pointer":"/complete","equals":true},
+    "omitted":{"pointer":"/omitted","equals":true},
+    "larger":{"pointer":"/larger","equals":true}
+  },
+  "graderFile":"experiments/graphql/probe.mjs",
+  "benchmarkSource":"experiments/graphql/probe.mjs",
+  "receipt":"experiments/graphql/controls.json",
+  "replayCommand":"node experiments/graphql/probe.mjs controls",
+  "replayFiles":["examples/reference-portal/seikika.yaml","examples/reference-portal/fixtures/github.ndjson","experiments/graphql/proposals.json"]
+}]

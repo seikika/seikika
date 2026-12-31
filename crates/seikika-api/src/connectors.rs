@@ -1195,16 +1195,25 @@ pub async fn own_records(
 
 /// `GET /v1/connectors` — registrations and pending commands (operators).
 pub async fn list_connectors(State(s): State<Arc<AppState>>, headers: HeaderMap) -> Response {
-    match s.caller(&headers).await {
-        Ok(c) if c.reader.admin => {}
-        Ok(c) => {
-            return problem(
-                StatusCode::FORBIDDEN,
-                "forbidden",
-                format!("{} is not a portal admin", c.user),
-            );
-        }
-        Err(r) => return r,
+    crate::graphql::account(
+        s,
+        headers,
+        crate::graphql::documents::CONNECTORS,
+        Value::Null,
+    )
+    .await
+}
+
+pub(crate) async fn list_data(
+    s: &AppState,
+    caller: &crate::access::Caller,
+) -> Result<Value, Response> {
+    if !caller.reader.admin {
+        return Err(problem(
+            StatusCode::FORBIDDEN,
+            "forbidden",
+            format!("{} is not a portal admin", caller.user),
+        ));
     }
     let regs = s.hub.registrations();
     let started = s.confinement.lock().unwrap().clone();
@@ -1216,13 +1225,12 @@ pub async fn list_connectors(State(s): State<Arc<AppState>>, headers: HeaderMap)
             let last: serde_json::Map<String, Value> =
                 c.records.iter().map(|k| (k.clone(), json!(s.hub.last_read(&c.name, k).map(seikika_connect::hub::rfc3339)))).collect();
             json!({"name": c.name, "runtime": c.runtime, "registration": regs.get(&c.name), "last_read": last,
-                "failed_reads": failed_reads(&s, c), "held_removals": crate::resync::held(&s, c),
+                "failed_reads": failed_reads(s, c), "held_removals": crate::resync::held(s, c),
                 "confinement": started.get(&c.name).map(|t| t.as_str())})
         })
         .collect();
-    Json(json!({"connectors": connectors, "pending": s.hub.pending(),
-        "control": s.control.describe().await, "confinement": confinement_summary(&s)}))
-    .into_response()
+    Ok(json!({"connectors": connectors, "pending": s.hub.pending(),
+        "control": s.control.describe().await, "confinement": confinement_summary(s)}))
 }
 
 /// The confinement setting and the in-image connectors that started without Landlock or were

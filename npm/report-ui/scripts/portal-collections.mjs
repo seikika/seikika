@@ -165,9 +165,13 @@ export async function checkMixedCollections(browser, origin) {
     try {
       page.setDefaultTimeout(10_000);
       await page.route(url => url.pathname === "/v1/views/home", route => route.fulfill({ json: report }));
-      await page.route(url => url.pathname === "/v1/snapshot", route => route.fulfill({
-        headers: { "X-Seikika-Snapshot": String(report.snapshot) }, json: { snapshot: report.snapshot, reading: 0 },
-      }));
+      await page.route(url => url.pathname === "/v1/graphql", route => {
+        if (route.request().postDataJSON().operationName !== "PortalStatus") return route.continue();
+        const portalStatus = { snapshot: report.snapshot, reading: 0, admin: false };
+        return route.fulfill({
+          headers: { "X-Seikika-Snapshot": String(report.snapshot) }, json: { data: { portalStatus } },
+        });
+      });
       await collectionJourney(page, origin, touch);
       assert.deepEqual(errors, [], "no uncaught errors during the mixed collection journey");
     } catch (error) {

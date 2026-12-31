@@ -175,6 +175,7 @@ def main(args):
         SEIKIKA_CONNECTORS_DIR=str(folder),
         PATH=str(folder) + os.pathsep + os.environ["PATH"],
     )
+    env.pop("SEIKIKA_LOCAL_OCR_DIR", None)
     cli = folder / ("seikika" + SUFFIX)
     if args in ([], ["quick"]):
         if subprocess.call([cli, "validate", ".seikika"], cwd=ROOT, env=env):
@@ -213,6 +214,8 @@ def main(args):
             return subprocess.call([cli, *args], env=env)
         if not source:
             install_maintainer(folder)
+            if not os.getenv("CI") and args[:2] != ["assess", "refresh"]:
+                env["SEIKIKA_LOCAL_OCR_DIR"] = str(folder)
         if preview or report:
             rest = args[2:] if len(args) > 1 and internal_portal(args[1]) else args[1:]
             args = ["report", ".seikika", *rest]

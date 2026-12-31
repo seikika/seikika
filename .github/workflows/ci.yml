@@ -1255,13 +1255,13 @@ jobs:
     if: ${{ needs.changes.outputs.embedded-ui-portability != 'false' }}
     # cargo-dist's release builds run build-embedded-ui, and with it mise tasks, on Windows and on
     # Intel and ARM macOS too (dist-workspace.toml targets); this runs the action there first.
-    # ARM macOS runs on main only: GitHub drops the job when it has no such runner, and a pull
-    # request or queue entry would then fail. release-recovery.yml retries a dropped job on main.
+    # macOS runs on main only: GitHub drops the job when it has no such runner, and a pull request
+    # or queue entry would then fail. release-recovery.yml retries a dropped job on main.
     name: embedded UI (${{ matrix.runner }})
     strategy:
       fail-fast: false
       matrix:
-        runner: ${{ fromJSON(github.event_name == 'push' && '["windows-2025", "macos-15-intel", "macos-15"]' || '["windows-2025", "macos-15-intel"]') }}
+        runner: ${{ fromJSON(github.event_name == 'push' && '["windows-2025", "macos-15-intel", "macos-15"]' || '["windows-2025"]') }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     steps:

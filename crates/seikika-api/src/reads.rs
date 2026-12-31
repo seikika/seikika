@@ -3,9 +3,10 @@
 //! action input options, and the composite page views.
 
 use crate::access::{Caller, Guard, Reader, Visibility, shape_score};
-use crate::routes::{missing_entity, problem, read_entity};
+use crate::graphql::{self, Entity, Read, documents};
+use crate::routes::{missing_entity, problem};
 use crate::state::{AppState, Published};
-use axum::Json;
+
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse, Response};
@@ -354,9 +355,9 @@ fn incoming_many(
 /// Query of `GET /v1/entities/{id}/graph`.
 #[derive(Deserialize)]
 pub struct GraphQuery {
-    relation: Option<String>,
-    direction: Option<String>,
-    depth: Option<usize>,
+    pub(crate) relation: Option<String>,
+    pub(crate) direction: Option<String>,
+    pub(crate) depth: Option<usize>,
 }
 
 /// `GET /v1/entities/{id}/graph` — neighbours up to `depth` (1–3), only what the caller may see.
@@ -366,23 +367,56 @@ pub async fn graph(
     Path(id): Path<String>,
     Query(q): Query<GraphQuery>,
 ) -> Response {
-    let (caller, p) = match read_entity(&s, &headers, &id, None).await {
-        Ok(read) => (read.caller, read.snapshot),
-        Err(r) => return r,
-    };
+    graphql::rest(
+        s,
+        headers,
+        None,
+        documents::GRAPH,
+        json!({"id":id,"relation":q.relation,"direction":q.direction,"depth":q.depth}),
+    )
+    .await
+}
+
+#[derive(async_graphql::SimpleObject)]
+pub(crate) struct Graph {
+    snapshot: String,
+    root: String,
+    nodes: Vec<Node>,
+    edges: Vec<Edge>,
+}
+
+#[derive(async_graphql::SimpleObject)]
+struct Node {
+    id: String,
+    kind: String,
+    title: Option<String>,
+}
+
+#[derive(async_graphql::SimpleObject)]
+struct Edge {
+    from: String,
+    relation: String,
+    to: String,
+}
+
+pub(crate) async fn graph_data(read: Entity, q: GraphQuery) -> Result<Graph, Response> {
+    let Entity {
+        state: s,
+        id,
+        caller,
+        snapshot: p,
+        ..
+    } = read;
     let dir = q.direction.as_deref().unwrap_or("both");
     let depth = q.depth.unwrap_or(1).clamp(1, 3);
     let (seen, mut edges) = graph_candidates(&s, &p, &id, dir, depth, q.relation.as_deref());
-    let vis = match visibilities(&s, &caller, &seen).await {
-        Ok(v) => v,
-        Err(r) => return r,
-    };
+    let vis = visibilities(&s, &caller, &seen).await?;
     edges.retain(|(from, relation, to)| {
         p.derived.entities.contains_key(to)
             && readable_edge(&s, &p, &caller, &vis, from, relation, to)
     });
     let (reachable, readable_edges) = reachable_graph(&id, dir, depth, &edges);
-    let nodes: Vec<Value> = reachable
+    let nodes = reachable
         .iter()
         .map(|id| {
             let entity = &p.derived.entities[*id];
@@ -391,15 +425,27 @@ pub async fn graph(
             let title = fields
                 .as_ref()
                 .and_then(|fields| titles.iter().find_map(|name| fields.get(*name)?.as_str()));
-            json!({"id": id, "kind": entity.kind, "title": title})
+            Node {
+                id: (*id).to_owned(),
+                kind: entity.kind.clone(),
+                title: title.map(str::to_owned),
+            }
         })
         .collect();
-    let edges: Vec<Value> = readable_edges
+    let edges = readable_edges
         .into_iter()
-        .map(|(a, r, b)| json!({"from": a, "relation": r, "to": b}))
+        .map(|(a, r, b)| Edge {
+            from: a.to_owned(),
+            relation: r.to_owned(),
+            to: b.to_owned(),
+        })
         .collect();
-    Json(json!({"snapshot": p.snapshot_id, "root": id, "nodes": nodes, "edges": edges}))
-        .into_response()
+    Ok(Graph {
+        snapshot: p.snapshot_id.clone(),
+        root: id,
+        nodes,
+        edges,
+    })
 }
 
 type GraphEdge = (String, Relation, String);
@@ -483,8 +529,8 @@ fn reachable_graph<'a>(
 /// Query of `GET /v1/entities/{id}/explain`: one field or one rule.
 #[derive(Deserialize)]
 pub struct ExplainQuery {
-    field: Option<String>,
-    rule: Option<String>,
+    pub(crate) field: Option<String>,
+    pub(crate) rule: Option<String>,
 }
 
 /// Field names a CEL expression reads from `entity` (`entity.<name>`).
@@ -512,23 +558,36 @@ pub async fn explain(
     Path(id): Path<String>,
     Query(q): Query<ExplainQuery>,
 ) -> Response {
-    let read = match read_entity(&s, &headers, &id, None).await {
-        Ok(read) => read,
-        Err(r) => return r,
-    };
+    graphql::rest(
+        s,
+        headers,
+        None,
+        documents::EXPLAIN,
+        json!({"id":id,"field":q.field,"rule":q.rule}),
+    )
+    .await
+}
+
+#[expect(
+    clippy::result_large_err,
+    reason = "preserve the HTTP status, body and headers for REST callers"
+)]
+pub(crate) fn explanation(read: &Entity, q: ExplainQuery) -> Result<Value, Response> {
+    let id = read.id.clone();
+    let s = &read.state;
     let Some(shaped) = read.shaped(None) else {
-        return missing_entity(&id);
+        return Err(missing_entity(&id));
     };
     let p = &read.snapshot;
     let e = &p.derived.entities[&id];
     let kind = s.manifest.kinds.iter().find(|k| k.name == e.kind).unwrap();
     if let Some(field) = &q.field {
         let Some(spec) = kind.fields.get(field) else {
-            return problem(
+            return Err(problem(
                 StatusCode::NOT_FOUND,
                 "not-found",
                 format!("{} has no field {field}", e.kind),
-            );
+            ));
         };
         let mut body = json!({"entity": id, "field": field, "snapshot": p.snapshot_id,
             "value": shaped["fields"].get(field), "source": e.provenance.get(field),
@@ -536,7 +595,7 @@ pub async fn explain(
         if let Some(c) = &spec.computed {
             body["computed"] = json!(c);
         }
-        if let Some(t) = crate::connectors::source_confinement(&s, e.provenance.get(field)) {
+        if let Some(t) = crate::connectors::source_confinement(s, e.provenance.get(field)) {
             body["sourceConfinement"] = json!(t);
         }
         // The evidence quotes the field, the claim and the rules, so it is for who may read all three.
@@ -547,114 +606,132 @@ pub async fn explain(
             })
         };
         if let Some(a) = spec.authority.as_ref().filter(|a| quoted(a)) {
-            // Ownership evidence (D17): the claim, the CODEOWNERS rules for the path, and the rule.
-            let owners = seikika_derive::codeowners_for(e.fields.get(&a.rules), &a.path);
-            let status = e
-                .fields
-                .get(field)
-                .and_then(|v| v.get("status"))
-                .and_then(Value::as_str)
-                .unwrap_or("none");
-            let claim = e.fields.get(&a.claim);
-            let why = match status {
-                "verified" => format!(
-                    "the claim {} is backed by CODEOWNERS for {} ({})",
-                    claim.unwrap_or(&Value::Null),
-                    a.path,
-                    owners.join(" ")
-                ),
-                "unverified" => format!(
-                    "the claim {} is not applied: CODEOWNERS for {} names {}, not the claimed team",
-                    claim.unwrap_or(&Value::Null),
-                    a.path,
-                    if owners.is_empty() {
-                        "nobody".into()
-                    } else {
-                        owners.join(" ")
-                    }
-                ),
-                "inferred" => format!(
-                    "no catalog-info claim; CODEOWNERS for {} names exactly one team ({})",
-                    a.path,
-                    owners.join(" ")
-                ),
-                _ => format!(
-                    "no catalog-info claim and no single CODEOWNERS team for {}",
-                    a.path
-                ),
-            };
-            let fix = match status {
-                "verified" => Value::Null,
-                "unverified" => json!(format!(
-                    "Make the claimed team a code owner of {} in CODEOWNERS, or change spec.owner to a team that is",
-                    a.path
-                )),
-                _ => json!(format!(
-                    "Add {} with spec.owner, and make that team a code owner of the file",
-                    a.path
-                )),
-            };
-            body["authority"] = json!({"type": a.ty, "status": status, "claim": claim, "codeowners_for_path": owners,
-                                       "path": a.path, "explanation": why, "fix": fix});
+            body["authority"] = ownership_evidence(e, field, a);
         }
-        return Json(body).into_response();
+        return Ok(body);
     }
     if let Some(rule) = &q.rule {
-        let (card, rname) = rule.split_once('/').unwrap_or((rule.as_str(), ""));
-        let Some(sc) = s.manifest.scorecards.iter().find(|x| x.name == card) else {
-            return problem(
-                StatusCode::NOT_FOUND,
-                "not-found",
-                format!("no scorecard {card}"),
-            );
-        };
-        let Some(r) = sc.rules.iter().find(|x| x.name == rname) else {
-            return problem(
-                StatusCode::NOT_FOUND,
-                "not-found",
-                format!("{card} has no rule {rname}"),
-            );
-        };
-        let scores = read.scores();
-        let outcome = &scores
-            .get(card)
-            .map(|c| c["rules"].clone())
-            .unwrap_or(Value::Null);
-        let hidden = outcome.get("redacted").is_some();
-        let observed: BTreeMap<String, Value> = if hidden {
-            BTreeMap::new()
-        } else {
-            fields_read(&r.check)
-                .into_iter()
-                .map(|f| {
-                    (
-                        f.clone(),
-                        shaped["fields"].get(&f).cloned().unwrap_or(Value::Null),
-                    )
-                })
-                .collect()
-        };
-        return Json(
-            json!({"entity": id, "scorecard": card, "rule": rname, "snapshot": p.snapshot_id,
+        return rule_explanation(read, rule, &shaped);
+    }
+    Err(problem(
+        StatusCode::BAD_REQUEST,
+        "bad-request",
+        "pass field= or rule=<scorecard>/<rule>",
+    ))
+}
+
+fn ownership_evidence(
+    e: &seikika_derive::Entity,
+    field: &str,
+    a: &seikika_model::manifest::Authority,
+) -> Value {
+    // Ownership evidence (D17): the claim, the CODEOWNERS rules for the path, and the rule.
+    let owners = seikika_derive::codeowners_for(e.fields.get(&a.rules), &a.path);
+    let status = e
+        .fields
+        .get(field)
+        .and_then(|v| v.get("status"))
+        .and_then(Value::as_str)
+        .unwrap_or("none");
+    let claim = e.fields.get(&a.claim);
+    let why = match status {
+        "verified" => format!(
+            "the claim {} is backed by CODEOWNERS for {} ({})",
+            claim.unwrap_or(&Value::Null),
+            a.path,
+            owners.join(" ")
+        ),
+        "unverified" => format!(
+            "the claim {} is not applied: CODEOWNERS for {} names {}, not the claimed team",
+            claim.unwrap_or(&Value::Null),
+            a.path,
+            if owners.is_empty() {
+                "nobody".into()
+            } else {
+                owners.join(" ")
+            }
+        ),
+        "inferred" => format!(
+            "no catalog-info claim; CODEOWNERS for {} names exactly one team ({})",
+            a.path,
+            owners.join(" ")
+        ),
+        _ => format!(
+            "no catalog-info claim and no single CODEOWNERS team for {}",
+            a.path
+        ),
+    };
+    let fix = match status {
+        "verified" => Value::Null,
+        "unverified" => json!(format!(
+            "Make the claimed team a code owner of {} in CODEOWNERS, or change spec.owner to a team that is",
+            a.path
+        )),
+        _ => json!(format!(
+            "Add {} with spec.owner, and make that team a code owner of the file",
+            a.path
+        )),
+    };
+    json!({"type": a.ty, "status": status, "claim": claim, "codeowners_for_path": owners,
+           "path": a.path, "explanation": why, "fix": fix})
+}
+
+#[expect(
+    clippy::result_large_err,
+    reason = "preserve the HTTP status, body and headers for REST callers"
+)]
+fn rule_explanation(read: &Entity, rule: &str, shaped: &Value) -> Result<Value, Response> {
+    let id = &read.id;
+    let s = &read.state;
+    let p = &read.snapshot;
+    let (card, rname) = rule.split_once('/').unwrap_or((rule, ""));
+    let Some(sc) = s.manifest.scorecards.iter().find(|x| x.name == card) else {
+        return Err(problem(
+            StatusCode::NOT_FOUND,
+            "not-found",
+            format!("no scorecard {card}"),
+        ));
+    };
+    let Some(r) = sc.rules.iter().find(|x| x.name == rname) else {
+        return Err(problem(
+            StatusCode::NOT_FOUND,
+            "not-found",
+            format!("{card} has no rule {rname}"),
+        ));
+    };
+    let scores = read.scores();
+    let outcome = &scores
+        .get(card)
+        .map(|c| c["rules"].clone())
+        .unwrap_or(Value::Null);
+    let hidden = outcome.get("redacted").is_some();
+    let observed: BTreeMap<String, Value> = if hidden {
+        BTreeMap::new()
+    } else {
+        fields_read(&r.check)
+            .into_iter()
+            .map(|f| {
+                (
+                    f.clone(),
+                    shaped["fields"].get(&f).cloned().unwrap_or(Value::Null),
+                )
+            })
+            .collect()
+    };
+    Ok(
+        json!({"entity": id, "scorecard": card, "rule": rname, "snapshot": p.snapshot_id,
             "level": r.level, "check": r.check, "fix": r.fix,
             "outcome": if hidden { outcome.clone() } else { outcome[rname]["outcome"].clone() },
             "evidence": if hidden { Value::Null } else { outcome[rname].get("evidence").cloned().unwrap_or(Value::Null) },
             "observed": observed}),
-        )
-        .into_response();
-    }
-    problem(
-        StatusCode::BAD_REQUEST,
-        "bad-request",
-        "pass field= or rule=<scorecard>/<rule>",
     )
 }
 
 /// Query of an action input's options: the entity and a search string.
 #[derive(Deserialize)]
 pub struct OptionsQuery {
-    entity: String,
-    q: Option<String>,
+    pub(crate) entity: String,
+    pub(crate) q: Option<String>,
 }
 
 /// `GET /v1/actions/{name}/options/{input}?entity=&q=` — per-entity options (enumFrom).
@@ -664,39 +741,47 @@ pub async fn options(
     Path((name, input)): Path<(String, String)>,
     Query(q): Query<OptionsQuery>,
 ) -> Response {
-    let caller = match s.caller(&headers).await {
-        Ok(c) => c,
-        Err(r) => return r,
-    };
-    let Some(p) = s.snapshot() else {
-        return problem(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "starting",
-            "no snapshot yet",
-        );
-    };
+    graphql::rest(
+        s,
+        headers,
+        None,
+        documents::OPTIONS,
+        json!({"name":name,"input":input,"entity":q.entity,"q":q.q}),
+    )
+    .await
+}
+
+pub(crate) async fn options_data(
+    read: &Read,
+    name: String,
+    input: String,
+    q: OptionsQuery,
+) -> Result<Value, Response> {
+    let s = &read.state;
+    let p = &read.snapshot;
+    let caller = &read.caller;
     let Some(action) = s.manifest.actions.iter().find(|a| a.name == name) else {
-        return problem(
+        return Err(problem(
             StatusCode::NOT_FOUND,
             "not-found",
             format!("no action {name}"),
-        );
+        ));
     };
     if !s
-        .visibility(&caller, &[q.entity.as_str()])
+        .visibility(caller, &[q.entity.as_str()])
         .await
         .map(|v| v[0].view)
         .unwrap_or(false)
         || !p.derived.entities.contains_key(&q.entity)
     {
-        return problem(
+        return Err(problem(
             StatusCode::NOT_FOUND,
             "not-found",
             format!("no entity {}", q.entity),
-        );
+        ));
     }
     let allowed = s
-        .allowed(&caller, &action.permission, &q.entity)
+        .allowed(caller, &action.permission, &q.entity)
         .await
         .unwrap_or(false);
     let needle = q.q.as_deref().map(str::to_lowercase);
@@ -715,13 +800,22 @@ pub async fn options(
                    "permissions": policy.and_then(|v| v.get("permissions"))})
         })
         .collect();
-    Json(json!({"action": name, "input": input, "entity": q.entity, "snapshot": p.snapshot_id, "allowed": allowed,
+    Ok(
+        json!({"action": name, "input": input, "entity": q.entity, "snapshot": p.snapshot_id, "allowed": allowed,
                 "disabled_reason": if allowed { Value::Null } else { json!(format!("you lack `{}`", action.permission)) },
-                "options": opts}))
-    .into_response()
+                "options": opts}),
+    )
 }
 
-fn connector_freshness(s: &AppState, p: &Published, id: &str) -> Vec<Value> {
+#[derive(serde::Serialize, async_graphql::SimpleObject)]
+pub(crate) struct Freshness {
+    connector: String,
+    kind: String,
+    last_read: Option<String>,
+    problem: Option<&'static str>,
+}
+
+pub(crate) fn connector_freshness(s: &AppState, p: &Published, id: &str) -> Vec<Freshness> {
     let mut seen = BTreeSet::new();
     p.derived.entities[id]
         .records
@@ -733,13 +827,55 @@ fn connector_freshness(s: &AppState, p: &Published, id: &str) -> Vec<Value> {
             let problem = s
                 .hub
                 .read(|h| h.failed_read(c, k).map(|f| f.status.as_str()));
-            json!({"connector": c, "kind": k, "last_read": last, "problem": problem})
+            Freshness {
+                connector: c.clone(),
+                kind: k.clone(),
+                last_read: last,
+                problem,
+            }
         })
         .collect()
 }
 
-/// `GET /v1/views/entity/{id}` — the full page by default. With `?view=tools`
-/// the portal already has the report and only needs the live controls.
+#[derive(serde::Serialize, async_graphql::SimpleObject)]
+pub(crate) struct ActionOffer {
+    name: String,
+    description: String,
+    permission: String,
+    allowed: bool,
+}
+
+pub(crate) async fn action_offers(
+    s: &AppState,
+    caller: &Caller,
+    id: &str,
+    kind: &str,
+) -> Vec<ActionOffer> {
+    let mut offers = Vec::new();
+    for a in s.manifest.actions.iter().filter(|a| a.kind == kind) {
+        offers.push(ActionOffer {
+            name: a.name.clone(),
+            description: a.description.clone(),
+            permission: a.permission.clone(),
+            allowed: s.allowed(caller, &a.permission, id).await.unwrap_or(false),
+        });
+    }
+    offers
+}
+
+pub(crate) async fn can_refresh(
+    s: &Arc<AppState>,
+    p: &Arc<Published>,
+    caller: &Caller,
+    id: &str,
+    vis: Visibility,
+) -> Result<bool, Response> {
+    Ok(crate::connectors::may_refresh(s, caller, id).await?
+        && !crate::connectors::refreshable(s, p, caller, id, &p.derived.entities[id], vis)
+            .is_empty())
+}
+
+/// `GET /v1/views/entity/{id}` — the full page, or just the live controls with `?view=tools`.
 pub async fn view_entity(
     State(s): S,
     headers: HeaderMap,
@@ -749,77 +885,15 @@ pub async fn view_entity(
     if crate::public_catalog::guest(&s, &headers) {
         return crate::public_catalog::entity(&s, &id, false);
     }
-    let read = match read_entity(&s, &headers, &id, None).await {
-        Ok(read) => read,
-        Err(r) => return r,
+    let document = if query.get("view").is_some_and(|view| view == "tools") {
+        documents::ENTITY_TOOLS
+    } else {
+        documents::ENTITY_PAGE
     };
-    let p = &read.snapshot;
-    let caller = &read.caller;
-    let e = &p.derived.entities[&id];
-    let vis = read.visibility();
-    let mut actions = Vec::new();
-    for a in s.manifest.actions.iter().filter(|a| a.kind == e.kind) {
-        let allowed = s.allowed(caller, &a.permission, &id).await.unwrap_or(false);
-        actions.push(json!({"name": a.name, "description": a.description, "allowed": allowed, "permission": a.permission}));
-    }
-    let refreshable = match crate::connectors::may_refresh(&s, caller, &id).await {
-        Ok(allowed) => {
-            allowed && !crate::connectors::refreshable(&s, p, caller, &id, e, vis).is_empty()
-        }
-        Err(r) => return r,
-    };
-    let mut body = json!({"snapshot": p.snapshot_id, "actions": actions,
-        "refreshable": refreshable, "freshness": connector_freshness(&s, p, &id)});
-    if query.get("view").is_some_and(|view| view == "tools") {
-        let mut restricted = serde_json::Map::new();
-        for sc in &s.manifest.scorecards {
-            let guard = Guard::score(sc, "summary");
-            if !vis.allows(&caller.reader, guard)
-                && p.derived
-                    .scores
-                    .get(&sc.name)
-                    .is_some_and(|rows| rows.contains_key(&id))
-            {
-                restricted.insert(
-                    sc.name.clone(),
-                    crate::access::redacted(&p.derived, &id, guard),
-                );
-            }
-        }
-        body["restricted"] = Value::Object(restricted);
-        body["assigned"] =
-            json!(crate::rebellion::has_assignment(&s, caller, &id, &e.kind, vis).await);
-        return crate::routes::unkept(crate::routes::with_snapshot(p, body));
-    }
-    let Some(entity) = read.shaped(None) else {
-        return missing_entity(&id);
-    };
-    let (mut out_rel, in_rel) =
-        match relation_arrays(&s, p, caller, &id, Incoming::WithFields, Some(50)).await {
-            Ok(r) => r,
-            Err(r) => return r,
-        };
-    out_rel.sort_by_key(|v| v.to_string());
-    let fixes: BTreeMap<_, BTreeMap<_, _>> = s
-        .manifest
-        .scorecards
-        .iter()
-        .map(|sc| {
-            (
-                &sc.name,
-                sc.rules.iter().map(|r| (&r.name, &r.fix)).collect(),
-            )
-        })
-        .collect();
-    body["entity"] = entity;
-    body["scorecards"] = Value::Object(read.scores());
-    body["fixes"] = json!(fixes);
-    body["relations"] = json!({"out": out_rel, "in": in_rel});
-    body["viewer"] = viewer(caller);
-    Json(body).into_response()
+    graphql::rest(s, headers, None, document, json!({"id":id})).await
 }
 
-fn viewer(c: &Caller) -> Value {
+pub(crate) fn viewer(c: &Caller) -> Value {
     json!({"user": c.user, "admin": c.reader.admin, "method": c.method})
 }
 
@@ -848,7 +922,7 @@ pub async fn view_home(
     if guest {
         return crate::public_catalog::home(&s);
     }
-    view_authenticated_home(s, headers).await
+    graphql::rest(s, headers, None, documents::HOME, Value::Null).await
 }
 
 /// The oldest last full read among several sources: how current a page over them is. Nothing when
@@ -858,18 +932,26 @@ fn oldest_read(reads: Vec<Option<String>>) -> Option<String> {
     reads?.into_iter().min()
 }
 
-async fn view_authenticated_home(s: Arc<AppState>, headers: HeaderMap) -> Response {
-    let caller = match s.caller(&headers).await {
-        Ok(c) => c,
-        Err(r) => return r,
-    };
-    let Some(p) = s.snapshot() else {
-        return problem(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "starting",
-            "no snapshot yet",
-        );
-    };
+#[derive(async_graphql::SimpleObject)]
+pub(crate) struct Home {
+    snapshot: String,
+    viewer: Value,
+    portal: Value,
+    teams: Vec<String>,
+    owned: Vec<Value>,
+    read_at: Option<String>,
+    kinds: Value,
+    scorecards: Vec<Value>,
+    campaigns: Vec<Value>,
+}
+
+pub(crate) async fn home_data(
+    read: &Read,
+    selection: async_graphql::Lookahead<'_>,
+) -> Result<Home, Response> {
+    let s = &read.state;
+    let p = &read.snapshot;
+    let caller = &read.caller;
     let login = caller.user.trim_start_matches("user:");
     let teams: Vec<String> = p
         .derived
@@ -889,20 +971,17 @@ async fn view_authenticated_home(s: Arc<AppState>, headers: HeaderMap) -> Respon
         .map(String::as_str)
         .collect();
     let ids: Vec<&str> = owned.into_iter().collect();
-    let vis = match s.visibility(&caller, &ids).await {
-        Ok(v) => v,
-        Err(r) => return r,
-    };
+    let vis = s.visibility(caller, &ids).await?;
     let mut items = Vec::new();
     let mut reads = Vec::new();
     let owned = ids.iter().zip(vis);
-    for (id, v) in owned.filter(|(id, v)| owner_is_visible(&s, &p, &caller, id, *v)) {
+    for (id, v) in owned.filter(|(id, v)| owner_is_visible(s, p, caller, id, *v)) {
         reads.extend(
-            connector_freshness(&s, &p, id)
-                .iter()
-                .map(|f| f["last_read"].as_str().map(String::from)),
+            connector_freshness(s, p, id)
+                .into_iter()
+                .map(|f| f.last_read),
         );
-        let scores = s.shape_scores(&p, &caller, id, v);
+        let scores = s.shape_scores(p, caller, id, v);
         let failing: Vec<String> = scores
             .iter()
             .flat_map(|(card, sc)| {
@@ -918,15 +997,46 @@ async fn view_authenticated_home(s: Arc<AppState>, headers: HeaderMap) -> Respon
             scores.iter().map(|(k, v)| (k, &v["level"])).collect();
         items.push(json!({"id": id, "kind": p.derived.entities[*id].kind, "levels": levels, "failing": failing}));
     }
-    let kinds = match visible_kinds(&s, &p, &caller).await {
-        Ok(kinds) => kinds,
-        Err(r) => return r,
+    let kinds = if selection.field("kinds").exists() {
+        json!(visible_kinds(s, p, caller).await?)
+    } else {
+        Value::Null
     };
-    Json(json!({"snapshot": p.snapshot_id, "viewer": viewer(&caller), "portal": s.manifest.portal,
-                "teams": teams, "owned": items, "read_at": oldest_read(reads), "kinds": kinds,
-                "scorecards": s.manifest.scorecards.iter().map(|sc| crate::report::with_scorecard_target(&s.manifest, sc, json!({"name": sc.name, "kind": sc.kind}))).collect::<Vec<_>>(),
-                "campaigns": home_campaigns(&s, &p)}))
-    .into_response()
+    let scorecards = if selection.field("scorecards").exists() {
+        home_scorecards(s)
+    } else {
+        Vec::new()
+    };
+    let campaigns = if selection.field("campaigns").exists() {
+        home_campaigns(s, p)
+    } else {
+        Vec::new()
+    };
+    Ok(Home {
+        snapshot: p.snapshot_id.clone(),
+        viewer: viewer(caller),
+        portal: json!(s.manifest.portal),
+        teams,
+        owned: items,
+        read_at: oldest_read(reads),
+        kinds,
+        scorecards,
+        campaigns,
+    })
+}
+
+fn home_scorecards(s: &AppState) -> Vec<Value> {
+    s.manifest
+        .scorecards
+        .iter()
+        .map(|sc| {
+            crate::report::with_scorecard_target(
+                &s.manifest,
+                sc,
+                json!({"name":sc.name,"kind":sc.kind}),
+            )
+        })
+        .collect()
 }
 
 /// How many entities of each kind `caller` may see.
@@ -970,32 +1080,32 @@ fn home_campaigns(s: &AppState, p: &Published) -> Vec<Value> {
 
 /// `GET /v1/views/scorecard/{name}` — level distribution and worst rules over visible entities.
 pub async fn view_scorecard(State(s): S, headers: HeaderMap, Path(name): Path<String>) -> Response {
-    let caller = match s.caller(&headers).await {
-        Ok(c) => c,
-        Err(r) => return r,
-    };
-    let Some(p) = s.snapshot() else {
-        return problem(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "starting",
-            "no snapshot yet",
-        );
-    };
+    graphql::rest(
+        s,
+        headers,
+        None,
+        documents::SCORECARD_VIEW,
+        json!({"name":name}),
+    )
+    .await
+}
+
+pub(crate) async fn view_scorecard_data(read: &Read, name: String) -> Result<Value, Response> {
+    let s = &read.state;
+    let p = &read.snapshot;
+    let caller = &read.caller;
     let Some(sc) = s.manifest.scorecards.iter().find(|x| x.name == name) else {
-        return problem(
+        return Err(problem(
             StatusCode::NOT_FOUND,
             "not-found",
             format!("no scorecard {name}"),
-        );
+        ));
     };
-    let rows = match visible_rows(&s, &p, &caller, &name).await {
-        Ok(rows) => rows,
-        Err(r) => return r,
-    };
+    let rows = visible_rows(s, p, caller, &name).await?;
     let mut by_level: BTreeMap<String, Vec<&str>> = BTreeMap::new();
     let mut fails: BTreeMap<String, usize> = BTreeMap::new();
     for (id, score, v) in rows {
-        let card = shape_score(&p.derived, &caller, id, v, sc, score);
+        let card = shape_score(&p.derived, caller, id, v, sc, score);
         by_level.entry(level_name(&card)).or_default().push(id);
         for (r, o) in card["rules"].as_object().into_iter().flatten() {
             if o["outcome"] == "fail" {
@@ -1003,29 +1113,24 @@ pub async fn view_scorecard(State(s): S, headers: HeaderMap, Path(name): Path<St
             }
         }
     }
-    Json(json!({"snapshot": p.snapshot_id, "scorecard": sc, "by_level": by_level, "failing_rules": fails})).into_response()
+    Ok(
+        json!({"snapshot": p.snapshot_id, "scorecard": sc, "by_level": by_level, "failing_rules": fails}),
+    )
 }
 
 /// `GET /v1/scorecards` — every scorecard with its kind, levels and level counts over the entities
 /// the caller may see.
 pub async fn scorecards(State(s): S, headers: HeaderMap) -> Response {
-    let caller = match s.caller(&headers).await {
-        Ok(c) => c,
-        Err(r) => return r,
-    };
-    let Some(p) = s.snapshot() else {
-        return problem(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "starting",
-            "no snapshot yet",
-        );
-    };
+    graphql::rest(s, headers, None, documents::SCORECARDS, Value::Null).await
+}
+
+pub(crate) async fn scorecards_data(read: &Read) -> Result<Value, Response> {
+    let s = &read.state;
+    let p = &read.snapshot;
+    let caller = &read.caller;
     let mut out = Vec::new();
     for sc in &s.manifest.scorecards {
-        let rows = match visible_rows(&s, &p, &caller, &sc.name).await {
-            Ok(r) => r,
-            Err(r) => return r,
-        };
+        let rows = visible_rows(s, p, caller, &sc.name).await?;
         let mut by_level: BTreeMap<&str, usize> = BTreeMap::new();
         for (_, score, vis) in rows {
             let level = vis
@@ -1037,19 +1142,19 @@ pub async fn scorecards(State(s): S, headers: HeaderMap) -> Response {
                         "rules": sc.rules.iter().map(|r| json!({"name": r.name, "level": r.level})).collect::<Vec<_>>(),
                         "by_level": by_level})));
     }
-    Json(json!({"snapshot": p.snapshot_id, "scorecards": out})).into_response()
+    Ok(json!({"snapshot": p.snapshot_id, "scorecards": out}))
 }
 
 /// Query of `GET /v1/scorecards/{name}`: filters on one rule's outcome or on a level.
 #[derive(Deserialize)]
 pub struct ResultsQuery {
     /// Explain whether this entity is eligible and why.
-    entity: Option<String>,
+    pub(crate) entity: Option<String>,
     /// Only entities where this rule has `outcome` (default `fail` when a rule is given).
-    rule: Option<String>,
-    outcome: Option<String>,
+    pub(crate) rule: Option<String>,
+    pub(crate) outcome: Option<String>,
     /// Only entities at this level (`none`, `skipped`, or a scorecard level).
-    level: Option<String>,
+    pub(crate) level: Option<String>,
 }
 
 /// `GET /v1/scorecards/{name}?rule=&outcome=&level=` — one row per visible entity: its level, the
@@ -1060,52 +1165,56 @@ pub async fn scorecard_results(
     Path(name): Path<String>,
     Query(q): Query<ResultsQuery>,
 ) -> Response {
-    let caller = match s.caller(&headers).await {
-        Ok(c) => c,
-        Err(r) => return r,
-    };
-    let Some(p) = s.snapshot() else {
-        return problem(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "starting",
-            "no snapshot yet",
-        );
-    };
+    graphql::rest(
+        s,
+        headers,
+        None,
+        documents::SCORECARD,
+        json!({"name":name,"entity":q.entity,"rule":q.rule,"outcome":q.outcome,"level":q.level}),
+    )
+    .await
+}
+
+pub(crate) async fn scorecard_results_data(
+    read: &Read,
+    name: String,
+    q: ResultsQuery,
+) -> Result<Value, Response> {
+    let s = &read.state;
+    let p = &read.snapshot;
+    let caller = &read.caller;
     let Some(sc) = s.manifest.scorecards.iter().find(|x| x.name == name) else {
-        return problem(
+        return Err(problem(
             StatusCode::NOT_FOUND,
             "not-found",
             format!("no scorecard {name}"),
-        );
+        ));
     };
     if let Some(id) = &q.entity {
         if q.rule.is_some() || q.level.is_some() || q.outcome.is_some() {
-            return problem(
+            return Err(problem(
                 StatusCode::BAD_REQUEST,
                 "invalid-filter",
                 "use entity separately from rule, outcome and level",
-            );
+            ));
         }
-        return eligibility::explain(&s, &p, &caller, sc, id).await;
+        return eligibility::explain(s, p, caller, sc, id).await;
     }
     if let Some(r) = &q.rule
         && !sc.rules.iter().any(|x| &x.name == r)
     {
-        return problem(
+        return Err(problem(
             StatusCode::NOT_FOUND,
             "not-found",
             format!("{name} has no rule {r}"),
-        );
+        ));
     }
-    let rows = match visible_rows(&s, &p, &caller, &name).await {
-        Ok(r) => r,
-        Err(r) => return r,
-    };
+    let rows = visible_rows(s, p, caller, &name).await?;
     let want = q.outcome.as_deref().unwrap_or("fail");
     let mut out = Vec::new();
     let mut by_level: BTreeMap<String, usize> = BTreeMap::new();
     for (id, score, vis) in rows {
-        let card = shape_score(&p.derived, &caller, id, vis, sc, score);
+        let card = shape_score(&p.derived, caller, id, vis, sc, score);
         let level = level_name(&card);
         if q.level.as_deref().is_some_and(|l| l != level) {
             continue;
@@ -1127,34 +1236,30 @@ pub async fn scorecard_results(
         out.push(json!({"id": id, "level": card["level"],
                         "failing": if hidden { card["rules"].clone() } else { json!(failing) }}));
     }
-    Json(crate::report::with_scorecard_target(&s.manifest, sc, json!({"snapshot": p.snapshot_id, "scorecard": name, "kind": sc.kind, "levels": sc.levels,
+    Ok(crate::report::with_scorecard_target(
+        &s.manifest,
+        sc,
+        json!({"snapshot": p.snapshot_id, "scorecard": name, "kind": sc.kind, "levels": sc.levels,
                 "filter": {"rule": q.rule, "outcome": q.rule.as_ref().map(|_| want), "level": q.level},
-                "count": out.len(), "by_level": by_level, "entities": out})))
-    .into_response()
+                "count": out.len(), "by_level": by_level, "entities": out}),
+    ))
 }
 
 /// `GET /v1/campaigns` — every campaign with progress over entities the caller may see.
 pub async fn campaigns(State(s): S, headers: HeaderMap) -> Response {
-    let caller = match s.caller(&headers).await {
-        Ok(c) => c,
-        Err(r) => return r,
-    };
-    let Some(p) = s.snapshot() else {
-        return problem(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "starting",
-            "no snapshot yet",
-        );
-    };
+    graphql::rest(s, headers, None, documents::CAMPAIGNS, Value::Null).await
+}
+
+pub(crate) async fn campaigns_data(read: &Read) -> Result<Value, Response> {
+    let s = &read.state;
+    let p = &read.snapshot;
+    let caller = &read.caller;
     let mut out = Vec::new();
     for c in &s.manifest.campaigns {
-        let row = match campaign_row(&s, &p, &caller, c).await {
-            Ok(r) => r,
-            Err(r) => return r,
-        };
+        let row = campaign_row(s, p, caller, c).await?;
         out.push(row);
     }
-    Json(json!({"snapshot": p.snapshot_id, "campaigns": out})).into_response()
+    Ok(json!({"snapshot": p.snapshot_id, "campaigns": out}))
 }
 
 /// `GET /v1/campaigns/{name}` — one campaign's progress and per-entity gaps the caller may see.
@@ -1163,27 +1268,23 @@ pub async fn campaign_results(
     headers: HeaderMap,
     Path(name): Path<String>,
 ) -> Response {
-    let caller = match s.caller(&headers).await {
-        Ok(c) => c,
-        Err(r) => return r,
-    };
-    let Some(p) = s.snapshot() else {
-        return problem(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "starting",
-            "no snapshot yet",
-        );
-    };
+    graphql::rest(s, headers, None, documents::CAMPAIGN, json!({"name":name})).await
+}
+
+pub(crate) async fn campaign_results_data(read: &Read, name: String) -> Result<Value, Response> {
+    let s = &read.state;
+    let p = &read.snapshot;
+    let caller = &read.caller;
     let Some(c) = s.manifest.campaigns.iter().find(|x| x.name == name) else {
-        return problem(
+        return Err(problem(
             StatusCode::NOT_FOUND,
             "not-found",
             format!("no campaign {name}"),
-        );
+        ));
     };
-    match campaign_row(&s, &p, &caller, c).await {
-        Ok(row) => Json(json!({"snapshot": p.snapshot_id, "campaign": row})).into_response(),
-        Err(r) => r,
+    match campaign_row(s, p, caller, c).await {
+        Ok(row) => Ok(json!({"snapshot": p.snapshot_id, "campaign": row})),
+        Err(r) => Err(r),
     }
 }
 
@@ -1300,24 +1401,20 @@ fn level_name(card: &Value) -> String {
 
 /// `GET /v1/views/ops` — operator page: snapshot, connectors, pending commands, diagnostics.
 pub async fn view_ops(State(s): S, headers: HeaderMap) -> Response {
-    match s.caller(&headers).await {
-        Ok(c) if c.reader.admin => {}
-        Ok(c) => {
-            return problem(
-                StatusCode::FORBIDDEN,
-                "forbidden",
-                format!("{} is not a portal admin", c.user),
-            );
-        }
-        Err(r) => return r,
+    graphql::rest(s, headers, None, documents::OPS, Value::Null).await
+}
+
+pub(crate) async fn view_ops_data(read: &Read) -> Result<Value, Response> {
+    let s = &read.state;
+    let p = &read.snapshot;
+    let caller = &read.caller;
+    if !caller.reader.admin {
+        return Err(problem(
+            StatusCode::FORBIDDEN,
+            "forbidden",
+            format!("{} is not a portal admin", caller.user),
+        ));
     }
-    let Some(p) = s.snapshot() else {
-        return problem(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "starting",
-            "no snapshot yet",
-        );
-    };
     let unverified: Vec<&String> = p
         .derived
         .entities
@@ -1339,18 +1436,19 @@ pub async fn view_ops(State(s): S, headers: HeaderMap) -> Response {
             let last: BTreeMap<&String, Value> =
                 c.records.iter().map(|k| (k, json!(s.hub.last_read(&c.name, k).map(seikika_connect::hub::rfc3339)))).collect();
             json!({"name": c.name, "runtime": c.runtime, "registered": regs.get(&c.name).map(|r| seikika_connect::hub::rfc3339(r.at)), "last_read": last,
-                "failed_reads": crate::connectors::failed_reads(&s, c),
-                "held_removals": crate::resync::held(&s, c),
+                "failed_reads": crate::connectors::failed_reads(s, c),
+                "held_removals": crate::resync::held(s, c),
                 "not_started": s.not_started.lock().unwrap().get(&c.name).map(|(message, at)| json!({"message": message, "at": seikika_connect::hub::rfc3339(*at)})),
                 "warnings": s.warnings_of(&c.name)})
         })
         .collect();
-    Json(json!({"snapshot": p.snapshot_id, "input_version": p.input_version, "recompute_ms": p.recompute.as_millis() as u64,
+    Ok(
+        json!({"snapshot": p.snapshot_id, "input_version": p.input_version, "recompute_ms": p.recompute.as_millis() as u64,
                 "connectors": connectors, "pending_commands": s.hub.pending(),
-                "notifications": crate::notifications::delivery_status(&s).await,
+                "notifications": crate::notifications::delivery_status(s).await,
                 "diagnostics": p.derived.diagnostics, "unverified_ownership": unverified, "orphans": p.derived.orphans,
-                "unlisted": unlisted(&s.manifest, &p.derived)}))
-    .into_response()
+                "unlisted": unlisted(&s.manifest, &p.derived)}),
+    )
 }
 
 /// The orphans by kind, with the connectors that may list a kind's items (`identityFrom`) and those

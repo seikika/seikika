@@ -139,6 +139,7 @@ class Local(unittest.TestCase):
 
     @patch.object(local, "verify")
     @patch.object(local, "install_maintainer")
+    @patch.dict(os.environ, SEIKIKA_LOCAL_OCR_DIR="inherited")
     def test_local_views(self, install, verify):
         with patch.object(local.subprocess, "call", return_value=0) as call:
             for args in (
@@ -150,6 +151,11 @@ class Local(unittest.TestCase):
             ):
                 self.assertEqual(local.main(args), 0)
                 command = call.call_args.args[0]
+                cache = call.call_args.kwargs["env"].get("SEIKIKA_LOCAL_OCR_DIR")
+                if os.getenv("CI") or "refresh" in args:
+                    self.assertIsNone(cache)
+                else:
+                    self.assertEqual(cache, str(self.folder))
                 self.assertIn(".seikika", command)
                 self.assertEqual(command[-2:], ["--skip", local.SKIP])
                 self.assertNotIn("--baseline", command)
@@ -215,6 +221,7 @@ class Local(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "seikika-facts.*Move .* aside"):
             local.verify(self.root / "bin")
 
+    @patch.dict(os.environ, SEIKIKA_LOCAL_OCR_DIR="inherited")
     def test_source_and_exit_code(self):
         with self.assertRaisesRegex(SystemExit, "build"):
             local.main(["--source", "validate", ".seikika"])
@@ -223,6 +230,7 @@ class Local(unittest.TestCase):
         (folder / "seikika").touch()
         with patch.object(local.subprocess, "call", return_value=7) as call:
             self.assertEqual(local.main(["--source", "validate", ".seikika"]), 7)
+            self.assertNotIn("SEIKIKA_LOCAL_OCR_DIR", call.call_args.kwargs["env"])
             self.assertEqual(
                 call.call_args.args[0], [folder / "seikika", "validate", ".seikika"]
             )

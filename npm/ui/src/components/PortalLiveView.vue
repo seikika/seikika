@@ -27,6 +27,7 @@ import { ROLE, roleForEntity, type StandardRole } from "@seikika/ui/standard-rol
 import type { Json, PortalApi } from "../api";
 import { listed } from "../attention";
 import { PortalRequestError, usePortalApi, usePortalRequest } from "../requests";
+import { portalQuery } from "../graphql";
 import { keptInPlace } from "@seikika/ui/place";
 import { ago, allMatches, answersFor, brokenEntities, browsable, fieldsOf, kindTitle, rank, titleOf } from "../catalog";
 import { explain } from "../diagnostics";
@@ -41,10 +42,12 @@ const guestSearch = computed(() => search.value ? props.guestReport : undefined)
 const api = usePortalApi();
 let publicList = false;
 const readView: PortalApi = async (path, init) => {
+  if (path === "/v1/views/ops") return portalQuery(api, ["PortalOperations"], init);
   if (path.startsWith("/v1/entities?") && !props.publicCatalog && !publicList) {
-    const projected = await api(path + "&fields=title,displayName,name,description,ownership,owner", init);
-    // A direct guest search may run before the host has received its audience projection.
-    if (projected.status !== 400 || projected.body?.code !== "public-catalog-query" || init?.signal?.aborted) return projected;
+    const params = new URLSearchParams(path.split("?")[1]);
+    const projected = await portalQuery(api, ["Search", { q: params.get("q"), cursor: params.get("cursor") }], init);
+    // Direct guest searches can precede the host's audience projection.
+    if (projected.status !== 401 || init?.signal?.aborted) return projected;
     publicList = true;
   }
   return api(path, init);

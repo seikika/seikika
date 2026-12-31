@@ -348,6 +348,11 @@ pub struct Derived { pub snapshot: SnapshotId, pub entities: Entities, pub score
 
 ### 7.2 REST API (`/v1`, OpenAPI 3.1 generated per portal)
 
+The signed-in UI also sends registered read operations to `POST /v1/graphql`. This internal
+interface ships with the portal. Other clients can keep using the REST paths below.
+[Portal deployment and batching](../experiments/graphql/README.md) describes the request
+limits, response order and per-operation errors.
+
 | Method and path | Purpose |
 |---|---|
 | `GET /v1/entities?kind=&filter=<CEL>&fields=&cursor=&include=relations` | List, facet-shaped; `include=relations` adds each item's `inbound` and `outbound`, naming only entities the caller may view through fields the caller may read (D01M96X8TGAM7WXTFXRARRX1PCQ) |
@@ -676,7 +681,8 @@ OTel traces and logs via `seikika-telemetry` (init before listeners; honour `OTE
 publication), `seikika_publication_failures_total`, `seikika_http_request_seconds{method,route,status}`,
 `seikika_postgres_connections{state}`, `seikika_ingest_records_total`,
 `seikika_command_duration_seconds{status}`, `seikika_run_transitions_total{state}`,
-`seikika_authz_checks_total{decision}`, `seikika_mcp_tool_calls_total{tool}`. Analytics sinks are
+`seikika_authz_checks_total{decision}`, `seikika_mcp_tool_calls_total{tool}`,
+`seikika_graphql_operations_total{operation,outcome}`. Analytics sinks are
 deferred beyond `none`/`otlp` (D6 keeps PostHog as a later reference sink). See
 [observability.md](./design/observability.md).
 

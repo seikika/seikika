@@ -4,15 +4,16 @@
  * campaign draws the percentage that met it, with its target.
  */
 import { computed, ref } from "vue";
-import { usePortalRequest } from "../requests";
+import { usePortalQuery } from "../graphql";
 import { areas, ceiling, changes, percent, points, type Day, type Series } from "../history";
 
 const props = defineProps<{ scorecard?: string; campaign?: string; levels?: { level: string; color: string }[]; snapshot?: string | number | null }>();
 const PERIODS = [30, 90, 365];
 const back = ref(90);
-const { result, loading } = usePortalRequest(() =>
-  (props.campaign ? "/v1/campaigns/" + encodeURIComponent(props.campaign) : "/v1/scorecards/" + encodeURIComponent(props.scorecard ?? ""))
-  + "/history?days=" + back.value, { revalidate: true, scope: () => props.snapshot });
+const { result, loading } = usePortalQuery(() => [
+  props.campaign ? "CampaignHistory" : "ScorecardHistory",
+  { id: props.campaign || props.scorecard || "", days: back.value },
+], { scope: () => props.snapshot });
 const body = computed(() => result.value?.status === 200 ? result.value.body as { days: Day[]; targetPercent?: number } : null);
 const days = computed(() => body.value?.days ?? []);
 const series = computed<Series[]>(() => props.campaign

@@ -55,16 +55,6 @@ records:
     basis: measured
     check: crates/seikika-connect/src/sdk.rs
     scope: [crates/seikika-connect/src/sdk.rs, extensions/connectors]
-  - id: features-only-after-welcome
-    name: a_connector_from_a_later_release_registers_and_learns_what_it_may_use
-    decision: D01M939Q54YMW25S35NCQ97VXP5
-    decisionDoc: docs/decisions/D01M939Q54YMW25S35NCQ97VXP5.md
-    statement: >-
-      The portal lists its features in welcome and ignores what it does not
-      know; messages from v0.5.0 still validate against the current schema.
-    basis: measured
-    check: crates/seikika-connect-core/tests/probes/compat.rs
-    scope: [crates/seikika-model/schema/connector-messages.schema.json]
   - id: numbered-batches-apply-once
     name: numbered_batches_apply_once_and_in_order
     decision: D01M939Q54YMW25S35NCQ97VXP5
@@ -120,16 +110,6 @@ records:
     basis: measured
     check: crates/seikika-model/tests/cases.json
     scope: [crates/seikika-model/schema/manifest.schema.json]
-  - id: adapters-never-act
-    name: it_registers_what_the_catalog_allows
-    decision: D01M944WKK8VSJEPRFPPDH137R7
-    decisionDoc: docs/decisions/D01M944WKK8VSJEPRFPPDH137R7.md
-    statement: >-
-      The Singer adapter registers resync, and since where the catalog allows
-      it; it never declares actions or a refresh by external id.
-    basis: measured
-    check: crates/seikika-connector-singer/tests/conformance.rs
-    scope: [crates/seikika-connector-singer/src]
   - id: adapters-delete-only-after-a-complete-read
     name: a_tap_that_exits_non_zero_mid_stream_fails_and_keeps_nothing
     decision: D01M944WKK8VSJEPRFPPDH137R7
@@ -170,16 +150,6 @@ records:
     basis: measured
     check: crates/seikika-cli/tests/input_bundles.rs
     scope: [crates/seikika-cli/src/report]
-  - id: dataset-capabilities
-    name: future_optional_child_metadata_is_opaque_but_new_semantics_stop_all_consumers
-    decision: D01MA3Z6KGVYKDSGGEX0YFN07RV
-    decisionDoc: docs/decisions/D01MA3Z6KGVYKDSGGEX0YFN07RV.md
-    statement: >-
-      A dataset reader accepts opaque optional metadata. An unsupported
-      requirement in any component stops replay of the entire tree.
-    basis: measured
-    check: crates/seikika-cli/tests/dataset_tree.rs
-    scope: [crates/seikika-cli/src/report/bundle]
   - id: distinct-dataset-readers
     name: test_copied_release_cannot_stand_in_for_candidate
     decision: D01MA5AXGH33H3HV6SXA4EH1J9T

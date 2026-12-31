@@ -1,6 +1,10 @@
 # GraphQL for Rich Catalog Pages: Evaluation and Decision
 
-> **Status 2026-11-20 (D43): deferred design.** Nothing in this document is in v1. The minimal UI uses composite REST view endpoints instead ([minimal-ui.md](./minimal-ui.md) §6). v1's UI uses a handful of REST view endpoints. This design returns if a non-first-party UI client appears or entity pages need more than three round trips at the p95 budget ([technology-critique.md](../technology-critique.md) §8.1).
+> **[Implementation decision](../decisions/D01MB4WB16E60W6B5YQJ21Z313M.md).** The signed-in portal uses registered, read-only GraphQL operations
+> alongside [REST views](./minimal-ui.md). REST handlers also run fixed documents in process.
+> See the [portal guide](../../experiments/graphql/README.md) for the deployed contract, limits,
+> metrics and rollback. The wider D43 proposal below, including generated schema types,
+> static cost analysis and operator-supplied production queries, remains deferred.
 
 *Status: research + decision, 2026-11-19. Related: [plan.md](../plan.md) §4.5 (interfaces),
 [authorization.md](../authorization.md), [incremental-computation.md](./incremental-computation.md),

@@ -7,6 +7,7 @@ upgrade that changes selection or rule lookup fails here before it changes a sco
 """
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -81,6 +82,46 @@ class ReviewCoverage(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         cls.tmp.cleanup()
+
+    def test_local_selection_tracks_the_live_scan(self):
+        with tempfile.TemporaryDirectory() as root:
+            cache = Path(root, "ocr.cache")
+            repo = Path(root, "repo")
+            repo.mkdir()
+            git(repo, "init", "-q")
+            for name, contents in FILES.items():
+                path = repo / name
+                path.parent.mkdir(exist_ok=True, parents=True)
+                path.write_text(contents)
+            git(repo, "add", "-A")
+            git(repo, "commit", "-q", "-m", "initial")
+
+            def records(reuse):
+                env = dict(os.environ, SEIKIKA_LOCAL_OCR_DIR=root if reuse else "")
+                return subprocess.check_output(
+                    [sys.executable, "-B", str(FITTING), "--root", str(repo)], env=env
+                )
+
+            initial = records(False)
+            self.assertEqual(initial, records(True))
+            self.assertTrue(cache.is_file())
+            self.assertEqual(initial, records(True))
+            # Change content without changing paths or file length.
+            source = repo / "src/lib.rs"
+            source.write_bytes(b"\0" * source.stat().st_size)
+            changed = records(False)
+            self.assertNotEqual(initial, changed)
+            self.assertEqual(changed, records(True))
+            extra = repo / "new.rs"
+            extra.write_text(FILES["src/lib.rs"])
+            self.assertEqual(records(False), records(True))
+            config = repo / ".opencodereview/rule.json"
+            config.write_text(json.dumps({"exclude": ["new.rs"]}))
+            self.assertEqual(records(False), records(True))
+            extra.unlink()
+            self.assertEqual(records(False), records(True))
+            cache.write_bytes(b"broken")
+            self.assertEqual(records(False), records(True))
 
     def test_unsupported_extension_is_not_reviewed(self):
         self.assertFalse(self.files["schema/portal.cue"]["reviewed"])

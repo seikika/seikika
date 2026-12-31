@@ -9,12 +9,12 @@
 import { computed, watch } from "vue";
 import PageHeader from "@seikika/ui/components/PageHeader.vue";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
-import { usePortalRequest } from "../requests";
+import { usePortalQuery } from "../graphql";
 import { layout, places, reach, type Entry } from "../radar";
 import PortalStatus from "./PortalStatus.vue";
 
 const props = defineProps<{ snapshot?: string | number | null }>();
-const { result, reload } = usePortalRequest(() => "/v1/entities?kind=Technology&limit=1000", { retryUnavailable: true });
+const { result, reload } = usePortalQuery(() => ["Radar"], { retryUnavailable: true });
 watch(() => props.snapshot, () => reload());
 
 const RADIUS = 300;

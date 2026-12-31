@@ -44,11 +44,11 @@ _.path = ["{{config_root}}/target/debug"]
 
 # Local checks default to released binaries. CI always exercises this checkout.
 [vars]
-seikika_release = "0.20.0"
+seikika_release = "0.21.0"
 fixture_bin = "{% if env.CI | default(value='') or env.SEIKIKA_SOURCE | default(value='') == '1' %}debug{% else %}local/{{vars.seikika_release}}{% endif %}"
 fixture_setup = "{% if vars.fixture_bin == 'debug' %}build:rust{% else %}setup:seikika{% endif %}"
 
-seikika_commit = "106076cf9c116dfb56412ef9d162bdcc2e40a9a6"
+seikika_commit = "91ad181f0a847baeb6ec784888813cc10165a50f"
 local_skip = "runner,sdk-docs,rust-coverage,py-coverage,js-coverage,workflow-inventory,ci-lint,github-actions,maintainer-openssf,maintainer-writing,maintainer-task-runner,maintainer-language-checks,module-coupling,maintainer-advisories"
 report_setup = "{% if vars.fixture_bin == 'debug' %}build:rust{% else %}setup:maintainer{% endif %}"
 report_cli = "{% if vars.fixture_bin == 'debug' %}seikika{% else %}python3 -B scripts/local.py{% endif %}"

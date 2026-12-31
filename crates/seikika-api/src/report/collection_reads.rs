@@ -1,18 +1,18 @@
 //! Signed-in collection discovery and paged reads over the same membership as the portal.
 
 use super::{AppState, Audience, Caller, Published, collections, problem};
+use crate::graphql::{self, documents};
 use axum::{
-    Json,
     extract::{Path, Query, State},
-    http::{HeaderMap, StatusCode, header},
-    response::{IntoResponse, Response},
+    http::{HeaderMap, StatusCode},
+    response::Response,
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
-#[derive(Default, Deserialize)]
+#[derive(Default, Deserialize, serde::Serialize, async_graphql::InputObject)]
 pub(crate) struct Page {
     limit: Option<usize>,
     after: Option<String>,
@@ -20,7 +20,7 @@ pub(crate) struct Page {
 }
 
 pub(crate) async fn list(State(state): State<Arc<AppState>>, headers: HeaderMap) -> Response {
-    read(&state, &headers, None, Page::default()).await
+    graphql::rest(state, headers, None, documents::COLLECTIONS, Value::Null).await
 }
 
 pub(crate) async fn detail(
@@ -29,54 +29,57 @@ pub(crate) async fn detail(
     Path(name): Path<String>,
     Query(page): Query<Page>,
 ) -> Response {
-    read(&state, &headers, Some(&name), page).await
+    graphql::rest(
+        state,
+        headers,
+        None,
+        documents::COLLECTION,
+        json!({"name":name,"page":page}),
+    )
+    .await
 }
 
-async fn read(state: &AppState, headers: &HeaderMap, name: Option<&str>, page: Page) -> Response {
-    let caller = match state.caller(headers).await {
-        Ok(caller) => caller,
-        Err(response) => return response,
-    };
-    let Some(published) = state.snapshot() else {
-        return problem(
-            StatusCode::SERVICE_UNAVAILABLE,
-            "starting",
-            "no snapshot yet",
-        );
-    };
+pub(crate) async fn read(
+    session: &graphql::Read,
+    name: Option<&str>,
+    page: Page,
+) -> Result<Value, Response> {
+    let state = &session.state;
+    let published = &session.snapshot;
+    let caller = &session.caller;
     if page
         .snapshot
         .as_ref()
         .is_some_and(|s| s != &published.snapshot_id)
     {
-        return problem(
+        return Err(problem(
             StatusCode::CONFLICT,
             "snapshot-changed",
             "restart from the first collection page",
-        );
+        ));
     }
     let limit = page.limit.unwrap_or(100);
     if !(1..=1000).contains(&limit) {
-        return problem(
+        return Err(problem(
             StatusCode::BAD_REQUEST,
             "bad-limit",
             "limit must be between 1 and 1000",
-        );
+        ));
     }
-    let mut views = match visible_views(state, &published, &caller, name).await {
+    let mut views = match visible_views(state, published, caller, name).await {
         Ok(views) => views,
-        Err(response) => return response,
+        Err(response) => return Err(response),
     };
     if name.is_some()
         && let Some(view) = views.pop()
     {
-        return detail_json(view, &page, limit, &published.snapshot_id);
+        return Ok(detail_json(view, &page, limit, &published.snapshot_id));
     }
     let summaries: Vec<_> = views.into_iter().map(|view| json!({
         "name": view.name, "title": view.title, "description": view.description, "kinds": view.kinds,
         "columns": view.columns, "count": view.members.len(),
     })).collect();
-    private_json(json!({"snapshot": published.snapshot_id, "collections": summaries}))
+    Ok(json!({"snapshot": published.snapshot_id, "collections": summaries}))
 }
 
 async fn visible_views<'a>(
@@ -131,7 +134,7 @@ fn detail_json(
     page: &Page,
     limit: usize,
     snapshot: &str,
-) -> Response {
+) -> Value {
     let count = view.members.len();
     let start = page
         .after
@@ -145,9 +148,5 @@ fn detail_json(
     view.members = members.to_vec();
     let mut collection = json!(view);
     collection["count"] = json!(count);
-    private_json(json!({"snapshot": snapshot, "collection": collection, "next": next}))
-}
-
-fn private_json(value: Value) -> Response {
-    ([(header::CACHE_CONTROL, "private, no-store")], Json(value)).into_response()
+    json!({"snapshot": snapshot, "collection": collection, "next": next})
 }

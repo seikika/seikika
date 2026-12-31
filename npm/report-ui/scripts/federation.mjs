@@ -170,7 +170,15 @@ try {
     const errors = [];
     const writes = [];
     page.on("pageerror", error => errors.push(error.message));
-    page.on("request", request => { if (request.method() !== "GET") writes.push(request.url()); });
+    page.on("request", request => {
+      if (request.method() === "GET") return;
+      // The portal sends registered read operations as POSTs, including batches.
+      if (request.method() === "POST" && new URL(request.url()).pathname === "/v1/graphql") {
+        const reads = [request.postDataJSON()].flat();
+        if (reads.length && reads.every(op => op.operationName && !op.query)) return;
+      }
+      writes.push(request.url());
+    });
     // A federated kind lists like any other: cards or the grid, each entity naming its source.
     await page.goto(url + "#catalog/Workflow?view=cards");
     await page.getByRole("link", { name: "alpha workflow", exact: true }).waitFor();
@@ -326,10 +334,13 @@ try {
     pending = false;
     return route.fulfill({ json: report });
   });
-  await page.route("**/v1/entities?*", route => {
-    const next = new URL(route.request().url()).searchParams.has("cursor");
-    return route.fulfill({ json: { items: (next ? ids.slice(50) : ids.slice(0, 50)).map(id =>
-      ({ id, fields: { title: "Match " + id } })), snapshot: 1, next_cursor: next ? null : "50" } });
+  await page.route("**/v1/graphql", route => {
+    const { operationName, variables } = route.request().postDataJSON();
+    if (operationName !== "Search") return route.continue();
+    const next = variables.cursor;
+    const entities = { items: (next ? ids.slice(50) : ids.slice(0, 50)).map(id =>
+      ({ id, fields: { title: "Match " + id } })), snapshot: 1, next_cursor: next ? null : "50" };
+    return route.fulfill({ headers: { "x-seikika-snapshot": "1" }, json: { data: { entities } } });
   });
   await page.goto(live + "/report/?as=fixture#search?q=Match");
   const tree = page.getByRole("tree", { name: "Scope" });

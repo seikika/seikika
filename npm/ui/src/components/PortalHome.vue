@@ -9,13 +9,13 @@ import { computed, shallowRef, watch } from "vue";
 import type { ReportData } from "@seikika/astro-report/types";
 import SectionCard from "@seikika/ui/components/SectionCard.vue";
 import { browsable, kindTitle } from "../catalog";
-import { usePortalRequest } from "../requests";
+import { usePortalQuery } from "../graphql";
 import PortalAttention from "./PortalAttention.vue";
 import PortalTeams, { type Owned } from "./PortalTeams.vue";
 
 const props = defineProps<{ data: ReportData; visibleEntities: Record<string, string>; operates?: boolean; reading?: number; unreadable?: number; tick: number }>();
 const emit = defineEmits<{ update: [] }>();
-const { result, reload } = usePortalRequest(() => "/v1/views/home");
+const { result, reload } = usePortalQuery(() => ["PortalHome"]);
 watch(() => props.data.snapshot, reload);
 /** The last answer that fits a catalog this page has shown. It stays while a newer one is on its way, and the table with it. */
 const fitting = shallowRef<Owned[] | undefined>(last && last.viewer === props.data.viewer && last.portal === props.data.portal ? last.owned : undefined);

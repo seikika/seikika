@@ -1,5 +1,5 @@
 # Decision guards (docs/design/assessment-trust.md §2, D01M92BWVB63N28XT73VD7BR2V0). Maintainer SDLC.
-# One entry per guard in .seikika/guards/*.yaml; included by .seikika/seikika.yaml.
+# Invariants in .seikika/guards and direct links in .seikika/dispositions; included by .seikika/seikika.yaml.
 
 kinds:
   - name: DecisionGuard
@@ -11,7 +11,7 @@ kinds:
     identityFrom: [connector:workspace]
     display:
       summary: statement
-      facts: [basis, decision, {field: missingPaths, label: Missing paths}]
+      facts: [basis, decisions, {field: missingPaths, label: Missing paths}]
       groupBy: basis
     fields:
       name:
@@ -19,7 +19,13 @@ kinds:
         description: >-
           What catches a breach: a validate or test code for a measured guard, the
           criterion id for a judged one.
-      decision: {type: string, description: The decision id it guards.}
+      decisions:
+        type: list
+        items: string
+        description: All decision ids protected by this invariant or linked to this case.
+      decision:
+        type: string
+        description: First decision id for single-record readers.
       decisionDoc: {type: string, description: The file of the decision record.}
       statement:
         type: string
@@ -72,20 +78,21 @@ kinds:
           What catches a breach: the check file, the route and policy, or the
           reason nothing can; empty when the basis lacks what it needs.
         computed: >-
-          (entity.basis == 'measured' && entity.check != '') ? entity.check :
-          ((entity.basis == 'judged' && entity.route != '' && entity.policy != '')
-          ? entity.route + ' in ' + entity.policy : ((entity.basis == 'unguarded'
-          && entity.reason.matches('[^[:space:]]')) ? 'nothing: ' + entity.reason
-          : ''))
-    relations: {guards: {to: Doc, many: false, unresolved: ignore}}
+          (entity.basis in ['measured', 'suite'] && entity.check != '') ?
+          entity.check : ((entity.basis == 'judged' && entity.route != '' &&
+          entity.policy != '') ? entity.route + ' in ' + entity.policy :
+          ((entity.basis == 'unguarded' && entity.reason.matches('[^[:space:]]'))
+          ? 'nothing: ' + entity.reason : ''))
+    relations: {guards: {to: Doc, many: true, unresolved: ignore}}
     sources: {default: [connector:workspace]}
     map:
     - from: workspace/decision-guard
       id: "'decision-guard:' + record.id"
       set: >-
-        {'name': record.name, 'decision': record.decision, 'decisionDoc':
-        has(record.decisionDoc) ? record.decisionDoc : '', 'statement':
-        has(record.statement) ? record.statement : '', 'basis':
+        {'name': record.name, 'decision': record.decision, 'decisions':
+        has(record.decisions) ? record.decisions : [record.decision],
+        'decisionDoc': has(record.decisionDoc) ? record.decisionDoc : '',
+        'statement': has(record.statement) ? record.statement : '', 'basis':
         has(record.basis) ? record.basis : '', 'check': has(record.check) ?
         record.check : '', 'route': has(record.route) ? record.route : '',
         'policy': has(record.policy) ? record.policy : '', 'reason':
@@ -94,13 +101,17 @@ kinds:
         record.missingPaths, 'notInCi': has(record.notInCi) ? record.notInCi :
         [], 'notNaming': has(record.notNaming) ? record.notNaming : []}
       relations:
-        guards: "has(record.decisionDoc) ? ['doc:' + record.decisionDoc] : []"
+        guards: >-
+          has(record.decisionDocs) ? record.decisionDocs.map(p, 'doc:' + p) :
+          (has(record.decisionDoc) ? ['doc:' + record.decisionDoc] : [])
 
 kindExtensions:
   - kind: Doc
     namespace: guard
     owner: group:maintainers
-    description: The guards in .seikika/guards/ that protect a decision record.
+    description: >-
+      Evidence linked to this decision, including direct suite cases and
+      shared invariants.
     fields:
       basis:
         type: list
@@ -110,7 +121,7 @@ kindExtensions:
       guards:
         type: list
         items: string
-        description: Ids of the guards that name this decision record.
+        description: Ids of all evidence records naming this decision.
         computed: inbound.guards.map(g, g.id)
 
 scorecards:
@@ -137,11 +148,12 @@ scorecards:
     - name: names-the-breach
       level: guarding
       check: >-
-        entity.statement.matches('[^[:space:]]') &&
-        entity.decision.matches('^D[0-9A-Z]+$')
+        entity.statement.matches('[^[:space:]]') && entity.decisions.all(d,
+        d.matches('^D[0-9A-Z]+$'))
       evidence: >-
         (entity.statement.matches('[^[:space:]]') ? [] : ['no statement']) +
-        (entity.decision.matches('^D[0-9A-Z]+$') ? [] : ['no decision id'])
+        (entity.decisions.all(d, d.matches('^D[0-9A-Z]+$')) ? [] : ['no decision
+        id'])
       fix: >-
         Give the guard the decision id it protects and a statement of what must
         stay true.
@@ -155,10 +167,10 @@ scorecards:
         'docs/decisions/' + entity.decision + '.md'
       evidence: "['basis ' + entity.basis + ' without what it needs']"
       fix: >-
-        Set `basis: measured` with the `check` file CI tests, `basis: judged`
-        with the `route` and `policy` whose criterion is the guard's `name`, or
-        cite the standard, replacement or historical context with a reason and
-        the single source path in .seikika/dispositions/.
+        Link a named suite case or use measured checks, a judged guard with its
+        route and policy, or cite the standard, replacement or historical
+        context with a reason and the single source path in
+        .seikika/dispositions/.
       rationale: >-
         Deterministic first: a judged guard costs an assessment on every change
         in scope, so it is for what no check can decide, and an unguarded
@@ -211,8 +223,9 @@ scorecards:
         entity.path]
       fix: >-
         Identify the enduring obligation in docs/decisions/. Link its adopted
-        clause, later decision or historical source in .seikika/dispositions/
-        with a reason, or protect a distinct breach in .seikika/guards/.
+        clause, suite case, later decision or historical source in
+        .seikika/dispositions/ with a reason, or protect a distinct breach in
+        .seikika/guards/.
       rationale: >-
         A disposition makes responsibility discoverable. The separate integrity
         score checks references. Neither proves the obligation held.

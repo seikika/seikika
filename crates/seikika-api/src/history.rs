@@ -7,13 +7,14 @@
 
 use crate::access::{Caller, Guard, Visibility};
 use crate::connectors::reading;
+use crate::graphql::{self, documents};
 use crate::reads::reads_campaign;
-use crate::routes::{problem, synchronizing};
+use crate::routes::problem;
 use crate::state::{AppState, Published, Revision};
-use axum::Json;
+
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
-use axum::response::{IntoResponse, Response};
+use axum::response::Response;
 use seikika_connect::hub::{now, parse_rfc3339, rfc3339};
 use seikika_model::manifest::{Campaign, Scorecard};
 use seikika_store::StoreError;
@@ -136,7 +137,7 @@ async fn expire(s: &AppState, pg: &seikika_store::PgStore, p: &Published, before
 }
 
 /// Query of the history reads.
-#[derive(Deserialize)]
+#[derive(Deserialize, serde::Serialize, async_graphql::InputObject, Default)]
 pub(crate) struct HistoryQuery {
     /// How many days back, today included.
     days: Option<u16>,
@@ -167,9 +168,14 @@ fn not_found(what: String) -> Response {
     problem(StatusCode::NOT_FOUND, "not-found", what)
 }
 
-async fn begin(s: &AppState, headers: &HeaderMap, days: Option<u16>) -> Result<Read, Response> {
-    let caller = s.caller(headers).await?;
-    let p = s.snapshot().ok_or_else(synchronizing)?;
+#[expect(
+    clippy::result_large_err,
+    reason = "preserve the HTTP status, body and headers for REST callers"
+)]
+fn begin(session: &graphql::Read, days: Option<u16>) -> Result<Read, Response> {
+    let s = &session.state;
+    let caller = session.caller.clone();
+    let p = session.snapshot.clone();
     let kept = kept(s);
     if s.pg.is_none() || kept == 0 {
         return Err(not_found(
@@ -288,8 +294,24 @@ async fn scorecard(
     headers: HeaderMap,
     Path(name): Path<String>,
     Query(q): Query<HistoryQuery>,
-) -> Result<Response, Response> {
-    let read = begin(&s, &headers, q.days).await?;
+) -> Response {
+    graphql::rest(
+        s,
+        headers,
+        None,
+        documents::SCORECARD_HISTORY,
+        json!({"id":name,"options":q}),
+    )
+    .await
+}
+
+pub(crate) async fn scorecard_data(
+    session: &graphql::Read,
+    name: String,
+    q: HistoryQuery,
+) -> Result<Value, Response> {
+    let s = &session.state;
+    let read = begin(session, q.days)?;
     let card = s.manifest.scorecards.iter().find(|c| c.name == name);
     let card = card.ok_or_else(|| not_found(format!("no scorecard {name}")))?;
     if let Some(rule) = &q.rule
@@ -298,7 +320,7 @@ async fn scorecard(
         return Err(not_found(format!("{name} has no rule {rule}")));
     }
     let rows = recorded(
-        &s,
+        s,
         &read,
         &Select {
             scorecards: std::slice::from_ref(&name),
@@ -315,7 +337,7 @@ async fn scorecard(
         v.allows(&read.caller.reader, Guard::score(card, "summary"))
             && v.allows(&read.caller.reader, Guard::score(card, part))
     };
-    let entities = by_entity(&s, &read, rows, allowed).await?;
+    let entities = by_entity(s, &read, rows, allowed).await?;
     let state = |r: &Standing| {
         if r.level == "skipped" || !owned(r, q.owner.as_deref()) {
             return None;
@@ -343,10 +365,8 @@ async fn scorecard(
             json!({"day": date(on), "inScope": in_scope, of: counts})
         })
         .collect();
-    Ok(private(
-        json!({"scorecard": name, "rule": q.rule, "owner": q.owner,
-        "levels": levels(card), "days": days}),
-    ))
+    Ok(json!({"scorecard": name, "rule": q.rule, "owner": q.owner,
+        "levels": levels(card), "days": days}))
 }
 
 /// The levels of a scorecard, lowest first.
@@ -362,13 +382,29 @@ async fn campaign(
     headers: HeaderMap,
     Path(name): Path<String>,
     Query(q): Query<HistoryQuery>,
-) -> Result<Response, Response> {
-    let read = begin(&s, &headers, q.days).await?;
+) -> Response {
+    graphql::rest(
+        s,
+        headers,
+        None,
+        documents::CAMPAIGN_HISTORY,
+        json!({"id":name,"options":q}),
+    )
+    .await
+}
+
+pub(crate) async fn campaign_data(
+    session: &graphql::Read,
+    name: String,
+    q: HistoryQuery,
+) -> Result<Value, Response> {
+    let s = &session.state;
+    let read = begin(session, q.days)?;
     let c = s.manifest.campaigns.iter().find(|c| c.name == name);
     let c = c.ok_or_else(|| not_found(format!("no campaign {name}")))?;
     let cards: Vec<String> = c.includes.iter().map(|i| i.scorecard.clone()).collect();
     let rows = recorded(
-        &s,
+        s,
         &read,
         &Select {
             scorecards: &cards,
@@ -377,10 +413,10 @@ async fn campaign(
     )
     .await?;
     let allowed = |v: Visibility| reads_campaign(&s.manifest, c, v, &read.caller.reader);
-    let entities = by_entity(&s, &read, rows, allowed).await?;
+    let entities = by_entity(s, &read, rows, allowed).await?;
     let mut count = Count::new(&read);
     for rows in entities.into_values() {
-        count.add(meetings(&s, c, rows, q.owner.as_deref()));
+        count.add(meetings(s, c, rows, q.owner.as_deref()));
     }
     let days: Vec<Value> = count
         .days()
@@ -390,10 +426,10 @@ async fn campaign(
             json!({"day": date(on), "inScope": of(true) + of(false), "meeting": of(true)})
         })
         .collect();
-    Ok(private(
+    Ok(
         json!({"campaign": name, "owner": q.owner, "start": c.start, "end": c.end,
         "targetPercent": c.target_percent(), "days": days}),
-    ))
+    )
 }
 
 /// Whether one entity met `c`, from each day on which one of its results changed.
@@ -427,8 +463,24 @@ async fn entity(
     headers: HeaderMap,
     Path(id): Path<String>,
     Query(q): Query<HistoryQuery>,
-) -> Result<Response, Response> {
-    let read = begin(&s, &headers, q.days).await?;
+) -> Response {
+    graphql::rest(
+        s,
+        headers,
+        None,
+        documents::ENTITY_HISTORY,
+        json!({"id":id,"options":q}),
+    )
+    .await
+}
+
+pub(crate) async fn entity_data(
+    session: &graphql::Read,
+    id: String,
+    q: HistoryQuery,
+) -> Result<Value, Response> {
+    let s = &session.state;
+    let read = begin(session, q.days)?;
     let seen = if read.p.derived.entities.contains_key(&id) {
         s.visibility(&read.caller, &[&id]).await?
     } else {
@@ -438,7 +490,7 @@ async fn entity(
         return Err(not_found(format!("no entity {id}")));
     };
     let rows = recorded(
-        &s,
+        s,
         &read,
         &Select {
             scorecards: &[],
@@ -456,9 +508,7 @@ async fn entity(
     }
     changes.sort_by_key(|(on, _)| std::cmp::Reverse(*on));
     let changes: Vec<Value> = changes.into_iter().map(|(_, c)| c).collect();
-    Ok(private(
-        json!({"entity": id, "since": date(read.from), "changes": changes}),
-    ))
+    Ok(json!({"entity": id, "since": date(read.from), "changes": changes}))
 }
 
 /// The changes in one scorecard's rows, which are in order. The first row is where they start from.
@@ -493,14 +543,6 @@ fn changed<'a>(
         before = Some(now);
     }
     changes
-}
-
-fn private(body: Value) -> Response {
-    (
-        [(axum::http::header::CACHE_CONTROL, "private, no-store")],
-        Json(body),
-    )
-        .into_response()
 }
 
 #[cfg(test)]
