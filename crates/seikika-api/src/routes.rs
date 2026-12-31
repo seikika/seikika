@@ -44,24 +44,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/v1/ingest", post(ingest))
         .route("/v1/ops/derived", get(ops_derived))
         .route("/v1/me", get(me))
-        .route("/v1/connectors", get(crate::connectors::list_connectors))
-        .route(
-            "/v1/connectors/{name}/commands",
-            get(crate::connectors::poll_commands),
-        )
-        .route(
-            "/v1/connectors/{name}/records",
-            get(crate::connectors::own_records),
-        )
-        .route(
-            "/v1/connectors/{name}/resync",
-            post(crate::resync::resync_connector),
-        )
-        .route(
-            "/v1/entities/{id}/refresh",
-            post(crate::connectors::refresh_entity),
-        )
-        .route("/v1/commands/{id}", get(crate::connectors::command_status))
+        .merge(connector_routes())
         .merge(view_routes(&state))
         .merge(capabilities)
         .route(
@@ -106,6 +89,29 @@ pub fn router(state: Arc<AppState>) -> Router {
         ))
         .layer(axum::middleware::from_fn(crate::http_trace::layer))
         .with_state(state)
+}
+
+/// What connectors ask and are asked: their records, commands and refreshes.
+fn connector_routes() -> Router<Arc<AppState>> {
+    Router::new()
+        .route("/v1/connectors", get(crate::connectors::list_connectors))
+        .route(
+            "/v1/connectors/{name}/commands",
+            get(crate::connectors::poll_commands),
+        )
+        .route(
+            "/v1/connectors/{name}/records",
+            get(crate::connectors::own_records),
+        )
+        .route(
+            "/v1/connectors/{name}/resync",
+            post(crate::resync::resync_connector),
+        )
+        .route(
+            "/v1/entities/{id}/refresh",
+            post(crate::connectors::refresh_entity),
+        )
+        .route("/v1/commands/{id}", get(crate::connectors::command_status))
 }
 
 /// Read projections used by the portal, offline publication clients, and catalog readers. Their
