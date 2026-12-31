@@ -12,78 +12,72 @@ contributors:
   - Codex
   - Codex v0.6 release evidence reviewer
   - Codex release crate and stage assessor
-at: 2026-12-28T03:25:08Z
+at: 2026-12-31T09:30:00Z
 verdicts:
-- criterion: executable-exit
-  revision: 1
-  verdict: pass
-  reason: >-
-    The conformance kit is the exit: it starts the connector and fails on
-    each broken promise. The release check, listed now, compiles the
-    scaffold against the packed SDK, so a release whose SDK a connector
-    cannot use stops.
-  quotes:
-  - path: scripts/check-crates-release.py
-    line: 104
-    text: >-
-      consumer, manifest = copy_scaffold(work, f'{{ path = "../{SDK}-{version}"
-      }}')
-  - path: crates/seikika-cli/tests/install.rs
-    line: 229
-    text: fn install_pins_verifies_and_doctor_reports() {
-- criterion: agent-can-complete
-  revision: 1
-  verdict: pass
-  reason: >-
-    I built the scaffold in place and checked it with the commands of its
-    README. It needs no account. The README says that a copy needs another
-    dependency line.
-  quotes:
-  - path: examples/connector-scaffold/README.md
-    line: 6
-    text: >-
-      Copy this directory, rename the crate, and point `seikika-connect` at a
-      released
-- criterion: reuses-artifacts
-  revision: 1
-  verdict: fail
-  reason: >-
-    The SDK is on crates.io, but the scaffold names it by its path in this
-    checkout. The release check replaces that line before it compiles, so
-    nothing tests the file that an author copies.
-  suggestion: >-
-    Give the dependency a version beside the path, and let the release check
-    compile the scaffold as it is.
-  since: 2026-12-05
-  quotes:
-  - path: examples/connector-scaffold/Cargo.toml
-    line: 13
-    text: seikika-connect = { path = "../../crates/seikika-connect" }
-- criterion: decoupled-from-core
-  revision: 1
-  verdict: pass
-  reason: >-
-    The scaffold is a workspace of its own, and the protocol is documented,
-    so an author adds nothing to this repository.
-  quotes:
-  - path: examples/connector-scaffold/Cargo.toml
-    line: 1
-    text: >-
-      # Standalone package (not a workspace member): copy this directory out
-      or build in place.
-- criterion: fast-feedback
-  revision: 1
-  verdict: pass
-  reason: >-
-    The 17 checks took 0.16 seconds here with a built connector. The first
-    build of the scaffold took 83 seconds.
-  quotes:
-  - path: examples/connector-scaffold/README.md
-    line: 13
-    text: >-
-      seikika connector test --name example --portal portal --
-      target/debug/example-connector
+  - criterion: executable-exit
+    revision: 1
+    verdict: pass
+    reason: >-
+      The conformance kit is the exit: it starts the connector and fails on
+      each broken promise. The release check, listed now, compiles the
+      scaffold against the packed SDK, so a release whose SDK a connector
+      cannot use stops.
+    quotes:
+    - path: scripts/check-crates-release.py
+      line: 107
+      text: consumer, manifest = copy_scaffold(work, version)
+    - path: crates/seikika-cli/tests/install.rs
+      line: 229
+      text: fn install_pins_verifies_and_doctor_reports() {
+  - criterion: agent-can-complete
+    revision: 1
+    verdict: pass
+    reason: >-
+      I built the scaffold in place and checked it with the commands of its
+      README. It needs no account. A copy outside the checkout builds without
+      a change.
+    quotes:
+    - path: examples/connector-scaffold/README.md
+      line: 6
+      text: >-
+        Copy this directory and rename the crate. It depends on the released
+  - criterion: reuses-artifacts
+    revision: 1
+    verdict: pass
+    reason: >-
+      The scaffold names the SDK that is on crates.io. I copied the directory
+      out of the checkout, and it compiled against seikika-connect 0.21.0 in
+      31 seconds. The release check compiles the same file and changes only
+      the version. The version in the scaffold is raised by hand, so a copy
+      can start on an older SDK after a release.
+    quotes:
+    - path: examples/connector-scaffold/Cargo.toml
+      line: 14
+      text: seikika-connect = "0.21"
+  - criterion: decoupled-from-core
+    revision: 1
+    verdict: pass
+    reason: >-
+      The scaffold is a workspace of its own, and the protocol is documented,
+      so an author adds nothing to this repository.
+    quotes:
+    - path: examples/connector-scaffold/Cargo.toml
+      line: 1
+      text: >-
+        # Standalone package (not a workspace member): copy this directory out
+        or build in place.
+  - criterion: fast-feedback
+    revision: 1
+    verdict: pass
+    reason: >-
+      The 17 checks took 0.16 seconds here with a built connector. The first
+      build of the scaffold took 83 seconds.
+    quotes:
+    - path: examples/connector-scaffold/README.md
+      line: 13
+      text: >-
+        seikika connector test --name example --portal portal --
+        target/debug/example-connector
 summary: >-
   An author can write and check a connector alone and get an answer in
-  under a second. The Rust scaffold is not yet a file that can simply be
-  copied.
+  under a second. The Rust scaffold can be copied as it is.
