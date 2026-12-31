@@ -882,6 +882,28 @@ distribution and linked Stable docs within 45 minutes. Never skip a check to
 meet the clock. [The 0.15 audit](research-log/2026-12-19-release-checks.md)
 lists the checks, the job timings and the limits of that comparison.
 
+For 0.22, also compare acceptance and installation times with 0.21.
+From the release account, take the first main push runs for CI and
+Publish Rust crates at the merge commit. Check their event and SHA.
+Save both complete job lists with the release evidence.
+
+```sh
+for run in "$CI_RUN" "$RUST_RUN"; do
+  gh api "repos/seikika/seikika/actions/runs/$run/attempts/1/jobs?per_page=100" > "jobs-$run.json"
+done
+node benchmark/release-verification.mts "$MERGE_SHA" "jobs-$CI_RUN.json" "jobs-$RUST_RUN.json"
+```
+
+The [registered comparison](../benchmark/proposals.json) allows 20 minutes
+for both acceptance jobs together, 15 minutes for all locked installs through
+Windows integration and 8,087 combined runner seconds. The 0.21 runs
+[CI](https://github.com/seikika/seikika/actions/runs/52916772635) and
+[Rust](https://github.com/seikika/seikika/actions/runs/52916772803)
+took 24m59s, 16m53s and 5,991 runner seconds. Elapsed time includes waits.
+Runner seconds sum job durations across hosts. Report missing evidence,
+retries and other bottlenecks separately. A faster stage alone cannot
+establish that the release met its goals.
+
 Once a minor release is published, run `node scripts/release/doc-pins.ts OLD NEW`
 with the version the examples name and the **published** one, such as
 `0.14.0 0.15.0`. Until then, the Version Packages pull request for the next
@@ -908,11 +930,14 @@ first parent. A missing eligible run or expired artifact takes the cold
 build path. An inconsistent receipt or checksum stops the job. Inspect
 the run and artifact IDs in the restore step. The tagged job verifies
 and attests the resulting bytes. The two Linux sets also feed the image
-rehearsal. Three Windows workers install the CLI, its portal tools and
-the independent connectors in separate clean Cargo homes. A fourth job
-exercises the CLI and portal tools together. It downloads both sets from
+rehearsal. Four Windows workers install the CLI, its portal tools,
+stdio connectors and SCIM in separate clean Cargo homes. Intel Mac
+uses two clean installs, one for the CLI and portal tools and one for
+the independent connectors. Apple silicon and both Linux workers each
+install the full set. A final Windows job exercises the CLI and portal
+tools together. It downloads both sets from
 the same run with the same dependency resolution and verifies their digests.
-All seven installation jobs and the Windows integration must pass before
+All nine installation jobs and the Windows integration must pass before
 tagging. If dispatch loses its response, inspect the tag and
 the existing Release runs before retrying. Only explicit throttling permits
 an automatic second send.
