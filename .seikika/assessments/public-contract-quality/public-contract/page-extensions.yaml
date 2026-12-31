@@ -1,8 +1,8 @@
 apiVersion: seikika.com/assessment/v1
 entity: public-contract:page-extensions
 rubric: public-contract-quality
-subjectHash: b00ff7a67435
-rubricHash: cf2c59c80594ab6671add81b54b657906c141f1740271f22d2f29218bc44572e
+subjectHash: faa951724b57
+rubricHash: 2a1ded58cba7efa5ee45a023cc62a944af29a6f3d3fef7ca3fd2b684ccfd1ab7
 assessor:
   kind: agent
   name: Independent reviewer, who wrote neither the catalog nor the rubric
@@ -10,15 +10,15 @@ assessor:
 at: 2026-12-31
 verdicts:
   - criterion: promise-is-clear
-    revision: 1
+    revision: 2
     verdict: fail
+    since: 2026-12-31
     reason: >-
-      The contract major is well explained: a changed prop, region or
-      lifecycle needs a new one, and pages of the portal's own are marked as a
-      preview. Styling is open. The document says that theme variables cross
-      into a component, and our own example uses `--card`, `--line` and
-      others. For fields, layouts, blocks and entity pages no text says which
-      names stay. The page for authors adds that no deprecation period exists.
+      A changed prop, region or lifecycle needs a new contract major, which
+      settles renames, required parts and meaning. A default is not settled.
+      Theme variables cross into a component, our own example draws with
+      `--card`, and no text says that such a variable stays. If it goes, the
+      component loses its background.
     suggestion: >-
       Name the supported variables for every target, as contract.ts already
       does for the portal's own pages.
@@ -34,63 +34,68 @@ verdicts:
       text: >-
         background: var(--card);
   - criterion: visible-behavior-is-listed
-    revision: 1
-    verdict: fail
+    revision: 2
+    verdict: pass
     reason: >-
-      The four entries cover bad declarations, conflicts, styles and numbers.
-      What `fields` holds is missing, and every block reads it: the entity's
-      fields merged over all observations, where the first wins. Also missing:
-      `fetch` is absent in a report file, a changed value mounts the component
-      again, and an unfinished layout is replaced by the standard view.
-    suggestion: >-
-      Add the contents of `fields`, the absent `fetch`, the new mount and the
-      return to the standard view.
+      What `fields` holds was added, and it was the one that every block
+      reads. What else I found is stated in the contract file: `fetch` is
+      absent in a saved report, and an unfinished layout gives way to the
+      standard view. That a changed value mounts the component again, which
+      loses what the reader typed, is worth adding.
     quotes:
-    - path: npm/report-ui/src/extensions/contract.ts
+    - path: .seikika/contracts/behaviors-page-extensions.yaml
       text: >-
-        The entity's fields as the report carries them (all observations merged,
-        the first wins).
+        `fields` holds the entity's fields merged over all its sources, where
     - path: npm/report-ui/src/extensions/contract.ts
       text: >-
         A report file has no portal
   - criterion: break-would-be-caught
-    revision: 1
+    revision: 2
     verdict: fail
+    since: 2026-12-31
     reason: >-
-      No release check is listed. The one listed test builds declarations in
-      the test file and asks the registry for them. It mounts nothing from an
-      earlier release. If `props.value` were renamed, or `num` dropped, every
-      component from 0.21 would fail to draw and this test would pass.
+      No release check is listed.
     suggestion: >-
       Keep the built module of examples/catalog-ui-extensions from a release
       and draw it in the current portal.
     quotes:
-    - path: npm/report-ui/scripts/catalog-registry.test.mjs
+    - path: .seikika/contracts/surfaces.yaml
       text: >-
-        const field = (id, kind, field) => ({ apiVersion: 1, target: "field",
-        id, kind, field, mount() {} });
+        No component from an earlier release is drawn in a later one.
   - criterion: change-has-a-path
+    revision: 2
+    verdict: pass
+    reason: >-
+      Each declaration names its major, and versions 1 and 2 work side by
+      side. A component with another major is left out, and the page shows the
+      standard view, so it is refused and never drawn with another meaning. I
+      judged this from the code and the registry's tests and drew no
+      component. The refusal is easy to miss, because only the browser's
+      console mentions it.
+    quotes:
+    - path: npm/site/src/content/docs/authors/portal-components.md
+      text: >-
+        the page shows the standard view.
+    - path: npm/report-ui/src/extensions/registry.ts
+      text: >-
+        console.warn("Ignoring invalid Seikika catalog extension
+        registration.");
+  - criterion: change-is-announced
     revision: 1
     verdict: fail
     reason: >-
-      Each declaration names its major, and version 1 still works beside
-      version 2. If a major were dropped, the component would be left out and
-      the standard page shown, with a warning in the browser's console. An
-      operator who deploys such a release sees no error in the build or the
-      portal. The page for authors says that no notice is promised.
+      The page for authors answers this openly: there is no deprecation
+      period, and authors should test against each release. That is honest and
+      leaves both the place and the time open.
     suggestion: >-
-      Fail the portal's build, or say it in Operations, when a registered
-      component names an unsupported major. Promise a notice period.
+      Before 1.0, promise a number of minor releases in which an older major
+      still draws, with a warning in the portal's build.
     quotes:
     - path: npm/site/src/content/docs/authors/portal-components.md
       text: >-
         Seikika is before version 1.0 and has published no deprecation period
         for this contract.
-    - path: npm/report-ui/src/extensions/registry.ts
-      text: >-
-        console.warn("Ignoring invalid Seikika catalog extension
-        registration.");
 summary: >-
-  A careful contract with explicit majors. No component from an earlier
-  release is ever drawn, and the styles that components need are not
-  named.
+  Versioned with care, and no version is ever misread. Nothing draws a
+  component from the last release, and the styles that components use have
+  no promise.

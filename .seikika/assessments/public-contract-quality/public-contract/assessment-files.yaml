@@ -1,8 +1,8 @@
 apiVersion: seikika.com/assessment/v1
 entity: public-contract:assessment-files
 rubric: public-contract-quality
-subjectHash: 7f468c0e5217
-rubricHash: cf2c59c80594ab6671add81b54b657906c141f1740271f22d2f29218bc44572e
+subjectHash: d30171b24f29
+rubricHash: 2a1ded58cba7efa5ee45a023cc62a944af29a6f3d3fef7ca3fd2b684ccfd1ab7
 assessor:
   kind: agent
   name: Independent reviewer, who wrote neither the catalog nor the rubric
@@ -10,14 +10,15 @@ assessor:
 at: 2026-12-31
 verdicts:
   - criterion: promise-is-clear
-    revision: 1
+    revision: 2
     verdict: fail
+    since: 2026-12-31
     reason: >-
-      The page settles in a table which edits to a rubric keep its verdicts,
-      which is the clearest rule of any surface I read. It doesn't say what a
-      release may do. Two changes stay open: a new way to compute the
-      versions, which would make every review outdated at once, and a new
-      required field.
+      The page settles which edits to a rubric keep the verdicts, which are
+      changes that the user makes. Changes that a release makes are open: a
+      new way to compute the stored versions, a new required field, or another
+      reading of quotes. The first would make every review outdated at once,
+      and only a proposal says so.
     suggestion: >-
       Say that the versions stay comparable within
       `seikika.com/assessment/v1`, and what a release does when they can't.
@@ -30,49 +31,48 @@ verdicts:
       text: >-
         in how a version is computed makes every review outdated at once.
   - criterion: visible-behavior-is-listed
-    revision: 1
+    revision: 2
     verdict: fail
+    since: 2026-12-31
     reason: >-
-      The four entries cover errors and staleness. Missing are choices that a
-      reviewer meets on the first day. I saved an assessment outside the path
-      that the brief names, and it counted. I dated one in 2099, and it was
-      fresh. A second file for the same subject is an error. Scripts that file
-      or sort assessments depend on the first and the last.
+      The free path and the unchecked date were added. A second file for the
+      same rubric and subject is not in the list. I saved a copy of a valid
+      assessment under another name, and the check exited 1 with `duplicate
+      assessment`. A team that wants to keep last year's review beside the new
+      one meets this at once. If the newest won instead, other verdicts would
+      count.
     suggestion: >-
-      Add the freedom of the path, the unchecked date, the refused duplicate
-      and the lookup of quotes to the list.
+      Add that one subject has one assessment for each rubric, and that a
+      second file is an error.
     quotes:
     - path: npm/site/src/content/docs/operators/assessments.md
       text: >-
         Keep its `subjectHash`, record the assessor and date, and write the file
         to the suggested path in your portal.
   - criterion: break-would-be-caught
-    revision: 1
+    revision: 2
     verdict: fail
+    since: 2026-12-31
     reason: >-
-      The hashes from 0.20.0 are written into the test, which is right. They
-      belong to a rubric without revisions, and there is a second calculation
-      for rubrics whose criteria have them, as the page recommends and as
-      every criterion of this rubric does. I changed that calculation. All
-      reviews under such rubrics would become outdated, and all 25 tests in
-      assess.rs passed.
+      The version of a rubric with revisions is pinned now. I changed its
+      calculation again, and the test failed. `Stays readable` is not covered
+      for a review with quotes. I made the comparison of quotes strict about
+      line breaks. An assessment whose quote runs over two lines was then
+      refused with `does not contain the quoted text` and counted as missing,
+      and all listed tests passed. Most reviews in this repository have quotes
+      like that.
     suggestion: >-
-      Add an assessment of a rubric with revisions, one with `evidenceFields`
-      and one with quotes to the frozen case.
+      Add a frozen assessment with a quote that is folded over two lines.
     quotes:
-    - path: crates/seikika-cli/tests/assess.rs
+    - path: crates/seikika-connect/src/assessment.rs
       text: >-
-        let rubric =
-        "0ed1d93f50c2362ac6bd9c7ab7141de34d69e9d8d288529fd4ed7f4270790138";
-    - path: crates/seikika-cli/tests/assess.rs
+        text.split_whitespace().collect::<Vec<_>>().join(" ")
+    - path: crates/seikika-cli/tests/released.rs
       text: >-
-        - {name: useful, question: Is it useful?}
-    - path: crates/seikika-model/src/rubrics.rs
-      text: >-
-        let key = json!(["rubric/v2", r.kind, r.scope_field, r.subject(),
-        criteria]);
+        fn an_assessment_of_revised_criteria_that_0_21_0_wrote_is_still_fresh()
+        {
   - criterion: change-has-a-path
-    revision: 1
+    revision: 2
     verdict: pass
     reason: >-
       Every file names its format. I wrote one with assessment/v2, and the
@@ -89,7 +89,20 @@ verdicts:
     - path: crates/seikika-model/schema/assessment.schema.json
       text: >-
         seikika.com/assessment/v1
+  - criterion: change-is-announced
+    revision: 1
+    verdict: fail
+    reason: >-
+      I looked for where a notice would appear and for the shortest time in
+      which the old way still works. The page says neither. `assess check`
+      tells a reader that a review is outdated, and that is after the change.
+    suggestion: >-
+      Say where a new format is announced and how long the older one is read.
+    quotes:
+    - path: npm/site/src/content/docs/operators/assessments.md
+      text: >-
+        If every verdict still holds, run `seikika assess refresh ENTITY
+        --portal PATH_TO_PORTAL --by NAME`.
 summary: >-
-  Files are refused or marked and never misread. The test that should
-  protect their freshness misses the kind of rubric that the page
-  recommends.
+  Never misread, and versions are pinned. The format has no published rule
+  for change, and quotes are not part of any frozen file.

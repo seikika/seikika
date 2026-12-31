@@ -1,8 +1,8 @@
 apiVersion: seikika.com/assessment/v1
 entity: public-contract:portal-database
 rubric: public-contract-quality
-subjectHash: dabb77355066
-rubricHash: cf2c59c80594ab6671add81b54b657906c141f1740271f22d2f29218bc44572e
+subjectHash: 398c7f9f2b00
+rubricHash: 2a1ded58cba7efa5ee45a023cc62a944af29a6f3d3fef7ca3fd2b684ccfd1ab7
 assessor:
   kind: agent
   name: Independent reviewer, who wrote neither the catalog nor the rubric
@@ -10,14 +10,14 @@ assessor:
 at: 2026-12-31
 verdicts:
   - criterion: promise-is-clear
-    revision: 1
+    revision: 2
     verdict: pass
     reason: >-
-      I tried two changes. Renaming a column in a table is settled: whoever
-      queries a table directly has no contract. Editing a migration that was
-      applied is settled too: never, a new one is added. The limit is where
-      this stands. It is a design document for maintainers, and the pages for
-      operators don't say that the tables are private.
+      For whoever reads the tables, all five changes are settled by one
+      sentence: such a reader has no contract. For an operator, an applied
+      migration is never edited and a new one is added. The sentence stands in
+      a document for maintainers, and the pages for operators should repeat
+      it.
     quotes:
     - path: docs/design/schema-contracts.md
       text: >-
@@ -27,49 +27,43 @@ verdicts:
         | Edit an applied migration | Every store that applied it | Never; add a
         migration |
   - criterion: visible-behavior-is-listed
-    revision: 1
-    verdict: fail
+    revision: 2
+    verdict: pass
     reason: >-
-      The one entry is about reading tables. An operator relies more on what
-      an upgrade does: any instance migrates the database when it starts,
-      without asking, and the release before keeps working on the result. I
-      started 0.20.0, then this build, then 0.20.0 again on one database, and
-      the entity was still served. That going back works is the behavior that
-      a rollback plan is built on, and it isn't listed.
-    suggestion: >-
-      Add the migration at the start, the way back to the previous release and
-      the fixed schema name `seikika`.
+      The migration at the start and the way back to the release before are
+      listed now, and rollback plans rest on those two. I ran both in the
+      first review. The fixed schema name `seikika` is a smaller one that a
+      backup script may name.
     quotes:
-    - path: docs/design/schema-contracts.md
+    - path: .seikika/contracts/behaviors-portal-database.yaml
       text: >-
-        `PgStore` re-runs those files at start-up, each idempotent, and does not
-        keep the
-    - path: .seikika/contracts/behaviors-remaining.yaml
-      text: >-
-        Whoever has the database's credentials can read its tables and may build
+        A portal migrates the database when it starts. The release before still
   - criterion: break-would-be-caught
-    revision: 1
+    revision: 2
     verdict: fail
+    since: 2026-12-31
     reason: >-
-      No release check is listed, and the listed tests compare contract files
-      that they contain. A migration that drops a column which 0.21 writes
-      would pass them. Two real checks exist and are not listed. CI compares
-      the migrations with the base branch, and
-      scripts/image-rollback-acceptance.sh runs the previous release on the
-      new database. The second runs for a release, and for a pull request only
-      when certain files change. The migrations are not among them.
+      The rollback script is listed now, and it is a good one. It starts the
+      published image of the last release, then the new one on the same
+      database, then the old one again, and reads what each stored. I read it
+      and didn't run it, because it needs Docker. It stores and reads one
+      component. The promise is about the database, which also holds runs,
+      access tokens and notifications, and no assertion reads those after an
+      upgrade. A migration that loses the tokens would pass, and every script
+      that calls the portal would be locked out. A pull request that changes a
+      migration doesn't start the script either.
     suggestion: >-
-      List the rollback script as a release check, and run it when
-      crates/seikika-store/migrations changes.
+      Store a run, a token and a notification with the last release, and read
+      them after the upgrade and after the way back.
     quotes:
-    - path: .github/workflows/image-rehearsal.yml
-      text: >-
-        - crates/seikika-surface-backstage/**
     - path: scripts/image-rollback-acceptance.sh
       text: >-
         Each release must read what the other one stored, with
+    - path: scripts/image-rollback-acceptance.sh
+      text: >-
+        serves before during after
   - criterion: change-has-a-path
-    revision: 1
+    revision: 2
     verdict: pass
     reason: >-
       The upgrade carried the data over by itself, and going back to 0.20.0
@@ -82,6 +76,25 @@ verdicts:
     - path: npm/site/src/content/docs/start/versions.mdx
       text: >-
         Back up the portal database and keep the current manifest revision.
+  - criterion: change-is-announced
+    revision: 1
+    verdict: fail
+    reason: >-
+      I looked for where a notice would appear and for the shortest time in
+      which the old way still works. The rollback script says that a release
+      without a way back says so in its notes. The specification doesn't, and
+      gives no number of releases for which going back works.
+    suggestion: >-
+      Move that sentence into the specification and the upgrade page, with the
+      promise of one release back.
+    quotes:
+    - path: scripts/image-rollback-acceptance.sh
+      text: >-
+        A release that cannot offer that says so in
+    - path: .seikika/contracts/behaviors-portal-database.yaml
+      text: >-
+        Promise one release back, or say in the release notes that it is not
 summary: >-
-  The one surface that we can change alone, and upgrading and going back
-  work. The check that proves it exists and is missing from the catalog.
+  Three of five. The way back is tested with the published image now, for
+  components only, and the promise of a way back is not written for
+  operators.

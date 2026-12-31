@@ -1,8 +1,8 @@
 apiVersion: seikika.com/assessment/v1
 entity: public-contract:reserved-kinds
 rubric: public-contract-quality
-subjectHash: 8ba70da5c388
-rubricHash: cf2c59c80594ab6671add81b54b657906c141f1740271f22d2f29218bc44572e
+subjectHash: d732f04ceefd
+rubricHash: 2a1ded58cba7efa5ee45a023cc62a944af29a6f3d3fef7ca3fd2b684ccfd1ab7
 assessor:
   kind: agent
   name: Independent reviewer, who wrote neither the catalog nor the rubric
@@ -10,66 +10,59 @@ assessor:
 at: 2026-12-31
 verdicts:
   - criterion: promise-is-clear
-    revision: 1
+    revision: 2
     verdict: fail
+    since: 2026-12-31
     reason: >-
-      Removing or retyping a field is settled in two sentences. Reserving
-      another name is not. A portal that declares its own kind with that name
-      stops validating, which happened when `Language` was reserved: two
-      published packages no longer validate. The document says when a kind
-      joins the list and not that this can break a portal, nor how a user
-      would be warned.
+      A rename or removal is settled: deprecated for a minor release, and gone
+      only in a major one. A type never changes. A changed meaning is not
+      settled. Nothing says that a field such as `titleChars` keeps counting
+      the same thing, and rules compare it with numbers. A new reserved name
+      is open too, and it breaks every portal that already uses the name.
     suggestion: >-
-      Say how a new reserved name is announced, for example a release of
-      `validate` that warns about it first.
+      Add one sentence on meaning and one on new names where the document
+      describes change.
     quotes:
     - path: docs/design/reserved-kinds.md
       text: >-
         A type never changes in place.
-    - path: docs/design/reserved-kinds.md
+    - path: .seikika/contracts/behaviors-reserved-kinds.yaml
       text: >-
-        A kind joins the list only when core code depends on what it means.
-    - path: docs/design/manifest-contract.md
-      text: >-
-        so the 0.7.0 and 0.9.0 `languages` packages no longer validate
+        Reserving another name therefore breaks the portals that use it.
   - criterion: visible-behavior-is-listed
-    revision: 1
-    verdict: fail
+    revision: 2
+    verdict: pass
     reason: >-
-      The two entries cover removal and type. The ids are missing, such as
-      `rule:PORTAL/SCORECARD/NAME`. Waivers, links and assessments are written
-      against them, and this review's own file name contains one. Also
-      missing: a kind of yours with a reserved name is an error, and what a
-      field counts, such as `titleChars`.
-    suggestion: >-
-      Add the id shape of each kind and the refusal of a reserved name to the
-      list. The id shapes are already in `docs` in kinds.yaml.
+      The list now has the shape of the ids and the refusal of a taken name,
+      which were the two that I missed. Both have already cost users work. I
+      found nothing else that a user stores or branches on and that isn't
+      described on the field itself. What a field counts is worth a mention.
     quotes:
-    - path: crates/seikika-model/reserved/kinds.yaml
+    - path: .seikika/contracts/behaviors-reserved-kinds.yaml
       text: >-
-        id: rubric:<portal>/<name>
+        An entity of a reserved kind is named the same way in each release, such
   - criterion: break-would-be-caught
-    revision: 1
+    revision: 2
     verdict: fail
+    since: 2026-12-31
     reason: >-
-      I changed the ids that rubrics get from `rubric:` to `question-set:` in
-      kinds.yaml. Every waiver and link to a rubric would be lost, and all
-      nine contract tests passed, because the released shape holds fields and
-      relations only. A second gap: the decision allows removal only in a
-      major release. The check allows it as soon as the last release marked
-      the field as deprecated, so a minor release could remove it.
+      A new way to build ids is caught now. I repeated the change to rubric
+      ids, and `reserved.reidentified` failed. The promise says that a field
+      is removed only in a major release, and that part has no assertion: once
+      a release marked a field as deprecated, the check accepts its removal in
+      the next minor one. The catalog lists this as a gap.
     suggestion: >-
-      Add each kind's id expression to released.json. Compare the version when
-      a deprecated field is removed.
+      Compare the major version when a deprecated field is gone.
     quotes:
     - path: crates/seikika-model/src/reserved/contract.rs
       text: >-
         None if old["deprecated"] != true => Some((
-    - path: crates/seikika-model/src/reserved/contract.rs
+    - path: .seikika/contracts/surfaces.yaml
       text: >-
-        json!({"fields": fields, "relations": relations}),
+        A field that a release deprecated can be removed in a minor release
+        without a failing check.
   - criterion: change-has-a-path
-    revision: 1
+    revision: 2
     verdict: pass
     reason: >-
       A field that goes away is marked first, and `validate` then warns about
@@ -82,6 +75,23 @@ verdicts:
       text: >-
         old one `deprecated` for at least one minor release while `validate`
         warns its readers
+  - criterion: change-is-announced
+    revision: 1
+    verdict: pass
+    reason: >-
+      The document names the notice and the time. `validate` warns each reader
+      of a field that is going away, at least one minor release goes by, and
+      the removal waits for a major release. A user meets the warning while
+      the rule still works. This covers fields. For a newly reserved name
+      nothing comparable is promised yet.
+    quotes:
+    - path: docs/design/reserved-kinds.md
+      text: >-
+        old one `deprecated` for at least one minor release while `validate`
+        warns its readers
+    - path: docs/design/reserved-kinds.md
+      text: >-
+        and remove it only in a major release.
 summary: >-
-  Clear about fields and silent about ids and new names. Both have already
-  mattered to users.
+  Three of five, with ids now protected. What remains is the meaning of
+  fields, new reserved names and a removal that comes too early.

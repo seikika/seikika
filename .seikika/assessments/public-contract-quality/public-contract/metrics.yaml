@@ -1,8 +1,8 @@
 apiVersion: seikika.com/assessment/v1
 entity: public-contract:metrics
 rubric: public-contract-quality
-subjectHash: bd92c0288152
-rubricHash: cf2c59c80594ab6671add81b54b657906c141f1740271f22d2f29218bc44572e
+subjectHash: 2b1edc130687
+rubricHash: 2a1ded58cba7efa5ee45a023cc62a944af29a6f3d3fef7ca3fd2b684ccfd1ab7
 assessor:
   kind: agent
   name: Independent reviewer, who wrote neither the catalog nor the rubric
@@ -10,16 +10,15 @@ assessor:
 at: 2026-12-31
 verdicts:
   - criterion: promise-is-clear
-    revision: 1
+    revision: 2
     verdict: fail
+    since: 2026-12-31
     reason: >-
-      Renaming is settled: the catalog calls it a major change. What a metric
-      counts is not mentioned, and that is the change that has happened. Until
-      0.19 `seikika_snapshot_lag_seconds` was the age of the catalog, and
-      since 0.20 it is the time that something waits. The name stayed, and an
-      alert on it changed its meaning. The page says so for that one metric
-      and gives no rule. The catalog also doesn't say what a major release is
-      before 1.0.
+      Renames, units and labels are settled in the catalog of metrics: they
+      are major. What a metric counts is not, and that is the change that has
+      happened. `seikika_snapshot_lag_seconds` was the age of the catalog
+      until 0.19 and is a waiting time since 0.20. The pages explain that one
+      case and give no rule.
     suggestion: >-
       Add that a metric keeps what it counts, or gets a new name.
     quotes:
@@ -31,61 +30,79 @@ verdicts:
         Release 0.19 and earlier already export `seikika_snapshot_lag_seconds`,
         but there it is the age of the catalog
   - criterion: visible-behavior-is-listed
-    revision: 1
+    revision: 2
     verdict: fail
+    since: 2026-12-31
     reason: >-
-      Names, label values, buckets and the two metrics that are never recorded
-      are listed, so this is close. Missing is what each metric counts, which
-      has changed once. A scrape also shows series with the labels
-      `connector="_"` and `kind="_"`, which no document explains. A dashboard
-      that counts connectors counts one too many.
+      The placeholder series were added. What a metric counts is still not
+      listed. It has changed once under the same name, and an alert then fires
+      for another reason. The first entry covers name, type, unit and labels
+      only.
     suggestion: >-
-      Add the meaning of each metric that an alert rule in ops/alerts uses,
-      and the `_` series.
+      Add the meaning of each metric that an alert rule in ops/alerts reads.
     quotes:
-    - path: crates/seikika-telemetry/src/metrics_prom.rs
-      text: >-
-        .with_label_values(&["_", "_"]);
     - path: npm/site/src/content/docs/operators/observability.md
       text: >-
-        These series have the meaning below from release 0.20.
+        Release 0.19 and earlier already export `seikika_snapshot_lag_seconds`,
+        but there it is the age of the catalog
+    - path: .seikika/contracts/behaviors-metrics.yaml
+      text: >-
+        Each metric of 0.20.0 keeps its name, type, unit and labels.
   - criterion: break-would-be-caught
-    revision: 1
+    revision: 2
     verdict: fail
+    since: 2026-12-31
     reason: >-
-      The release check compares two documents: today's catalog and that of
-      0.20.0. I renamed the label `outcome` to `result` in the code of the MCP
-      counter. The listed release check passed. metric_values.rs failed, but
-      its expected lines are written with the code, and nothing connects them
-      to the catalog. The three metrics that 0.21.0 added are not covered.
+      A renamed label fails now, also when the expected lines are changed with
+      it, and changed buckets fail too. The promise names the unit, and there
+      a break gets through. I made the server record request times in
+      milliseconds under the name that ends in `_seconds`, and all listed
+      tests passed. They call the recorder with their own numbers and never
+      look at what the server hands to it. Every alert on slow requests would
+      fire.
     suggestion: >-
-      Compare a scrape with the frozen names, types and labels, and renew them
-      at each release.
+      Send one request through the server and check that the recorded time is
+      below a second.
     quotes:
-    - path: crates/seikika-telemetry/tests/prom_catalog.rs
+    - path: crates/seikika-api/src/http_trace.rs
       text: >-
-        /// those columns of the catalog that 0.20.0 shipped. `metric_values.rs`
-        ties today's catalog to what a scrape
-    - path: crates/seikika-telemetry/tests/prom_catalog.rs
+        seikika_telemetry::catalog::record_http(method, &self.route, status,
+        took);
+    - path: crates/seikika-telemetry/tests/metric_values.rs
       text: >-
-        assert_eq!(released.lines().count(), 20);
+        catalog::record_http("GET", "/v1/entities/{id}", 503, 0.2);
   - criterion: change-has-a-path
+    revision: 2
+    verdict: fail
+    since: 2026-12-31
+    reason: >-
+      An alert rule names no version, so a metric that changes is never
+      refused. This has happened: with 0.20 the old number moved to
+      `seikika_snapshot_age_seconds`, and a rule that kept the old name went
+      on with another meaning.
+    suggestion: >-
+      Never use a name again for something else. Give a metric with a new
+      meaning a new name.
+    quotes:
+    - path: npm/site/src/content/docs/operators/observability.md
+      text: >-
+        Release 0.19 and earlier already export `seikika_snapshot_lag_seconds`,
+        but there it is the age of the catalog
+  - criterion: change-is-announced
     revision: 1
     verdict: fail
     reason: >-
-      An alert rule has no version, so a rename or a new meaning is never
-      refused. The rule stops firing or fires for another reason. When the lag
-      changed, the old number moved to `seikika_snapshot_age_seconds`, which
-      is the right idea, but an alert that kept the old name got the new
-      meaning. No text promises a time in which both work.
+      I looked for where a notice would appear and for the shortest time in
+      which the old way still works. The catalog says that a removal is major.
+      It gives no place, and no release in which the old and the new metric
+      are both written.
     suggestion: >-
-      Promise one minor release in which the old and the new metric are both
-      written, and that a name is never used again for something else.
+      Promise one minor release with both, and mark the old one in the
+      catalog.
     quotes:
     - path: crates/seikika-telemetry/METRIC_CATALOG.md
       text: >-
         renaming or removing is major.
 summary: >-
-  Names are promised in writing, which few surfaces have. The one real
-  change so far kept the name and changed the meaning, and no rule or test
-  would catch the next.
+  The scrape is now compared with the last release, which closes most of
+  the first gap. What the server measures, and in which unit, is not.

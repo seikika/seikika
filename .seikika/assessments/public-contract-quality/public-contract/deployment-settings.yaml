@@ -1,8 +1,8 @@
 apiVersion: seikika.com/assessment/v1
 entity: public-contract:deployment-settings
 rubric: public-contract-quality
-subjectHash: 84f8ed361ae0
-rubricHash: cf2c59c80594ab6671add81b54b657906c141f1740271f22d2f29218bc44572e
+subjectHash: aa103130e5e7
+rubricHash: 2a1ded58cba7efa5ee45a023cc62a944af29a6f3d3fef7ca3fd2b684ccfd1ab7
 assessor:
   kind: agent
   name: Independent reviewer, who wrote neither the catalog nor the rubric
@@ -10,13 +10,13 @@ assessor:
 at: 2026-12-31
 verdicts:
   - criterion: promise-is-clear
-    revision: 1
+    revision: 2
     verdict: fail
+    since: 2026-12-31
     reason: >-
-      The page explains the settings in passing and links to others. It
-      doesn't say which are supported, whether a name can go or whether a
-      default can change. The rules, that a documented name stays and that a
-      default which decides access never gets looser, are only proposed.
+      The page settles none of the changes. It explains settings where a
+      deployment needs them and doesn't say that a name stays, that a default
+      stays or that a word keeps its meaning. The rules are in a proposal.
     suggestion: >-
       Publish one list of supported settings with the rule for changing them,
       once the proposal is decided.
@@ -29,57 +29,76 @@ verdicts:
         the settings for your [authentication mode](/operators/access/), and the
         connector settings in your service environment.
   - criterion: visible-behavior-is-listed
-    revision: 1
+    revision: 2
     verdict: fail
+    since: 2026-12-31
     reason: >-
-      The five entries are the ones that decide access or go wrong silently,
-      which is the right start. Missing is which source wins, which every
-      deployment script relies on. I set `--listen`, `SEIKIKA_LISTEN` and
-      `PORT` together, and the flag won. An empty `SEIKIKA_AUTH_MODE` counts
-      as unset, and a wrong value stops the start. The names and defaults of
-      the Helm chart are missing too.
+      The order of flag and variables and the documented words were added.
+      What an empty value does is missing. I started a portal with an empty
+      `SEIKIKA_AUTH_MODE`, and it used the default, as if the variable were
+      absent. Deployment tools write empty values all the time. If an empty
+      value became an error the portal would not start, and if it meant
+      something else, access would change. The chart's values are missing too.
     suggestion: >-
-      Add the order of flag, variable and `PORT`, what an empty value does,
-      and the chart's values.
+      Add that an empty variable counts as unset, and where that is not so.
+      List the chart's values.
     quotes:
-    - path: npm/site/src/content/docs/operators/deploy.md
+    - path: .seikika/contracts/behaviors-deployment-settings.yaml
       text: >-
-        An explicit `--listen`, or `SEIKIKA_LISTEN`, wins over `PORT`.
+        Without `SEIKIKA_AUTH_MODE` a portal trusts the `x-seikika-user` header
   - criterion: break-would-be-caught
-    revision: 1
+    revision: 2
     verdict: fail
+    since: 2026-12-31
     reason: >-
-      The check searches the source for each name that 0.20.0 documented. I
-      changed `SEIKIKA_SURFACES` so that `none` and no longer `off` turns
-      surfaces off. A deployment with `off` would then start programs that its
-      operator had turned off, and the check passed. Settings new in 0.21.0
-      and the values of the Helm chart are not covered.
+      The word `off` of `SEIKIKA_SURFACES` is compared now, and changing it
+      fails. The list of words is thin: it comes from places where the
+      documentation writes `NAME=word`. I renamed `openfga`, one of three
+      words of `SEIKIKA_AUTHZ_CHECKS`, and the test passed. A deployment with
+      that word would no longer start. The promise also names chart values and
+      meanings, and no listed check reads the chart or compares what a word
+      does.
     suggestion: >-
-      Test the accepted values and defaults of the settings that decide access
-      or start programs. Renew the list at each release and add the chart.
+      Write the accepted words of each switch into the released list. Compare
+      the chart's schema as the manifest's is compared.
     quotes:
-    - path: crates/seikika-cli/tests/released_operations.rs
+    - path: crates/seikika-model/tests/released_operations.rs
       text: >-
-        /// This finds a renamed or removed variable. It can't tell whether a
-        value still means the same.
-    - path: crates/seikika-cli/tests/released_operations.rs
+        /// can't tell whether either still means the same.
+    - path: crates/seikika-api/src/decisions.rs
       text: >-
-        .filter(|name| !code.contains(&format!("\"{name}\"")))
+        "openfga" => Ok(Self::OpenFga),
   - criterion: change-has-a-path
-    revision: 1
+    revision: 2
     verdict: fail
+    since: 2026-12-31
     reason: >-
-      A setting that no longer exists is ignored without a word, as is a
-      misspelled one. So an old deployment file isn't refused. It runs with
-      something its operator believes to be set. There is no notice before a
-      removal. The chart is better, because it refuses unknown values.
+      A variable that a release no longer reads is ignored without a word, as
+      a misspelled one is today. The old deployment file is accepted and does
+      something else than its owner believes. A wrong word is refused for some
+      settings, such as the sign-in mode, and ignored for others. The chart
+      refuses values that it doesn't know.
     suggestion: >-
       Warn at the start about each unknown `SEIKIKA_` variable, and name the
       new one for a setting that moved.
     quotes:
-    - path: .seikika/contracts/behaviors-remaining.yaml
+    - path: .seikika/contracts/behaviors-deployment-settings.yaml
       text: >-
         A misspelled `SEIKIKA_` variable is ignored without a word, so a setting
+  - criterion: change-is-announced
+    revision: 1
+    verdict: fail
+    reason: >-
+      I looked for where a notice would appear and for the shortest time in
+      which the old way still works. The page says neither, and the promise
+      says `announced before it goes` without a place or a time.
+    suggestion: >-
+      Promise a warning at the start for at least one minor release, and list
+      retired settings in the release notes.
+    quotes:
+    - path: .seikika/contracts/surfaces.yaml
+      text: >-
+        keeps its name and meaning, or is announced before it goes.
 summary: >-
-  Names are protected and meanings are not. For settings that decide who
-  gets in, a changed meaning is the worse break.
+  Names and some words are protected. Chart values, most words and every
+  meaning are not, and an old setting is ignored in silence.
