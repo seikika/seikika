@@ -1,0 +1,24 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: shop-ios
+  title: Shop for iOS
+  description: The iOS app.
+  tags: [swift]
+  annotations:
+    github.com/project-slug: acme/shop-ios
+    pagerduty.com/service-id: PSTORE
+  links:
+    - url: https://github.acme.example/acme/shop-ios
+      title: Source
+      icon: github
+    - url: https://grafana.acme.example/d/shop-ios
+      title: Dashboard
+      icon: dashboard
+    - {url: https://runbooks.acme.example/shop-ios, title: Runbook, icon: docs}
+spec:
+  type: mobile-app
+  lifecycle: production
+  owner: group:storefront
+  system: shop
+  consumesApis: [catalogue, search, basket, orders]

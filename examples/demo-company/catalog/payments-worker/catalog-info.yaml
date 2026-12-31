@@ -1,0 +1,27 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: payments-worker
+  title: Payments worker
+  description: Settles payments in the background.
+  tags: [java]
+  annotations:
+    github.com/project-slug: acme/payments-worker
+    pagerduty.com/service-id: PPAYME
+  links:
+    - url: https://github.acme.example/acme/payments-worker
+      title: Source
+      icon: github
+    - url: https://grafana.acme.example/d/payments-worker
+      title: Dashboard
+      icon: dashboard
+    - url: https://runbooks.acme.example/payments-worker
+      title: Runbook
+      icon: docs
+spec:
+  type: service
+  lifecycle: production
+  owner: group:payments
+  system: payments
+  consumesApis: [payments]
+  dependsOn: [resource:payments-db, resource:payments-events]

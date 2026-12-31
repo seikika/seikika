@@ -1,0 +1,76 @@
+openapi: 3.0.3
+info:
+  title: Pricing API
+  version: 1.4.0
+  description: Works out prices, tax and discounts.
+servers: [{url: https://api.acme.example/pricing}]
+paths:
+  /prices:
+    get:
+      operationId: listPrices
+      summary: List prices
+      parameters:
+        - name: limit
+          in: query
+          description: How many to return, up to 100.
+          schema: {type: integer, default: 20, maximum: 100}
+        - name: after
+          in: query
+          description: Continue after this ID.
+          schema: {type: string}
+      responses:
+        '200':
+          description: One page.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: &id001
+                  $ref: '#/components/schemas/Price'
+    post:
+      operationId: createPrice
+      summary: Price a product
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          description: Send the same key when you retry, so that it happens once.
+          schema: {type: string}
+      requestBody:
+        required: true
+        content: {application/json: {schema: *id001}}
+      responses:
+        '201':
+          description: Done.
+          content: {application/json: {schema: *id001}}
+        '422': {description: A value is missing or not allowed.}
+        '429': {description: Too many requests. Wait a second.}
+  /prices/{id}:
+    get:
+      operationId: getPrice
+      summary: Read one price
+      parameters: [{name: id, in: path, required: true, schema: {type: string}}]
+      responses:
+        '200':
+          description: The price.
+          content: {application/json: {schema: *id001}}
+        '404': {description: There is no such price.}
+components:
+  schemas:
+    Price:
+      type: object
+      required: [productId, country]
+      properties:
+        id: {type: string, description: Set by the service., readOnly: true}
+        productId: {type: string, description: The product.}
+        country:
+          type: string
+          description: Two letters, for tax.
+          example: DE
+        amount:
+          type: integer
+          description: In the smallest unit of the currency, such as cents.
+        discount: {type: string, description: 'The rule that applied, if any.'}
+        validUntil:
+          type: string
+          description: Ask again after this.
+          format: date-time

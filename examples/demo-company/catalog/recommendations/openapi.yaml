@@ -1,0 +1,47 @@
+openapi: 3.0.3
+info:
+  title: Recommendations API
+  version: 1.4.0
+  description: Suggests products to a shopper.
+servers: [{url: https://api.acme.example/recommendations}]
+paths:
+  /recommendations:
+    get:
+      operationId: listRecommendations
+      summary: List recommendations
+      parameters:
+        - name: limit
+          in: query
+          description: How many to return, up to 100.
+          schema: {type: integer, default: 20, maximum: 100}
+        - name: after
+          in: query
+          description: Continue after this ID.
+          schema: {type: string}
+      responses:
+        '200':
+          description: One page.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: &id001
+                  $ref: '#/components/schemas/Recommendation'
+  /recommendations/{id}:
+    get:
+      operationId: getRecommendation
+      summary: Read one recommendation
+      parameters: [{name: id, in: path, required: true, schema: {type: string}}]
+      responses:
+        '200':
+          description: The recommendation.
+          content: {application/json: {schema: *id001}}
+        '404': {description: There is no such recommendation.}
+components:
+  schemas:
+    Recommendation:
+      type: object
+      properties:
+        id: {type: string, description: Set by the service., readOnly: true}
+        productId: {type: string, description: The product to suggest.}
+        because: {type: string, description: The product it is based on.}

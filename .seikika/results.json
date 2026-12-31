@@ -5950,6 +5950,9 @@
       "doc:examples/create-service/README.md": {
         "level": "silver"
       },
+      "doc:examples/demo-company/README.md": {
+        "level": "silver"
+      },
       "doc:examples/dx-federation/README.md": {
         "level": "silver"
       },
@@ -6377,6 +6380,12 @@
           "cites-the-design": 1
         },
         "level": "silver"
+      },
+      "example:examples/demo-company/README.md": {
+        "level": "gold"
+      },
+      "example:examples/demo-company/hosting/README.md": {
+        "level": "gold"
       },
       "example:examples/dx-federation/README.md": {
         "level": "gold"

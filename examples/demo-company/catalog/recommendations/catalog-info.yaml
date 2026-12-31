@@ -1,0 +1,36 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: recommendations
+  title: Recommendations
+  description: Suggests products to a shopper.
+  tags: [python]
+  annotations: {github.com/project-slug: acme/recommendations}
+  links:
+    - url: https://github.acme.example/acme/recommendations
+      title: Source
+      icon: github
+    - url: https://grafana.acme.example/d/recommendations
+      title: Dashboard
+      icon: dashboard
+spec:
+  type: service
+  lifecycle: experimental
+  owner: group:storefront
+  system: shop
+  providesApis: [recommendations]
+  consumesApis: [catalogue]
+  dependsOn: [resource:warehouse]
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: recommendations
+  title: Recommendations API
+  description: Suggests products to a shopper.
+spec:
+  type: openapi
+  lifecycle: experimental
+  owner: group:storefront
+  system: shop
+  definition: {$text: ./openapi.yaml}

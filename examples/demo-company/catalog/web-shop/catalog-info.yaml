@@ -1,0 +1,26 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: web-shop
+  title: Web shop
+  description: The public web shop.
+  tags: [typescript]
+  annotations:
+    github.com/project-slug: acme/web-shop
+    backstage.io/techdocs-ref: dir:.
+    pagerduty.com/service-id: PSTORE
+  links:
+    - url: https://github.acme.example/acme/web-shop
+      title: Source
+      icon: github
+    - url: https://grafana.acme.example/d/web-shop
+      title: Dashboard
+      icon: dashboard
+    - {url: https://runbooks.acme.example/web-shop, title: Runbook, icon: docs}
+spec:
+  type: website
+  lifecycle: production
+  owner: group:storefront
+  system: shop
+  consumesApis: [catalogue, search, basket, customers]
+  dependsOn: [component:design-system, resource:cdn]

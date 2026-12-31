@@ -1,0 +1,70 @@
+openapi: 3.0.3
+info:
+  title: Stock API
+  version: 1.4.0
+  description: How many of each product are where.
+servers: [{url: https://api.acme.example/stock}]
+paths:
+  /reservations:
+    get:
+      operationId: listReservations
+      summary: List reservations
+      parameters:
+        - name: limit
+          in: query
+          description: How many to return, up to 100.
+          schema: {type: integer, default: 20, maximum: 100}
+        - name: after
+          in: query
+          description: Continue after this ID.
+          schema: {type: string}
+      responses:
+        '200':
+          description: One page.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: &id001
+                  $ref: '#/components/schemas/Reservation'
+    post:
+      operationId: createReservation
+      summary: Reserve stock
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          description: Send the same key when you retry, so that it happens once.
+          schema: {type: string}
+      requestBody:
+        required: true
+        content: {application/json: {schema: *id001}}
+      responses:
+        '201':
+          description: Done.
+          content: {application/json: {schema: *id001}}
+        '422': {description: A value is missing or not allowed.}
+        '429': {description: Too many requests. Wait a second.}
+  /reservations/{id}:
+    get:
+      operationId: getReservation
+      summary: Read one reservation
+      parameters: [{name: id, in: path, required: true, schema: {type: string}}]
+      responses:
+        '200':
+          description: The reservation.
+          content: {application/json: {schema: *id001}}
+        '404': {description: There is no such reservation.}
+components:
+  schemas:
+    Reservation:
+      type: object
+      required: [productId, quantity]
+      properties:
+        id: {type: string, description: Set by the service., readOnly: true}
+        productId: {type: string, description: The product.}
+        warehouse: {type: string, description: Where it is held.}
+        quantity: {type: integer, description: How many.}
+        expiresAt:
+          type: string
+          description: Released after this.
+          format: date-time

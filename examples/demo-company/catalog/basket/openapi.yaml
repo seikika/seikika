@@ -1,0 +1,77 @@
+openapi: 3.0.3
+info:
+  title: Basket API
+  version: 1.4.0
+  description: Keeps what a shopper intends to buy.
+servers: [{url: https://api.acme.example/basket}]
+paths:
+  /baskets/{basketId}/lines:
+    get:
+      operationId: listLines
+      summary: List lines
+      parameters:
+        - &id001
+          name: basketId
+          in: path
+          required: true
+          schema: {type: string}
+        - name: limit
+          in: query
+          description: How many to return, up to 100.
+          schema: {type: integer, default: 20, maximum: 100}
+        - name: after
+          in: query
+          description: Continue after this ID.
+          schema: {type: string}
+      responses:
+        '200':
+          description: One page.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: &id002
+                  $ref: '#/components/schemas/Line'
+    post:
+      operationId: createLine
+      summary: Add a product
+      parameters:
+        - *id001
+        - name: Idempotency-Key
+          in: header
+          description: Send the same key when you retry, so that it happens once.
+          schema: {type: string}
+      requestBody:
+        required: true
+        content: {application/json: {schema: *id002}}
+      responses:
+        '201':
+          description: Done.
+          content: {application/json: {schema: *id002}}
+        '422': {description: A value is missing or not allowed.}
+        '429': {description: Too many requests. Wait a second.}
+  /baskets/{basketId}/lines/{id}:
+    get:
+      operationId: getLine
+      summary: Read one line
+      parameters:
+        - *id001
+        - {name: id, in: path, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: The line.
+          content: {application/json: {schema: *id002}}
+        '404': {description: There is no such line.}
+components:
+  schemas:
+    Line:
+      type: object
+      required: [productId, quantity]
+      properties:
+        id: {type: string, description: Set by the service., readOnly: true}
+        productId: {type: string, description: The product.}
+        quantity:
+          type: integer
+          description: How many.
+          minimum: 1
+          maximum: 99

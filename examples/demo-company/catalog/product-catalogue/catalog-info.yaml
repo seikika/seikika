@@ -1,0 +1,40 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: product-catalogue
+  title: Product catalogue
+  description: Products, categories and images.
+  tags: [java]
+  annotations:
+    github.com/project-slug: acme/product-catalogue
+    pagerduty.com/service-id: PSTORE
+  links:
+    - url: https://github.acme.example/acme/product-catalogue
+      title: Source
+      icon: github
+    - url: https://grafana.acme.example/d/product-catalogue
+      title: Dashboard
+      icon: dashboard
+    - url: https://runbooks.acme.example/product-catalogue
+      title: Runbook
+      icon: docs
+spec:
+  type: service
+  lifecycle: production
+  owner: group:storefront
+  system: shop
+  providesApis: [catalogue]
+  dependsOn: [resource:catalogue-db]
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: catalogue
+  title: Catalogue API
+  description: Products, categories and images.
+spec:
+  type: openapi
+  lifecycle: production
+  owner: group:storefront
+  system: shop
+  definition: {$text: ./openapi.yaml}

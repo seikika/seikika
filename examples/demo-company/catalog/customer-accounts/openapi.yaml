@@ -1,0 +1,66 @@
+openapi: 3.0.3
+info:
+  title: Customers API
+  version: 1.4.0
+  description: Sign-up, profiles and addresses.
+servers: [{url: https://api.acme.example/customers}]
+paths:
+  /customers:
+    get:
+      operationId: listCustomers
+      summary: List customers
+      parameters:
+        - name: limit
+          in: query
+          description: How many to return, up to 100.
+          schema: {type: integer, default: 20, maximum: 100}
+        - name: after
+          in: query
+          description: Continue after this ID.
+          schema: {type: string}
+      responses:
+        '200':
+          description: One page.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: &id001
+                  $ref: '#/components/schemas/Customer'
+    post:
+      operationId: createCustomer
+      summary: Create an account
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          description: Send the same key when you retry, so that it happens once.
+          schema: {type: string}
+      requestBody:
+        required: true
+        content: {application/json: {schema: *id001}}
+      responses:
+        '201':
+          description: Done.
+          content: {application/json: {schema: *id001}}
+        '422': {description: A value is missing or not allowed.}
+        '429': {description: Too many requests. Wait a second.}
+  /customers/{id}:
+    get:
+      operationId: getCustomer
+      summary: Read one customer
+      parameters: [{name: id, in: path, required: true, schema: {type: string}}]
+      responses:
+        '200':
+          description: The customer.
+          content: {application/json: {schema: *id001}}
+        '404': {description: There is no such customer.}
+components:
+  schemas:
+    Customer:
+      type: object
+      required: [email]
+      properties:
+        id: {type: string, description: Set by the service., readOnly: true}
+        email: {type: string, description: Unique., format: email}
+        name: {type: string, description: As they wrote it.}
+        addresses: {type: array, items: {type: string}}

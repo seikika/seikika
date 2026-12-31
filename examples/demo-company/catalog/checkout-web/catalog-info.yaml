@@ -1,0 +1,27 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: checkout-web
+  title: Checkout web
+  description: The checkout pages.
+  tags: [typescript]
+  annotations:
+    github.com/project-slug: acme/checkout-web
+    pagerduty.com/service-id: PCHECK
+  links:
+    - url: https://github.acme.example/acme/checkout-web
+      title: Source
+      icon: github
+    - url: https://grafana.acme.example/d/checkout-web
+      title: Dashboard
+      icon: dashboard
+    - url: https://runbooks.acme.example/checkout-web
+      title: Runbook
+      icon: docs
+spec:
+  type: website
+  lifecycle: production
+  owner: group:checkout
+  system: checkout
+  consumesApis: [basket, orders, payments]
+  dependsOn: [component:design-system]

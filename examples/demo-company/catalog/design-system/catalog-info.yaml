@@ -1,0 +1,19 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: design-system
+  title: Design system
+  description: Shared web components and styles.
+  tags: [typescript]
+  annotations:
+    github.com/project-slug: acme/design-system
+    backstage.io/techdocs-ref: dir:.
+  links:
+    - url: https://github.acme.example/acme/design-system
+      title: Source
+      icon: github
+spec:
+  type: library
+  lifecycle: production
+  owner: group:storefront
+  system: shop

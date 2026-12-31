@@ -1,0 +1,75 @@
+openapi: 3.0.3
+info:
+  title: Payments API
+  version: 1.4.0
+  description: Takes card and wallet payments.
+servers: [{url: https://api.acme.example/payments}]
+paths:
+  /payments:
+    get:
+      operationId: listPayments
+      summary: List payments
+      parameters:
+        - name: limit
+          in: query
+          description: How many to return, up to 100.
+          schema: {type: integer, default: 20, maximum: 100}
+        - name: after
+          in: query
+          description: Continue after this ID.
+          schema: {type: string}
+      responses:
+        '200':
+          description: One page.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: &id001
+                  $ref: '#/components/schemas/Payment'
+    post:
+      operationId: createPayment
+      summary: Charge a card
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          description: Send the same key when you retry, so that it happens once.
+          schema: {type: string}
+      requestBody:
+        required: true
+        content: {application/json: {schema: *id001}}
+      responses:
+        '201':
+          description: Done.
+          content: {application/json: {schema: *id001}}
+        '422': {description: A value is missing or not allowed.}
+        '429': {description: Too many requests. Wait a second.}
+  /payments/{id}:
+    get:
+      operationId: getPayment
+      summary: Read one payment
+      parameters: [{name: id, in: path, required: true, schema: {type: string}}]
+      responses:
+        '200':
+          description: The payment.
+          content: {application/json: {schema: *id001}}
+        '404': {description: There is no such payment.}
+components:
+  schemas:
+    Payment:
+      type: object
+      required: [amount, currency, orderId, cardToken]
+      properties:
+        id: {type: string, description: Set by the service., readOnly: true}
+        amount:
+          type: integer
+          description: In the smallest unit of the currency, such as cents.
+        currency: {type: string, description: Three letters., example: EUR}
+        orderId: {type: string, description: The order it pays for.}
+        cardToken:
+          type: string
+          description: From the payments SDK. Never a card number.
+        status:
+          type: string
+          description: Where it is.
+          enum: [pending, captured, failed]

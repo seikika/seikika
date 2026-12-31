@@ -1,0 +1,48 @@
+openapi: 3.0.3
+info:
+  title: Tracking API
+  version: 1.4.0
+  description: Where a parcel is right now.
+servers: [{url: https://api.acme.example/tracking}]
+paths:
+  /positions:
+    get:
+      operationId: listPositions
+      summary: List positions
+      parameters:
+        - name: limit
+          in: query
+          description: How many to return, up to 100.
+          schema: {type: integer, default: 20, maximum: 100}
+        - name: after
+          in: query
+          description: Continue after this ID.
+          schema: {type: string}
+      responses:
+        '200':
+          description: One page.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: &id001
+                  $ref: '#/components/schemas/Position'
+  /positions/{id}:
+    get:
+      operationId: getPosition
+      summary: Read one position
+      parameters: [{name: id, in: path, required: true, schema: {type: string}}]
+      responses:
+        '200':
+          description: The position.
+          content: {application/json: {schema: *id001}}
+        '404': {description: There is no such position.}
+components:
+  schemas:
+    Position:
+      type: object
+      properties:
+        id: {type: string, description: Set by the service., readOnly: true}
+        parcelId: {type: string, description: The parcel.}
+        place: {type: string, description: Where it was seen last.}
+        expectedOn: {type: string, description: Delivery day., format: date}

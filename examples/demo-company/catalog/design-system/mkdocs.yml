@@ -1,0 +1,3 @@
+site_name: Design system
+nav: [{Overview: index.md}, {Run it locally: local.md}]
+plugins: [techdocs-core]

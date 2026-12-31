@@ -1,0 +1,66 @@
+openapi: 3.0.3
+info:
+  title: Shipping API
+  version: 1.4.0
+  description: Books carriers and prints labels.
+servers: [{url: https://api.acme.example/shipping}]
+paths:
+  /parcels:
+    get:
+      operationId: listParcels
+      summary: List parcels
+      parameters:
+        - name: limit
+          in: query
+          description: How many to return, up to 100.
+          schema: {type: integer, default: 20, maximum: 100}
+        - name: after
+          in: query
+          description: Continue after this ID.
+          schema: {type: string}
+      responses:
+        '200':
+          description: One page.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: &id001
+                  $ref: '#/components/schemas/Parcel'
+    post:
+      operationId: createParcel
+      summary: Book a parcel
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          description: Send the same key when you retry, so that it happens once.
+          schema: {type: string}
+      requestBody:
+        required: true
+        content: {application/json: {schema: *id001}}
+      responses:
+        '201':
+          description: Done.
+          content: {application/json: {schema: *id001}}
+        '422': {description: A value is missing or not allowed.}
+        '429': {description: Too many requests. Wait a second.}
+  /parcels/{id}:
+    get:
+      operationId: getParcel
+      summary: Read one parcel
+      parameters: [{name: id, in: path, required: true, schema: {type: string}}]
+      responses:
+        '200':
+          description: The parcel.
+          content: {application/json: {schema: *id001}}
+        '404': {description: There is no such parcel.}
+components:
+  schemas:
+    Parcel:
+      type: object
+      required: [orderId]
+      properties:
+        id: {type: string, description: Set by the service., readOnly: true}
+        orderId: {type: string, description: The order inside.}
+        carrier: {type: string, description: Who delivers it.}
+        label: {type: string, description: Link to the label., format: uri}

@@ -1,0 +1,71 @@
+openapi: 3.0.3
+info:
+  title: Vouchers API
+  version: 1.4.0
+  description: Gift cards and discount codes.
+servers: [{url: https://api.acme.example/vouchers}]
+paths:
+  /vouchers:
+    get:
+      operationId: listVouchers
+      summary: List vouchers
+      parameters:
+        - name: limit
+          in: query
+          description: How many to return, up to 100.
+          schema: {type: integer, default: 20, maximum: 100}
+        - name: after
+          in: query
+          description: Continue after this ID.
+          schema: {type: string}
+      responses:
+        '200':
+          description: One page.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: &id001
+                  $ref: '#/components/schemas/Voucher'
+    post:
+      operationId: createVoucher
+      summary: Issue a voucher
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          description: Send the same key when you retry, so that it happens once.
+          schema: {type: string}
+      requestBody:
+        required: true
+        content: {application/json: {schema: *id001}}
+      responses:
+        '201':
+          description: Done.
+          content: {application/json: {schema: *id001}}
+        '422': {description: A value is missing or not allowed.}
+        '429': {description: Too many requests. Wait a second.}
+  /vouchers/{id}:
+    get:
+      operationId: getVoucher
+      summary: Read one voucher
+      parameters: [{name: id, in: path, required: true, schema: {type: string}}]
+      responses:
+        '200':
+          description: The voucher.
+          content: {application/json: {schema: *id001}}
+        '404': {description: There is no such voucher.}
+components:
+  schemas:
+    Voucher:
+      type: object
+      required: [amount]
+      properties:
+        id: {type: string, description: Set by the service., readOnly: true}
+        code: {type: string, description: What the shopper types.}
+        amount:
+          type: integer
+          description: In the smallest unit of the currency, such as cents.
+        expiresAt:
+          type: string
+          description: Not valid after this.
+          format: date-time

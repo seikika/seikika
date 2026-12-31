@@ -1,0 +1,37 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: feature-flags
+  title: Feature flags
+  description: Turns features on for some shoppers.
+  tags: [go]
+  annotations:
+    github.com/project-slug: acme/feature-flags
+    pagerduty.com/service-id: PPLATF
+  links:
+    - url: https://github.acme.example/acme/feature-flags
+      title: Source
+      icon: github
+    - url: https://grafana.acme.example/d/feature-flags
+      title: Dashboard
+      icon: dashboard
+spec:
+  type: service
+  lifecycle: production
+  owner: group:platform
+  system: developer-tools
+  providesApis: [flags]
+  dependsOn: [resource:flags-db]
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: flags
+  title: Flags API
+  description: Turns features on for some shoppers.
+spec:
+  type: openapi
+  lifecycle: production
+  owner: group:platform
+  system: developer-tools
+  definition: {$text: ./openapi.yaml}

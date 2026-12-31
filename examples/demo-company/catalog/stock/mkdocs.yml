@@ -1,0 +1,3 @@
+site_name: Stock
+nav: [{Overview: index.md}, {Run it locally: local.md}, {On call: on-call.md}]
+plugins: [techdocs-core]

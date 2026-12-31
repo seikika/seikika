@@ -1,0 +1,42 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: payments-api
+  title: Payments service
+  description: Takes card and wallet payments.
+  tags: [java]
+  annotations:
+    github.com/project-slug: acme/payments-api
+    backstage.io/techdocs-ref: dir:.
+    pagerduty.com/service-id: PPAYME
+  links:
+    - url: https://github.acme.example/acme/payments-api
+      title: Source
+      icon: github
+    - url: https://grafana.acme.example/d/payments-api
+      title: Dashboard
+      icon: dashboard
+    - url: https://runbooks.acme.example/payments-api
+      title: Runbook
+      icon: docs
+spec:
+  type: service
+  lifecycle: production
+  owner: group:payments
+  system: payments
+  providesApis: [payments]
+  consumesApis: [ledger, customers]
+  dependsOn: [component:payment-gateway, resource:payments-db]
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: payments
+  title: Payments API
+  description: Takes card and wallet payments.
+spec:
+  type: openapi
+  lifecycle: production
+  owner: group:payments
+  system: payments
+  definition: {$text: ./openapi.yaml}

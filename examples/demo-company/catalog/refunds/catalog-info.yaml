@@ -1,0 +1,40 @@
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: refunds
+  title: Refunds
+  description: Issues full and partial refunds.
+  tags: [go]
+  annotations:
+    github.com/project-slug: acme/refunds
+    backstage.io/techdocs-ref: dir:.
+    pagerduty.com/service-id: PPAYME
+  links:
+    - url: https://github.acme.example/acme/refunds
+      title: Source
+      icon: github
+    - url: https://grafana.acme.example/d/refunds
+      title: Dashboard
+      icon: dashboard
+    - {url: https://runbooks.acme.example/refunds, title: Runbook, icon: docs}
+spec:
+  type: service
+  lifecycle: production
+  owner: group:payments
+  system: payments
+  providesApis: [refunds]
+  consumesApis: [payments]
+  dependsOn: [component:payments-api]
+---
+apiVersion: backstage.io/v1alpha1
+kind: API
+metadata:
+  name: refunds
+  title: Refunds API
+  description: Issues full and partial refunds.
+spec:
+  type: openapi
+  lifecycle: production
+  owner: group:payments
+  system: payments
+  definition: {$text: ./openapi.yaml}
