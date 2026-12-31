@@ -22,6 +22,7 @@ kinds:
       schemaId: {type: string}
       titleChars: {type: integer}
       descriptionChars: {type: integer}
+      descriptionAlnum: {type: boolean}
       externalRefs: {type: list, items: string}
       wired: {type: boolean}
       draft202012: {type: boolean}
@@ -33,6 +34,7 @@ kinds:
       set: >-
         {'path': record.path, 'name': record.name, 'dialect': record.dialect, 'schemaId': record.schemaId,
          'titleChars': record.titleChars, 'descriptionChars': record.descriptionChars,
+         'descriptionAlnum': record.descriptionAlnum,
          'externalRefs': record.externalRefs, 'wired': record.wired,
          'draft202012': record.draft202012, 'secretHits': record.secretHits}
 
@@ -79,24 +81,28 @@ scorecards:
     - name: has-id
       level: bronze
       check: >-
-        entity.schemaId.matches('^https://[a-zA-Z0-9][a-zA-Z0-9.-]*(:[0-9]+)?([/?#][^[:space:]]*)?$')
+        entity.schemaId.matches('^https://[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?([.][a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?)*(:[0-9]+)?([/?#][^[:space:]]*)?$')
       evidence: "entity.schemaId != '' ? [entity.schemaId] : ['no $id']"
       fix: >-
-        Set $id to an absolute https URI. That is the schema's canonical
-        identity in JSON Schema 2020-12.
+        Set $id to an absolute https URI with a well-formed host (no empty or
+        double-dotted labels). That is the schema's canonical identity in JSON
+        Schema 2020-12.
       rationale: >-
         The $id is the base URI that references resolve against and the name
         other tools cite. Without an absolute one the contract has no stable
         identity.
     - name: described
       level: bronze
-      check: entity.descriptionChars >= 20
+      check: entity.descriptionChars >= 20 && entity.descriptionAlnum
       evidence: >-
         entity.descriptionChars == 0 ? ['no description'] :
-        [string(entity.descriptionChars) + ' characters (expected at least 20)']
+        (!entity.descriptionAlnum ? ['description has no letter or number'] :
+        [string(entity.descriptionChars) + ' characters (expected at least
+        20)'])
       fix: >-
-        Add a root `description` of at least 20 characters saying which contract
-        this document is. Readers and agents meet the schema before the code.
+        Add a root `description` of at least 20 characters, including a letter
+        or number, saying which contract this document is. Readers and agents
+        meet the schema before the code.
       rationale: >-
         Without a root description a reader has to work out which contract the
         document is from the code that loads it.
