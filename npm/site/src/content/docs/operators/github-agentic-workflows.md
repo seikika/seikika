@@ -1,6 +1,8 @@
 ---
 title: Review a fleet with GitHub Agentic Workflows
 description: Test a Seikika review request locally, check the compiled workflow and verify the evidence that comes back.
+availability:
+  requires: [sql-checks]
 ---
 
 A passing payment test can miss a duplicate debit after a retry. As a portal
@@ -17,7 +19,8 @@ saved answers. It never dispatches a workflow or calls a model.
 ## Check the integration locally
 
 Start at the root of a [Seikika source checkout](https://github.com/seikika/seikika)
-on Linux. Install the [Seikika CLI](/start/install/) on your PATH. Use the
+on Linux. Use a checkout with `examples/github-fleet/governance.sql` and
+install the [Seikika CLI](/start/install/) 0.22.0 or later on your PATH. Use the
 repository's Rust toolchain, Bash, GNU coreutils, jq and the
 [GitHub Agentic Workflows CLI](https://github.com/github/gh-aw/releases/tag/v1.4.8)
 version 1.4.8. Run `cargo fetch --locked` once if the dependencies are missing.
@@ -34,14 +37,37 @@ directory. In that directory, compare the following files.
 | File | What to check |
 | --- | --- |
 | `fleet-review.lock.yml` | The compiler kept the service choice, Seikika request ID and upload limits. |
+| `demo/replay.json` | The SQL check replayed offline with zero HTTP reads. Orders failed because CI was optional. |
+| `demo/preview.json` | The action requests approval to review Orders. |
 | `orders/agent/review.json` | Only Orders appears in the selected briefs. |
-| `orders/responses.json` | The sample answer echoes the request ID and cites the test and runbook. |
+| `orders/responses.json` | The sample answer echoes the request ID and cites the test, runbook and review policy. |
 | `orders/fleet/check.json` | Orders has a fresh assessment that fails the cutover question. The other services remain unassessed. |
 
 If compilation stops, inspect `compile.log` and compare the installed
 compiler version. A new lock can flag credentials that a hosted engine
 would need. You can run the [fixture rehearsal](https://github.com/seikika/seikika/tree/main/examples/github-fleet)
 with `bash examples/github-fleet/run.sh` without the GitHub extension.
+
+## Check who must approve a change
+
+From the private output directory, inspect the results of the
+[SQL standard](https://github.com/seikika/seikika/blob/main/examples/github-fleet/governance.sql).
+
+```bash
+jq '.rows[] | {subject, outcome, owner_team, approvals, requires_ci}' demo/replay.json
+```
+
+Payments has a named owner, requires an approval and makes CI mandatory.
+It passes all three checks. Yet any contributor can approve a ledger
+change. The reviewer flags that gap in `all/responses.json` and quotes
+the policy. Orders requires an independent owner to approve changes,
+even though it fails the CI requirement. Archive has no settings on
+record, so its result stays unknown.
+
+Keep the [SQL capture](/start/cli/#sql) private. It contains the entire
+input, even for a single-service request. The controller checks the
+replayed rows against the expected revisions and puts their results
+in a pinned observation packet. Share only the selected briefs.
 
 ## Adapt the template
 

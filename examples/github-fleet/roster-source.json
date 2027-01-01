@@ -1,0 +1,4 @@
+{
+  "command": ["cat", "roster.json"],
+  "columns": {"repo": "text", "revision": "text"}
+}

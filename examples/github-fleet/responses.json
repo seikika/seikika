@@ -1,8 +1,8 @@
 [
   {
     "entity": "service:archive",
-    "subjectHash": "f9d3fb83cdbb",
-    "rubricHash": "50cf095f17b6193a6deb15480c167eab620618fcbddb0806c1c731d7e894b7ed",
+    "subjectHash": "c0bf3a46b729",
+    "rubricHash": "511f2e0721c8a2d1e4d680d977a0a7c8fc117ae9d720cf51a8661af5170328ca",
     "verdicts": [
       {
         "criterion": "regression",
@@ -15,13 +15,19 @@
         "verdict": "unsure",
         "quote": "",
         "reason": "Collect the cutover instructions and fallback procedure."
+      },
+      {
+        "criterion": "ownership",
+        "verdict": "unsure",
+        "quote": "",
+        "reason": "Collect the owning team and approval policy for changes to the cache."
       }
     ]
   },
   {
     "entity": "service:orders",
-    "subjectHash": "f16ae500c6a0",
-    "rubricHash": "50cf095f17b6193a6deb15480c167eab620618fcbddb0806c1c731d7e894b7ed",
+    "subjectHash": "4169dfd99fbe",
+    "rubricHash": "511f2e0721c8a2d1e4d680d977a0a7c8fc117ae9d720cf51a8661af5170328ca",
     "verdicts": [
       {
         "criterion": "regression",
@@ -34,13 +40,19 @@
         "verdict": "fail",
         "quote": "After the restore job exits",
         "reason": "Job exit triggers cutover without a data comparison or a fallback on mismatch."
+      },
+      {
+        "criterion": "ownership",
+        "verdict": "pass",
+        "quote": "an inventory team member other than the author",
+        "reason": "The reservation policy requires an independent reviewer from the owning inventory team. CI still needs to become mandatory."
       }
     ]
   },
   {
     "entity": "service:payments",
-    "subjectHash": "f0752cf5148d",
-    "rubricHash": "50cf095f17b6193a6deb15480c167eab620618fcbddb0806c1c731d7e894b7ed",
+    "subjectHash": "e8584da2352d",
+    "rubricHash": "511f2e0721c8a2d1e4d680d977a0a7c8fc117ae9d720cf51a8661af5170328ca",
     "verdicts": [
       {
         "criterion": "regression",
@@ -53,6 +65,12 @@
         "verdict": "pass",
         "quote": "On mismatch keep the old primary",
         "reason": "Compare invoices and totals before switching. Keep the old database serving if the comparison fails."
+      },
+      {
+        "criterion": "ownership",
+        "verdict": "fail",
+        "quote": "Ledger team review is optional.",
+        "reason": "The policy allows changes to the ledger without a reviewer from the team that owns it."
       }
     ]
   }

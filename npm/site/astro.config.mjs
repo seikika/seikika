@@ -12,6 +12,7 @@ process.env.SEIKIKA_DOCS_RELEASES ??= inventoryFile();
 const channel = docsChannel();
 const showData = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['distributed-inputs']);
 const showNotifications = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['portal-notifications']);
+const showSqlChecks = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['sql-checks']);
 const showObservations = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['portable-observations']);
 const showChart = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['helm-chart']);
 const showRecovery = channel === 'next' || releaseProvides(stableRelease(readInventory()), ['portal-recovery']);
@@ -108,7 +109,8 @@ export default defineConfig({
               'operators/secrets', 'operators/actions', ...(showTemplates ? ['operators/create-service'] : []), ...(showBackstageTemplates ? ['operators/backstage-templates'] : []), 'operators/federate-actions',
               ...(showNotifications ? ['operators/notifications'] : []),
               'operators/publish', 'operators/branding', 'operators/standards', 'operators/languages', 'operators/compiled-skills',
-              'operators/compiled-skills/playground', 'operators/assessments', 'operators/github-agentic-workflows',
+              'operators/compiled-skills/playground', 'operators/assessments',
+              ...(showSqlChecks ? ['operators/github-agentic-workflows'] : []),
               'operators/surfaces', ...(showCatalogFiles ? ['operators/catalog-files'] : []),
               ...(showCodeHosts ? ['operators/code-hosts'] : []),
               ...(showBackstageMove ? ['operators/how-it-works', 'operators/migrate-from-backstage'] : []),
