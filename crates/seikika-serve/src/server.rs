@@ -1229,7 +1229,29 @@ mod database_tests;
 mod sign_in_tests;
 #[cfg(test)]
 mod tests {
-    use super::{auth_mode, default_auth_mode, listen_addr, shutdown_grace, url_on_command_line};
+    use super::{
+        Scope, auth_mode, default_auth_mode, grant_from, listen_addr, shutdown_grace,
+        url_on_command_line,
+    };
+
+    #[test]
+    fn a_stored_token_never_gives_more_than_it_says() {
+        let stored = |scope: Option<&str>, expires_at| seikika_store::TokenGrant {
+            subject: "user:ana".into(),
+            scope: scope.map(str::to_owned),
+            expires_at,
+            holder_user: None,
+            holder_ids: None,
+        };
+        // A scope that a newer release wrote, after going back to this one.
+        assert!(grant_from(stored(Some("from-a-later-release"), None)).is_none());
+        let read = grant_from(stored(Some("read"), Some(1_000))).unwrap();
+        assert_eq!(read.limits.scope, Scope::parse("read"));
+        assert_eq!(read.limits.expires_at, Some(1_000));
+        // A negative time is one that has passed, not a far one or none.
+        let ended = grant_from(stored(None, Some(-1))).unwrap();
+        assert_eq!(ended.limits.expires_at, Some(0));
+    }
 
     mod token_grants {
         use super::super::grant_from;
