@@ -66,7 +66,7 @@ STEP_MINUTES = 45
 # A round that runs out of disk fails with "linking with cc failed" or a Python traceback.
 FREE_GB = 32
 # What a round adds to the build that an earlier one left.
-FREE_GB_AGAIN = 15
+FREE_GB_AGAIN = 20
 STOP_GB = 2
 
 # Jobs whose subject is GitHub or another machine, so a run here would show nothing.
@@ -922,14 +922,20 @@ def prepare(merge):
 
 
 def room():
-    """The free disk, and what a round needs of it. Libraries of every version that was ever built
-    stay in target/, so delete the build when that is what makes a round fit."""
+    """The free disk, and what a round needs of it. When it is short, delete the programs that earlier
+    rounds linked: another commit links nearly all of them anew, and both sets would stay until the
+    next round. Libraries of every version that was ever built stay too, so delete the whole build
+    when only that makes a round fit."""
     def free():
         return shutil.disk_usage(HOME).free / 1e9
 
     build = [TREE / "target" / name for name in ("debug", "coverage")]
     if not build[0].exists():
         return free(), FREE_GB
+    if free() < FREE_GB:
+        for file in (TREE / "target").glob("**/deps/*"):
+            if "." not in file.name and file.is_file() and os.access(file, os.X_OK):
+                file.unlink()
     if free() < FREE_GB_AGAIN:
         held = sum(f.lstat().st_size for folder in build for f in folder.rglob("*")) / 1e9
         if free() + held < FREE_GB:

@@ -159,7 +159,7 @@ class Jobs(unittest.TestCase):
 
     def test_an_old_build_is_deleted_only_when_a_round_then_fits(self):
         built = ci.TREE / "target/debug/libserde.rlib"
-        for size, free, kept, needed in ((30e9, 20e9, True, 15), (5e9, 10e9, True, 15), (30e9, 10e9, False, 32)):
+        for size, free, kept, needed in ((30e9, 20e9, True, 20), (5e9, 10e9, True, 20), (30e9, 10e9, False, 32)):
             built.parent.mkdir(parents=True, exist_ok=True)
             with built.open("w") as out:
                 out.truncate(int(size))  # Sparse, so it takes no disk.
@@ -167,6 +167,16 @@ class Jobs(unittest.TestCase):
                     contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(ci.room()[1], needed)
             self.assertEqual(built.exists(), kept, (size, free))
+
+    def test_old_programs_are_deleted_only_when_disk_is_short(self):
+        deps = ci.TREE / "target/debug/deps"
+        deps.mkdir(parents=True)
+        for name in ("serve-0123456789abcdef", "libserde-0123456789abcdef.so"):
+            (deps / name).touch(mode=0o755)
+        for free, left in ((40e9, 2), (25e9, 1)):
+            with mock.patch.object(ci.shutil, "disk_usage", return_value=mock.Mock(free=free)):
+                ci.room()
+            self.assertEqual(len(list(deps.iterdir())), left)
 
     def test_wait_shows_each_result_once(self):
         _, round_ = self.run_job([{"name": "x", "run": "true"}])
