@@ -6,7 +6,7 @@ sidebar:
   order: 1
 ---
 
-Use the infrastructure package when you own a portal for cloud resources, Kubernetes workloads or managed hosts. It scores each stack in each environment. You can use the same scorecard for Terraform and Pulumi while keeping the native preview from each tool.
+Teams using Terraform and Pulumi can share a scorecard and still review changes in each tool’s own preview. The package scores each stack separately in each environment. It covers cloud resources, Kubernetes workloads and managed hosts.
 
 ## Try the package
 
@@ -34,7 +34,9 @@ include:
 
 If your portal sets a `command` that runs `collect.py`, replace it with the `inventory` and `receipts` parameters. Until you do, the package runs its own adapter with that command's arguments. Set `command` only to run a producer of your own that prints the same stack records.
 
-Put one entry per managed target in `inventory.json`. Give it a stable ID, title, owner, environment, target, framework, full source revision, boolean durability commitment and `policyRevision`. Use the immutable commit or digest of the effective resource policy and configuration. Put its observations in `receipts.json`. At observation time, record the ID, environment, target, revision, owner, durability commitment, framework and policy revision in the receipt. Each receipt also carries a timestamp, a description of what was measured and the individual control results. The package README documents both JSON formats. Retain failed and unobserved targets in the inventory.
+Put one entry per managed target in `inventory.json`. Give it a stable ID, title, owner, environment, target, framework, full source revision, boolean durability commitment and `policyRevision`. Use the immutable commit or digest of the effective resource policy and configuration. Put its observations in `receipts.json`.
+
+At observation time, record the ID, environment, target, revision, owner, durability commitment, framework and policy revision in the receipt. Each receipt also carries a timestamp, a description of what was measured and the individual control results. The package README documents both JSON formats. Retain failed and unobserved targets in the inventory.
 
 Run `seikika report .seikika` and open the **Infrastructure change and operation** scorecard. Confirm each enrolled target appears. Check a known failure against its native tool output. **Durable infrastructure recovery** applies to targets with a durability commitment. A missing or stale receipt leaves its measured controls unknown. Run a fresh observation when the policy or ownership changes. If you upgrade from infrastructure package 0.1, which had no `policyRevision`, existing targets stay visible and their older receipts show unknown.
 

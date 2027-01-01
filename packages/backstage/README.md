@@ -2,9 +2,7 @@
 
 [Map a Backstage entity to a Seikika kind](https://seikika.com/packages/backstage/).
 
-This operator SDLC package is a tool: it maps Backstage's software catalog into Seikika's kinds,
-so one portal can hold the catalogs of several Backstage deployments, such as those of companies
-an organization acquired, and apply one set of standards to all of them. It reads only what
+After an acquisition, each company can keep its Backstage deployment. The package maps their catalogs into Seikika kinds so you can apply one set of standards across the group. It reads only what
 [`seikika-connector-backstage`](../../crates/seikika-connector-backstage/README.md) reads
 through Backstage's Catalog REST API, and loads no Backstage code.
 [Design](../../docs/design/backstage-compatibility.md)

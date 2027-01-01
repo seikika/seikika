@@ -12,7 +12,7 @@ claim_sources:
   - https://github.com/seikika/seikika/blob/main/docs/design/openssf-template.md
 ---
 
-OpenSSF Scorecard checks the supply chain security practices of a repository. Use its CLI or GitHub Action for a standalone score. Use Seikika's package when you want to include those results in a broader set of standards.
+For a supply chain security score on one repository, run the OpenSSF Scorecard CLI or GitHub Action. Use the Seikika package if you want to review those results alongside the rest of your engineering standards.
 
 The Seikika package runs the pinned Scorecard executable. Scorecard owns the checks and their 0–10 results. The package maps those results into the portal so Seikika can report evidence, track levels, and catch changes against a baseline.
 

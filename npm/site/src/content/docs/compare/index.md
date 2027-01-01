@@ -6,7 +6,7 @@ sidebar:
 last_verified: 2026-12-05
 ---
 
-Use these comparisons to decide what to evaluate for your team. Start with the task you need to support, such as finding service owners, rolling out a standard, or keeping existing checks in CI.
+Bring a decision your team needs to make. You might need to find service owners, introduce a standard across repositories or keep existing checks running in CI. Start with the tool you use today and compare the work involved in completing that task.
 
 | If you're evaluating | Read |
 |---|---|

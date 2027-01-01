@@ -2,7 +2,7 @@
 
 [Import an Argo CD application and inspect sync status](https://seikika.com/connectors/argocd/).
 
-A tool in the box that reads Argo CD applications and syncs one as a previewed, verified action. The portal passes `url`, optional `token`, `publicUrl` and `projects` in `SEIKIKA_CONNECTOR_CONFIG`.
+This connector reads Argo CD applications and syncs one as a previewed, verified action. The portal passes `url`, optional `token`, `publicUrl` and `projects` in `SEIKIKA_CONNECTOR_CONFIG`.
 
 - `argocd-application` reports one Argo CD `Application`: sync and health status, source, destination and last operation.
 - `argocd-sync` reports one sync a Seikika run started, until Argo CD ends it `succeeded`, `failed` or `cancelled`.

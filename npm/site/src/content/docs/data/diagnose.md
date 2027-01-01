@@ -5,9 +5,9 @@ availability:
   requires: [distributed-inputs]
 ---
 
-**Did you get a report?** If a rule failed, check the record, the field's
-source and the rule before running the query again. If the command stopped
-without a report, start with the first error below.
+Did the command produce a report?
+
+If it did, start with the failed rule. Check the record and the source of the field it used before repeating an expensive query. If the command stopped before producing a report, look up the first error below.
 
 - [A plan or dataset was rejected](#recover-a-rejected-read)
 - [A command or query ran again](#locate-repeated-work)

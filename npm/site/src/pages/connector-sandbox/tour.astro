@@ -12,9 +12,10 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 }}>
   <div class="fed">
     <p>
-      Each chapter makes a claim about how Seikika treats a connector, then shows it. The site's build plays every
-      chapter with Seikika's connector core and fails if a claim stops being true. Press <em>Play it here</em> to
-      replay one in your browser: the connector runs in a Web Worker and the portal side in WebAssembly. The
+      Choose a chapter and press <em>Play it here</em>. Watch the connector send a message and see how the portal responds. The connector runs in a Web Worker and the portal runs its connector core in WebAssembly.
+    </p>
+    <p>
+      Each chapter doubles as a test. The site build replays every example and fails if the connector core behaves differently from the description. The
       {' '}<a href={`${base}/reference/connector-protocol/`}>protocol reference</a> has the rules in full.
     </p>
   </div>

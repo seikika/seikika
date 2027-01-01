@@ -3,7 +3,7 @@ title: Write and review a Seikika blog post
 description: Choose a reader, show a result, credit the author and test the published article before opening a pull request.
 ---
 
-Write for someone who has a decision to make about software standards. Give them a way to check your reasoning. The [Seikika blog](/blog/) publishes experiments, field reports and proposals. Put installation steps and long reference material in the guides.
+What decision could someone make after reading your post? Give them the evidence to weigh that decision for themselves. The [Seikika blog](/blog/) publishes experiments, field reports and proposals about software standards. Keep installation steps and detailed reference material in the guides.
 
 ## Start a post
 

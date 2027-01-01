@@ -3,19 +3,29 @@ title: Why teams need room to dissent
 description: What research on psychological safety, employee voice and technical dissent contributes to the design of Seikika standards.
 ---
 
-When a team challenges a standard, the author's response affects who will speak up next. Thank the person who raised the concern, restate the defect in terms they recognize, and tell them who can decide. A team can do this even when it ultimately upholds the rule.
+A team tells you that a rule you wrote would break their build. How you answer will influence whether they bring you the next problem.
+
+Thank them, describe the failure in terms they recognize and tell them who can change the rule. You can do all three even if you eventually decide to keep it.
 
 ## What makes speaking up possible?
 
-Amy Edmondson studied 51 teams in a manufacturing company. Team members' shared sense that they could take interpersonal risks was associated with learning behaviors such as seeking feedback and discussing errors. James Detert and Ethan Burris studied 3,149 employees and 223 managers in a restaurant chain. Employees' perceptions of managerial openness were associated with speaking up to improve the organization, and perceived psychological safety helped explain the relationship. These findings concern people in specific workplaces. Applying them to the operators who instruct agents is a design choice. Whether an agent recognizes a defective standard is a separate empirical question. [Edmondson, 1999](https://doi.org/10.2307/2666999) · [Detert and Burris, 2007](https://doi.org/10.5465/amj.2007.26279183)
+Amy Edmondson studied 51 teams in a manufacturing company. Team members' shared sense that they could take interpersonal risks was associated with learning behaviors such as seeking feedback and discussing errors. James Detert and Ethan Burris studied 3,149 employees and 223 managers in a restaurant chain. Employees' perceptions of managerial openness were associated with speaking up to improve the organization, and perceived psychological safety helped explain the relationship.
 
-Kim Scott's *Radical Candor* offers a practice a steward can use today. Ask for criticism, listen to it and show the person what you did with it. A useful response might be, “I tried the example you sent. The generated file lost its approval step on the next build. Can we verify the deployment still requires approval?” That response acknowledges the team's work and gives both parties a test. Give people a confidential route when public disclosure could expose a customer or put the person who spoke up at risk. [Scott on responding to criticism](https://www.radicalcandor.com/blog/reward-the-candor)
+These findings concern people in specific workplaces. Applying them to the operators who instruct agents is a design choice. Whether an agent recognizes a defective standard is a separate empirical question. [Edmondson, 1999](https://doi.org/10.2307/2666999) · [Detert and Burris, 2007](https://doi.org/10.5465/amj.2007.26279183)
+
+Kim Scott's *Radical Candor* offers a practice a steward can use today. Ask for criticism, listen to it and show the person what you did with it. A useful response might be, “I tried the example you sent.
+
+The generated file lost its approval step on the next build. Can we verify the deployment still requires approval?” That response acknowledges the team's work and gives both parties a test. Give people a confidential route when public disclosure could expose a customer or put the person who spoke up at risk. [Scott on responding to criticism](https://www.radicalcandor.com/blog/reward-the-candor)
 
 ## Who gets a say?
 
-Albert Hirschman's distinction between *exit* and *voice* helps explain why an author learns so little when a consumer silently drops a package. Voice gives the consumer a way to stay involved and seek a change. Elinor Ostrom's studies of arrangements for governing shared resources describe affected people participating in rule changes and resolving conflicts close to where they arise. For Seikika, the inference is to give an affected team standing to object and a clear route to the authority responsible for shared obligations. [Hirschman, *Exit, Voice, and Loyalty*](https://books.google.com/books?id=Owe3AAAAIAAJ) · [Ostrom, *Beyond Markets and States*](https://doi.org/10.1257/aer.100.3.641)
+Albert Hirschman's distinction between *exit* and *voice* helps explain why an author learns so little when a consumer silently drops a package. Voice gives the consumer a way to stay involved and seek a change.
 
-A reviewer can test one counterexample even when every other team accepts the standard. The IETF's account of rough consensus asks a working group to address substantive objections. NASA's formal dissent procedure asks parties to identify agreed facts, record their different positions and recommendations, and provides for appeal. Both precedents inform the playbook's reasoned response and independent appeal. The organization remains accountable for who can grant relief from a binding obligation. [IETF RFC 7282, section 3](https://www.rfc-editor.org/rfc/rfc7282#section-3) · [NASA Governance and Strategic Management Handbook](https://nodis3.gsfc.nasa.gov/NPD_attachments/N_PD_1000_000C_December2023.pdf)
+Elinor Ostrom's studies of arrangements for governing shared resources describe affected people participating in rule changes and resolving conflicts close to where they arise. For Seikika, the inference is to give an affected team standing to object and a clear route to the authority responsible for shared obligations. [Hirschman, *Exit, Voice, and Loyalty*](https://books.google.com/books?id=Owe3AAAAIAAJ) · [Ostrom, *Beyond Markets and States*](https://doi.org/10.1257/aer.100.3.641)
+
+A reviewer can test one counterexample even when every other team accepts the standard. The IETF's account of rough consensus asks a working group to address substantive objections. NASA's formal dissent procedure asks parties to identify agreed facts, record their different positions and recommendations, and provides for appeal.
+
+Both precedents inform the playbook's reasoned response and independent appeal. The organization remains accountable for who can grant relief from a binding obligation. [IETF RFC 7282, section 3](https://www.rfc-editor.org/rfc/rfc7282#section-3) · [NASA Governance and Strategic Management Handbook](https://nodis3.gsfc.nasa.gov/NPD_attachments/N_PD_1000_000C_December2023.pdf)
 
 ## How to hear an objection
 

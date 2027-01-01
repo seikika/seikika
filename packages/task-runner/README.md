@@ -2,11 +2,9 @@
 
 [Inspect the tasks exposed by a project](https://seikika.com/packages/task-runner/).
 
-This package is a tool in the box ([seikika-and-tools.md](../../docs/design/seikika-and-tools.md)):
-`list-tasks.py` asks each runner for its own task listing and prints NDJSON records for the
-`builtin:runner` connector. Taken out of the box, it is the same command with the same output.
-It doesn't run tasks, and it doesn't replace the runner's validation: it reports the runner's
-own `mise tasks validate` errors.
+Run `list-tasks.py` to see which tasks a contributor can discover. The script asks each runner to list its tasks without running them. For mise it also reports errors from `mise tasks validate`.
+
+The script prints the same NDJSON records when you run it directly or through `builtin:runner`. [How Seikika uses external tools](../../docs/design/seikika-and-tools.md)
 
 | Runner | Listing | Also read |
 | --- | --- | --- |
@@ -22,8 +20,7 @@ repository a job sets up), scripts run from a second checkout at another commit,
 quoted argument (a script passed to a container) are left out: no contributor runs them before
 pushing, or this checkout's runner cannot list them. It reads the agent instruction files for
 `mise run`, `just` and `task` calls to tasks that don't exist. The rules and what each runner's docs say behind them are in
-[task-runner-standards.md](../../docs/design/task-runner-standards.md), and the choice of mise for
-this repository is D01M94XJB5Q7H95Y1S8HVWW5G2P.
+[task-runner-standards.md](../../docs/design/task-runner-standards.md), along with [why we chose mise for this repository](../../docs/decisions/D01M94XJB5Q7H95Y1S8HVWW5G2P.md).
 
 ## Use it
 
@@ -58,7 +55,7 @@ The public guide is [Task runner standards](../../npm/site/src/content/docs/pack
   and `TaskRunner` fields, and the record shape. A renamed parameter keeps working, marked
   `deprecated:` with its replacement, until the next major version. It needs a Seikika that
   substitutes the package directory token in fragments
-  ([packages.md](../../docs/design/packages.md) §3, D01M95S4SCV0HFGRSW0WHZT89F4).
+  ([packages.md](../../docs/design/packages.md) §3, [package contracts](../../docs/decisions/D01M95S4SCV0HFGRSW0WHZT89F4.md)).
 
 ## Test it
 

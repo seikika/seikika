@@ -6,11 +6,13 @@ sidebar:
   order: 3
 ---
 
-A platform engineer is about to upgrade the TypeScript compiler. Before planning the work, they want to know which services contain TypeScript and which are mostly written in it. The operator includes the languages package with services, libraries, docs and the whole repository as units.
+Which services will need attention when you upgrade the TypeScript compiler? Start with every service that contains TypeScript, then see which ones use it for most of their code.
+
+The example counts services, libraries, docs and the whole repository as separate units.
 
 ## Replay the fixture
 
-[Install Seikika 0.22.0](/start/versions/#build-a-tagged-example) and run these commands from the root of a clone of the [v0.22.0 source](https://github.com/seikika/seikika/tree/v0.22.0). The first command checks the fixture assertions. The second builds a report from the same records, which are the tokei connector’s output for a small sample monorepo.
+[Install Seikika 0.22.0](/start/versions/#build-a-tagged-example) and check out the [v0.22.0 source](https://github.com/seikika/seikika/tree/v0.22.0). From the repository root, test the fixture and build a report from the same records, which are the tokei connector’s output for a small sample monorepo.
 
 ```sh
 seikika test packages/languages/tests

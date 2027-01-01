@@ -5,23 +5,25 @@ sidebar:
   order: 1
 ---
 
-Start in a repository you already work on. You can do the first step with read access and the tools the team already uses. The [project charter](/philosophy/) explains why adoption starts with an audit. If you already have an expectation to try, [start the practice exercise](#1-create-a-portal).
+The easiest way to get a feel for Seikika is to try it on a repository you already know. You can do the [first audit](#audit-your-repository) with read access, without changing your team's continuous integration (CI) pipeline. The [project charter](/philosophy/) explains why we start there.
+
+Already have a standard in mind? [Skip to the practice exercise](#1-create-a-portal). You'll work in a disposable repository.
 
 Want to share a requirement across languages? [Try a testing standard in Python and Rust](/start/openclausespec/). You can explore the decisions in your browser or run the draft verifier locally without setting up a portal.
 
 ## Audit your repository
 
-Your first result can fit in a review comment. Record one expectation, why it matters, the evidence you have today, who owns it, and what calls for a check or for judgment.
+You probably already have engineering standards. Some are written down in your contributing guide, some are enforced by your CI pipeline, and some live in the heads of your more experienced engineers.
 
-1. Pick one recent change. Read the code, its review, and the checks that ran. Find a requirement people relied on, including one they checked by hand.
-2. Write down who depends on it, what could go wrong, and where it applies. Look for a change that satisfied it and one that failed. If the evidence is missing, record what you would need to decide.
-3. Ask the team whether the standard protects the intended outcome and whether they meet it today. Choose one next change and a way to tell whether it helped.
+1. Read the comments on a recently merged pull request. Look for something a reviewer asked the author to change.
+2. Check your contributing guide and CI configuration. How would the next contributor know about that requirement? Ask a reviewer what they look for.
+3. Find a change that met the requirement and one that missed it. Write down who depends on it, what could go wrong and what evidence would help you tell the difference.
 
-For example, a file rename might lead the team to record this finding.
+Suppose your team requires a rollback plan for every database migration. A check could flag a missing plan. If a migration drops a column, a reviewer still needs to ask how the team would recover the data.
 
-> New contributors need to reach the setup guide to run their first build. The README still points to the old filename. The docs maintainer owns the fix. A link check can catch another missing file. Ask a new contributor to try the instructions to see whether they work.
+Your first audit can fit in a review comment. Name the requirement, who owns it and one thing you'll try on the next change. Decide how you'll tell whether it helped.
 
-Keep the broken link and the repair as examples for the next contributor. Try one more case. Point the link at a page that exists but describes a different tool. A file check can pass while the contributor is still stuck. That is the part to keep in the review.
+The practice repository has a smaller problem you can reproduce without a database. Someone renamed a file and left the old link in the README.
 
 The exercise below uses a disposable repository to practice that link check. Before you start, put Git and the tools in the Seikika starter configuration on `PATH`. A global Seikika install works from any directory. [Install Seikika globally](/start/install/#install-the-cli-globally)
 
@@ -50,7 +52,7 @@ seikika validate .seikika
 seikika report .seikika --baseline .seikika/results.json --update
 ```
 
-`validate` checks the manifest. The report writes `.seikika/results.json`, your **baseline** of scores and findings. If the report cannot start a connector, run `seikika doctor .seikika` to see which binary is missing. [Install a connector](/start/install/#install-a-connector)
+`validate` checks the manifest. Save the results of your first scan with `--update`. The report writes `.seikika/results.json`, your **baseline** of scores and findings. If the report cannot start a connector, run `seikika doctor .seikika` to see which binary is missing. [Install a connector](/start/install/#install-a-connector)
 
 ## 3. Break a link and catch the regression
 
@@ -77,7 +79,9 @@ mv moved-portal.md portal.md
 seikika report .seikika --baseline .seikika/results.json --ci
 ```
 
-The check now exits with status 0. You restored the link and kept the original baseline. Seikika calls this comparison a **ratchet** because the baseline can record improvements and catch regressions.
+The check now exits with status 0. You restored the link and kept the original baseline. Seikika compares each run against that baseline to catch regressions. We call this comparison a **ratchet**.
+
+Now try linking to a real setup guide for the wrong tool. The check can pass but the contributor still can't build the project. What would you ask a reviewer to verify?
 
 ## Next steps
 

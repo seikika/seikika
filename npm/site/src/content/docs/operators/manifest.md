@@ -5,7 +5,7 @@ sidebar:
   order: 4
 ---
 
-The portal reads `seikika.yaml` from the directory you pass to `seikika validate`, `seikika report`, or `seikika serve`. Paths to portal files belong in the manifest alongside the configuration that uses them.
+Start with the directory you pass to `seikika validate`, `seikika report` or `seikika serve`. All three commands read `seikika.yaml` there. Keep each file path beside the configuration that uses it.
 
 ## Minimum manifest
 
@@ -45,7 +45,9 @@ kinds:
 | `rubrics` | Define criteria for human or agent judgments. | [Assess a catalog entity](/operators/assessments/) |
 | `languages` | Say what each file is written in, which projects own it and which tools and standards check it. | [Resolve files to languages and owners](/operators/languages/) |
 
-A served portal reads each connector once when it starts. To pick up later changes, give every record kind that changes a `freshness` value. From 0.20, the [Git files connector](/connectors/git-files/reference/) needs none for local checkouts, because it notices changed files itself. If a source is down when the portal starts, release 0.19 and earlier need a restart once the source answers. From release 0.20, the portal tries again by itself, after 10 seconds at first and at most 10 minutes apart.
+A served portal reads each connector once when it starts. To pick up later changes, give every record kind that changes a `freshness` value.
+
+From 0.20, the [Git files connector](/connectors/git-files/reference/) needs none for local checkouts, because it notices changed files itself. If a source is down when the portal starts, release 0.19 and earlier need a restart once the source answers. From release 0.20, the portal tries again by itself, after 10 seconds at first and at most 10 minutes apart.
 
 ```yaml
 connectors:

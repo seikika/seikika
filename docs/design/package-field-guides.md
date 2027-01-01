@@ -2,7 +2,9 @@
 
 *Status: Implemented for the fourteen first-party packages on November 30, 2026 (D01M8N0K002F6RRCGYPKVRWNYVY).*
 
-A team choosing a standard needs to know what decision it can make, what evidence it must collect and what a failing result asks someone to do. This standard covers how the Seikika box presents packages to operators, the users who act on their results and the authors who maintain them. The inventory is every shipped `packages/*/seikika-package.yaml`.
+A team trying to stop new lint findings may already have a working linter. Can they keep it? Which output should they collect? What will the next contributor see if a check fails?
+
+Answer those questions for the operators who adopt a package, the people who act on its results and the authors who maintain it. Apply this standard to every shipped `packages/*/seikika-package.yaml`.
 
 ## Publication criteria
 

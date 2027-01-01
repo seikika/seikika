@@ -12,7 +12,7 @@ claim_sources:
   - https://github.com/port-labs/ocean
 ---
 
-These projects shaped specific Seikika design decisions. Follow the upstream project for its own implementation or the linked comparison for how Seikika uses the idea.
+Which ideas did we borrow, and where did we take a different approach? Each entry links to the project that influenced a decision and the comparison that explains it.
 
 - **[Betterer](https://github.com/phenomnomnominal/betterer)** showed how to save baseline results in Git and review improvements alongside code. [Seikika and Betterer](/compare/betterer/)
 - **[Backstage](https://backstage.io/)** showed how a portal can bring service ownership, documentation, and plugins together. [Seikika and Backstage](/compare/backstage/)

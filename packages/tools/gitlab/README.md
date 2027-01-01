@@ -1,6 +1,7 @@
 # GitLab on a component’s page
 
-Shows a project’s latest pipelines and open merge requests. It holds settings and no code or standards. Portal operators can use it without writing a connector.
+Use this panel to see a project’s latest pipelines and open merge requests. The package contains only settings. You can add the panel without writing a connector.
+
 [Set up tool panels](https://seikika.com/next/operators/tool-panels/)
 
 1. Store `gitlab-token`, an access token with the `read_api` scope, in your [secret store](https://seikika.com/operators/secrets/).

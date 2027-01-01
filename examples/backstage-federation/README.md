@@ -1,11 +1,8 @@
 # Three Backstage deployments, one portal
 
-Acme runs Backstage. It acquired Globex and Initech, which run their own. This portal reads all
-three through [`seikika-connector-backstage`](../../crates/seikika-connector-backstage/README.md),
-one connector entry per deployment, maps them with the
-[backstage package](../../packages/backstage/README.md), and scores every component against the
-group's standards, whichever deployment catalogued it.
-[Design](../../docs/design/backstage-compatibility.md)
+When Acme acquired Globex and Initech, all three companies kept their Backstage deployments. How can Acme apply the same standards to every component?
+
+Give [`seikika-connector-backstage`](../../crates/seikika-connector-backstage/README.md) one entry per deployment. The [backstage package](../../packages/backstage/README.md) maps the records into a shared catalog so you can score the components together. [Backstage compatibility](../../docs/design/backstage-compatibility.md)
 
 | File | Holds |
 | --- | --- |

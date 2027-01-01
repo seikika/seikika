@@ -5,7 +5,9 @@ availability:
   requires: [connector:http]
 ---
 
-A component’s page can show what your team’s other tools know about it: its latest builds, open pull requests, who is on call, unresolved errors and code quality. The portal finds the component in each tool by the annotation that the tool’s Backstage plugin reads, so most catalog files can stay as they are. [Check the forms of each annotation](#check-the-annotations) before you switch.
+Start on a component page to find a failed build, an open pull request, an unresolved error or the person on call. You can also look up code quality results there.
+
+The portal uses the same annotations as the corresponding Backstage plugins. [Check the annotation formats](#check-the-annotations) before changing any catalog files.
 
 ![A component page with panels for GitHub Actions, on-call people, open issues and code quality](/operators/tool-panels.png)
 

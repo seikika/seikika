@@ -1,6 +1,7 @@
 # Jira on a component’s page
 
-Shows a project’s open issues, the most recently changed first. It holds settings and no code or standards. Portal operators can use it without writing a connector.
+Use this panel to see a project’s open issues, the most recently changed first. The package contains only settings. You can add the panel without writing a connector.
+
 [Set up tool panels](https://seikika.com/next/operators/tool-panels/)
 
 1. Store `jira-user`, an account’s email address, and `jira-token`, an API token of that account, in your [secret store](https://seikika.com/operators/secrets/).

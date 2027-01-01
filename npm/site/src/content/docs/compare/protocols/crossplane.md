@@ -15,7 +15,9 @@ claim_sources:
   - https://github.com/crossplane/crossplane/blob/ced9af6c684dc659f8b20468feb4f30595ddf279/apis/core/v2/policies.go
 ---
 
-Crossplane has no wire protocol. A provider implements a Go interface (`Observe`, `Create`, `Update`, `Delete`), and Kubernetes stores everything else. It is stronger at what a reconciler does: it keeps correcting drift, survives crashes through annotations, and sets write policy per object. Seikika is for a catalog. Its full scans discover objects nobody declared and delete what has gone. Its actions make one-off changes, and each change is previewed, confirmed and verified once.
+If someone changes a resource after deployment, should the system change it back? Crossplane continually reconciles drift. Its providers implement a Go interface (`Observe`, `Create`, `Update`, `Delete`). Kubernetes stores state, annotations support crash recovery, and each object can have its own write policy. There is no separate provider wire protocol.
+
+Seikika discovers objects during full catalog scans and removes records for objects that disappeared. A requested change goes through preview, confirmation and verification once.
 
 :::note[Tell us where this is wrong]
 This page is written to be corrected. Each cell links to the lines it relies on, at a pinned commit. If a cell is wrong, out of date or unfair to Crossplane or to Seikika, [open a correction](https://github.com/seikika/seikika/issues/new?template=protocol-comparison.md&title=Protocol%20comparison%3A%20Crossplane) with a primary source, or [edit this page](https://github.com/seikika/seikika/edit/main/npm/site/src/content/docs/compare/protocols/crossplane.md). To check the page with a coding agent, use the prompt below. Corrections that show Seikika should change are the most useful kind.
@@ -78,7 +80,9 @@ Keep Crossplane when the goal is to own cloud resources and keep them converged 
 
 ## Try both on the same input
 
-We have not run this evaluation. It is a proposal, and its results would replace the claims above. Point an observe-only GitHub provider and Seikika's GitHub connector at the same three repositories. Delete one outside both tools and time how long each takes to report it, and what each shows. Create a fourth outside both and see which finds it. Then change one setting through a managed resource and through a Seikika action, and compare what a reviewer could see before the write.
+We haven’t run this test yet. Until we do, our comparison rests on the published sources.
+
+Point an observe-only GitHub provider and Seikika's GitHub connector at the same three repositories. Delete one outside both tools and time how long each takes to report it, and what each shows. Create a fourth outside both and see which finds it. Then change one setting through a managed resource and through a Seikika action, and compare what a reviewer could see before the write.
 
 ## Questions we could not settle
 

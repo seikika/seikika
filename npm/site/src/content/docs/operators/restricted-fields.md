@@ -5,13 +5,27 @@ availability:
   requires: [named-readers]
 ---
 
-A field with a `facet` is restricted. Its own facet decides who reads it: portal administrators for `operator`, and an entity's owners and administrators for any other name except `public`. Name a group as a reader when someone else needs one of these fields, such as an on-call group.
+The engineer on call can see the payments service in the catalog. When they look up which components supply the APIs it uses, the catalog shows `hidden`.
+
+You can give the on-call group access to that list without making anyone an administrator. First, should the group see it for payments alone or for every component they can view?
+
+Naming the group as a reader of `apiSuppliers` shares the list for **every component each member can already view**. If you only want to share it for payments, [review your options for individual components](#know-what-a-grant-opens).
+
+## Check who already has access
+
+A field's **facet** determines who can read it by default.
+
+| Facet | Who can read the field |
+|---|---|
+| `public` | Anyone who can view the entity |
+| `operator` | Portal administrators |
+| Other restricted facets | Entity owners and portal administrators |
 
 You need a portal with an [authorization model](/operators/access/#configure-permissions) in which groups have a `member` relation.
 
 ## Name the group
 
-Add `readers` to `authz` in `seikika.yaml`:
+Add `readers` to `authz` in `seikika.yaml`. This example also lets the group see the evidence behind the security scorecard. Omit the `scorecards` entry if the group only needs the field. Rule evidence can include values from other restricted fields.
 
 ```yaml
 authz:
@@ -35,15 +49,17 @@ Run `seikika validate`. It reports a name that does not exist, and a part that i
 
 ## Check what each person reads
 
-Read one entity as three people: a member of the group, someone outside it, and an administrator.
+Choose a component that all three people can view. Compare what a group member, someone outside the group and an administrator can read. For the first two checks, choose people without administrator access, ownership or other grants to the field.
 
 ```bash
 seikika get component:acme/payments --url "$PORTAL_URL" --token "$MEMBER_TOKEN"
 ```
 
-1. The member sees the field's value. Every other restricted field still says `hidden`.
+1. The member sees the field's value. Other restricted fields that the member cannot read still show `hidden`.
 2. The person outside the group sees `hidden` for this field too.
-3. The member gets HTTP 403 from `/v1/connectors`, which is for administrators.
+3. The administrator can read the field.
+
+To check that the member still cannot list connectors, request `/v1/connectors` as the member. Expect HTTP 403.
 
 Search, filters, counts and the Backstage API follow the same rule, so a member can also find entities by this field.
 

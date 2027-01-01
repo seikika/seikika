@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-Use this guide when you change Seikika's source code, first-party connectors, or public docs. For changes to a portal you operate, see [Build a portal](/operators/).
+If you’re changing Seikika itself, start here. These guides cover the source code, first-party connectors and public docs. To change your own portal, see [Build a portal](/operators/).
 
 Test whether a change helps a team make better software. For a new rule, try both a passing and a failing case and check that a contributor can act on the finding. [Project charter](/philosophy/)
 
@@ -66,4 +66,8 @@ schema=crates/seikika-model/schema/connector-messages.schema.json
 seikika skills check .seikika/edit-schema/recipe.json "json-schema:$schema"
 ```
 
-On a failed rule, use the reported evidence and fix, save the change and rerun. A gold result covers the declared rules. For an npm package, run the actual package check and confirm it fails on a temporary broken implementation. For a protocol schema, run the reference validator against both a permitted message and one missing a required field, such as a `run` command without its `run_id`. Record what the consumer accepted and rejected. Each recipe links the owning guide and lists the manual review steps.
+On a failed rule, use the reported evidence and fix, save the change and rerun. A gold result covers the declared rules.
+
+For an npm package, run the actual package check and confirm it fails on a temporary broken implementation. For a protocol schema, run the reference validator against both a permitted message and one missing a required field, such as a `run` command without its `run_id`.
+
+Record what the consumer accepted and rejected. Each recipe links the owning guide and lists the manual review steps.

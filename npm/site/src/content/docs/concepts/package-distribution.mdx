@@ -6,7 +6,9 @@ import RegistryFlow from '../../../components/registry/RegistryFlow.astro';
 import CredentialLadder from '../../../components/registry/CredentialLadder.astro';
 import HashGate from '../../../components/registry/HashGate.astro';
 
-A standards package is a directory of configuration, fixtures and tests. A portal includes a package by naming where it lives. This page explains the three places a package can live, how `seikika install` reaches each of them, and why a package from any of them is checked in the same way. To publish or install a package from a registry, follow [Distribute packages through a container registry](/authors/registries/).
+Your team has written a check that another team wants to use. Can they read your Git repository? Would they prefer to install a release from their container registry?
+
+The files they need are the same in either case. A **standards package** contains configuration, fixtures and tests. The portal names a source and `seikika install` retrieves the package. The same checks apply to all three sources below. [Distribute packages through a container registry](/authors/registries/)
 
 ## Three places a package can live
 

@@ -17,7 +17,7 @@ claim_sources:
   - https://github.com/backstage/backstage/blob/19f610e518402da63e8359d36a93de8ce7fb1174/plugins/scaffolder-backend/src/scaffolder/tasks/taskRecoveryHelper.ts
 ---
 
-Backstage reads with entity providers and writes with Scaffolder actions. Both are TypeScript interfaces inside the Backstage backend, and Backstage defines no wire protocol for them.
+Where does your integration run? A Backstage entity provider reads data and a Scaffolder action makes changes. Both implement TypeScript interfaces inside the Backstage backend, so there is no separate wire protocol to implement.
 
 Backstage is stronger where a database helps. A task row, its events and its heartbeats survive a process restart, and a `global` schedule runs one task at a time across hosts. Backstage resumes a template from the last completed step only when `scaffolder.taskRecovery.enabled` or the legacy `scaffolder.EXPERIMENTAL_recoverTasks` is true. With both unset, recovery is off.
 
@@ -90,7 +90,11 @@ Keep Backstage providers and actions if your portal is Backstage and they are tr
 
 ## Try both on the same input
 
-We have not run this evaluation. It is a proposal, and a measured result would replace the source reading above. Feed one 1,000-entity GitHub fixture through a Backstage `full` mutation and a Seikika resync. Inject one malformed record and see what lands. Shrink the source to 5% and compare the deletes with the thresholds in the full-read row. At 1,000 stored records, a scan that reports 50 is a 95% removal, so Seikika's 90% hold keeps every record. Kill each mid-run and compare restarts, including a Backstage task with `scaffolder.taskRecovery.enabled` left at its default. Finally, run a create-repository step as a Backstage dry run and as a Seikika preview, change the source, and check whether the real run still goes ahead.
+We haven’t run this test yet. Until we do, our comparison rests on the published sources.
+
+Feed one 1,000-entity GitHub fixture through a Backstage `full` mutation and a Seikika resync. Inject one malformed record and see what lands. Shrink the source to 5% and compare the deletes with the thresholds in the full-read row.
+
+At 1,000 stored records, a scan that reports 50 is a 95% removal, so Seikika's 90% hold keeps every record. Kill each mid-run and compare restarts, including a Backstage task with `scaffolder.taskRecovery.enabled` left at its default. Finally, run a create-repository step as a Backstage dry run and as a Seikika preview, change the source, and check whether the real run still goes ahead.
 
 ## Questions we could not settle
 

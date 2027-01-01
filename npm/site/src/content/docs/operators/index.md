@@ -5,13 +5,13 @@ sidebar:
   order: 1
 ---
 
-A portal gives developers and agents a place to find software, check ownership, and read standards results. As an operator, you own its configuration, data sources, and deployment.
+A developer wants to find the team responsible for a service. An agent needs to know why the service failed a check. As the portal operator, you choose which sources can answer those questions, who can read the answers and where the portal runs.
 
-Start with the standards your team already uses. Choose a baseline and an achievable next target with the people who will rely on the result. [First adoption audit](/start/quickstart/#audit-your-repository) · [Project charter](/philosophy/)
+Pick one standard your team already follows. Agree on how to measure it today and what improvement would be worth making next. [Audit a recent change](/start/quickstart/#audit-your-repository) or read the [project charter](/philosophy/).
 
 ## Choose where to start
 
-For a first rollout, choose the deliverable your team needs. A CI gate gives a reviewer an exit status on a change. A static report gives readers a shareable snapshot. A served portal adds fresh reads and caller-specific permissions.
+If reviewers need an exit status on a pull request, start with a CI check. For a report everyone can read at the same point in time, publish a snapshot. Run a shared portal when readers need current data or different permissions.
 
 | Goal | Guide |
 |---|---|

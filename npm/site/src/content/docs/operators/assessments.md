@@ -5,7 +5,9 @@ sidebar:
   order: 12
 ---
 
-Use an **assessment** when a standard needs judgment, such as whether a rule's tests cover the behavior it promises. The portal supplies a **rubric**, a set of review criteria. A person or agent reads the evidence and supplies a verdict for each criterion. Seikika stores the verdicts as data a scorecard can use.
+Tests can tell you whether a program passed every case you gave it. Did you give it the right cases?
+
+For a question like that, write down what a reviewer should look for. Those criteria form a **rubric**. A person or agent checks the evidence and records a verdict for each criterion. Seikika stores the resulting **assessment** so a scorecard can use it.
 
 ## Browse assessments
 
@@ -54,7 +56,11 @@ quotes:
 
 Outside a Git checkout, paths start at the portal directory, or at its parent when the portal is `.seikika`. The `line` only helps a reader find the text. A current assessment fails the check if a quoted text isn't in its file. A rubric with `requireQuotes: true` also needs at least one quote under every verdict.
 
-For rubrics without lifecycle assignments, freshness follows the subject and rubric version policy. For lifecycle rubrics, each criterion must match its saved evidence fingerprint for the assessment to be fresh. The check reports `missing` when no assessment exists. For stale results, get a new brief and review the changed evidence. If every verdict still holds, run `seikika assess refresh ENTITY --portal PATH_TO_PORTAL --by NAME`. It updates the saved versions and records you as a contributor. When a verdict changes, edit the assessment instead. An invalid file fails validation. Add `--require-fresh` when your check should also fail on stale assessments.
+For rubrics without lifecycle assignments, freshness follows the subject and rubric version policy. For lifecycle rubrics, each criterion must match its saved evidence fingerprint for the assessment to be fresh. The check reports `missing` when no assessment exists.
+
+For stale results, get a new brief and review the changed evidence. If every verdict still holds, run `seikika assess refresh ENTITY --portal PATH_TO_PORTAL --by NAME`. It updates the saved versions and records you as a contributor.
+
+When a verdict changes, edit the assessment instead. An invalid file fails validation. Add `--require-fresh` when your check should also fail on stale assessments.
 
 For Git-based reviews, commit the assessment file with the change. A served portal can also receive an assessment from a configured remote connector. With its credential in `SEIKIKA_CONNECTOR_TOKEN`, use `seikika assess submit FILE --portal PATH_TO_PORTAL --url PORTAL_URL`. Replace the uppercase values with the reviewed file, local manifest directory, and server URL.
 
@@ -189,7 +195,11 @@ criteria:
     evidenceFields: [exampleText, cliVersion]
 ```
 
-Declare each evidence field on the entity kind and populate it through the catalog. Include every input that could change the answer. For example, pinning a path alone misses edits to its contents. Use a content digest when the assessor reads a file. Omitting `evidenceFields` uses the rubric's subject field. A change to a criterion's evidence makes its judgment due again. So does a change to its question or guidance, unless the rubric's criteria carry revisions. In that case, only a higher revision makes the judgment due. A change from advisory to required preserves a current judgment.
+Declare each evidence field on the entity kind and populate it through the catalog. Include every input that could change the answer. For example, pinning a path alone misses edits to its contents. Use a content digest when the assessor reads a file.
+
+Omitting `evidenceFields` uses the rubric's subject field. A change to a criterion's evidence makes its judgment due again. So does a change to its question or guidance, unless the rubric's criteria carry revisions.
+
+In that case, only a higher revision makes the judgment due. A change from advisory to required preserves a current judgment.
 
 ```sh
 seikika lifecycle plan --portal .seikika --at pre-edit
@@ -206,4 +216,8 @@ Use the brief to review the evidence and save the assessment at its indicated pa
 | `pre-commit` | The staged Git tree, including staged policy, fixtures and assessment files |
 | `ci`, `audit` | The checkout and connectors supplied to that job |
 
-Use `--fixtures` for repeatable connector inputs. External services can change independently of Git. Only standards assigned to the selected stage appear. The command evaluates scorecard rules and reads saved rubric judgments without calling a model. A required rubric blocks on a missing judgment, absent evidence, a changed fingerprint, a legacy verdict without a fingerprint, or a current fail or unsure. A required rubric with no observed subjects also blocks. Advisory findings remain visible. Exit status is 0 for a passing plan, 1 for a blocked plan and 2 for an evaluation error. The local web report includes the same plan as the JSON output.
+Use `--fixtures` for repeatable connector inputs. External services can change independently of Git. Only standards assigned to the selected stage appear.
+
+The command evaluates scorecard rules and reads saved rubric judgments without calling a model. A required rubric blocks on a missing judgment, absent evidence, a changed fingerprint, a legacy verdict without a fingerprint, or a current fail or unsure. A required rubric with no observed subjects also blocks. Advisory findings remain visible.
+
+Exit status is 0 for a passing plan, 1 for a blocked plan and 2 for an evaluation error. The local web report includes the same plan as the JSON output.

@@ -1,13 +1,12 @@
 # seikika-connector-federation
 
-A tool in the box that finds the child portals a parent portal federates. It reads them in one of
+A parent portal uses this connector to find the portals its teams maintain. It reads them in one of
 three modes: child manifests in a checkout (`portals`), repositories it clones and keeps at their
 branch (`git`), or one GitHub organization through the REST API, without a checkout
 (`githubOrg`). It was part of `seikika-connector-workspace` until
 [workspace-debundling.md](../../docs/design/workspace-debundling.md) moved it here.
 
-This connector brings data from its source into a Seikika portal. Use the binary
-with the matching Seikika release or build both from the same source checkout.
+Use the connector binary from the same release as your Seikika CLI. If you build from source, build both from the same checkout.
 
 ## Use the connector
 

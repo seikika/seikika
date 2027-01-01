@@ -1,9 +1,9 @@
 # Reference Portal: "acme" on GitHub
 
-The reference implementation anchor for Seikika v1. It is a complete, small portal for a fictional
+Acme is a fictional organization with GitHub repositories, a catalog in Git and an identity provider. Its portal doubles as a test for Seikika implementations. To meet [docs/v1-spec.md](../../docs/v1-spec.md) The reference implementation anchor for Seikika v1. It is a complete, small portal for a fictional
 organisation, with GitHub, a git catalog and an IdP. **An implementation of Seikika is correct for
 v1 when it runs this portal and produces the outputs and behaviours described here**
-([docs/v1-spec.md](../../docs/v1-spec.md) §11).
+([docs/v1-spec.md](../../docs/v1-spec.md) §11).11, an implementation must run the portal and produce the results described here.
 
 Everything here that can run today has been run (see [Validation](#validation)). The parts that
 need the Seikika binary are specified precisely enough to implement against.
@@ -22,7 +22,7 @@ need the Seikika binary are specified precisely enough to implement against.
 | Authorization tuples derived from the catalog; public by default | `authz.tuples`, [`authz/model.fga`](./authz/model.fga) | D7, D15, D26, D38 |
 | Self-service action with options, approval, preview, confirm and verification | `actions[install-approved-app]` | D40, D49 |
 | Connector control (scoped refresh for verification) | `connectors[].refresh`, [`protocol/install-approved-app.ndjson`](./protocol/install-approved-app.ndjson) | D48 |
-| One connector reads and acts: actions as connector commands | `executor: {type: connector}`, [`actions/`](./actions/README.md), [`protocol/install-approved-app.ndjson`](./protocol/install-approved-app.ndjson) | D49, D01M93WWPNRQ4ZACJ7HX61CPY54 |
+| One connector reads and acts: actions as connector commands | `executor: {type: connector}`, [`actions/`](./actions/README.md), [`protocol/install-approved-app.ndjson`](./protocol/install-approved-app.ndjson) | D49, [connector action protocol](../../docs/decisions/D01M93WWPNRQ4ZACJ7HX61CPY54.md) |
 | Custom action UI through the UI extension contract | [`ui/install-approved-app/`](./ui/install-approved-app/README.md) | D40 |
 | One image, deployed to Cloud Run by the operator SDLC | [`Dockerfile`](./Dockerfile), [`.github/workflows/portal.yml`](./.github/workflows/portal.yml) | D33, D34 |
 

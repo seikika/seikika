@@ -5,9 +5,7 @@ availability:
   requires: [distributed-inputs]
 ---
 
-Run several reports on one machine without repeating a test or query.
-Each report still maps records and evaluates the rules. A pin is the SHA-256
-digest you approved for a specific file.
+Five reports need the same query result. Run the query once on this machine, then let each report map the records and evaluate its own rules. A **pin** identifies the file you approved by its SHA-256 digest.
 
 | What you have | How to reuse it |
 | --- | --- |

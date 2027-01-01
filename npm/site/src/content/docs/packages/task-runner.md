@@ -6,9 +6,7 @@ sidebar:
   order: 1
 ---
 
-The `task-runner` package reads the tasks a repository declares through each
-runner's own listing and scores them. Use it when contributors, agents and CI
-should run the same named commands, and you want to see where they still don't.
+A contributor, an agent and a CI job should all be able to find the same command to run the tests. The `task-runner` package asks each runner to list its tasks and scores what it finds.
 
 It supports two uses:
 

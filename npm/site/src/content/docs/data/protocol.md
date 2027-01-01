@@ -5,9 +5,7 @@ availability:
   requires: [distributed-inputs]
 ---
 
-With `seikika report --input-workers FILE`, the CLI starts one trusted
-local command per job. The command reads one JSON job and returns one
-complete result. For setup, see [Run a query on a worker](/data/workers/).
+For each job, `seikika report --input-workers FILE` starts a trusted local command. The command reads one JSON job and returns one complete result. To configure the command and try a query, see [Run a query on a worker](/data/workers/).
 
 Check `seikika report --help` for this experimental option. Keep the command
 and CLI on compatible builds. The `/1` suffix identifies the message format

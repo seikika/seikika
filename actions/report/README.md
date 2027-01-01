@@ -2,10 +2,9 @@
 
 [Add a standards check to pull requests](https://seikika.com/operators/ci/).
 
-Score a repository against its Seikika standards on every push and pull request, and fail when
-anything gets worse than the committed baseline: a ratchet, in the manner of Betterer
-([docs/design/ratchets.md](../../docs/design/ratchets.md)). It needs no server, no database and no
-secrets ([docs/design/repo-portals.md](../../docs/design/repo-portals.md)).
+A push can add a new problem to a repository that already has a backlog. How do you catch the new one without blocking every pull request?
+
+Commit the first set of scores as your baseline. The action checks each push and pull request against it and fails if a score gets worse. This comparison, called a [ratchet](../../docs/design/ratchets.md), follows the approach Betterer uses. It runs without a server, database or secrets ([repository portals](../../docs/design/repo-portals.md)).
 
 For separate steps, use [setup](../setup/README.md) to install the CLI,
 [ratchet](../ratchet/README.md) to enforce the baseline, or

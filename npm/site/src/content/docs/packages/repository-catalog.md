@@ -6,7 +6,9 @@ sidebar:
   order: 1
 ---
 
-Include `repository-catalog` with the name of one forge connector in your portal and a stable `instance` identifier for that forge installation. Use the install pin in the [parameter reference](/packages/repository-catalog/reference/). Repository IDs use the forge, instance, and provider's numeric ID. Paths and URLs can change when repositories move. [Pin and install a package](/packages/#pin-and-install)
+A project can move to a new group and take on a new path and URL. Its catalog ID stays the same because it uses the forge, the installation and the provider’s numeric ID.
+
+Name one forge connector in the `repository-catalog` include and choose a stable `instance` for that installation. Use the source pin in the [parameter reference](/packages/repository-catalog/reference/). [Pin and install a package](/packages/#pin-and-install)
 
 ## GitLab
 

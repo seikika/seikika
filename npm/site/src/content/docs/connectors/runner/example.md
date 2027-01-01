@@ -6,7 +6,7 @@ sidebar:
   order: 3
 ---
 
-Two Ruff findings appear in a file, but the developer has already suppressed one in source. The operator wants the scorecard to count active findings and still leave the developer a command that explains the result.
+Ruff found two issues in the same file. A developer has already suppressed one in the source. Check which finding still counts against the scorecard.
 
 ## What the operator connects
 
@@ -14,7 +14,7 @@ The SARIF package configures Runner with a Ruff command, `parse: sarif` and a Py
 
 ## Read the result
 
-From a Seikika source checkout, run the CLI against the packaged fixtures. Open the generated HTML file in your browser. The replay uses local sample data and needs no provider account. [Install Seikika](/start/install/)
+[Install Seikika](/start/install/) and run this command from the root of the Seikika source checkout. It builds an HTML report from local samples, so you can follow along without a provider account.
 
 ```sh
 seikika report packages/sarif/tests --fixtures -o html --out runner-report.html

@@ -6,7 +6,9 @@ sidebar:
   order: 2
 ---
 
-Use these settings in the connector’s `config` object in `seikika.yaml`. [Connector overview](/connectors/cloudflare/) · [Worked example](/connectors/cloudflare/example/)
+In `seikika.yaml`, find the entry for this connector and put these settings under `config`.
+
+[Connector overview](/connectors/cloudflare/) · [Worked example](/connectors/cloudflare/example/)
 
 ## Settings
 
@@ -29,7 +31,9 @@ targets:
   seikika-demo@production: seikika
 ```
 
-A successful deployment read emits `target`, `worker` and `recent`. The read time goes in the message's `observed_at`, which a mapping reads as `observedAt`. Each deployment has an ID, creation time, version IDs and traffic percentages. The service catalog checks the Worker name against the environment declaration. When a request fails, the snapshot does not replace the previous observation. If the card is empty, compare the target key and Worker name with your inventory, then check the account and token. [Workers deployments endpoint](https://developers.cloudflare.com/api/resources/workers/subresources/scripts/subresources/deployments/methods/list/) · [Service catalog package](https://github.com/seikika/seikika/tree/main/packages/service-catalog)
+A successful deployment read emits `target`, `worker` and `recent`. The read time goes in the message's `observed_at`, which a mapping reads as `observedAt`. Each deployment has an ID, creation time, version IDs and traffic percentages.
+
+The service catalog checks the Worker name against the environment declaration. When a request fails, the snapshot does not replace the previous observation. If the card is empty, compare the target key and Worker name with your inventory, then check the account and token. [Workers deployments endpoint](https://developers.cloudflare.com/api/resources/workers/subresources/scripts/subresources/deployments/methods/list/) · [Service catalog package](https://github.com/seikika/seikika/tree/main/packages/service-catalog)
 
 ## Audit a scheduled Worker
 

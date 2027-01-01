@@ -1,6 +1,6 @@
 # Infrastructure portals on GitLab CE
 
-This is an integration test of the Seikika box. Fourteen candidate projects publish real Seikika reports as GitLab job artifacts. Each project has an immutable candidate revision and a release branch. A separate standards project owns the pinned CI definition, the package and the observer's receipts. The harness attempts each merge, checks the GitLab response and compares the job's scorecards with an independently started Seikika server. It then builds and serves three organization portals and one fleet portal.
+Would GitLab allow the same releases you would approve from the portal? Fourteen projects publish Seikika reports as GitLab job artifacts. Each project has an immutable candidate revision and a release branch. A separate standards project owns the pinned CI definition, the package and the observer's receipts. The harness attempts each merge, checks the GitLab response and compares the job's scorecards with an independently started Seikika server. It then builds and serves three organization portals and one fleet portal.
 
 ## Fixture matrix
 

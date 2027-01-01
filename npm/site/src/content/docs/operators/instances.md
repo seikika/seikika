@@ -5,7 +5,7 @@ availability:
   requires: [several-instances]
 ---
 
-Run two or more instances of a portal so that a crash or an upgrade does not take it down. The instances share one Postgres database and need no other service.
+What happens to a request when you restart the portal to install an upgrade? With two or more instances behind a load balancer, another instance can serve it. The instances coordinate through one Postgres database.
 
 You need a [deployed portal](/operators/deploy/) with Postgres and a load balancer that checks `/readyz`. To rehearse first, start the [example for Docker Compose and Kubernetes](https://github.com/seikika/seikika/tree/main/examples/high-availability).
 
@@ -32,7 +32,9 @@ A connector that runs outside the portal can use the load balancer's address. Ea
 
 ## Set the stop time
 
-An instance that receives SIGTERM reports that it is not ready and refuses new actions with HTTP 503. It answers the requests that arrive meanwhile and asks clients to open a new connection. It waits for the actions it is running, then hands the connectors over, answers what is left and exits. It waits up to `SEIKIKA_SHUTDOWN_GRACE_SECONDS`, which is 8 by default. The exit can take up to 4 seconds longer, for example when a disk is stalled or a secret store does not answer.
+An instance that receives SIGTERM reports that it is not ready and refuses new actions with HTTP 503. It answers the requests that arrive meanwhile and asks clients to open a new connection.
+
+It waits for the actions it is running, then hands the connectors over, answers what is left and exits. It waits up to `SEIKIKA_SHUTDOWN_GRACE_SECONDS`, which is 8 by default. The exit can take up to 4 seconds longer, for example when a disk is stalled or a secret store does not answer.
 
 Set your platform to wait longer than that before it kills the process. On Kubernetes, `terminationGracePeriodSeconds` must cover the `preStop` delay, the grace period and a few seconds more.
 

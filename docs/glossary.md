@@ -1,6 +1,6 @@
 # Glossary
 
-Shared vocabulary across the design documents. Keep entries short and link to the defining document.
+Use these definitions when you read or change a design. If a term needs more than a short explanation, link to the design that defines it.
 
 | Term | Meaning | Defined in |
 |---|---|---|

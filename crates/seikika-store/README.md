@@ -5,9 +5,6 @@
 Stores raw connector records and values that Seikika manages. It gives the derivation
 pipeline a consistent input snapshot.
 
-This Rust crate is part of the Seikika framework. Use it when maintaining Seikika's
-internals.
-
 ## Where to start
 
 Use `MemStore` for in-memory fixtures and `PgStore` for Postgres-backed portals. The crate

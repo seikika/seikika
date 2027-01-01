@@ -15,7 +15,9 @@ claim_sources:
   - https://github.com/port-labs/ocean/blob/a7cf416331fc2efecb1ad66cfc54cc213ae93051/port_ocean/core/integrations/mixins/sync_raw.py
 ---
 
-Ocean is a Python framework with no wire protocol of its own. An integration is a Python process that calls Port's REST API. Ocean is ahead of Seikika on durability and on safety around deletion. Cursors and action runs persist in Port. By default, a resync is refused if it would delete more than 90% of an integration's entities, and deletion is skipped after any error. Seikika defines a language-neutral protocol in which the host drives. The portal can ask for one object, set a priority and a deadline, and preview, confirm and verify an action. Ocean has none of these.
+What happens if a resync returns a fraction of yesterday's catalog? Port Ocean normally refuses a resync that would delete more than 90% of an integration's entities. An error stops deletion. Port persists cursors and action runs.
+
+Ocean integrations use Python and Port's REST API. Seikika defines a language-neutral protocol that lets the host request one object, set its priority and deadline, and preview, confirm and verify an action.
 
 :::note[Tell us where this is wrong]
 This page is written to be corrected. Each cell links to the lines it relies on, at a pinned commit. If a cell is wrong, out of date or unfair to Port Ocean or to Seikika, [open a correction](https://github.com/seikika/seikika/issues/new?template=protocol-comparison.md&title=Protocol%20comparison%3A%20Port%20Ocean) with a primary source, or [edit this page](https://github.com/seikika/seikika/edit/main/npm/site/src/content/docs/compare/protocols/port-ocean.md). To check the page with a coding agent, use the prompt below. Corrections that show Seikika should change are the most useful kind.
@@ -79,7 +81,13 @@ Keep Ocean if Port is your portal, or one of its integrations already covers you
 
 ## Try both on the same input
 
-We have not run this evaluation. It is a proposal, and its results would replace the claims above. Run Ocean's GitHub integration (once listener, with processing in Ocean so reconciliation is visible) and Seikika's GitHub connector against one sandbox organization. Delete one repository and time each. Then make 95% of repositories disappear from the source and see which side refuses to delete. Restart each mid-resync and note what resumes. Finally, dispatch one workflow through each and compare what a reviewer sees before, during and after.
+We haven’t run this test yet. Until we do, our comparison rests on the published sources.
+
+
+
+Run Ocean's GitHub integration (once listener, with processing in Ocean so reconciliation is visible) and Seikika's GitHub connector against one sandbox organization. Delete one repository and time each.
+
+Then make 95% of repositories disappear from the source and see which side refuses to delete. Restart each mid-resync and note what resumes. Finally, dispatch one workflow through each and compare what a reviewer sees before, during and after.
 
 ## Questions we could not settle
 

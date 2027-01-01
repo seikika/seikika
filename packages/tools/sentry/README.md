@@ -1,6 +1,7 @@
 # Sentry on a component’s page
 
-Shows a project’s unresolved issues of the last 14 days. It holds settings and no code or standards. Portal operators can use it without writing a connector.
+Use this panel to see a project’s unresolved issues of the last 14 days. The package contains only settings. You can add the panel without writing a connector.
+
 [Set up tool panels](https://seikika.com/next/operators/tool-panels/)
 
 1. Store `sentry-token`, a token with the `event:read` scope, in your [secret store](https://seikika.com/operators/secrets/).

@@ -3,9 +3,6 @@
 Resolves connector secret references when a portal runs. It checks environment variables
 and files before configured remote secret stores.
 
-This Rust crate is part of the Seikika framework. Use it when maintaining Seikika's
-internals.
-
 ## Where to start
 
 Keep references in the manifest and supply values through a configured backend. The

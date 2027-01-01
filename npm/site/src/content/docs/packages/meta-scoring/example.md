@@ -1,6 +1,6 @@
 ---
 title: Worked example — Reopen a review after a rubric change
-description: "A standards steward wants to know which saved verdicts can still inform adoption after a rubric edit."
+description: "You’ve changed a criterion in the rubric. Which reviews can you still rely on when deciding whether to adopt the standard?"
 sidebar:
   label: Worked example
   order: 3
@@ -10,7 +10,7 @@ A standards steward wants to know which saved verdicts can still inform adoption
 
 ## Replay the fixture
 
-[Install Seikika 0.22.0](/start/versions/#build-a-tagged-example) and run these commands from the root of a clone of the [v0.22.0 source](https://github.com/seikika/seikika/tree/v0.22.0). The first command checks the fixture assertions. The second builds a report from the same records.
+[Install Seikika 0.22.0](/start/versions/#build-a-tagged-example) and check out the [v0.22.0 source](https://github.com/seikika/seikika/tree/v0.22.0). From the repository root, test the fixture and build a report from the same records.
 
 ```sh
 seikika test packages/meta-scoring/tests

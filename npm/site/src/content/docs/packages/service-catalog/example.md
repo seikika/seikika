@@ -6,11 +6,11 @@ sidebar:
   order: 3
 ---
 
-An on-call engineer needs to know whether a batch Worker has a configured trigger. The operator maps the checked-in environment to its Cloudflare Worker and Grafana identity.
+When should the batch Worker run? Start by checking whether it has a trigger at all. The example maps the environment declared in Git to its Cloudflare Worker and Grafana identity.
 
 ## Replay the fixture
 
-[Install Seikika 0.22.0](/start/versions/#build-a-tagged-example) and run these commands from the root of a clone of the [v0.22.0 source](https://github.com/seikika/seikika/tree/v0.22.0). The first command checks the fixture assertions. The second builds a report from the same records.
+[Install Seikika 0.22.0](/start/versions/#build-a-tagged-example) and check out the [v0.22.0 source](https://github.com/seikika/seikika/tree/v0.22.0). From the repository root, test the fixture and build a report from the same records.
 
 ```sh
 seikika test packages/service-catalog/tests

@@ -95,7 +95,9 @@ Give the client the catalog's base URL, `<portal URL>/x/backstage/api/catalog`, 
 | `POST /entities/by-query`, `POST /entity-facets` | From 0.20, these requests return `501`. Send the `GET` with `filter`, because the surface does not evaluate predicate queries |
 | Every write, such as `POST /locations` | `501`: write to the Backstage catalogs or other sources the portal reads |
 
-Each entity carries `seikika.com/id`, the portal's snapshot, and the source of each field as `seikika.com/source.<field>` annotations. From 0.20, an entity that came from a Backstage also has its own annotations, links and labels in `metadata`, and the `spec` fields and API definitions of its descriptor. People lack their annotations and labels. A relation from an owner, system, domain, parent or dependency stays when its target is not in the catalog. With `deployment`, so does a relation to an API that Backstage names and does not have.
+Each entity carries `seikika.com/id`, the portal's snapshot, and the source of each field as `seikika.com/source.<field>` annotations. From 0.20, an entity that came from a Backstage also has its own annotations, links and labels in `metadata`, and the `spec` fields and API definitions of its descriptor. People lack their annotations and labels.
+
+A relation from an owner, system, domain, parent or dependency stays when its target is not in the catalog. With `deployment`, so does a relation to an API that Backstage names and does not have.
 
 References in `spec` are written in full, and a filter accepts them in full or as short as a descriptor may write them. With `deployment`, answers and filters use the spelling of the descriptor, as Backstage does.
 

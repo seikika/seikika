@@ -6,7 +6,7 @@ sidebar:
   order: 1
 ---
 
-Use `sarif` to carry results from a tool that emits Static Analysis Results Interchange Format (SARIF) 2.1.0. The package reports each file's findings and the command that produced them, so you can reproduce a result with the tool alone.
+To reproduce a finding locally, look up the file in the report and run the command listed with it. The `sarif` package keeps those details from tools that write Static Analysis Results Interchange Format (SARIF) 2.1.0.
 
 ## Configure a tool
 

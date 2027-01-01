@@ -6,7 +6,7 @@ sidebar:
   order: 1
 ---
 
-Use `storybook` to check Storybook projects for stories, configuration, accessibility tooling, and build or test steps in continuous integration (CI).
+Before you rely on Storybook to catch accessibility problems, check that the project has stories, configuration and accessibility tools. The package also checks for build or test steps in continuous integration (CI).
 
 ## Add the Storybook checks
 

@@ -6,7 +6,7 @@ sidebar:
   order: 1
 ---
 
-Use this standard when maintainers should run Open Code Review locally before committing. It checks the commit's first-parent diff against the maintainer's recorded review. The scorecard lists the commit that passed or failed.
+A maintainer can edit a file after running Open Code Review. To check what they actually committed, the package compares the recorded local review with the diff against the commit’s first parent. The scorecard identifies the commit and shows whether it passed.
 
 ## Review staged changes
 
@@ -36,4 +36,8 @@ include:
   - package: github:seikika/seikika/packages/local-code-review@v0.22.0
 ```
 
-Seikika runs the package's own helper, which needs `python3` and `git` on PATH. It scores `HEAD`. Set the `revision` parameter to score another commit. If your portal still sets `evidenceCommand`, replace it with `revision`. Run `seikika report .seikika --all` from the checkout root. Find the commit ID under **Local review before committing**. A matching review earns **reviewed**. If the rule fails, inspect the commit trailer and review the current staged diff before amending. The report reads local Git evidence and does not call a model.
+Seikika runs the package's own helper, which needs `python3` and `git` on PATH. It scores `HEAD`. Set the `revision` parameter to score another commit.
+
+If your portal still sets `evidenceCommand`, replace it with `revision`. Run `seikika report .seikika --all` from the checkout root. Find the commit ID under **Local review before committing**.
+
+A matching review earns **reviewed**. If the rule fails, inspect the commit trailer and review the current staged diff before amending. The report reads local Git evidence and does not call a model.

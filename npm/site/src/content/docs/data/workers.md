@@ -5,10 +5,9 @@ availability:
   requires: [distributed-inputs]
 ---
 
-Use a worker when the report should request a fresh measurement from a
-particular source. The CLI starts a local command. That command can query
-a database directly or hand one job to your scheduler. If the two sides
-can't communicate during the report, [send a dataset](/data/share/) instead.
+Use a worker when you need a fresh result during a report. The CLI starts a local command that can run the query itself or dispatch it to your scheduler.
+
+If the report and the worker run at different times or can't reach each other, [send a dataset](/data/share/).
 
 ## Bind a read-only query
 

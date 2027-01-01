@@ -1,11 +1,8 @@
 # OpenFGA portal
 
-A repository portal for [OpenFGA](https://github.com/openfga/openfga) at v1.23.0, and Seikika's
-second reference portal for design review
-([D01M87PSM9YQGGW3YQ5X4XCJP63](../../docs/decisions/D01M87PSM9YQGGW3YQ5X4XCJP63.md)). It is about
-the box: every scorecard comes from a generic package or from this directory, and the tools it
-carries (staticcheck, actionlint, zizmor, OpenSSF Scorecard) run the same outside it. Design review
-renders it next to Seikika for Seikika, so a report change that only works for one portal shows up.
+A report change can look fine in Seikika’s own portal and break in another project. That’s why the [portal review process](../../docs/decisions/D01M87PSM9YQGGW3YQ5X4XCJP63.md) puts the two reports side by side. The second portal covers [OpenFGA](https://github.com/openfga/openfga) at v1.23.0.
+
+Each scorecard comes from a shared package or from this directory. You can also run staticcheck, actionlint, zizmor and OpenSSF Scorecard directly.
 
 | Track | What it scores | From |
 |---|---|---|
@@ -15,7 +12,7 @@ renders it next to Seikika for Seikika, so a report change that only works for o
 | `vs-spicedb` | OpenFGA against SpiceDB on six factors | [standards/vs-spicedb.yaml](standards/vs-spicedb.yaml), records in [comparisons/](comparisons) |
 
 Its `languages:` section turns on the core's Language and Unit kinds
-([D01M9CRSW2S96VQCG91H9CDSGZN](../../docs/decisions/D01M9CRSW2S96VQCG91H9CDSGZN.md)) for the
+([file resolution decision](../../docs/decisions/D01M9CRSW2S96VQCG91H9CDSGZN.md)) for the
 checkout: `root: checkout` points the resolver at OpenFGA rather than at this repository, the Go
 tests' `testdata/` is excluded with a reason, both units attach to the repository, and a Go profile
 names gofmt, staticcheck and `go test` and this portal's Go standards. The report then opens with
