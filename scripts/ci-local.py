@@ -32,6 +32,7 @@ docs/design/maintainer-sdlc.md §4 says what a local round does and does not sho
 """
 
 import argparse
+import contextlib
 import hashlib
 import json
 import os
@@ -67,6 +68,8 @@ STEP_MINUTES = 45
 FREE_GB = 32
 # What a round adds to the build that an earlier one left.
 FREE_GB_AGAIN = 20
+# Below this, a round removes once what its own builds have replaced.
+LOW_GB = 8
 STOP_GB = 2
 
 # Jobs whose subject is GitHub or another machine, so a run here would show nothing.
@@ -302,13 +305,14 @@ class Job:
         return base | more
 
     def run(self):
+        passed = False
         try:
-            self.run_steps(self.spec["steps"], self.contexts(), self.spec.get("env") or {}, "")
+            passed = self.run_steps(self.spec["steps"], self.contexts(), self.spec.get("env") or {}, "")
         except Exception as error:  # A fault of this script must show as a failed step.
             self.round.record(self.name, "ci-local itself", "failed", 0, None, repr(error))
         # With a full disk even this can fail, and a job without it begins again.
         self.save(done=None if self.cut else self.round.plan.get("began"))
-        if not (self.failed or self.cut):
+        if passed:
             # Gigabytes that only this job reads, and `--failed` does not repeat it.
             shutil.rmtree(self.temp, ignore_errors=True)
 
@@ -361,7 +365,8 @@ class Job:
                     where = step.get("working-directory") or defaults.get("working-directory")
                     self.save(running=outer(title))
                     before = contents(self.temp)
-                    ok, state["outputs"] = self.run_script(step, scope, env, where, log, action)
+                    with self.round.step():
+                        ok, state["outputs"] = self.run_script(step, scope, env, where, log, action)
                     after = contents(self.temp)
                     changed = {f for f in before.keys() | after.keys() if before.get(f) != after.get(f)}
                     self.touched[outer(title)] = sorted(changed.union(self.touched.get(outer(title), [])))
@@ -574,6 +579,7 @@ class Round:
 
     def __init__(self, plan):
         self.plan, self.results, self.running = plan, [], {}
+        self.idle, self.busy, self.cleaned = threading.Condition(), 0, False
         self.failed_only = plan["failed"]
         self.lock, self.once_lock, self.built = threading.Lock(), threading.Lock(), None
         self.once = {"./.github/actions/build-embedded-ui"}
@@ -621,6 +627,7 @@ class Round:
 
     def disk_full(self):
         """End the round when the disk is nearly full: each later step would fail for that reason."""
+        self.make_room()
         with self.lock:
             free = shutil.disk_usage(HOME).free / 1e9
             if free > STOP_GB:
@@ -633,6 +640,28 @@ class Round:
                 })
                 self.save()
             return True
+
+    def make_room(self):
+        """Once, when the disk gets low, remove the programs that a later build of this round replaced.
+        The jobs build the tests with different features. Another lane's step may be running one of
+        those programs, so wait for it. Holding the condition keeps the next one from starting."""
+        with self.idle:
+            if self.cleaned or shutil.disk_usage(HOME).free / 1e9 >= LOW_GB:
+                return
+            self.cleaned = True
+            self.idle.wait_for(lambda: not self.busy)
+            subprocess.run([sys.executable, "scripts/clean-target.py"], cwd=TREE)
+
+    @contextlib.contextmanager
+    def step(self):
+        with self.idle:
+            self.busy += 1
+        try:
+            yield
+        finally:
+            with self.idle:
+                self.busy -= 1
+                self.idle.notify_all()
 
     def save(self, done=False):
         state = self.plan | {

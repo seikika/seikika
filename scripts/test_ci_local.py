@@ -15,6 +15,7 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
+import threading
 import time
 import unittest
 from unittest import mock
@@ -143,9 +144,9 @@ class Jobs(unittest.TestCase):
         self.assertIn("1.0 GB left", round_.results[0]["note"])
 
     def test_only_a_job_that_passed_drops_its_files(self):
-        for run, kept in (("true", False), ("false", True)):
-            self.run_job([{"name": "x", "run": f'touch "$RUNNER_TEMP/big"; {run}'}])
-            self.assertEqual((ci.HOME / "jobs/j/temp/big").exists(), kept, run)
+        for run, allowed, kept in (("true", False, False), ("false", True, False), ("false", False, True)):
+            self.run_job([{"name": "x", "run": f'touch "$RUNNER_TEMP/big"; {run}', "continue-on-error": allowed}])
+            self.assertEqual((ci.HOME / "jobs/j/temp/big").exists(), kept, (run, allowed))
 
     @unittest.skipUnless(Path("/proc/self/environ").exists(), "reads /proc")
     def test_what_escaped_its_step_is_stopped_later(self):
@@ -177,6 +178,32 @@ class Jobs(unittest.TestCase):
             with mock.patch.object(ci.shutil, "disk_usage", return_value=mock.Mock(free=free)):
                 ci.room()
             self.assertEqual(len(list(deps.iterdir())), left)
+
+    def test_a_low_disk_is_cleaned_once_and_between_steps(self):
+        script = ci.TREE / "scripts/clean-target.py"
+        script.parent.mkdir(exist_ok=True)
+        script.write_text("print('x', file=open('cleaned', 'a'))")
+        _, round_ = self.run_job([])
+        began, end = threading.Event(), threading.Event()
+
+        def other_lane():
+            with round_.step():
+                began.set()
+                end.wait(10)
+
+        lane = threading.Thread(target=other_lane)
+        lane.start()
+        began.wait(10)
+        with mock.patch.object(ci.shutil, "disk_usage", return_value=mock.Mock(free=5e9)):
+            cleaner = threading.Thread(target=round_.make_room)
+            cleaner.start()
+            time.sleep(0.2)
+            self.assertFalse((ci.TREE / "cleaned").exists())
+            end.set()
+            for thread in (lane, cleaner):
+                thread.join(10)
+            round_.make_room()
+        self.assertEqual((ci.TREE / "cleaned").read_text(), "x\n")
 
     def test_wait_shows_each_result_once(self):
         _, round_ = self.run_job([{"name": "x", "run": "true"}])
@@ -335,7 +362,8 @@ class Jobs(unittest.TestCase):
     def test_a_round_that_filled_the_disk_goes_on_with_all_that_did_not_run(self):
         (ci.TREE / "fixed").touch()
         jobs = {"j": self.FIXTURE, "k": [{"name": "alone", "run": "true"}]}
-        sizes = itertools.chain([mock.Mock(free=1e11)] * 3, itertools.repeat(mock.Mock(free=1e9)))
+        # Each step reads it twice.
+        sizes = itertools.chain([mock.Mock(free=1e11)] * 6, itertools.repeat(mock.Mock(free=1e9)))
         with mock.patch.object(ci.shutil, "disk_usage", side_effect=lambda _: next(sizes)):
             got, code = self.round(jobs)
         self.assertEqual((got[-1], code), (("free disk", "failed"), 1))
