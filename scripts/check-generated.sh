@@ -234,6 +234,8 @@ show_regressions() {
 
 baseline=(report .seikika "${skip[@]}" --baseline .seikika/results.json)
 touch "$tmp/ratchet-started"
+# Say so before the minutes of silence, in which a caller's time limit may stop this script.
+echo "wait    .seikika/results.json: scoring the whole repository. Rust coverage and the SDK docs take minutes; the checks above have ended"
 if [ ! -d node_modules ]; then
   # The portal's Node jobs need the npm workspace; without it the report has no verdict (#447).
   stale+=("ratchet")

@@ -36,8 +36,13 @@ hand during `ci-local.py` rounds, or lost a round to `free disk`. Four causes, e
 
 "Take-it-out" also left a copy of the repository (111 MB) in `/tmp` on every run. Now it deletes that copy.
 
-## Left as issues
+## The score check that seems to hang
 
-- The ratchet in `check-generated.sh` runs for minutes without a word
-  ([1054](https://github.com/seikika/seikika/issues/1054)).
+`check-generated.sh` was silent for minutes, and sessions killed it
+([issue 1054](https://github.com/seikika/seikika/issues/1054)). `seikika report --timings` shows why it is slow: it
+measures Rust coverage and builds the SDK docs (103 s beside a running round), which are real builds. Scoring
+itself is not the cost. The script now says so before it starts.
+
+## Left as an issue
+
 - Each edit of `ci.yml` outdates one benchmark review ([1065](https://github.com/seikika/seikika/issues/1065)).
