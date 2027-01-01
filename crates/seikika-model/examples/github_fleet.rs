@@ -228,6 +228,19 @@ struct Verdict {
     quote: String,
 }
 
+// A policy can name a reviewer without establishing who owns the service.
+fn require_owner(facts: &Value) -> Result<()> {
+    let controls: Value =
+        serde_json::from_str(facts["controls"].as_str().ok_or("missing controls")?)?;
+    if controls["owner_team"]
+        .as_str()
+        .is_none_or(|team| team.trim().is_empty())
+    {
+        return Err("ownership must be unsure without a named owning team".into());
+    }
+    Ok(())
+}
+
 // The trusted caller supplies the brief, attribution and clock. The responder
 // cannot select a file path, change a score or mint a reviewer identity.
 fn assessment(brief: &Value, answer: Answer, at: &str) -> Result<Value> {
@@ -248,6 +261,9 @@ fn assessment(brief: &Value, answer: Answer, at: &str) -> Result<Value> {
             .remove(v.criterion.as_str())
             .ok_or("unexpected or duplicate criterion")?;
         let excerpt = brief["facts"][field].as_str().ok_or("missing excerpt")?;
+        if v.criterion == "ownership" && matches!(v.verdict.as_str(), "pass" | "fail") {
+            require_owner(&brief["facts"])?;
+        }
         if !matches!(v.verdict.as_str(), "pass" | "fail" | "unsure")
             || v.reason.trim().is_empty()
             || (v.verdict != "unsure" && v.quote.trim().is_empty())
@@ -539,13 +555,15 @@ mod tests {
         Ok(())
     }
 
-    #[test]
-    fn reject_stale_out_of_scope_or_unsupported_claims() -> Result<()> {
+    fn payment_review() -> Result<(Value, Value)> {
         let mut facts = reconcile(targets()?, rows()?)?;
         let controls: Vec<Value> =
             serde_json::from_str(include_str!("../../../examples/github-fleet/controls.json"))?;
-        facts.get_mut("payments").ok_or("missing service")?["policy"] =
-            controls[0]["policy"].clone();
+        let payment = facts.get_mut("payments").ok_or("missing service")?;
+        payment["policy"] = controls[0]["policy"].clone();
+        payment["controls"] = json!({"owner_team": controls[0]["owner_team"]})
+            .to_string()
+            .into();
         let answers: Vec<Value> = serde_json::from_str(include_str!(
             "../../../examples/github-fleet/responses.json"
         ))?;
@@ -553,6 +571,40 @@ mod tests {
         let brief = json!({"entity":"service:payments","subjectHash":answer["subjectHash"],
             "rubric":{"name":"response","criteria":[{"name":"regression","revision":2},{"name":"cutover","revision":1},{"name":"ownership","revision":1}]},
             "rubricHash":answer["rubricHash"],"facts":facts["payments"]});
+        Ok((brief, answer.clone()))
+    }
+
+    #[test]
+    fn ownership_requires_a_named_team_even_with_a_real_policy_quote() -> Result<()> {
+        let (mut brief, mut answer) = payment_review()?;
+        for team in [
+            Value::Null,
+            json!(""),
+            json!(" \t\r\n"),
+            json!("\u{a0}\u{3000}"),
+            json!("ledger"),
+        ] {
+            brief["facts"]["controls"] = json!({"owner_team":team}).to_string().into();
+            for verdict in ["pass", "fail", "unsure"] {
+                answer["verdicts"][2]["verdict"] = json!(verdict);
+                let result = assessment(
+                    &brief,
+                    serde_json::from_value(answer.clone())?,
+                    "2026-12-01T00:00:00Z",
+                );
+                assert_eq!(
+                    result.is_ok(),
+                    team == "ledger" || verdict == "unsure",
+                    "team={team}, verdict={verdict}, result={result:?}"
+                );
+            }
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn reject_stale_out_of_scope_or_unsupported_claims() -> Result<()> {
+        let (brief, answer) = payment_review()?;
         let check =
             |a: Value| assessment(&brief, serde_json::from_value(a)?, "2026-12-01T00:00:00Z");
         assert_eq!(check(answer.clone())?["verdicts"][0]["revision"], 2);

@@ -62,6 +62,20 @@ setup() {
   ]' <<<"$output"
 }
 
+@test "governance distinguishes a blank owner from an unobserved owner" {
+  cd "$BATS_TEST_TMPDIR"
+  jq '.[0] as $base |
+    ["", " \t\r\n", "\u000b\f", "\u0085\u00a0", "\u2003\u3000", null, "ledger"]
+    | to_entries | map(. as $case | $base | .repo += ($case.key | tostring)
+      | .owner_team = $case.value)' "$sample/controls.json" >controls.json
+  jq 'map({repo, revision})' controls.json >roster.json
+  run seikika sql --budget 0 --standard governance \
+    --source roster="$sample/roster-source.json" --source controls="$sample/controls-source.json" \
+    -- "$(cat "$sample/governance.sql")"
+  [ "$status" -eq 1 ]
+  jq -e '[.rows[].outcome] == ["fail","fail","fail","fail","fail","unknown","pass"]' <<<"$output"
+}
+
 @test "an edited capture cannot supply evidence for a trial" {
   bash "$sample/run.sh" prepare "$work" orders
   jq '.capture.results[0].outcome="pass"' "$work/capture.json" >"$work/changed.json"

@@ -102,6 +102,12 @@ An extra or stale observation has no matching subject. A duplicate creates
 two rows for one subject. The standard rejects both cases. A known violation
 fails the check even if another setting is missing.
 
+A blank team name fails the ownership requirement, including a name made
+entirely of whitespace. An unobserved team leaves the control unknown.
+In either case the controller accepts only `unsure` for the ownership
+question. A policy can name a reviewer without establishing who owns the
+code. Collect the owning team independently before repeating the review.
+
 For a pilot, replace these commands with trusted read-only exports.
 The HTTP budget covers Seikika's own requests. An external command needs
 its own access limits. Verify effective rulesets, required checks and team
