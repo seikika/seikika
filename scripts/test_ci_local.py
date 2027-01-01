@@ -142,6 +142,32 @@ class Jobs(unittest.TestCase):
         self.assertEqual(got, {"free disk": "failed"})
         self.assertIn("1.0 GB left", round_.results[0]["note"])
 
+    def test_only_a_job_that_passed_drops_its_files(self):
+        for run, kept in (("true", False), ("false", True)):
+            self.run_job([{"name": "x", "run": f'touch "$RUNNER_TEMP/big"; {run}'}])
+            self.assertEqual((ci.HOME / "jobs/j/temp/big").exists(), kept, run)
+
+    @unittest.skipUnless(Path("/proc/self/environ").exists(), "reads /proc")
+    def test_what_escaped_its_step_is_stopped_later(self):
+        self.run_job([{"name": "serve", "run": 'setsid sleep 300 & echo $! > "$GITHUB_WORKSPACE/pid"; sleep 0.3'}])
+        other = subprocess.Popen(["sleep", "300"])
+        self.addCleanup(other.wait)
+        self.addCleanup(other.kill)
+        pid = (ci.TREE / "pid").read_text().strip()
+        self.assertEqual(ci.end_leftovers(), [pid])
+        self.assertIsNone(other.poll())
+
+    def test_an_old_build_is_deleted_only_when_a_round_then_fits(self):
+        built = ci.TREE / "target/debug/libserde.rlib"
+        for size, free, kept, needed in ((30e9, 20e9, True, 15), (5e9, 10e9, True, 15), (30e9, 10e9, False, 32)):
+            built.parent.mkdir(parents=True, exist_ok=True)
+            with built.open("w") as out:
+                out.truncate(int(size))  # Sparse, so it takes no disk.
+            with mock.patch.object(ci.shutil, "disk_usage", return_value=mock.Mock(free=free)), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(ci.room()[1], needed)
+            self.assertEqual(built.exists(), kept, (size, free))
+
     def test_wait_shows_each_result_once(self):
         _, round_ = self.run_job([{"name": "x", "run": "true"}])
         round_.plan |= {"began": 0, "left": {}, "failed": False}

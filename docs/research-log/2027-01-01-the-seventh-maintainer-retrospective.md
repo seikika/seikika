@@ -1,0 +1,43 @@
+---
+date: 2027-01-01
+---
+
+# The seventh maintainer retrospective
+
+Procedure: [maintainer-retrospectives.md](../design/maintainer-retrospectives.md). Window: 24 hours up to 2027-01-01 05:43 UTC.
+
+## Evidence
+
+`mise run retro:evidence -- --days 1`: 318 runs ended. 8 failed, with 8 failed jobs and 91 runner minutes. The day
+before had 7 failed runs and 7 failed jobs.
+
+| Failed jobs | Cause | Kind |
+|---|---|---|
+| 4, on a feature branch | faults of that branch, repaired there | the checks worked |
+| 3, on the release pull request | two public pages scored worse after the version changed, repaired there | the checks worked |
+| 1, macOS smoke test | a refused download of one crate | random |
+
+The fixes of the [sixth round](2026-12-31-the-sixth-maintainer-retrospective.md) wait in the same pull request as
+these, so whether they held is not known yet.
+
+Transcripts of four threads and their friction issues showed where the time went: local rounds.
+
+## What cost the most: a local round that fills the disk
+
+In [issue 1077](https://github.com/seikika/seikika/issues/1077) and the transcripts of three other threads, sessions deleted folders by
+hand during `ci-local.py` rounds, or lost a round to `free disk`. Four causes, each with its repair:
+
+| Cause | Repair |
+|---|---|
+| Each job kept its `RUNNER_TEMP`, 1.6 to 4 GB for some, until the next round | A job that passed deletes it. A failed or cut job keeps it, because `start --failed` reads it |
+| `clean-target.py` ran before the build, never after it, so the programs that the build replaced stayed for the whole round | It also runs right after the first build, when no other step runs |
+| `clean-target.py` keeps every library on purpose, so a checkout that outlives several versions grows (27 copies of one library here) | When too little is free, `start` deletes the old build itself if a full round then fits. It asked a person to do that before |
+| A round that was killed left its server on port 18080, and the next M2 run failed on it | `start` and `stop` end every process that has the round's checkout as its `GITHUB_WORKSPACE` |
+
+"Take-it-out" also left a copy of the repository (111 MB) in `/tmp` on every run. Now it deletes that copy.
+
+## Left as issues
+
+- The ratchet in `check-generated.sh` runs for minutes without a word
+  ([1054](https://github.com/seikika/seikika/issues/1054)).
+- Each edit of `ci.yml` outdates one benchmark review ([1065](https://github.com/seikika/seikika/issues/1065)).

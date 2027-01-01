@@ -308,6 +308,9 @@ class Job:
             self.round.record(self.name, "ci-local itself", "failed", 0, None, repr(error))
         # With a full disk even this can fail, and a job without it begins again.
         self.save(done=None if self.cut else self.round.plan.get("began"))
+        if not (self.failed or self.cut):
+            # Gigabytes that only this job reads, and `--failed` does not repeat it.
+            shutil.rmtree(self.temp, ignore_errors=True)
 
     def save(self, running=None, done=None):
         """Keep what `start --failed` needs, also when the round is killed in the step `running`."""
@@ -532,6 +535,21 @@ def contents(directory):
     return marks
 
 
+def end_leftovers():
+    """Stop what earlier rounds left running: a server that made a session of its own, or a step
+    whose round was killed. It holds its port or Cargo's lock. Every step gets this checkout as
+    its GITHUB_WORKSPACE, so nothing else is stopped."""
+    mark, ended = f"GITHUB_WORKSPACE={TREE}".encode(), []
+    for entry in Path("/proc").glob("[0-9]*"):
+        try:
+            if int(entry.name) != os.getpid() and mark in (entry / "environ").read_bytes().split(b"\0"):
+                os.kill(int(entry.name), signal.SIGKILL)
+                ended.append(entry.name)
+        except OSError:
+            continue  # It ended meanwhile, or belongs to another user.
+    return ended
+
+
 def end_group(pid):
     try:
         os.killpg(pid, signal.SIGKILL)
@@ -639,6 +657,8 @@ class Round:
         first = Job("prepare", {"steps": [
             {"uses": "./.github/actions/build-embedded-ui"},
             {"name": "Build the workspace once", "run": "cargo build --locked"},
+            # The programs it just replaced. No other step runs yet, so none of them is in use.
+            {"name": "Remove what the build replaced", "run": "python3 scripts/clean-target.py"},
         ]}, self)
         if self.plan["build"]:
             wants, self.wants = self.wants, lambda *_: True
@@ -881,8 +901,7 @@ def prepare(merge):
         subprocess.run([sys.executable, "scripts/clean-target.py"], cwd=TREE, check=True)
     cargo_home = Path(os.environ.get("CARGO_HOME") or Path.home() / ".cargo")
     forget_packaged(TREE / "target", cargo_home / "registry/src", [p.parent.name for p in TREE.glob("crates/*/Cargo.toml")])
-    free = shutil.disk_usage(HOME).free / 1e9
-    needed = FREE_GB_AGAIN if (TREE / "target/debug").exists() else FREE_GB
+    free, needed = room()
     missing = install_image_tools()
     if free < needed:
         missing.append(
@@ -900,6 +919,26 @@ def prepare(merge):
     pinned = re.search(r'^ruff = "(.+)"$', (TREE / "mise.toml").read_text(), re.M)[1]
     if found := other_ruff(pinned, environment()["PATH"]):
         print(f"ci-local: {found}, but mise.toml pins {pinned}, so the Python checks can fail", file=sys.stderr)
+
+
+def room():
+    """The free disk, and what a round needs of it. Libraries of every version that was ever built
+    stay in target/, so delete the build when that is what makes a round fit."""
+    def free():
+        return shutil.disk_usage(HOME).free / 1e9
+
+    build = [TREE / "target" / name for name in ("debug", "coverage")]
+    if not build[0].exists():
+        return free(), FREE_GB
+    if free() < FREE_GB_AGAIN:
+        held = sum(f.lstat().st_size for folder in build for f in folder.rglob("*")) / 1e9
+        if free() + held < FREE_GB:
+            return free(), FREE_GB_AGAIN
+        print(f"ci-local: {free():.0f} GB free, so this round deletes its old build ({held:.0f} GB) and builds anew")
+        for folder in build:
+            shutil.rmtree(folder, ignore_errors=True)
+        return free(), FREE_GB
+    return free(), FREE_GB_AGAIN
 
 
 def other_ruff(pinned, path):
@@ -953,6 +992,8 @@ def start(args):
             steps = steps + [[name, title] for title in more[name]]
     run, left = selected(jobs, args.job, args.all, base)
     HOME.mkdir(parents=True, exist_ok=True)
+    if ended := end_leftovers():
+        print(f"ci-local: stopped {len(ended)} processes that an earlier round left running")
     if not args.failed:
         # Gigabytes of an earlier round, which must not count in the check for free disk.
         shutil.rmtree(HOME / "jobs", ignore_errors=True)
@@ -1236,6 +1277,7 @@ def stop(_args):
     os.kill(state["pid"], signal.SIGKILL)
     for pid in children:
         end_group(int(pid))
+    end_leftovers()
     # A step may have ended meanwhile.
     STATE.write_text(json.dumps((read_state() or state) | {"done": True, "stopped": True}))
     print("ci-local: stopped")
