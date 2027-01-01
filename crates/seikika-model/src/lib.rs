@@ -25,6 +25,7 @@ pub mod messages;
 pub mod package;
 pub mod page;
 pub mod rebellion;
+pub mod release;
 pub mod reserved;
 pub mod rubrics;
 pub mod schema;

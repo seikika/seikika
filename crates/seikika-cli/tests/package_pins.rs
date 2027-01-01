@@ -267,3 +267,16 @@ fn a_lock_entry_is_found_by_the_exact_include_text() {
     let said = fails(&host.seikika(&["install", "--frozen"]));
     assert!(said.contains(&format!("{SPEC}: not pinned")), "{said}");
 }
+
+#[test]
+fn a_package_for_later_releases_is_not_pinned() {
+    let host = Host::new();
+    let meta = format!("{META}seikika: '>=9000.0'\n");
+    host.publish(&[
+        ("seikika-package.yaml", &meta),
+        ("fragments/a.yaml", FRAGMENT),
+    ]);
+    let out = fails(&host.seikika(&["install"]));
+    assert!(out.contains(SPEC) && out.contains(">=9000.0.0"), "{out}");
+    assert!(!host.portal().join("seikika.lock").exists());
+}

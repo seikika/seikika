@@ -4,6 +4,7 @@
 //! included files in sorted path order), and two different scalars at the same path are an error.
 //! `include` itself never reaches the canonical manifest (D53).
 
+use crate::diagnostics::Diagnostic;
 use crate::manifest::FieldOrigin;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -60,6 +61,8 @@ pub struct Source {
     /// The directory of each included package, in include order, so readers can find the evidence
     /// a package ships with it, such as its own test portal (D01M99N8QYMHMHDV1N7H97AV9EZ).
     pub packages: Vec<PathBuf>,
+    /// What the included packages say that has no effect.
+    pub warnings: Vec<Diagnostic>,
 }
 
 impl Source {
@@ -608,7 +611,7 @@ fn include_package(
     included: &mut Vec<String>,
     origins: &mut Vec<Origin>,
     packages: &mut Vec<PathBuf>,
-) -> Result<(), LoadError> {
+) -> Result<Vec<Diagnostic>, LoadError> {
     let spec = entry["package"].as_str().unwrap_or_default();
     let err = |message: String| LoadError::Package {
         path: manifest_file.to_owned(),
@@ -642,7 +645,10 @@ fn include_package(
         .unwrap_or_default();
     let portal = crate::reserved::portal_path(root, manifest_file);
     let portal = portal.display().to_string();
-    for fragment in crate::package::fragments_with_paths(&dir, &with, &portal).map_err(err)? {
+    let meta = crate::package::metadata(&dir).map_err(err)?;
+    for fragment in
+        crate::package::fragments_with_paths(&dir, &meta, &with, &portal).map_err(err)?
+    {
         let first = origins.len();
         merge_file(
             document,
@@ -667,7 +673,7 @@ fn include_package(
         included.push(fragment.label);
     }
     packages.push(dir);
-    Ok(())
+    Ok(crate::package::without_effect(&meta))
 }
 
 /// Preserve source names, mappings and stored keys when reading older portals and packages.
@@ -746,6 +752,7 @@ pub fn load(path: &Path) -> Result<Source, LoadError> {
     let mut included = Vec::new();
     let mut origins = Vec::new();
     let mut packages = Vec::new();
+    let mut warnings = Vec::new();
     if let Some(inc) = document.as_object_mut().and_then(|o| o.remove("include")) {
         let Value::Array(items) = inc else {
             return Err(LoadError::BadInclude {
@@ -763,7 +770,7 @@ pub fn load(path: &Path) -> Result<Source, LoadError> {
                     &mut origins,
                 )?,
                 Value::Object(o) if o.get("package").is_some_and(Value::is_string) => {
-                    include_package(
+                    warnings.extend(include_package(
                         &root,
                         &manifest_file,
                         &o,
@@ -771,7 +778,7 @@ pub fn load(path: &Path) -> Result<Source, LoadError> {
                         &mut included,
                         &mut origins,
                         &mut packages,
-                    )?
+                    )?);
                 }
                 _ => {
                     return Err(LoadError::BadInclude {
@@ -800,6 +807,7 @@ pub fn load(path: &Path) -> Result<Source, LoadError> {
         document,
         origins,
         packages,
+        warnings,
     })
 }
 
@@ -1240,6 +1248,7 @@ mod tests {
             document: a,
             origins,
             packages: Vec::new(),
+            warnings: Vec::new(),
         };
         assert_eq!(
             src.locate("/kinds/1/fields"),
