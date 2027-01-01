@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Run scripts/test-action-install.sh from a checkout with Bash, tar and xz. It supplies a
+# private fake release. Success exits 0. Other failures exit nonzero.
 # Verify that setup refuses a valid archive with the wrong published checksum.
 set -euo pipefail
 

@@ -98,3 +98,14 @@ The example creates a disposable consumer, vendors the package and runs the ordi
 
 - [docs/reference/runner-connector.md](../../docs/reference/runner-connector.md): the SARIF slot and the record fields
 - [The box: SARIF slot](../../docs/research-log/2026-11-21-the-box-sarif-slot-take-it-out-and-the-boxs-friction.md) in the research log: ruff 0.14.0, semgrep 1.163.0 and zizmor 1.32.0 SARIF, checked
+
+## Check an upgrade
+
+Use Seikika 0.22.0 as the reference for this include.
+Before changing the pin, compare `tool` and which tool produced findings.
+Treat a change in accepted values, defaults or result meaning as a migration.
+Keep the prior pin until you update the portal and verify the same inputs on both versions.
+
+Run `seikika test packages/sarif/tests` and inspect the 5 fixture checks.
+This check covers SARIF 2.1.0. Verify other provider versions separately.
+An empty finding list alone cannot establish that every file was scanned. Check the expected inventory and suppressions.

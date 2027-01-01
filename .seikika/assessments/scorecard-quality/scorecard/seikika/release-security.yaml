@@ -1,0 +1,77 @@
+apiVersion: seikika.com/assessment/v1
+entity: scorecard:seikika/release-security
+rubric: scorecard-quality
+subjectHash: a2db4c4c96e0
+rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:41:03Z
+verdicts:
+  - criterion: one-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      Release security evidence is one question for the maintainer of
+      TestingContract. The control needs linked tests and workflow evidence
+      and then a current testing review without gaps.
+    quotes:
+    - &id004
+      path: .seikika/standards/product-security.yaml
+      line: 38
+      text: 'title: Release security evidence'
+    - &id001
+      path: .seikika/standards/product-security.yaml
+      line: 59
+      text: entity.tests.size() > 0 && entity.ci != '' && entity.missingPaths == []
+  - criterion: rules-measure-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      The control needs linked tests and workflow evidence and then a current
+      testing review without gaps.
+    quotes: &id002
+    - *id001
+    - &id003
+      path: .seikika/standards/product-security.yaml
+      line: 69
+      text: "check: entity.reviewState == 'fresh' && entity.reviewGaps == []"
+  - criterion: hard-to-game
+    revision: 2
+    verdict: pass
+    reason: >-
+      Listing files alone cannot satisfy review. A stale review fails even
+      when the test names survive. The lower level only establishes linkage.
+    quotes: *id002
+  - criterion: fixes-lead-to-pass
+    revision: 1
+    verdict: pass
+    reason: >-
+      For executable-evidence the proposed repair targets the input to the
+      predicate. Link the control's test and workflow in
+      .seikika/testing/contracts.yaml..
+    quotes:
+    - path: .seikika/standards/product-security.yaml
+      line: 66
+      text: >-
+        fix: Link the control's test and workflow in
+        .seikika/testing/contracts.yaml.
+    - *id001
+  - criterion: levels-justified
+    revision: 1
+    verdict: pass
+    reason: Discoverable checks precede reviewed security evidence.
+    quotes:
+    - path: .seikika/standards/product-security.yaml
+      line: 53
+      text: 'levels: [covered, reviewed]'
+    - *id003
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      The control needs linked tests and workflow evidence and then a current
+      testing review without gaps. The fixture distribution includes covered
+      2, none 3, reviewed 1. These are fixture results only.
+    quotes: [*id004, *id003]
+summary: >-
+  Release security evidence. Discoverable checks precede reviewed security
+  evidence.

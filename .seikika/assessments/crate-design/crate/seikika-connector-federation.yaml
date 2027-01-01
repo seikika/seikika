@@ -1,0 +1,55 @@
+apiVersion: seikika.com/assessment/v1
+entity: crate:seikika-connector-federation
+rubric: crate-design
+subjectHash: 5415c9edda3d
+rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:35:20Z
+verdicts:
+  - criterion: one-responsibility
+    revision: 1
+    verdict: pass
+    reason: >-
+      Discover child portal publications. The crate documentation identifies
+      that boundary and the implementation enters through fn main.
+    quotes:
+    - path: crates/seikika-connector-federation/src/main.rs
+      line: 1
+      text: >-
+        //! The `federation` connector (in-image, stdio): how a parent portal
+        finds and reads the child
+    - &id001
+      path: crates/seikika-connector-federation/src/main.rs
+      line: 324
+      text: async fn main() {
+  - criterion: small-contract
+    revision: 1
+    verdict: pass
+    reason: >-
+      The program is invoked across a process boundary. Internal modules are
+      not required by consumers.
+    quotes: &id002
+    - *id001
+  - criterion: replaceable-defaults
+    revision: 1
+    verdict: pass
+    reason: >-
+      Git provider access is inside the adapter. A parent reads a snapshot
+      through the connector.
+    quotes: *id002
+  - criterion: tests-match-risk
+    revision: 1
+    verdict: pass
+    reason: >-
+      An invalid inventory cannot appear to be a complete subset. Missing
+      installation coverage stops before inventory.
+    quotes:
+    - path: crates/seikika-connector-federation/src/github_org.rs
+      line: 1060
+      text: async fn invalid_inventory_does_not_yield_a_partial_snapshot() {
+    - path: crates/seikika-connector-federation/src/github_org.rs
+      line: 1079
+      text: assert_eq!(
+summary: >-
+  Discover child portal publications. Reviewed the caller boundary and the
+  assertion for invalid inventory does not yield.

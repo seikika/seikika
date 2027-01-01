@@ -1,0 +1,86 @@
+apiVersion: seikika.com/assessment/v1
+entity: package:packages/release-retrospective
+rubric: maintainer-package-contract-review
+subjectHash: 792a9ff0dfc0
+rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:24:23Z
+verdicts:
+  - criterion: names-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      expectedInventory selects release attempts reconciled to a roster. A
+      separate roster names the releases expected even if the delivery log
+      omits one.
+    quotes:
+    - &id002
+      path: packages/release-retrospective/seikika-package.yaml
+      line: 10
+      text: 'expectedInventory:'
+    - path: packages/release-retrospective/seikika-package.yaml
+      line: 12
+      text: 'default: roster.json'
+  - criterion: survives-a-rewrite
+    revision: 2
+    verdict: pass
+    reason: >-
+      The example binds expectedInventory to release attempts reconciled to a
+      roster. Compare that observable across implementations. The two CLIs
+      each evaluated 1 assertions with no failures.
+    quotes:
+    - &id001
+      path: packages/release-retrospective/README.md
+      line: 29
+      text: >-
+        Before changing the pin, compare `expectedInventory` and release
+        attempts reconciled to a roster.
+    - *id001
+  - criterion: safe-defaults
+    revision: 1
+    verdict: pass
+    reason: >-
+      The default reads local evidence and a roster. A missing attempt must
+      not disappear with its log.
+    quotes:
+    - path: packages/release-retrospective/seikika-package.yaml
+      line: 12
+      text: 'default: roster.json'
+    - *id002
+  - criterion: compatibility-stated
+    revision: 2
+    verdict: pass
+    reason: >-
+      The upgrade guide names 0.22.0 and scopes the comparison to release
+      attempt and roster records. Compare defaults and results before moving
+      the pin. The two CLIs each evaluated 1 assertions with no failures.
+    quotes:
+    - path: packages/release-retrospective/README.md
+      line: 28
+      text: Use Seikika 0.22.0 as the reference for this include.
+    - path: packages/release-retrospective/README.md
+      line: 30
+      text: >-
+        Treat a change in accepted values, defaults or result meaning as a
+        migration.
+    - path: packages/release-retrospective/README.md
+      line: 34
+      text: >-
+        This check covers release attempt and roster records. Verify other
+        provider versions separately.
+  - criterion: limits-stated
+    revision: 1
+    verdict: pass
+    reason: >-
+      The upgrade check identifies a blind spot for release attempts
+      reconciled to a roster. A missing delivery lane cannot establish
+      completion. Compare the archive and roster before scoring.
+    quotes:
+    - path: packages/release-retrospective/README.md
+      line: 35
+      text: >-
+        A missing delivery lane cannot establish completion. Compare the archive
+        and roster before scoring.
+summary: >-
+  Checked release-retrospective against both CLIs. The two CLIs each
+  evaluated 1 assertions with no failures.

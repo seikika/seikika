@@ -1,0 +1,86 @@
+apiVersion: seikika.com/assessment/v1
+entity: package:packages/pattern-count
+rubric: maintainer-package-contract-review
+subjectHash: c92caf5ed5e4
+rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:24:23Z
+verdicts:
+  - criterion: names-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      pattern selects matches per file. A caller selects a pattern and files.
+      Matching behavior is observable on the same text.
+    quotes:
+    - &id001
+      path: packages/pattern-count/seikika-package.yaml
+      line: 57
+      text: 'pattern:'
+    - path: packages/pattern-count/seikika-package.yaml
+      line: 60
+      text: The regular expression (Rust regex syntax), e.g.
+  - criterion: survives-a-rewrite
+    revision: 2
+    verdict: pass
+    reason: >-
+      The example binds pattern to matches per file. Compare that observable
+      across implementations. The two CLIs each evaluated 6 assertions with no
+      failures.
+    quotes:
+    - path: packages/pattern-count/README.md
+      line: 37
+      text: >-
+        - package: github:seikika/seikika/packages/pattern-count@<tag>   # or a
+        relative path
+    - path: packages/pattern-count/README.md
+      line: 102
+      text: Before changing the pin, compare `pattern` and matches per file.
+  - criterion: safe-defaults
+    revision: 1
+    verdict: pass
+    reason: >-
+      The caller must supply the matcher and population. Neither has a
+      meaningful cross-project default.
+    quotes:
+    - path: packages/pattern-count/seikika-package.yaml
+      line: 64
+      text: 'default: Remove the match, using the alternative the standard names.'
+    - *id001
+  - criterion: compatibility-stated
+    revision: 2
+    verdict: pass
+    reason: >-
+      The upgrade guide names 0.22.0 and scopes the comparison to Text pattern
+      and file globs. Compare defaults and results before moving the pin. The
+      two CLIs each evaluated 6 assertions with no failures.
+    quotes:
+    - path: packages/pattern-count/README.md
+      line: 101
+      text: Use Seikika 0.22.0 as the reference for this include.
+    - path: packages/pattern-count/README.md
+      line: 103
+      text: >-
+        Treat a change in accepted values, defaults or result meaning as a
+        migration.
+    - path: packages/pattern-count/README.md
+      line: 107
+      text: >-
+        This check covers Text pattern and file globs. Verify other provider
+        versions separately.
+  - criterion: limits-stated
+    revision: 1
+    verdict: pass
+    reason: >-
+      The upgrade check identifies a blind spot for matches per file. A match
+      can be in a comment. Review the matched source and excluded files before
+      attributing a defect.
+    quotes:
+    - path: packages/pattern-count/README.md
+      line: 108
+      text: >-
+        A match can be in a comment. Review the matched source and excluded
+        files before attributing a defect.
+summary: >-
+  Checked pattern-count against both CLIs. The two CLIs each evaluated 6
+  assertions with no failures.

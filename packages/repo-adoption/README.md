@@ -174,3 +174,14 @@ For each listed numeric rule, inspect `boundary-fixtures` on the meta-rule
 scorecard. Pin both adjacent decisions in passing tests. For example,
 a limit of 500 lines needs a pass at 500 and a failure at 501. Re-run
 `seikika test` and the local report with matching CLI and packages.
+
+## Check an upgrade
+
+Use Seikika 0.22.0 as the reference for this include.
+Before changing the pin, compare `portalName` and which portal owns adoption.
+Treat a change in accepted values, defaults or result meaning as a migration.
+Keep the prior pin until you update the portal and verify the same inputs on both versions.
+
+Run `seikika test packages/repo-adoption/tests` and inspect the 22 fixture checks.
+This check covers Seikika portal names. Verify other provider versions separately.
+Registration does not establish routine use. Verify the current repository and review evidence.

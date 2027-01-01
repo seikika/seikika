@@ -1,0 +1,84 @@
+apiVersion: seikika.com/assessment/v1
+entity: maintainer-shell:scripts/test-receipt.sh
+rubric: maintainer-shell-review
+subjectHash: adb75a9e9848
+rubricHash: f8c7c50ec90970f95fa78fb3e750b9b48b31ba47815b1403f13cfc3c0b8b6b57
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:31:07Z
+verdicts:
+  - criterion: failure-handling
+    revision: 1
+    verdict: pass
+    reason: >-
+      set -euo pipefail protects the caller against unexpected command
+      failures. Evidence files are placed in the configured receipt directory.
+      A nested test process must not count as another suite.
+    quotes:
+    - &id001
+      path: scripts/test-receipt.sh
+      line: 9
+      text: set -euo pipefail
+    - path: scripts/test-receipt.sh
+      line: 3
+      text: >-
+        # writes to stdout in $SEIKIKA_TEST_RECEIPTS, in a file with the name of
+        the binary. A shared log
+  - criterion: guarded-side-effects
+    revision: 1
+    verdict: pass
+    reason: >-
+      Evidence files are placed in the configured receipt directory. A nested
+      test process must not count as another suite.
+    quotes:
+    - path: scripts/test-receipt.sh
+      line: 2
+      text: >-
+        # Cargo's runner for the job that keeps test evidence: runs a program,
+        and keeps what a test binary
+  - criterion: documented-contract
+    revision: 1
+    verdict: pass
+    reason: >-
+      The caller can identify how to invoke test-receipt.sh and which setup it
+      requires. Usage: SEIKIKA_TEST_RECEIPTS=DIR
+      CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER=$PWD/$0 cargo test
+    quotes:
+    - path: scripts/test-receipt.sh
+      line: 8
+      text: >-
+        # Usage: SEIKIKA_TEST_RECEIPTS=DIR
+        CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUNNER=$PWD/$0 cargo test
+    - *id001
+  - criterion: behaviour-tested
+    revision: 1
+    verdict: pass
+    reason: >-
+      I followed test-receipt.sh through test-receipt.bats. The passing case
+      checks “a child that writes to stderr leaves the result line whole”.
+      This covers the local boundary only.
+    quotes:
+    - path: tests/shell/test-receipt.bats
+      line: 6
+      text: runner="$BATS_TEST_DIRNAME/../../scripts/test-receipt.sh"
+    - path: tests/shell/test-receipt.bats
+      line: 16
+      text: '@test "a child that writes to stderr leaves the result line whole" {'
+  - criterion: justified-suppressions
+    revision: 1
+    verdict: pass
+    reason: >-
+      I checked the 15 lines of test-receipt.sh for disable directives. None
+      suppress a diagnostic. The maintained file list includes this path in
+      the warning-level check.
+    quotes:
+    - path: scripts/test-receipt.sh
+      line: 2
+      text: >-
+        # Cargo's runner for the job that keeps test evidence: runs a program,
+        and keeps what a test binary
+    - path: scripts/check-shell.py
+      line: 43
+      text: '["shellcheck", "--severity=warning", "--", *listed],'
+summary: >-
+  Evidence files are placed in the configured receipt directory. A nested
+  test process must not count as another suite.

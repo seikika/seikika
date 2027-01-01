@@ -1,0 +1,84 @@
+apiVersion: seikika.com/assessment/v1
+entity: page:actions.runs
+rubric: page-experience
+subjectHash: c1fe5bbebd20
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
+assessor: {kind: agent, name: Codex independent portal reviewer, model: gpt-6}
+at: 2027-01-01T07:06:13Z
+verdicts:
+  - criterion: answers-first
+    revision: 1
+    verdict: pass
+    reason: >-
+      I opened the history at 390 and 1280. “No visible runs” answered whether
+      I could inspect a previous request without scrolling.
+    quotes:
+      - path: npm/report-ui/src/ActionRunView.vue
+        line: 351
+        text: "<p v-if=\"!runs.length\">No visible runs{{ historyTarget ? ' for this target' : ''
+          }}.</p>"
+  - criterion: honest-gaps
+    revision: 1
+    verdict: pass
+    reason: >-
+      I watched the startup warning, checked the list and tried run 1
+      directly. Neither view claimed there had never been a request.
+    quotes:
+      - path: npm/report-ui/src/ActionRunView.vue
+        line: 351
+        text: "<p v-if=\"!runs.length\">No visible runs{{ historyTarget ? ' for this target' : ''
+          }}.</p>"
+      - path: npm/ui/src/components/PortalApp.vue
+        line: 236
+        text: '<p v-if="reading && !guest" class="portal-reading" role="status">This portal is still
+          reading {{ reading === 1 ? "one of its sources" : reading + " of its sources" }}, so
+          lists and counts are incomplete. The page fills in by itself.</p>'
+  - criterion: leads-somewhere
+    revision: 1
+    verdict: pass
+    reason: >-
+      I followed Available actions with Enter and a click. It opened the list
+      of definitions and explained how to check access on a specific target.
+    quotes:
+      - path: npm/report-ui/src/ActionRunView.vue
+        line: 266
+        text: >-
+          <nav aria-label="Action navigation"><a :href="actionsHref">Available
+          actions</a>
+      - path: npm/report-ui/src/ActionRunView.vue
+        line: 269
+        text: "<button type=\"button\" :aria-disabled=\"loading || deciding\" @click=\"!loading &&
+          !deciding && load()\">Refresh {{ runId ? 'run' : 'history' }}</button>"
+  - criterion: plain-words
+    revision: 1
+    verdict: pass
+    reason: >-
+      I read “Run history”, “Refresh history” and “No visible runs”. The one
+      noun consistently described the requests I was looking for.
+    quotes:
+      - path: npm/report-ui/src/ActionRunView.vue
+        line: 268
+        text: "<header class=\"action-heading\"><h2 id=\"action-run-heading\">{{ runId ? actionTitle :
+          'Run history' }}</h2>"
+      - path: npm/report-ui/src/ActionRunView.vue
+        line: 351
+        text: "<p v-if=\"!runs.length\">No visible runs{{ historyTarget ? ' for this target' : ''
+          }}.</p>"
+  - criterion: keeps-place
+    revision: 1
+    verdict: pass
+    reason: >-
+      I pressed Enter on Refresh history while one source was unread. It kept
+      keyboard focus when the empty list returned. Back from Available actions
+      also restored the link.
+    quotes:
+      - path: npm/report-ui/src/ActionRunView.vue
+        line: 269
+        text: "<button type=\"button\" :aria-disabled=\"loading || deciding\" @click=\"!loading &&
+          !deciding && load()\">Refresh {{ runId ? 'run' : 'history' }}</button>"
+      - path: npm/report-ui/src/ReportApp.vue
+        line: 558
+        text: "link.focus({ preventScroll: true });"
+summary: >-
+  The page gives a scoped answer for this account. I could not compare
+  past requests because none were visible.

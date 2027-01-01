@@ -1,0 +1,86 @@
+apiVersion: seikika.com/assessment/v1
+entity: maintainer-shell:tests/shell/check-cli-size.bats
+rubric: maintainer-shell-review
+subjectHash: f221b193bef9
+rubricHash: f8c7c50ec90970f95fa78fb3e750b9b48b31ba47815b1403f13cfc3c0b8b6b57
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T13:24:32Z
+verdicts:
+  - criterion: failure-handling
+    revision: 1
+    verdict: pass
+    reason: >-
+      The test sets the new ceiling independently and requires a nonzero exit
+      and an oversize diagnostic for the first byte over it. It also checks
+      propagation of the stubbed benchmark exit.
+    quotes:
+    - path: tests/shell/check-cli-size.bats
+      line: 39
+      text: limits=(30000000 52000000 100000000)
+    - path: tests/shell/check-cli-size.bats
+      line: 45
+      text: '[[ "$output" == *"oversized"* ]]'
+    - &id002
+      path: tests/shell/check-cli-size.bats
+      line: 93
+      text: '[ "$status" -eq 42 ]'
+    - &id001
+      path: tests/shell/check-cli-size.bats
+      line: 99
+      text: '@test "usage errors stop before build or packaging" {'
+  - criterion: guarded-side-effects
+    revision: 1
+    verdict: pass
+    reason: The harness puts its fake tools under the Bats case directory.
+    quotes:
+    - path: tests/shell/check-cli-size.bats
+      line: 12
+      text: archive="$BATS_TEST_TMPDIR/standard archive.tar.xz"
+  - criterion: documented-contract
+    revision: 1
+    verdict: pass
+    reason: >-
+      The header specifies invocation, tool expectations and the
+      caller-visible failure contract.
+    quotes:
+    - &id003
+      path: tests/shell/check-cli-size.bats
+      line: 2
+      text: >-
+        # Run bats tests/shell/check-cli-size.bats with Bash, GNU coreutils, tar
+        and
+    - path: tests/shell/check-cli-size.bats
+      line: 3
+      text: '# xz. The build cases stub Cargo in a private directory. A nonzero exit'
+  - criterion: behaviour-tested
+    revision: 1
+    verdict: pass
+    reason: >-
+      I ran the full Bats suite. The fake Cargo records each build and test
+      command. A lite test returning 43 stops the gate after exactly two
+      invocations. A failing comparison also propagates status 42 and retains
+      its raw samples.
+    quotes:
+    - *id001
+    - *id002
+    - path: tests/shell/check-cli-size.bats
+      line: 80
+      text: FAIL_LITE=1 run bash "$tool" build
+    - path: tests/shell/check-cli-size.bats
+      line: 82
+      text: '[ "$(wc -l <"$CALLS")" -eq 2 ]'
+  - criterion: justified-suppressions
+    revision: 1
+    verdict: pass
+    reason: >-
+      No suppression directive occurs in this entry point. It passed the
+      maintained warning-level check.
+    quotes:
+    - *id003
+    - path: scripts/check-shell.py
+      line: 43
+      text: '["shellcheck", "--severity=warning", "--", *listed],'
+summary: >-
+  All six cases passed. A path with spaces exercised argument quoting.
+  Linking to the same fixture still caused rejection. The simulated timing
+  failure retained its samples and propagated exit status 42.

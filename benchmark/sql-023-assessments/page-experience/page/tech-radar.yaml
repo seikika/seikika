@@ -1,0 +1,105 @@
+apiVersion: seikika.com/assessment/v1
+entity: page:tech-radar
+rubric: page-experience
+subjectHash: 490d2a563bc8
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
+assessor: {kind: agent, name: Codex independent portal reviewer, model: gpt-6}
+at: 2027-01-01T07:06:13Z
+verdicts:
+  - criterion: answers-first
+    revision: 1
+    verdict: unsure
+    reason: >-
+      I opened the radar at 390 and 1280. No entries were available to this
+      account, so I could not compare recommended and retiring technologies.
+    quotes:
+    - path: npm/ui/src/components/PortalRadar.vue
+      line: 43
+      text: <PageHeader heading="h2" title="Tech radar" />
+    - path: npm/ui/src/components/PortalRadar.vue
+      line: 45
+      text: >-
+        <p v-else-if="!entries.length" class="sub" role="status">The radar has
+        no entries available to you. Ask the portal operator which technology
+        feed is connected and whether you have access. <button type="button"
+        @click="reload">Check again</button></p>
+    suggestion: >-
+      Use an authorized catalog with examples in at least two recommendation
+      categories and compare the first screen with the list.
+    since: 2027-01-01
+  - criterion: honest-gaps
+    revision: 1
+    verdict: pass
+    reason: >-
+      I saw the incomplete read warning and checked the later response. It
+      said no entries were available to me. The language inventory still
+      contained Rust, so absence of advice was distinct from absence of
+      technology.
+    quotes:
+      - path: npm/ui/src/components/PortalRadar.vue
+        line: 44
+        text: >-
+          <PortalStatus v-if="result?.status !== 200" :result="result"
+          loading="Loading the radar…" @retry="reload" />
+      - path: npm/ui/src/components/PortalRadar.vue
+        line: 45
+        text: >-
+          <p v-else-if="!entries.length" class="sub" role="status">The radar has
+          no entries available to you. Ask the portal operator which technology
+          feed is connected and whether you have access. <button type="button"
+          @click="reload">Check again</button></p>
+      - path: npm/ui/src/components/PortalApp.vue
+        line: 236
+        text: '<p v-if="reading && !guest" class="portal-reading" role="status">This portal is still
+          reading {{ reading === 1 ? "one of its sources" : reading + " of its sources" }}, so
+          lists and counts are incomplete. The page fills in by itself.</p>'
+  - criterion: leads-somewhere
+    revision: 1
+    verdict: pass
+    reason: >-
+      The empty radar now directs me to ask the portal operator which
+      technology feed is connected and whether I have access. I pressed Check
+      again and got the account-specific result back.
+    quotes:
+    - path: npm/ui/src/components/PortalRadar.vue
+      line: 45
+      text: >-
+        <p v-else-if="!entries.length" class="sub" role="status">The radar has
+        no entries available to you. Ask the portal operator which technology
+        feed is connected and whether you have access. <button type="button"
+        @click="reload">Check again</button></p>
+  - criterion: plain-words
+    revision: 1
+    verdict: pass
+    reason: >-
+      I read the empty message at both widths. “Available to you” made the
+      scope of the result understandable.
+    quotes:
+    - path: npm/ui/src/components/PortalRadar.vue
+      line: 45
+      text: >-
+        <p v-else-if="!entries.length" class="sub" role="status">The radar has
+        no entries available to you. Ask the portal operator which technology
+        feed is connected and whether you have access. <button type="button"
+        @click="reload">Check again</button></p>
+  - criterion: keeps-place
+    revision: 1
+    verdict: pass
+    reason: >-
+      With one or more sources unread I pressed Enter on Check again. That
+      button still had focus after the response. In the earlier phone run,
+      Back from Catalog also restored the radar heading.
+    quotes:
+    - path: npm/ui/src/components/PortalRadar.vue
+      line: 45
+      text: >-
+        <p v-else-if="!entries.length" class="sub" role="status">The radar has
+        no entries available to you. Ask the portal operator which technology
+        feed is connected and whether you have access. <button type="button"
+        @click="reload">Check again</button></p>
+    - path: npm/report-ui/src/ReportApp.vue
+      line: 558
+      text: "link.focus({ preventScroll: true });"
+summary: >-
+  The radar explains how to ask about the technology feed and retry. There
+  were no visible recommendations to compare.

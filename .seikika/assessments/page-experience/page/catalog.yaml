@@ -1,86 +1,103 @@
 apiVersion: seikika.com/assessment/v1
 entity: page:catalog
 rubric: page-experience
-subjectHash: 0a545525a121
+subjectHash: 1590bd807ef4
 rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
-assessor:
-  kind: agent
-  name: Claude Code 0.21.0 release assessor
-  model: claude-opus-5-6
-contributors: [catalog-reviewer-7]
-at: 2026-12-27T20:45:44Z
+assessor: {kind: agent, name: Codex independent portal reviewer, model: gpt-6}
+at: 2027-01-01T07:06:13Z
 verdicts:
   - criterion: answers-first
     revision: 1
     verdict: pass
     reason: >-
-      Opened the catalog at both widths. The first screen gives 10,705
-      entities in 43 kinds and 7 groups, and the first kind, Crate, with its
-      count and real crates. At 1280 several kinds are in view. At 390 the
-      first crates are, without sideways scrolling.
+      I opened the catalog at 390 and 1280. The first screen gave the size of
+      the inventory. In the later report I saw Code, the Crate kind and its 45
+      records on the phone.
     quotes:
-    - path: npm/report-ui/src/views/CatalogKinds.vue
-      line: 212
-      text: "'Search kinds or entities'"
+      - path: npm/report-ui/src/views/CatalogKinds.vue
+        line: 200
+        text: '<div class="head"><h2>{{ heading ?? (meta ? modelTitle(workspace()) : "Catalog")
+          }}</h2><span class="sub">{{ plural(view.entities, "entity", "entities") + " in " +
+          plural(view.total, "kind") + " and " + plural(groups.length, "group") }}</span></div>'
+      - path: npm/report-ui/src/views/CatalogKinds.vue
+        line: 220
+        text: <div class="kgh"><h3>{{ g.title }}</h3><span v-if="!preview" class="sub kgs">{{
+          groupSub(g) }}</span></div>
+      - path: npm/report-ui/src/views/CatalogKinds.vue
+        line: 224
+        text: "<h4 class=\"kcard-h\"><a :href=\"t.href\" :title=\"t.description ?
+          t.description.replace(/`/g, '') : undefined\">{{ t.title }}</a><span
+          class=\"kcard-n\">{{ t.members.matched !== t.ids ? fmt(t.members.matched) + \" of \" :
+          \"\" }}{{ fmt(t.ids) }}</span></h4>"
   - criterion: honest-gaps
     revision: 1
     verdict: pass
     reason: >-
-      The 10,705 entities are the number in the menu and on Home too. While
-      eight sources were still being read, a line at the top said that lists
-      and counts were incomplete. A level now says why it is not final: "24
-      bronze (not assessed)" and "10 gold (provisional)", where it used to say
-      only "not confirmed". The legend explains both words. Cards say how many
-      entities they leave out, such as 36 more crates. The page still does not
-      say that four sources have delivered nothing, which Operations does.
+      I compared the incomplete startup list and the later count of 10,738
+      entities in 40 kinds with the catalog navigation. The Crate total of 45
+      matched its own list, and provisional scores were marked.
     quotes:
-    - path: npm/report-ui/src/views/CatalogKinds.vue
-      line: 121
-      text: part(hollow, "not assessed"), part(unrun, "provisional")
-    - path: npm/report-ui/src/views/CatalogKinds.vue
-      line: 208
-      text: 'striped: not assessed, so the level waits for a review'
-    - path: npm/ui/src/components/PortalApp.vue
-      line: 238
-      text: so lists and counts are incomplete. The page fills in by itself.
+      - path: npm/report-ui/src/views/CatalogKinds.vue
+        line: 208
+        text: |-
+          <span v-if="states.includes('hollow')"><span class="dot hatch" :style="'--seg:' + fill('bronze')"></span>striped: not assessed, so the level waits for a review</span>
+      - path: npm/report-ui/src/views/CatalogKinds.vue
+        line: 217
+        text: '<template #empty><p class="sk-collection-empty">{{ reading() && !query.trim() &&
+          !view.total ? "No kind has been read yet. The list fills in by itself." : "No kind or
+          entity matches." }}</p></template>'
+      - path: npm/ui/src/components/PortalApp.vue
+        line: 236
+        text: '<p v-if="reading && !guest" class="portal-reading" role="status">This portal is still
+          reading {{ reading === 1 ? "one of its sources" : reading + " of its sources" }}, so
+          lists and counts are incomplete. The page fills in by itself.</p>'
   - criterion: leads-somewhere
     revision: 1
     verdict: pass
     reason: >-
-      Followed "36 more", a crate, a scorecard and a file with the keyboard,
-      at both widths, and each opened its page. Levels link to the list of
-      entities at that level. A search without matches only says "No kind or
-      entity matches"; Escape clears it.
+      I opened seikika-api in the catalog. The crate page named the same
+      record and showed six failed checks. The owner link led to Seikika
+      maintainers and Open an issue.
     quotes:
-    - path: npm/report-ui/src/views/CatalogKinds.vue
-      line: 217
-      text: No kind or entity matches.
+      - path: npm/report-ui/src/views/CatalogKinds.vue
+        line: 224
+        text: "<h4 class=\"kcard-h\"><a :href=\"t.href\" :title=\"t.description ?
+          t.description.replace(/`/g, '') : undefined\">{{ t.title }}</a><span
+          class=\"kcard-n\">{{ t.members.matched !== t.ids ? fmt(t.members.matched) + \" of \" :
+          \"\" }}{{ fmt(t.ids) }}</span></h4>"
+      - path: npm/report-ui/src/views/CatalogKinds.vue
+        line: 227
+        text: <li v-for="m in t.members.list" :key="m.id">
   - criterion: plain-words
     revision: 1
     verdict: pass
     reason: >-
-      Read the first two screens. Each kind has a plain name and a sentence
-      about what it is, and "What the levels and colors mean" explains none,
-      bronze, silver and gold, the striped bars and the dotted ones. The page
-      says "entities" throughout, now also in the note about the preview of
-      kinds.
+      I read “What the levels and colors mean”. The legend distinguished
+      waiting for a review from checks not run in this build. Crates used
+      their package names.
     quotes:
     - path: npm/report-ui/src/views/CatalogKinds.vue
-      line: 215
-      text: Levels show the lowest result for each entity.
+      line: 204
+      text: <summary>What the levels and colors mean</summary>
+    - path: npm/report-ui/src/views/CatalogKinds.vue
+      line: 208
+      text: |-
+        <span v-if="states.includes('hollow')"><span class="dot hatch" :style="'--seg:' + fill('bronze')"></span>striped: not assessed, so the level waits for a review</span>
   - criterion: keeps-place
     revision: 1
     verdict: pass
     reason: >-
-      Typed benchmark with the keyboard, opened a file from the results and
-      went Back, at both widths: the search was there and the focus was on the
-      same link in view, and a reload kept the search. Back from "36 more", a
-      scorecard and a crate returned to the same link. At 1280 the focused "36
-      more" stood just at the lower edge of the window.
+      I typed seikika-api while one source was incomplete, opened the crate
+      with Enter and went Back. Search still contained seikika-api and the
+      matching crate link had focus.
     quotes:
     - path: npm/report-ui/src/views/CatalogKinds.vue
       line: 212
-      text: '@update:query="changed"'
+      text: |-
+        <CollectionView v-model:layout="layout" :query="query" noun="kinds" :shown="view.shown" :total="view.total" :search-label="preview ? 'Search kinds or entities, scorecards and rules' : 'Search kinds or entities'" @update:query="changed">
+    - path: npm/report-ui/src/ReportApp.vue
+      line: 558
+      text: "link.focus({ preventScroll: true });"
 summary: >-
-  The catalog shows its kinds and real entries at once, says why a level
-  is not final, and keeps the reader's search and place.
+  The catalog explains which records it covers and keeps a selected crate
+  in place across navigation.

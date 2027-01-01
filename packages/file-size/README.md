@@ -143,3 +143,14 @@ an outdated policy can escape this test. Review the pathspecs when ownership cha
 The command assumes a vendored package at `.seikika/packages/file-size` and a
 CLI with inventory support. In a Seikika source checkout, run
 `python3 packages/file-size/tests/coverage.py` to rehearse the baseline gate.
+
+## Check an upgrade
+
+Use Seikika 0.22.0 as the reference for this include.
+Before changing the pin, compare `limit` and violations by file.
+Treat a change in accepted values, defaults or result meaning as a migration.
+Keep the prior pin until you update the portal and verify the same inputs on both versions.
+
+Run `seikika test packages/file-size/tests` and inspect the 6 fixture checks.
+This check covers Git-tracked files. Verify other provider versions separately.
+An excluded file can exceed the limit. Compare measured paths with the intended inventory.

@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Run scripts/version-packages.sh from a clean main checkout in GitHub Actions with Git, gh,
+# Node and pnpm. Requires GITHUB_OUTPUT and GITHUB_REPOSITORY_OWNER. Can publish a branch.
+# Success exits 0. Other failures exit nonzero.
 # Called by Version Packages from a clean main checkout.
 set -euo pipefail
 

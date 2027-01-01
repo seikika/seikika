@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Install with SEIKIKA_VERSION and optional SEIKIKA_BIN. Requires Bash, curl, tar and a SHA-256
+# utility. Private releases also need gh. Success exits 0. Other failures exit nonzero.
 # Unpack the repo-portal binaries into one directory
 # after checking each release archive's SHA-256. Same layout as actions/report/install.sh.
 #

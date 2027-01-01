@@ -1,0 +1,48 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:local-starter
+rubric: benchmark-claim-fit
+subjectHash: 14efecd2e9f6
+rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
+assessor: {kind: agent, name: Independent claim-fit reviewer, model: GPT-6}
+at: 2027-01-01T06:16:17Z
+verdicts:
+  - criterion: claim-task-alignment
+    revision: 1
+    verdict: pass
+    reason: >-
+      The harness creates a Git fixture before timing. It adds text files to
+      grow the inventory while holding the Markdown workload fixed. Each
+      process runs through output capture. Cost from scoring additional
+      Markdown documents could therefore go undetected.
+    quotes:
+    - path: scripts/local_perf.py
+      line: 66
+      text: "for i in range(count - len(DOCS)):"
+  - criterion: grader-validity
+    revision: 1
+    verdict: pass
+    reason: >-
+      The controls matched local-controls.json. The complete report passed
+      while fixture mode, a higher repository grade and an omitted document
+      failed. Renaming the README row to a substitute in a scratch control
+      also failed despite nine bronze rows.
+    quotes:
+    - path: scripts/local_perf.py
+      line: 28
+      text: and set(docs) == {"doc:" + name for name in DOCS}
+  - criterion: fairness-and-replay
+    revision: 1
+    verdict: pass
+    reason: >-
+      Both bundles share a fixture and alternate order. The code drops the
+      warmup and retains five samples per case. My single local debug bundle
+      flagged report_10 at 1,044 ms against 1,000 ms. The host was busy and I
+      had no matched release pair. This verifies the advisory flag only.
+    quotes:
+    - path: scripts/local_perf.py
+      line: 122
+      text: "for cli, env, result in arms if i % 2 else reversed(arms):"
+summary: >-
+  The harness measures warm local invocations with a fixed nine-document
+  workload. My single-bundle diagnostic crossed the small-report threshold
+  and cannot establish a release regression.

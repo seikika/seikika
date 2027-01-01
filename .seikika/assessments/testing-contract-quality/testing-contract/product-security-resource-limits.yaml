@@ -1,0 +1,46 @@
+apiVersion: seikika.com/assessment/v1
+entity: testing-contract:product-security-resource-limits
+rubric: testing-contract-quality
+subjectHash: d1ac8ba85e6b
+rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T07:35:59Z
+verdicts:
+  - criterion: risk-coverage
+    revision: 1
+    verdict: pass
+    reason: >-
+      Registry errors and executor output have explicit size boundaries. An
+      over-budget action must stop. The filesystem cases cover replacement and
+      private test credentials.
+    quotes:
+    - &id002
+      path: crates/seikika-exec/src/executor/mod.rs
+      line: 707
+      text: async fn accepts_output_at_the_limit_and_refuses_excess_output() {
+    - &id001
+      path: tests/shell/gitlab-harness.bats
+      line: 45
+      text: '[ "$(stat -c %a "$file")" = 600 ]'
+  - criterion: meaningful-oracles
+    revision: 2
+    verdict: pass
+    reason: >-
+      File mode 0600 is read back from disk. The harness also refuses a shared
+      directory. The command tests compare accepted output at the bound with
+      refusal above it.
+    quotes: [*id001]
+  - criterion: reliable-execution
+    revision: 2
+    verdict: pass
+    reason: >-
+      The executor uses real child commands. The GitLab stub replaces the
+      service but leaves filesystem permissions, state creation and directory
+      checks on the real host.
+    quotes: [*id002]
+summary: >-
+  The advisory procedure changes no executor output limits or file modes.
+  The cited process and filesystem controls still cover those obligations.
+  Registry errors and executor output have explicit size boundaries. An
+  over-budget action must stop. The filesystem cases cover replacement and
+  private test credentials.

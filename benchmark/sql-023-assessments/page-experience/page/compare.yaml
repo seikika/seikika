@@ -1,0 +1,116 @@
+apiVersion: seikika.com/assessment/v1
+entity: page:compare
+rubric: page-experience
+subjectHash: 743646ebec15
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
+assessor: {kind: agent, name: Codex independent portal reviewer, model: gpt-6}
+at: 2027-01-01T07:06:13Z
+verdicts:
+  - criterion: answers-first
+    revision: 1
+    verdict: pass
+    reason: >-
+      Once product data arrived I could read Seikika versus Backstage at both
+      widths. The first screen identified a lead on eight factors and a gap on
+      Capabilities.
+    quotes:
+      - path: npm/report-ui/src/views/CompareView.vue
+        line: 83
+        text: >-
+          <CompareSummary v-else :data="data" :names="page.names" :who="page.who"
+          />
+      - path: npm/report-ui/src/views/CompareSummary.vue
+        line: 245
+        text: '<p class="verdict" style="margin:0;font-size:18px"><b>{{ verdict.headline }}</b><span
+          v-if="behindNames.length">{{ " Behind on " }}<span v-for="(n, i) in behindNames"
+          :key="n">{{ i ? ", " : "" }}<a :href="link(n)">{{ title(data, n) }}</a>{{ " (" +
+          ruleStats.behindRules[n] + " of " + ruleKeys(n).length + " rules)" }}</span>{{
+          behindTail }}</span><template'
+  - criterion: honest-gaps
+    revision: 1
+    verdict: pass
+    reason: >-
+      I saw the incomplete-source banner before any comparison was available.
+      Later nine factors matched the nine separated from Scorecards. The
+      summary listed unmeasured cases, including multiple replicas.
+    quotes:
+      - path: npm/report-ui/src/views/CompareView.vue
+        line: 74
+        text: >-
+          <section v-if="page.kind === 'none'"><div class="empty">No comparative
+          scorecards in this portal.</div></section>
+      - path: npm/report-ui/src/views/CompareSummary.vue
+        line: 250
+        text: '<p v-else class="rule-tally">{{ "Rule by rule: " }}<b class="ahead">{{
+          ruleStats.ruleCounts.ahead + " ahead" }}</b>{{ " · " }}<b class="parity">{{
+          ruleStats.ruleCounts.parity + " at parity" }}</b>{{ " · " }}<b class="behind">{{
+          ruleStats.ruleCounts.behind + " behind" }}</b>{{ ". Factors are not weighted, so the
+          factor count is a tally, not an overall score." }}</p>'
+      - path: npm/report-ui/src/views/CompareSummary.vue
+        line: 251
+        text: |-
+          <p class="cmp-method" style="margin:8px 0 0"><b>Not covered: </b><RichText v-if="prose.scope" :text="prose.scope.replace(/^Not (covered|measured)\s*:\s*/i, '')" /><span v-else class="sub">not stated. The track's description has no “Not covered:” sentence.</span></p>
+      - path: npm/ui/src/components/PortalApp.vue
+        line: 236
+        text: '<p v-if="reading && !guest" class="portal-reading" role="status">This portal is still
+          reading {{ reading === 1 ? "one of its sources" : reading + " of its sources" }}, so
+          lists and counts are incomplete. The page fills in by itself.</p>'
+  - criterion: leads-somewhere
+    revision: 1
+    verdict: pass
+    reason: >-
+      I selected Performance with the keyboard and reached the seven-rule
+      comparison. Its two product names matched the summary.
+    quotes:
+      - path: npm/report-ui/src/views/CompareSummary.vue
+        line: 278
+        text: '<div class="head"><h2>Factors</h2><span class="sub">{{ unmeasured ? "By name" : "Behind
+          first" }}</span></div>'
+      - path: npm/report-ui/src/views/CompareSummary.vue
+        line: 279
+        text: <FactorCards :data="data" :names="names" />
+  - criterion: plain-words
+    revision: 1
+    verdict: pass
+    reason: >-
+      I read the tally of 27 ahead, 14 at parity and seven behind. The page
+      explained that the factors are unweighted and the count is not an
+      overall score.
+    quotes:
+      - path: npm/report-ui/src/views/CompareSummary.vue
+        line: 250
+        text: '<p v-else class="rule-tally">{{ "Rule by rule: " }}<b class="ahead">{{
+          ruleStats.ruleCounts.ahead + " ahead" }}</b>{{ " · " }}<b class="parity">{{
+          ruleStats.ruleCounts.parity + " at parity" }}</b>{{ " · " }}<b class="behind">{{
+          ruleStats.ruleCounts.behind + " behind" }}</b>{{ ". Factors are not weighted, so the
+          factor count is a tally, not an overall score." }}</p>'
+      - path: npm/report-ui/src/views/CompareSummary.vue
+        line: 255
+        text: <summary>How a factor and a rule are counted</summary>{{ "A factor is a scorecard that
+          scores both products on the same rules. On a rule, a product is ahead when its
+          measured value is better (within the rule's tolerance is parity) or it passes a bar
+          the other misses. Factors are counted two ways on every portal. By the strict count, "
+          + who(subject) + " is behind on a factor if it is behind on any one of its rules, and
+          ahead if it is ahead on some and behind on none. By the majority count, it is ahead
+          when it is ahead on more of the factor's rules than it is behind on, behind when it is
+          behind on more, and at parity when they are even. Each comparison declares which count
+          is its verdict; this one declares the " + verdict.countName + " count. A factor with
+          any unmeasured rule is not measured. “Mixed” means ahead on some rules and behind on
+          others; “narrowly ahead” means ahead on fewer than half of that factor's rules, at
+          parity on the rest." }}<p
+  - criterion: keeps-place
+    revision: 1
+    verdict: pass
+    reason: >-
+      I opened Performance during an incomplete read and used Back. The same
+      Performance card received focus on the comparison summary.
+    quotes:
+    - path: npm/report-ui/src/views/CompareSummary.vue
+      line: 279
+      text: <FactorCards :data="data" :names="names" />
+    - path: npm/report-ui/src/ReportApp.vue
+      line: 558
+      text: "link.focus({ preventScroll: true });"
+summary: >-
+  The comparison names both products, summarizes the nine factors and
+  calls out the limits of the measurements.

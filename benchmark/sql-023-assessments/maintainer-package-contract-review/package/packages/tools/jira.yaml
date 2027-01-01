@@ -1,0 +1,95 @@
+apiVersion: seikika.com/assessment/v1
+entity: package:packages/tools/jira
+rubric: maintainer-package-contract-review
+subjectHash: b4aaa1c7571b
+rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:24:24Z
+verdicts:
+  - criterion: names-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      select selects open issues in a Jira project. The project key identifies
+      the intended issue population.
+    quotes:
+    - &id001
+      path: packages/tools/jira/seikika-package.yaml
+      line: 27
+      text: 'type: string'
+    - path: packages/tools/jira/seikika-package.yaml
+      line: 29
+      text: has(entity.annotations) ? [('jira/component' in entity.annotations ? '
+  - criterion: survives-a-rewrite
+    revision: 2
+    verdict: pass
+    reason: >-
+      The example binds select to open issues in a Jira project. Compare that
+      observable across implementations. Both CLIs loaded the minimal include.
+      There are no fixture assertions here. Use the panel acceptance suite to
+      check requests.
+    quotes:
+    - path: packages/tools/jira/README.md
+      line: 12
+      text: '- package: github:seikika/seikika/packages/tools/jira@REVISION'
+    - path: packages/tools/jira/README.md
+      line: 36
+      text: >-
+        Before changing the pin, compare `select` and open issues in a Jira
+        project.
+  - criterion: safe-defaults
+    revision: 1
+    verdict: unsure
+    reason: >-
+      The panel starts on Component entities. Its public facet controls access
+      within the visible catalog. Review this against the upstream account’s
+      permissions. A shared account can read more than individual viewers.
+      Actual visibility depends on the deployment.
+    quotes:
+    - path: packages/tools/jira/seikika-package.yaml
+      line: 95
+      text: 'type: string'
+    - *id001
+    suggestion: >-
+      Test a viewer without upstream access before publishing this facet. Use
+      an owner or operator facet for restricted results.
+    since: 2027-01-01
+  - criterion: compatibility-stated
+    revision: 2
+    verdict: pass
+    reason: >-
+      The upgrade guide names 0.22.0 and scopes the comparison to Jira REST v3
+      fixtures. Compare defaults and results before moving the pin. Both CLIs
+      loaded the minimal include. There are no fixture assertions here. Use
+      the panel acceptance suite to check requests.
+    quotes:
+    - path: packages/tools/jira/README.md
+      line: 35
+      text: Use Seikika 0.22.0 as the reference for this include.
+    - path: packages/tools/jira/README.md
+      line: 37
+      text: >-
+        Treat a change in accepted values, defaults or result meaning as a
+        migration.
+    - path: packages/tools/jira/README.md
+      line: 42
+      text: >-
+        This check covers Jira REST v3 fixtures. Verify other provider versions
+        separately.
+  - criterion: limits-stated
+    revision: 1
+    verdict: pass
+    reason: >-
+      The upgrade check identifies a blind spot for open issues in a Jira
+      project. The most recently changed issues cannot establish the size of
+      the backlog.
+    quotes:
+    - path: packages/tools/jira/README.md
+      line: 43
+      text: >-
+        The most recently changed issues cannot establish the size of the
+        backlog.
+summary: >-
+  Checked jira against both CLIs. Both CLIs loaded the minimal include.
+  There are no fixture assertions here. Use the panel acceptance suite to
+  check requests.

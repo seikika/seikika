@@ -267,6 +267,15 @@ export function reportRoute(data: CatalogReport, route: Route): Route {
 }
 
 export function missingTarget(D: ReportData, route: Route) {
+  if (route.mode === "overview") {
+    const view = route.query?.view;
+    if (view === "study" && !D.readerEvidence) return "This report has no reader study. Open a snapshot that includes study results.";
+    if (view === "history" && (D.viewer || D.sources || D.publicCatalog)) return "Check history is available in a saved report from one portal.";
+    if (view === "network" && (D.sources || D.publicCatalog)) return "Open a report from one portal to explore its relationships.";
+    if ((view === "sources" || view === "practices" || route.query?.source || (!view && route.query?.card)) && (!("publishedCards" in D) || !D.publishedCards || D.publicCatalog)) {
+      return "This report has no published checks to compare. Open a federation report to see its sources.";
+    }
+  }
   if (route.bare && !(D.scorecards || {})[route.name || ""]) return "The link “#" + route.name + "” doesn't match anything in snapshot " + D.snapshot + ".";
   if (route.mode === "scorecard" && route.name && !(D.scorecards || {})[route.name]) return "No scorecard is named “" + route.name + "”.";
   if (route.mode === "tracks" && route.name && !(D.tracks || {})[route.name]) return "No track is named “" + route.name + "”.";

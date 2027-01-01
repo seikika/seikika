@@ -1,0 +1,86 @@
+apiVersion: seikika.com/assessment/v1
+entity: maintainer-shell:tests/shell/gitlab-acceptance.bats
+rubric: maintainer-shell-review
+subjectHash: 438e5c11600f
+rubricHash: f8c7c50ec90970f95fa78fb3e750b9b48b31ba47815b1403f13cfc3c0b8b6b57
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:31:08Z
+verdicts:
+  - criterion: failure-handling
+    revision: 1
+    verdict: pass
+    reason: >-
+      In “expected GitLab refusals preserve the status without logging FAIL”
+      the test depends on the command result. I checked the assertion against
+      the TAP result and the suite stopped on an unexpected status or output
+      by construction.
+    quotes:
+    - path: tests/shell/gitlab-acceptance.bats
+      line: 12
+      text: >-
+        @test "expected GitLab refusals preserve the status without logging
+        FAIL" {
+    - &id002
+      path: tests/shell/gitlab-acceptance.bats
+      line: 21
+      text: '[ "$status" -eq 0 ]'
+  - criterion: guarded-side-effects
+    revision: 1
+    verdict: pass
+    reason: >-
+      The tests work under the Bats temporary directory. Fixture files belong
+      to the individual test. I traced the setup for “an unexpected failure
+      still logs the line and exit status”.
+    quotes:
+    - path: tests/shell/gitlab-acceptance.bats
+      line: 7
+      text: driver="$BATS_TEST_TMPDIR/trap.sh"
+    - &id001
+      path: tests/shell/gitlab-acceptance.bats
+      line: 25
+      text: '@test "an unexpected failure still logs the line and exit status" {'
+  - criterion: documented-contract
+    revision: 1
+    verdict: pass
+    reason: >-
+      The header gives the path to pass to Bats, describes the tools involved
+      and distinguishes a successful suite from a named failure. I exercised 2
+      cases.
+    quotes:
+    - path: tests/shell/gitlab-acceptance.bats
+      line: 2
+      text: >-
+        # Run bats tests/shell/gitlab-acceptance.bats from the checkout root
+        with Bash and standard Unix
+    - path: tests/shell/gitlab-acceptance.bats
+      line: 3
+      text: >-
+        # tools. The suite exercises bash, sed. Exit 0 means every case passed.
+        Inspect the named case
+  - criterion: behaviour-tested
+    revision: 1
+    verdict: pass
+    reason: >-
+      The recorded runs cover 2 cases in gitlab-acceptance.bats, including “an
+      unexpected failure still logs the line and exit status”. I matched the
+      case names to passing results and checked the expected effect.
+    quotes: [*id001, *id002]
+  - criterion: justified-suppressions
+    revision: 1
+    verdict: pass
+    reason: >-
+      I checked the 34 lines of gitlab-acceptance.bats for disable directives.
+      None suppress a diagnostic. The maintained file list includes this path
+      in the warning-level check.
+    quotes:
+    - path: tests/shell/gitlab-acceptance.bats
+      line: 2
+      text: >-
+        # Run bats tests/shell/gitlab-acceptance.bats from the checkout root
+        with Bash and standard Unix
+    - path: scripts/check-shell.py
+      line: 43
+      text: '["shellcheck", "--severity=warning", "--", *listed],'
+summary: >-
+  2 cases passed. The review covered the test harness and its isolation,
+  not every deployment the subject supports.

@@ -6,6 +6,7 @@
  * @task trace-dependency
  * @alternative entity.map - Connections starts from one selected record.
  */
+import { useListQuery } from "../lib/list-layout";
 import { computed, ref } from "vue";
 import type { CatalogReport } from "../types";
 import { network } from "../lib/portfolio";
@@ -16,8 +17,8 @@ import { relationLabel } from "../lib/relation-labels";
 import { hrefTo } from "../lib/nav";
 import { catalogEntityPath } from "../lib/routes";
 
-const props = defineProps<{ data: CatalogReport; selection?: string }>();
-const search = ref("");
+const props = defineProps<{ data: CatalogReport; selection?: string; filter?: string }>();
+const search = useListQuery(() => ({ mode: "overview", query: props.filter ? { q: props.filter } : {} }));
 const limit = ref(24);
 const groups = computed(() => network(props.data));
 function key(g: ReturnType<typeof network>[number]) { return JSON.stringify([g.source,g.relation,g.target]); }

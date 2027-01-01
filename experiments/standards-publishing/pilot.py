@@ -69,10 +69,11 @@ def fixture(root, case):
         write(root, "check-receipt.py", "from src.receipt import total\nassert total(2, 3) == 5\n")
     elif case == "rubric":
         package = REPO / "packages/meta-scoring"
-        shutil.copytree(package / "tests/fixtures", root / "fixtures")
-        shutil.copytree(package / "tests/tests", root / "tests")
+        for directory in ("fixtures", "fixture-sets", "tests"):
+            shutil.copytree(package / "tests" / directory, root / directory)
         manifest = (package / "tests" / PORTAL).read_text()
-        write(root, PORTAL, manifest.replace("{package: ..}", "{package: packages/meta-scoring}"))
+        # Relocate only the package path. Keep its review and track settings.
+        write(root, PORTAL, manifest.replace("package: ..", "package: packages/meta-scoring"))
     else:
         manifest = """apiVersion: seikika.com/v1alpha1
 portal: {name: rollout, owner: group:maintainers, seikika: "0.6"}

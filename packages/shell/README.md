@@ -104,3 +104,14 @@ checkout to exercise the adapter with the pinned tools and test the launcher.
 - [ShellCheck CLI and diagnostics](https://github.com/koalaman/shellcheck)
 - [shfmt and shell dialects](https://github.com/mvdan/sh)
 - [Bats test authoring](https://bats-core.readthedocs.io/en/stable/writing-tests.html)
+
+## Check an upgrade
+
+Use Seikika 0.22.0 as the reference for this include.
+Before changing the pin, compare `files` and which shell sources to check.
+Treat a change in accepted values, defaults or result meaning as a migration.
+Keep the prior pin until you update the portal and verify the same inputs on both versions.
+
+Run `seikika test packages/shell/tests` and inspect the 3 fixture checks.
+This check covers ShellCheck 0.11.0 and shfmt 3.12.0. Verify other provider versions separately.
+A clean lint result cannot establish safe cleanup. Exercise the script against a temporary checkout.

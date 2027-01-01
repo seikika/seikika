@@ -1,0 +1,87 @@
+apiVersion: seikika.com/assessment/v1
+entity: package:packages/shell
+rubric: maintainer-package-contract-review
+subjectHash: 2a9d3a3d9dfd
+rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:24:23Z
+verdicts:
+  - criterion: names-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      files selects which shell sources to check. Globs choose files to lint.
+      The package owns the lint and format invocation unless a custom producer
+      is configured.
+    quotes:
+    - &id001
+      path: packages/shell/seikika-package.yaml
+      line: 22
+      text: 'type: array'
+    - path: packages/shell/seikika-package.yaml
+      line: 23
+      text: 'default: ["*.sh"]'
+  - criterion: survives-a-rewrite
+    revision: 2
+    verdict: pass
+    reason: >-
+      The example binds files to which shell sources to check. Compare that
+      observable across implementations. The two CLIs each evaluated 3
+      assertions with no failures.
+    quotes:
+    - path: packages/shell/README.md
+      line: 63
+      text: '- package: github:seikika/seikika/packages/shell@<ref>'
+    - path: packages/shell/README.md
+      line: 111
+      text: >-
+        Before changing the pin, compare `files` and which shell sources to
+        check.
+  - criterion: safe-defaults
+    revision: 1
+    verdict: pass
+    reason: >-
+      The default shell glob covers sh files. Add hooks and Bats explicitly to
+      include other suffixes.
+    quotes:
+    - path: packages/shell/seikika-package.yaml
+      line: 23
+      text: 'default: ["*.sh"]'
+    - *id001
+  - criterion: compatibility-stated
+    revision: 2
+    verdict: pass
+    reason: >-
+      The upgrade guide names 0.22.0 and scopes the comparison to ShellCheck
+      0.11.0 and shfmt 3.12.0. Compare defaults and results before moving the
+      pin. The two CLIs each evaluated 3 assertions with no failures.
+    quotes:
+    - path: packages/shell/README.md
+      line: 110
+      text: Use Seikika 0.22.0 as the reference for this include.
+    - path: packages/shell/README.md
+      line: 112
+      text: >-
+        Treat a change in accepted values, defaults or result meaning as a
+        migration.
+    - path: packages/shell/README.md
+      line: 116
+      text: >-
+        This check covers ShellCheck 0.11.0 and shfmt 3.12.0. Verify other
+        provider versions separately.
+  - criterion: limits-stated
+    revision: 1
+    verdict: pass
+    reason: >-
+      The upgrade check identifies a blind spot for which shell sources to
+      check. A clean lint result cannot establish safe cleanup. Exercise the
+      script against a temporary checkout.
+    quotes:
+    - path: packages/shell/README.md
+      line: 117
+      text: >-
+        A clean lint result cannot establish safe cleanup. Exercise the script
+        against a temporary checkout.
+summary: >-
+  Checked shell against both CLIs. The two CLIs each evaluated 3
+  assertions with no failures.

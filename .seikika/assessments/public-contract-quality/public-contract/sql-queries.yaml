@@ -48,7 +48,7 @@ verdicts:
       List which kinds `catalog.services` holds and where its name, owner and
       repository come from. Put the same on the page.
     quotes:
-    - path: crates/seikika-cli/src/sql/engine.rs
+    - path: crates/seikika-cli/src/sql/backend.rs
       text: >-
         FROM catalog.entities WHERE kind IN ('Repository','Service','Component')
     - path: .seikika/contracts/behaviors-sql-queries.yaml

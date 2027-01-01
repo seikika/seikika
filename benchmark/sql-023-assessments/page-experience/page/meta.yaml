@@ -1,0 +1,101 @@
+apiVersion: seikika.com/assessment/v1
+entity: page:meta
+rubric: page-experience
+subjectHash: 9c06a86e4094
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
+assessor: {kind: agent, name: Codex independent portal reviewer, model: gpt-6}
+at: 2027-01-01T07:06:13Z
+verdicts:
+  - criterion: answers-first
+    revision: 1
+    verdict: pass
+    reason: >-
+      At 390 and 1280 I could see the health tally. Snapshot 85 showed 10,643
+      passing checks out of 11,257 with failures and outstanding assessments
+      alongside.
+    quotes:
+      - path: npm/report-ui/src/views/MetaHealthView.vue
+        line: 99
+        text: >-
+          <div class="head"><h2 tabindex="-1"><RoleMark role="meta"
+          />Health</h2><span class="sub">How well this install keeps its own
+          standards</span></div>
+      - path: npm/report-ui/src/views/MetaHealthView.vue
+        line: 103
+        text: <p><b>{{ fmt(health.checks.sum.pass) }} of {{ fmt(health.checks.sum.total) }}
+          meta-standard checks passed</b></p>
+  - criterion: honest-gaps
+    revision: 1
+    verdict: pass
+    reason: >-
+      I saw the source warning and added 520 failed and 94 not assessed to
+      10,643 passed. The total matched 11,257. The 19 meta-scorecards matched
+      the link on Scorecards.
+    quotes:
+      - path: npm/report-ui/src/views/MetaHealthView.vue
+        line: 103
+        text: <p><b>{{ fmt(health.checks.sum.pass) }} of {{ fmt(health.checks.sum.total) }}
+          meta-standard checks passed</b></p>
+      - path: npm/report-ui/src/views/MetaHealthView.vue
+        line: 109
+        text: |-
+          <StatTile label="Meta-scorecards at the top level" :value="health.scoredRows.length ? fmt(health.atTop.length) + ' of ' + fmt(health.scoredRows.length) : '—'"
+      - path: npm/report-ui/src/views/MetaHealthView.vue
+        line: 113
+        text: |-
+          <StatTile label="Items awaiting assessment" :value="fmt(health.notAssessed)" :tone="health.notAssessed ? 'warning' : 'success'"
+      - path: npm/ui/src/components/PortalApp.vue
+        line: 236
+        text: '<p v-if="reading && !guest" class="portal-reading" role="status">This portal is still
+          reading {{ reading === 1 ? "one of its sources" : reading + " of its sources" }}, so
+          lists and counts are incomplete. The page fills in by itself.</p>'
+  - criterion: leads-somewhere
+    revision: 1
+    verdict: pass
+    reason: >-
+      I opened Find a rule or scorecard and inspect its quality with the
+      keyboard and a click. It led to the list of definitions with failed
+      checks.
+    quotes:
+    - path: npm/report-ui/src/views/MetaHealthView.vue
+      line: 100
+      text: >-
+        <a :href="hrefTo('overview?view=standards')">Find a rule or scorecard
+        and inspect its quality →</a>
+    - path: npm/report-ui/src/views/MetaHealthView.vue
+      line: 114
+      text: :detail="health.pendingDetail" :href="hrefTo('scorecards?role=meta')" />
+  - criterion: plain-words
+    revision: 1
+    verdict: pass
+    reason: >-
+      I read the explanation that gold means the standard is well formed.
+      “Meta-scorecards at the top level” counted six of 19, separately from
+      the share of individual checks.
+    quotes:
+    - path: npm/report-ui/src/views/MetaHealthView.vue
+      line: 101
+      text: |-
+        <p class="lede">Meta-standards rate the portal's standards and model, not the work: whether each rule, scorecard, kind and field is tested, explained and decided, and whether judged rules have current, independent assessments. Gold here means well-formed, not that the work passed.</p>
+    - path: npm/report-ui/src/views/MetaHealthView.vue
+      line: 109
+      text: |-
+        <StatTile label="Meta-scorecards at the top level" :value="health.scoredRows.length ? fmt(health.atTop.length) + ' of ' + fmt(health.scoredRows.length) : '—'"
+  - criterion: keeps-place
+    revision: 1
+    verdict: pass
+    reason: >-
+      I pressed Enter to inspect rule quality while sources were loading. Back
+      put focus on the inspect-quality link in Health.
+    quotes:
+    - path: npm/report-ui/src/views/MetaHealthView.vue
+      line: 100
+      text: >-
+        <a :href="hrefTo('overview?view=standards')">Find a rule or scorecard
+        and inspect its quality →</a>
+    - path: npm/report-ui/src/ReportApp.vue
+      line: 558
+      text: "link.focus({ preventScroll: true });"
+summary: >-
+  The health page separates the quality of the standards from the scores
+  of the work they rate.

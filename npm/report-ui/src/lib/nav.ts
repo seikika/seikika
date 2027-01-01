@@ -111,6 +111,15 @@ export function liveQuery(): URLSearchParams {
   return new URLSearchParams(at < 0 ? "" : live.slice(at + 1));
 }
 
+/** Keep the filter with the map's history entry without navigating on each keystroke. */
+export function rememberMapFilter(value: string): void {
+  const params = liveQuery();
+  if (params.get("view") !== "map") return;
+  if (value) params.set("q", value);
+  else params.delete("q");
+  replaceRoute(currentRoute().slice(1).split("?")[0] + "?" + params);
+}
+
 /** Open a route, adding a history entry. */
 export function go(route: string): void {
   route = route.replace(/^#/, "");

@@ -1,0 +1,50 @@
+apiVersion: seikika.com/assessment/v1
+entity: proposal:gitlab-fleet-ci-handoff
+rubric: benchmark-claim-fit
+subjectHash: 46111bb1b5de
+rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
+assessor: {kind: agent, name: Independent claim-fit reviewer, model: GPT-6}
+at: 2027-01-01T06:14:28Z
+verdicts:
+  - criterion: claim-task-alignment
+    revision: 1
+    verdict: pass
+    reason: >-
+      The packet asks for all three project states, the retry list and the
+      exact command. Regrading answer.json passed all four checks. The author
+      supplies the command, so a participant could succeed without knowing how
+      to diagnose a different pipeline.
+    quotes:
+    - path: experiments/gitlab-fleet-ci/PROTOCOL.md
+      line: 11
+      text: >-
+        Keep the single job named test and set its script to the single command
+        echo checked.
+  - criterion: grader-validity
+    revision: 1
+    verdict: pass
+    reason: >-
+      The six native controls matched controls.json. The missing project,
+      false green, wrong command, truncated JSON and duplicate script all
+      failed. I also submitted a one-item script list, which passed.
+      Substituting project 102 in the retry list failed only the retry check.
+    quotes:
+    - path: experiments/gitlab-fleet-ci/grade.py
+      line: 43
+      text: checks["retry"] = answer["retry"] == ["project:103"]
+  - criterion: fairness-and-replay
+    revision: 1
+    verdict: pass
+    reason: >-
+      A fresh agent receives one exported report and the original YAML for a
+      single reply. The packet, answer and result permit independent grading.
+      This open calibration has no competing arm and no telemetry proving that
+      the agent followed the tool restriction.
+    quotes:
+    - path: experiments/gitlab-fleet-ci/PROTOCOL.md
+      line: 3
+      text: It uses no tools and returns one JSON artifact.
+summary: >-
+  The saved reply demonstrates a single prescribed repair on the supplied
+  fleet. GitLab execution and independent job design remain outside the
+  evidence.

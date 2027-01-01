@@ -1,0 +1,83 @@
+apiVersion: seikika.com/assessment/v1
+entity: maintainer-shell:scripts/fixtures/grafana.sh
+rubric: maintainer-shell-review
+subjectHash: 66f701f0f72c
+rubricHash: f8c7c50ec90970f95fa78fb3e750b9b48b31ba47815b1403f13cfc3c0b8b6b57
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:31:05Z
+verdicts:
+  - criterion: failure-handling
+    revision: 1
+    verdict: pass
+    reason: >-
+      This helper returns a status to its caller. The helper rejects an
+      unpinned base and limits dashboard exposure to loopback. The caller owns
+      cleanup.
+    quotes:
+    - &id001
+      path: scripts/fixtures/grafana.sh
+      line: 11
+      text: >-
+        echo "Expected a digest-pinned Grafana base image in
+        $observability/Dockerfile" >&2
+  - criterion: guarded-side-effects
+    revision: 1
+    verdict: pass
+    reason: >-
+      The helper rejects an unpinned base and limits dashboard exposure to
+      loopback. The caller owns cleanup.
+    quotes:
+    - path: scripts/fixtures/grafana.sh
+      line: 16
+      text: docker run -d -p 127.0.0.1::3000 "$@" \
+  - criterion: documented-contract
+    revision: 1
+    verdict: pass
+    reason: >-
+      The caller can identify how to invoke grafana.sh and which setup it
+      requires. Source with Bash and call start_grafana_fixture OBSERVABILITY
+      WORK [DOCKER_ARGS]. Needs awk,
+    quotes:
+    - path: scripts/fixtures/grafana.sh
+      line: 2
+      text: >-
+        # Source with Bash and call start_grafana_fixture OBSERVABILITY WORK
+        [DOCKER_ARGS]. Needs awk,
+    - *id001
+  - criterion: behaviour-tested
+    revision: 1
+    verdict: pass
+    reason: >-
+      I followed grafana.sh through image.bats. The passing case checks
+      “missing rollback image or unpinned dashboard image stops before
+      Docker”. This covers the local boundary only.
+    quotes:
+    - path: tests/shell/image.bats
+      line: 27
+      text: >-
+        run bash -c 'source scripts/fixtures/grafana.sh; start_grafana_fixture
+        "$1" "$1/work"' _ "$BATS_TEST_TMPDIR"
+    - path: tests/shell/image.bats
+      line: 21
+      text: >-
+        @test "missing rollback image or unpinned dashboard image stops before
+        Docker" {
+  - criterion: justified-suppressions
+    revision: 1
+    verdict: pass
+    reason: >-
+      I checked the 32 lines of grafana.sh for disable directives. None
+      suppress a diagnostic. The maintained file list includes this path in
+      the warning-level check.
+    quotes:
+    - path: scripts/fixtures/grafana.sh
+      line: 2
+      text: >-
+        # Source with Bash and call start_grafana_fixture OBSERVABILITY WORK
+        [DOCKER_ARGS]. Needs awk,
+    - path: scripts/check-shell.py
+      line: 43
+      text: '["shellcheck", "--severity=warning", "--", *listed],'
+summary: >-
+  The helper rejects an unpinned base and limits dashboard exposure to
+  loopback. The caller owns cleanup.

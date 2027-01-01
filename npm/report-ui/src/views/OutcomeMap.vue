@@ -12,7 +12,7 @@ import PublicationTrace from "./PublicationTrace.vue";
 import { publicationTrace } from "../model/subjects";
 import EditionLabel from "./EditionLabel.vue";
 import { shareView } from "../lib/share-view";
-import { entityLabel } from "../lib/explore";
+import { relationshipPeerName } from "../lib/entity-relations";
 import { matches } from "../lib/list-filter";
 import DirectorySearch from "./DirectorySearch.vue";
 import ScopeSummary from "./ScopeSummary.vue";
@@ -23,10 +23,10 @@ import { title } from "../lib/rings";
 import type { Query } from "../lib/routes";
 import { ruleTitle } from "../lib/rules";
 import { fmt, plural } from "../lib/words";
-import type { CatalogReport, ReportData } from "../types";
+import type { CatalogReport } from "../types";
 import RichText from "../components/RichText.vue";
 
-const props = defineProps<{ data: ReportData & Pick<CatalogReport,"itemSources">; brief: Brief; query: Query }>();
+const props = defineProps<{ data: CatalogReport; brief: Brief; query: Query }>();
 const size = 10;
 const share = inject(shareView);
 const digest = useIdentity();
@@ -68,7 +68,7 @@ function evidence(card: string, id: string, rule: string) {
   const value = props.data.scores[card][id].evidence?.[rule];
   if (!value) return [];
   const lines = Array.isArray(value) ? value : [value];
-  return lines.filter(line => line !== id && line !== entityLabel(props.data, id));
+  return lines.filter(line => line !== id && line !== relationshipPeerName(props.data, id));
 }
 function shareFinding(id: string) {
   const cell = selection.value;
@@ -131,10 +131,10 @@ function shareFinding(id: string) {
         <ul :class="{selected:selection.entity}">
           <li v-for="id in selection.visible" :key="id">
             <div class="item">
-              <a :href="hrefTo('entity/' + enc(id))">{{ entityLabel(data,id) }}</a>
+              <a :href="hrefTo('entity/' + enc(id))">{{ relationshipPeerName(data,id) }}</a>
               <button v-if="share" :disabled="digest === undefined" class="sk-button" data-size="sm" type="button" @click="shareFinding(id)">Share finding</button>
             </div>
-            <div v-if="id !== entityLabel(data,id)">{{ id }}</div>
+            <details v-if="id !== relationshipPeerName(data,id)"><summary>Entity ID</summary><code>{{ id }}</code></details>
             <div v-for="(line,i) in evidence(selection.row.name,id,selection.name)" :key="i">{{ line }}</div>
           </li>
         </ul>

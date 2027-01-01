@@ -1,0 +1,90 @@
+apiVersion: seikika.com/assessment/v1
+entity: package:packages/storybook
+rubric: maintainer-package-contract-review
+subjectHash: dfc1c98658c4
+rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:24:23Z
+verdicts:
+  - criterion: names-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      requireA11yAddon selects whether the catalog needs accessibility checks.
+      Requiring the addon is an observable project requirement across catalog
+      readers.
+    quotes:
+    - path: packages/storybook/seikika-package.yaml
+      line: 12
+      text: 'requireA11yAddon:'
+    - path: packages/storybook/seikika-package.yaml
+      line: 16
+      text: When true (default), silver a11y-addon requires @storybook/addon-a11y in
+  - criterion: survives-a-rewrite
+    revision: 2
+    verdict: pass
+    reason: >-
+      The example binds requireA11yAddon to whether the catalog needs
+      accessibility checks. Compare that observable across implementations.
+      The two CLIs each evaluated 2 assertions with no failures.
+    quotes:
+    - path: packages/storybook/README.md
+      line: 16
+      text: '- package: ./vendor/storybook'
+    - path: packages/storybook/README.md
+      line: 39
+      text: >-
+        Before changing the pin, compare `requireA11yAddon` and whether the
+        catalog needs accessibility checks.
+  - criterion: safe-defaults
+    revision: 1
+    verdict: fail
+    reason: >-
+      The default searches Storybook configuration and requires the
+      accessibility addon. The manifest permits a consumer to weaken this
+      policy without a tightening guard.
+    quotes:
+    - path: packages/storybook/seikika-package.yaml
+      line: 14
+      text: 'default: true'
+    suggestion: >-
+      Document the exception process for turning off the accessibility
+      requirement and gate the override.
+    since: 2027-01-01
+  - criterion: compatibility-stated
+    revision: 2
+    verdict: pass
+    reason: >-
+      The upgrade guide names 0.22.0 and scopes the comparison to Storybook
+      configuration. Compare defaults and results before moving the pin. The
+      two CLIs each evaluated 2 assertions with no failures.
+    quotes:
+    - path: packages/storybook/README.md
+      line: 38
+      text: Use Seikika 0.22.0 as the reference for this include.
+    - path: packages/storybook/README.md
+      line: 40
+      text: >-
+        Treat a change in accepted values, defaults or result meaning as a
+        migration.
+    - path: packages/storybook/README.md
+      line: 44
+      text: >-
+        This check covers Storybook configuration. Verify other provider
+        versions separately.
+  - criterion: limits-stated
+    revision: 1
+    verdict: pass
+    reason: >-
+      The upgrade check identifies a blind spot for whether the catalog needs
+      accessibility checks. Installing the addon cannot establish accessible
+      interactions. Test rendered stories with a keyboard.
+    quotes:
+    - path: packages/storybook/README.md
+      line: 45
+      text: >-
+        Installing the addon cannot establish accessible interactions. Test
+        rendered stories with a keyboard.
+summary: >-
+  Checked storybook against both CLIs. The two CLIs each evaluated 2
+  assertions with no failures.

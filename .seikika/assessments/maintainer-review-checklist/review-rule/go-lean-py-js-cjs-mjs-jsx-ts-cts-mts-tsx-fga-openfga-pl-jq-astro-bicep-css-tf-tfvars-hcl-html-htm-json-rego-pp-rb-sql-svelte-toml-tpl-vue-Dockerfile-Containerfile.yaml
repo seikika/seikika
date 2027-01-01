@@ -1,0 +1,72 @@
+apiVersion: seikika.com/assessment/v1
+entity: review-rule:go-lean-py-js-cjs-mjs-jsx-ts-cts-mts-tsx-fga-openfga-pl-jq-astro-bicep-css-tf-tfvars-hcl-html-htm-json-rego-pp-rb-sql-svelte-toml-tpl-vue-Dockerfile-Containerfile
+rubric: maintainer-review-checklist
+subjectHash: 2524120469f4
+rubricHash: d761c6b82d9834cdd6a5bf75e61968c0b2094c208ca2afa3f99b32d983e739fe
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:38:45Z
+verdicts:
+  - criterion: testable-criteria
+    revision: 1
+    verdict: pass
+    reason: >-
+      A new inheritance path needs positive and denied identities. The fleet
+      transformation has to distinguish stale evidence from success.
+    quotes:
+    - &id002
+      path: .opencodereview/rules/maintained-languages.md
+      line: 23
+      text: '- **OpenFGA.** Trace who gains or loses a relation when a type, rule or'
+    - &id001
+      path: .opencodereview/rules/maintained-languages.md
+      line: 11
+      text: >-
+        models, Perl protocol conformance and the jq replay cases. Leave Python
+        lint
+  - criterion: leaves-tools-alone
+    revision: 1
+    verdict: pass
+    reason: >-
+      The guide explicitly leaves diagnostics to the existing tools. Reviewers
+      can concentrate on maintained source files.
+    quotes:
+    - path: .opencodereview/rules/maintained-languages.md
+      line: 9
+      text: >-
+        Do not comment on findings already reported by the language checks.
+        These
+  - criterion: project-specific
+    revision: 1
+    verdict: pass
+    reason: >-
+      The selector reaches maintained source files. I checked the match
+      against the review inventory. A new inheritance path needs positive and
+      denied identities. The fleet transformation has to distinguish stale
+      evidence from success.
+    quotes: [*id001, *id002]
+  - criterion: actionable-findings
+    revision: 1
+    verdict: pass
+    reason: >-
+      The instructions require a location, an observable failure and a repair.
+      A new inheritance path needs positive and denied identities. The fleet
+      transformation has to distinguish stale evidence from success.
+    quotes:
+    - &id003
+      path: .opencodereview/rules/maintained-languages.md
+      line: 4
+      text: >-
+        finding, cite the line, explain the behavior a caller would observe, and
+        name a
+    - *id002
+  - criterion: self-contained
+    revision: 1
+    verdict: pass
+    reason: >-
+      The rule describes enough behavior to judge maintained source files
+      directly from the change. It supplies its own failure boundary.
+    quotes: [*id001, *id003]
+summary: >-
+  Reviewed maintained source files against
+  .opencodereview/rules/maintained-languages.md. The selector won 3405 of
+  3495 matches in the collected inventory.

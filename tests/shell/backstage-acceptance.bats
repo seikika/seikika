@@ -1,4 +1,7 @@
 #!/usr/bin/env bats
+# Run bats tests/shell/backstage-acceptance.bats from the checkout root with Bash and standard
+# Unix tools. The suite exercises bash, cargo. Exit 0 means every case passed. Inspect the named
+# case on failure.
 
 @test "Backstage acceptance builds the runner before using a fresh checkout" {
   mkdir "$BATS_TEST_TMPDIR/bin"

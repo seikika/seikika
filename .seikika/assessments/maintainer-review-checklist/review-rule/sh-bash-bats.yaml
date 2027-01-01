@@ -1,0 +1,75 @@
+apiVersion: seikika.com/assessment/v1
+entity: review-rule:sh-bash-bats
+rubric: maintainer-review-checklist
+subjectHash: 7d3c903d68d2
+rubricHash: d761c6b82d9834cdd6a5bf75e61968c0b2094c208ca2afa3f99b32d983e739fe
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:38:45Z
+verdicts:
+  - criterion: testable-criteria
+    revision: 1
+    verdict: pass
+    reason: >-
+      A global suppression hides unrelated expansions. The reviewer can point
+      to the directive and request a narrow explanation.
+    quotes:
+    - &id002
+      path: .opencodereview/rules/edit-seikika-shell.md
+      line: 61
+      text: >-
+        - Fails: `# shellcheck disable=SC2086` at the top of the file hides
+        every unquoted expansion below it. (A file-wide suppression hides
+        findings nobody reviewed)
+    - &id001
+      path: .opencodereview/rules/edit-seikika-shell.md
+      line: 47
+      text: >-
+        Does each change to observable behaviour come with a Bats case that
+        would fail without it?
+  - criterion: leaves-tools-alone
+    revision: 1
+    verdict: pass
+    reason: >-
+      The guide explicitly leaves diagnostics to the existing tools. Reviewers
+      can concentrate on shell programs and Bats.
+    quotes:
+    - path: .opencodereview/rules/edit-seikika-shell.md
+      line: 7
+      text: '## Enforced by tools: do not comment on these'
+  - criterion: project-specific
+    revision: 1
+    verdict: pass
+    reason: >-
+      The selector reaches shell programs and Bats. I checked the match
+      against the review inventory. A global suppression hides unrelated
+      expansions. The reviewer can point to the directive and request a narrow
+      explanation.
+    quotes: [*id001, *id002]
+  - criterion: actionable-findings
+    revision: 1
+    verdict: pass
+    reason: >-
+      The instructions require a location, an observable failure and a repair.
+      A global suppression hides unrelated expansions. The reviewer can point
+      to the directive and request a narrow explanation.
+    quotes:
+    - &id003
+      path: .opencodereview/rules/edit-seikika-shell.md
+      line: 16
+      text: >-
+        Judge the changed lines against each criterion. Comment where a change
+        fails one: name the criterion, cite the line, and say what would make it
+        pass. A failed criterion blocks the change; mark any other comment as a
+        sugg
+    - *id002
+  - criterion: self-contained
+    revision: 1
+    verdict: pass
+    reason: >-
+      The rule describes enough behavior to judge shell programs and Bats
+      directly from the change. It supplies its own failure boundary.
+    quotes: [*id001, *id003]
+summary: >-
+  Reviewed shell programs and Bats against
+  .opencodereview/rules/edit-seikika-shell.md. The selector won 139 of 146
+  matches in the collected inventory.

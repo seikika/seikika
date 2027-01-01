@@ -1,0 +1,77 @@
+apiVersion: seikika.com/assessment/v1
+entity: scorecard:seikika/meta-voice
+rubric: scorecard-quality
+subjectHash: f3820712c380
+rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:41:03Z
+verdicts:
+  - criterion: one-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      Contest process is one question for the maintainer of Portal. Adoption,
+      timely answers and contention levels each require distinct evidence.
+    quotes:
+    - &id004
+      path: packages/meta-scoring/fragments/portal.yaml
+      line: 95
+      text: 'title: Teams can contest standards'
+    - &id001
+      path: packages/meta-scoring/fragments/portal.yaml
+      line: 128
+      text: "check: entity.charter == 'adopted' && entity.charterGaps.size() == 0"
+  - criterion: rules-measure-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      Adoption, timely answers and contention levels each require distinct
+      evidence.
+    quotes: &id002
+    - *id001
+    - &id003
+      path: packages/meta-scoring/fragments/portal.yaml
+      line: 154
+      text: entity.answeredCases > 0 && entity.maxContestedPercent <=
+  - criterion: hard-to-game
+    revision: 2
+    verdict: pass
+    reason: >-
+      An unused process with no overdue disputes cannot reach the final level
+      because an answered case is required.
+    quotes: *id002
+  - criterion: fixes-lead-to-pass
+    revision: 1
+    verdict: pass
+    reason: >-
+      For charter-adopted the proposed repair targets the input to the
+      predicate. Commit rebellion-policy.json in the portal directory with an
+      assignment naming stewards, appeal owners, acknowledgeWithinSeconds and
+      decideWithinSeconds; check it with `seikika rebellion assignments`..
+    quotes:
+    - path: packages/meta-scoring/fragments/portal.yaml
+      line: 133
+      text: Commit rebellion-policy.json in the portal directory with an assignment
+    - *id001
+  - criterion: levels-justified
+    revision: 1
+    verdict: pass
+    reason: >-
+      A declared charter precedes response history and evidence from contested
+      rules.
+    quotes:
+    - path: packages/meta-scoring/fragments/portal.yaml
+      line: 123
+      text: 'levels: [bronze, silver, gold]'
+    - *id003
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      Adoption, timely answers and contention levels each require distinct
+      evidence. The fixture distribution includes bronze 1, gold 2, none 2,
+      silver 2. These are fixture results only.
+    quotes: [*id004, *id003]
+summary: >-
+  Contest process. A declared charter precedes response history and
+  evidence from contested rules.

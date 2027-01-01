@@ -47,7 +47,7 @@ import "./assessments.css";
 import CollectionView from "@seikika/ui/components/CollectionView.vue";
 import type { DataGridColumn } from "@seikika/ui/data-grid";
 import { assessmentRole, hasBothRoles, kindsById, rubricRole, sideOf } from "./lib/roles";
-import { useListLayout } from "./lib/list-layout";
+import { useListLayout, useListQuery } from "./lib/list-layout";
 import { matches } from "./lib/list-filter";
 import { assessmentTrace } from "./lib/judgment-provenance";
 
@@ -182,9 +182,7 @@ const runTitle = computed(() => {
 });
 const runRubric = computed(() => run.value?.rubricName ? rubricTitle(run.value.rubricName) : "Rubric unavailable");
 const rubricLayout = useListLayout(() => ({ mode: props.mode, query: props.filters as Record<string, string> }), "rubrics", "cards", () => props.mode === "rubrics");
-const rubricQuery = ref(props.filters?.q ?? "");
-// The component is reused across modes and sides, so the search follows the address.
-watch(() => props.mode + "\u0000" + (props.role ?? "") + "\u0000" + (props.filters?.q ?? ""), () => { rubricQuery.value = props.filters?.q ?? ""; });
+const rubricQuery = useListQuery(() => ({ mode: props.mode, query: { ...props.filters, role: props.role } as Record<string, string> }));
 const shownRubrics = computed(() => sideRubrics.value.filter(item =>
   matches(rubricQuery.value, rubricTitle(item.definition.name), item.definition.description, kindTitle(props.data, item.definition.kind), item.source)));
 type RubricItem = (typeof rubrics.value)[number];

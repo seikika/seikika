@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# Use from build-portal with INPUT_FORMAT=html or web, RUNNER_TEMP and GITHUB_OUTPUT. Requires
+# Bash and the Seikika CLI. Invalid format exits 2. Success exits 0. Other failures exit
+# nonzero.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/portal.sh"
 

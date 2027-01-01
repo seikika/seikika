@@ -326,6 +326,9 @@ async function checkRun() {
       <a v-if="!workspace()" :href="hrefTo('actions')">All actions</a><a v-else :href="hrefTo('actions')">Actions for everything</a>
     </div>
     <ActionDefinitions v-if="!actions.length && !entity && !id" :data="data" :connected="Boolean(request)" />
+    <p v-else-if="id && !action && data.kinds?.Action?.reserved && data.catalog.Action?.includes(id)" class="sub">
+      This action is unavailable for requests here. <a :href="hrefTo('entity/' + encodeURIComponent(id))">Read the action definition</a>
+    </p>
     <p v-else-if="!actions.length" class="sub">{{ entity ? "No actions are available for this target in the current snapshot." : "No actions are available in the current snapshot." }}</p>
     <template v-else>
       <label v-if="listing ? actions.length > 8 : actions.length > 1 && !workspace()" class="report-field">Find actions

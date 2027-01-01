@@ -22,3 +22,14 @@ See [the operator procedure](../../docs/RELEASING.md#review-each-release).
 Four historical rubric files remain as original evidence. New releases need
 one account in the reviews directory. The audit has no dependency on a
 particular portal or a previously published Seikika binary.
+
+## Check an upgrade
+
+Use Seikika 0.22.0 as the reference for this include.
+Before changing the pin, compare `expectedInventory` and release attempts reconciled to a roster.
+Treat a change in accepted values, defaults or result meaning as a migration.
+Keep the prior pin until you update the portal and verify the same inputs on both versions.
+
+Run `seikika test packages/release-retrospective/tests` and inspect the fixture result.
+This check covers release attempt and roster records. Verify other provider versions separately.
+A missing delivery lane cannot establish completion. Compare the archive and roster before scoring.

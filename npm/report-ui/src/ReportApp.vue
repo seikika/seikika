@@ -416,7 +416,7 @@ const railKind = computed(() => {
 // package as it ships and most readers never need it. It opens by itself on its own pages.
 const META_OPEN_KEY = "seikika.rail.meta.v1";
 // A workspace with nothing to rate has no verdict to lead with: its home is the host's alone.
-const home = computed(() => workspace.value && !props.pending && route.value.mode === "overview" && !route.value.query?.view);
+const home = computed(() => workspace.value && !props.pending && route.value.mode === "overview" && !route.value.query?.view && !route.value.query?.source && !route.value.query?.card);
 const homeOnly = computed(() => home.value && !hasStandards(located.value));
 function savedMetaOpen() {
   try { return localStorage.getItem(META_OPEN_KEY) === "open"; } catch { return false; }
@@ -540,7 +540,11 @@ function returnTo(y: number, from: unknown) {
   if (!view) return;
   // Part of the page can still be loading, and its links with it. Another link to the same address waits its turn.
   let patient = true;
+  let restored: HTMLElement | undefined;
   const place = () => {
+    // A background refresh can replace the entire team panel just after
+    // Back. Only retry while the reader has not moved on.
+    if (restored?.isConnected) return !patient;
     const reached = document.documentElement.scrollHeight - innerHeight >= y;
     scrollTo(0, y);
     if (typeof from !== "string") return reached;
@@ -550,8 +554,11 @@ function returnTo(y: number, from: unknown) {
     const { nth, of } = history.state ?? {};
     const link = links.length === of && links[nth] ? links[nth] : links.sort((a, b) => distance(a) - distance(b))[0];
     if (patient && links.length < of) return false;
-    if (reached) link?.focus({ preventScroll: true });
-    return reached && Boolean(link);
+    if (reached && link) {
+      link.focus({ preventScroll: true });
+      if (document.activeElement === link) restored = link;
+    }
+    return !patient && Boolean(restored?.isConnected);
   };
   if (place()) return;
   const again = () => { if (place()) stop(); };

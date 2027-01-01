@@ -129,7 +129,40 @@ lto = false
 # The profile that 'dist' will build with
 [profile.dist]
 inherits = "release"
-lto = "thin"
+# Spend the extra link time only on distribution builds. Full LTO reduces
+# code duplication, relocations and unwind metadata without disabling unwind.
+lto = "fat"
+opt-level = "z"
+strip = "symbols"
+
+# SQLite executes the compact query path, including joins on large indexes.
+[profile.dist.package.libsqlite3-sys]
+opt-level = 2
+
+# Profiling the size-first build showed a regression in portal validation
+# and recompute. Optimize the schema, YAML, expression and derivation paths.
+[profile.dist.package.jsonschema]
+opt-level = 3
+[profile.dist.package.referencing]
+opt-level = 3
+# Keep inlining on the manifest path, but limit the size of generated
+# serializers and validators. See docs/research-log/2027-01-01-standard-size.md.
+[profile.dist.package.seikika-model]
+opt-level = "s"
+[profile.dist.package.seikika-derive]
+opt-level = 3
+[profile.dist.package.serde_norway]
+opt-level = 3
+[profile.dist.package.unsafe-libyaml-norway]
+opt-level = 3
+[profile.dist.package.cel]
+opt-level = 3
+[profile.dist.package.regex-automata]
+opt-level = 3
+[profile.dist.package.serde_json]
+opt-level = 3
+[profile.dist.package.clap_builder]
+opt-level = 3
 
 # The federation playground's wasm build (crates/seikika-org-wasm): small over fast.
 [profile.wasm]

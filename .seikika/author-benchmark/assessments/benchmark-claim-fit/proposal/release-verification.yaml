@@ -1,26 +1,21 @@
 apiVersion: seikika.com/assessment/v1
 entity: proposal:release-verification
 rubric: benchmark-claim-fit
-subjectHash: bcc5685ae634
+subjectHash: 1723e2e88404
 rubricHash: 87f3e360c4c8b2be9741615f8de3ec4fd040064099612ec32523656b01c3dc5b
 assessor: {kind: agent, name: Codex SQL integration review, model: GPT-6}
-contributors:
-  - >-
-    Claude Code effort-branch integrator (checked on 2026-12-31 that two
-    steps added to ci.yml leave the protocol as judged)
-at: 2026-12-31T15:03:57Z
+at: 2026-12-31T23:26:13Z
 verdicts:
   - criterion: claim-task-alignment
     revision: 1
     verdict: pass
     reason: >-
-      The new SQL task runs in rust-self-portal. It leaves the two acceptance
-      jobs and the locked registry jobs unchanged. The grader measures both
-      elapsed time and total runner time, including Windows integration. These
-      budgets cover the selected stages only. They exclude SQL check time and
-      any delay before GitHub creates the first job in each stage.
+      The CI projection retains the two acceptance jobs, their changes
+      prerequisite and workflow settings. The full registry workflow remains
+      in scope. Replay covers elapsed and runner time through Windows
+      integration. It excludes unrelated jobs and delays before job creation.
     quotes:
-    - {path: .github/workflows/ci.yml, text: "run: mise run test:sql"}
+    - {path: .github/workflows/ci.yml, text: "acceptance-examples:"}
     - path: .github/workflows/crates-registry-smoke.yml
       text: "needs: [version, smoke]"
     - {path: benchmark/release-verification.mts, text: runner += end - start;}
@@ -28,11 +23,10 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      All ten controls and the digest matched the receipt byte for byte. Only
-      the complete control passed. I changed the completion time of
-      rust-self-portal in a copy of the 0.21 CI jobs page. The measured total
-      stayed at 5991 seconds. Marking acceptance as a second attempt on that
-      page caused the grader to reject the input.
+      All ten controls and the grader digest reproduced. Only the complete
+      control passed. The isolated consumer kept its hash on an unrelated step
+      edit. Changing a measured command, upstream selector or shared
+      permission changed it.
     quotes:
     - path: benchmark/release-verification.mts
       text: page.jobs.some(j => j.workflow_name !== workflow || j.run_id !== id
@@ -42,19 +36,15 @@ verdicts:
     revision: 1
     verdict: pass
     reason: >-
-      I verified that runs 52916772635 and 52916772803 were successful first
-      attempts for a push to main at 91ad181f0a847baeb6ec784888813cc10165a50f.
-      Replaying both jobs pages gave 1499 and 1013 elapsed seconds and 1484
-      and 4507 runner seconds. Check the event and SHA again for 0.22. The
-      same timing rule applies across the split jobs. Runner availability,
-      cache warmth and code changes can affect the comparison.
+      Replaying first attempts 52916772635 and 52916772803 reproduced 5991
+      runner seconds for 0.21. Runs 53028793758 and 53028793756 at 61d2582f
+      gave 1382 seconds for acceptance and 2731 for registry checks. At 9112
+      runner seconds all three budgets were missed. The grader used the same
+      timing rules. Cache state, code and runner availability vary between
+      releases.
     quotes:
     - path: docs/RELEASING.md
       text: Publish Rust crates at the merge commit. Check their event and SHA.
 summary: >-
-  The SQL workflow edit preserves the stage definitions reviewed at
-  ad7c6b8a. The 0.21 timings reproduce. The 0.22 release still needs its
-  own first-attempt evidence. After this review ci.yml got the
-  acceptance:ui-bundles step in acceptance-examples and a step in the rust
-  job, which is not measured. The first adds work that 0.21 did not have,
-  so it can only make the 0.22 budget harder to meet.
+  The scoped review keeps the two measured CI jobs and the full registry
+  workflow. The protocol passes review. The release missed the budgets.

@@ -1,4 +1,7 @@
 #!/usr/bin/env bats
+# Run bats tests/shell/check-shell.bats from the checkout root with Bash and standard Unix
+# tools. The suite exercises bash, diff, git, python3, shellcheck, shfmt. Exit 0 means every
+# case passed. Inspect the named case on failure.
 
 setup() {
   repo="$BATS_TEST_DIRNAME/../.."

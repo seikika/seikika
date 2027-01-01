@@ -12,14 +12,19 @@ import type { Summary } from "./lib/summary";
 import { entityConnections, entityMapHref, type Connection } from "./lib/entity-connections";
 import { relationshipPeerName } from "./lib/entity-relations";
 import { kindTitle } from "./lib/kind-title";
-import { hrefTo } from "./lib/nav";
+import { hrefTo, rememberMapFilter } from "./lib/nav";
 import { catalogEntityPath } from "./lib/routes";
 import { plural } from "./lib/words";
 import ItemChecks from "./views/ItemChecks.vue";
 import EntityCrumbs from "./views/EntityCrumbs.vue";
 
-const props = defineProps<{ data: CatalogReport; summary: Summary; id: string; name: string; scope?: string; previous?: string; origin?: string }>();
-const query = ref("");
+const props = defineProps<{ data: CatalogReport; summary: Summary; id: string; name: string; scope?: string; previous?: string; origin?: string; filter?: string }>();
+const query = ref(props.filter ?? "");
+function updateQuery(value: string) {
+  query.value = value;
+  limit.value = 30;
+  rememberMapFilter(value);
+}
 const observed = computed(() => entityConnections(props.data, props.id, props.summary.kindOf, props.scope));
 const ambiguousNames = computed(() => {
   const names = new Map<string, string>();
@@ -113,10 +118,10 @@ function sentence(edge: Connection) {
     </p>
     <template v-if="observed.edges.length">
       <div class="tools">
-        <label>Find a connection<input v-model="query" type="search" placeholder="Entity or relationship" @input="limit = 30" /></label>
+        <label>Find a connection<input :value="query" type="search" placeholder="Entity or relationship" @input="updateQuery(($event.target as HTMLInputElement).value)" /></label>
         <p class="sub" role="status">{{ shown }} of {{ plural(observed.edges.length, "visible connection") }} shown</p>
       </div>
-      <p v-if="!filtered.length">No matching connections. <button type="button" class="link" @click="query = ''">Clear search</button></p>
+      <p v-if="!filtered.length">No matching connections. <button type="button" class="link" @click="updateQuery('')">Clear search</button></p>
       <div v-else ref="board" class="board" role="group" aria-label="Direct relationship map">
         <svg class="connectors" aria-hidden="true" focusable="false">
           <defs><marker :id="marker" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="m1 1 6 3-6 3" /></marker></defs>

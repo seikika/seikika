@@ -1,0 +1,44 @@
+apiVersion: seikika.com/assessment/v1
+entity: testing-contract:docs-connector-sandbox
+rubric: testing-contract-quality
+subjectHash: fb37fe1e1a76
+rubricHash: 1ad5f62c68193278aab5e529bbe6516377fa5fe9a4a72d6d7e4888cc80de8422
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:49:17Z
+verdicts:
+  - criterion: risk-coverage
+    revision: 1
+    verdict: pass
+    reason: >-
+      The workbench sends commands and checks conformance by card. Keyboard
+      focus, fault replay and quarantine exercise more than initial rendering.
+    quotes:
+    - &id002
+      path: npm/report-ui/scripts/docs-simulators.mjs
+      line: 240
+      text: >-
+        await check(`workbench conformance matches the build for ${key}`,
+        `connector-sandbox/?card=${key}`, async page => {
+    - &id001
+      path: npm/report-ui/scripts/docs-simulators.mjs
+      line: 250
+      text: assert.deepEqual(verdicts, kit.map(c => [c.name, c.passed]));
+  - criterion: meaningful-oracles
+    revision: 2
+    verdict: pass
+    reason: >-
+      A missing or inverted verdict changes the ordered pairs against the
+      build receipt. This establishes agreement with the native run, not
+      correctness of shared protocol logic.
+    quotes: [*id001]
+  - criterion: reliable-execution
+    revision: 2
+    verdict: pass
+    reason: >-
+      The page loads the compiled engine and sends real browser input. The
+      fixture replaces an external connector only at the documented simulator
+      boundary.
+    quotes: [*id002]
+summary: >-
+  The workbench sends commands and checks conformance by card. Keyboard
+  focus, fault replay and quarantine exercise more than initial rendering.

@@ -2366,13 +2366,33 @@
     },
     {
       "name": "sql",
-      "about": "Join catalog data and live resources with a read-only DataFusion query",
+      "about": "Join catalog data and live resources with a read-only SQL query",
       "mcpTool": null,
       "args": [
+        {
+          "name": "engine",
+          "long": "engine",
+          "positional": false
+        },
+        {
+          "name": "engine_command",
+          "long": "engine-command",
+          "positional": false
+        },
+        {
+          "name": "engines",
+          "long": "engines",
+          "positional": false
+        },
         {
           "name": "query",
           "long": null,
           "positional": true
+        },
+        {
+          "name": "checks",
+          "long": "checks",
+          "positional": false
         },
         {
           "name": "batch",

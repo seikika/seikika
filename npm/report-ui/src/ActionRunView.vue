@@ -266,7 +266,7 @@ onUnmounted(() => { clearInterval(heartbeat); revision++; });
     <nav aria-label="Action navigation"><a :href="actionsHref">Available actions</a>
       <a v-if="runId" :href="historyHref">Run history</a></nav>
     <header class="action-heading"><h2 id="action-run-heading">{{ runId ? actionTitle : 'Run history' }}</h2>
-      <button type="button" :disabled="loading || deciding" @click="load()">Refresh {{ runId ? 'run' : 'history' }}</button>
+      <button type="button" :aria-disabled="loading || deciding" @click="!loading && !deciding && load()">Refresh {{ runId ? 'run' : 'history' }}</button>
     </header>
     <p v-if="problem" role="alert">{{ problem }}</p>
     <p v-if="liveUpdateError" class="sub" role="status">{{ liveUpdateError }}</p>

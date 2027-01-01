@@ -70,7 +70,9 @@ try {
             if (output) await writeFile(join(output, route + "-" + (i + 1) + ".json"), JSON.stringify(lhr));
             if (route === "search") {
               await page.waitForFunction(() =>
-                [...document.querySelectorAll(".data-grid tbody a")].some((a) => a.href.includes("#entity/")),
+                [...document.querySelectorAll('[role="region"][aria-label="Search results"] tbody a')].some(
+                  (a) => a.getClientRects().length > 0 && a.textContent.trim() && a.hash.startsWith("#entity/"),
+                ),
               );
             } else {
               await page.waitForFunction(() =>

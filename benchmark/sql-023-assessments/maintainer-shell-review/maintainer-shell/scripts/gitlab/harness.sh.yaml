@@ -1,0 +1,80 @@
+apiVersion: seikika.com/assessment/v1
+entity: maintainer-shell:scripts/gitlab/harness.sh
+rubric: maintainer-shell-review
+subjectHash: 4660605462eb
+rubricHash: f8c7c50ec90970f95fa78fb3e750b9b48b31ba47815b1403f13cfc3c0b8b6b57
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:31:05Z
+verdicts:
+  - criterion: failure-handling
+    revision: 1
+    verdict: pass
+    reason: >-
+      set -euo pipefail protects the caller against unexpected command
+      failures. The script reuses GitLab credentials only for its own state
+      and refuses incomplete setup.
+    quotes:
+    - &id001
+      path: scripts/gitlab/harness.sh
+      line: 16
+      text: set -euo pipefail
+    - path: scripts/gitlab/harness.sh
+      line: 44
+      text: if [[ -z $ROOT_TOKEN && -f $ENVFILE && -f $STATE/credential-v2 ]]; then
+  - criterion: guarded-side-effects
+    revision: 1
+    verdict: pass
+    reason: >-
+      The script reuses GitLab credentials only for its own state and refuses
+      incomplete setup.
+    quotes:
+    - {path: scripts/gitlab/harness.sh, line: 24, text: ENVFILE=$STATE/env}
+  - criterion: documented-contract
+    revision: 1
+    verdict: pass
+    reason: >-
+      The caller can identify how to invoke harness.sh and which setup it
+      requires. scripts/gitlab/harness.sh start   start GitLab without waiting
+      for it to be ready
+    quotes:
+    - path: scripts/gitlab/harness.sh
+      line: 5
+      text: >-
+        #   scripts/gitlab/harness.sh start   start GitLab without waiting for
+        it to be ready
+    - *id001
+  - criterion: behaviour-tested
+    revision: 1
+    verdict: pass
+    reason: >-
+      I followed harness.sh through gitlab-harness.bats. The passing case
+      checks “setup returns a private file and reuses the instance
+      credential”. This covers the local boundary only.
+    quotes:
+    - path: tests/shell/gitlab-harness.bats
+      line: 39
+      text: harness="$BATS_TEST_DIRNAME/../../scripts/gitlab/harness.sh"
+    - path: tests/shell/gitlab-harness.bats
+      line: 42
+      text: >-
+        @test "setup returns a private file and reuses the instance credential"
+        {
+  - criterion: justified-suppressions
+    revision: 1
+    verdict: pass
+    reason: >-
+      I checked the 195 lines of harness.sh for disable directives. None
+      suppress a diagnostic. The maintained file list includes this path in
+      the warning-level check.
+    quotes:
+    - path: scripts/gitlab/harness.sh
+      line: 2
+      text: >-
+        # A real GitLab on this machine: GitLab CE and a GitLab Runner in
+        Docker, for the GitLab
+    - path: scripts/check-shell.py
+      line: 43
+      text: '["shellcheck", "--severity=warning", "--", *listed],'
+summary: >-
+  The script reuses GitLab credentials only for its own state and refuses
+  incomplete setup.

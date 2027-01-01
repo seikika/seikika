@@ -1,0 +1,97 @@
+apiVersion: seikika.com/assessment/v1
+entity: page:github-actions
+rubric: page-experience
+subjectHash: 4d089bfac844
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
+assessor: {kind: agent, name: Codex independent portal reviewer, model: gpt-6}
+at: 2027-01-01T07:06:13Z
+verdicts:
+  - criterion: answers-first
+    revision: 1
+    verdict: pass
+    reason: >-
+      At both widths I could see why the list of repositories omitted 35
+      workflows and could open the list. Previously the same address said no
+      workflows were visible.
+    quotes:
+      - path: npm/ui/src/components/PortalGitHubActions.vue
+        line: 66
+        text: <p v-if="unassigned" role="status">
+      - path: npm/ui/src/components/PortalGitHubActions.vue
+        line: 67
+        text: '{{ unassigned }} {{ unassigned === 1 ? "workflow has" : "workflows have" }} no usable
+          repository name.'
+      - path: npm/ui/src/components/PortalGitHubActions.vue
+        line: 69
+        text: >-
+          <a href="#catalog/Workflow">Inspect the workflow catalog</a> and check
+          the owner/repository field.
+  - criterion: honest-gaps
+    revision: 1
+    verdict: pass
+    reason: >-
+      While sources loaded I saw an incomplete count warning. I compared the
+      exclusion with Workflow in Catalog. Both showed 35. The report data had
+      no usable repository value on any of those rows.
+    quotes:
+      - path: npm/ui/src/components/PortalGitHubActions.vue
+        line: 55
+        text: >-
+          const unassigned = computed(() => (props.data.catalog.Workflow?.length
+          ?? 0) - workflowCount.value);
+      - path: npm/ui/src/components/PortalGitHubActions.vue
+        line: 68
+        text: Repository counts exclude these workflows.
+      - path: npm/ui/src/components/PortalApp.vue
+        line: 236
+        text: '<p v-if="reading && !guest" class="portal-reading" role="status">This portal is still
+          reading {{ reading === 1 ? "one of its sources" : reading + " of its sources" }}, so
+          lists and counts are incomplete. The page fills in by itself.</p>'
+  - criterion: leads-somewhere
+    revision: 1
+    verdict: pass
+    reason: >-
+      I followed Inspect the workflow catalog by keyboard and pointer. It
+      opened Workflow with all 35 entities. CI reliability, security and speed
+      were separate links. No repository run URL could be verified without an
+      assignment.
+    quotes:
+      - path: npm/ui/src/components/PortalGitHubActions.vue
+        line: 69
+        text: >-
+          <a href="#catalog/Workflow">Inspect the workflow catalog</a> and check
+          the owner/repository field.
+      - path: npm/ui/src/components/PortalGitHubActions.vue
+        line: 73
+        text: <a :href="'#scorecard/' + encodeURIComponent(card.id)">{{ card.title }}</a>
+  - criterion: plain-words
+    revision: 1
+    verdict: pass
+    reason: >-
+      “No usable repository name” explains the gap. I read the adjacent
+      instruction to check the owner/repository field without needing the
+      internal Workflow identifiers.
+    quotes:
+      - path: npm/ui/src/components/PortalGitHubActions.vue
+        line: 67
+        text: '{{ unassigned }} {{ unassigned === 1 ? "workflow has" : "workflows have" }} no usable
+          repository name.'
+  - criterion: keeps-place
+    revision: 1
+    verdict: pass
+    reason: >-
+      I pressed Enter on Inspect the workflow catalog, then Back, at both
+      widths. Focus came back to that link. The same destination worked with
+      the pointer.
+    quotes:
+    - path: npm/ui/src/components/PortalGitHubActions.vue
+      line: 69
+      text: >-
+        <a href="#catalog/Workflow">Inspect the workflow catalog</a> and check
+        the owner/repository field.
+    - path: npm/report-ui/src/ReportApp.vue
+      line: 558
+      text: "link.focus({ preventScroll: true });"
+summary: >-
+  All 35 excluded workflows are accounted for. The page gives access to
+  the catalog and the CI checks even without repository assignments.

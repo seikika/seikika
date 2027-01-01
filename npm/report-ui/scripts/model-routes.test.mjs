@@ -69,3 +69,18 @@ test("a declared kind with no entity yet has a page, and an unknown kind has non
   assert.equal(missingTarget(data, parseHash("#catalog/Group")), null);
   assert.equal(missingTarget(data, parseHash("#catalog/Grup")), "No kind is named “Grup”.");
 });
+
+test("a deep link identifies absent evidence instead of opening unrelated standings", () => {
+  const missing = (query, extra = {}) => missingTarget({ ...report(), ...extra }, { mode: "overview", query });
+  assert.match(missing({ view: "history" }, { viewer: {} }), /saved report/);
+  assert.match(missing({ view: "network" }, { sources: {} }), /relationships/);
+  assert.match(missing({ view: "study" }), /reader study/);
+  assert.equal(missing({ view: "study" }, { readerEvidence: {} }), null);
+  for (const query of [{ view: "sources" }, { view: "practices" }, { source: "parent" }, { card: "ready", rule: "owners" }]) {
+    assert.match(missing(query), /federation report/);
+    assert.equal(missing(query, { publishedCards: {} }), null);
+  }
+  for (const view of ["history", "network", "outcomes", "standards", "guide", "full"]) {
+    assert.equal(missing({ view }), null);
+  }
+});

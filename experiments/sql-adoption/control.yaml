@@ -1,0 +1,15 @@
+name: release
+scope: SELECT id AS subject FROM byo.inventory ORDER BY id
+rules:
+  - name: review
+    rationale: Require a review before release.
+    fix: Ask the service owner to review the change.
+    sql: >-
+      SELECT i.id AS subject, o.review AS passed FROM byo.inventory i LEFT
+      JOIN byo.observations o ON o.id = i.id ORDER BY i.id
+  - name: build
+    rationale: Require a passing build for the release.
+    fix: Repair the build and rerun the workflow.
+    sql: >-
+      SELECT i.id AS subject, o.build AS passed FROM byo.inventory i LEFT JOIN
+      byo.observations o ON o.id = i.id ORDER BY i.id

@@ -197,7 +197,10 @@ JOBS = {
         "README.md",
         "scripts/test-action-install.sh",
     ],
-    "release-build": [Crates("seikika-cli")] + EMBEDDED_UI,
+    "release-build": [Crates("seikika-cli", dev=True)] + EMBEDDED_UI + [
+        "scripts/check-cli-size.sh", "benchmark/sql-packaging.mts", "CHANGELOG.md",
+        "examples/reference-portal/**", "examples/sql-standards/**",
+    ],
     "scale-gate": [Crates("seikika-derive", dev=True), "scripts/scale-gate.py"],
     "reference-portal": ["examples/reference-portal/**", "scripts/ci-tools.sh"],
     # check:coupling reads the Cargo metadata and crate sources as well as the npm packages.

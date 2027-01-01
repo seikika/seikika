@@ -1,0 +1,55 @@
+apiVersion: seikika.com/assessment/v1
+entity: crate:seikika-dx
+rubric: crate-design
+subjectHash: 9ab8c5c392fb
+rubricHash: beab7c0d32f6ddf5f1862b4914dc988790bc6a4d624bb377b8b95ee278e6fdd1
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:59:35Z
+verdicts:
+  - criterion: one-responsibility
+    revision: 1
+    verdict: pass
+    reason: >-
+      Transport report publications through DX. The crate documentation
+      identifies that boundary and the implementation enters through fn main.
+    quotes:
+    - path: crates/seikika-dx/src/lib.rs
+      line: 1
+      text: //! Carry Seikika report publications through DX custom tables.
+    - &id001
+      path: crates/seikika-dx/src/main.rs
+      line: 326
+      text: 'async fn main_(cli: Cli) -> Result<(), Exit> {'
+  - criterion: small-contract
+    revision: 1
+    verdict: pass
+    reason: >-
+      The program is invoked across a process boundary. Internal modules are
+      not required by consumers.
+    quotes: &id002
+    - *id001
+  - criterion: replaceable-defaults
+    revision: 1
+    verdict: pass
+    reason: DX client and table choices remain in the publishing program.
+    quotes: *id002
+  - criterion: tests-match-risk
+    revision: 1
+    verdict: pass
+    reason: >-
+      A misleading parameter value cannot turn off host verification. The
+      parsed database options now require VerifyFull by default. A deliberate
+      explicit mode is preserved. The report-to-token agreement test protects
+      publication identity. All 19 DX tests passed.
+    quotes:
+    - path: crates/seikika-dx/src/db.rs
+      line: 664
+      text: fn verifies_server_identity_unless_the_url_says_otherwise() {
+    - path: crates/seikika-dx/src/report/tests.rs
+      line: 123
+      text: fn a_report_must_agree_with_the_token_it_is_sent_with() {
+summary: >-
+  All 19 DX tests passed. A misleading parameter value cannot turn off
+  host verification. The parsed database options now require VerifyFull by
+  default. A deliberate explicit mode is preserved. The report-to-token
+  agreement test protects publication identity.

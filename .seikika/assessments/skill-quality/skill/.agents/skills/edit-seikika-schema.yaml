@@ -1,0 +1,62 @@
+apiVersion: seikika.com/assessment/v1
+entity: skill:.agents/skills/edit-seikika-schema
+rubric: skill-quality
+subjectHash: 26b578f57150
+rubricHash: ab100c21cf4830cadf976a91d71e73acd89fdd6f2e37a22d3b21dc9c91a8c637
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:37:57Z
+verdicts:
+  - criterion: routes-precisely
+    revision: 1
+    verdict: pass
+    reason: >-
+      The description selects embedded JSON Schemas. The worked instructions
+      narrow the trigger to that context.
+    quotes:
+    - path: .agents/skills/edit-seikika-schema/SKILL.md
+      line: 3
+      text: >-
+        description: "Use when editing a Seikika schema contract. Check the
+        working tree before recording behavioral verification."
+  - criterion: steps-reach-outcome
+    revision: 1
+    verdict: pass
+    reason: >-
+      Exercise a permitted instance and a near miss with the consumer dialect.
+      The accepted metadata cannot prove rejection.
+    quotes:
+    - path: .agents/skills/edit-seikika-schema/SKILL.md
+      line: 75
+      text: >-
+        2. Validate a permitted instance and a near miss with the dialect and
+        schema used by the consumer. Test required fields, keys with restricted
+        values and optional fields relevant to the change.
+  - criterion: forbids-the-shortcut
+    revision: 1
+    verdict: pass
+    reason: The accepted metadata cannot prove rejection.
+    quotes:
+    - path: .agents/skills/edit-seikika-schema/SKILL.md
+      line: 78
+      text: >-
+        From the Seikika checkout root, run `python3
+        examples/reference-portal/tools/validate.py` with PyYAML and jsonschema
+        installed. It checks recorded protocol traffic. For an executor
+        acknowledgment it also removes the Seik
+  - criterion: evals-discriminate
+    revision: 1
+    verdict: pass
+    reason: >-
+      A generic answer would miss this specific requirement. Use the reference
+      validator to remove the Seikika run ID and require rejection.
+      Distinguish schema replay from live dispatch.
+    quotes:
+    - path: .agents/skills/edit-seikika-schema/evals/evals.json
+      line: 5
+      text: >-
+        "expected": "Use the reference validator to remove the Seikika run ID
+        and require rejection. Distinguish schema replay from live dispatch."
+summary: >-
+  Checked the instructions for embedded JSON Schemas against a shortcut in
+  a concrete prompt. This evaluates the case design, not agent success
+  rates.

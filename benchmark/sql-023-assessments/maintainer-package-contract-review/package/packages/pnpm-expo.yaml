@@ -1,0 +1,87 @@
+apiVersion: seikika.com/assessment/v1
+entity: package:packages/pnpm-expo
+rubric: maintainer-package-contract-review
+subjectHash: c94903ccdf0f
+rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:24:23Z
+verdicts:
+  - criterion: names-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      requireHoisted selects workspace and app requirements. The switch
+      declares whether a hoisted installation is required for this project.
+    quotes:
+    - &id001
+      path: packages/pnpm-expo/seikika-package.yaml
+      line: 19
+      text: 'requireHoisted:'
+    - path: packages/pnpm-expo/seikika-package.yaml
+      line: 23
+      text: When true, silver linker-policy requires an explicit hoisted /
+  - criterion: survives-a-rewrite
+    revision: 2
+    verdict: pass
+    reason: >-
+      The example binds requireHoisted to workspace and app requirements.
+      Compare that observable across implementations. The two CLIs each
+      evaluated 4 assertions with no failures.
+    quotes:
+    - path: packages/pnpm-expo/README.md
+      line: 16
+      text: '- package: ./vendor/pnpm-expo'
+    - path: packages/pnpm-expo/README.md
+      line: 60
+      text: >-
+        Before changing the pin, compare `requireHoisted` and workspace and app
+        requirements.
+  - criterion: safe-defaults
+    revision: 1
+    verdict: pass
+    reason: >-
+      Application discovery starts under apps and hoisting is optional. An
+      operator can require it where the runtime needs it.
+    quotes:
+    - path: packages/pnpm-expo/seikika-package.yaml
+      line: 21
+      text: 'default: false'
+    - *id001
+  - criterion: compatibility-stated
+    revision: 2
+    verdict: pass
+    reason: >-
+      The upgrade guide names 0.22.0 and scopes the comparison to pnpm
+      workspace and Expo app manifests. Compare defaults and results before
+      moving the pin. The two CLIs each evaluated 4 assertions with no
+      failures.
+    quotes:
+    - path: packages/pnpm-expo/README.md
+      line: 59
+      text: Use Seikika 0.22.0 as the reference for this include.
+    - path: packages/pnpm-expo/README.md
+      line: 61
+      text: >-
+        Treat a change in accepted values, defaults or result meaning as a
+        migration.
+    - path: packages/pnpm-expo/README.md
+      line: 65
+      text: >-
+        This check covers pnpm workspace and Expo app manifests. Verify other
+        provider versions separately.
+  - criterion: limits-stated
+    revision: 1
+    verdict: pass
+    reason: >-
+      The upgrade check identifies a blind spot for workspace and app
+      requirements. A consistent workspace file cannot demonstrate that a
+      mobile build works. Exercise the target runtime separately.
+    quotes:
+    - path: packages/pnpm-expo/README.md
+      line: 66
+      text: >-
+        A consistent workspace file cannot demonstrate that a mobile build
+        works. Exercise the target runtime separately.
+summary: >-
+  Checked pnpm-expo against both CLIs. The two CLIs each evaluated 4
+  assertions with no failures.

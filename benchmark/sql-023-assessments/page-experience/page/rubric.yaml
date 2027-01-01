@@ -1,0 +1,86 @@
+apiVersion: seikika.com/assessment/v1
+entity: page:rubric
+rubric: page-experience
+subjectHash: a61a1e67d90f
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
+assessor:
+  kind: agent
+  name: Codex independent portal reviewer
+  model: gpt-6
+at: 2027-01-01T07:06:13Z
+verdicts:
+  - criterion: answers-first
+    revision: 1
+    verdict: pass
+    reason: At 390 and 1280 I opened Page experience. The revised record gave me “First of 5
+      criteria” and the question about the first screen before the rubric’s own quality ratings.
+      I could start the review without scrolling.
+    quotes:
+      - path: npm/report-ui/src/ReportView.vue
+        line: 324
+        text: <p v-if="rubricQuestions?.length"><strong>First of {{ rubricQuestions.length }}
+          criteria</strong><br />{{ rubricQuestions[0].question }}</p>
+      - path: npm/report-ui/src/ReportView.vue
+        line: 339
+        text: <ItemChecks v-if="scoredBy.length && !decision && !definition && !rubricQuestions"
+          :id="entity.id" :data="data" :scope="route.query?.scope" />
+      - path: npm/report-ui/src/ReportView.vue
+        line: 361
+        text: <section v-if="rubricQuestions && scoredBy.length" aria-label="Rubric quality">
+  - criterion: honest-gaps
+    revision: 1
+    verdict: pass
+    reason: I checked the incomplete-source banner and compared the five review questions with the
+      separately labeled quality checks. The earlier report showed seven passes and five not
+      assessed for the rubric itself. These twelve checks are now below the criteria.
+    quotes:
+      - path: npm/report-ui/src/ReportView.vue
+        line: 361
+        text: <section v-if="rubricQuestions && scoredBy.length" aria-label="Rubric quality">
+      - path: npm/ui/src/components/PortalApp.vue
+        line: 236
+        text: '<p v-if="reading && !guest" class="portal-reading" role="status">This portal is still
+          reading {{ reading === 1 ? "one of its sources" : reading + " of its sources" }}, so
+          lists and counts are incomplete. The page fills in by itself.</p>'
+  - criterion: leads-somewhere
+    revision: 1
+    verdict: pass
+    reason: I used the Rubric breadcrumb with Enter and a click to return to the list. Under the
+      questions I could find the documentation about conducting this review.
+    quotes:
+      - path: npm/report-ui/src/AssessmentView.vue
+        line: 202
+        text: <template v-if="mode === 'rubric'"><span aria-hidden="true">/</span><a
+          :href="view('rubrics')">Rubrics</a></template>
+      - path: npm/report-ui/src/AssessmentView.vue
+        line: 274
+        text: <li v-for="link in links" :key="link.url"><a :href="link.url">{{ link.title }}</a></li>
+  - criterion: plain-words
+    revision: 1
+    verdict: pass
+    reason: I read “First of 5 criteria” followed by the first question about a reader’s screen. The
+      later “Rubric quality” heading distinguished the checks about this rubric from the
+      questions for the reader.
+    quotes:
+      - path: npm/report-ui/src/ReportView.vue
+        line: 324
+        text: <p v-if="rubricQuestions?.length"><strong>First of {{ rubricQuestions.length }}
+          criteria</strong><br />{{ rubricQuestions[0].question }}</p>
+      - path: npm/report-ui/src/ReportView.vue
+        line: 361
+        text: <section v-if="rubricQuestions && scoredBy.length" aria-label="Rubric quality">
+  - criterion: keeps-place
+    revision: 1
+    verdict: pass
+    reason: While the data was updating I opened the rubric list and went Back. Focus returned to
+      the rubric breadcrumb on Page experience.
+    quotes:
+      - path: npm/report-ui/src/AssessmentView.vue
+        line: 202
+        text: <template v-if="mode === 'rubric'"><span aria-hidden="true">/</span><a
+          :href="view('rubrics')">Rubrics</a></template>
+      - path: npm/report-ui/src/ReportApp.vue
+        line: 558
+        text: "link.focus({ preventScroll: true });"
+summary: Page experience now begins with its first review question. The separate quality section
+  rates the design of the rubric.

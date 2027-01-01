@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Source with Bash and call start_grafana_fixture OBSERVABILITY WORK [DOCKER_ARGS]. Needs awk,
+# install, Docker and curl. Returns nonzero on invalid image or failed launch.
 # Start the service-catalog dashboard on an ephemeral loopback port. The caller owns
 # the returned container ID and its temporary directory, including on readiness failure.
 start_grafana_fixture() {

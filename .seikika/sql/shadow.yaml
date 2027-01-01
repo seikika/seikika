@@ -1,0 +1,41 @@
+name: sql-readiness
+scope: >-
+  SELECT id AS subject FROM catalog.entities WHERE kind = 'QueryEngine'
+  ORDER BY id
+rules:
+  - name: checkout
+    rationale: A missing index can hide the standard from CI.
+    fix: Run the checkout probe from a tracked working tree.
+    sql: >-
+      SELECT id AS subject, json_extract(fields, '$.checkout') AS passed FROM
+      catalog.entities WHERE kind = 'QueryEngine' ORDER BY id
+  - name: controls
+    rationale: A broken proposal must fail even when a valid proposal passes.
+    fix: Restore the positive and negative proposal controls.
+    sql: >-
+      SELECT id AS subject, json_extract(fields, '$.controls') AS passed FROM
+      catalog.entities WHERE kind = 'QueryEngine' ORDER BY id
+  - name: migration
+    rationale: A query change must preserve the original evidence.
+    fix: Replay the original SQLite fixture before migrating the query.
+    sql: >-
+      SELECT id AS subject, json_extract(fields, '$.migration') AS passed FROM
+      catalog.entities WHERE kind = 'QueryEngine' ORDER BY id
+  - name: isolation
+    rationale: A read query must never authorize a file scan or write.
+    fix: Reject untrusted statements before acquisition.
+    sql: >-
+      SELECT id AS subject, json_extract(fields, '$.isolation') AS passed FROM
+      catalog.entities WHERE kind = 'QueryEngine' ORDER BY id
+  - name: budget
+    rationale: A budget denial must never become a pass.
+    fix: Keep denied observations unknown through evaluation.
+    sql: >-
+      SELECT id AS subject, json_extract(fields, '$.budget') AS passed FROM
+      catalog.entities WHERE kind = 'QueryEngine' ORDER BY id
+  - name: telemetry
+    rationale: Operators need redacted timing information.
+    fix: Check the seikika.sql.v1 event for a leaked marker.
+    sql: >-
+      SELECT id AS subject, json_extract(fields, '$.telemetry') AS passed FROM
+      catalog.entities WHERE kind = 'QueryEngine' ORDER BY id

@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Run scripts/m4-connectors-smoke.sh with the local binaries, curl, jq and Python 3. API_PORT,
+# GH_PORT and SCIM_PORT select fixture ports. Success exits 0. Other failures exit nonzero.
 # End-to-end with real connectors and no fixture push: github and git-files run in-image (against a
 # mock GitHub API and a local catalog checkout), the IdP arrives through the SCIM connector, the
 # native tier through the API. The derived outputs must be byte-identical to the reference model's.

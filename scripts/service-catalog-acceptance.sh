@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Run scripts/service-catalog-acceptance.sh with Docker, curl, jq and Cargo. SEIKIKA_BIN_DIR
+# selects prebuilt binaries. Success exits 0. Other failures exit nonzero.
 # Grafana in a real local container plus Cloudflare and GitHub API emulation.
 set -euo pipefail
 

@@ -1,0 +1,76 @@
+apiVersion: seikika.com/assessment/v1
+entity: scorecard:seikika/review-rubric
+rubric: scorecard-quality
+subjectHash: ae2c87711ce2
+rubricHash: 6c60b36d52310fc27e497fe27adae57bb6b5db758287af24da156e1b65126a9e
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:41:03Z
+verdicts:
+  - criterion: one-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      Rubric review quality is one question for the maintainer of Rubric. The
+      rubric needs a current assessment and explicit treatment of doubts as
+      well as failures.
+    quotes:
+    - &id004
+      path: packages/meta-scoring/fragments/catalog.yaml
+      line: 732
+      text: 'title: Rubrics, reviewed by agents'
+    - &id001
+      path: packages/meta-scoring/fragments/catalog.yaml
+      line: 763
+      text: 'check: entity.meta.reviewFailing.size() == 0'
+  - criterion: rules-measure-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      The rubric needs a current assessment and explicit treatment of doubts
+      as well as failures.
+    quotes: &id002
+    - *id001
+    - &id003
+      path: packages/meta-scoring/fragments/catalog.yaml
+      line: 811
+      text: entity.meta.reviewState == 'fresh' && entity.meta.reviewUnsure.size() ==
+  - criterion: hard-to-game
+    revision: 2
+    verdict: pass
+    reason: >-
+      Reusing a positive assessment for changed criteria loses freshness. A
+      recorded doubt is checked separately at the top.
+    quotes: *id002
+  - criterion: fixes-lead-to-pass
+    revision: 1
+    verdict: pass
+    reason: >-
+      For no-open-findings the proposed repair targets the input to the
+      predicate. A rubric-quality assessment failed the listed criteria: act
+      on its suggestions in the rubric's YAML, then re-assess with `seikika
+      assess brief rubric:<portal>/<name> --portal <manifest>`..
+    quotes:
+    - path: packages/meta-scoring/fragments/catalog.yaml
+      line: 769
+      text: 'A rubric-quality assessment failed the listed criteria: act on its'
+    - *id001
+  - criterion: levels-justified
+    revision: 1
+    verdict: pass
+    reason: The strongest outcome resolves uncertainty after establishing currency.
+    quotes:
+    - path: packages/meta-scoring/fragments/catalog.yaml
+      line: 757
+      text: 'levels: [bronze, silver, gold]'
+    - *id003
+  - criterion: covers-the-concern
+    revision: 1
+    verdict: pass
+    reason: >-
+      The rubric needs a current assessment and explicit treatment of doubts
+      as well as failures. The fixture distribution includes bronze 3, gold 1,
+      none 1, silver 2. These are fixture results only.
+    quotes: [*id004, *id003]
+summary: >-
+  Rubric review quality. The strongest outcome resolves uncertainty after
+  establishing currency.

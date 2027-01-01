@@ -42,7 +42,7 @@ const href = (id: string) => "#entity/" + encodeURIComponent(id);
   <div class="view">
     <PageHeader heading="h2" title="Tech radar" />
     <PortalStatus v-if="result?.status !== 200" :result="result" loading="Loading the radar…" @retry="reload" />
-    <p v-else-if="!entries.length" class="sub" role="status">The radar has no entries available to you.</p>
+    <p v-else-if="!entries.length" class="sub" role="status">The radar has no entries available to you. Ask the portal operator which technology feed is connected and whether you have access. <button type="button" @click="reload">Check again</button></p>
     <template v-else>
       <!-- The lists below hold everything the drawing shows, so a screen reader reads only those. -->
       <svg class="portal-radar" :viewBox="[-RADIUS - 4, -RADIUS - 4, 2 * RADIUS + 8, 2 * RADIUS + 8].join(' ')" aria-hidden="true">

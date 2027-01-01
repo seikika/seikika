@@ -1,0 +1,86 @@
+apiVersion: seikika.com/assessment/v1
+entity: maintainer-shell:scripts/port-acceptance.sh
+rubric: maintainer-shell-review
+subjectHash: 0f0394e71fe1
+rubricHash: f8c7c50ec90970f95fa78fb3e750b9b48b31ba47815b1403f13cfc3c0b8b6b57
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:31:06Z
+verdicts:
+  - criterion: failure-handling
+    revision: 1
+    verdict: pass
+    reason: >-
+      set -euo pipefail protects the caller against unexpected command
+      failures. The conformance branch hands control to the named CLI and
+      passes the selected fixture directly.
+    quotes:
+    - &id001
+      path: scripts/port-acceptance.sh
+      line: 6
+      text: set -euo pipefail
+    - path: scripts/port-acceptance.sh
+      line: 11
+      text: >-
+        exec "$2/seikika" connector test --name acme --portal "$3" --
+        "$2/seikika-connector-port"
+  - criterion: guarded-side-effects
+    revision: 1
+    verdict: pass
+    reason: >-
+      The conformance branch hands control to the named CLI and passes the
+      selected fixture directly.
+    quotes:
+    - path: scripts/port-acceptance.sh
+      line: 2
+      text: >-
+        # Run scripts/port-acceptance.sh with Cargo and built connectors.
+        SEIKIKA_BIN_DIR selects the
+  - criterion: documented-contract
+    revision: 1
+    verdict: pass
+    reason: >-
+      The caller can identify how to invoke port-acceptance.sh and which setup
+      it requires. Run scripts/port-acceptance.sh with Cargo and built
+      connectors. SEIKIKA_BIN_DIR selects the
+    quotes:
+    - path: scripts/port-acceptance.sh
+      line: 2
+      text: >-
+        # Run scripts/port-acceptance.sh with Cargo and built connectors.
+        SEIKIKA_BIN_DIR selects the
+    - *id001
+  - criterion: behaviour-tested
+    revision: 1
+    verdict: pass
+    reason: >-
+      I followed port-acceptance.sh through test-receipt.bats. The passing
+      case checks “test selection and fixture failures prevent a successful
+      result”. This covers the local boundary only.
+    quotes:
+    - path: tests/shell/test-receipt.bats
+      line: 54
+      text: SEIKIKA_BIN_DIR="$BATS_TEST_TMPDIR" run bash scripts/port-acceptance.sh
+    - path: tests/shell/test-receipt.bats
+      line: 47
+      text: >-
+        @test "test selection and fixture failures prevent a successful result"
+        {
+  - criterion: justified-suppressions
+    revision: 1
+    verdict: pass
+    reason: >-
+      I checked the 17 lines of port-acceptance.sh for disable directives.
+      None suppress a diagnostic. The maintained file list includes this path
+      in the warning-level check.
+    quotes:
+    - path: scripts/port-acceptance.sh
+      line: 2
+      text: >-
+        # Run scripts/port-acceptance.sh with Cargo and built connectors.
+        SEIKIKA_BIN_DIR selects the
+    - path: scripts/check-shell.py
+      line: 43
+      text: '["shellcheck", "--severity=warning", "--", *listed],'
+summary: >-
+  The conformance branch hands control to the named CLI and passes the
+  selected fixture directly.

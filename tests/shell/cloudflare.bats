@@ -1,4 +1,7 @@
 #!/usr/bin/env bats
+# Run bats tests/shell/cloudflare.bats from the checkout root with Bash and standard Unix tools.
+# The suite exercises bash, cargo, git, node, npm. Exit 0 means every case passed. Inspect the
+# named case on failure.
 
 setup() {
   root="$BATS_TEST_TMPDIR/checkout"

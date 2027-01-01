@@ -1,0 +1,107 @@
+apiVersion: seikika.com/assessment/v1
+entity: page:overview.standards
+rubric: page-experience
+subjectHash: ba8416853e7a
+rubricHash: f586452ea51a9337d5b3714926e3de828a3add620e7d68d6d29dbf9f18039abb
+assessor: {kind: agent, name: Codex independent portal reviewer, model: gpt-6}
+at: 2027-01-01T07:06:13Z
+verdicts:
+  - criterion: answers-first
+    revision: 1
+    verdict: pass
+    reason: >-
+      At desktop width and on the later phone load I saw 50 definitions with
+      failures out of 502. The list began with the most failures, including
+      only-approved-apps.
+    quotes:
+      - path: npm/report-ui/src/views/StandardsGuide.vue
+        line: 34
+        text: <h2 id="quality-title">How good are the standards?</h2>
+      - path: npm/report-ui/src/views/StandardsGuide.vue
+        line: 43
+        text: <p v-else-if="!query.q"><b>{{ plural(filters[1].total,"definition") }} with failures</b>
+          out of {{ fmt(filters[0].total) }} in the inventory.
+      - path: npm/report-ui/src/views/StandardsGuide.vue
+        line: 63
+        text: <p role="status">{{ plural(result.matches,"match","matches") }} · Most failed checks
+          first</p>
+  - criterion: honest-gaps
+    revision: 1
+    verdict: pass
+    reason: >-
+      I compared the startup warning and the catalog with the inventory. The
+      414 rules and 88 scorecards accounted for 502 definitions. The note
+      warned that pending and failed results can overlap.
+    quotes:
+      - path: npm/report-ui/src/views/StandardsGuide.vue
+        line: 43
+        text: <p v-else-if="!query.q"><b>{{ plural(filters[1].total,"definition") }} with failures</b>
+          out of {{ fmt(filters[0].total) }} in the inventory.
+      - path: npm/report-ui/src/views/StandardsGuide.vue
+        line: 52
+        text: >-
+          <p>Counts before search. A definition can have failed checks and pending
+          results. Unrated means no applicable results.</p>
+      - path: npm/ui/src/components/PortalApp.vue
+        line: 236
+        text: '<p v-if="reading && !guest" class="portal-reading" role="status">This portal is still
+          reading {{ reading === 1 ? "one of its sources" : reading + " of its sources" }}, so
+          lists and counts are incomplete. The page fills in by itself.</p>'
+  - criterion: leads-somewhere
+    revision: 1
+    verdict: pass
+    reason: >-
+      I opened only-approved-apps by pointer and keyboard. The definition
+      reported seven of twelve passed and identified five failures, including
+      Always explains.
+    quotes:
+      - path: npm/report-ui/src/views/StandardsGuide.vue
+        line: 66
+        text: <a :href="link({entity:row.id})"><strong>{{ row.label }}</strong><small>{{ row.id
+          }}</small></a>
+      - path: npm/report-ui/src/views/StandardsGuide.vue
+        line: 68
+        text: <span>{{ row.totals.pass }} of {{ row.totals.total }} passed</span>
+  - criterion: plain-words
+    revision: 1
+    verdict: pass
+    reason: >-
+      I read “How good are the standards?” and the explanation that these
+      checks rate how rules are written, tested and reviewed. I could tell
+      what unrated meant.
+    quotes:
+    - path: npm/report-ui/src/views/StandardsGuide.vue
+      line: 35
+      text: >-
+        <p v-if="!query.q && !query.entity">These checks rate how rules and
+        scorecards are written, tested and reviewed. A well-tested rule can
+        still measure the wrong thing. Its results on the work are counted
+        separately.</p>
+    - path: npm/report-ui/src/views/StandardsGuide.vue
+      line: 52
+      text: >-
+        <p>Counts before search. A definition can have failed checks and pending
+        results. Unrated means no applicable results.</p>
+  - criterion: keeps-place
+    revision: 1
+    verdict: pass
+    reason: >-
+      I entered bounded while the report was incomplete, selected
+      bounded-complexity and went Back. The input kept bounded and keyboard
+      focus returned to that definition.
+    quotes:
+      - path: npm/report-ui/src/views/StandardsGuide.vue
+        line: 45
+        text: >-
+          <GuideFilter view="standards" :query="query" label="Find a rule or
+          scorecard" />
+      - path: npm/report-ui/src/views/StandardsGuide.vue
+        line: 66
+        text: <a :href="link({entity:row.id})"><strong>{{ row.label }}</strong><small>{{ row.id
+          }}</small></a>
+      - path: npm/report-ui/src/ReportApp.vue
+        line: 558
+        text: "link.focus({ preventScroll: true });"
+summary: >-
+  The quality inventory separates failed definitions from missing results
+  and makes the weakest rules easy to investigate.

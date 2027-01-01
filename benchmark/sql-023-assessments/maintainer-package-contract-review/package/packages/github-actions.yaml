@@ -1,0 +1,88 @@
+apiVersion: seikika.com/assessment/v1
+entity: package:packages/github-actions
+rubric: maintainer-package-contract-review
+subjectHash: 742401edcadd
+rubricHash: e8a5f9ce68fb298322ed72535aa82aabf20adcadb77aa5330ff8b24c1c8c040b
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:24:22Z
+verdicts:
+  - criterion: names-intent
+    revision: 1
+    verdict: pass
+    reason: >-
+      p90Seconds selects latency and failure thresholds. A duration in seconds
+      is independent of the workflow data collector.
+    quotes:
+    - &id001
+      path: packages/github-actions/seikika-package.yaml
+      line: 63
+      text: 'p90Seconds:'
+    - path: packages/github-actions/seikika-package.yaml
+      line: 67
+      text: 'description: Max p90 run time in seconds for ci-speed silver.'
+  - criterion: survives-a-rewrite
+    revision: 2
+    verdict: pass
+    reason: >-
+      The example binds p90Seconds to latency and failure thresholds. Compare
+      that observable across implementations. The two CLIs each evaluated 12
+      assertions with no failures.
+    quotes:
+    - path: packages/github-actions/README.md
+      line: 39
+      text: >-
+        - package: github:<owner>/seikika/packages/github-actions@<version>   #
+        or a path in your repo
+    - path: packages/github-actions/README.md
+      line: 60
+      text: >-
+        Before changing the pin, compare `p90Seconds` and latency and failure
+        thresholds.
+  - criterion: safe-defaults
+    revision: 1
+    verdict: pass
+    reason: >-
+      The workflow directory and main branch have conventional defaults. The
+      failure bands and minimum sample count have tightening directions.
+    quotes:
+    - path: packages/github-actions/seikika-package.yaml
+      line: 65
+      text: 'default: 900'
+    - *id001
+  - criterion: compatibility-stated
+    revision: 2
+    verdict: pass
+    reason: >-
+      The upgrade guide names 0.22.0 and scopes the comparison to GitHub
+      Actions workflow runs. Compare defaults and results before moving the
+      pin. The two CLIs each evaluated 12 assertions with no failures.
+    quotes:
+    - path: packages/github-actions/README.md
+      line: 59
+      text: Use Seikika 0.22.0 as the reference for this include.
+    - path: packages/github-actions/README.md
+      line: 61
+      text: >-
+        Treat a change in accepted values, defaults or result meaning as a
+        migration.
+    - path: packages/github-actions/README.md
+      line: 65
+      text: >-
+        This check covers GitHub Actions workflow runs. Verify other provider
+        versions separately.
+  - criterion: limits-stated
+    revision: 1
+    verdict: pass
+    reason: >-
+      The upgrade check identifies a blind spot for latency and failure
+      thresholds. Jobs that never reached a decision cannot demonstrate
+      reliability. Verify branch selection and sample size.
+    quotes:
+    - path: packages/github-actions/README.md
+      line: 66
+      text: >-
+        Jobs that never reached a decision cannot demonstrate reliability.
+        Verify branch selection and sample size.
+summary: >-
+  Checked github-actions against both CLIs. The two CLIs each evaluated 12
+  assertions with no failures.

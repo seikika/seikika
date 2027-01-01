@@ -111,3 +111,14 @@ upgrade path in-tree. After a **sqlx** major that clears a sqlite CVE, still run
 
 - `ossf/scorecard` v5.7.0: `docs/checks.md`, `options/options.go`
 - [docs/reference/runner-connector.md](../../docs/reference/runner-connector.md): the `scorecard` fitting and `tracked`
+
+## Check an upgrade
+
+Use Seikika 0.22.0 as the reference for this include.
+Before changing the pin, compare `version` and which scanner produced the score.
+Treat a change in accepted values, defaults or result meaning as a migration.
+Keep the prior pin until you update the portal and verify the same inputs on both versions.
+
+Run `seikika test packages/openssf-scorecard/tests` and inspect the 5 fixture checks.
+This check covers OpenSSF Scorecard 5.7.0. Verify other provider versions separately.
+An unavailable database or skipped check cannot prove the project safe. Inspect the scanner diagnostics.

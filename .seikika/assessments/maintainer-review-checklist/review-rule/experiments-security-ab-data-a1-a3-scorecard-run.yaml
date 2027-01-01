@@ -1,0 +1,75 @@
+apiVersion: seikika.com/assessment/v1
+entity: review-rule:experiments-security-ab-data-a1-a3-scorecard-run
+rubric: maintainer-review-checklist
+subjectHash: 7d3c903d68d2
+rubricHash: d761c6b82d9834cdd6a5bf75e61968c0b2094c208ca2afa3f99b32d983e739fe
+assessor: {kind: agent, name: Codex, model: GPT-6}
+at: 2027-01-01T06:38:45Z
+verdicts:
+  - criterion: testable-criteria
+    revision: 1
+    verdict: pass
+    reason: >-
+      The run wrapper must return the actual command status. A swallowed
+      pipeline failure would misreport the experiment.
+    quotes:
+    - &id002
+      path: .opencodereview/rules/edit-seikika-shell.md
+      line: 25
+      text: >-
+        - Fails: `curl -fsS "$url" | tar -x || true` lets a failed download
+        leave an empty directory, and the script goes on to report success. (A
+        failure the caller needs is hidden)
+    - &id001
+      path: .opencodereview/rules/edit-seikika-shell.md
+      line: 47
+      text: >-
+        Does each change to observable behaviour come with a Bats case that
+        would fail without it?
+  - criterion: leaves-tools-alone
+    revision: 1
+    verdict: pass
+    reason: >-
+      The guide explicitly leaves diagnostics to the existing tools. Reviewers
+      can concentrate on extensionless experiment runners.
+    quotes:
+    - path: .opencodereview/rules/edit-seikika-shell.md
+      line: 7
+      text: '## Enforced by tools: do not comment on these'
+  - criterion: project-specific
+    revision: 1
+    verdict: pass
+    reason: >-
+      The selector reaches extensionless experiment runners. I checked the
+      match against the review inventory. The run wrapper must return the
+      actual command status. A swallowed pipeline failure would misreport the
+      experiment.
+    quotes: [*id001, *id002]
+  - criterion: actionable-findings
+    revision: 1
+    verdict: pass
+    reason: >-
+      The instructions require a location, an observable failure and a repair.
+      The run wrapper must return the actual command status. A swallowed
+      pipeline failure would misreport the experiment.
+    quotes:
+    - &id003
+      path: .opencodereview/rules/edit-seikika-shell.md
+      line: 16
+      text: >-
+        Judge the changed lines against each criterion. Comment where a change
+        fails one: name the criterion, cite the line, and say what would make it
+        pass. A failed criterion blocks the change; mark any other comment as a
+        sugg
+    - *id002
+  - criterion: self-contained
+    revision: 1
+    verdict: pass
+    reason: >-
+      The rule describes enough behavior to judge extensionless experiment
+      runners directly from the change. It supplies its own failure boundary.
+    quotes: [*id001, *id003]
+summary: >-
+  Reviewed extensionless experiment runners against
+  .opencodereview/rules/edit-seikika-shell.md. The selector won 2 of 2
+  matches in the collected inventory.
